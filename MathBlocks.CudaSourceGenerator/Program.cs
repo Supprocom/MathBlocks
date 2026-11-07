@@ -51,7 +51,7 @@ internal static class Program
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "0F87173BCDBD5E32FB35CF8D589CCA354E06AB52A83B2FEE615BFB32598827E4";
+            "8CE54ECFD3D408026AD54FFA69B58308C594229F0C0A0158D88413152AA79E91";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");

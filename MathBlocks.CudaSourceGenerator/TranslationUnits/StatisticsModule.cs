@@ -245,6 +245,21 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaDevice]
+    private static bool mathblocks_statistics_kendall_finish(
+        long concordant,
+        long discordant,
+        long left_ties,
+        long right_ties,
+        double* value)
+    {
+        *value = (double)(concordant - discordant) /
+            mathblocks_square_root(
+                (double)(concordant + discordant + left_ties) *
+                (concordant + discordant + right_ties));
+        return double.IsFinite(*value);
+    }
+
+    [CudaDevice]
     private static bool mathblocks_statistics_kendall_value(
         [CudaReadOnly] double* left_values,
         [CudaReadOnly] double* right_values,
@@ -275,11 +290,7 @@ internal static unsafe class StatisticsModule
                     discordant++;
             }
         }
-        *value = (double)(concordant - discordant) /
-            mathblocks_square_root(
-                (double)(concordant + discordant + left_ties) *
-                (concordant + discordant + right_ties));
-        return double.IsFinite(*value);
+        return mathblocks_statistics_kendall_finish(concordant, discordant, left_ties, right_ties, value);
     }
 
     [CudaDevice]
@@ -423,6 +434,50 @@ internal static unsafe class StatisticsModule
                 scratch[index] = mathblocks_statistics_rank_at(a, first->count, index);
                 scratch[first->count + index] = mathblocks_statistics_rank_at(b, first->count, index);
             }
+            Cuda.SyncThreads();
+        }
+
+        // Kendall: the threads of the block count the pairs of their first indices (left = thread, thread + block size, ...).
+        // The four counts are exact integers and add in any order; each thread adds its own to the four int fields that
+        // a scalar output holds at zero (boolean_value, rows, columns, count: no scratch), and thread 0 reads and clears
+        // them below. The counts fit an int for at most 65536 values (65536 * 65535 / 2 pairs); more values keep the
+        // serial long count of thread 0. The condition is the one of the case below.
+        bool kendall_parallel = opcode == 6 && first->count > 1 && first->count == second->count && first->count <= 65536;
+        if (kendall_parallel)
+        {
+            int kendall_count = first->count;
+            int concordant_pairs = 0;
+            int discordant_pairs = 0;
+            int left_tied_pairs = 0;
+            int right_tied_pairs = 0;
+            for (int left = thread; left < kendall_count; left += Cuda.BlockDim.X)
+            {
+                for (int right = left + 1; right < kendall_count; right++)
+                {
+                    double left_difference = a[left] - a[right];
+                    double right_difference = b[left] - b[right];
+                    int left_sign = left_difference > 0.0 ? 1 : left_difference < 0.0 ? -1 : 0;
+                    int right_sign = right_difference > 0.0 ? 1 : right_difference < 0.0 ? -1 : 0;
+                    if (left_sign == 0 && right_sign == 0)
+                        continue;
+                    if (left_sign == 0)
+                        left_tied_pairs++;
+                    else if (right_sign == 0)
+                        right_tied_pairs++;
+                    else if (left_sign == right_sign)
+                        concordant_pairs++;
+                    else
+                        discordant_pairs++;
+                }
+            }
+            if (concordant_pairs != 0)
+                Cuda.AtomicAdd(ref output->boolean_value, concordant_pairs);
+            if (discordant_pairs != 0)
+                Cuda.AtomicAdd(ref output->rows, discordant_pairs);
+            if (left_tied_pairs != 0)
+                Cuda.AtomicAdd(ref output->columns, left_tied_pairs);
+            if (right_tied_pairs != 0)
+                Cuda.AtomicAdd(ref output->count, right_tied_pairs);
             Cuda.SyncThreads();
         }
 
@@ -635,7 +690,21 @@ internal static unsafe class StatisticsModule
                     break;
                 }
                 case 6:
-                    if (first->count != second->count ||
+                    if (kendall_parallel)
+                    {
+                        long concordant = output->boolean_value;
+                        long discordant = output->rows;
+                        long left_ties = output->columns;
+                        long right_ties = output->count;
+                        output->boolean_value = 0;
+                        output->rows = 0;
+                        output->columns = 0;
+                        output->count = 0;
+                        if (!mathblocks_statistics_kendall_finish(
+                                concordant, discordant, left_ties, right_ties, &output->scalar_value))
+                            output->valid = 0;
+                    }
+                    else if (first->count != second->count ||
                         !mathblocks_statistics_kendall_value(a, b, first->count, &output->scalar_value))
                         output->valid = 0;
                     break;
