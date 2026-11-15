@@ -168,6 +168,34 @@ public sealed class MathBlockCudaDomainDeviceTests
         Assert.Equal(3L, counts.CoreCLR);
     }
 
+    /// <summary>
+    /// Verifies the counter equals the number of non-converged evaluations when many threads fail at once, at row counts below, at and above
+    /// the warp size and the block size: every row is the incomplete beta at a = b = 1e6, x = 0.5 and 256 iterations.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [InlineData(1)]
+    [InlineData(31)]
+    [InlineData(32)]
+    [InlineData(100)]
+    [InlineData(128)]
+    [InlineData(1_000)]
+    [InlineData(100_000)]
+    public void CUDACountsEveryRowWhenManyThreadsDoNotConvergeAtOnce(int rows)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var form = "elementwise.special.regularized-incomplete-beta@1";
+
+        var counts = Counts(
+            form,
+            [MathBlockValue.Vector(Enumerable.Repeat(0.5d, rows)), MathBlockValue.Scalar(1e6d), MathBlockValue.Scalar(1e6d), MathBlockValue.Scalar(-1d)],
+            new MathBlockDomainOptions { IncompleteBetaMaximumIterations = 256 },
+            form);
+
+        Assert.Equal((long)rows, counts.CoreCLR);
+        Assert.Equal((long)rows, counts.Cuda);
+    }
+
     /// <summary>Verifies the counters are zeroed before each execution: a converging execution after a non-converging one reports nothing.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
