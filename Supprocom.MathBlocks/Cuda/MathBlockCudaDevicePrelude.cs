@@ -44,6 +44,26 @@ internal static class MathBlockCudaDevicePrelude
         }
     }
 
+    // The add function of the counters, warp-aggregated from sm_70 as cooperative_groups does it (coalesced_threads, then labeled_partition by
+    // slot, then the group's rank 0 adds its size): __activemask names the lanes that arrive together, __match_any_sync groups them by slot, and
+    // the lowest lane of each group (%laneid, not threadIdx) adds the group's size once. Any subset of a warp is a valid group, so the result is
+    // the number of calls whatever the block shape; the sum is an integer sum, so its order does not matter, and no evaluation reads it. The
+    // header cooperative_groups.h is not used because NVRTC finds no header without an include path, which the compile options do not carry.
+    // Below sm_70 there is no match, and each call adds one.
+    private const string NonConvergenceAdd =
+        "static __device__ __forceinline__ void mathblocks_nonconvergence_add(int slot)\n{\n" +
+        "#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 700\n" +
+        "    const unsigned int active = __activemask();\n" +
+        "    const unsigned int peers = __match_any_sync(active, slot);\n" +
+        "    unsigned int lane;\n" +
+        "    asm volatile(\"mov.u32 %0, %%laneid;\" : \"=r\"(lane));\n" +
+        "    if (lane == (unsigned int)(__ffs((int)peers) - 1))\n" +
+        "        atomicAdd(&" + MathBlockCudaDeviceModule.NonConvergenceCountsSymbol + "[slot], (unsigned long long)__popc((int)peers));\n" +
+        "#else\n" +
+        "    atomicAdd(&" + MathBlockCudaDeviceModule.NonConvergenceCountsSymbol + "[slot], 1ull);\n" +
+        "#endif\n" +
+        "}\n";
+
     internal static string Create(MathBlockDomainOptions domain, IReadOnlyList<string> operations)
     {
         var text = new StringBuilder(4096);
@@ -73,8 +93,7 @@ internal static class MathBlockCudaDevicePrelude
         Limit(text, "elementwise_source_count", ElementwiseMathBlocks.SourceCount);
         text.Append("__device__ unsigned long long ").Append(MathBlockCudaDeviceModule.NonConvergenceCountsSymbol).Append('[')
             .Append(Math.Max(1, operations.Count).ToString(CultureInfo.InvariantCulture)).Append("];\n");
-        text.Append("static __device__ __forceinline__ void mathblocks_nonconvergence_add(int slot) { atomicAdd(&")
-            .Append(MathBlockCudaDeviceModule.NonConvergenceCountsSymbol).Append("[slot], 1ull); }\n");
+        text.Append(NonConvergenceAdd);
         foreach (var (suffix, family, identities) in Recorders)
             AppendRecorder(text, suffix, family, identities, operations);
         text.Append('\n');
