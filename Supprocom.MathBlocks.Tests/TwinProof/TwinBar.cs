@@ -59,10 +59,10 @@ internal static class TwinBar
         return text.ToString();
     }
 
-    /// <summary>Writes the table to the output and to the report folder, and returns the path of the file.</summary>
-    internal static string Publish(string fileName, List<TwinCell> cells)
+    /// <summary>Writes the table, led by an optional comment line, to the output and to the report folder, and returns the path of the file.</summary>
+    internal static string Publish(string fileName, List<TwinCell> cells, string note = "")
     {
-        var text = Render(cells);
+        var text = note + Render(cells);
         Console.WriteLine(text);
         return TwinReport.WriteText(fileName, text);
     }

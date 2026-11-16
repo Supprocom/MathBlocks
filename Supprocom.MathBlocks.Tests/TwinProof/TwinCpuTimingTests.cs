@@ -4,10 +4,14 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.TwinProof;
 
 /// <summary>
-/// The speed proof of the CPU routes, one fact per source (the value form and its sibling together): per block, the span overload over 262,144 and 1,048,576 rows of every input
-/// class, in nanoseconds per row; per row, the one-row params call, in nanoseconds per call. Each is the median of five repeats after a warm-up. The comparable 0.6.1-era operation is
-/// the vector operation with the same arithmetic per block (vector.greater-than for minimum and maximum, which have no vector twin) and the scalar operation per row, each measured on
-/// the same class in the same run. The tables go to cpu-block-&lt;source&gt;.tsv and cpu-row-&lt;source&gt;.tsv.
+/// The speed proof of the CPU routes, one fact per source (the value form and its sibling together), in the call shape of PatternResearcher's GenericCandidateBlockEvaluator, which serves
+/// per block and per row alike: inputs are fresh vectors (a copy of each operand's rows) plus the trailing fill scalar, and a twin is one call of the span overload with row validity and
+/// a new MathBlockDomainOptions, writing the value form's rows and the sibling's validity together. Per block that is 262,144 and 1,048,576 rows of every input class, in nanoseconds per
+/// row; per row it is the same call with one-row vectors, in nanoseconds per call. The comparable 0.6.1-era operation is the vector operation with the same arithmetic (vector.greater-than
+/// for minimum and maximum, which have no vector twin) through the span overload without row validity on the same inputs, measured on the same class in the same run. The value form and
+/// the sibling are one call, so both identities carry the same time. PatternResearcher replaces every non-finite operand row with 0 and marks it invalid itself before it calls MathBlocks,
+/// so the twins never see a non-finite value on the CPU: the table has no non-finite class on the CPU routes, and that is not a gap for that route; the device table and the row-reference
+/// safety tests cover non-finite arguments. Each time is the median of five repeats after a warm-up. The tables go to cpu-block-&lt;source&gt;.tsv and cpu-row-&lt;source&gt;.tsv.
 /// </summary>
 public sealed class TwinCpuTimingTests
 {
@@ -68,6 +72,8 @@ public sealed class TwinCpuTimingTests
     [Trait("Category", "Performance")]
     public void MaximumIsConsistentlyFastOnTheCpuRoutes() => Measure(9);
 
+    private const string Note = "# The twins and the 0.6.1-era comparators are timed in PatternResearcher's call shape (fresh vector inputs plus the fill scalar; span overload, with row validity for the twins). PatternResearcher replaces non-finite operand rows by 0 and marks them invalid before calling, so no non-finite class exists on the CPU routes.\n";
+
     private static void Measure(int index)
     {
         var identity = TwinIdentity.All[index];
@@ -77,11 +83,11 @@ public sealed class TwinCpuTimingTests
         MeasureBlock(identity, SmallSets.Value, block);
         MeasureBlock(identity, LargeSets.Value, block);
         TwinBar.Annotate(block);
-        _ = TwinBar.Publish(string.Concat("cpu-block-", identity.ShortName, ".tsv"), block);
+        _ = TwinBar.Publish(string.Concat("cpu-block-", identity.ShortName, ".tsv"), block, Note);
         var rows = new List<TwinCell>();
         MeasureRows(identity, LargeSets.Value, rows);
         TwinBar.Annotate(rows);
-        _ = TwinBar.Publish(string.Concat("cpu-row-", identity.ShortName, ".tsv"), rows);
+        _ = TwinBar.Publish(string.Concat("cpu-row-", identity.ShortName, ".tsv"), rows, Note);
         var failures = new List<string>();
         failures.AddRange(TwinBar.CheckWorstClassWithinTwiceMedian(block));
         failures.AddRange(TwinBar.CheckWithinTwiceReference(block));
@@ -91,65 +97,64 @@ public sealed class TwinCpuTimingTests
         TwinBar.Fail(identity.Source, failures);
     }
 
-    // The span overload of the form and of the sibling, and of the vector operation, on every class of one size.
+    // The twin's call as PatternResearcher makes it: fresh vectors from the operand rows, the fill scalar, the span overload with row validity and new domain options.
+    private static void CallTwin(MathBlockCudaOperationContract form, TwinIdentity identity, double[] first, double[] second, int offset, int count, double[] output, bool[] rowValid)
+    {
+        var left = MathBlockValue.Vector(first.AsSpan(offset, count).ToArray());
+        var right = identity.Arity == 2 ? MathBlockValue.Vector(second.AsSpan(offset, count).ToArray()) : left;
+        var inputs = TwinCpu.FormInputs(identity, left, right, TwinCpu.Fill);
+        _ = form.EvaluateCoreCLR(inputs, output.AsSpan(0, count), rowValid.AsSpan(0, count), new MathBlockDomainOptions());
+    }
+
+    // The comparator's call: the same fresh vectors without the fill, the span overload without row validity.
+    private static void CallReference(MathBlockCudaOperationContract reference, TwinIdentity identity, double[] first, double[] second, int offset, int count, double[] output)
+    {
+        var left = MathBlockValue.Vector(first.AsSpan(offset, count).ToArray());
+        var right = identity.Arity == 2 ? MathBlockValue.Vector(second.AsSpan(offset, count).ToArray()) : left;
+        var inputs = TwinCpu.SiblingInputs(identity, left, right);
+        _ = reference.EvaluateCoreCLR(inputs, output.AsSpan(0, count), new MathBlockDomainOptions());
+    }
+
+    // Per block: the whole class in one call of each.
     private static void MeasureBlock(TwinIdentity identity, TwinSet[] sets, List<TwinCell> cells)
     {
         var form = MathBlockCudaDeviceModule.GetOperation(identity.FormIdentity);
-        var sibling = MathBlockCudaDeviceModule.GetOperation(identity.SiblingIdentity);
         var reference = MathBlockCudaDeviceModule.GetOperation(identity.VectorReferenceIdentity);
-        var options = MathBlockDomainOptions.Default;
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var set = sets[setIndex];
             var count = set.First.Length;
-            var left = MathBlockValue.Vector(set.First);
-            var right = MathBlockValue.Vector(set.Second);
-            var formInputs = TwinCpu.FormInputs(identity, left, right, TwinCpu.Fill);
-            var siblingInputs = TwinCpu.SiblingInputs(identity, left, right);
             var output = new double[count];
-            var referenceOutput = new double[count];
-            var referenceNanoseconds = TwinTiming.NanosecondsPerRow(() => _ = reference.EvaluateCoreCLR(siblingInputs, referenceOutput, options), count);
-            var formNanoseconds = TwinTiming.NanosecondsPerRow(() => _ = form.EvaluateCoreCLR(formInputs, output, options), count);
-            var siblingNanoseconds = TwinTiming.NanosecondsPerRow(() => _ = sibling.EvaluateCoreCLR(siblingInputs, output, options), count);
+            var rowValid = new bool[count];
+            var referenceNanoseconds = TwinTiming.NanosecondsPerRow(() => CallReference(reference, identity, set.First, set.Second, 0, count, output), count);
+            var twinNanoseconds = TwinTiming.NanosecondsPerRow(() => CallTwin(form, identity, set.First, set.Second, 0, count, output, rowValid), count);
             var label = string.Create(CultureInfo.InvariantCulture, $"rows={count}");
-            cells.Add(new TwinCell(identity.FormIdentity, "cpu-block", set.Name, label, count, formNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
-            cells.Add(new TwinCell(identity.SiblingIdentity, "cpu-block", set.Name, label, count, siblingNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
+            cells.Add(new TwinCell(identity.FormIdentity, "cpu-block", set.Name, label, count, twinNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
+            cells.Add(new TwinCell(identity.SiblingIdentity, "cpu-block", set.Name, label, count, twinNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
         }
     }
 
-    // The one-row params call of the form and of the sibling, and of the scalar operation, over the first calls of every class.
+    // Per row: the same call with rows = 1, over the first calls of every class.
     private static void MeasureRows(TwinIdentity identity, TwinSet[] sets, List<TwinCell> cells)
     {
         var form = MathBlockCudaDeviceModule.GetOperation(identity.FormIdentity);
-        var sibling = MathBlockCudaDeviceModule.GetOperation(identity.SiblingIdentity);
-        var scalar = MathBlockCatalog.Standard.Get(identity.Source, 1);
+        var reference = MathBlockCudaDeviceModule.GetOperation(identity.VectorReferenceIdentity);
+        var output = new double[1];
+        var rowValid = new bool[1];
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var set = sets[setIndex];
-            var formCalls = new MathBlockValue[Calls][];
-            var siblingCalls = new MathBlockValue[Calls][];
-            var scalarCalls = new MathBlockValue[Calls][];
-            for (var call = 0; call < Calls; call++)
-            {
-                var left = MathBlockValue.Vector([set.First[call]]);
-                var right = MathBlockValue.Vector([set.Second[call]]);
-                formCalls[call] = TwinCpu.FormInputs(identity, left, right, TwinCpu.Fill);
-                siblingCalls[call] = TwinCpu.SiblingInputs(identity, left, right);
-                scalarCalls[call] = TwinCpu.SiblingInputs(identity, MathBlockValue.Scalar(set.First[call]), MathBlockValue.Scalar(set.Second[call]));
-            }
-
-            var scalarNanoseconds = TwinTiming.NanosecondsPerRow(() => RunCalls(scalarCalls, inputs => scalar.Evaluate(inputs)), Calls);
-            var formNanoseconds = TwinTiming.NanosecondsPerRow(() => RunCalls(formCalls, inputs => form.EvaluateCoreCLR(inputs)), Calls);
-            var siblingNanoseconds = TwinTiming.NanosecondsPerRow(() => RunCalls(siblingCalls, inputs => sibling.EvaluateCoreCLR(inputs)), Calls);
+            var referenceNanoseconds = TwinTiming.NanosecondsPerRow(() => RunCalls(call => CallReference(reference, identity, set.First, set.Second, call, 1, output)), Calls);
+            var twinNanoseconds = TwinTiming.NanosecondsPerRow(() => RunCalls(call => CallTwin(form, identity, set.First, set.Second, call, 1, output, rowValid)), Calls);
             var label = string.Create(CultureInfo.InvariantCulture, $"calls={Calls}");
-            cells.Add(new TwinCell(identity.FormIdentity, "cpu-row", set.Name, label, Calls, formNanoseconds, identity.ScalarIdentity, scalarNanoseconds));
-            cells.Add(new TwinCell(identity.SiblingIdentity, "cpu-row", set.Name, label, Calls, siblingNanoseconds, identity.ScalarIdentity, scalarNanoseconds));
+            cells.Add(new TwinCell(identity.FormIdentity, "cpu-row", set.Name, label, Calls, twinNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
+            cells.Add(new TwinCell(identity.SiblingIdentity, "cpu-row", set.Name, label, Calls, twinNanoseconds, identity.VectorReferenceIdentity, referenceNanoseconds));
         }
     }
 
-    private static void RunCalls(MathBlockValue[][] calls, Func<MathBlockValue[], MathBlockValue> evaluate)
+    private static void RunCalls(Action<int> call)
     {
-        for (var call = 0; call < calls.Length; call++)
-            _ = evaluate(calls[call]);
+        for (var index = 0; index < Calls; index++)
+            call(index);
     }
 }
