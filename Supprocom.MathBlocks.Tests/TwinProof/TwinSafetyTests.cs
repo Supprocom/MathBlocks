@@ -178,8 +178,9 @@ public sealed class TwinSafetyTests
     }
 
     /// <summary>
-    /// Verifies no identity honours a domain option: none of the 20 forms and siblings lists a limit set by a MathBlockDomainOptions property, and each route gives the same bits and
-    /// validity under the smallest and the largest legal option sets as under the defaults.
+    /// Verifies no identity honours a domain option: none of the 20 forms and siblings lists a limit set by a MathBlockDomainOptions property beyond the device module's
+    /// module-wide limits, which every operation lists (taken from scalar.add@1, which reads none of them), and each route gives the same bits and validity under the
+    /// smallest and the largest legal option sets as under the defaults.
     /// </summary>
     [Fact]
     public void NoDomainOptionChangesTheseIdentities()
@@ -187,6 +188,15 @@ public sealed class TwinSafetyTests
         var failures = new List<string>();
         var set = TwinSets.ForRows(Rows, includeReal: false, nonFinite: false)[8];
         MathBlockDomainOptions[] variants = [TwinOptions.Smallest(), TwinOptions.Largest()];
+        var moduleWide = new HashSet<string>(StringComparer.Ordinal);
+        var reference = MathBlockCatalog.Standard.Get("scalar.add", 1).Limits;
+        for (var limitIndex = 0; limitIndex < reference.Count; limitIndex++)
+        {
+            if (reference[limitIndex].Option is { } option && option.StartsWith("MathBlockDomainOptions.", StringComparison.Ordinal))
+                moduleWide.Add(reference[limitIndex].Name);
+        }
+
+        Console.WriteLine("Module-wide domain-option limits listed by scalar.add@1: " + moduleWide.Count.ToString(CultureInfo.InvariantCulture));
         for (var identityIndex = 0; identityIndex < TwinIdentity.All.Length; identityIndex++)
         {
             var identity = TwinIdentity.All[identityIndex];
@@ -195,7 +205,8 @@ public sealed class TwinSafetyTests
                 var limits = MathBlockCatalog.Standard.Get(name[..^2], 1).Limits;
                 for (var limitIndex = 0; limitIndex < limits.Count; limitIndex++)
                 {
-                    if (limits[limitIndex].Option is { } option && option.StartsWith("MathBlockDomainOptions.", StringComparison.Ordinal))
+                    if (limits[limitIndex].Option is { } option && option.StartsWith("MathBlockDomainOptions.", StringComparison.Ordinal) &&
+                        !moduleWide.Contains(limits[limitIndex].Name))
                         failures.Add(name + " lists the limit " + limits[limitIndex].Name + " set by " + option + ".");
                 }
             }
