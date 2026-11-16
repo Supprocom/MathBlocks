@@ -78,7 +78,7 @@ public sealed class TwinCpuTimingTests
     {
         var identity = TwinIdentity.All[index];
         if (TwinRealData.Get() is null)
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Real market class skipped: {TwinRealData.SkipReason}"));
+            Console.WriteLine($"Real market class skipped: {TwinRealData.SkipReason}");
         var block = new List<TwinCell>();
         MeasureBlock(identity, SmallSets.Value, block);
         MeasureBlock(identity, LargeSets.Value, block);

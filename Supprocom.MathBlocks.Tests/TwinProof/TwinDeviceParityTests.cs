@@ -89,7 +89,7 @@ public sealed class TwinDeviceParityTests
     private static void CompareShape(TwinDeviceRig rig, TwinIdentity identity, TwinShape shape, TwinSet set, List<string> failures)
     {
         var (first, second) = TwinArgument.Make(shape, set);
-        var fill = set.Name is "Invalid" or "Mixed" ? 0d : TwinCpu.Fill;
+        var fill = string.Equals(set.Name, "Invalid", StringComparison.Ordinal) || string.Equals(set.Name, "Mixed", StringComparison.Ordinal) ? 0d : TwinCpu.Fill;
         var expected = Expected(identity, first, second, fill);
         var actual = rig.Run(identity, shape, first.Constant, second.Constant, fill);
         var label = string.Concat(identity.Source, " ", shape.ToString(), " class ", set.Name, " module dispatch");

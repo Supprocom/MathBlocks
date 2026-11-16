@@ -219,7 +219,7 @@ public sealed class TwinSafetyTests
     private static void ReportRealSkip()
     {
         if (TwinRealData.Get() is null)
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Real market class skipped: {TwinRealData.SkipReason}"));
+            Console.WriteLine($"Real market class skipped: {TwinRealData.SkipReason}");
     }
 
     // Runs every route on one identity, argument mix and class, and compares it with the oracle.

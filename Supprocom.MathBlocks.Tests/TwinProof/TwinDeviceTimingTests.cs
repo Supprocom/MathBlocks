@@ -21,7 +21,7 @@ public sealed class TwinDeviceTimingTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         if (TwinRealData.Get() is null)
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Real market class skipped: {TwinRealData.SkipReason}"));
+            Console.WriteLine($"Real market class skipped: {TwinRealData.SkipReason}");
         var cells = new List<TwinCell>();
         MeasureSize(SmallRows, cells);
         MeasureSize(LargeRows, cells);
