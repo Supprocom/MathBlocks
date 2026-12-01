@@ -141,7 +141,7 @@ internal static class WindowCudaBlockCatalog
         new("window-accurate.population-standard-deviation@1", MathBlockCudaFamily.Window, 114),
         new("window-accurate-valid.population-standard-deviation@1", MathBlockCudaFamily.Window, 115),
         new("window-accurate.sample-standard-deviation@1", MathBlockCudaFamily.Window, 116),
-        new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117)
+        new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117),
         .. CreateMaskedFeatures(),
     ];
 
