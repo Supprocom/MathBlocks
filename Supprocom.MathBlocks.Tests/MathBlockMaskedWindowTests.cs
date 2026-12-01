@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -68,6 +69,67 @@ public sealed class MathBlockMaskedWindowTests
         _ => MathBlockPath.ReflectedCumulativeSum(x),
     };
 
+    private static readonly MethodInfo CoreMethod = typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockMaskedWindow", throwOnError: true)!
+        .GetMethod("Expanding", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+    // The core itself (internal, reached by reflection), so a series can hold NaN and infinities, which no public vector can.
+    private static unsafe (int Finite, float[] Values, bool[] Valid) Core(int kind, float[] x, bool[] present, int width, int missing)
+    {
+        var count = x.Length;
+        var flags = new int[count];
+        for (var index = 0; index < count; index++)
+            flags[index] = present[index] ? 1 : 0;
+        var values = new float[count];
+        var valid = new int[count];
+        var rows = new bool[count];
+        var table = new float[missing + 2];
+        var (first, second) = Parameters(kind);
+        int finite;
+        fixed (float* seriesPointer = x)
+        fixed (int* flagsPointer = flags)
+        fixed (float* tablePointer = table)
+        fixed (float* valuesPointer = values)
+        fixed (int* validPointer = valid)
+        {
+            var floats = typeof(float*);
+            var ints = typeof(int*);
+            finite = (int)CoreMethod.Invoke(
+                null,
+                [
+                    kind, 0, Pointer.Box(seriesPointer, floats), Pointer.Box(flagsPointer, ints), count, first, second, width, missing, Fill,
+                    Pointer.Box(tablePointer, floats), Pointer.Box(valuesPointer, floats), Pointer.Box(validPointer, ints)
+                ])!;
+            var again = (int)CoreMethod.Invoke(
+                null,
+                [
+                    kind, 1, Pointer.Box(seriesPointer, floats), Pointer.Box(flagsPointer, ints), count, first, second, width, missing, Fill,
+                    Pointer.Box(tablePointer, floats), Pointer.Box(valuesPointer, floats), Pointer.Box(validPointer, ints)
+                ])!;
+            Assert.Equal(finite, again);
+        }
+
+        for (var index = 0; index < count; index++)
+            rows[index] = valid[index] != 0;
+        return (finite, values, rows);
+    }
+
+    private static bool SameBits(float left, float right) => (float.IsNaN(left) && float.IsNaN(right)) || Bits(left) == Bits(right);
+
+    private static float[] SeriesWithBadValues(Random random, int count)
+    {
+        var x = RandomSeries(random, count);
+        if (random.Next(8) == 0)
+        {
+            float[] bad = [float.NaN, float.PositiveInfinity, float.NegativeInfinity, float.MaxValue, -float.MaxValue];
+            var injected = random.Next(1, 3);
+            for (var i = 0; i < injected; i++)
+                x[random.Next(count)] = bad[random.Next(bad.Length)];
+        }
+
+        return x;
+    }
+
     private static long ProveAllPresentEqualsToday(int series, int seed)
     {
         var random = new Random(seed);
@@ -75,20 +137,23 @@ public sealed class MathBlockMaskedWindowTests
         for (var round = 0; round < series; round++)
         {
             var count = random.Next(1, 26);
-            var x = RandomSeries(random, count);
+            var x = SeriesWithBadValues(random, count);
             var present = new bool[count];
             Array.Fill(present, true);
             var width = random.Next(1, count + 1);
             foreach (var kind in Kinds)
             {
                 var today = Today(kind, x);
-                var (values, valid) = Masked(kind, x, present, width, 0);
+                var (finite, values, valid) = Core(kind, x, present, width, 0);
+
+                // The whole output is invalid exactly when today's input or result holds a non-finite value.
+                Assert.Equal(x.All(float.IsFinite) && today.All(float.IsFinite) ? 1 : 0, finite);
                 for (var row = 0; row < count; row++)
                 {
                     Assert.Equal(row >= width - 1, valid[row]);
                     if (!valid[row])
                         continue;
-                    Assert.Equal(Bits(today[row]), Bits(values[row]));
+                    Assert.True(SameBits(today[row], values[row]));
                     rows++;
                 }
             }
@@ -118,7 +183,7 @@ public sealed class MathBlockMaskedWindowTests
         var valid = new bool[count];
         var live = new bool[count];
         for (var slot = 0; slot < count; slot++)
-            live[slot] = present[slot] && float.IsFinite(x[slot]);
+            live[slot] = present[slot];
 
         var segmentStart = new int[count];
         var previous = -1;
@@ -222,22 +287,81 @@ public sealed class MathBlockMaskedWindowTests
         }
     }
 
-    /// <summary>Verifies a present non-finite value is treated as absent, for the state and for the rows.</summary>
+    /// <summary>
+    /// Verifies the core treats a present non-finite value as a data error and not as an absent slot: K absent slots plus one present
+    /// NaN, infinity or overflow give an invalid output at any K, a re-seed after a longer gap does not undo it, and an absent slot
+    /// holding NaN is ignored.
+    /// </summary>
     [Fact]
-    public void PresentNonFiniteValuesAreTreatedAsAbsent()
+    public void CorePresentNonFiniteValueInvalidatesAtAnyK()
     {
-        float[] x = [1f, 2f, float.PositiveInfinity, 4f, 5f, float.NaN, float.NaN, 8f, 9f, 10f];
-        var present = new bool[x.Length];
-        Array.Fill(present, true);
         foreach (var kind in Kinds)
         {
-            var (values, valid) = Masked(kind, x, present, 2, 1);
-            var (expected, expectedValid) = Expected(kind, x, present, 2, 1);
-            Assert.Equal(expectedValid, valid);
-            Assert.Equal(expected.Select(Bits), values.Select(Bits));
-            Assert.False(valid[2]);
-            Assert.False(valid[5]);
-            Assert.False(valid[7]);
+            foreach (var bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            {
+                // Width 4, K 2: two absent slots plus the present bad value in one window.
+                float[] x = [1f, 2f, bad, 4f, 5f, 6f, 7f, 8f];
+                bool[] present = [true, false, true, false, true, true, true, true];
+                Assert.Equal(0, Core(kind, x, present, 4, 2).Finite);
+                Assert.Equal(0, Core(kind, x, present, 4, 3).Finite);
+
+                // A gap of more than K re-seeds the state after the bad value, and the call stays invalid.
+                bool[] gap = [true, true, true, false, false, false, true, true];
+                float[] y = [1f, bad, 3f, 0f, 0f, 0f, 7f, 8f];
+                Assert.Equal(0, Core(kind, y, gap, 2, 1).Finite);
+
+                // The same value in an absent slot is ignored.
+                bool[] hidden = [true, false, false, true, true, true, true, true];
+                Assert.Equal(1, Core(kind, x, hidden, 4, 2).Finite);
+            }
+        }
+    }
+
+    /// <summary>Verifies a result that overflows (an infinity, as today's operation gives) invalidates the whole output at any K, also with absent slots.</summary>
+    [Fact]
+    public void OperationOverflowInvalidatesTheWholeOutputAtAnyK()
+    {
+        float[] x = [1f, float.MaxValue, float.MaxValue, 2f, 3f, 4f];
+        bool[] present = [false, true, true, true, true, true];
+        foreach (var kind in new[] { CumulativeSumKind, CumulativeDeviationKind, ReflectedCumulativeSumKind })
+        {
+            foreach (var (width, missing) in new[] { (3, 0), (3, 1), (3, 2), (1, 0) })
+            {
+                var value = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked", 1)
+                    .Evaluate(OperationInputs(kind, x, present, width, missing, validity: false));
+                var sibling = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked-valid", 1)
+                    .Evaluate(OperationInputs(kind, x, present, width, missing, validity: true));
+                Assert.False(value.IsValid, $"{kind} {width} {missing}");
+                Assert.False(sibling.IsValid, $"{kind} {width} {missing}");
+            }
+
+            // The overflowing slot absent: the call is valid.
+            bool[] skipped = [true, false, true, true, true, true];
+            Assert.True(MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked", 1)
+                .Evaluate(OperationInputs(kind, x, skipped, 3, 1, validity: false)).IsValid);
+        }
+    }
+
+    /// <summary>Verifies an invalid series input (the result of an overflowing operation) gives an invalid result and sibling at K in {0, 2, W-1}.</summary>
+    [Fact]
+    public void InvalidSeriesInputGivesInvalidResultAndSibling()
+    {
+        var invalid = MathBlockCatalog.Standard.Get("vector.cumulative-sum", 1)
+            .Evaluate([MathBlockValue.Vector([float.MaxValue, float.MaxValue, 1f, 2f])]);
+        Assert.False(invalid.IsValid);
+        bool[] present = [true, true, true, true];
+        foreach (var kind in Kinds)
+        {
+            foreach (var missing in new[] { 0, 2, 3 })
+            {
+                foreach (var validity in new[] { false, true })
+                {
+                    var operation = MathBlockCatalog.Standard.Get(Identifiers[kind] + (validity ? "-masked-valid" : "-masked"), 1);
+                    var inputs = OperationInputs(kind, [1f, 2f, 3f, 4f], present, 4, missing, validity);
+                    inputs[0] = invalid;
+                    Assert.False(operation.Evaluate(inputs).IsValid);
+                }
+            }
         }
     }
 

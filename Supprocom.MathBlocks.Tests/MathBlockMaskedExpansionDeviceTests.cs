@@ -23,7 +23,7 @@ public sealed class MathBlockMaskedExpansionDeviceTests
     /// <summary>
     /// Verifies the five masked operations and their five validity siblings give the CoreCLR values and validity on the device, bit for
     /// bit, over the mask classes (0, 1, K and K+1 absent slots; absent at the start, end and middle; runs of K across window edges;
-    /// all missing; K = 0; K = W-1; slot t absent; present non-finite values), random series and every whole-call invalid input.
+    /// all missing; K = 0; K = W-1; slot t absent; overflow, which invalidates the whole output), random series and every whole-call invalid input.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
@@ -121,10 +121,15 @@ public sealed class MathBlockMaskedExpansionDeviceTests
 
         var allPresent = new bool[Length];
         Array.Fill(allPresent, true);
-        var nonFinite = Series(random, Length);
-        nonFinite[3] = float.NaN;
-        nonFinite[7] = float.PositiveInfinity;
-        cases["non-finite-present"] = Make(nonFinite, allPresent, 3f, 1f);
+        // A result that overflows invalidates the whole output on both routes, at any K, also with absent slots.
+        var overflow = Series(random, Length);
+        overflow[3] = float.MaxValue;
+        overflow[4] = float.MaxValue;
+        cases["overflow-present"] = Make(overflow, allPresent, 3f, 1f);
+        var overflowGap = (bool[])allPresent.Clone();
+        overflowGap[1] = false;
+        overflowGap[2] = false;
+        cases["overflow-with-gap"] = Make(overflow, overflowGap, 3f, 2f);
         var plain = Series(random, Length);
         foreach (var (width, missing, label) in new (float, float, string)[]
                  {
