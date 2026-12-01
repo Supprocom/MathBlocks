@@ -31,7 +31,7 @@ public sealed class MathBlockSoftDoubleDeviceTests
             2 => SoftDoubleProof.Bits(x * y),
             3 => SoftDoubleProof.Bits(x / y),
             4 => SoftDoubleProof.Bits(Math.Sqrt(x)),
-            5 => SoftDoubleProof.Bits(Math.FusedMultiplyAdd(x, y, z)),
+            5 or 6 => SoftDoubleProof.Bits(Math.FusedMultiplyAdd(x, y, z)),
             7 => SoftDoubleProof.Bits(Math.Floor(x)),
             8 => SoftDoubleProof.Bits(Math.Ceiling(x)),
             9 => SoftDoubleProof.Bits(Math.Truncate(x)),
