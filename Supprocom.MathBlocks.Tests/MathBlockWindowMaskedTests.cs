@@ -14,9 +14,9 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
     /// <summary>Gets the admitted sources in usage order.</summary>
     public static TheoryData<string> AdmittedSources => [.. Sources];
 
-    /// <summary>Verifies the registry holds the 46 admitted forms and siblings, apart from Standard.</summary>
+    /// <summary>Verifies the registry holds the 46 admitted forms and siblings, and Standard registers the same instances.</summary>
     [Fact]
-    public void RegistryHoldsTheAdmittedFormsAndSiblingsOutsideStandard()
+    public void RegistryHoldsTheAdmittedFormsAndSiblingsAndStandardRegistersThem()
     {
         Assert.Equal(46, Sources.Length);
         Assert.Equal(46, Sources.Distinct(StringComparer.Ordinal).Count());
@@ -25,7 +25,7 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
             .Order(StringComparer.Ordinal);
         Assert.Equal(expected, Masked.Operations.Select(operation => operation.Identity), StringComparer.Ordinal);
         var standard = MathBlockCatalog.Standard.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
-        Assert.All(Masked.Operations, operation => Assert.DoesNotContain(operation.Identity, standard));
+        Assert.All(Masked.Operations, operation => Assert.Contains(operation.Identity, standard));
         foreach (var source in Sources)
         {
             Assert.Equal(SourceArity(source) + 4, MaskedForm(source).Arity);

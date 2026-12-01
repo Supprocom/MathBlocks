@@ -1,0 +1,166 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Verifies without a device the masked window forms' opcodes, source map, scratch and launch rules, and that those of the unmasked forms are unchanged.</summary>
+public sealed class MathBlockWindowMaskedPlanTests
+{
+    // The window source (0 .. 52) that each masked index evaluates, frozen here: a reorder of WindowMaskedMathBlocks.Sources, or of the
+    // window sources, changes the opcodes of the masked forms and fails this pin.
+    private static readonly int[] FrozenSourceMap =
+    [
+        42, 41, 17, 50, 52, 19, 13, 31, 26, 43, 40, 27, 45, 11, 38, 32, 35, 39, 12, 46, 49, 33, 47, 48, 44, 0, 1, 16, 3, 8, 7, 5, 6, 9, 10,
+        18, 14, 20, 23, 24, 29, 28, 25, 36, 37, 51
+    ];
+
+    private static readonly Type Catalog = typeof(MathBlockCudaDeviceModule).Assembly
+        .GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+
+    /// <summary>Verifies the masked source order is the frozen one, and each masked form and sibling has opcode 118 + 2 * index + sibling in the window family.</summary>
+    [Fact]
+    public void MaskedOpcodesFollowTheFrozenSourceOrder()
+    {
+        var library = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.WindowMaskedMathBlocks", throwOnError: true)!;
+        var sources = (string[])library.GetField("Sources", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        Assert.Equal(Sources, sources);
+        Assert.Equal(FrozenSourceMap.Length, sources.Length);
+        for (var index = 0; index < sources.Length; index++)
+        {
+            var form = MathBlockCudaDeviceModule.GetOperation($"window-masked.{sources[index]}@1");
+            var sibling = MathBlockCudaDeviceModule.GetOperation($"window-masked-valid.{sources[index]}@1");
+            Assert.Equal(MathBlockCudaOperationFamily.Window, form.Family);
+            Assert.Equal(MathBlockCudaOperationFamily.Window, sibling.Family);
+            Assert.Equal(118 + (2 * index), form.Opcode);
+            Assert.Equal(119 + (2 * index), sibling.Opcode);
+            Assert.Equal(MaskedForm(sources[index]).Arity, form.Arity);
+            Assert.Equal(MaskedValidity(sources[index]).Arity, sibling.Arity);
+            Assert.Equal(128u, form.NativeBlockSize);
+        }
+    }
+
+    /// <summary>Verifies the opcode to window source map is the frozen one in the library, in the device table and in the unmasked forms' opcodes.</summary>
+    [Fact]
+    public void MaskedSourceMapMatchesTheLibraryAndTheDeviceTable()
+    {
+        var library = (int[])Catalog.GetField("MaskedSources", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        Assert.Equal(FrozenSourceMap, library);
+        for (var index = 0; index < Sources.Length; index++)
+            Assert.Equal(MathBlockCudaDeviceModule.GetOperation($"window.{Sources[index]}@1").Opcode / 2, FrozenSourceMap[index]);
+
+        var text = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot(), "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
+        var start = text.IndexOf("mathblocks_window_masked_source(int index)", StringComparison.Ordinal);
+        Assert.True(start > 0, "The device source table was not found.");
+        var end = text.IndexOf("[CudaDevice]", start, StringComparison.Ordinal);
+        var device = Regex.Matches(text[start..end], @"case (\d+):\s*return (-?\d+);")
+            .Select(match => (Index: int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                Source: int.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))
+            .OrderBy(item => item.Index)
+            .ToArray();
+        Assert.Equal(FrozenSourceMap.Length, device.Length);
+        for (var index = 0; index < device.Length; index++)
+        {
+            Assert.Equal(index, device[index].Index);
+            Assert.Equal(FrozenSourceMap[index], device[index].Source);
+        }
+    }
+
+    /// <summary>Verifies the masked scratch is the unmasked source's scratch plus the gathered series, the offsets and for the Boolean series the flags.</summary>
+    [Fact]
+    public void MaskedScratchHoldsTheSourceScratchAndTheGather()
+    {
+        var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
+        for (var index = 0; index < Sources.Length; index++)
+        {
+            var source = FrozenSourceMap[index];
+            var flags = string.Equals(Sources[index], "path.longest-true-run", StringComparison.Ordinal);
+            var series = flags ? 0 : SeriesCount(Sources[index]);
+            foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
+            {
+                var expected = (long)scratch.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
+                Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
+                Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
+            }
+        }
+    }
+
+    /// <summary>Verifies one row per thread for every masked form, and that the rows per thread and scratch of the sources 0 to 58 are the earlier rules.</summary>
+    [Fact]
+    public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
+    {
+        var rows = Catalog.GetMethod("RowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
+        for (var source = 0; source < 59; source++)
+        {
+            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
+            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
+            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L])!);
+            foreach (var width in new long[] { 1, 5, 34, 89 })
+                Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
+        }
+
+        for (var index = 0; index < Sources.Length; index++)
+        {
+            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, null])!);
+            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, 13L])!);
+        }
+    }
+
+    /// <summary>Verifies the largest masked width follows the scratch rule: the plan (ResolveWindowLaunch) takes the same limit and throws the window scratch error above it, so the device never overruns its slice.</summary>
+    [Fact]
+    public void AMaskedWidthBeyondTheScratchLimitHasALimit()
+    {
+        var maximum = Catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!;
+        var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var limit = int.MaxValue / (4L * 128L);
+        for (var index = 0; index < Sources.Length; index++)
+        {
+            var width = (long)maximum.Invoke(null, [59 + index, 128])!;
+            Assert.InRange(width, 1L, int.MaxValue);
+            Assert.True((long)scratch.Invoke(null, [59 + index, width])! <= limit, Sources[index]);
+            if (width < int.MaxValue)
+                Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
+        }
+    }
+
+    // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
+    private static long EarlierScratch(int source, long width) => source switch
+    {
+        44 or 47 or 48 => width,
+        2 or 3 or 8 or 21 => width * 2,
+        22 => width * (width - 1),
+        15 => width * (width + 1),
+        53 or 54 => 118,
+        55 or 56 or 57 or 58 => 236,
+        _ => 0
+    };
+
+    private static long EarlierRowsPerThread(int source, long? width)
+    {
+        if (source is not (47 or 48 or >= 53))
+            return 1;
+        if (width is not { } planned)
+            return 256;
+        return planned * 2 < 32 ? 32 : planned * 2;
+    }
+
+    private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
+    {
+        foreach (var start in new[] { Path.GetDirectoryName(sourceFile)!, Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                if (Path.Exists(Path.Combine(directory.FullName, ".git")) &&
+                    Directory.Exists(Path.Combine(directory.FullName, "MathBlocks.CudaSourceGenerator")))
+                    return directory.FullName;
+                directory = directory.Parent;
+            }
+        }
+        throw new DirectoryNotFoundException("The repository root was not found.");
+    }
+}
