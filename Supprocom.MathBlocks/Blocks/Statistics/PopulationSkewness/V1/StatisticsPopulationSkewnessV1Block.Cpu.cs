@@ -21,7 +21,7 @@ public static partial class MathBlockStatistics
 
             second /= span.Length;
             third /= span.Length;
-            return third / Math.Pow(second, 1.5f);
+            return third / MathBlockScalar.Power(second, 1.5f);
         }
 
         for (var index = 0; index < values.Count; index++)
