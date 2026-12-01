@@ -1452,6 +1452,32 @@ internal static unsafe class WindowModule
         int* offsets = (int*)(gathered_first + (float_series * width));
         int* gathered_flags = offsets + width;
         int maps_index = source == 49 || source == 50 ? 1 : 0;
+        if (source == 42 || source == 43 || source == 49 || source == 50)
+        {
+            // The extreme kernel slides a monotone deque over the present slots (MathBlockMaskedExtreme, the core CoreCLR runs),
+            // in the width window offsets of the scratch. A thread takes one contiguous run of rows and primes with the slots before it.
+            int chunk = (count + threads - 1) / threads;
+            int begin = thread * chunk;
+            int stop = begin + chunk;
+            if (stop > count)
+                stop = count;
+            if (begin < stop)
+                Supprocom.MathBlocks.MathBlockMaskedExtreme.Rows(
+                    a,
+                    present,
+                    width,
+                    missing,
+                    source == 43 || source == 49,
+                    source == 49 || source == 50,
+                    begin,
+                    stop,
+                    offsets,
+                    fill,
+                    sibling,
+                    result,
+                    (int*)output->data_pointer);
+            return;
+        }
         for (int end = thread; end < count; end += threads)
         {
             bool row_valid = false;
