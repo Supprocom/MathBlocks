@@ -97,7 +97,7 @@ internal sealed class MathBlockWindowForm
     private MathBlockType ResolveFormType(IReadOnlyList<MathBlockType> types)
     {
         var sourceType = ResolveSourceType(types, out var rows);
-        RequireWidthType(types[source.Arity]);
+        MathBlockGuard.RequireDimensionlessScalar(types[source.Arity]);
         var fill = types[source.Arity + 1];
         MathBlockTypeRules.RequireKind(fill, MathBlockValueKind.Scalar);
         if (fill.Unit != sourceType.Unit)
@@ -108,7 +108,7 @@ internal sealed class MathBlockWindowForm
     private MathBlockType ResolveValidityType(IReadOnlyList<MathBlockType> types)
     {
         _ = ResolveSourceType(types, out var rows);
-        RequireWidthType(types[source.Arity]);
+        MathBlockGuard.RequireDimensionlessScalar(types[source.Arity]);
         return MathBlockType.BooleanVector(rows);
     }
 
@@ -182,12 +182,6 @@ internal sealed class MathBlockWindowForm
             output,
             lift == MathBlockWindowLift.Scalar ? MathBlockValueKind.Scalar : MathBlockValueKind.Vector);
         return output;
-    }
-
-    private static void RequireWidthType(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);
-        MathBlockTypeRules.RequireDimensionless(type);
     }
 
     private bool TryResolveExtent(

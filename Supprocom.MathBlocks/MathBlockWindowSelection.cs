@@ -61,11 +61,11 @@ internal static class MathBlockWindowSelection
             size++;
             if (row < width - 1)
             {
-                Store(values, valid, row, fill, 0f, false);
+                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 continue;
             }
             var extreme = deque[head];
-            Store(values, valid, row, fill, position ? extreme - (row - width + 1) : x[extreme], true);
+            MathBlockRowStore.Store(values, valid, row, fill, position ? extreme - (row - width + 1) : x[extreme], true);
         }
     }
 
@@ -88,15 +88,15 @@ internal static class MathBlockWindowSelection
         if (probability is not (>= 0f and <= 1f))
         {
             for (var row = 0; row < count; row++)
-                Store(values, valid, row, fill, 0f, false);
+                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
             return;
         }
         for (var row = 0; row < width - 1; row++)
-            Store(values, valid, row, fill, 0f, false);
+            MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
         if (width == 1)
         {
             for (var row = 0; row < count; row++)
-                Store(values, valid, row, fill, x[row], true);
+                MathBlockRowStore.Store(values, valid, row, fill, x[row], true);
             return;
         }
 
@@ -117,7 +117,7 @@ internal static class MathBlockWindowSelection
             var lower = x[heaps.Lower[0]];
             var upper = lowerIndex == upperIndex ? lower : x[heaps.Upper[0]];
             var result = lower * (1f - weight) + upper * weight;
-            Store(values, valid, row, fill, result, float.IsFinite(result));
+            MathBlockRowStore.Store(values, valid, row, fill, result, float.IsFinite(result));
         }
     }
 
@@ -126,14 +126,6 @@ internal static class MathBlockWindowSelection
     {
         var bits = BitConverter.SingleToInt32Bits(value);
         return bits >= 0 ? bits : bits ^ int.MaxValue;
-    }
-
-    private static void Store(float[]? values, bool[]? valid, int row, float fill, float value, bool computed)
-    {
-        if (values is not null)
-            values[row] = computed ? value : fill;
-        if (valid is not null)
-            valid[row] = computed;
     }
 
     // Lower is a max-heap and Upper a min-heap under Compare. Positions[i % width] is index i's position in its
