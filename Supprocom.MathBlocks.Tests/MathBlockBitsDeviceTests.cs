@@ -14,7 +14,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// for information, with the CoreCLR instruction of the same function. When it differs from the reference, a probe kernel runs both over the edge list and a sample and the first
 /// three differing operands are printed with both results. The speed is a dependent chain of the function in registers (no memory traffic), the best of five launches, measured twice
 /// in separate passes so the noise shows; it is in picoseconds per evaluation. Lines go to the file named by MATHBLOCKS_DEVICE_LOG (tab separated: device, function, precision,
-/// variant, against the reference, against the CoreCLR instruction, picoseconds of pass 1, picoseconds of pass 2, checksum of the timed launch). It needs a CUDA device: about 12 minutes.
+/// variant, against the reference, against the CoreCLR instruction, picoseconds of pass 1, picoseconds of pass 2, checksum of the timed launch). Variants: ref, hw (the instruction), hy (the hybrid). It needs a CUDA device: about 16 minutes.
 /// </summary>
 public sealed class MathBlockBitsDeviceTests
 {
@@ -26,11 +26,12 @@ public sealed class MathBlockBitsDeviceTests
     private const int TimedLaunches = 5;
     private const int ProbeSample = 1 << 20;
 
-    // The functions that have a kernel, and whether each has a hardware variant.
-    private static readonly (string Function, bool Hardware)[] Kernels =
+    // The functions that have a kernel, and the variants of each beyond the reference: hw is the device instruction, hy the hybrid (the reference for a NaN operand, the
+    // instruction otherwise). scaleb has no instruction candidate: scalbnf compiles to ex2.approx.ftz, which the allow-list forbids.
+    private static readonly (string Function, string[] Variants)[] Kernels =
     [
-        ("abs", true), ("neg", true), ("trunc", true), ("floor", true), ("ceil", true), ("round", true), ("copysign", true), ("min", false), ("max", false), ("ilogb", true),
-        ("scaleb", true), ("other", false)
+        ("abs", ["hw", "hy"]), ("neg", ["hw", "hy"]), ("trunc", ["hw", "hy"]), ("floor", ["hw", "hy"]), ("ceil", ["hw", "hy"]), ("round", ["hw", "hy"]),
+        ("copysign", ["hw"]), ("min", []), ("max", []), ("ilogb", ["hw", "hy"]), ("scaleb", []), ("other", [])
     ];
 
     /// <summary>Verifies the device's reference kernels give the CoreCLR reference's checksum, and records which device instructions are bit-identical to the reference and how fast each variant is.</summary>
@@ -53,10 +54,10 @@ public sealed class MathBlockBitsDeviceTests
             foreach (var bits in new[] { 32, 64 })
             {
                 var count = bits == 32 ? SingleCount : DoubleCount;
-                foreach (var (function, hardware) in Kernels)
+                foreach (var (function, extra) in Kernels)
                 {
                     var reference = Expected(function, bits, "bits", count);
-                    foreach (var variant in hardware ? new[] { "ref", "hw" } : new[] { "ref" })
+                    foreach (var variant in extra.Prepend("ref"))
                     {
                         var name = $"bits{bits}_{function}_{variant}";
                         var device = Launch(module, name, partial, 0, count, 1, out _);
@@ -66,8 +67,8 @@ public sealed class MathBlockBitsDeviceTests
                         if (!againstReference && string.Equals(variant, "ref", StringComparison.Ordinal))
                             failures.Add(name);
                         lines.Add(string.Create(CultureInfo.InvariantCulture, $"{DeviceName()}\t{function}\t{bits}\t{variant}\t{(againstReference ? "equal" : "DIFFERENT")}\t{(againstInstruction ? "equal" : "DIFFERENT")}"));
-                        if (!againstReference && string.Equals(variant, "hw", StringComparison.Ordinal))
-                            lines.AddRange(Mismatches(module, function, bits));
+                        if (!againstReference && !string.Equals(variant, "ref", StringComparison.Ordinal))
+                            lines.AddRange(Mismatches(module, function, bits, variant));
                     }
                 }
             }
@@ -123,8 +124,9 @@ public sealed class MathBlockBitsDeviceTests
         return proofCase.Checksum(0, count);
     }
 
-    // Runs the hardware and the reference probe over the edge list and a sample, and describes the first three operands whose results differ.
-    private static List<string> Mismatches(IntPtr module, string function, int bits)
+    // Runs the variant's and the reference's probe over the edge list and a sample, and describes the operands whose results differ: the first three of each class of operand
+    // (signalling or quiet NaN, either sign, and every operand that is not a NaN), with the number of each class.
+    private static List<string> Mismatches(IntPtr module, string function, int bits, string variant)
     {
         var operands = new List<ulong>();
         if (bits == 32)
@@ -140,21 +142,35 @@ public sealed class MathBlockBitsDeviceTests
                 operands.Add(MathBlockBitsSweep.Pattern64((ulong)index));
         }
 
-        var hardware = Probe(module, $"bits{bits}_{function}_hw_probe", operands, bits);
+        var candidate = Probe(module, $"bits{bits}_{function}_{variant}_probe", operands, bits);
         var reference = Probe(module, $"bits{bits}_{function}_ref_probe", operands, bits);
         var result = new List<string>();
         var width = bits == 32 ? "x8" : "x16";
-        var different = 0;
+        var signBit = bits == 32 ? 0x8000_0000ul : 0x8000_0000_0000_0000ul;
+        var exponent = bits == 32 ? 0x7f80_0000ul : 0x7ff0_0000_0000_0000ul;
+        var quiet = bits == 32 ? 0x0040_0000ul : 0x0008_0000_0000_0000ul;
+        var magnitudeMask = bits == 32 ? 0x7fff_fffful : 0x7fff_ffff_ffff_fffful;
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         for (var index = 0; index < operands.Count; index++)
         {
-            if (hardware[index] == reference[index])
+            if (candidate[index] == reference[index])
                 continue;
-            different++;
-            if (result.Count < 3)
-                result.Add(string.Create(CultureInfo.InvariantCulture, $"  mismatch {function}/{bits}: input {operands[index].ToString(width, CultureInfo.InvariantCulture)} hardware {hardware[index].ToString(width, CultureInfo.InvariantCulture)} reference {reference[index].ToString(width, CultureInfo.InvariantCulture)}"));
+            var operand = operands[index];
+            var isNaN = (operand & magnitudeMask) > exponent;
+            var kind = !isNaN ? "not a NaN" : ((operand & quiet) != 0 ? "quiet NaN" : "signalling NaN") + ((operand & signBit) != 0 ? ", negative" : ", positive");
+            counts[kind] = counts.GetValueOrDefault(kind) + 1;
+            if (counts[kind] <= 3)
+            {
+                result.Add(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"  mismatch {function}/{bits}/{variant} [{kind}]: input {operand.ToString(width, CultureInfo.InvariantCulture)} {variant} {candidate[index].ToString(width, CultureInfo.InvariantCulture)} reference {reference[index].ToString(width, CultureInfo.InvariantCulture)}"));
+            }
         }
 
-        result.Add(string.Create(CultureInfo.InvariantCulture, $"  {function}/{bits}: {different} of {operands.Count} probed operands differ"));
+        foreach (var (kind, count) in counts.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            result.Add(string.Create(CultureInfo.InvariantCulture, $"  {function}/{bits}/{variant}: {count} of {operands.Count} probed operands differ, class {kind}"));
+        if (counts.Count == 0)
+            result.Add(string.Create(CultureInfo.InvariantCulture, $"  {function}/{bits}/{variant}: no probed operand differs (the checksums differ elsewhere in the sweep)"));
         return result;
     }
 

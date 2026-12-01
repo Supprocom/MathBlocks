@@ -67,11 +67,12 @@ public sealed class MathBlockBitsDeviceSourceTests
         }
 
         Assert.Contains(".entry bits32_floor_ref", ptx, StringComparison.Ordinal);
-        Assert.Contains(".entry bits64_scaleb_hw", ptx, StringComparison.Ordinal);
+        Assert.Contains(".entry bits64_floor_hy", ptx, StringComparison.Ordinal);
+        Assert.DoesNotContain("bits32_scaleb_hw", ptx, StringComparison.Ordinal);
 
         var findings = MathBlockPtxAllowListTests.Scan(ptx);
-        var reference = findings.Where(finding => !finding.Contains("_hw", StringComparison.Ordinal)).ToArray();
-        var hardware = findings.Where(finding => finding.Contains("_hw", StringComparison.Ordinal)).ToArray();
+        var reference = findings.Where(finding => !finding.Contains("_hw", StringComparison.Ordinal) && !finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
+        var hardware = findings.Where(finding => finding.Contains("_hw", StringComparison.Ordinal) || finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
         // The hardware candidates' findings are data for the choice table: a candidate with a finding is not chosen on the device.
         Console.WriteLine("hardware candidates with an allow-list finding: " + hardware.Length);
         foreach (var finding in hardware)
