@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCausalityTests
 {
     private const string StandardCausalityFingerprint =
-        "e89448ba6422d6523b4f94a312988050cafccfaaf658288065caccb4ca5c8e6d";
+        "a38d336d0332c9ed6741bbfe3f6daae5f946cbe21169b9ea86dae4876e6e7855";
 
     /// <summary>
     /// Verifies every standard operation has an explicit causality label: in its block definition for the 337

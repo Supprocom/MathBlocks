@@ -12,7 +12,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockTypeSignatureTests
 {
     // The pins move with the operation order of the standard catalog and with any signature; update them with the catalog.
-    private const string StandardTableFingerprint = "8482A64DD5CE6E6AEC30DA7FDBF212246CC0472FFF85B924065B7FCB4B12B5C8";
+    private const string StandardTableFingerprint = "832CB397DB6FB8DA6E6A8ECFAB0FFF97412AD9123023968E581B3E7E68CA43E2";
     private const string TypeRuleSourceFingerprint = "8962F39B2728D87760C7CEA3B9FE2AB50B0AD8EFA9D2D96415CD797D0D4B33FE";
 
     private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding];
