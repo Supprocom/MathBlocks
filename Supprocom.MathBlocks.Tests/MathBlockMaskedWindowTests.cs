@@ -1,0 +1,280 @@
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Checks the shared core of the masked expanding and recursive operations against today's operations and a naive reference.</summary>
+public sealed class MathBlockMaskedWindowTests
+{
+    private const float Fill = -7.5f;
+    private const float Alpha = 0.3f;
+    private const float Reference = 0.75f;
+    private const float Lower = -2f;
+    private const float Upper = 3f;
+
+    // The kind numbers of MathBlockMaskedWindow (internal, so the core is reached by reflection; the assembly shows no internals to tests).
+    private const int ExponentialMovingAverageKind = 0;
+    private const int CumulativeSumKind = 1;
+    private const int CumulativeDeviationKind = 2;
+    private const int HysteresisKind = 3;
+    private const int ReflectedCumulativeSumKind = 4;
+
+    private static readonly int[] Kinds = [ExponentialMovingAverageKind, CumulativeSumKind, CumulativeDeviationKind, HysteresisKind, ReflectedCumulativeSumKind];
+
+    private delegate void ExpandingFunction(
+        int kind, float[] x, bool[] present, int n, float first, float second, int width, int maxMissing, float fill,
+        float[] values, bool[] valid);
+
+    private static readonly ExpandingFunction Expanding = typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockMaskedWindow", throwOnError: true)!
+        .GetMethod("Expanding", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
+        .CreateDelegate<ExpandingFunction>();
+
+    private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+
+    private static float[] RandomSeries(Random random, int count)
+    {
+        var values = new float[count];
+        for (var index = 0; index < count; index++)
+        {
+            values[index] = random.Next(8) switch
+            {
+                0 => 0f,
+                1 => -0f,
+                2 => random.Next(-3, 4),
+                3 => (float)(random.NextDouble() * 1e6),
+                _ => (float)((random.NextDouble() - 0.5) * 20.0),
+            };
+        }
+
+        return values;
+    }
+
+    private static (float[] Values, bool[] Valid) Masked(int kind, float[] x, bool[] present, int width, int missing)
+    {
+        var values = new float[x.Length];
+        var valid = new bool[x.Length];
+        var (first, second) = Parameters(kind);
+        Expanding(kind, x, present, x.Length, first, second, width, missing, Fill, values, valid);
+        return (values, valid);
+    }
+
+    private static (float First, float Second) Parameters(int kind) => kind switch
+    {
+        ExponentialMovingAverageKind => (Alpha, 0f),
+        CumulativeDeviationKind => (Reference, 0f),
+        HysteresisKind => (Lower, Upper),
+        _ => (0f, 0f),
+    };
+
+    private static float[] Today(int kind, float[] x) => kind switch
+    {
+        ExponentialMovingAverageKind => MathBlockVectorMath.ExponentialMovingAverage(x, Alpha),
+        CumulativeSumKind => MathBlockVectorMath.CumulativeSum(x),
+        CumulativeDeviationKind => MathBlockPath.CumulativeDeviation(x, Reference),
+        HysteresisKind => MathBlockPath.Hysteresis(x, Lower, Upper),
+        _ => MathBlockPath.ReflectedCumulativeSum(x),
+    };
+
+    private static long ProveAllPresentEqualsToday(int series, int seed)
+    {
+        var random = new Random(seed);
+        long rows = 0;
+        for (var round = 0; round < series; round++)
+        {
+            var count = random.Next(1, 26);
+            var x = RandomSeries(random, count);
+            var present = new bool[count];
+            Array.Fill(present, true);
+            var width = random.Next(1, count + 1);
+            foreach (var kind in Kinds)
+            {
+                var today = Today(kind, x);
+                var (values, valid) = Masked(kind, x, present, width, 0);
+                for (var row = 0; row < count; row++)
+                {
+                    Assert.Equal(row >= width - 1, valid[row]);
+                    if (!valid[row])
+                        continue;
+                    Assert.Equal(Bits(today[row]), Bits(values[row]));
+                    rows++;
+                }
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>Verifies an all-present mask with K = 0 gives today's bits from row W-1 on 10^4 random series per operation.</summary>
+    [Fact]
+    public void AllPresentWithNoMissingEqualsTodayOnTenThousandSeries() =>
+        Assert.True(ProveAllPresentEqualsToday(10_000, 17) > 0);
+
+    /// <summary>Verifies an all-present mask with K = 0 gives today's bits from row W-1 on 10^6 random series per operation.</summary>
+    [Fact]
+    [Trait("Category", "Exhaustive")]
+    public void AllPresentWithNoMissingEqualsTodayOnAMillionSeries() =>
+        Assert.True(ProveAllPresentEqualsToday(1_000_000, 18) > 0);
+
+    // The naive reference, written without the core. A state that holds across an absent slot is today's operation run on the
+    // present values alone, so every segment (a run of present values with gaps of at most K) is compressed and handed to
+    // today's function. The EMA, which decays over a gap, is a plain loop with repeated multiplication.
+    private static (float[] Values, bool[] Valid) Expected(int kind, float[] x, bool[] present, int width, int missing)
+    {
+        var count = x.Length;
+        var values = new float[count];
+        var valid = new bool[count];
+        var live = new bool[count];
+        for (var slot = 0; slot < count; slot++)
+            live[slot] = present[slot] && float.IsFinite(x[slot]);
+
+        var segmentStart = new int[count];
+        var previous = -1;
+        var start = -1;
+        var outputs = new float[count];
+        var members = new List<int>();
+        void Flush()
+        {
+            if (members.Count == 0)
+                return;
+            var compressed = members.Select(slot => x[slot]).ToArray();
+            if (kind == ExponentialMovingAverageKind)
+            {
+                var ema = compressed[0];
+                outputs[members[0]] = ema;
+                for (var i = 1; i < members.Count; i++)
+                {
+                    var delta = members[i] - members[i - 1];
+                    var a = 1f;
+                    for (var d = 0; d < delta; d++)
+                        a *= 1f - Alpha;
+                    var c = delta == 1 ? Alpha : 1f - a;
+                    ema = c * compressed[i] + a * ema;
+                    outputs[members[i]] = ema;
+                }
+            }
+            else
+            {
+                var result = Today(kind, compressed);
+                for (var i = 0; i < members.Count; i++)
+                    outputs[members[i]] = result[i];
+            }
+
+            members.Clear();
+        }
+
+        for (var slot = 0; slot < count; slot++)
+        {
+            if (!live[slot])
+                continue;
+            if (previous < 0 || slot - previous - 1 > missing)
+            {
+                Flush();
+                start = slot;
+            }
+
+            members.Add(slot);
+            segmentStart[slot] = start;
+            previous = slot;
+        }
+
+        Flush();
+        for (var t = 0; t < count; t++)
+        {
+            var absent = 0;
+            for (var slot = t - width + 1; slot <= t; slot++)
+                absent += slot >= 0 && live[slot] ? 0 : 1;
+            var ok = live[t] && t - segmentStart[t] + 1 >= width && absent <= missing;
+            valid[t] = ok;
+            values[t] = ok ? outputs[t] : Fill;
+        }
+
+        return (values, valid);
+    }
+
+    /// <summary>
+    /// Verifies every one of the 2^9 masks, for widths 1 to 5 and every K below the width, against the naive reference. This
+    /// covers 0, 1, K and K+1 absent slots, absence at the start, end and middle of a window, runs of K across window edges,
+    /// an all-missing series, K = 0, K = W-1 and an absent slot t.
+    /// </summary>
+    [Fact]
+    public void EveryMaskMatchesTheNaiveReferenceForEveryOperation()
+    {
+        var random = new Random(5);
+        const int count = 9;
+        for (var round = 0; round < 3; round++)
+        {
+            var x = RandomSeries(random, count);
+            for (var mask = 0; mask < 1 << count; mask++)
+            {
+                var present = new bool[count];
+                for (var slot = 0; slot < count; slot++)
+                    present[slot] = (mask >> slot & 1) == 1;
+                for (var width = 1; width <= 5; width++)
+                {
+                    for (var missing = 0; missing < width; missing++)
+                    {
+                        foreach (var kind in Kinds)
+                        {
+                            var (values, valid) = Masked(kind, x, present, width, missing);
+                            var (expected, expectedValid) = Expected(kind, x, present, width, missing);
+                            for (var row = 0; row < count; row++)
+                            {
+                                Assert.Equal(expectedValid[row], valid[row]);
+                                Assert.Equal(Bits(expected[row]), Bits(values[row]));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Verifies a present non-finite value is treated as absent, for the state and for the rows.</summary>
+    [Fact]
+    public void PresentNonFiniteValuesAreTreatedAsAbsent()
+    {
+        float[] x = [1f, 2f, float.PositiveInfinity, 4f, 5f, float.NaN, float.NaN, 8f, 9f, 10f];
+        var present = new bool[x.Length];
+        Array.Fill(present, true);
+        foreach (var kind in Kinds)
+        {
+            var (values, valid) = Masked(kind, x, present, 2, 1);
+            var (expected, expectedValid) = Expected(kind, x, present, 2, 1);
+            Assert.Equal(expectedValid, valid);
+            Assert.Equal(expected.Select(Bits), values.Select(Bits));
+            Assert.False(valid[2]);
+            Assert.False(valid[5]);
+            Assert.False(valid[7]);
+        }
+    }
+
+    /// <summary>Hand-checked rows: the cumulative sum holds across a gap of K and re-seeds after a longer one.</summary>
+    [Fact]
+    public void CumulativeSumHoldsAndReseeds()
+    {
+        float[] x = [1f, 2f, 3f, 4f, 5f, 6f];
+        bool[] present = [true, false, true, false, false, true];
+        var (values, valid) = Masked(CumulativeSumKind, x, present, 1, 1);
+        Assert.Equal([true, false, true, false, false, true], valid);
+        Assert.Equal(1f, values[0]);
+        Assert.Equal(4f, values[2]);
+        Assert.Equal(6f, values[5]);
+        var (_, windowed) = Masked(CumulativeSumKind, x, present, 3, 1);
+        Assert.Equal([false, false, true, false, false, false], windowed);
+    }
+
+    /// <summary>Hand-checked EMA: a gap of one inside K = 1 decays by a = (1 - alpha)^2; a gap of two re-seeds.</summary>
+    [Fact]
+    public void ExponentialMovingAverageDecaysOverAGapAndReseedsAfterOne()
+    {
+        float[] y = [10f, 0f, 20f, 0f, 0f, 30f, 40f];
+        bool[] presence = [true, false, true, false, false, true, true];
+        var outValues = new float[7];
+        var outValid = new bool[7];
+        Expanding(
+            ExponentialMovingAverageKind, y, presence, 7, 0.5f, 0f, 1, 1, Fill, outValues, outValid);
+        Assert.Equal([true, false, true, false, false, true, true], outValid);
+        Assert.Equal(10f, outValues[0]);
+        Assert.Equal(0.75f * 20f + 0.25f * 10f, outValues[2]);
+        Assert.Equal(30f, outValues[5]);
+        Assert.Equal(0.5f * 40f + 0.5f * 30f, outValues[6]);
+    }
+}
