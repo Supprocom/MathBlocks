@@ -742,6 +742,150 @@ internal static unsafe class SequencePathModule
         }
     }
 
+    [CudaDevice]
+    private static bool mathblocks_sequence_masked_finite(float value)
+    {
+        return value - value == 0.0f;
+    }
+
+    // The smaller of two finite values, with -0 smaller than +0, as the CoreCLR library minimum gives.
+    [CudaDevice]
+    private static float mathblocks_sequence_masked_minimum(float left, float right)
+    {
+        bool left_smaller = left < right;
+        bool right_smaller = right < left;
+        bool left_negative_zero = left == 0.0f && 1.0f / left < 0.0f;
+        return left_smaller ? left : (right_smaller ? right : (left_negative_zero ? left : right));
+    }
+
+    // The masked expanding and recursive forms, sequence.exponential-moving-average-masked (45), vector.cumulative-sum-masked (47),
+    // path.cumulative-deviation-masked (49), path.hysteresis-masked (51) and path.reflected-cumulative-sum-masked (53), each with its
+    // validity sibling at the next opcode. One thread walks the series once, as MathBlockMaskedWindow.Expanding does on CoreCLR, and
+    // the two sources are written line for line the same. The inputs are the series, its presence, the parameters of the base
+    // operation (alpha, none, reference, lower and upper, none), the width W, the maximum missing K and, for the value form, the fill.
+    // The whole call is invalid when an input is invalid, the lengths differ, a parameter leaves the base operation's domain, W is not
+    // an integer of at least 1 or K is not an integer with 0 <= K < W. The width is limited to count + 1 and K to count, which changes
+    // no row and keeps the arithmetic in int. An absent or non-finite present slot holds the state; a gap of more than K absent slots
+    // re-seeds it at the next present slot. Row t is valid when slot t is present, t - seed + 1 >= W and at most K of the W slots
+    // ending at t are absent; any other row holds the fill (or false).
+    [CudaDevice]
+    private static void mathblocks_sequence_masked(
+        int opcode,
+        MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output)
+    {
+        int thread = (int)Cuda.ThreadIdx.X;
+        if (thread == 0)
+        {
+            int kind = (opcode - 45) / 2;
+            bool sibling = (opcode & 1) == 0;
+            int parameter_count = kind == 3 ? 2 : (kind == 0 || kind == 2 ? 1 : 0);
+            MathBlockSlot* series = Cuda.ReadOnly(inputs[0]);
+            MathBlockSlot* presence = Cuda.ReadOnly(inputs[1]);
+            int count = series->count;
+            mathblocks_sequence_set_vector_shape(output, count);
+            if (input_count != (sibling ? 4 : 5) + parameter_count)
+                output->valid = 0;
+            for (int index = 0; output->valid && index < input_count; index++)
+            {
+                MathBlockSlot* checked_input = Cuda.ReadOnly(inputs[index]);
+                if (!checked_input->valid)
+                    output->valid = 0;
+            }
+            if (output->valid && presence->count != count)
+                output->valid = 0;
+            float first = 0.0f;
+            float second = 0.0f;
+            float width_value = 0.0f;
+            float missing_value = 0.0f;
+            float fill = 0.0f;
+            if (output->valid)
+            {
+                if (parameter_count > 0)
+                {
+                    MathBlockSlot* first_slot = Cuda.ReadOnly(inputs[2]);
+                    first = first_slot->scalar_value;
+                }
+                if (parameter_count > 1)
+                {
+                    MathBlockSlot* second_slot = Cuda.ReadOnly(inputs[3]);
+                    second = second_slot->scalar_value;
+                }
+                MathBlockSlot* width_slot = Cuda.ReadOnly(inputs[2 + parameter_count]);
+                MathBlockSlot* missing_slot = Cuda.ReadOnly(inputs[3 + parameter_count]);
+                width_value = width_slot->scalar_value;
+                missing_value = missing_slot->scalar_value;
+                if (!sibling)
+                {
+                    MathBlockSlot* fill_slot = Cuda.ReadOnly(inputs[4 + parameter_count]);
+                    fill = fill_slot->scalar_value;
+                }
+                if (kind == 0 && !(first > 0.0f && first <= 1.0f))
+                    output->valid = 0;
+                if (kind == 3 && !(first < second))
+                    output->valid = 0;
+                if (!mathblocks_sequence_masked_finite(width_value) || !(width_value >= 1.0f) || width_value != MathF.Truncate(width_value))
+                    output->valid = 0;
+                if (!(missing_value >= 0.0f) || missing_value != MathF.Truncate(missing_value) || !(missing_value < width_value))
+                    output->valid = 0;
+            }
+            if (output->valid)
+            {
+                float* x = Cuda.ReadOnly((float*)series->data_pointer);
+                CudaInt32* present = Cuda.ReadOnly((CudaInt32*)presence->data_pointer);
+                float* result = (float*)output->data_pointer;
+                CudaInt32* flags = (CudaInt32*)output->data_pointer;
+                int width = width_value < (float)count + 1.0f ? (int)width_value : count + 1;
+                int missing = missing_value < (float)count ? (int)missing_value : count;
+                bool seeded = false;
+                int seed = 0;
+                int last = 0;
+                float state = 0.0f;
+                float minimum = 0.0f;
+                float decay = 1.0f - first;
+                for (int t = 0; t < count; t++)
+                {
+                    float value = x[t];
+                    bool here = present[t] != 0 && mathblocks_sequence_masked_finite(value);
+                    int delta = t - last;
+                    bool reseed = !seeded || delta - 1 > missing;
+                    float a = 1.0f;
+                    for (int d = 0; d <= missing; d++)
+                        a = d < delta ? a * decay : a;
+                    float c = delta == 1 ? first : 1.0f - a;
+                    float average = reseed ? value : c * value + a * state;
+                    float base_state = reseed ? 0.0f : state;
+                    float base_minimum = reseed ? 0.0f : minimum;
+                    float summed = base_state + value;
+                    float deviated = base_state + (value - first);
+                    float raised = value >= second ? 1.0f : (value <= first ? -1.0f : base_state);
+                    float reflected_minimum = mathblocks_sequence_masked_minimum(base_minimum, summed);
+                    float updated = kind == 0 ? average
+                        : (kind == 1 || kind == 4 ? summed
+                        : (kind == 2 ? deviated : raised));
+                    float row_value = kind == 4 ? summed - reflected_minimum : updated;
+                    state = here ? updated : state;
+                    minimum = here ? (kind == 4 ? reflected_minimum : base_minimum) : minimum;
+                    seed = here && reseed ? t : seed;
+                    seeded = seeded || here;
+                    last = here ? t : last;
+                    int absent = 0;
+                    for (int i = 0; i < width; i++)
+                    {
+                        int slot = t - width + 1 + i;
+                        absent += slot >= 0 && present[slot] != 0 && mathblocks_sequence_masked_finite(x[slot]) ? 0 : 1;
+                    }
+                    bool row_valid = here && t - seed + 1 >= width && absent <= missing;
+                    if (sibling)
+                        flags[t] = row_valid ? 1 : 0;
+                    else
+                        result[t] = row_valid ? row_value : fill;
+                }
+            }
+        }
+    }
+
     [CudaDevice(Name = "mathblocks_sequence_path_dispatch")]
     private static void mathblocks_sequence_path(
         int opcode,
@@ -1807,6 +1951,19 @@ internal static unsafe class SequencePathModule
                 }
                 break;
             }
+            // The masked expanding and recursive forms and their validity siblings (45 to 54): see mathblocks_sequence_masked.
+            case 45:
+            case 46:
+            case 47:
+            case 48:
+            case 49:
+            case 50:
+            case 51:
+            case 52:
+            case 53:
+            case 54:
+                mathblocks_sequence_masked(opcode, inputs, input_count, output);
+                break;
         }
     }
 }
