@@ -69,7 +69,7 @@ internal static class MathBlockWindowAccurate
                 sum.Add(x[row - width], true);
             if (row < width - 1)
             {
-                Store(values, valid, row, fill, 0f, false);
+                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 continue;
             }
             float result;
@@ -77,7 +77,7 @@ internal static class MathBlockWindowAccurate
                 result = sum.ReadQuotient(width);
             else
                 sum.ReadHighLow(out result, out _);
-            Store(values, valid, row, fill, result, float.IsFinite(result));
+            MathBlockRowStore.Store(values, valid, row, fill, result, float.IsFinite(result));
         }
     }
 
@@ -111,7 +111,7 @@ internal static class MathBlockWindowAccurate
             }
             if (row < width - 1)
             {
-                Store(values, valid, row, fill, 0f, false);
+                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 continue;
             }
             float moment;
@@ -138,7 +138,7 @@ internal static class MathBlockWindowAccurate
             var result = moment / divisor;
             if (deviation)
                 result = Math.Sqrt(result);
-            Store(values, valid, row, fill, result, float.IsFinite(result));
+            MathBlockRowStore.Store(values, valid, row, fill, result, float.IsFinite(result));
         }
     }
 
@@ -207,13 +207,5 @@ internal static class MathBlockWindowAccurate
         var w = tl + vl;
         FastTwoSum(vh, w, out var zh, out _);
         return zh;
-    }
-
-    private static void Store(float[]? values, bool[]? valid, int row, float fill, float value, bool computed)
-    {
-        if (values is not null)
-            values[row] = computed ? value : fill;
-        if (valid is not null)
-            valid[row] = computed;
     }
 }

@@ -25,7 +25,7 @@ public static partial class MathBlockProbability
             {
                 var probability = jointProbabilities[row, column];
                 if (probability > 0f)
-                    information += probability * Math.Log(probability / (rowTotals[row] * columnTotals[column]));
+                    information += probability * MathBlockScalar.NaturalLogarithm(probability / (rowTotals[row] * columnTotals[column]));
             }
         }
 

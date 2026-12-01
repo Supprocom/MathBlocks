@@ -131,29 +131,6 @@ internal static class MathBlockPrimitives
     // value * 2^exponent rounded once to nearest, ties to even (IEEE 754 scaleB, C ldexp), including subnormal results.
     public static float ScaleB(float value, int exponent) => MathBlockBits32.ScaleB(value, exponent);
 
-    public static float Exp(float value) => MathBlockScalar.Exponential(value);
-    public static float Log(float value) => MathBlockScalar.NaturalLogarithm(value);
-    public static float Log2(float value) => MathBlockScalar.BinaryLogarithm(value);
-    public static float Pow(float value, float exponent) => MathBlockScalar.Power(value, exponent);
-    public static float Sin(float value) => MathBlockScalar.Sine(value);
-    public static float Cos(float value) => MathBlockScalar.Cosine(value);
-    public static float Atan2(float y, float x) => MathBlockScalar.ArcTangent2(y, x);
-    public static float Cbrt(float value) => MathBlockScalar.CubeRoot(value);
-
-    public static float Asin(float value)
-    {
-        if (value < -1f || value > 1f || IsNaN(value))
-            return QuietNaN();
-        return Atan2(value, Sqrt((1f - value) * (1f + value)));
-    }
-
-    public static float Acos(float value)
-    {
-        if (value < -1f || value > 1f || IsNaN(value))
-            return QuietNaN();
-        return Atan2(Sqrt((1f - value) * (1f + value)), value);
-    }
-
     public static bool IsFinite(float value) => MathBlockBits32.IsFinite(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

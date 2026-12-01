@@ -10,7 +10,7 @@ public static partial class MathBlockAdvanced
         // rises with the index up to the rate and falls after it. The exponent expression is PoissonPmf's.
         if (rate == 0f)
             return 1f;
-        var logRate = Math.Log(rate);
+        var logRate = MathBlockScalar.NaturalLogarithm(rate);
         float Exponent(int index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
         var peak = rate < count ? (int)rate : count;
         if (Exponent(peak) < -104f)
@@ -33,7 +33,7 @@ public static partial class MathBlockAdvanced
             if (index > rate && exponent < -104f)
                 break;
             // Past the peak the terms only fall, so once one leaves the sum unchanged every later one does too.
-            var nextSum = sum + Math.Exp(exponent);
+            var nextSum = sum + MathBlockScalar.Exponential(exponent);
             if (index > rate && nextSum == sum)
                 break;
             sum = nextSum;

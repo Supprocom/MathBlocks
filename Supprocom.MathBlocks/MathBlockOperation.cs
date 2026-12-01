@@ -136,10 +136,6 @@ public sealed class MathBlockOperation
     // source's. Other operations take theirs from MathBlockTypeSignatureCatalog.
     internal Func<MathBlockTypeSignature?>? TypeSignatureFactory { get; set; }
 
-    // The resolver delegate the operation was created with. It is the reference the signature is tested against, and it
-    // supplies the exception of a rejected input and the type of an operation without a signature.
-    internal MathBlockTypeResolver LegacyTypeResolver => typeResolver;
-
     // Refines the resolved output type from the inputs that are program constants (null for every other input), for
     // an operation whose output shape depends on an input value, such as a rolling window's width. The program
     // builder applies it, so a length that follows from constants is part of the node type at build time.

@@ -3,14 +3,14 @@ using System.Reflection;
 namespace Supprocom.MathBlocks.Tests;
 
 // Shared helpers for the M2 fast-window tests. The direct lift of the window forms stays reachable through the
-// internal WindowMathBlocks.DirectReference registry, reached by reflection like the Windowed registry.
+// internal WindowMathBlocks.CreateDirectReference registry builder, reached by reflection like the Windowed registry.
 internal static class MathBlockWindowM2TestSupport
 {
     private static readonly Lazy<MathBlockRegistry> directReference = new(() => (MathBlockRegistry)typeof(MathBlockCatalog)
         .Assembly
         .GetType("Supprocom.MathBlocks.WindowMathBlocks", throwOnError: true)!
-        .GetProperty("DirectReference", BindingFlags.NonPublic | BindingFlags.Static)!
-        .GetValue(null)!);
+        .GetMethod("CreateDirectReference", BindingFlags.NonPublic | BindingFlags.Static)!
+        .Invoke(null, null)!);
 
     // The M1 sources whose window forms have an M2 kernel.
     public static readonly string[] KernelSources =

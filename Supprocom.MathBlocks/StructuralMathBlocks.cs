@@ -75,7 +75,7 @@ internal static partial class StructuralMathBlocks
         MathBlockTypeResolver resolver = types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
-            RequireDimensionlessScalar(types[1]);
+            MathBlockGuard.RequireDimensionlessScalar(types[1]);
             return MathBlockType.Vector(types[0].Unit, row ? types[0].Columns : types[0].Rows);
         };
         return MathBlockOperationFactory.Create(
@@ -121,12 +121,6 @@ internal static partial class StructuralMathBlocks
         },
         inputs => MathBlockValue.Boolean(function(inputs[0].AsBooleanVector())),
         [MathBlockValue.BooleanVector([true, false])], MathBlockValue.Boolean(expected), performanceIterations: 32);
-
-    private static void RequireDimensionlessScalar(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);
-        MathBlockTypeRules.RequireDimensionless(type);
-    }
 
     private static int ProductOrUnknown(int left, int right) => left == 0 || right == 0 ? 0 : left * right;
 

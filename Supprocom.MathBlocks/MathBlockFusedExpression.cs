@@ -230,23 +230,7 @@ public sealed class MathBlockFusedExpression
             nodeKinds);
     }
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under the default domain and launch options.</summary>
-    /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
-    /// <param name="validity">Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.</param>
-    /// <returns>The outputs and each output's row validity.</returns>
-    // RS0027 wants the overload with optional parameters to have the most parameters. The 0.6.1 binary signature must keep its optional
-    // validity parameter, and the overload that adds the domain and launch options takes them as required parameters, so the rule is
-    // suppressed on this one method.
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "ApiDesign",
-        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
-        Justification = "The 0.6.1 signature is binary-compatible API; the overload with the domain and launch options has required parameters so that it can not replace it.")]
-    public MathBlockFusedResult EvaluateCoreCLR(
-        IReadOnlyDictionary<string, MathBlockValue> inputs,
-        IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
-        EvaluateCoreCLR(inputs, validity, null, null);
-
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options and a row block.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options and a row block, the defaults for those left null.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
     /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
@@ -255,9 +239,9 @@ public sealed class MathBlockFusedExpression
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
     public MathBlockFusedResult EvaluateCoreCLR(
         IReadOnlyDictionary<string, MathBlockValue> inputs,
-        IReadOnlyDictionary<string, MathBlockValue>? validity,
-        MathBlockDomainOptions? domainOptions,
-        MathBlocksCudaOptions? options)
+        IReadOnlyDictionary<string, MathBlockValue>? validity = null,
+        MathBlockDomainOptions? domainOptions = null,
+        MathBlocksCudaOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         domainOptions ??= MathBlockDomainOptions.Default;
@@ -300,7 +284,7 @@ public sealed class MathBlockFusedExpression
     /// <param name="inputs">The program inputs the launch used.</param>
     /// <param name="validity">The validity inputs the launch used, or null.</param>
     /// <param name="outputs">
-    /// Each output's rows in <see cref="OutputNames"/> order: a <see cref="double"/> array for a Vector output and an
+    /// Each output's rows in <see cref="OutputNames"/> order: a <see cref="float"/> array for a Vector output and an
     /// <see cref="int"/> array of 0 and 1 for a BooleanVector output.
     /// </param>
     /// <param name="validityOutputs">Each output's row validity (0 or 1), in <see cref="OutputNames"/> order.</param>

@@ -19,6 +19,6 @@ public static partial class MathBlockStatistics
 
         second /= values.Count;
         third /= values.Count;
-        return third / Math.Pow(second, 1.5f);
+        return third / MathBlockScalar.Power(second, 1.5f);
     }
 }

@@ -315,12 +315,12 @@ internal sealed class MathBlockElementwiseForm
                         result = arity == 1 ? unary!(x) : binary!(x, y);
                         computed = Math.IsFinite(result);
                     }
-                    Store(row, computed, result, fill, values, valid);
+                    MathBlockRowStore.Store(values, valid, row, fill, result, computed);
                 }
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                Store(row, false, 0f, fill, values, valid);
+                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 row++;
             }
         }
@@ -386,15 +386,7 @@ internal sealed class MathBlockElementwiseForm
         var y = secondIsVector ? second[row] : constants[1];
         var computed = Math.IsFinite(x) && Math.IsFinite(y);
         var result = computed ? (kind == 1 ? Math.Min(x, y) : Math.Max(x, y)) : 0f;
-        Store(row, computed, result, fill, values, valid);
-    }
-
-    private static void Store(int row, bool computed, float result, float fill, float[]? values, bool[]? valid)
-    {
-        if (valid is not null)
-            valid[row] = computed;
-        if (values is not null)
-            values[row] = computed ? result : fill;
+        MathBlockRowStore.Store(values, valid, row, fill, result, computed);
     }
 
     // One row: the source operation's own CoreCLR evaluation on the row's scalar arguments. Returns whether the

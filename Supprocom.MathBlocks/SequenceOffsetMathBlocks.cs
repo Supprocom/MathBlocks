@@ -85,11 +85,11 @@ internal static partial class VectorMathBlocks
         MathBlockTypeRules.RequireKind(types[2], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[2]);
         for (var index = 3; index <= 4; index++)
-            RequireDimensionlessScalar(types[index]);
+            MathBlockGuard.RequireDimensionlessScalar(types[index]);
         if (!validity && kind == OffsetKind.FirstTrue)
         {
-            RequireDimensionlessScalar(types[5]);
-            RequireDimensionlessScalar(types[6]);
+            MathBlockGuard.RequireDimensionlessScalar(types[5]);
+            MathBlockGuard.RequireDimensionlessScalar(types[6]);
         }
         else if (!validity)
         {
@@ -104,12 +104,6 @@ internal static partial class VectorMathBlocks
         if (validity)
             return MathBlockType.BooleanVector(rows);
         return MathBlockType.Vector(kind == OffsetKind.FirstTrue ? default : types[0].Unit, rows);
-    }
-
-    private static void RequireDimensionlessScalar(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);
-        MathBlockTypeRules.RequireDimensionless(type);
     }
 
     private static MathBlockValue EvaluateOffsets(IReadOnlyList<MathBlockValue> inputs, OffsetKind kind, bool validity)

@@ -5,7 +5,7 @@ public static partial class MathBlockAdvanced
 {
     /// <summary>Computes the <c>matrix.spectral-norm@1</c> mathematical operation.</summary>
     /// <returns>
-    /// The largest singular value, or <see cref="double.NaN"/> when a square in the Gram matrix overflows, so that
+    /// The largest singular value, or <see cref="float.NaN"/> when a square in the Gram matrix overflows, so that
     /// the eigenvalue step never sees a non-finite entry (as <c>vector.l2-norm</c> and <c>matrix.frobenius-norm</c>
     /// give an invalid value when their sum of squares overflows).
     /// </returns>

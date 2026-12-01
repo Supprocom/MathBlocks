@@ -127,15 +127,10 @@ internal static class WindowMathBlocks
     ];
 
     private static readonly Lazy<MathBlockWindowEntry[]> entries = new(CreateEntries);
-    private static readonly Lazy<MathBlockRegistry> directReference = new(CreateDirectReference);
 
     // Every window.*, window-valid.*, window-accurate.* and window-accurate-valid.* operation with its form. The
     // operations are the instances registered in MathBlockCatalog.Windowed and MathBlockCatalog.Standard.
     internal static IReadOnlyList<MathBlockWindowEntry> Entries => entries.Value;
-
-    // The window.* and window-valid.* forms evaluated by the direct lift on every row, including the forms that have
-    // a kernel. It is the reference the kernels are tested against.
-    internal static MathBlockRegistry DirectReference => directReference.Value;
 
     internal static MathBlockOperation[] CreateOperations()
     {
@@ -178,7 +173,9 @@ internal static class WindowMathBlocks
         return result;
     }
 
-    private static MathBlockRegistry CreateDirectReference()
+    // The window.* and window-valid.* forms evaluated by the direct lift on every row, including the forms that have
+    // a kernel. It is the reference the kernels are tested against; the tests reach it by reflection.
+    internal static MathBlockRegistry CreateDirectReference()
     {
         var sources = Sources;
         var result = new MathBlockOperation[sources.Length * 2];

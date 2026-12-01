@@ -33,7 +33,7 @@ public static partial class MathBlockProbability
                     var probability = jointProbabilities[(first * secondCount + second) * conditionCount + state];
                     if (probability == 0f)
                         continue;
-                    information += probability * Math.Log(probability * condition[state] / (firstCondition[first * conditionCount + state] * secondCondition[second * conditionCount + state]));
+                    information += probability * MathBlockScalar.NaturalLogarithm(probability * condition[state] / (firstCondition[first * conditionCount + state] * secondCondition[second * conditionCount + state]));
                 }
             }
         }

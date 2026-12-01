@@ -54,13 +54,6 @@ internal static partial class TransportMathBlocks
         MathBlockTypeRules.RequireCompatibleShape(weights, support);
     }
 
-    private static void RequireSquareMatrix(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Matrix);
-        if (type.Rows != 0 && type.Columns != 0 && type.Rows != type.Columns)
-            throw new InvalidOperationException("The matrix must be square.");
-    }
-
     private static bool IsDistribution(IReadOnlyList<float> values) =>
         values.Count > 0 && MathBlockCollectionPrimitives.All(values, value => value >= 0f) &&
         Math.Abs(MathBlockVectorMath.Sum(values) - 1f) <= 1e-5f;

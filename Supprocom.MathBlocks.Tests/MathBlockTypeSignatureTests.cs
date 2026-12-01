@@ -17,11 +17,13 @@ public sealed class MathBlockTypeSignatureTests
 
     private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding];
 
-    private static readonly PropertyInfo LegacyResolverProperty =
-        typeof(MathBlockOperation).GetProperty("LegacyTypeResolver", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    // The resolver delegate the operation was created with. It is the reference the signature is tested against, and it
+    // supplies the exception of a rejected input and the type of an operation without a signature.
+    private static readonly FieldInfo LegacyResolverField =
+        typeof(MathBlockOperation).GetField("typeResolver", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     internal static MathBlockTypeResolver Legacy(MathBlockOperation operation) =>
-        (MathBlockTypeResolver)LegacyResolverProperty.GetValue(operation)!;
+        (MathBlockTypeResolver)LegacyResolverField.GetValue(operation)!;
 
     /// <summary>
     /// Verifies the 329 operations of the scope list (every row-causal operation of the catalog the list was taken from, plus the scalar-kind

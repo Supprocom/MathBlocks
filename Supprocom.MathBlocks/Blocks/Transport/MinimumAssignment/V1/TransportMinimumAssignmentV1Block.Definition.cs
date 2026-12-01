@@ -11,7 +11,7 @@ internal static partial class TransportMathBlocks
 
         private static MathBlockType MinimumAssignmentType(IReadOnlyList<MathBlockType> types)
         {
-            RequireSquareMatrix(types[0]);
+            MathBlockGuard.RequireSquareMatrix(types[0]);
             return MathBlockType.Vector(length: types[0].Rows);
         }
     }
