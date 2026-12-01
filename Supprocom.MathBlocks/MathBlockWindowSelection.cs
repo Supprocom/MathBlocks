@@ -11,7 +11,7 @@ internal static class MathBlockWindowSelection
     // window's extreme.
     // vector.minimum and vector.maximum fold Math.Min and Math.Max (MathBlockPrimitives), which return -0 (+0) for
     // equal zeros of either sign. The value deques
-    // compare TotalOrderKey, which orders every finite double the same way, so the head is the folded result.
+    // compare TotalOrderKey, which orders every finite float the same way, so the head is the folded result.
     // vector.arg-minimum and vector.arg-maximum keep the first index whose value compares strictly lower (higher),
     // with -0 equal to +0. The position deques pop only strictly worse values, so among equal values the earliest
     // stays at the head.

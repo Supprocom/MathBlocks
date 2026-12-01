@@ -284,7 +284,7 @@ public sealed class MathBlockFusedExpression
     /// <param name="inputs">The program inputs the launch used.</param>
     /// <param name="validity">The validity inputs the launch used, or null.</param>
     /// <param name="outputs">
-    /// Each output's rows in <see cref="OutputNames"/> order: a <see cref="double"/> array for a Vector output and an
+    /// Each output's rows in <see cref="OutputNames"/> order: a <see cref="float"/> array for a Vector output and an
     /// <see cref="int"/> array of 0 and 1 for a BooleanVector output.
     /// </param>
     /// <param name="validityOutputs">Each output's row validity (0 or 1), in <see cref="OutputNames"/> order.</param>
