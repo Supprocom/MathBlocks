@@ -6,6 +6,7 @@ public static class MathBlockCatalog
     private static readonly Lazy<MathBlockRegistry> standard = new(CreateStandard);
     private static readonly Lazy<MathBlockRegistry> windowed = new(CreateWindowed);
     private static readonly Lazy<MathBlockRegistry> elementwise = new(CreateElementwise);
+    private static readonly Lazy<MathBlockRegistry> windowedMasked = new(CreateWindowedMasked);
 
     /// <summary>Gets the standard value.</summary>
     public static MathBlockRegistry Standard => standard.Value;
@@ -84,6 +85,10 @@ public static class MathBlockCatalog
     // WindowMathBlocks and WindowAccurateMathBlocks tables. Standard registers these same instances.
     internal static MathBlockRegistry Windowed => windowed.Value;
 
+    // The window-masked.* and window-masked-valid.* forms (CoreCLR only). Standard does not register them until the
+    // device, the interchange profiles and the operation counts follow.
+    internal static MathBlockRegistry WindowedMasked => windowedMasked.Value;
+
     // The elementwise.* and elementwise-valid.* forms, generated from the ElementwiseMathBlocks table. Standard
     // registers these same instances.
     internal static MathBlockRegistry Elementwise => elementwise.Value;
@@ -99,6 +104,9 @@ public static class MathBlockCatalog
 
     private static MathBlockRegistry CreateWindowed()
         => new(WindowMathBlocks.CreateOperations());
+
+    private static MathBlockRegistry CreateWindowedMasked()
+        => new(WindowMaskedMathBlocks.Operations);
 
     private static MathBlockRegistry CreateElementwise()
         => new(ElementwiseMathBlocks.CreateOperations());

@@ -45,6 +45,10 @@ internal sealed class MathBlockWindowForm
 
     internal MathBlockOperation Source => source;
 
+    internal MathBlockWindowLift Lift => lift;
+
+    internal bool IsSeries(int index) => series[index];
+
     internal MathBlockWindowKernel? Kernel => kernel;
 
     // The same form evaluated by the direct lift, kept as the reference for the kernels.
