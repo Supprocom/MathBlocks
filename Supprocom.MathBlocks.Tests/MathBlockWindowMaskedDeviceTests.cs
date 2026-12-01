@@ -15,7 +15,7 @@ public sealed class MathBlockWindowMaskedDeviceTests
 
     /// <summary>
     /// Verifies each source's form and sibling give the CoreCLR values and validity on the device, bit for bit, over gathered counts from 1 to W,
-    /// K = 0, K = W - 1 and in between, sparse and dense masks, all present, all absent, slot t absent, and K absent slots plus one present NaN.
+    /// K = 0, K = W - 1 and in between, sparse and dense masks, all present, all absent, slot t absent, and an invalid series with K absent slots.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
@@ -34,39 +34,37 @@ public sealed class MathBlockWindowMaskedDeviceTests
     }
 
     /// <summary>
-    /// Verifies on both routes that K absent slots plus one present NaN give invalid rows for the windows that hold the NaN (a present non-finite
-    /// value is a data error at any K), and valid rows elsewhere, with a sum.
+    /// Verifies a non-finite series value is a data error at any K, with K absent slots in the window, for sources that give a finite result
+    /// on their other values. A valid vector cannot hold a non-finite value (MathBlockVector.cs, MathBlockValue.cs), so it reaches the op as an invalid
+    /// series input; the operation contract (MathBlockOperation.EvaluateWith on CoreCLR, the input validity check of mathblocks_window_masked_run on the
+    /// device) makes the whole result invalid. Both routes must agree bit for bit and be invalid.
     /// </summary>
-    [Fact]
+    [Theory]
     [Trait("Category", "CudaDevice")]
-    public void KAbsentSlotsPlusOnePresentNaNGiveInvalidRows()
+    [InlineData("vector.arg-minimum")]
+    [InlineData("vector.arg-maximum")]
+    [InlineData("vector.minimum")]
+    [InlineData("vector.maximum")]
+    [InlineData("vector.rank")]
+    [InlineData("path.turning-point-count")]
+    [InlineData("path.zero-crossing-count")]
+    [InlineData("path.longest-true-run")]
+    [InlineData("vector.sum")]
+    public void KAbsentSlotsPlusAnInvalidSeriesGiveAnInvalidResult(string source)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        const string source = "vector.sum";
-        const int length = 24;
+        const int length = 30;
         const int width = 5;
-        const int missing = 2;
-        var values = new float[length];
-        for (var index = 0; index < length; index++)
-            values[index] = 1f + (index * 0.25f);
-        values[13] = float.NaN;
+        var sourceInputs = CreateSourceInputs(source, length, width, 99);
+        sourceInputs[0] = MathBlockValue.Invalid(sourceInputs[0].Type, "A series value is not finite.");
         var presence = new bool[length];
         Array.Fill(presence, true);
         presence[10] = false;
         presence[11] = false;
-        var inputs = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, true);
-        var sibling = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, false);
+        var inputs = MaskedInputs(source, sourceInputs, presence, width, 2, Fill, true);
+        Assert.False(MaskedForm(source).Evaluate(inputs).IsValid);
+        Assert.False(MaskedValidity(source).Evaluate(inputs[..^1]).IsValid);
         Assert.Null(Compare(source, inputs));
-        var cpu = MaskedValidity(source).Evaluate(sibling).AsBooleanVector();
-        for (var row = 0; row < length; row++)
-        {
-            var holdsNaN = row >= 13 && row <= 13 + width - 1;
-            if (holdsNaN)
-                Assert.False(cpu[row], $"row {row} holds the NaN");
-        }
-        Assert.True(cpu[12], "row 12 has K absent slots and no NaN");
-        Assert.False(cpu[10], "row 10: slot 10 is absent");
-        Assert.True(cpu[20], "row 20 is past the NaN");
     }
 
     // The inputs are those of the source's masked form (series..., presence, params..., width, maxMissing, fill); the sibling takes all but the fill.
@@ -115,19 +113,14 @@ public sealed class MathBlockWindowMaskedDeviceTests
                 MaskedInputs(source, sourceInputs, presence, width, missing, Fill, true)));
         }
 
-        // K absent slots plus one present NaN in the first series, for the sources whose series is a float vector.
-        var nanInputs = CreateSourceInputs(source, 30, 5, 99);
-        if (nanInputs[0].Type.Kind == MathBlockValueKind.Vector)
-        {
-            var values = nanInputs[0].AsVector().ToArray();
-            values[13] = float.NaN;
-            nanInputs[0] = MathBlockValue.Vector(values, nanInputs[0].Type.Unit);
-            var presence = new bool[30];
-            Array.Fill(presence, true);
-            presence[10] = false;
-            presence[11] = false;
-            cases.Add(("nan-with-k-absent", MaskedInputs(source, nanInputs, presence, 5, 2, Fill, true)));
-        }
+        // K absent slots and an invalid (non-finite) series: the whole call is invalid on both routes.
+        var brokenInputs = CreateSourceInputs(source, 30, 5, 99);
+        brokenInputs[0] = MathBlockValue.Invalid(brokenInputs[0].Type, "A series value is not finite.");
+        var brokenPresence = new bool[30];
+        Array.Fill(brokenPresence, true);
+        brokenPresence[10] = false;
+        brokenPresence[11] = false;
+        cases.Add(("invalid-series-with-k-absent", MaskedInputs(source, brokenInputs, brokenPresence, 5, 2, Fill, true)));
 
         return cases;
     }

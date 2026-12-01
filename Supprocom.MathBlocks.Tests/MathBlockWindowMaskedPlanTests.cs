@@ -56,7 +56,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         var start = text.IndexOf("mathblocks_window_masked_source(int index)", StringComparison.Ordinal);
         Assert.True(start > 0, "The device source table was not found.");
         var end = text.IndexOf("[CudaDevice]", start, StringComparison.Ordinal);
-        var device = Regex.Matches(text[start..end], @"case (\d+):\s*return (-?\d+);")
+        var device = Regex.Matches(text[start..end], @"case (\d+):\s*return (-?\d+);", RegexOptions.None, TimeSpan.FromSeconds(10))
             .Select(match => (Index: int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
                 Source: int.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))
             .OrderBy(item => item.Index)

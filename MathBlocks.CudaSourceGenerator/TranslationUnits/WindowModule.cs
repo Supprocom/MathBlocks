@@ -1379,7 +1379,8 @@ internal static unsafe class WindowModule
     // present slots of its window and their count n, gathers the series on them (MathBlockMaskedGather.GatherValues and
     // GatherFlags) and runs today's per-window function on the n gathered values; an index source's index is mapped back to the
     // window slot by MathBlockMaskedGather.Result. The row is the fill (false for the sibling) when slot end is absent, more than K
-    // slots are absent, or the source's result is invalid, which includes a present non-finite value, whatever K is. The whole
+    // slots are absent, or the source's result is invalid. A non-finite value cannot sit in a valid series slot, so a present
+    // non-finite value arrives as an invalid input slot and invalidates the whole call, at any K, as on CoreCLR. The whole
     // call is invalid when an input is invalid, the lengths differ, W is not an integer of at least 1 and at most the count, K is
     // not an integer with 0 <= K < W, or the scratch does not hold the slice; no slice is written beyond its capacity.
     [CudaDevice]
