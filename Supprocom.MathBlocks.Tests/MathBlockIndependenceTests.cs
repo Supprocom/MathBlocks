@@ -512,11 +512,11 @@ string.Equals(match.Value, "Task", StringComparison.Ordinal))
         }
 
         // Nothing of the double-precision Math class. Of MathF the correctly rounded square root (IEEE 754) used by MathBlockPrimitives.Sqrt, and the members that
-        // MathBlockPrimitives dispatches to when the implementation choice table names them. Each is exact: Min, Max, Truncate, Floor, Ceiling and Round are
+        // MathBlockPrimitives dispatches to when the implementation choice table names them. Each is exact: Min, Max, CopySign, Truncate, Floor, Ceiling and Round are
         // the IEEE 754 operations on the hardware (their one difference, the quieting of a signalling NaN, is removed by the NaN test that precedes them), and ILogB
         // is the exact binary exponent. MathBlockBitsProofTests proves each against the bit-level reference over every pattern or 10^8 stratified operands.
         Assert.Empty(references);
-        Assert.Equal(["Ceiling", "Floor", "ILogB", "Max", "Min", "Round", "Sqrt", "Truncate"], singleReferences.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        Assert.Equal(["Ceiling", "CopySign", "Floor", "ILogB", "Max", "Min", "Round", "Sqrt", "Truncate"], singleReferences.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
     /// <summary>Verifies production binary has no system linq enumerable member reference.</summary>

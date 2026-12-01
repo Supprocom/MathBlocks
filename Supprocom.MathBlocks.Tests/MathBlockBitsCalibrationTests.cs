@@ -6,13 +6,13 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The calibration of the CoreCLR choice table. It times every implementation of every bit-level function over two datasets on the CPU of this machine, keeps the ones the proof
-/// log shows bit-identical over the whole range, and chooses per function and precision the one whose slower dataset is fastest (the reference when another is within 3 percent).
+/// log shows bit-identical over the whole range, and chooses per function and precision the one whose slower dataset is fastest (the reference when another is within 50 percent).
 /// Without MATHBLOCKS_CALIBRATE_WRITE=1 it only prints the rows; with it the rows of this CPU in MathBlockImplementationChoices.json are rewritten and those of other targets kept.
 /// MATHBLOCKS_PROOF_LOG names the log written by the exhaustive proofs (one line per case).
 /// </summary>
 public sealed class MathBlockBitsCalibrationTests
 {
-    private const double Tolerance = 1.03;
+    private const double Tolerance = 1.5;
 
     // The original primitives whose code is the reference's code under another name: timing them differs only by noise, and they are not a choice.
     private static readonly string[] IdenticalToTheReference = ["abs", "copysign", "trunc", "isfinite", "isnan"];
@@ -90,7 +90,7 @@ public sealed class MathBlockBitsCalibrationTests
         var document = new JsonObject
         {
             ["schema"] = 1,
-            ["note"] = "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 3 percent.",
+            ["note"] = "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 50 percent (measurements on a shared machine vary by up to a factor of two between runs).",
             ["rows"] = kept
         };
         var text = document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
