@@ -350,9 +350,6 @@ internal static class MathBlockInterchangeProfiles
         "vector.unique@1"
     ];
 
-    /// <summary>Gets the frozen Profile 1 operation identities in ordinal order.</summary>
-    internal static IReadOnlyList<string> Profile1 { get; } = Array.AsReadOnly(Profile1Identities);
-
     /// <summary>Resolves the frozen Profile 1 identities to exact registry instances.</summary>
     internal static MathBlockOperation[] ResolveProfile1(MathBlockRegistry registry)
     {
