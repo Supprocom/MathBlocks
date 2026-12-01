@@ -18,6 +18,24 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     private const int Threads = 4;
     private const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;
 
+    private static class Api
+    {
+        public static readonly Func<double, double> Exponential = Bind("Exponential");
+        public static readonly Func<double, double> Exponential2 = Bind("Exponential2");
+        public static readonly Func<double, double> ExponentialMinusOne = Bind("ExponentialMinusOne");
+        public static readonly Func<double, double> NaturalLogarithm = Bind("NaturalLogarithm");
+        public static readonly Func<double, double> BinaryLogarithm = Bind("BinaryLogarithm");
+        public static readonly Func<double, double> CommonLogarithm = Bind("CommonLogarithm");
+        public static readonly Func<double, double> LogOnePlus = Bind("LogOnePlus");
+
+        private static Func<double, double> Bind(string name)
+        {
+            var type = typeof(MathBlockValue).Assembly.GetType("Supprocom.MathBlocks.MathBlockDoubleTranscendental", throwOnError: true)!;
+            var method = type.GetMethod(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, [typeof(double)])!;
+            return method.CreateDelegate<Func<double, double>>();
+        }
+    }
+
     private static double Pow2(int exponent) => Math.ScaleB(1d, exponent);
 
     private static double Bits(ulong bits) => BitConverter.UInt64BitsToDouble(bits);
@@ -64,18 +82,18 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     [Fact]
     public void ExponentialClassMatrix()
     {
-        Exactly(1d, MathBlockDoubleTranscendental.Exponential(0d), "exp(+0)");
-        Exactly(1d, MathBlockDoubleTranscendental.Exponential(-0d), "exp(-0)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.Exponential(double.PositiveInfinity), "exp(+inf)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential(double.NegativeInfinity), "exp(-inf)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.Exponential(710d), "exp(710)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.Exponential(double.MaxValue), "exp(max)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential(-746d), "exp(-746)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential(-double.MaxValue), "exp(-max)");
+        Exactly(1d, Api.Exponential(0d), "exp(+0)");
+        Exactly(1d, Api.Exponential(-0d), "exp(-0)");
+        Exactly(double.PositiveInfinity, Api.Exponential(double.PositiveInfinity), "exp(+inf)");
+        Exactly(0d, Api.Exponential(double.NegativeInfinity), "exp(-inf)");
+        Exactly(double.PositiveInfinity, Api.Exponential(710d), "exp(710)");
+        Exactly(double.PositiveInfinity, Api.Exponential(double.MaxValue), "exp(max)");
+        Exactly(0d, Api.Exponential(-746d), "exp(-746)");
+        Exactly(0d, Api.Exponential(-double.MaxValue), "exp(-max)");
         foreach (var nan in NaNs)
-            CanonicalNaN(MathBlockDoubleTranscendental.Exponential(nan), "exp(NaN)");
+            CanonicalNaN(Api.Exponential(nan), "exp(NaN)");
         foreach (var x in FiniteMatrix().Concat([709.782712893384d, 709.78d, -745.1332191019411d, -744.4400719213812d, -745d, -708.3964185322641d, -708.4d, 700d, -700d, 1000d, -1000d]))
-            WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp({x:R})"), MathBlockDoubleTranscendental.Exponential(x), HighPrecisionReference.Exp(x));
+            WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp({x:R})"), Api.Exponential(x), HighPrecisionReference.Exp(x));
     }
 
     /// <summary>exp2: exact for every integer argument, thresholds, infinities, NaN.</summary>
@@ -83,36 +101,36 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     public void Exponential2ClassMatrix()
     {
         for (var k = -1074; k <= 1023; k++)
-            Exactly(Pow2(k), MathBlockDoubleTranscendental.Exponential2(k), string.Create(CultureInfo.InvariantCulture, $"exp2({k})"));
-        Exactly(1d, MathBlockDoubleTranscendental.Exponential2(-0d), "exp2(-0)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.Exponential2(1024d), "exp2(1024)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.Exponential2(double.PositiveInfinity), "exp2(+inf)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential2(-1075d), "exp2(-1075)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential2(-1080d), "exp2(-1080)");
-        Exactly(0d, MathBlockDoubleTranscendental.Exponential2(double.NegativeInfinity), "exp2(-inf)");
+            Exactly(Pow2(k), Api.Exponential2(k), string.Create(CultureInfo.InvariantCulture, $"exp2({k})"));
+        Exactly(1d, Api.Exponential2(-0d), "exp2(-0)");
+        Exactly(double.PositiveInfinity, Api.Exponential2(1024d), "exp2(1024)");
+        Exactly(double.PositiveInfinity, Api.Exponential2(double.PositiveInfinity), "exp2(+inf)");
+        Exactly(0d, Api.Exponential2(-1075d), "exp2(-1075)");
+        Exactly(0d, Api.Exponential2(-1080d), "exp2(-1080)");
+        Exactly(0d, Api.Exponential2(double.NegativeInfinity), "exp2(-inf)");
         foreach (var nan in NaNs)
-            CanonicalNaN(MathBlockDoubleTranscendental.Exponential2(nan), "exp2(NaN)");
+            CanonicalNaN(Api.Exponential2(nan), "exp2(NaN)");
         foreach (var x in FiniteMatrix().Concat([1023.9999999999999d, -1074.9999999999998d, -1075.0000000000002d, 0.5d, -0.5d, 1.5d, -1022.5d, 1e-20d, 0.3333333333333333d]))
-            WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp2({x:R})"), MathBlockDoubleTranscendental.Exponential2(x), HighPrecisionReference.Exp2(x));
+            WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp2({x:R})"), Api.Exponential2(x), HighPrecisionReference.Exp2(x));
     }
 
     /// <summary>expm1: signed zeros, tiny arguments exact, -1 and infinity limits, NaN, near-zero and cancellation range.</summary>
     [Fact]
     public void ExponentialMinusOneClassMatrix()
     {
-        Exactly(0d, MathBlockDoubleTranscendental.ExponentialMinusOne(0d), "expm1(+0)");
-        Exactly(-0d, MathBlockDoubleTranscendental.ExponentialMinusOne(-0d), "expm1(-0)");
-        Exactly(double.Epsilon, MathBlockDoubleTranscendental.ExponentialMinusOne(double.Epsilon), "expm1(min subnormal)");
-        Exactly(-double.Epsilon, MathBlockDoubleTranscendental.ExponentialMinusOne(-double.Epsilon), "expm1(-min subnormal)");
-        Exactly(1e-300d, MathBlockDoubleTranscendental.ExponentialMinusOne(1e-300d), "expm1(1e-300)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.ExponentialMinusOne(double.PositiveInfinity), "expm1(+inf)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.ExponentialMinusOne(710d), "expm1(710)");
-        Exactly(-1d, MathBlockDoubleTranscendental.ExponentialMinusOne(double.NegativeInfinity), "expm1(-inf)");
-        Exactly(-1d, MathBlockDoubleTranscendental.ExponentialMinusOne(-40d), "expm1(-40)");
+        Exactly(0d, Api.ExponentialMinusOne(0d), "expm1(+0)");
+        Exactly(-0d, Api.ExponentialMinusOne(-0d), "expm1(-0)");
+        Exactly(double.Epsilon, Api.ExponentialMinusOne(double.Epsilon), "expm1(min subnormal)");
+        Exactly(-double.Epsilon, Api.ExponentialMinusOne(-double.Epsilon), "expm1(-min subnormal)");
+        Exactly(1e-300d, Api.ExponentialMinusOne(1e-300d), "expm1(1e-300)");
+        Exactly(double.PositiveInfinity, Api.ExponentialMinusOne(double.PositiveInfinity), "expm1(+inf)");
+        Exactly(double.PositiveInfinity, Api.ExponentialMinusOne(710d), "expm1(710)");
+        Exactly(-1d, Api.ExponentialMinusOne(double.NegativeInfinity), "expm1(-inf)");
+        Exactly(-1d, Api.ExponentialMinusOne(-40d), "expm1(-40)");
         foreach (var nan in NaNs)
-            CanonicalNaN(MathBlockDoubleTranscendental.ExponentialMinusOne(nan), "expm1(NaN)");
+            CanonicalNaN(Api.ExponentialMinusOne(nan), "expm1(NaN)");
         foreach (var x in FiniteMatrix().Concat([709.782712893384d, -37.42994775023704d, -37.5d, -36d, -20d, -1d, -0.4d, -0.3466d, 0.3466d, 0.34657359027997264d, 0.35d, 0.69d, 1.0397d, 1.05d, 5d, 53d * 0.6931471805599453d, 54d * 0.6931471805599453d]))
-            WithinBound(string.Create(CultureInfo.InvariantCulture, $"expm1({x:R})"), MathBlockDoubleTranscendental.ExponentialMinusOne(x), HighPrecisionReference.ExpMinusOne(x));
+            WithinBound(string.Create(CultureInfo.InvariantCulture, $"expm1({x:R})"), Api.ExponentialMinusOne(x), HighPrecisionReference.ExpMinusOne(x));
     }
 
     private static void LogSpecials(Func<double, double> function, string name)
@@ -141,47 +159,47 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     [Fact]
     public void NaturalLogarithmClassMatrix()
     {
-        LogSpecials(MathBlockDoubleTranscendental.NaturalLogarithm, "ln");
-        LogMatrix(MathBlockDoubleTranscendental.NaturalLogarithm, HighPrecisionReference.Ln, "ln");
+        LogSpecials(Api.NaturalLogarithm, "ln");
+        LogMatrix(Api.NaturalLogarithm, HighPrecisionReference.Ln, "ln");
     }
 
     /// <summary>log2: as ln, and exact for every power of two.</summary>
     [Fact]
     public void BinaryLogarithmClassMatrix()
     {
-        LogSpecials(MathBlockDoubleTranscendental.BinaryLogarithm, "log2");
+        LogSpecials(Api.BinaryLogarithm, "log2");
         for (var k = -1074; k <= 1023; k++)
-            Exactly(k, MathBlockDoubleTranscendental.BinaryLogarithm(Pow2(k)), string.Create(CultureInfo.InvariantCulture, $"log2(2^{k})"));
-        LogMatrix(MathBlockDoubleTranscendental.BinaryLogarithm, HighPrecisionReference.Log2, "log2");
+            Exactly(k, Api.BinaryLogarithm(Pow2(k)), string.Create(CultureInfo.InvariantCulture, $"log2(2^{k})"));
+        LogMatrix(Api.BinaryLogarithm, HighPrecisionReference.Log2, "log2");
     }
 
     /// <summary>log10: as ln, and within the bound at every exactly representable power of ten.</summary>
     [Fact]
     public void CommonLogarithmClassMatrix()
     {
-        LogSpecials(MathBlockDoubleTranscendental.CommonLogarithm, "log10");
-        LogMatrix(MathBlockDoubleTranscendental.CommonLogarithm, HighPrecisionReference.Log10, "log10");
+        LogSpecials(Api.CommonLogarithm, "log10");
+        LogMatrix(Api.CommonLogarithm, HighPrecisionReference.Log10, "log10");
     }
 
     /// <summary>log1p: signed zeros kept, -1 and below, infinities, NaN, tiny and near -1 arguments.</summary>
     [Fact]
     public void LogOnePlusClassMatrix()
     {
-        Exactly(0d, MathBlockDoubleTranscendental.LogOnePlus(0d), "log1p(+0)");
-        Exactly(-0d, MathBlockDoubleTranscendental.LogOnePlus(-0d), "log1p(-0)");
-        Exactly(double.Epsilon, MathBlockDoubleTranscendental.LogOnePlus(double.Epsilon), "log1p(min subnormal)");
-        Exactly(-double.Epsilon, MathBlockDoubleTranscendental.LogOnePlus(-double.Epsilon), "log1p(-min subnormal)");
-        Exactly(double.NegativeInfinity, MathBlockDoubleTranscendental.LogOnePlus(-1d), "log1p(-1)");
-        Exactly(double.PositiveInfinity, MathBlockDoubleTranscendental.LogOnePlus(double.PositiveInfinity), "log1p(+inf)");
-        CanonicalNaN(MathBlockDoubleTranscendental.LogOnePlus(-1.0000000000000002d), "log1p(<-1)");
-        CanonicalNaN(MathBlockDoubleTranscendental.LogOnePlus(double.NegativeInfinity), "log1p(-inf)");
-        CanonicalNaN(MathBlockDoubleTranscendental.LogOnePlus(-2d), "log1p(-2)");
+        Exactly(0d, Api.LogOnePlus(0d), "log1p(+0)");
+        Exactly(-0d, Api.LogOnePlus(-0d), "log1p(-0)");
+        Exactly(double.Epsilon, Api.LogOnePlus(double.Epsilon), "log1p(min subnormal)");
+        Exactly(-double.Epsilon, Api.LogOnePlus(-double.Epsilon), "log1p(-min subnormal)");
+        Exactly(double.NegativeInfinity, Api.LogOnePlus(-1d), "log1p(-1)");
+        Exactly(double.PositiveInfinity, Api.LogOnePlus(double.PositiveInfinity), "log1p(+inf)");
+        CanonicalNaN(Api.LogOnePlus(-1.0000000000000002d), "log1p(<-1)");
+        CanonicalNaN(Api.LogOnePlus(double.NegativeInfinity), "log1p(-inf)");
+        CanonicalNaN(Api.LogOnePlus(-2d), "log1p(-2)");
         foreach (var nan in NaNs)
-            CanonicalNaN(MathBlockDoubleTranscendental.LogOnePlus(nan), "log1p(NaN)");
+            CanonicalNaN(Api.LogOnePlus(nan), "log1p(NaN)");
         foreach (var x in FiniteMatrix().Concat([-0.9999999999999999d, -0.5d, -0.29289321881345254d, 0.41421356237309515d, 1e-17d, -1e-17d, 1.1102230246251565e-16d, 2.220446049250313e-16d, -1.1102230246251565e-16d, 1e22d]))
         {
             if (x > -1d)
-                WithinBound(string.Create(CultureInfo.InvariantCulture, $"log1p({x:R})"), MathBlockDoubleTranscendental.LogOnePlus(x), HighPrecisionReference.Log1p(x));
+                WithinBound(string.Create(CultureInfo.InvariantCulture, $"log1p({x:R})"), Api.LogOnePlus(x), HighPrecisionReference.Log1p(x));
         }
     }
 
@@ -255,13 +273,13 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
 
     private static readonly Sweep[] Sweeps =
     [
-        new("exp", MathBlockDoubleTranscendental.Exponential, HighPrecisionReference.Exp, SampleExp, 11),
-        new("exp2", MathBlockDoubleTranscendental.Exponential2, HighPrecisionReference.Exp2, SampleExp2, 12),
-        new("expm1", MathBlockDoubleTranscendental.ExponentialMinusOne, HighPrecisionReference.ExpMinusOne, SampleExpMinusOne, 13),
-        new("log", MathBlockDoubleTranscendental.NaturalLogarithm, HighPrecisionReference.Ln, SampleLog, 14),
-        new("log2", MathBlockDoubleTranscendental.BinaryLogarithm, HighPrecisionReference.Log2, SampleLog, 15),
-        new("log10", MathBlockDoubleTranscendental.CommonLogarithm, HighPrecisionReference.Log10, SampleLog, 16),
-        new("log1p", MathBlockDoubleTranscendental.LogOnePlus, HighPrecisionReference.Log1p, SampleLog1p, 17),
+        new("exp", Api.Exponential, HighPrecisionReference.Exp, SampleExp, 11),
+        new("exp2", Api.Exponential2, HighPrecisionReference.Exp2, SampleExp2, 12),
+        new("expm1", Api.ExponentialMinusOne, HighPrecisionReference.ExpMinusOne, SampleExpMinusOne, 13),
+        new("log", Api.NaturalLogarithm, HighPrecisionReference.Ln, SampleLog, 14),
+        new("log2", Api.BinaryLogarithm, HighPrecisionReference.Log2, SampleLog, 15),
+        new("log10", Api.CommonLogarithm, HighPrecisionReference.Log10, SampleLog, 16),
+        new("log1p", Api.LogOnePlus, HighPrecisionReference.Log1p, SampleLog1p, 17),
     ];
 
     private static Sweep Find(string name) => Sweeps.Single(sweep => string.Equals(sweep.Name, name, StringComparison.Ordinal));
