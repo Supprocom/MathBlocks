@@ -66,8 +66,8 @@ public sealed class MathBlockSoftDoubleTests
             Assert.Equal(Soft.CanonicalNaN, Soft.Sub(n, n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Mul(n, one));
             Assert.Equal(Soft.CanonicalNaN, Soft.Div(one, n));
-                Assert.Equal(Soft.CanonicalNaN, Soft.Sqrt(n));
-                Assert.Equal(Soft.CanonicalNaN, Soft.Fma(one, one, n));
+            Assert.Equal(Soft.CanonicalNaN, Soft.Sqrt(n));
+            Assert.Equal(Soft.CanonicalNaN, Soft.Fma(one, one, n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Neg(n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Abs(n));
             Assert.Equal(Soft.CanonicalNaN, Soft.CopySign(n, one));
