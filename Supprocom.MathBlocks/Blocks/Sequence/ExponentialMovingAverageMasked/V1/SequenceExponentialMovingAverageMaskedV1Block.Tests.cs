@@ -1,0 +1,10 @@
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Verifies the <c>sequence.exponential-moving-average-masked@1</c> operation contract.</summary>
+public sealed class SequenceExponentialMovingAverageMaskedV1BlockTests
+{
+    /// <summary>Checks the <c>sequence.exponential-moving-average-masked@1</c> operation contract.</summary>
+    [Fact]
+    [Trait("Category", "BlockContract")]
+    public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.exponential-moving-average-masked@1");
+}

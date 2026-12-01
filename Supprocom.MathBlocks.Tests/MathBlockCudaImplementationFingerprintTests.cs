@@ -24,7 +24,7 @@ public sealed class MathBlockCudaImplementationFingerprintTests
 
     // The SHA-256 of the full generated CUDA source (the generator checks the same value when it runs).
     private const string FullGeneratedSourceSha256 =
-        "392A11A7D41131D69A39B2DB0FD32EA8036F635E10F40CE834F5AF181574AFF4";
+        "802C73CA1789DEC97EB21DF96342EE131A9CE0B2F84EF888E1A825D284D534F7";
 
     private const string CorpusVersion = "mathblocks-value-codec-corpus-v1";
 

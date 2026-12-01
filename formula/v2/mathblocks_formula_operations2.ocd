@@ -1235,6 +1235,16 @@
     <Description>This application identifies exact MathBlocks operation order.majorizes@1. It requires 2 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
+    <Name>op.path.cumulative-deviation-masked-valid.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.cumulative-deviation-masked-valid@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.path.cumulative-deviation-masked.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.cumulative-deviation-masked@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
     <Name>op.path.cumulative-deviation.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation path.cumulative-deviation@1. It requires 2 ordered arguments.</Description>
@@ -1248,6 +1258,16 @@
     <Name>op.path.first-passage-index.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation path.first-passage-index@1. It requires 3 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.path.hysteresis-masked-valid.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.hysteresis-masked-valid@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.path.hysteresis-masked.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.hysteresis-masked@1. It requires 7 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.path.hysteresis.v1</Name>
@@ -1288,6 +1308,16 @@
     <Name>op.path.recurrence-rate.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation path.recurrence-rate@1. It requires 2 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.path.reflected-cumulative-sum-masked-valid.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.reflected-cumulative-sum-masked-valid@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.path.reflected-cumulative-sum-masked.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation path.reflected-cumulative-sum-masked@1. It requires 5 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.path.reflected-cumulative-sum.v1</Name>
@@ -1658,6 +1688,16 @@
     <Name>op.sequence.difference.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation sequence.difference@1. It requires 2 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.sequence.exponential-moving-average-masked-valid.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation sequence.exponential-moving-average-masked-valid@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.sequence.exponential-moving-average-masked.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation sequence.exponential-moving-average-masked@1. It requires 6 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.sequence.exponential-moving-average.v1</Name>
@@ -2073,6 +2113,16 @@
     <Name>op.vector.cumulative-product.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation vector.cumulative-product@1. It requires 1 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.vector.cumulative-sum-masked-valid.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation vector.cumulative-sum-masked-valid@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.vector.cumulative-sum-masked.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation vector.cumulative-sum-masked@1. It requires 5 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
     <Name>op.vector.cumulative-sum.v1</Name>

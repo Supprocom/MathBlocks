@@ -353,6 +353,16 @@ internal static class MathBlockCausalityIndex
         PathMathBlocks.PathLeadLagTransformV1Block.Identity => PathMathBlocks.PathLeadLagTransformV1Block.Causality,
         PathMathBlocks.PathRecurrenceRateV1Block.Identity => PathMathBlocks.PathRecurrenceRateV1Block.Causality,
         PathMathBlocks.PathLongestTrueRunV1Block.Identity => PathMathBlocks.PathLongestTrueRunV1Block.Causality,
+        VectorMathBlocks.SequenceExponentialMovingAverageMaskedV1Block.Identity => VectorMathBlocks.SequenceExponentialMovingAverageMaskedV1Block.Causality,
+        VectorMathBlocks.SequenceExponentialMovingAverageMaskedValidV1Block.Identity => VectorMathBlocks.SequenceExponentialMovingAverageMaskedValidV1Block.Causality,
+        VectorMathBlocks.VectorCumulativeSumMaskedV1Block.Identity => VectorMathBlocks.VectorCumulativeSumMaskedV1Block.Causality,
+        VectorMathBlocks.VectorCumulativeSumMaskedValidV1Block.Identity => VectorMathBlocks.VectorCumulativeSumMaskedValidV1Block.Causality,
+        PathMathBlocks.PathCumulativeDeviationMaskedV1Block.Identity => PathMathBlocks.PathCumulativeDeviationMaskedV1Block.Causality,
+        PathMathBlocks.PathCumulativeDeviationMaskedValidV1Block.Identity => PathMathBlocks.PathCumulativeDeviationMaskedValidV1Block.Causality,
+        PathMathBlocks.PathHysteresisMaskedV1Block.Identity => PathMathBlocks.PathHysteresisMaskedV1Block.Causality,
+        PathMathBlocks.PathHysteresisMaskedValidV1Block.Identity => PathMathBlocks.PathHysteresisMaskedValidV1Block.Causality,
+        PathMathBlocks.PathReflectedCumulativeSumMaskedV1Block.Identity => PathMathBlocks.PathReflectedCumulativeSumMaskedV1Block.Causality,
+        PathMathBlocks.PathReflectedCumulativeSumMaskedValidV1Block.Identity => PathMathBlocks.PathReflectedCumulativeSumMaskedValidV1Block.Causality,
         _ => throw new InvalidOperationException($"MathBlock '{identity}' has no causality label.")
     };
 }
