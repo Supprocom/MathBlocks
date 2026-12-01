@@ -114,7 +114,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     [Fact]
     public void WindowWidthRecordsAtTheDefaultBlockSize()
     {
-        var widths = MathBlockLimits.Resolve().Where(limit => Named(limit, "cuda.window.maximum-width")).ToList();
+        var widths = MathBlockLimits.Resolve()
+            .Where(limit => Named(limit, "cuda.window.maximum-width") &&
+                !limit.Operation!.StartsWith("window-masked", StringComparison.Ordinal))
+            .ToList();
 
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
@@ -133,6 +136,32 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
+    }
+
+    /// <summary>
+    /// Verifies each of the 92 masked window forms has a width record at the default block size, derived from its scratch (the source's
+    /// scratch plus the gather, linear in the width), so the largest width is floor(4,194,303 / scratch values per row).
+    /// </summary>
+    [Fact]
+    public void MaskedWindowWidthRecordsFollowTheirScratch()
+    {
+        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var scratch = catalog.GetMethod("ScratchDoubles", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var widths = MathBlockLimits.Resolve()
+            .Where(limit => Named(limit, "cuda.window.maximum-width") &&
+                limit.Operation!.StartsWith("window-masked", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Equal(92, widths.Count);
+        const long limitValues = int.MaxValue / (4L * 128L);
+        for (var index = 0; index < 46; index++)
+        {
+            var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
+            var expected = limitValues / perRow;
+            Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
+            Assert.Equal(expected, Width(widths, $"window-masked-valid.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
+        }
+        Assert.All(widths, limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
     }
 
     /// <summary>Verifies the window width records follow the block size option.</summary>
