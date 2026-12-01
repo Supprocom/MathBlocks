@@ -125,6 +125,7 @@ internal static class MathBlockFrozenReductions
         return product;
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859", Justification = "Frozen copy keeps the interface signature of fc7f140.")]
     public static float PopulationCovariance(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
@@ -177,6 +178,7 @@ internal static class MathBlockFrozenReductions
 
     public static float WeightedMean(IReadOnlyList<float> values, IReadOnlyList<float> weights) => Dot(values, weights) / Sum(weights);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859", Justification = "Frozen copy keeps the interface signature of fc7f140.")]
     public static float WeightedPopulationVariance(IReadOnlyList<float> values, IReadOnlyList<float> weights)
     {
         ArgumentNullException.ThrowIfNull(values);

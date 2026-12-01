@@ -102,7 +102,11 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         {
             return BitConverter.SingleToInt32Bits(function(values)).ToString("x8", CultureInfo.InvariantCulture);
         }
-        catch (Exception exception)
+        catch (ArgumentException exception)
+        {
+            return exception.GetType().Name;
+        }
+        catch (IndexOutOfRangeException exception)
         {
             return exception.GetType().Name;
         }
@@ -113,12 +117,12 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         foreach (var (name, actual, frozen) in Reductions)
         {
             var expected = Outcome(frozen, values);
-            Assert.True(expected == Outcome(actual, values), $"{name} on float[] {context}");
-            Assert.True(expected == Outcome(actual, new List<float>(values)), $"{name} on List<float> {context}");
-            Assert.True(expected == Outcome(actual, new ListView(values)), $"{name} on the interface fallback {context}");
+            Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[] {context}");
+            Assert.True(string.Equals(expected, Outcome(actual, new List<float>(values)), StringComparison.Ordinal), $"{name} on List<float> {context}");
+            Assert.True(string.Equals(expected, Outcome(actual, new ListView(values)), StringComparison.Ordinal), $"{name} on the interface fallback {context}");
             if (finite)
-                Assert.True(expected == Outcome(actual, MathBlockValue.Vector(values).AsVector()), $"{name} on MathBlockVector {context}");
-            Assert.True(expected == Outcome(actual, OwnedVector(values)), $"{name} on an owned MathBlockVector {context}");
+                Assert.True(string.Equals(expected, Outcome(actual, MathBlockValue.Vector(values).AsVector()), StringComparison.Ordinal), $"{name} on MathBlockVector {context}");
+            Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on an owned MathBlockVector {context}");
         }
     }
 
@@ -146,9 +150,9 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         foreach (var (name, actual, frozen) in Reductions)
         {
             var expected = Outcome(frozen, values);
-            Assert.True(expected == Outcome(actual, values), $"{name} on float[]");
-            Assert.True(expected == Outcome(actual, OwnedVector(values)), $"{name} on MathBlockVector");
-            Assert.True(expected == Outcome(actual, new ListView(values)), $"{name} on the interface fallback");
+            Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[]");
+            Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on MathBlockVector");
+            Assert.True(string.Equals(expected, Outcome(actual, new ListView(values)), StringComparison.Ordinal), $"{name} on the interface fallback");
         }
     }
 
