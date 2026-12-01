@@ -43,7 +43,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     private static ulong ToBits(double value) => BitConverter.DoubleToUInt64Bits(value);
 
     private static void Exactly(double expected, double actual, string label) =>
-        Assert.True(ToBits(expected) == ToBits(actual), string.Create(CultureInfo.InvariantCulture, $"{label}: expected 0x{ToBits(expected):x16}, got 0x{ToBits(actual):x16}"));
+        Assert.True(ToBits(expected) == ToBits(actual), $"{label}: expected 0x{ToBits(expected):x16}, got 0x{ToBits(actual):x16}");
 
     private static void CanonicalNaN(double actual, string label) => Exactly(Bits(CanonicalNaNBits), actual, label);
 
@@ -101,7 +101,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     public void Exponential2ClassMatrix()
     {
         for (var k = -1074; k <= 1023; k++)
-            Exactly(Pow2(k), Api.Exponential2(k), string.Create(CultureInfo.InvariantCulture, $"exp2({k})"));
+            Exactly(Pow2(k), Api.Exponential2(k), $"exp2({k})");
         Exactly(1d, Api.Exponential2(-0d), "exp2(-0)");
         Exactly(double.PositiveInfinity, Api.Exponential2(1024d), "exp2(1024)");
         Exactly(double.PositiveInfinity, Api.Exponential2(double.PositiveInfinity), "exp2(+inf)");
@@ -169,7 +169,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
     {
         LogSpecials(Api.BinaryLogarithm, "log2");
         for (var k = -1074; k <= 1023; k++)
-            Exactly(k, Api.BinaryLogarithm(Pow2(k)), string.Create(CultureInfo.InvariantCulture, $"log2(2^{k})"));
+            Exactly(k, Api.BinaryLogarithm(Pow2(k)), $"log2(2^{k})");
         LogMatrix(Api.BinaryLogarithm, HighPrecisionReference.Log2, "log2");
     }
 
