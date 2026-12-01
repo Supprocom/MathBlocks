@@ -87,7 +87,7 @@ internal static class WindowMaskedMathBlocks
     {
         var sample = CreateSample(entry, withFill: true);
         var regression = entry.FormOperation.RegressionCases[0];
-        return MathBlockOperationFactory.Create(
+        var operation = MathBlockOperationFactory.Create(
             $"{FormFamily}.{entry.Form.Source.Identifier}",
             form.FormArity,
             form.FormTypeResolver,
@@ -97,12 +97,14 @@ internal static class WindowMaskedMathBlocks
             regression.Tolerance,
             16,
             MathBlockCausalityInfo.Trailing(form.FormArity - 3));
+        operation.TypeSignatureFactory = () => form.CreateSignature(operation.Identity, validity: false);
+        return operation;
     }
 
     private static MathBlockOperation CreateValidity(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form)
     {
         var sample = CreateSample(entry, withFill: false);
-        return MathBlockOperationFactory.Create(
+        var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{entry.Form.Source.Identifier}",
             form.ValidityArity,
             form.ValidityTypeResolver,
@@ -111,5 +113,7 @@ internal static class WindowMaskedMathBlocks
             entry.ValidityOperation.RegressionCases[0].Expected,
             performanceIterations: 16,
             causality: MathBlockCausalityInfo.Trailing(form.ValidityArity - 2));
+        operation.TypeSignatureFactory = () => form.CreateSignature(operation.Identity, validity: true);
+        return operation;
     }
 }

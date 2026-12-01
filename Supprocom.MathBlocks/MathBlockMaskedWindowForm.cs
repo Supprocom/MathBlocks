@@ -42,6 +42,35 @@ internal sealed class MathBlockMaskedWindowForm
 
     internal int ValidityArity => lifted.SourceArity + 3;
 
+    // The signature of the form or of its validity sibling: the unmasked lift's window row, with the presence after the series and the
+    // maximum missing before the fill added to the operands.
+    internal MathBlockTypeSignature? CreateSignature(string identity, bool validity)
+    {
+        if (lifted.CreateSignature(identity, validity) is not { } inner)
+            return null;
+        var operands = new List<MathBlockTypeOperand>(inner.Operands.Count + 2);
+        for (var index = 0; index < inner.Operands.Count; index++)
+        {
+            if (index == seriesCount)
+            {
+                operands.Add(new MathBlockTypeOperand(
+                    MathBlockTypeOperand.KindBit(MathBlockValueKind.BooleanVector), MathBlockTypeOperand.AnyUnit, false));
+            }
+            if (index == lifted.SourceArity + 1)
+            {
+                operands.Add(new MathBlockTypeOperand(
+                    MathBlockTypeOperand.KindBit(MathBlockValueKind.Scalar), MathBlockTypeOperand.DimensionlessUnit, true));
+            }
+            operands.Add(inner.Operands[index]);
+        }
+        if (validity)
+        {
+            operands.Add(new MathBlockTypeOperand(
+                MathBlockTypeOperand.KindBit(MathBlockValueKind.Scalar), MathBlockTypeOperand.DimensionlessUnit, true));
+        }
+        return new MathBlockTypeSignature(identity, MathBlockTypeRuleKind.MaskedWindowForm, inner.Parameters, operands);
+    }
+
     private int WidthIndex => lifted.SourceArity + 1;
 
     // The masked inputs in the lifted form's layout: the presence and maxMissing inputs removed.
