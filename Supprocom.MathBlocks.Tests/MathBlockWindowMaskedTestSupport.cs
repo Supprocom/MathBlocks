@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 // The window-masked forms' internal registry (reached by reflection like the Windowed one), the admitted source
 // list, and a naive reference that drops the absent slots and evaluates the Standard source operation.
-internal static class MathBlockMaskedWindowTestSupport
+internal static class MathBlockWindowMaskedTestSupport
 {
     private static readonly Lazy<MathBlockRegistry> masked = new(() => (MathBlockRegistry)typeof(MathBlockCatalog)
         .GetProperty("WindowedMasked", BindingFlags.NonPublic | BindingFlags.Static)!

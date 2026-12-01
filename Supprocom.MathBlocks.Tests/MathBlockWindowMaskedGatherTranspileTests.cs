@@ -6,7 +6,7 @@ using Supprocom.CSharp2CUDA;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Checks without a device that the masked gather translates to CUDA and compiles under NVRTC.</summary>
-public sealed class MathBlockMaskedGatherTranspileTests
+public sealed class MathBlockWindowMaskedGatherTranspileTests
 {
     private const string Architecture = "compute_86";
 

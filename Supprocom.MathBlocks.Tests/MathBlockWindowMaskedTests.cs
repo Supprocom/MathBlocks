@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
 using Xunit.Abstractions;
-using static Supprocom.MathBlocks.Tests.MathBlockMaskedWindowTestSupport;
+using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies the CoreCLR window-masked forms and their validity siblings.</summary>
-public sealed class MathBlockMaskedWindowTests(ITestOutputHelper output)
+public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
 {
     private const float Fill = -777.25f;
 
