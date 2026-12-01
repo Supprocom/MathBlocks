@@ -259,10 +259,14 @@ public sealed class MathBlockFusedExpression
         MathBlockDomainOptions? domainOptions,
         MathBlocksCudaOptions? options)
     {
+        ArgumentNullException.ThrowIfNull(inputs);
         domainOptions ??= MathBlockDomainOptions.Default;
         options ??= MathBlocksCudaOptions.Default;
         domainOptions.Validate();
         MathBlockLimitSeam.ValidateCuda(options);
+        // Before any row is evaluated: an operation that does not support the precision, or a value of another precision, fails here.
+        MathBlockPrecisionSupport.Require(program, domainOptions.Precision);
+        MathBlockPrecisionSupport.RequireValues(inputs.Values, domainOptions.Precision);
         var values = program.CreateValueBuffer(inputs);
         var rows = ResolveRows(values);
         var validityValues = ResolveValidity(validity, rows);
@@ -288,6 +292,7 @@ public sealed class MathBlockFusedExpression
         }
 
         result.NonConvergedEvaluations = counts.Count == 0 ? MathBlockFusedResult.NoNonConverged : counts;
+        result.Precision = domainOptions.Precision;
         return result;
     }
 

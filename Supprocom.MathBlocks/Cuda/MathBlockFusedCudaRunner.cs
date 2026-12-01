@@ -50,6 +50,13 @@ internal static class MathBlockFusedCudaRunner
         if (inputs.Count != expressions.Count || validity.Count != expressions.Count)
             throw new ArgumentException("Each case requires an expression, its inputs and its validity.", nameof(inputs));
 
+        // Before the device is touched: a precision that an operation of any expression does not support fails here.
+        var layout = MathBlockElementLayout.For(domainOptions.Precision);
+        foreach (var expression in expressions)
+            MathBlockPrecisionSupport.Require(expression.Program, domainOptions.Precision);
+        foreach (var caseInputs in inputs)
+            MathBlockPrecisionSupport.RequireValues(caseInputs.Values, domainOptions.Precision);
+
         MathBlocksCudaOptionsValidator.ValidateDevice(options, MathBlocksCudaNative.GetDeviceLimits(options.DeviceOrdinal));
         var ptx = MathBlocksCudaNative.CompilePtx(
             MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
@@ -67,7 +74,11 @@ internal static class MathBlockFusedCudaRunner
             var results = new MathBlockFusedResult[expressions.Count];
             var times = new float[expressions.Count];
             for (var index = 0; index < results.Length; index++)
-                results[index] = RunCase(module, expressions[index], inputs[index], validity[index], options, counters, out times[index]);
+            {
+                results[index] = RunCase(module, expressions[index], inputs[index], validity[index], options, layout, counters, out times[index]);
+                results[index].Precision = domainOptions.Precision;
+                results[index].DoubleRoute = domainOptions.Precision == MathBlockPrecision.Double ? domainOptions.DoubleRoute : null;
+            }
             LaunchMilliseconds = times;
             return results;
         }
@@ -83,6 +94,7 @@ internal static class MathBlockFusedCudaRunner
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue>? validity,
         MathBlocksCudaOptions options,
+        MathBlockElementLayout layout,
         (ulong Pointer, int Bytes) counters,
         out float launchMilliseconds)
     {
@@ -128,7 +140,7 @@ internal static class MathBlockFusedCudaRunner
         for (var index = 0; index < outputCount; index++)
         {
             var isNumber = program.Outputs[expression.OutputNames[index]].Kind == MathBlockValueKind.Vector;
-            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? sizeof(float) : sizeof(int))));
+            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? layout.ElementBytes : layout.ValidityBytes)));
             outputValidityPointers[index] = allocations.Allocate(checked(rows * sizeof(int)));
         }
 

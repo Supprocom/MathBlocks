@@ -6,6 +6,7 @@ public static class MathBlockCudaSlotLayout
     /// <summary>Gets the size value.</summary>
     public const int Size = 48;
     /// <summary>Gets the scalar value offset value.</summary>
+    /// <remarks>The scalar cell is 8 bytes (up to <see cref="DataPointerOffset"/>): a <see cref="MathBlockPrecision.Single"/> value holds a float in its first 4 bytes, a <see cref="MathBlockPrecision.Double"/> value holds a double in all 8. No offset depends on the precision.</remarks>
     public const int ScalarValueOffset = 0;
     /// <summary>Gets the data pointer offset value.</summary>
     public const int DataPointerOffset = 8;

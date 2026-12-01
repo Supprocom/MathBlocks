@@ -216,6 +216,10 @@ dotnet_diagnostic.HLQ006.severity = none
 [Supprocom.MathBlocks/MathBlockVector.cs]
 dotnet_diagnostic.HLQ006.severity = none
 
+# The same shape as the float vector: the enumerator of the new double vector is IEnumerator<double>, as IReadOnlyList<double> declares.
+[Supprocom.MathBlocks/MathBlockDoubleVector.cs]
+dotnet_diagnostic.HLQ006.severity = none
+
 # These generic collection primitives intentionally accept arbitrary
 # IReadOnlyList<T> implementations; current callers are not a type contract.
 [Supprocom.MathBlocks/Primitives/MathBlockCollectionPrimitives.cs]

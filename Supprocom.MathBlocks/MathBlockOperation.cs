@@ -83,6 +83,8 @@ public sealed class MathBlockOperation
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
+        MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
+        MathBlockPrecisionSupport.RequireValues(inputs, domainOptions.Precision);
         return Evaluate(inputs, new MathBlockDomainContext(domainOptions));
     }
 

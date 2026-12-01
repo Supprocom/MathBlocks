@@ -5,11 +5,21 @@ public sealed class MathBlockExecutionResult
 {
     internal MathBlockExecutionResult(
         IReadOnlyDictionary<string, MathBlockValue> outputs,
-        IReadOnlyDictionary<string, long> nonConvergedEvaluations)
+        IReadOnlyDictionary<string, long> nonConvergedEvaluations,
+        MathBlockPrecision precision,
+        MathBlockDoubleRoute? doubleRoute)
     {
         Outputs = outputs;
         NonConvergedEvaluations = nonConvergedEvaluations;
+        Precision = precision;
+        DoubleRoute = precision == MathBlockPrecision.Double ? doubleRoute : null;
     }
+
+    /// <summary>Gets the precision the program was executed in.</summary>
+    public MathBlockPrecision Precision { get; }
+
+    /// <summary>Gets the route of <see cref="MathBlockPrecision.Double"/> the execution used on CUDA, or null when the precision is Single or the execution ran on CoreCLR.</summary>
+    public MathBlockDoubleRoute? DoubleRoute { get; }
 
     /// <summary>Gets the named output values.</summary>
     public IReadOnlyDictionary<string, MathBlockValue> Outputs { get; }

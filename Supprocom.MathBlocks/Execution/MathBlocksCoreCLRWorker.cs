@@ -55,6 +55,9 @@ public sealed class MathBlocksCoreCLRWorker
         ArgumentNullException.ThrowIfNull(program);
         ArgumentNullException.ThrowIfNull(inputs);
 
+        // Before anything runs: an operation that does not support the precision, or a value of another precision, fails here.
+        MathBlockPrecisionSupport.Require(program, domainOptions.Precision);
+        MathBlockPrecisionSupport.RequireValues(inputs.Values, domainOptions.Precision);
         var values = program.CreateValueBuffer(inputs);
         var nonConverged = new long[program.Nodes.Length];
         foreach (var level in program.OperationLevels)
@@ -87,7 +90,7 @@ public sealed class MathBlocksCoreCLRWorker
             }
         }
 
-        return new MathBlockExecutionResult(program.CreateOutputs(values), counts);
+        return new MathBlockExecutionResult(program.CreateOutputs(values), counts, domainOptions.Precision, null);
     }
 
     private void ExecuteNode(

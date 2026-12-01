@@ -5,20 +5,20 @@ public static class MathBlockCudaValueCodec
 {
     /// <summary>Gets the schema version value.</summary>
     public const int SchemaVersion = 1;
-    /// <summary>Gets the schema definition value.</summary>
+    /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
-        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f32,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
         invalid=valid:0,count:0,payload:none
-        scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
+        scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
-        complex=payload:[real:f64,imaginary:f64],count:1,rows:0,columns:0
-        vector=payload:f64[count],rows:count,columns:0
+        complex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0
+        vector=payload:f32[count],rows:count,columns:0
         boolean-vector=payload:i32[count],rows:count,columns:0
-        matrix=payload:f64[rows*columns],count:rows*columns
-        complex-vector=payload:[real:f64,imaginary:f64][count],rows:count,columns:0
-        complex-matrix=payload:[real:f64,imaginary:f64][rows*columns],count:rows*columns
-        point-set=payload:[x:f64,y:f64][count],rows:count,columns:0
+        matrix=payload:f32[rows*columns],count:rows*columns
+        complex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:0
+        complex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns
+        point-set=payload:[x:f32,y:f32][count],rows:count,columns:0
         graph=payload:graph-edge[count],rows:vertex-count,columns:0
         run-set=payload:run[count],rows:count,columns:0
         header-count=static-matrix-product|complex-one|declared-capacity
@@ -26,12 +26,43 @@ public static class MathBlockCudaValueCodec
         capacity=count-must-not-exceed-capacity
         """;
 
-    /// <summary>Gets the schema value.</summary>
+    /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Double"/>: every number is an IEEE binary64 (f64), the slot's scalar cell holds the whole double, and the kinds that exist in Single only are marked.</summary>
+    public const string SchemaDefinitionDouble = """
+        byte-order=little-endian
+        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        invalid=valid:0,count:0,payload:none
+        scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
+        boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
+        complex=single-only
+        vector=payload:f64[count],rows:count,columns:0
+        boolean-vector=payload:i32[count],rows:count,columns:0
+        matrix=payload:f64[rows*columns],count:rows*columns
+        complex-vector=single-only
+        complex-matrix=single-only
+        point-set=single-only
+        graph=single-only
+        run-set=single-only
+        header-count=static-matrix-product|complex-one|declared-capacity
+        read-validity=valid-zero-is-invalid
+        capacity=count-must-not-exceed-capacity
+        """;
+
+    /// <summary>Gets the schema value of <see cref="MathBlockPrecision.Single"/>.</summary>
     public static MathBlockCudaValueCodecSchema Schema { get; } =
         new(SchemaVersion, SchemaDefinition);
 
-    /// <summary>Gets the schema fingerprint value.</summary>
+    /// <summary>Gets the schema fingerprint value of <see cref="MathBlockPrecision.Single"/>.</summary>
     public static string SchemaFingerprint => Schema.Fingerprint;
+
+    private static readonly MathBlockCudaValueCodecSchema DoubleSchema = new(SchemaVersion, SchemaDefinitionDouble);
+
+    /// <summary>Gets the schema of a precision.</summary>
+    public static MathBlockCudaValueCodecSchema SchemaFor(MathBlockPrecision precision) => precision switch
+    {
+        MathBlockPrecision.Single => Schema,
+        MathBlockPrecision.Double => DoubleSchema,
+        _ => throw new ArgumentOutOfRangeException(nameof(precision), precision, "The precision is not defined.")
+    };
 
     /// <summary>
     /// Gets the implementation fingerprint value: SHA-256 over the codec schema fingerprint and the bytes that the
@@ -48,19 +79,32 @@ public static class MathBlockCudaValueCodec
             MathBlockCudaContractHash.EncodeCorpus()),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>Computes the device payload size for a value kind and capacity.</summary>
-    public static unsafe int GetPayloadByteCount(MathBlockValueKind kind, int capacity)
+    /// <summary>Computes the device payload size for a value kind and capacity, in <see cref="MathBlockPrecision.Single"/>.</summary>
+    public static int GetPayloadByteCount(MathBlockValueKind kind, int capacity) =>
+        GetPayloadByteCount(kind, capacity, MathBlockPrecision.Single);
+
+    /// <summary>Computes the device payload size for a value kind and capacity in a precision.</summary>
+    /// <exception cref="NotSupportedException">The kind has no payload in the precision: complex values, point sets, graphs and run sets exist in Single only.</exception>
+    public static unsafe int GetPayloadByteCount(MathBlockValueKind kind, int capacity, MathBlockPrecision precision)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
+        var layout = MathBlockElementLayout.For(precision);
+        if (precision == MathBlockPrecision.Double &&
+            kind is MathBlockValueKind.Complex or MathBlockValueKind.ComplexVector or MathBlockValueKind.ComplexMatrix or
+                MathBlockValueKind.PointSet or MathBlockValueKind.Graph or MathBlockValueKind.RunSet)
+        {
+            throw new NotSupportedException($"The CUDA value ABI does not support '{kind}' in {precision} precision.");
+        }
+
         return kind switch
         {
             MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
             MathBlockValueKind.Vector or MathBlockValueKind.Matrix =>
-                checked(capacity * sizeof(float)),
-            MathBlockValueKind.BooleanVector => checked(capacity * sizeof(int)),
+                checked(capacity * layout.ElementBytes),
+            MathBlockValueKind.BooleanVector => checked(capacity * layout.ValidityBytes),
             MathBlockValueKind.Complex or MathBlockValueKind.ComplexVector or
                 MathBlockValueKind.ComplexMatrix or MathBlockValueKind.PointSet =>
-                checked(capacity * 2 * sizeof(float)),
+                checked(capacity * layout.PairBytes),
             MathBlockValueKind.Graph =>
                 checked(capacity * sizeof(MathBlockCudaGraphEdgeDescriptor)),
             MathBlockValueKind.RunSet =>
@@ -74,9 +118,11 @@ public static class MathBlockCudaValueCodec
     {
         MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
         MathBlockValueKind.Complex => 1,
-        MathBlockValueKind.Vector => value.AsVector().Count,
+        MathBlockValueKind.Vector => value.Precision == MathBlockPrecision.Double ? value.AsDoubleVector().Count : value.AsVector().Count,
         MathBlockValueKind.BooleanVector => value.AsBooleanVector().Count,
-        MathBlockValueKind.Matrix => checked(value.AsMatrix().Rows * value.AsMatrix().Columns),
+        MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double
+            ? checked(value.AsDoubleMatrix().Rows * value.AsDoubleMatrix().Columns)
+            : checked(value.AsMatrix().Rows * value.AsMatrix().Columns),
         MathBlockValueKind.ComplexVector => value.AsComplexVector().Count,
         MathBlockValueKind.ComplexMatrix =>
             checked(value.AsComplexMatrix().Rows * value.AsComplexMatrix().Columns),
@@ -151,7 +197,8 @@ public static class MathBlockCudaValueCodec
 
         var slot = new MathBlockCudaSlotDescriptor
         {
-            ScalarValue = value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar
+            ScalarValue = value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar &&
+                value.Precision == MathBlockPrecision.Single
                 ? value.AsScalar()
                 : 0f,
             DataPointer = payloadPointer,
@@ -170,18 +217,33 @@ public static class MathBlockCudaValueCodec
         if (value.IsValid && count != 0)
             WritePayload(arena, payloadOffset, value, count);
         *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
+        // The slot reserves 8 bytes for the scalar cell: a Single value is the float of the descriptor, a Double value is the whole 8 bytes.
+        if (value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar && value.Precision == MathBlockPrecision.Double)
+            *(double*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset) = value.AsDoubleScalar();
     }
 
     /// <summary>Reads a formula or typed MathBlocks program from the supplied document.</summary>
+    public static MathBlockValue ReadValue(
+        IntPtr arena,
+        int slotOffset,
+        int payloadOffset,
+        MathBlockType type) =>
+        ReadValue(arena, slotOffset, payloadOffset, type, MathBlockPrecision.Single);
+
+    /// <summary>Reads a value of a precision from the arena.</summary>
+    /// <exception cref="NotSupportedException">The kind exists in Single only.</exception>
     public static unsafe MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
         int payloadOffset,
-        MathBlockType type)
+        MathBlockType type,
+        MathBlockPrecision precision)
     {
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
         var slot = *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset);
+        if (precision == MathBlockPrecision.Double)
+            return ReadDoubleValue(arena, slotOffset, payloadOffset, type, slot);
         if (slot.Valid == 0)
             return MathBlockValue.Invalid(type, "The CUDA result is invalid.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
@@ -227,6 +289,88 @@ public static class MathBlockCudaValueCodec
         };
     }
 
+    private static unsafe MathBlockValue ReadDoubleValue(
+        IntPtr arena,
+        int slotOffset,
+        int payloadOffset,
+        MathBlockType type,
+        MathBlockCudaSlotDescriptor slot)
+    {
+        if (slot.Valid == 0)
+            return MathBlockValue.InvalidDouble(type, "The CUDA result is invalid.");
+        if (slot.Count < 0 || slot.Count > slot.Capacity)
+            throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
+        switch (type.Kind)
+        {
+            case MathBlockValueKind.Scalar:
+                return MathBlockValue.Scalar(
+                    *(double*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset),
+                    type.Unit);
+            case MathBlockValueKind.Boolean:
+                return MathBlockValue.Boolean(slot.BooleanValue != 0);
+            case MathBlockValueKind.Vector:
+                return MathBlockValue.DoubleVector(ReadDoublePayload(arena, payloadOffset, slot.Count), type.Unit, takeOwnership: true);
+            case MathBlockValueKind.BooleanVector:
+                return MathBlockValue.BooleanVector(ReadBooleans(arena, payloadOffset, slot.Count));
+            case MathBlockValueKind.Matrix:
+                return MathBlockValue.Matrix(
+                    new MathBlockDoubleMatrix(slot.Rows, slot.Columns, ReadDoublePayload(arena, payloadOffset, slot.Count)),
+                    type.Unit);
+            default:
+                throw new NotSupportedException($"The CUDA value ABI does not support '{type.Kind}' in Double precision.");
+        }
+    }
+
+    private static unsafe double[] ReadDoublePayload(IntPtr arena, int payloadOffset, int count)
+    {
+        var values = new double[count];
+        if (count == 0)
+            return values;
+        RequirePayload(payloadOffset);
+        var source = (double*)((byte*)arena + payloadOffset);
+        for (var index = 0; index < count; index++)
+            values[index] = source[index];
+        return values;
+    }
+
+    private static unsafe void WriteDoublePayload(IntPtr arena, int payloadOffset, MathBlockValue value, int count)
+    {
+        var destination = (double*)((byte*)arena + payloadOffset);
+        if (value.Type.Kind == MathBlockValueKind.Vector)
+        {
+            var source = value.AsDoubleVector();
+            for (var index = 0; index < count; index++)
+                destination[index] = source[index];
+        }
+        else
+        {
+            var source = value.AsDoubleMatrix();
+            var index = 0;
+            for (var row = 0; row < source.Rows; row++)
+                for (var column = 0; column < source.Columns; column++)
+                    destination[index++] = source[row, column];
+        }
+    }
+
+    private static unsafe void WriteSinglePayload(IntPtr arena, int payloadOffset, MathBlockValue value, int count)
+    {
+        var destination = (float*)((byte*)arena + payloadOffset);
+        if (value.Type.Kind == MathBlockValueKind.Vector)
+        {
+            var source = value.AsVector();
+            for (var index = 0; index < count; index++)
+                destination[index] = source[index];
+        }
+        else
+        {
+            var source = value.AsMatrix();
+            var index = 0;
+            for (var row = 0; row < source.Rows; row++)
+                for (var column = 0; column < source.Columns; column++)
+                    destination[index++] = source[row, column];
+        }
+    }
+
     private static unsafe void WritePayload(
         IntPtr arena,
         int payloadOffset,
@@ -234,23 +378,13 @@ public static class MathBlockCudaValueCodec
         int count)
     {
         RequirePayload(payloadOffset);
-        if (value.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.Matrix)
+        if (value.Precision == MathBlockPrecision.Double && value.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.Matrix)
         {
-            var destination = (float*)((byte*)arena + payloadOffset);
-            if (value.Type.Kind == MathBlockValueKind.Vector)
-            {
-                var source = value.AsVector();
-                for (var index = 0; index < count; index++)
-                    destination[index] = source[index];
-            }
-            else
-            {
-                var source = value.AsMatrix();
-                var index = 0;
-                for (var row = 0; row < source.Rows; row++)
-                    for (var column = 0; column < source.Columns; column++)
-                        destination[index++] = source[row, column];
-            }
+            WriteDoublePayload(arena, payloadOffset, value, count);
+        }
+        else if (value.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.Matrix)
+        {
+            WriteSinglePayload(arena, payloadOffset, value, count);
         }
         else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
         {
@@ -339,7 +473,7 @@ public static class MathBlockCudaValueCodec
             return value.Type.Rows;
         return value.Type.Kind switch
         {
-            MathBlockValueKind.Matrix => value.AsMatrix().Rows,
+            MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double ? value.AsDoubleMatrix().Rows : value.AsMatrix().Rows,
             MathBlockValueKind.ComplexMatrix => value.AsComplexMatrix().Rows,
             MathBlockValueKind.Graph => value.AsGraph().VertexCount,
             MathBlockValueKind.Scalar or MathBlockValueKind.Boolean or MathBlockValueKind.Complex => 0,
@@ -353,7 +487,7 @@ public static class MathBlockCudaValueCodec
             return value.Type.Columns;
         return value.Type.Kind switch
         {
-            MathBlockValueKind.Matrix => value.AsMatrix().Columns,
+            MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double ? value.AsDoubleMatrix().Columns : value.AsMatrix().Columns,
             MathBlockValueKind.ComplexMatrix => value.AsComplexMatrix().Columns,
             _ => 0
         };

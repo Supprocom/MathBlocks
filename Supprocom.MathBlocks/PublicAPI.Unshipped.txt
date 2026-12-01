@@ -392,3 +392,49 @@ Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.RowFunctionSignatures.get -> st
 Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.RowFunctionSignatures.init -> void
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSource.get -> string!
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSourceFingerprint.get -> string!
+*REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f64,imaginary:f64],count:1,rows:0,columns:0\nvector=payload:f64[count],rows:count,columns:0\nboolean-vector=payload:i32[count],rows:count,columns:0\nmatrix=payload:f64[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f64,imaginary:f64][count],rows:count,columns:0\ncomplex-matrix=payload:[real:f64,imaginary:f64][rows*columns],count:rows*columns\npoint-set=payload:[x:f64,y:f64][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
+Supprocom.MathBlocks.MathBlockDoubleRoute.Native = 0 -> Supprocom.MathBlocks.MathBlockDoubleRoute
+Supprocom.MathBlocks.MathBlockDoubleRoute.Emulated = 1 -> Supprocom.MathBlocks.MathBlockDoubleRoute
+Supprocom.MathBlocks.MathBlockDoubleMatrix
+Supprocom.MathBlocks.MathBlockDoubleRoute
+Supprocom.MathBlocks.MathBlockDoubleVector
+Supprocom.MathBlocks.MathBlockPrecision.Single = 0 -> Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.MathBlockPrecision.Double = 1 -> Supprocom.MathBlocks.MathBlockPrecision
+const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f32,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0\nvector=payload:f32[count],rows:count,columns:0\nboolean-vector=payload:i32[count],rows:count,columns:0\nmatrix=payload:f32[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:0\ncomplex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns\npoint-set=payload:[x:f32,y:f32][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinitionDouble = "byte-order=little-endian\nslot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=single-only\nvector=payload:f64[count],rows:count,columns:0\nboolean-vector=payload:i32[count],rows:count,columns:0\nmatrix=payload:f64[rows*columns],count:rows*columns\ncomplex-vector=single-only\ncomplex-matrix=single-only\npoint-set=single-only\ngraph=single-only\nrun-set=single-only\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Precision.get -> Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.DoubleRoute.get -> Supprocom.MathBlocks.MathBlockDoubleRoute?
+static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaFor(Supprocom.MathBlocks.MathBlockPrecision precision) -> Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema
+static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.GetPayloadByteCount(Supprocom.MathBlocks.MathBlockValueKind kind, int capacity, Supprocom.MathBlocks.MathBlockPrecision precision) -> int
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetElementwiseValueElementBytes(Supprocom.MathBlocks.MathBlockPrecision precision) -> int
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetElementwiseValidityElementBytes(Supprocom.MathBlocks.MathBlockPrecision precision) -> int
+static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.ReadValue(nint arena, int slotOffset, int payloadOffset, Supprocom.MathBlocks.MathBlockType type, Supprocom.MathBlocks.MathBlockPrecision precision) -> Supprocom.MathBlocks.MathBlockValue
+Supprocom.MathBlocks.MathBlockExecutionResult.Precision.get -> Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.MathBlockExecutionResult.DoubleRoute.get -> Supprocom.MathBlocks.MathBlockDoubleRoute?
+Supprocom.MathBlocks.MathBlockValue.Precision.get -> Supprocom.MathBlocks.MathBlockPrecision
+static Supprocom.MathBlocks.MathBlockValue.InvalidDouble(Supprocom.MathBlocks.MathBlockType type, string! reason) -> Supprocom.MathBlocks.MathBlockValue
+static Supprocom.MathBlocks.MathBlockValue.Scalar(double value) -> Supprocom.MathBlocks.MathBlockValue
+static Supprocom.MathBlocks.MathBlockValue.Scalar(double value, Supprocom.MathBlocks.MathBlockUnit unit) -> Supprocom.MathBlocks.MathBlockValue
+static Supprocom.MathBlocks.MathBlockValue.DoubleVector(System.Collections.Generic.IEnumerable<double>! values, Supprocom.MathBlocks.MathBlockUnit unit = default(Supprocom.MathBlocks.MathBlockUnit)) -> Supprocom.MathBlocks.MathBlockValue
+static Supprocom.MathBlocks.MathBlockValue.Matrix(Supprocom.MathBlocks.MathBlockDoubleMatrix! value) -> Supprocom.MathBlocks.MathBlockValue
+static Supprocom.MathBlocks.MathBlockValue.Matrix(Supprocom.MathBlocks.MathBlockDoubleMatrix! value, Supprocom.MathBlocks.MathBlockUnit unit) -> Supprocom.MathBlocks.MathBlockValue
+Supprocom.MathBlocks.MathBlockValue.AsDoubleScalar() -> double
+Supprocom.MathBlocks.MathBlockValue.AsDoubleVector() -> Supprocom.MathBlocks.MathBlockDoubleVector!
+Supprocom.MathBlocks.MathBlockValue.AsDoubleMatrix() -> Supprocom.MathBlocks.MathBlockDoubleMatrix!
+Supprocom.MathBlocks.MathBlockFusedResult.Precision.get -> Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.MathBlockFusedResult.DoubleRoute.get -> Supprocom.MathBlocks.MathBlockDoubleRoute?
+Supprocom.MathBlocks.MathBlockDoubleVector.MathBlockDoubleVector(System.Collections.Generic.IEnumerable<double>! values) -> void
+Supprocom.MathBlocks.MathBlockDoubleVector.Count.get -> int
+Supprocom.MathBlocks.MathBlockDoubleMatrix.MathBlockDoubleMatrix(int rows, int columns, System.Collections.Generic.IEnumerable<double>! values) -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.Precision.get -> Supprocom.MathBlocks.MathBlockPrecision
+Supprocom.MathBlocks.MathBlockDomainOptions.Precision.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.DoubleRoute.get -> Supprocom.MathBlocks.MathBlockDoubleRoute
+Supprocom.MathBlocks.MathBlockDomainOptions.DoubleRoute.init -> void
+Supprocom.MathBlocks.MathBlockDoubleMatrix.Rows.get -> int
+Supprocom.MathBlocks.MathBlockDoubleMatrix.Columns.get -> int
+Supprocom.MathBlocks.MathBlockDoubleMatrix.this[int row, int column].get -> double
+Supprocom.MathBlocks.MathBlockDoubleMatrix.ToArray() -> double[]!
+Supprocom.MathBlocks.MathBlockDoubleVector.this[int index].get -> double
+Supprocom.MathBlocks.MathBlockDoubleVector.ToArray() -> double[]!
+Supprocom.MathBlocks.MathBlockDoubleVector.GetEnumerator() -> System.Collections.Generic.IEnumerator<double>!

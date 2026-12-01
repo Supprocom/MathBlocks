@@ -122,6 +122,12 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     /// <summary>Gets the domain limits the program was compiled with.</summary>
     public MathBlockDomainOptions DomainOptions => domainOptions;
 
+    /// <summary>Gets the precision the program was compiled for.</summary>
+    public MathBlockPrecision Precision => domainOptions.Precision;
+
+    /// <summary>Gets the route of <see cref="MathBlockPrecision.Double"/> the program was compiled for, or null when <see cref="Precision"/> is Single.</summary>
+    public MathBlockDoubleRoute? DoubleRoute => domainOptions.Precision == MathBlockPrecision.Double ? domainOptions.DoubleRoute : null;
+
     /// <summary>Gets the launch geometry of each kernel launch, fixed when the program is compiled from its planned row counts.</summary>
     public IReadOnlyList<MathBlockCudaLaunch> Launches => launches;
 
@@ -171,6 +177,11 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         bool enforceWindowBudget)
     {
         ValidateProgram(program);
+        // A precision that an operation of the program does not support, or a value of another precision, fails here, before anything is planned.
+        var precision = domainOptions.Precision;
+        MathBlockPrecisionSupport.Require(program, precision);
+        if (prototypeInputs is not null)
+            MathBlockPrecisionSupport.RequireValues(prototypeInputs.Values, precision);
 
         var plannedSlotOffsets = new int[program.PlanNodes.Count];
         var plannedPayloadOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
@@ -190,7 +201,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
             var payloadBytes = ResolvePayloadBytes(
                 payloadLayout.ResolvedTypes[node.Index].Kind,
-                plannedPayloadCapacities[node.Index]);
+                plannedPayloadCapacities[node.Index],
+                precision);
             if (payloadBytes == 0)
                 return;
             plannedPayloadOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
@@ -205,6 +217,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
             plannedInputPointerOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
+            // The input table holds one 64-bit device pointer per input, whatever the precision.
             plannedArenaSize = checked(plannedInputPointerOffsets[node.Index] + node.Inputs.Count * sizeof(ulong));
         }
         foreach (var node in program.PlanNodes)
@@ -226,7 +239,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 AllocateNode(node);
         plannedArenaSize = AlignArenaOffset(plannedArenaSize);
         var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
-        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget);
+        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);
         return new ArenaPlan(
             plannedSlotOffsets,
             plannedPayloadOffsets,
@@ -396,7 +409,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     continue;
                 var kernel = kernels[node.Index];
                 var launch = kernel.RowStriped
-                    ? ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget: false).Launch
+                    ? ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget: false, domainOptions.Precision).Launch
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
@@ -500,6 +513,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             ThrowIfDisposed();
             if (executionInFlight)
                 throw new InvalidOperationException("CUDA input cannot change during execution.");
+            MathBlockPrecisionSupport.RequireValues(inputs.Values, Precision);
             foreach (var node in program.PlanNodes)
             {
                 if (node.Kind != MathBlockProgramNodeKind.Input)
@@ -543,14 +557,14 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (counterModule is null)
             {
                 ExecuteResident();
-                return new MathBlockExecutionResult(ReadOutputs(), EmptyNonConverged);
+                return new MathBlockExecutionResult(ReadOutputs(), EmptyNonConverged, Precision, DoubleRoute);
             }
 
             lock (counterModule.CountsLock)
             {
                 ExecuteResident();
                 var outputs = ReadOutputs();
-                return new MathBlockExecutionResult(outputs, nonConverged);
+                return new MathBlockExecutionResult(outputs, nonConverged, Precision, DoubleRoute);
             }
         }
     }
@@ -1871,8 +1885,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         return (int)scalar;
     }
 
-    private static int ResolvePayloadBytes(MathBlockValueKind kind, int capacity) =>
-        MathBlockCudaValueCodec.GetPayloadByteCount(kind, capacity);
+    private static int ResolvePayloadBytes(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
+        MathBlockCudaValueCodec.GetPayloadByteCount(kind, capacity, precision);
 
     // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
     // operation domain also makes (its consumers read the invalid slot at run time).
@@ -1920,7 +1934,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         if (node.Kind != MathBlockProgramNodeKind.Operation)
             return 0;
         if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget).Launch.ScratchBytes;
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, domainOptions.Precision).Launch.ScratchBytes;
         var inputTypes = new MathBlockType[node.Inputs.Count];
         var inputCapacities = new int[node.Inputs.Count];
         var inputShapeRows = new int[node.Inputs.Count];
@@ -1950,6 +1964,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     probabilityValue.Type.Kind == MathBlockValueKind.Scalar &&
                     probabilityValue.AsScalar() is 0f or 1f)
                 {
+                    // One int32 index per input row, whatever the precision.
                     return checked(inputCount * sizeof(int));
                 }
                 return ResolveRollingOrderStatisticScratchBytes(inputCount, (int)width);
@@ -2016,7 +2031,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         for (var index = 0; index < inputTypes.Length; index++)
         {
             // Twice the payload: a reduction's scratch holds one unit of ScratchUnitBytes per element (an order key of 64 bits, for one), not one value.
-            var inputBytes = checked(ResolvePayloadBytes(inputTypes[index].Kind, inputCapacities[index]) * 2);
+            var inputBytes = checked(ResolvePayloadBytes(inputTypes[index].Kind, inputCapacities[index], domainOptions.Precision) * 2);
             if (inputBytes > bytes)
                 bytes = inputBytes;
         }
@@ -2033,6 +2048,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             "vector.quantile@1" or "vector.sort@1" => checked(n * 2),
         "inequality.lorenz-curve@1" => n,
         "order.majorizes@1" or "transport.uniform-wasserstein@1" => checked(n * 3),
+        // A count of scratch units (ScratchUnitBytes each), not bytes: 8 units per row for the hull's keys and indices.
         "geometry.convex-hull@1" => checked(n * 8),
         "topology.zero-dimensional-persistence@1" => checked(n * (n - 1) * 2 + n * 2),
         _ => null
@@ -2059,6 +2075,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 
     // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value: the kernels keep 64-bit order keys, edge and
     // run descriptors, integers and values in it, and none of these is larger than the unit its count was written for.
+    // It is the size of a 64-bit key or descriptor, not of a value, so it is the same in Single and Double (a Double value fits the unit too).
     private const int ScratchUnitBytes = 8;
 
     private static int ToScratchBytes(string identity, long doubleCount, long rows)
@@ -2116,6 +2133,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             "graph.connected-component-count@1" or "graph.is-connected@1" => checked(rows * 2),
             "graph.hodge-potential@1" => checked(
                 2 * (rows - 1) * (rows - 1) + 2 * (rows - 1)),
+            // A count of scratch units (ScratchUnitBytes each) for the edge descriptors and the union-find arrays, not bytes of values.
             "graph.minimum-spanning-forest@1" => checked(firstCount * 4 + rows * 2),
             "graph.page-rank@1" => checked(rows * 2),
             "graph.triangle-count@1" => checked(rows * rows),
@@ -2163,10 +2181,11 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         MathBlockProgramNode node,
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget,
+        MathBlockPrecision precision)
     {
         if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget);
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
         var gridX = ElementwiseCudaBlockCatalog.GridXFor(
             payloadLayout.Capacities[node.Index], options.BlockSize, options.MaximumGridX, out var wanted);
         return new RowStripedPlan(
@@ -2193,7 +2212,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 
     // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread
     // (WindowCudaBlockCatalog.RowsPerThread). Each thread owns ScratchCapacity doubles for the planned width, so
-    // ScratchBytes = ScratchCapacity * 8 * threads. The width is the exact width input (a constant or prototype);
+    // ScratchBytes = ScratchCapacity * ElementBytes * threads (4 in Single, 8 in Double). The width is the exact width input (a constant or prototype);
     // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
     // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
     // block. With enforceWindowBudget a budget below one block is an error.
@@ -2201,9 +2220,12 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         MathBlockProgramNode node,
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget,
+        MathBlockPrecision precision = MathBlockPrecision.Single)
     {
         var identity = node.OperationIdentity!;
+        // One window scratch element is one number of the precision.
+        var elementBytes = MathBlockElementLayout.For(precision).ElementBytes;
         var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
         var rows = (long)payloadLayout.Capacities[node.Index];
         long width;
@@ -2237,13 +2259,13 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 wantedBlocks,
                 0L,
                 rowBlocks < wantedBlocks ? ClampedByMaximumGridX : null);
-        if (perThread > int.MaxValue / (sizeof(float) * blockSize))
+        if (perThread > int.MaxValue / (elementBytes * blockSize))
         {
             throw new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, options.BlockSize):N0} for this operation (scratch byte count); got {width:N0}."));
+                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, options.BlockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
         }
-        var blockBytes = perThread * sizeof(float) * blockSize;
+        var blockBytes = perThread * elementBytes * blockSize;
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
         var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
@@ -2273,7 +2295,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         MathBlockCudaPayloadLayout payloadLayout,
         int[] scratchSizes,
         MathBlocksCudaOptions options,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget,
+        MathBlockPrecision precision)
     {
         var result = new List<MathBlockCudaLaunch>();
         foreach (var node in program.PlanNodes)
@@ -2284,7 +2307,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             var family = MathBlockCudaFeatureIndex.Resolve(identity).Family;
             if (family is MathBlockCudaFamily.Window or MathBlockCudaFamily.Elementwise)
             {
-                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget);
+                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,
@@ -2374,6 +2397,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             throw new InvalidOperationException(
                 "CUDA rolling window shape exceeds its input.");
         }
+        // The 36 bytes per input row and the 8 bytes per window row are the 64-bit keys and the int32 and 64-bit work arrays of the rolling
+        // order-statistic kernel, not values, so they do not depend on the precision.
         var bytes = checked(
             checked((long)inputCount * 36) +
             checked((long)windowWidth * 8) +

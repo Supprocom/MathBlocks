@@ -171,9 +171,12 @@ internal static class WindowCudaBlockCatalog
 
     // The same for a launch of blockSize threads per block: the one block's scratch grows with the block size, so the largest
     // width shrinks with it (the results of the widths that fit do not depend on it).
-    internal static long MaximumWidth(int source, int blockSize)
+    internal static long MaximumWidth(int source, int blockSize) => MaximumWidth(source, blockSize, MathBlockPrecision.Single);
+
+    // The same for a precision: a scratch element is one number of the precision, 4 bytes for Single and 8 for Double.
+    internal static long MaximumWidth(int source, int blockSize, MathBlockPrecision precision)
     {
-        long limit = int.MaxValue / (sizeof(float) * (long)blockSize);
+        long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
         if (ScratchDoubles(source, int.MaxValue) <= limit)

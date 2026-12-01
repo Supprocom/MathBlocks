@@ -34,15 +34,90 @@ public readonly struct MathBlockValue
     /// <summary>Gets the reason for an invalid result, if any.</summary>
     public string? InvalidReason { get; }
 
+    /// <summary>Gets the precision of the value's numbers: <see cref="MathBlockPrecision.Double"/> for a value made from doubles, and <see cref="MathBlockPrecision.Single"/> for every other value.</summary>
+    /// <remarks>
+    /// A Boolean value and a Boolean vector hold no numbers; they are reported as Single and are accepted by an evaluation of either precision. The
+    /// other kinds (complex values, point sets, graphs and run sets) exist in Single only.
+    /// </remarks>
+    public MathBlockPrecision Precision => reference is DoublePayload or MathBlockDoubleVector or MathBlockDoubleMatrix
+        ? MathBlockPrecision.Double
+        : MathBlockPrecision.Single;
+
+    // The payload of a Double value that has no collection: the number of a scalar (NaN for an invalid one, which only marks the precision). A float
+    // scalar and a double scalar are held differently, so that a Single value keeps its fields and the size of this struct does not grow.
+    internal sealed class DoublePayload
+    {
+        internal DoublePayload(double value) => Value = value;
+
+        internal double Value { get; }
+    }
+
+    private static readonly DoublePayload InvalidDoublePayload = new(double.NaN);
+
     /// <summary>Creates an invalid result with its expected type and reason.</summary>
     public static MathBlockValue Invalid(MathBlockType type, string reason) =>
         new(type, false, RequireReason(reason));
 
     /// <summary>Creates a finite scalar value with the specified unit.</summary>
+    // RS0027 wants the overload with optional parameters to have the most parameters. The shipped float signature keeps its optional unit, and the double
+    // overloads (and DoubleVector) take the unit as a required parameter or under another name, so that no call of the float factory becomes ambiguous.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
+        Justification = "The shipped float signature is binary-compatible API; the double overloads have a required unit.")]
     public static MathBlockValue Scalar(float value, MathBlockUnit unit = default) =>
         Math.IsFinite(value)
             ? new(MathBlockType.Scalar(unit), true, null, scalar: value)
             : Invalid(MathBlockType.Scalar(unit), "The scalar result is not finite.");
+
+    /// <summary>Creates an invalid <see cref="MathBlockPrecision.Double"/> result with its expected type and reason.</summary>
+    public static MathBlockValue InvalidDouble(MathBlockType type, string reason) =>
+        new(type, false, RequireReason(reason), reference: InvalidDoublePayload);
+
+    /// <summary>Creates a finite <see cref="MathBlockPrecision.Double"/> scalar value with the specified unit.</summary>
+    public static MathBlockValue Scalar(double value) => Scalar(value, default(MathBlockUnit));
+
+    /// <summary>Creates a finite <see cref="MathBlockPrecision.Double"/> scalar value with the specified unit.</summary>
+    public static MathBlockValue Scalar(double value, MathBlockUnit unit) =>
+        double.IsFinite(value)
+            ? new(MathBlockType.Scalar(unit), true, null, reference: new DoublePayload(value))
+            : InvalidDouble(MathBlockType.Scalar(unit), "The scalar result is not finite.");
+
+    /// <summary>Copies finite numbers into a typed <see cref="MathBlockPrecision.Double"/> vector value.</summary>
+    public static MathBlockValue DoubleVector(IEnumerable<double> values, MathBlockUnit unit = default)
+    {
+        var vector = new MathBlockDoubleVector(values);
+        return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), true, null, reference: vector);
+    }
+
+    internal static MathBlockValue DoubleVector(double[] values, MathBlockUnit unit, bool takeOwnership) =>
+        AllFinite(values)
+            ? new(MathBlockType.Vector(unit, values.Length), true, null,
+                reference: new MathBlockDoubleVector(values, takeOwnership))
+            : InvalidDouble(MathBlockType.Vector(unit, values.Length), "The vector result contains a nonfinite value.");
+
+    /// <summary>Wraps a finite <see cref="MathBlockPrecision.Double"/> matrix in a typed value.</summary>
+    public static MathBlockValue Matrix(MathBlockDoubleMatrix value) => Matrix(value, default(MathBlockUnit));
+
+    /// <summary>Wraps a finite <see cref="MathBlockPrecision.Double"/> matrix in a typed value with the specified unit.</summary>
+    public static MathBlockValue Matrix(MathBlockDoubleMatrix value, MathBlockUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        foreach (ref readonly var item in value.Span)
+            if (!double.IsFinite(item))
+                return InvalidDouble(MathBlockType.Matrix(unit, value.Rows, value.Columns),
+                    "The matrix result contains a nonfinite value.");
+        return new MathBlockValue(
+            MathBlockType.Matrix(unit, value.Rows, value.Columns), true, null, reference: value);
+    }
+
+    private static bool AllFinite(double[] values)
+    {
+        foreach (var item in values)
+            if (!double.IsFinite(item))
+                return false;
+        return true;
+    }
 
     /// <summary>Creates a Boolean value.</summary>
     public static MathBlockValue Boolean(bool value) =>
@@ -68,6 +143,12 @@ public readonly struct MathBlockValue
             : Invalid(MathBlockType.Vector(unit, values.Length), "The vector result contains a nonfinite value.");
 
     /// <summary>Wraps a finite matrix in a typed value.</summary>
+    // RS0027 wants the overload with optional parameters to have the most parameters. The shipped float signature keeps its optional unit, and the double
+    // overloads (and DoubleVector) take the unit as a required parameter or under another name, so that no call of the float factory becomes ambiguous.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
+        Justification = "The shipped float signature is binary-compatible API; the double overloads have a required unit.")]
     public static MathBlockValue Matrix(MathBlockMatrix value, MathBlockUnit unit = default)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -136,16 +217,50 @@ public readonly struct MathBlockValue
         return new MathBlockValue(MathBlockType.RunSet(unit, value.Count), true, null, reference: value);
     }
 
-    /// <summary>Gets the scalar payload, requiring a valid scalar type.</summary>
-    public float AsScalar() => Require<float>(MathBlockValueKind.Scalar, scalar);
+    /// <summary>Gets the scalar payload, requiring a valid scalar type of <see cref="MathBlockPrecision.Single"/>.</summary>
+    public float AsScalar()
+    {
+        RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleScalar));
+        return Require<float>(MathBlockValueKind.Scalar, scalar);
+    }
+
+    /// <summary>Gets the scalar payload of a <see cref="MathBlockPrecision.Double"/> value, requiring a valid scalar type.</summary>
+    public double AsDoubleScalar()
+    {
+        RequirePrecision(MathBlockPrecision.Double, nameof(AsScalar));
+        RequireValid(MathBlockValueKind.Scalar);
+        return ((DoublePayload)reference!).Value;
+    }
+
+    /// <summary>Gets the vector payload of a <see cref="MathBlockPrecision.Double"/> value, requiring a valid vector type.</summary>
+    public MathBlockDoubleVector AsDoubleVector()
+    {
+        RequirePrecision(MathBlockPrecision.Double, nameof(AsVector));
+        return RequireReference<MathBlockDoubleVector>(MathBlockValueKind.Vector);
+    }
+
+    /// <summary>Gets the matrix payload of a <see cref="MathBlockPrecision.Double"/> value, requiring a valid matrix type.</summary>
+    public MathBlockDoubleMatrix AsDoubleMatrix()
+    {
+        RequirePrecision(MathBlockPrecision.Double, nameof(AsMatrix));
+        return RequireReference<MathBlockDoubleMatrix>(MathBlockValueKind.Matrix);
+    }
     /// <summary>Gets the Boolean payload, requiring a valid Boolean type.</summary>
     public bool AsBoolean() => Require<bool>(MathBlockValueKind.Boolean, boolean);
     /// <summary>Gets the complex payload, requiring a valid complex type.</summary>
     public Complex AsComplex() => Require<Complex>(MathBlockValueKind.Complex, complex);
     /// <summary>Gets the vector payload, requiring a valid vector type.</summary>
-    public MathBlockVector AsVector() => RequireReference<MathBlockVector>(MathBlockValueKind.Vector);
+    public MathBlockVector AsVector()
+    {
+        RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleVector));
+        return RequireReference<MathBlockVector>(MathBlockValueKind.Vector);
+    }
     /// <summary>Gets the matrix payload, requiring a valid matrix type.</summary>
-    public MathBlockMatrix AsMatrix() => RequireReference<MathBlockMatrix>(MathBlockValueKind.Matrix);
+    public MathBlockMatrix AsMatrix()
+    {
+        RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleMatrix));
+        return RequireReference<MathBlockMatrix>(MathBlockValueKind.Matrix);
+    }
     /// <summary>Gets the complex-vector payload, requiring a valid type.</summary>
     public MathBlockComplexVector AsComplexVector() => RequireReference<MathBlockComplexVector>(MathBlockValueKind.ComplexVector);
     /// <summary>Gets the Boolean-vector payload, requiring a valid type.</summary>
@@ -164,8 +279,12 @@ public readonly struct MathBlockValue
     {
         if (Type != other.Type || IsValid != other.IsValid)
             return false;
+        if (Precision != other.Precision)
+            return false;
         if (!IsValid)
             return true;
+        if (Precision == MathBlockPrecision.Double)
+            return DoubleNear(other, tolerance);
         return Type.Kind switch
         {
             MathBlockValueKind.Scalar => Near(scalar, other.scalar, tolerance),
@@ -182,6 +301,57 @@ public readonly struct MathBlockValue
             MathBlockValueKind.BooleanVector => BooleanSequenceEqual(AsBooleanVector(), other.AsBooleanVector()),
             _ => false
         };
+    }
+
+    private bool DoubleNear(MathBlockValue other, double tolerance)
+    {
+        switch (Type.Kind)
+        {
+            case MathBlockValueKind.Scalar:
+                return Near(AsDoubleScalar(), other.AsDoubleScalar(), tolerance);
+            case MathBlockValueKind.Vector:
+                var left = AsDoubleVector();
+                var right = other.AsDoubleVector();
+                if (left.Count != right.Count)
+                    return false;
+                for (var index = 0; index < left.Count; index++)
+                    if (!Near(left[index], right[index], tolerance))
+                        return false;
+                return true;
+            case MathBlockValueKind.Matrix:
+                var leftMatrix = AsDoubleMatrix();
+                var rightMatrix = other.AsDoubleMatrix();
+                if (leftMatrix.Rows != rightMatrix.Rows || leftMatrix.Columns != rightMatrix.Columns)
+                    return false;
+                for (var row = 0; row < leftMatrix.Rows; row++)
+                    for (var column = 0; column < leftMatrix.Columns; column++)
+                        if (!Near(leftMatrix[row, column], rightMatrix[row, column], tolerance))
+                            return false;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool Near(double left, double right, double tolerance) =>
+        (left > right ? left - right : right - left) <= tolerance * MaxMagnitude(left, right);
+
+    private static double MaxMagnitude(double left, double right)
+    {
+        var a = left < 0d ? -left : left;
+        var b = right < 0d ? -right : right;
+        var larger = a > b ? a : b;
+        return larger > 1d ? larger : 1d;
+    }
+
+    // A value's accessor of the other precision is a mistake, not an empty value.
+    private void RequirePrecision(MathBlockPrecision expected, string otherAccessor)
+    {
+        if (Precision != expected)
+        {
+            throw new InvalidOperationException(
+                $"The MathBlock value has {Precision} precision; use {otherAccessor} for it.");
+        }
     }
 
     private T Require<T>(MathBlockValueKind kind, T value)
