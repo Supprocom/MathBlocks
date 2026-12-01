@@ -144,7 +144,7 @@ public static partial class MathBlockFormulaInterchange
         [
             new("mathblocks_formula2.ocd", 867, "636193DEAE17ED7FE7E273F05DEDC2ADE8199BE43F927138B4C4B6E7215BFCD8", true),
             new("mathblocks_formula_mappings2.xml", 190017, "92DF69FFFF521084056CE5A8C5F998BAFC5CA5E8E5EC17359E8E0263A09701FE", true),
-            new("mathblocks_formula_mappings2.rnc", 807, "55E66157F28F2F489F10B37A39C486496FB5752AF90D8DE362FA3E531751704F", true),
+            new("mathblocks_formula_mappings2.rnc", 807, "5D22E5A508C6C61AB3511EAAE39024A279B23F6F48AB2D10AB57CABCD97CCA4C", true),
             new("mathblocks_formula_mathml2.rnc", 968, "BADF0F363AB72F719D49DC1FD98F29B5EDD9BAD58D26DE9B2CE8F043258FA514", true),
             new("mathblocks_formula_openmath2.rnc", 1325, "59F98994C52081453EA271697F4364A220EDD80FF58574606DDBB8C6A1EFC31A", true),
             new("mathblocks_formula_operations2.ocd", 181249, "EA7D49F371B967E3E7939437D9DC16D34EF5FF94CC642BEE630CC00975FEE8F8", true),

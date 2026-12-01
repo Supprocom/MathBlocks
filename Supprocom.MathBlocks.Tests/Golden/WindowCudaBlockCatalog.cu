@@ -638,6 +638,27 @@ static __device__ __forceinline__ short csharp2cuda_i16_pre_decrement(short& tar
 static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& target) { short result = target; target = csharp2cuda_i16_from_bits((unsigned int)(int)target - 1u); return result; }
 #endif
 
+#line 35 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherFlags_65ed1edc65eb1945(int* values, int start, int* offsets, int count, int* scratch);
+
+#line 28 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherValues_2a8392fabd147ae0(float* values, int start, int* offsets, int count, float* scratch);
+
+#line 42 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_IsAdmissible_1989fd809817ef90(bool lastPresent, int width, int count, int maxMissing);
+
+#line 48 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_OriginalOffset_c05ef3c7cf81e595(int* offsets, int count, int gathered);
+
+#line 13 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Positions_0a8cf6154aa1153b(int* presence, int start, int width, int* offsets);
+
+#line 68 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Result_890e983a7be64da4(int mapsIndex, float value, int* offsets, int count);
+
+#line 58 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Row_a013e119fec906fb(int* presence, int end, int width, int maxMissing, int* offsets);
+
 #line 1077 "WindowModule.cs"
 __device__ void mathblocks_window_accurate_rows(
     int source,
@@ -651,7 +672,7 @@ __device__ void mathblocks_window_accurate_rows(
     int* boolean_result,
     long long* scratch);
 
-#line 1380 "WindowModule.cs"
+#line 1621 "WindowModule.cs"
 __device__ void mathblocks_window_dispatch(
     int opcode,
     MathBlockSlot** inputs,
@@ -723,6 +744,22 @@ __device__ void mathblocks_window_heap_sort(float* values, int count);
 #line 1067 "WindowModule.cs"
 __device__ bool mathblocks_window_in_range(float value, float largest);
 
+#line 1386 "WindowModule.cs"
+__device__ void mathblocks_window_masked_run(
+    int opcode,
+    MathBlockSlot** inputs,
+    int input_count,
+    MathBlockSlot* output,
+    int thread,
+    int threads,
+    int scratch_capacity);
+
+#line 1368 "WindowModule.cs"
+__device__ long long mathblocks_window_masked_scratch_count(int index, int width);
+
+#line 1263 "WindowModule.cs"
+__device__ int mathblocks_window_masked_source(int index);
+
 #line 704 "WindowModule.cs"
 __device__ float mathblocks_window_power_of_two(int exponent);
 
@@ -736,7 +773,7 @@ __device__ void mathblocks_window_ranks(
     int count,
     float* scratch);
 
-#line 1263 "WindowModule.cs"
+#line 1499 "WindowModule.cs"
 __device__ void mathblocks_window_run(
     int opcode,
     MathBlockSlot** inputs,
@@ -806,6 +843,196 @@ __device__ bool mathblocks_window_value(
     const MathBlockSlot* second_parameter,
     float* scratch,
     float* value);
+
+#line 35 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherFlags_65ed1edc65eb1945(int* values, int start, int* offsets, int count, int* scratch)
+#line 36 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    {
+#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (count))))
+                break;
+#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int* csharp2cuda_temp_1 = &((scratch)[index]);
+#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int csharp2cuda_temp_2 = (offsets)[index];
+#line 38 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int csharp2cuda_temp_3 = (values)[csharp2cuda_i32_add(start, csharp2cuda_temp_2)];
+            (*(csharp2cuda_temp_1) = csharp2cuda_temp_3);
+#line 37 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int* csharp2cuda_temp_0 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+        }
+    }
+}
+
+#line 28 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ void cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherValues_2a8392fabd147ae0(float* values, int start, int* offsets, int count, float* scratch)
+#line 29 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    {
+#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (count))))
+                break;
+#line 31 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            float* csharp2cuda_temp_1 = &((scratch)[index]);
+#line 31 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int csharp2cuda_temp_2 = (offsets)[index];
+#line 31 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            float csharp2cuda_temp_3 = (values)[csharp2cuda_i32_add(start, csharp2cuda_temp_2)];
+            (*(csharp2cuda_temp_1) = csharp2cuda_temp_3);
+#line 30 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int* csharp2cuda_temp_0 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+        }
+    }
+}
+
+#line 42 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ bool cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_IsAdmissible_1989fd809817ef90(bool lastPresent, int width, int count, int maxMissing)
+#line 43 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    bool csharp2cuda_temp_0;
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    if (lastPresent)
+    {
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_0 = ((csharp2cuda_i32_sub(width, count)) <= (maxMissing));
+    }
+    else
+    {
+#line 44 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_0 = false;
+    }
+    return csharp2cuda_temp_0;
+}
+
+#line 48 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_OriginalOffset_c05ef3c7cf81e595(int* offsets, int count, int gathered)
+#line 49 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 50 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    bool csharp2cuda_temp_0;
+#line 50 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    if (!(((gathered) < (0))))
+    {
+#line 50 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_0 = ((gathered) >= (count));
+    }
+    else
+    {
+#line 50 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_0 = true;
+    }
+    if (csharp2cuda_temp_0)
+    {
+#line 51 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        return csharp2cuda_i32_neg(1);
+    }
+#line 52 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    return (offsets)[gathered];
+}
+
+#line 13 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Positions_0a8cf6154aa1153b(int* presence, int start, int width, int* offsets)
+#line 14 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 15 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    int count = 0;
+#line 16 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    {
+#line 16 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        int slot = 0;
+        while (true)
+        {
+            if (!(((slot) < (width))))
+                break;
+#line 17 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            {
+#line 18 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 18 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+                int csharp2cuda_temp_1 = (presence)[csharp2cuda_i32_add(start, slot)];
+                if (((csharp2cuda_temp_1) != (0)))
+#line 19 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+                {
+#line 20 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 20 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+                    int* csharp2cuda_temp_2 = &((offsets)[count]);
+                    (*(csharp2cuda_temp_2) = slot);
+#line 21 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 21 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+                    int* csharp2cuda_temp_3 = &(count);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
+                }
+            }
+#line 16 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+            int* csharp2cuda_temp_0 = &(slot);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+        }
+    }
+#line 24 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    return count;
+}
+
+#line 68 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Result_890e983a7be64da4(int mapsIndex, float value, int* offsets, int count)
+#line 69 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 70 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    if (((mapsIndex) == (0)))
+    {
+#line 71 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        return value;
+    }
+#line 72 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 72 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_OriginalOffset_c05ef3c7cf81e595(offsets, count, csharp2cuda_f64_to_i32(value));
+    return ((float)(csharp2cuda_temp_0));
+}
+
+#line 58 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Row_a013e119fec906fb(int* presence, int end, int width, int maxMissing, int* offsets)
+#line 59 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+{
+#line 60 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 60 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    int csharp2cuda_temp_0 = (presence)[end];
+    if (((csharp2cuda_temp_0) == (0)))
+    {
+#line 61 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        return csharp2cuda_i32_neg(1);
+    }
+#line 62 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    int count = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Positions_0a8cf6154aa1153b(presence, csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1), width, offsets);
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    int csharp2cuda_temp_1;
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+    if (cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_IsAdmissible_1989fd809817ef90(true, width, count, maxMissing))
+    {
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_1 = count;
+    }
+    else
+    {
+#line 63 "../../Supprocom.MathBlocks/Core/Masked/MathBlockMaskedGather.cs"
+        csharp2cuda_temp_1 = csharp2cuda_i32_neg(1);
+    }
+    return csharp2cuda_temp_1;
+}
 
 #line 1077 "WindowModule.cs"
 __device__ void mathblocks_window_accurate_rows(
@@ -1271,15 +1498,15 @@ __device__ void mathblocks_window_accurate_rows(
     }
 }
 
-#line 1380 "WindowModule.cs"
+#line 1621 "WindowModule.cs"
 __device__ void mathblocks_window_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 1386 "WindowModule.cs"
+#line 1627 "WindowModule.cs"
 {
-#line 1387 "WindowModule.cs"
+#line 1628 "WindowModule.cs"
     mathblocks_window_run(opcode, inputs, input_count, output, threadIdx.x, blockDim.x, csharp2cuda_i32_neg(1));
 }
 
@@ -2607,6 +2834,857 @@ __device__ bool mathblocks_window_in_range(float value, float largest)
     return csharp2cuda_temp_0;
 }
 
+#line 1386 "WindowModule.cs"
+__device__ void mathblocks_window_masked_run(
+    int opcode,
+    MathBlockSlot** inputs,
+    int input_count,
+    MathBlockSlot* output,
+    int thread,
+    int threads,
+    int scratch_capacity)
+#line 1395 "WindowModule.cs"
+{
+#line 1396 "WindowModule.cs"
+    int index = csharp2cuda_i32_div(csharp2cuda_i32_sub(opcode, 118), 2);
+#line 1397 "WindowModule.cs"
+    int csharp2cuda_temp_0 = csharp2cuda_i32_rem(opcode, 2);
+#line 1397 "WindowModule.cs"
+    bool sibling = ((csharp2cuda_temp_0) != (0));
+#line 1398 "WindowModule.cs"
+    int source = mathblocks_window_masked_source(index);
+#line 1399 "WindowModule.cs"
+    int csharp2cuda_temp_1;
+#line 1399 "WindowModule.cs"
+    if (((source) >= (0)))
+    {
+#line 1399 "WindowModule.cs"
+        csharp2cuda_temp_1 = mathblocks_window_source_arity(source);
+    }
+    else
+    {
+#line 1399 "WindowModule.cs"
+        csharp2cuda_temp_1 = 0;
+    }
+#line 1399 "WindowModule.cs"
+    int arity = csharp2cuda_temp_1;
+#line 1400 "WindowModule.cs"
+    int csharp2cuda_temp_2;
+#line 1400 "WindowModule.cs"
+    if (((source) >= (0)))
+    {
+#line 1400 "WindowModule.cs"
+        csharp2cuda_temp_2 = mathblocks_window_series_count(source);
+    }
+    else
+    {
+#line 1400 "WindowModule.cs"
+        csharp2cuda_temp_2 = 0;
+    }
+#line 1400 "WindowModule.cs"
+    int series = csharp2cuda_temp_2;
+#line 1401 "WindowModule.cs"
+    bool csharp2cuda_temp_3;
+#line 1401 "WindowModule.cs"
+    if (((source) >= (0)))
+    {
+#line 1401 "WindowModule.cs"
+        int csharp2cuda_temp_4;
+#line 1401 "WindowModule.cs"
+        if (sibling)
+        {
+#line 1401 "WindowModule.cs"
+            csharp2cuda_temp_4 = 3;
+        }
+        else
+        {
+#line 1401 "WindowModule.cs"
+            csharp2cuda_temp_4 = 4;
+        }
+#line 1401 "WindowModule.cs"
+        csharp2cuda_temp_3 = ((input_count) == (csharp2cuda_i32_add(arity, csharp2cuda_temp_4)));
+    }
+    else
+    {
+#line 1401 "WindowModule.cs"
+        csharp2cuda_temp_3 = false;
+    }
+#line 1401 "WindowModule.cs"
+    bool valid = csharp2cuda_temp_3;
+#line 1402 "WindowModule.cs"
+    {
+#line 1402 "WindowModule.cs"
+        int position = 0;
+        while (true)
+        {
+#line 1402 "WindowModule.cs"
+            bool csharp2cuda_temp_6;
+#line 1402 "WindowModule.cs"
+            if (valid)
+            {
+#line 1402 "WindowModule.cs"
+                csharp2cuda_temp_6 = ((position) < (input_count));
+            }
+            else
+            {
+#line 1402 "WindowModule.cs"
+                csharp2cuda_temp_6 = false;
+            }
+            if (!(csharp2cuda_temp_6))
+                break;
+#line 1403 "WindowModule.cs"
+#line 1403 "WindowModule.cs"
+            MathBlockSlot* csharp2cuda_temp_7 = (inputs)[position];
+#line 1403 "WindowModule.cs"
+            bool csharp2cuda_temp_8;
+#line 1403 "WindowModule.cs"
+            if (!(((((void*)(csharp2cuda_temp_7))) == (((void*)(nullptr))))))
+            {
+#line 1403 "WindowModule.cs"
+                MathBlockSlot* csharp2cuda_temp_9 = (inputs)[position];
+#line 1403 "WindowModule.cs"
+                bool csharp2cuda_temp_10 = (csharp2cuda_temp_9)->valid;
+#line 1403 "WindowModule.cs"
+                csharp2cuda_temp_8 = (!(csharp2cuda_temp_10));
+            }
+            else
+            {
+#line 1403 "WindowModule.cs"
+                csharp2cuda_temp_8 = true;
+            }
+            if (csharp2cuda_temp_8)
+            {
+#line 1404 "WindowModule.cs"
+#line 1404 "WindowModule.cs"
+                bool* csharp2cuda_temp_11 = &(valid);
+                (*(csharp2cuda_temp_11) = false);
+            }
+#line 1402 "WindowModule.cs"
+            int* csharp2cuda_temp_5 = &(position);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
+        }
+    }
+#line 1405 "WindowModule.cs"
+    if ((!(valid)))
+#line 1406 "WindowModule.cs"
+    {
+#line 1407 "WindowModule.cs"
+        mathblocks_window_publish(output, false, 0, thread);
+#line 1408 "WindowModule.cs"
+        return;
+    }
+#line 1411 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_12 = (inputs)[0];
+#line 1411 "WindowModule.cs"
+    const MathBlockSlot* first = csharp2cuda_temp_12;
+#line 1412 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_13;
+#line 1412 "WindowModule.cs"
+    if (((series) > (1)))
+    {
+#line 1412 "WindowModule.cs"
+        csharp2cuda_temp_13 = (inputs)[1];
+    }
+    else
+    {
+#line 1412 "WindowModule.cs"
+        csharp2cuda_temp_13 = ((MathBlockSlot*)(nullptr));
+    }
+#line 1412 "WindowModule.cs"
+    const MathBlockSlot* second = csharp2cuda_temp_13;
+#line 1413 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_14 = (inputs)[series];
+#line 1413 "WindowModule.cs"
+    const MathBlockSlot* presence = csharp2cuda_temp_14;
+#line 1414 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_15;
+#line 1414 "WindowModule.cs"
+    if (((arity) > (series)))
+    {
+#line 1414 "WindowModule.cs"
+        csharp2cuda_temp_15 = (inputs)[csharp2cuda_i32_add(series, 1)];
+    }
+    else
+    {
+#line 1414 "WindowModule.cs"
+        csharp2cuda_temp_15 = ((MathBlockSlot*)(nullptr));
+    }
+#line 1414 "WindowModule.cs"
+    const MathBlockSlot* first_parameter = csharp2cuda_temp_15;
+#line 1415 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_16;
+#line 1415 "WindowModule.cs"
+    if (((arity) > (csharp2cuda_i32_add(series, 1))))
+    {
+#line 1415 "WindowModule.cs"
+        csharp2cuda_temp_16 = (inputs)[csharp2cuda_i32_add(series, 2)];
+    }
+    else
+    {
+#line 1415 "WindowModule.cs"
+        csharp2cuda_temp_16 = ((MathBlockSlot*)(nullptr));
+    }
+#line 1415 "WindowModule.cs"
+    const MathBlockSlot* second_parameter = csharp2cuda_temp_16;
+#line 1416 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_17 = (inputs)[csharp2cuda_i32_add(arity, 1)];
+#line 1416 "WindowModule.cs"
+    const MathBlockSlot* width_input = csharp2cuda_temp_17;
+#line 1417 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_18 = (inputs)[csharp2cuda_i32_add(arity, 2)];
+#line 1417 "WindowModule.cs"
+    const MathBlockSlot* missing_input = csharp2cuda_temp_18;
+#line 1418 "WindowModule.cs"
+    MathBlockSlot* csharp2cuda_temp_19;
+#line 1418 "WindowModule.cs"
+    if (sibling)
+    {
+#line 1418 "WindowModule.cs"
+        csharp2cuda_temp_19 = ((MathBlockSlot*)(nullptr));
+    }
+    else
+    {
+#line 1418 "WindowModule.cs"
+        csharp2cuda_temp_19 = (inputs)[csharp2cuda_i32_add(arity, 3)];
+    }
+#line 1418 "WindowModule.cs"
+    const MathBlockSlot* fill_input = csharp2cuda_temp_19;
+#line 1419 "WindowModule.cs"
+    int count = (first)->count;
+#line 1420 "WindowModule.cs"
+    int width = 0;
+#line 1421 "WindowModule.cs"
+#line 1421 "WindowModule.cs"
+    bool csharp2cuda_temp_20;
+#line 1421 "WindowModule.cs"
+    if (((((void*)(second))) != (((void*)(nullptr)))))
+    {
+#line 1421 "WindowModule.cs"
+        int csharp2cuda_temp_21 = (second)->count;
+#line 1421 "WindowModule.cs"
+        csharp2cuda_temp_20 = ((csharp2cuda_temp_21) != (count));
+    }
+    else
+    {
+#line 1421 "WindowModule.cs"
+        csharp2cuda_temp_20 = false;
+    }
+#line 1421 "WindowModule.cs"
+    bool csharp2cuda_temp_22;
+#line 1421 "WindowModule.cs"
+    if (!(csharp2cuda_temp_20))
+    {
+#line 1421 "WindowModule.cs"
+        int csharp2cuda_temp_23 = (presence)->count;
+#line 1421 "WindowModule.cs"
+        csharp2cuda_temp_22 = ((csharp2cuda_temp_23) != (count));
+    }
+    else
+    {
+#line 1421 "WindowModule.cs"
+        csharp2cuda_temp_22 = true;
+    }
+    if (csharp2cuda_temp_22)
+    {
+#line 1422 "WindowModule.cs"
+#line 1422 "WindowModule.cs"
+        bool* csharp2cuda_temp_24 = &(valid);
+        (*(csharp2cuda_temp_24) = false);
+    }
+#line 1423 "WindowModule.cs"
+#line 1423 "WindowModule.cs"
+    float csharp2cuda_temp_25 = (width_input)->scalar_value;
+#line 1423 "WindowModule.cs"
+    int* csharp2cuda_temp_26 = &(width);
+#line 1423 "WindowModule.cs"
+    bool csharp2cuda_temp_27 = mathblocks_sequence_positive_integer(csharp2cuda_temp_25, csharp2cuda_temp_26);
+#line 1423 "WindowModule.cs"
+    bool csharp2cuda_temp_28;
+#line 1423 "WindowModule.cs"
+    if (!((!(csharp2cuda_temp_27))))
+    {
+#line 1423 "WindowModule.cs"
+        csharp2cuda_temp_28 = ((width) > (count));
+    }
+    else
+    {
+#line 1423 "WindowModule.cs"
+        csharp2cuda_temp_28 = true;
+    }
+    if (csharp2cuda_temp_28)
+    {
+#line 1424 "WindowModule.cs"
+#line 1424 "WindowModule.cs"
+        bool* csharp2cuda_temp_29 = &(valid);
+        (*(csharp2cuda_temp_29) = false);
+    }
+#line 1425 "WindowModule.cs"
+    float missing_value = (missing_input)->scalar_value;
+#line 1426 "WindowModule.cs"
+#line 1426 "WindowModule.cs"
+    bool csharp2cuda_temp_30;
+#line 1426 "WindowModule.cs"
+    if (!((!(((missing_value) >= (0.0f))))))
+    {
+#line 1426 "WindowModule.cs"
+        csharp2cuda_temp_30 = (!(((missing_value) < (((float)(width))))));
+    }
+    else
+    {
+#line 1426 "WindowModule.cs"
+        csharp2cuda_temp_30 = true;
+    }
+#line 1426 "WindowModule.cs"
+    bool csharp2cuda_temp_31;
+#line 1426 "WindowModule.cs"
+    if (!(csharp2cuda_temp_30))
+    {
+#line 1426 "WindowModule.cs"
+        csharp2cuda_temp_31 = ((missing_value) != (truncf(missing_value)));
+    }
+    else
+    {
+#line 1426 "WindowModule.cs"
+        csharp2cuda_temp_31 = true;
+    }
+    if (csharp2cuda_temp_31)
+    {
+#line 1427 "WindowModule.cs"
+#line 1427 "WindowModule.cs"
+        bool* csharp2cuda_temp_32 = &(valid);
+        (*(csharp2cuda_temp_32) = false);
+    }
+#line 1428 "WindowModule.cs"
+#line 1428 "WindowModule.cs"
+    int csharp2cuda_temp_33 = (output)->capacity;
+    if (((count) > (csharp2cuda_temp_33)))
+    {
+#line 1429 "WindowModule.cs"
+#line 1429 "WindowModule.cs"
+        bool* csharp2cuda_temp_34 = &(valid);
+        (*(csharp2cuda_temp_34) = false);
+    }
+#line 1430 "WindowModule.cs"
+    long long csharp2cuda_temp_35;
+#line 1430 "WindowModule.cs"
+    if (valid)
+    {
+#line 1430 "WindowModule.cs"
+        csharp2cuda_temp_35 = mathblocks_window_masked_scratch_count(index, width);
+    }
+    else
+    {
+#line 1430 "WindowModule.cs"
+        csharp2cuda_temp_35 = ((long long)(0));
+    }
+#line 1430 "WindowModule.cs"
+    long long required = csharp2cuda_temp_35;
+#line 1431 "WindowModule.cs"
+    long long csharp2cuda_temp_36;
+#line 1431 "WindowModule.cs"
+    if (((scratch_capacity) < (0)))
+    {
+#line 1431 "WindowModule.cs"
+        csharp2cuda_temp_36 = required;
+    }
+    else
+    {
+#line 1431 "WindowModule.cs"
+        csharp2cuda_temp_36 = ((long long)(scratch_capacity));
+    }
+#line 1431 "WindowModule.cs"
+    long long capacity = csharp2cuda_temp_36;
+#line 1432 "WindowModule.cs"
+#line 1432 "WindowModule.cs"
+    bool csharp2cuda_temp_37;
+#line 1432 "WindowModule.cs"
+    if (!(((required) > (capacity))))
+    {
+#line 1432 "WindowModule.cs"
+        bool csharp2cuda_temp_38;
+#line 1432 "WindowModule.cs"
+        if (((required) > (((long long)(0)))))
+        {
+#line 1432 "WindowModule.cs"
+            unsigned long long csharp2cuda_temp_39 = (output)->scratch_pointer;
+#line 1432 "WindowModule.cs"
+            csharp2cuda_temp_38 = ((csharp2cuda_temp_39) == (((unsigned long long)(0))));
+        }
+        else
+        {
+#line 1432 "WindowModule.cs"
+            csharp2cuda_temp_38 = false;
+        }
+#line 1432 "WindowModule.cs"
+        csharp2cuda_temp_37 = csharp2cuda_temp_38;
+    }
+    else
+    {
+#line 1432 "WindowModule.cs"
+        csharp2cuda_temp_37 = true;
+    }
+    if (csharp2cuda_temp_37)
+    {
+#line 1433 "WindowModule.cs"
+#line 1433 "WindowModule.cs"
+        bool* csharp2cuda_temp_40 = &(valid);
+        (*(csharp2cuda_temp_40) = false);
+    }
+#line 1434 "WindowModule.cs"
+    mathblocks_window_publish(output, valid, count, thread);
+#line 1435 "WindowModule.cs"
+    if ((!(valid)))
+    {
+#line 1436 "WindowModule.cs"
+        return;
+    }
+#line 1438 "WindowModule.cs"
+    int missing = csharp2cuda_f64_to_i32(missing_value);
+#line 1439 "WindowModule.cs"
+    float csharp2cuda_temp_41;
+#line 1439 "WindowModule.cs"
+    if (sibling)
+    {
+#line 1439 "WindowModule.cs"
+        csharp2cuda_temp_41 = 0.0f;
+    }
+    else
+    {
+#line 1439 "WindowModule.cs"
+        csharp2cuda_temp_41 = (fill_input)->scalar_value;
+    }
+#line 1439 "WindowModule.cs"
+    float fill = csharp2cuda_temp_41;
+#line 1440 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_42 = (first)->data_pointer;
+#line 1440 "WindowModule.cs"
+    float* a = ((float*)(csharp2cuda_temp_42));
+#line 1441 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_43 = (first)->data_pointer;
+#line 1441 "WindowModule.cs"
+    float* b = ((float*)(csharp2cuda_temp_43));
+#line 1442 "WindowModule.cs"
+    if (((((void*)(second))) != (((void*)(nullptr)))))
+    {
+#line 1443 "WindowModule.cs"
+#line 1443 "WindowModule.cs"
+        float** csharp2cuda_temp_44 = &(b);
+#line 1443 "WindowModule.cs"
+        unsigned long long csharp2cuda_temp_45 = (second)->data_pointer;
+        (*(csharp2cuda_temp_44) = ((float*)(csharp2cuda_temp_45)));
+    }
+#line 1444 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_46 = (presence)->data_pointer;
+#line 1444 "WindowModule.cs"
+    int* present = ((int*)(csharp2cuda_temp_46));
+#line 1445 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_47 = (output)->data_pointer;
+#line 1445 "WindowModule.cs"
+    float* result = ((float*)(csharp2cuda_temp_47));
+#line 1446 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_48 = (output)->data_pointer;
+#line 1446 "WindowModule.cs"
+    int* boolean_result = ((int*)(csharp2cuda_temp_48));
+#line 1447 "WindowModule.cs"
+    unsigned long long csharp2cuda_temp_49 = (output)->scratch_pointer;
+#line 1447 "WindowModule.cs"
+    float* scratch = csharp2cuda_pointer_add(((float*)(csharp2cuda_temp_49)), csharp2cuda_i32_mul(thread, csharp2cuda_i32_from_bits(capacity)));
+#line 1448 "WindowModule.cs"
+    int base_count = csharp2cuda_i32_from_bits(mathblocks_window_scratch_count(source, width));
+#line 1449 "WindowModule.cs"
+    int csharp2cuda_temp_50;
+#line 1449 "WindowModule.cs"
+    if (((source) == (25)))
+    {
+#line 1449 "WindowModule.cs"
+        csharp2cuda_temp_50 = 0;
+    }
+    else
+    {
+#line 1449 "WindowModule.cs"
+        csharp2cuda_temp_50 = series;
+    }
+#line 1449 "WindowModule.cs"
+    int float_series = csharp2cuda_temp_50;
+#line 1450 "WindowModule.cs"
+    float* gathered_first = csharp2cuda_pointer_add(scratch, base_count);
+#line 1451 "WindowModule.cs"
+    float* gathered_second = csharp2cuda_pointer_add(gathered_first, width);
+#line 1452 "WindowModule.cs"
+    int* offsets = ((int*)(csharp2cuda_pointer_add(gathered_first, csharp2cuda_i32_mul(float_series, width))));
+#line 1453 "WindowModule.cs"
+    int* gathered_flags = csharp2cuda_pointer_add(offsets, width);
+#line 1454 "WindowModule.cs"
+    bool csharp2cuda_temp_51;
+#line 1454 "WindowModule.cs"
+    if (!(((source) == (49))))
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_51 = ((source) == (50));
+    }
+    else
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_51 = true;
+    }
+#line 1454 "WindowModule.cs"
+    int csharp2cuda_temp_52;
+#line 1454 "WindowModule.cs"
+    if (csharp2cuda_temp_51)
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_52 = 1;
+    }
+    else
+    {
+#line 1454 "WindowModule.cs"
+        csharp2cuda_temp_52 = 0;
+    }
+#line 1454 "WindowModule.cs"
+    int maps_index = csharp2cuda_temp_52;
+#line 1455 "WindowModule.cs"
+    {
+#line 1455 "WindowModule.cs"
+        int end = thread;
+        while (true)
+        {
+            if (!(((end) < (count))))
+                break;
+#line 1456 "WindowModule.cs"
+            {
+#line 1457 "WindowModule.cs"
+                bool row_valid = false;
+#line 1458 "WindowModule.cs"
+                float value = 0.0f;
+#line 1459 "WindowModule.cs"
+                if (((end) >= (csharp2cuda_i32_sub(width, 1))))
+#line 1460 "WindowModule.cs"
+                {
+#line 1461 "WindowModule.cs"
+                    int gathered = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Row_a013e119fec906fb(present, end, width, missing, offsets);
+#line 1462 "WindowModule.cs"
+                    if (((gathered) >= (0)))
+#line 1463 "WindowModule.cs"
+                    {
+#line 1464 "WindowModule.cs"
+                        int start = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
+#line 1465 "WindowModule.cs"
+                        if (((source) == (25)))
+#line 1466 "WindowModule.cs"
+                        {
+#line 1467 "WindowModule.cs"
+#line 1467 "WindowModule.cs"
+                            unsigned long long csharp2cuda_temp_55 = (first)->data_pointer;
+                            cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherFlags_65ed1edc65eb1945(((int*)(csharp2cuda_temp_55)), start, offsets, gathered, gathered_flags);
+                        }
+                        else
+#line 1470 "WindowModule.cs"
+                        {
+#line 1471 "WindowModule.cs"
+                            cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherValues_2a8392fabd147ae0(a, start, offsets, gathered, gathered_first);
+#line 1472 "WindowModule.cs"
+                            if (((series) > (1)))
+                            {
+#line 1473 "WindowModule.cs"
+                                cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_GatherValues_2a8392fabd147ae0(b, start, offsets, gathered, gathered_second);
+                            }
+                        }
+#line 1475 "WindowModule.cs"
+#line 1475 "WindowModule.cs"
+                        bool* csharp2cuda_temp_56 = &(row_valid);
+#line 1484 "WindowModule.cs"
+                        float* csharp2cuda_temp_57 = &(value);
+#line 1475 "WindowModule.cs"
+                        bool csharp2cuda_temp_58 = mathblocks_window_value(source, gathered_first, gathered_second, ((int*)(gathered_flags)), gathered, first_parameter, second_parameter, scratch, csharp2cuda_temp_57);
+                        (*(csharp2cuda_temp_56) = csharp2cuda_temp_58);
+#line 1485 "WindowModule.cs"
+                        if (row_valid)
+                        {
+#line 1486 "WindowModule.cs"
+#line 1486 "WindowModule.cs"
+                            float* csharp2cuda_temp_59 = &(value);
+#line 1486 "WindowModule.cs"
+                            float csharp2cuda_temp_60 = cs2cuda_Supprocom_MathBlocks_MathBlockMaskedGather_Result_890e983a7be64da4(maps_index, value, offsets, gathered);
+                            (*(csharp2cuda_temp_59) = csharp2cuda_temp_60);
+                        }
+                    }
+                }
+#line 1489 "WindowModule.cs"
+                if (sibling)
+                {
+#line 1490 "WindowModule.cs"
+#line 1490 "WindowModule.cs"
+                    int* csharp2cuda_temp_61 = &((boolean_result)[end]);
+                    (*(csharp2cuda_temp_61) = row_valid);
+                }
+                else
+                {
+#line 1492 "WindowModule.cs"
+#line 1492 "WindowModule.cs"
+                    float* csharp2cuda_temp_62 = &((result)[end]);
+#line 1492 "WindowModule.cs"
+                    float csharp2cuda_temp_63;
+#line 1492 "WindowModule.cs"
+                    if (row_valid)
+                    {
+#line 1492 "WindowModule.cs"
+                        csharp2cuda_temp_63 = value;
+                    }
+                    else
+                    {
+#line 1492 "WindowModule.cs"
+                        csharp2cuda_temp_63 = fill;
+                    }
+                    (*(csharp2cuda_temp_62) = csharp2cuda_temp_63);
+                }
+            }
+#line 1455 "WindowModule.cs"
+            int* csharp2cuda_temp_53 = &(end);
+#line 1455 "WindowModule.cs"
+            int csharp2cuda_temp_54 = *(csharp2cuda_temp_53);
+            (*(csharp2cuda_temp_53) = csharp2cuda_i32_add(csharp2cuda_temp_54, threads));
+        }
+    }
+}
+
+#line 1368 "WindowModule.cs"
+__device__ long long mathblocks_window_masked_scratch_count(int index, int width)
+#line 1370 "WindowModule.cs"
+{
+#line 1371 "WindowModule.cs"
+    int source = mathblocks_window_masked_source(index);
+#line 1372 "WindowModule.cs"
+    int csharp2cuda_temp_0;
+#line 1372 "WindowModule.cs"
+    if (((source) == (25)))
+    {
+#line 1372 "WindowModule.cs"
+        csharp2cuda_temp_0 = 0;
+    }
+    else
+    {
+#line 1372 "WindowModule.cs"
+        csharp2cuda_temp_0 = mathblocks_window_series_count(source);
+    }
+#line 1372 "WindowModule.cs"
+    long long float_series = ((long long)(csharp2cuda_temp_0));
+#line 1373 "WindowModule.cs"
+    int csharp2cuda_temp_1;
+#line 1373 "WindowModule.cs"
+    if (((source) == (25)))
+    {
+#line 1373 "WindowModule.cs"
+        csharp2cuda_temp_1 = 2;
+    }
+    else
+    {
+#line 1373 "WindowModule.cs"
+        csharp2cuda_temp_1 = 1;
+    }
+#line 1373 "WindowModule.cs"
+    long long int_slots = ((long long)(csharp2cuda_temp_1));
+#line 1374 "WindowModule.cs"
+    return csharp2cuda_i64_add(mathblocks_window_scratch_count(source, width), csharp2cuda_i64_mul(csharp2cuda_i64_add(float_series, int_slots), ((long long)(width))));
+}
+
+#line 1263 "WindowModule.cs"
+__device__ int mathblocks_window_masked_source(int index)
+#line 1265 "WindowModule.cs"
+{
+#line 1266 "WindowModule.cs"
+    switch (index)
+    {
+#line 1268 "WindowModule.cs"
+        case 0:
+#line 1269 "WindowModule.cs"
+            return 42;
+#line 1270 "WindowModule.cs"
+        case 1:
+#line 1271 "WindowModule.cs"
+            return 41;
+#line 1272 "WindowModule.cs"
+        case 2:
+#line 1273 "WindowModule.cs"
+            return 17;
+#line 1274 "WindowModule.cs"
+        case 3:
+#line 1275 "WindowModule.cs"
+            return 50;
+#line 1276 "WindowModule.cs"
+        case 4:
+#line 1277 "WindowModule.cs"
+            return 52;
+#line 1278 "WindowModule.cs"
+        case 5:
+#line 1279 "WindowModule.cs"
+            return 19;
+#line 1280 "WindowModule.cs"
+        case 6:
+#line 1281 "WindowModule.cs"
+            return 13;
+#line 1282 "WindowModule.cs"
+        case 7:
+#line 1283 "WindowModule.cs"
+            return 31;
+#line 1284 "WindowModule.cs"
+        case 8:
+#line 1285 "WindowModule.cs"
+            return 26;
+#line 1286 "WindowModule.cs"
+        case 9:
+#line 1287 "WindowModule.cs"
+            return 43;
+#line 1288 "WindowModule.cs"
+        case 10:
+#line 1289 "WindowModule.cs"
+            return 40;
+#line 1290 "WindowModule.cs"
+        case 11:
+#line 1291 "WindowModule.cs"
+            return 27;
+#line 1292 "WindowModule.cs"
+        case 12:
+#line 1293 "WindowModule.cs"
+            return 45;
+#line 1294 "WindowModule.cs"
+        case 13:
+#line 1295 "WindowModule.cs"
+            return 11;
+#line 1296 "WindowModule.cs"
+        case 14:
+#line 1297 "WindowModule.cs"
+            return 38;
+#line 1298 "WindowModule.cs"
+        case 15:
+#line 1299 "WindowModule.cs"
+            return 32;
+#line 1300 "WindowModule.cs"
+        case 16:
+#line 1301 "WindowModule.cs"
+            return 35;
+#line 1302 "WindowModule.cs"
+        case 17:
+#line 1303 "WindowModule.cs"
+            return 39;
+#line 1304 "WindowModule.cs"
+        case 18:
+#line 1305 "WindowModule.cs"
+            return 12;
+#line 1306 "WindowModule.cs"
+        case 19:
+#line 1307 "WindowModule.cs"
+            return 46;
+#line 1308 "WindowModule.cs"
+        case 20:
+#line 1309 "WindowModule.cs"
+            return 49;
+#line 1310 "WindowModule.cs"
+        case 21:
+#line 1311 "WindowModule.cs"
+            return 33;
+#line 1312 "WindowModule.cs"
+        case 22:
+#line 1313 "WindowModule.cs"
+            return 47;
+#line 1314 "WindowModule.cs"
+        case 23:
+#line 1315 "WindowModule.cs"
+            return 48;
+#line 1316 "WindowModule.cs"
+        case 24:
+#line 1317 "WindowModule.cs"
+            return 44;
+#line 1318 "WindowModule.cs"
+        case 25:
+#line 1319 "WindowModule.cs"
+            return 0;
+#line 1320 "WindowModule.cs"
+        case 26:
+#line 1321 "WindowModule.cs"
+            return 1;
+#line 1322 "WindowModule.cs"
+        case 27:
+#line 1323 "WindowModule.cs"
+            return 16;
+#line 1324 "WindowModule.cs"
+        case 28:
+#line 1325 "WindowModule.cs"
+            return 3;
+#line 1326 "WindowModule.cs"
+        case 29:
+#line 1327 "WindowModule.cs"
+            return 8;
+#line 1328 "WindowModule.cs"
+        case 30:
+#line 1329 "WindowModule.cs"
+            return 7;
+#line 1330 "WindowModule.cs"
+        case 31:
+#line 1331 "WindowModule.cs"
+            return 5;
+#line 1332 "WindowModule.cs"
+        case 32:
+#line 1333 "WindowModule.cs"
+            return 6;
+#line 1334 "WindowModule.cs"
+        case 33:
+#line 1335 "WindowModule.cs"
+            return 9;
+#line 1336 "WindowModule.cs"
+        case 34:
+#line 1337 "WindowModule.cs"
+            return 10;
+#line 1338 "WindowModule.cs"
+        case 35:
+#line 1339 "WindowModule.cs"
+            return 18;
+#line 1340 "WindowModule.cs"
+        case 36:
+#line 1341 "WindowModule.cs"
+            return 14;
+#line 1342 "WindowModule.cs"
+        case 37:
+#line 1343 "WindowModule.cs"
+            return 20;
+#line 1344 "WindowModule.cs"
+        case 38:
+#line 1345 "WindowModule.cs"
+            return 23;
+#line 1346 "WindowModule.cs"
+        case 39:
+#line 1347 "WindowModule.cs"
+            return 24;
+#line 1348 "WindowModule.cs"
+        case 40:
+#line 1349 "WindowModule.cs"
+            return 29;
+#line 1350 "WindowModule.cs"
+        case 41:
+#line 1351 "WindowModule.cs"
+            return 28;
+#line 1352 "WindowModule.cs"
+        case 42:
+#line 1353 "WindowModule.cs"
+            return 25;
+#line 1354 "WindowModule.cs"
+        case 43:
+#line 1355 "WindowModule.cs"
+            return 36;
+#line 1356 "WindowModule.cs"
+        case 44:
+#line 1357 "WindowModule.cs"
+            return 37;
+#line 1358 "WindowModule.cs"
+        case 45:
+#line 1359 "WindowModule.cs"
+            return 51;
+#line 1360 "WindowModule.cs"
+        default:
+#line 1361 "WindowModule.cs"
+            return csharp2cuda_i32_neg(1);
+    }
+}
+
 #line 704 "WindowModule.cs"
 __device__ float mathblocks_window_power_of_two(int exponent)
 #line 706 "WindowModule.cs"
@@ -2879,7 +3957,7 @@ __device__ void mathblocks_window_ranks(
     }
 }
 
-#line 1263 "WindowModule.cs"
+#line 1499 "WindowModule.cs"
 __device__ void mathblocks_window_run(
     int opcode,
     MathBlockSlot** inputs,
@@ -2888,535 +3966,544 @@ __device__ void mathblocks_window_run(
     int thread,
     int threads,
     int scratch_capacity)
-#line 1272 "WindowModule.cs"
+#line 1508 "WindowModule.cs"
 {
-#line 1273 "WindowModule.cs"
+#line 1509 "WindowModule.cs"
+    if (((opcode) >= (118)))
+#line 1510 "WindowModule.cs"
+    {
+#line 1511 "WindowModule.cs"
+        mathblocks_window_masked_run(opcode, inputs, input_count, output, thread, threads, scratch_capacity);
+#line 1512 "WindowModule.cs"
+        return;
+    }
+#line 1514 "WindowModule.cs"
     int source = csharp2cuda_i32_div(opcode, 2);
-#line 1274 "WindowModule.cs"
+#line 1515 "WindowModule.cs"
     int csharp2cuda_temp_0 = csharp2cuda_i32_rem(opcode, 2);
-#line 1274 "WindowModule.cs"
+#line 1515 "WindowModule.cs"
     bool sibling = ((csharp2cuda_temp_0) != (0));
-#line 1275 "WindowModule.cs"
+#line 1516 "WindowModule.cs"
     int arity = mathblocks_window_source_arity(source);
-#line 1276 "WindowModule.cs"
+#line 1517 "WindowModule.cs"
     int series = mathblocks_window_series_count(source);
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
     bool csharp2cuda_temp_1;
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
     if (((opcode) >= (0)))
     {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         csharp2cuda_temp_1 = ((source) < (59));
     }
     else
     {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         csharp2cuda_temp_1 = false;
     }
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
     bool csharp2cuda_temp_2;
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
     if (csharp2cuda_temp_1)
     {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         int csharp2cuda_temp_3;
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         if (sibling)
         {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
             csharp2cuda_temp_3 = 1;
         }
         else
         {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
             csharp2cuda_temp_3 = 2;
         }
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         csharp2cuda_temp_2 = ((input_count) == (csharp2cuda_i32_add(arity, csharp2cuda_temp_3)));
     }
     else
     {
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
         csharp2cuda_temp_2 = false;
     }
-#line 1277 "WindowModule.cs"
+#line 1518 "WindowModule.cs"
     bool valid = csharp2cuda_temp_2;
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
     {
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
         int index = 0;
         while (true)
         {
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
             bool csharp2cuda_temp_5;
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
             if (valid)
             {
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
                 csharp2cuda_temp_5 = ((index) < (input_count));
             }
             else
             {
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
                 csharp2cuda_temp_5 = false;
             }
             if (!(csharp2cuda_temp_5))
                 break;
-#line 1279 "WindowModule.cs"
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
             MathBlockSlot* csharp2cuda_temp_6 = (inputs)[index];
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
             bool csharp2cuda_temp_7;
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
             if (!(((((void*)(csharp2cuda_temp_6))) == (((void*)(nullptr))))))
             {
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
                 MathBlockSlot* csharp2cuda_temp_8 = (inputs)[index];
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
                 bool csharp2cuda_temp_9 = (csharp2cuda_temp_8)->valid;
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
                 csharp2cuda_temp_7 = (!(csharp2cuda_temp_9));
             }
             else
             {
-#line 1279 "WindowModule.cs"
+#line 1520 "WindowModule.cs"
                 csharp2cuda_temp_7 = true;
             }
             if (csharp2cuda_temp_7)
             {
-#line 1280 "WindowModule.cs"
-#line 1280 "WindowModule.cs"
+#line 1521 "WindowModule.cs"
+#line 1521 "WindowModule.cs"
                 bool* csharp2cuda_temp_10 = &(valid);
                 (*(csharp2cuda_temp_10) = false);
             }
-#line 1278 "WindowModule.cs"
+#line 1519 "WindowModule.cs"
             int* csharp2cuda_temp_4 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
         }
     }
-#line 1281 "WindowModule.cs"
+#line 1522 "WindowModule.cs"
     if ((!(valid)))
-#line 1282 "WindowModule.cs"
+#line 1523 "WindowModule.cs"
     {
-#line 1283 "WindowModule.cs"
+#line 1524 "WindowModule.cs"
         mathblocks_window_publish(output, false, 0, thread);
-#line 1284 "WindowModule.cs"
+#line 1525 "WindowModule.cs"
         return;
     }
-#line 1287 "WindowModule.cs"
+#line 1528 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_11;
-#line 1287 "WindowModule.cs"
+#line 1528 "WindowModule.cs"
     if (((input_count) > (0)))
     {
-#line 1287 "WindowModule.cs"
+#line 1528 "WindowModule.cs"
         csharp2cuda_temp_11 = (inputs)[0];
     }
     else
     {
-#line 1287 "WindowModule.cs"
+#line 1528 "WindowModule.cs"
         csharp2cuda_temp_11 = ((MathBlockSlot*)(nullptr));
     }
-#line 1287 "WindowModule.cs"
+#line 1528 "WindowModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_11;
-#line 1288 "WindowModule.cs"
+#line 1529 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_12;
-#line 1288 "WindowModule.cs"
+#line 1529 "WindowModule.cs"
     if (((series) > (1)))
     {
-#line 1288 "WindowModule.cs"
+#line 1529 "WindowModule.cs"
         csharp2cuda_temp_12 = (inputs)[1];
     }
     else
     {
-#line 1288 "WindowModule.cs"
+#line 1529 "WindowModule.cs"
         csharp2cuda_temp_12 = ((MathBlockSlot*)(nullptr));
     }
-#line 1288 "WindowModule.cs"
+#line 1529 "WindowModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_12;
-#line 1289 "WindowModule.cs"
+#line 1530 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_13;
-#line 1289 "WindowModule.cs"
+#line 1530 "WindowModule.cs"
     if (((arity) > (series)))
     {
-#line 1289 "WindowModule.cs"
+#line 1530 "WindowModule.cs"
         csharp2cuda_temp_13 = (inputs)[series];
     }
     else
     {
-#line 1289 "WindowModule.cs"
+#line 1530 "WindowModule.cs"
         csharp2cuda_temp_13 = ((MathBlockSlot*)(nullptr));
     }
-#line 1289 "WindowModule.cs"
+#line 1530 "WindowModule.cs"
     const MathBlockSlot* first_parameter = csharp2cuda_temp_13;
-#line 1290 "WindowModule.cs"
+#line 1531 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_14;
-#line 1290 "WindowModule.cs"
+#line 1531 "WindowModule.cs"
     if (((arity) > (csharp2cuda_i32_add(series, 1))))
     {
-#line 1290 "WindowModule.cs"
+#line 1531 "WindowModule.cs"
         csharp2cuda_temp_14 = (inputs)[csharp2cuda_i32_add(series, 1)];
     }
     else
     {
-#line 1290 "WindowModule.cs"
+#line 1531 "WindowModule.cs"
         csharp2cuda_temp_14 = ((MathBlockSlot*)(nullptr));
     }
-#line 1290 "WindowModule.cs"
+#line 1531 "WindowModule.cs"
     const MathBlockSlot* second_parameter = csharp2cuda_temp_14;
-#line 1291 "WindowModule.cs"
+#line 1532 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_15 = (inputs)[arity];
-#line 1291 "WindowModule.cs"
+#line 1532 "WindowModule.cs"
     const MathBlockSlot* width_input = csharp2cuda_temp_15;
-#line 1292 "WindowModule.cs"
+#line 1533 "WindowModule.cs"
     MathBlockSlot* csharp2cuda_temp_16;
-#line 1292 "WindowModule.cs"
+#line 1533 "WindowModule.cs"
     if (sibling)
     {
-#line 1292 "WindowModule.cs"
+#line 1533 "WindowModule.cs"
         csharp2cuda_temp_16 = ((MathBlockSlot*)(nullptr));
     }
     else
     {
-#line 1292 "WindowModule.cs"
+#line 1533 "WindowModule.cs"
         csharp2cuda_temp_16 = (inputs)[csharp2cuda_i32_add(arity, 1)];
     }
-#line 1292 "WindowModule.cs"
+#line 1533 "WindowModule.cs"
     const MathBlockSlot* fill_input = csharp2cuda_temp_16;
-#line 1293 "WindowModule.cs"
+#line 1534 "WindowModule.cs"
     int count = (first)->count;
-#line 1294 "WindowModule.cs"
+#line 1535 "WindowModule.cs"
     int width = 0;
-#line 1295 "WindowModule.cs"
-#line 1295 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
     bool csharp2cuda_temp_17;
-#line 1295 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
     if (((((void*)(second))) != (((void*)(nullptr)))))
     {
-#line 1295 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
         int csharp2cuda_temp_18 = (second)->count;
-#line 1295 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
         csharp2cuda_temp_17 = ((csharp2cuda_temp_18) != (count));
     }
     else
     {
-#line 1295 "WindowModule.cs"
+#line 1536 "WindowModule.cs"
         csharp2cuda_temp_17 = false;
     }
     if (csharp2cuda_temp_17)
     {
-#line 1296 "WindowModule.cs"
-#line 1296 "WindowModule.cs"
+#line 1537 "WindowModule.cs"
+#line 1537 "WindowModule.cs"
         bool* csharp2cuda_temp_19 = &(valid);
         (*(csharp2cuda_temp_19) = false);
     }
-#line 1297 "WindowModule.cs"
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
     float csharp2cuda_temp_20 = (width_input)->scalar_value;
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
     int* csharp2cuda_temp_21 = &(width);
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
     bool csharp2cuda_temp_22 = mathblocks_sequence_positive_integer(csharp2cuda_temp_20, csharp2cuda_temp_21);
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
     bool csharp2cuda_temp_23;
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
     if (!((!(csharp2cuda_temp_22))))
     {
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
         csharp2cuda_temp_23 = ((width) > (count));
     }
     else
     {
-#line 1297 "WindowModule.cs"
+#line 1538 "WindowModule.cs"
         csharp2cuda_temp_23 = true;
     }
     if (csharp2cuda_temp_23)
     {
-#line 1298 "WindowModule.cs"
-#line 1298 "WindowModule.cs"
+#line 1539 "WindowModule.cs"
+#line 1539 "WindowModule.cs"
         bool* csharp2cuda_temp_24 = &(valid);
         (*(csharp2cuda_temp_24) = false);
     }
-#line 1299 "WindowModule.cs"
-#line 1299 "WindowModule.cs"
+#line 1540 "WindowModule.cs"
+#line 1540 "WindowModule.cs"
     int csharp2cuda_temp_25 = (output)->capacity;
     if (((count) > (csharp2cuda_temp_25)))
     {
-#line 1300 "WindowModule.cs"
-#line 1300 "WindowModule.cs"
+#line 1541 "WindowModule.cs"
+#line 1541 "WindowModule.cs"
         bool* csharp2cuda_temp_26 = &(valid);
         (*(csharp2cuda_temp_26) = false);
     }
-#line 1301 "WindowModule.cs"
+#line 1542 "WindowModule.cs"
     long long csharp2cuda_temp_27;
-#line 1301 "WindowModule.cs"
+#line 1542 "WindowModule.cs"
     if (valid)
     {
-#line 1301 "WindowModule.cs"
+#line 1542 "WindowModule.cs"
         csharp2cuda_temp_27 = mathblocks_window_scratch_count(source, width);
     }
     else
     {
-#line 1301 "WindowModule.cs"
+#line 1542 "WindowModule.cs"
         csharp2cuda_temp_27 = ((long long)(0));
     }
-#line 1301 "WindowModule.cs"
+#line 1542 "WindowModule.cs"
     long long required = csharp2cuda_temp_27;
-#line 1302 "WindowModule.cs"
+#line 1543 "WindowModule.cs"
     long long csharp2cuda_temp_28;
-#line 1302 "WindowModule.cs"
+#line 1543 "WindowModule.cs"
     if (((scratch_capacity) < (0)))
     {
-#line 1302 "WindowModule.cs"
+#line 1543 "WindowModule.cs"
         csharp2cuda_temp_28 = required;
     }
     else
     {
-#line 1302 "WindowModule.cs"
+#line 1543 "WindowModule.cs"
         csharp2cuda_temp_28 = ((long long)(scratch_capacity));
     }
-#line 1302 "WindowModule.cs"
+#line 1543 "WindowModule.cs"
     long long capacity = csharp2cuda_temp_28;
-#line 1303 "WindowModule.cs"
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
     bool csharp2cuda_temp_29;
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
     if (!(((required) > (capacity))))
     {
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
         bool csharp2cuda_temp_30;
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
         if (((required) > (((long long)(0)))))
         {
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
             unsigned long long csharp2cuda_temp_31 = (output)->scratch_pointer;
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
             csharp2cuda_temp_30 = ((csharp2cuda_temp_31) == (((unsigned long long)(0))));
         }
         else
         {
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
             csharp2cuda_temp_30 = false;
         }
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
         csharp2cuda_temp_29 = csharp2cuda_temp_30;
     }
     else
     {
-#line 1303 "WindowModule.cs"
+#line 1544 "WindowModule.cs"
         csharp2cuda_temp_29 = true;
     }
     if (csharp2cuda_temp_29)
     {
-#line 1304 "WindowModule.cs"
-#line 1304 "WindowModule.cs"
+#line 1545 "WindowModule.cs"
+#line 1545 "WindowModule.cs"
         bool* csharp2cuda_temp_32 = &(valid);
         (*(csharp2cuda_temp_32) = false);
     }
-#line 1305 "WindowModule.cs"
+#line 1546 "WindowModule.cs"
     mathblocks_window_publish(output, valid, count, thread);
-#line 1306 "WindowModule.cs"
+#line 1547 "WindowModule.cs"
     if ((!(valid)))
     {
-#line 1307 "WindowModule.cs"
+#line 1548 "WindowModule.cs"
         return;
     }
-#line 1309 "WindowModule.cs"
+#line 1550 "WindowModule.cs"
     float csharp2cuda_temp_33;
-#line 1309 "WindowModule.cs"
+#line 1550 "WindowModule.cs"
     if (sibling)
     {
-#line 1309 "WindowModule.cs"
+#line 1550 "WindowModule.cs"
         csharp2cuda_temp_33 = 0.0f;
     }
     else
     {
-#line 1309 "WindowModule.cs"
+#line 1550 "WindowModule.cs"
         csharp2cuda_temp_33 = (fill_input)->scalar_value;
     }
-#line 1309 "WindowModule.cs"
+#line 1550 "WindowModule.cs"
     float fill = csharp2cuda_temp_33;
-#line 1310 "WindowModule.cs"
+#line 1551 "WindowModule.cs"
     unsigned long long csharp2cuda_temp_34 = (first)->data_pointer;
-#line 1310 "WindowModule.cs"
+#line 1551 "WindowModule.cs"
     const float* a = ((float*)(csharp2cuda_temp_34));
-#line 1311 "WindowModule.cs"
+#line 1552 "WindowModule.cs"
     unsigned long long csharp2cuda_temp_35 = (first)->data_pointer;
-#line 1311 "WindowModule.cs"
+#line 1552 "WindowModule.cs"
     const int* flags = ((int*)(csharp2cuda_temp_35));
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
     float* csharp2cuda_temp_36;
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
         csharp2cuda_temp_36 = ((float*)(nullptr));
     }
     else
     {
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
         unsigned long long csharp2cuda_temp_37 = (second)->data_pointer;
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
         csharp2cuda_temp_36 = ((float*)(csharp2cuda_temp_37));
     }
-#line 1312 "WindowModule.cs"
+#line 1553 "WindowModule.cs"
     const float* b = csharp2cuda_temp_36;
-#line 1313 "WindowModule.cs"
+#line 1554 "WindowModule.cs"
     unsigned long long csharp2cuda_temp_38 = (output)->data_pointer;
-#line 1313 "WindowModule.cs"
+#line 1554 "WindowModule.cs"
     float* result = ((float*)(csharp2cuda_temp_38));
-#line 1314 "WindowModule.cs"
+#line 1555 "WindowModule.cs"
     unsigned long long csharp2cuda_temp_39 = (output)->data_pointer;
-#line 1314 "WindowModule.cs"
+#line 1555 "WindowModule.cs"
     int* boolean_result = ((int*)(csharp2cuda_temp_39));
-#line 1315 "WindowModule.cs"
+#line 1556 "WindowModule.cs"
     unsigned long long csharp2cuda_temp_40 = (output)->scratch_pointer;
-#line 1315 "WindowModule.cs"
+#line 1556 "WindowModule.cs"
     float* scratch = csharp2cuda_pointer_add(((float*)(csharp2cuda_temp_40)), csharp2cuda_i32_mul(thread, csharp2cuda_i32_from_bits(capacity)));
-#line 1316 "WindowModule.cs"
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
     bool csharp2cuda_temp_41;
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
     if (!(((source) == (47))))
     {
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
         csharp2cuda_temp_41 = ((source) == (48));
     }
     else
     {
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
         csharp2cuda_temp_41 = true;
     }
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
     bool csharp2cuda_temp_42;
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
     if (!(csharp2cuda_temp_41))
     {
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
         csharp2cuda_temp_42 = ((source) >= (53));
     }
     else
     {
-#line 1316 "WindowModule.cs"
+#line 1557 "WindowModule.cs"
         csharp2cuda_temp_42 = true;
     }
     if (csharp2cuda_temp_42)
-#line 1317 "WindowModule.cs"
+#line 1558 "WindowModule.cs"
     {
-#line 1319 "WindowModule.cs"
+#line 1560 "WindowModule.cs"
         long long rows_per_thread = csharp2cuda_i64_div(csharp2cuda_i64_sub(csharp2cuda_i64_add(((long long)(count)), ((long long)(threads))), ((long long)(1))), ((long long)(threads)));
-#line 1320 "WindowModule.cs"
+#line 1561 "WindowModule.cs"
         long long first_row = csharp2cuda_i64_mul(((long long)(thread)), rows_per_thread);
-#line 1321 "WindowModule.cs"
+#line 1562 "WindowModule.cs"
         if (((first_row) >= (((long long)(count)))))
         {
-#line 1322 "WindowModule.cs"
+#line 1563 "WindowModule.cs"
             return;
         }
-#line 1323 "WindowModule.cs"
+#line 1564 "WindowModule.cs"
         long long csharp2cuda_temp_43;
-#line 1323 "WindowModule.cs"
+#line 1564 "WindowModule.cs"
         if (((csharp2cuda_i64_sub(((long long)(count)), first_row)) < (rows_per_thread)))
         {
-#line 1323 "WindowModule.cs"
+#line 1564 "WindowModule.cs"
             csharp2cuda_temp_43 = ((long long)(count));
         }
         else
         {
-#line 1323 "WindowModule.cs"
+#line 1564 "WindowModule.cs"
             csharp2cuda_temp_43 = csharp2cuda_i64_add(first_row, rows_per_thread);
         }
-#line 1323 "WindowModule.cs"
+#line 1564 "WindowModule.cs"
         long long last_row = csharp2cuda_temp_43;
-#line 1324 "WindowModule.cs"
+#line 1565 "WindowModule.cs"
         if (((source) >= (53)))
-#line 1325 "WindowModule.cs"
+#line 1566 "WindowModule.cs"
         {
-#line 1326 "WindowModule.cs"
+#line 1567 "WindowModule.cs"
             mathblocks_window_accurate_rows(source, a, width, csharp2cuda_i32_from_bits(first_row), csharp2cuda_i32_from_bits(last_row), fill, sibling, result, boolean_result, ((long long*)(scratch)));
         }
         else
-#line 1339 "WindowModule.cs"
+#line 1580 "WindowModule.cs"
         {
-#line 1340 "WindowModule.cs"
-#line 1343 "WindowModule.cs"
+#line 1581 "WindowModule.cs"
+#line 1584 "WindowModule.cs"
             float csharp2cuda_temp_44;
-#line 1343 "WindowModule.cs"
+#line 1584 "WindowModule.cs"
             if (((source) == (47)))
             {
-#line 1343 "WindowModule.cs"
+#line 1584 "WindowModule.cs"
                 csharp2cuda_temp_44 = 0.5f;
             }
             else
             {
-#line 1343 "WindowModule.cs"
+#line 1584 "WindowModule.cs"
                 csharp2cuda_temp_44 = (first_parameter)->scalar_value;
             }
             mathblocks_window_sorted_rows(a, width, csharp2cuda_temp_44, csharp2cuda_i32_from_bits(first_row), csharp2cuda_i32_from_bits(last_row), fill, sibling, result, boolean_result, scratch);
         }
-#line 1352 "WindowModule.cs"
+#line 1593 "WindowModule.cs"
         return;
     }
-#line 1354 "WindowModule.cs"
+#line 1595 "WindowModule.cs"
     {
-#line 1354 "WindowModule.cs"
+#line 1595 "WindowModule.cs"
         int end = thread;
         while (true)
         {
             if (!(((end) < (count))))
                 break;
-#line 1355 "WindowModule.cs"
+#line 1596 "WindowModule.cs"
             {
-#line 1356 "WindowModule.cs"
+#line 1597 "WindowModule.cs"
                 bool row_valid = false;
-#line 1357 "WindowModule.cs"
+#line 1598 "WindowModule.cs"
                 float value = 0.0f;
-#line 1358 "WindowModule.cs"
+#line 1599 "WindowModule.cs"
                 if (((end) >= (csharp2cuda_i32_sub(width, 1))))
-#line 1359 "WindowModule.cs"
+#line 1600 "WindowModule.cs"
                 {
-#line 1361 "WindowModule.cs"
+#line 1602 "WindowModule.cs"
                     int start = csharp2cuda_i32_add(csharp2cuda_i32_sub(end, width), 1);
-#line 1362 "WindowModule.cs"
-#line 1362 "WindowModule.cs"
+#line 1603 "WindowModule.cs"
+#line 1603 "WindowModule.cs"
                     bool* csharp2cuda_temp_47 = &(row_valid);
-#line 1371 "WindowModule.cs"
+#line 1612 "WindowModule.cs"
                     float* csharp2cuda_temp_48 = &(value);
-#line 1362 "WindowModule.cs"
+#line 1603 "WindowModule.cs"
                     bool csharp2cuda_temp_49 = mathblocks_window_value(source, csharp2cuda_pointer_add(a, start), csharp2cuda_pointer_add(b, start), csharp2cuda_pointer_add(flags, start), width, first_parameter, second_parameter, scratch, csharp2cuda_temp_48);
                     (*(csharp2cuda_temp_47) = csharp2cuda_temp_49);
                 }
-#line 1373 "WindowModule.cs"
+#line 1614 "WindowModule.cs"
                 if (sibling)
                 {
-#line 1374 "WindowModule.cs"
-#line 1374 "WindowModule.cs"
+#line 1615 "WindowModule.cs"
+#line 1615 "WindowModule.cs"
                     int* csharp2cuda_temp_50 = &((boolean_result)[end]);
                     (*(csharp2cuda_temp_50) = row_valid);
                 }
                 else
                 {
-#line 1376 "WindowModule.cs"
-#line 1376 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
                     float* csharp2cuda_temp_51 = &((result)[end]);
-#line 1376 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
                     float csharp2cuda_temp_52;
-#line 1376 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
                     if (row_valid)
                     {
-#line 1376 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
                         csharp2cuda_temp_52 = value;
                     }
                     else
                     {
-#line 1376 "WindowModule.cs"
+#line 1617 "WindowModule.cs"
                         csharp2cuda_temp_52 = fill;
                     }
                     (*(csharp2cuda_temp_51) = csharp2cuda_temp_52);
                 }
             }
-#line 1354 "WindowModule.cs"
+#line 1595 "WindowModule.cs"
             int* csharp2cuda_temp_45 = &(end);
-#line 1354 "WindowModule.cs"
+#line 1595 "WindowModule.cs"
             int csharp2cuda_temp_46 = *(csharp2cuda_temp_45);
             (*(csharp2cuda_temp_45) = csharp2cuda_i32_add(csharp2cuda_temp_46, threads));
         }
