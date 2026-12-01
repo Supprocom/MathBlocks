@@ -1,0 +1,1152 @@
+{
+  "schema": 1,
+  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 3 percent.",
+  "rows": [
+    {
+      "function": "abs",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.76,
+          "uniform": 0.841
+        },
+        "legacy": {
+          "typical": 0.788,
+          "uniform": 0.742
+        },
+        "hardware": {
+          "typical": 0.829,
+          "uniform": 0.894
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.827,
+          "uniform": 0.815
+        },
+        "hardware": {
+          "typical": 0.833,
+          "uniform": 0.834
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "sign",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.991,
+          "uniform": 1.926
+        },
+        "legacy": {
+          "typical": 5.005,
+          "uniform": 5.033
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.274,
+          "uniform": 1.185
+        },
+        "legacy": {
+          "typical": 1.26,
+          "uniform": 1.164
+        },
+        "hardware": {
+          "typical": 1.342,
+          "uniform": 1.312
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "min",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.012,
+          "uniform": 7.051
+        },
+        "legacy": {
+          "typical": 6.423,
+          "uniform": 6.453
+        },
+        "hardware": {
+          "typical": 1.846,
+          "uniform": 1.881
+        },
+        "hybrid": {
+          "typical": 2.029,
+          "uniform": 1.961
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 880495 mismatches, 880495 NaN-payload-only",
+        "hybrid": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "max",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.116,
+          "uniform": 7.183
+        },
+        "legacy": {
+          "typical": 6.36,
+          "uniform": 6.379
+        },
+        "hardware": {
+          "typical": 1.793,
+          "uniform": 1.758
+        },
+        "hybrid": {
+          "typical": 2.021,
+          "uniform": 1.958
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 880495 mismatches, 880495 NaN-payload-only",
+        "hybrid": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 5.814,
+          "uniform": 6.365
+        },
+        "legacy": {
+          "typical": 5.752,
+          "uniform": 6.358
+        },
+        "hardware": {
+          "typical": 1.177,
+          "uniform": 1.168
+        },
+        "hybrid": {
+          "typical": 1.292,
+          "uniform": 1.217
+        },
+        "intrinsic": {
+          "typical": 0.985,
+          "uniform": 1.048
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.485,
+          "uniform": 6.434
+        },
+        "legacy": {
+          "typical": 9.185,
+          "uniform": 8.243
+        },
+        "hardware": {
+          "typical": 0.913,
+          "uniform": 1.054
+        },
+        "hybrid": {
+          "typical": 1.153,
+          "uniform": 1.184
+        },
+        "intrinsic": {
+          "typical": 1.013,
+          "uniform": 1.047
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.446,
+          "uniform": 6.53
+        },
+        "legacy": {
+          "typical": 11.516,
+          "uniform": 8.845
+        },
+        "hardware": {
+          "typical": 1.031,
+          "uniform": 1.065
+        },
+        "hybrid": {
+          "typical": 1.145,
+          "uniform": 1.246
+        },
+        "intrinsic": {
+          "typical": 0.985,
+          "uniform": 1.068
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "round",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.804,
+          "uniform": 6.728
+        },
+        "legacy": {
+          "typical": 10.191,
+          "uniform": 7.654
+        },
+        "hardware": {
+          "typical": 1.003,
+          "uniform": 0.993
+        },
+        "hybrid": {
+          "typical": 1.168,
+          "uniform": 1.255
+        },
+        "intrinsic": {
+          "typical": 1.014,
+          "uniform": 1.027
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.24,
+          "uniform": 1.836
+        },
+        "legacy": {
+          "typical": 2.483,
+          "uniform": 2.517
+        },
+        "hardware": {
+          "typical": 1.987,
+          "uniform": 1.951
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 6.501,
+          "uniform": 8.217
+        },
+        "legacy": {
+          "typical": 2.934,
+          "uniform": 9.221
+        },
+        "hardware": {
+          "typical": 2.233,
+          "uniform": 28.088
+        },
+        "hybrid": {
+          "typical": 4.073,
+          "uniform": 23.245
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "34478735688 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "34478735688 tuples, 67350264 mismatches, 67350264 NaN-payload-only",
+        "hybrid": "34478735688 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isfinite",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.918,
+          "uniform": 2.28
+        },
+        "legacy": {
+          "typical": 3.819,
+          "uniform": 2.036
+        },
+        "hardware": {
+          "typical": 2.666,
+          "uniform": 2.496
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnan",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 2.174,
+          "uniform": 1.097
+        },
+        "legacy": {
+          "typical": 1.586,
+          "uniform": 2.676
+        },
+        "hardware": {
+          "typical": 3.966,
+          "uniform": 1.034
+        },
+        "selfcompare": {
+          "typical": 2.486,
+          "uniform": 1.045
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "selfcompare": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextup",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 6.307,
+          "uniform": 3.38
+        },
+        "hardware": {
+          "typical": 4.442,
+          "uniform": 11.372
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextdown",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 10.238,
+          "uniform": 5.538
+        },
+        "hardware": {
+          "typical": 8.891,
+          "uniform": 2.022
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isinfinity",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.029,
+          "uniform": 0.961
+        },
+        "hardware": {
+          "typical": 4.749,
+          "uniform": 4.4
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "issubnormal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 7.506,
+          "uniform": 2.802
+        },
+        "hardware": {
+          "typical": 4.061,
+          "uniform": 4.924
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "iszero",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 4.187,
+          "uniform": 2.584
+        },
+        "hardware": {
+          "typical": 3.799,
+          "uniform": 4.093
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnegative",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.437,
+          "uniform": 1.508
+        },
+        "hardware": {
+          "typical": 0.973,
+          "uniform": 0.949
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "equal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 3.838,
+          "uniform": 3.817
+        },
+        "hardware": {
+          "typical": 1.53,
+          "uniform": 3.548
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "less",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 15.109,
+          "uniform": 7.78
+        },
+        "hardware": {
+          "typical": 1.741,
+          "uniform": 1.443
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "lessorequal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 6.07,
+          "uniform": 3.689
+        },
+        "hardware": {
+          "typical": 9.543,
+          "uniform": 2.737
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 5.075,
+          "uniform": 1.223
+        },
+        "hardware": {
+          "typical": 1.691,
+          "uniform": 6.363
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 6.503,
+          "uniform": 3.229
+        },
+        "hardware": {
+          "typical": 4.356,
+          "uniform": 4.585
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "sign",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 4.344,
+          "uniform": 4.966
+        },
+        "arithmetic": {
+          "typical": 7.975,
+          "uniform": 7.422
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "arithmetic": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 7.428,
+          "uniform": 13.05
+        },
+        "hardware": {
+          "typical": 9.026,
+          "uniform": 9.492
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "min",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 26.197,
+          "uniform": 17.159
+        },
+        "hardware": {
+          "typical": 4.928,
+          "uniform": 2.187
+        },
+        "hybrid": {
+          "typical": 5.574,
+          "uniform": 11.551
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 13958890 mismatches, 13958890 NaN-payload-only",
+        "hybrid": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "max",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 32.642,
+          "uniform": 14.702
+        },
+        "hardware": {
+          "typical": 6.691,
+          "uniform": 10.91
+        },
+        "hybrid": {
+          "typical": 6.264,
+          "uniform": 5.937
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 13958890 mismatches, 13958890 NaN-payload-only",
+        "hybrid": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 21.313,
+          "uniform": 32.587
+        },
+        "hardware": {
+          "typical": 1.338,
+          "uniform": 1.593
+        },
+        "hybrid": {
+          "typical": 1.373,
+          "uniform": 2.484
+        },
+        "intrinsic": {
+          "typical": 1.717,
+          "uniform": 1.739
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 31.088,
+          "uniform": 35.331
+        },
+        "hardware": {
+          "typical": 4.82,
+          "uniform": 7.365
+        },
+        "hybrid": {
+          "typical": 2.258,
+          "uniform": 1.853
+        },
+        "intrinsic": {
+          "typical": 1.67,
+          "uniform": 3.276
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 39.666,
+          "uniform": 24.053
+        },
+        "hardware": {
+          "typical": 4.409,
+          "uniform": 4.472
+        },
+        "hybrid": {
+          "typical": 6.625,
+          "uniform": 5.406
+        },
+        "intrinsic": {
+          "typical": 7.586,
+          "uniform": 3.383
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "round",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 27.551,
+          "uniform": 29.558
+        },
+        "hardware": {
+          "typical": 7.804,
+          "uniform": 8.213
+        },
+        "hybrid": {
+          "typical": 9.254,
+          "uniform": 7.041
+        },
+        "intrinsic": {
+          "typical": 9.23,
+          "uniform": 7.277
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 16.976,
+          "uniform": 12.197
+        },
+        "hardware": {
+          "typical": 19.609,
+          "uniform": 10.042
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 34.411,
+          "uniform": 37.549
+        },
+        "hardware": {
+          "typical": 3.776,
+          "uniform": 7.239
+        },
+        "hybrid": {
+          "typical": 12.394,
+          "uniform": 17.456
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "111633553 tuples, 7694374 mismatches, 7694374 NaN-payload-only",
+        "hybrid": "111633553 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isfinite",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 12.668,
+          "uniform": 14.785
+        },
+        "hardware": {
+          "typical": 1.22,
+          "uniform": 11.53
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnan",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 19.439,
+          "uniform": 18.551
+        },
+        "hardware": {
+          "typical": 4.051,
+          "uniform": 5.405
+        },
+        "selfcompare": {
+          "typical": 11.957,
+          "uniform": 8.858
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "selfcompare": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextup",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 23.534,
+          "uniform": 22.597
+        },
+        "hardware": {
+          "typical": 20.898,
+          "uniform": 22.951
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextdown",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 20.448,
+          "uniform": 12.401
+        },
+        "hardware": {
+          "typical": 20.906,
+          "uniform": 21.214
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isinfinity",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 16.673,
+          "uniform": 19.958
+        },
+        "hardware": {
+          "typical": 12.218,
+          "uniform": 13.616
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "issubnormal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 22.534,
+          "uniform": 3.098
+        },
+        "hardware": {
+          "typical": 3.674,
+          "uniform": 2.123
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "iszero",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 10.038,
+          "uniform": 18.234
+        },
+        "hardware": {
+          "typical": 14.613,
+          "uniform": 7.45
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnegative",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 20.443,
+          "uniform": 15.969
+        },
+        "hardware": {
+          "typical": 12.15,
+          "uniform": 5.922
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "equal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 22.507,
+          "uniform": 25.178
+        },
+        "hardware": {
+          "typical": 21.598,
+          "uniform": 7.164
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "less",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 8.765,
+          "uniform": 3.127
+        },
+        "hardware": {
+          "typical": 17.611,
+          "uniform": 23.362
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "lessorequal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 4.608,
+          "uniform": 16.593
+        },
+        "hardware": {
+          "typical": 3.278,
+          "uniform": 2.543
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    }
+  ]
+}
