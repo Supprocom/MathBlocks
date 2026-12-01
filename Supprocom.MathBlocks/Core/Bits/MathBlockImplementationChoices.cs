@@ -70,7 +70,10 @@ internal static class MathBlockImplementationChoices
             }
 
             var key = row.GetProperty("function").GetString() + "/" + row.GetProperty("precision").GetString();
-            rows[key] = Enum.Parse<MathBlockImplementation>(row.GetProperty("choice").GetString()!, ignoreCase: true);
+            // A row may name an implementation of a function this library does not dispatch (the table also holds double-precision rows, and rows for functions
+            // MathBlockPrimitives does not yet call); such a name is not one of the enum's, and the function keeps the reference.
+            if (Enum.TryParse<MathBlockImplementation>(row.GetProperty("choice").GetString(), ignoreCase: true, out var choice))
+                rows[key] = choice;
         }
 
         return rows;
