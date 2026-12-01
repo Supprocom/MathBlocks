@@ -152,9 +152,13 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             // The SequencePath unit calls the masked core, the one source that CoreCLR also runs. It is a plain file of Supprocom.MathBlocks,
             // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are. Every other unit is one file, as before.
             var unitPath = Path.Combine(options.TranslationRoot, unit.SourceFile);
-            var result = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal)
+            // The Window unit does the same with the masked gather (MathBlockMaskedGather.cs).
+            var coreFile = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? "MathBlockMaskedWindow.cs"
+                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? "MathBlockMaskedGather.cs"
+                : null;
+            var result = coreFile is not null
                 ? CudaTranspiler.TranspileFiles(
-                    [unitPath, Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", "MathBlockMaskedWindow.cs")],
+                    [unitPath, Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile)],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
             if (!result.Succeeded)

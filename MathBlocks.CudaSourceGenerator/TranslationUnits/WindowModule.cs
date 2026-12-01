@@ -1257,6 +1257,241 @@ internal static unsafe class WindowModule
         output->valid = valid;
     }
 
+    // The masked forms (opcodes 118 .. 209, opcode = 118 + 2 * index + sibling): window-masked.<source> and
+    // window-masked-valid.<source> for the 46 sources of WindowMaskedMathBlocks.Sources, in that order. This table gives the
+    // window source (0 .. 52) that each index evaluates; a test pins it to WindowCudaBlockCatalog.MaskedSources.
+    [CudaDevice]
+    private static int mathblocks_window_masked_source(int index)
+    {
+        switch (index)
+        {
+            case 0:
+                return 42;
+            case 1:
+                return 41;
+            case 2:
+                return 17;
+            case 3:
+                return 50;
+            case 4:
+                return 52;
+            case 5:
+                return 19;
+            case 6:
+                return 13;
+            case 7:
+                return 31;
+            case 8:
+                return 26;
+            case 9:
+                return 43;
+            case 10:
+                return 40;
+            case 11:
+                return 27;
+            case 12:
+                return 45;
+            case 13:
+                return 11;
+            case 14:
+                return 38;
+            case 15:
+                return 32;
+            case 16:
+                return 35;
+            case 17:
+                return 39;
+            case 18:
+                return 12;
+            case 19:
+                return 46;
+            case 20:
+                return 49;
+            case 21:
+                return 33;
+            case 22:
+                return 47;
+            case 23:
+                return 48;
+            case 24:
+                return 44;
+            case 25:
+                return 0;
+            case 26:
+                return 1;
+            case 27:
+                return 16;
+            case 28:
+                return 3;
+            case 29:
+                return 8;
+            case 30:
+                return 7;
+            case 31:
+                return 5;
+            case 32:
+                return 6;
+            case 33:
+                return 9;
+            case 34:
+                return 10;
+            case 35:
+                return 18;
+            case 36:
+                return 14;
+            case 37:
+                return 20;
+            case 38:
+                return 23;
+            case 39:
+                return 24;
+            case 40:
+                return 29;
+            case 41:
+                return 28;
+            case 42:
+                return 25;
+            case 43:
+                return 36;
+            case 44:
+                return 37;
+            case 45:
+                return 51;
+            default:
+                return -1;
+        }
+    }
+
+    // Scratch values one thread needs for one masked window: the unmasked source's scratch, then the gathered float series
+    // (none for source 25, whose series is Boolean), then the width window offsets and, for source 25, the width gathered
+    // flags. It mirrors WindowCudaBlockCatalog.MaskedScratchDoubles.
+    [CudaDevice]
+    private static long mathblocks_window_masked_scratch_count(int index, int width)
+    {
+        int source = mathblocks_window_masked_source(index);
+        long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
+        long int_slots = source == 25 ? 2 : 1;
+        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
+    }
+
+    // One masked form or sibling. The inputs are the source's series, the presence, the source's parameters, the width W, the
+    // maximum missing K and, for the form, the fill. Row end >= W - 1 asks the shared core (MathBlockMaskedGather.Row) for the
+    // present slots of its window and their count n, gathers the series on them (MathBlockMaskedGather.GatherValues and
+    // GatherFlags) and runs today's per-window function on the n gathered values; an index source's index is mapped back to the
+    // window slot by MathBlockMaskedGather.Result. The row is the fill (false for the sibling) when slot end is absent, more than K
+    // slots are absent, or the source's result is invalid, which includes a present non-finite value, whatever K is. The whole
+    // call is invalid when an input is invalid, the lengths differ, W is not an integer of at least 1 and at most the count, K is
+    // not an integer with 0 <= K < W, or the scratch does not hold the slice; no slice is written beyond its capacity.
+    [CudaDevice]
+    private static void mathblocks_window_masked_run(
+        int opcode,
+        MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output,
+        int thread,
+        int threads,
+        int scratch_capacity)
+    {
+        int index = (opcode - 118) / 2;
+        bool sibling = opcode % 2 != 0;
+        int source = mathblocks_window_masked_source(index);
+        int arity = source >= 0 ? mathblocks_window_source_arity(source) : 0;
+        int series = source >= 0 ? mathblocks_window_series_count(source) : 0;
+        bool valid = source >= 0 && input_count == arity + (sibling ? 3 : 4);
+        for (int position = 0; valid && position < input_count; position++)
+            if (inputs[position] == null || !inputs[position]->valid)
+                valid = false;
+        if (!valid)
+        {
+            mathblocks_window_publish(output, false, 0, thread);
+            return;
+        }
+
+        MathBlockSlot* first = Cuda.ReadOnly(inputs[0]);
+        MathBlockSlot* second = Cuda.ReadOnly(series > 1 ? inputs[1] : null);
+        MathBlockSlot* presence = Cuda.ReadOnly(inputs[series]);
+        MathBlockSlot* first_parameter = Cuda.ReadOnly(arity > series ? inputs[series + 1] : null);
+        MathBlockSlot* second_parameter = Cuda.ReadOnly(arity > series + 1 ? inputs[series + 2] : null);
+        MathBlockSlot* width_input = Cuda.ReadOnly(inputs[arity + 1]);
+        MathBlockSlot* missing_input = Cuda.ReadOnly(inputs[arity + 2]);
+        MathBlockSlot* fill_input = Cuda.ReadOnly(sibling ? null : inputs[arity + 3]);
+        int count = first->count;
+        int width = 0;
+        if ((second != null && second->count != count) || presence->count != count)
+            valid = false;
+        if (!mathblocks_sequence_positive_integer(width_input->scalar_value, &width) || width > count)
+            valid = false;
+        float missing_value = missing_input->scalar_value;
+        if (!(missing_value >= 0.0f) || !(missing_value < (float)width) || missing_value != MathF.Truncate(missing_value))
+            valid = false;
+        if (count > output->capacity)
+            valid = false;
+        long required = valid ? mathblocks_window_masked_scratch_count(index, width) : 0;
+        long capacity = scratch_capacity < 0 ? required : scratch_capacity;
+        if (required > capacity || (required > 0 && output->scratch_pointer == 0))
+            valid = false;
+        mathblocks_window_publish(output, valid, count, thread);
+        if (!valid)
+            return;
+
+        int missing = (int)missing_value;
+        float fill = sibling ? 0.0f : fill_input->scalar_value;
+        float* a = (float*)first->data_pointer;
+        float* b = (float*)first->data_pointer;
+        if (second != null)
+            b = (float*)second->data_pointer;
+        int* present = (int*)presence->data_pointer;
+        float* result = (float*)output->data_pointer;
+        CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
+        float* scratch = (float*)output->scratch_pointer + thread * (int)capacity;
+        int base_count = (int)mathblocks_window_scratch_count(source, width);
+        int float_series = source == 25 ? 0 : series;
+        float* gathered_first = scratch + base_count;
+        float* gathered_second = gathered_first + width;
+        int* offsets = (int*)(gathered_first + (float_series * width));
+        int* gathered_flags = offsets + width;
+        int maps_index = source == 49 || source == 50 ? 1 : 0;
+        for (int end = thread; end < count; end += threads)
+        {
+            bool row_valid = false;
+            float value = 0.0f;
+            if (end >= width - 1)
+            {
+                int gathered = Supprocom.MathBlocks.MathBlockMaskedGather.Row(present, end, width, missing, offsets);
+                if (gathered >= 0)
+                {
+                    int start = end - width + 1;
+                    if (source == 25)
+                    {
+                        Supprocom.MathBlocks.MathBlockMaskedGather.GatherFlags((int*)first->data_pointer, start, offsets, gathered, gathered_flags);
+                    }
+                    else
+                    {
+                        Supprocom.MathBlocks.MathBlockMaskedGather.GatherValues(a, start, offsets, gathered, gathered_first);
+                        if (series > 1)
+                            Supprocom.MathBlocks.MathBlockMaskedGather.GatherValues(b, start, offsets, gathered, gathered_second);
+                    }
+                    row_valid = mathblocks_window_value(
+                        source,
+                        gathered_first,
+                        gathered_second,
+                        (CudaInt32*)gathered_flags,
+                        gathered,
+                        first_parameter,
+                        second_parameter,
+                        scratch,
+                        &value);
+                    if (row_valid)
+                        value = Supprocom.MathBlocks.MathBlockMaskedGather.Result(maps_index, value, offsets, gathered);
+                }
+            }
+            if (sibling)
+                boolean_result[end] = row_valid;
+            else
+                result[end] = row_valid ? value : fill;
+        }
+    }
+
     // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the planned
     // scratch doubles per thread, and a negative capacity (the device dispatch path) takes the run-time
     // requirement of the width.
@@ -1270,6 +1505,11 @@ internal static unsafe class WindowModule
         int threads,
         int scratch_capacity)
     {
+        if (opcode >= 118)
+        {
+            mathblocks_window_masked_run(opcode, inputs, input_count, output, thread, threads, scratch_capacity);
+            return;
+        }
         int source = opcode / 2;
         bool sibling = opcode % 2 != 0;
         int arity = mathblocks_window_source_arity(source);

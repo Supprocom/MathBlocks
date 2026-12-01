@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace Supprocom.MathBlocks;
 
 // The masked form of a window.* source: window-masked.<source> with inputs (series..., presence, params..., width,
@@ -134,10 +132,11 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var source = lifted.Source;
         var presence = inputs[seriesCount].AsBooleanVector().ToArray();
-        var presenceBytes = MemoryMarshal.Cast<bool, byte>(presence.AsSpan());
+        var presenceInts = ToInts(presence);
         var offsets = new int[width];
         var floatSeries = new float[]?[seriesCount];
-        var flagSeries = new bool[]?[seriesCount];
+        var flagSeries = new int[]?[seriesCount];
+        var flagTargets = new int[seriesCount][];
         // One buffer per series and gathered count, wrapped once; the gathered values are written into it per window.
         var floatBuffers = new float[seriesCount][][];
         var flagBuffers = new bool[seriesCount][][];
@@ -158,7 +157,8 @@ internal sealed class MathBlockMaskedWindowForm
             }
             else
             {
-                flagSeries[index] = inputs[index].AsBooleanVector().ToArray();
+                flagSeries[index] = ToInts(inputs[index].AsBooleanVector().ToArray());
+                flagTargets[index] = new int[width];
                 flagBuffers[index] = new bool[width + 1][];
             }
         }
@@ -171,57 +171,49 @@ internal sealed class MathBlockMaskedWindowForm
             var start = end - width + 1;
             var computed = false;
             var value = fill;
-            if (presence[end])
+            var gathered = Row(presenceInts, end, width, maxMissing, offsets);
+            if (gathered >= 0)
             {
-                var gathered = Positions(presenceBytes, start, width, offsets);
-                if (MathBlockMaskedGather.IsAdmissible(true, width, gathered, maxMissing))
+                for (var index = 0; index < seriesCount; index++)
                 {
-                    for (var index = 0; index < seriesCount; index++)
+                    if (floatSeries[index] is { } floats)
                     {
-                        if (floatSeries[index] is { } floats)
+                        var buffer = floatBuffers[index][gathered];
+                        if (buffer is null)
                         {
-                            var buffer = floatBuffers[index][gathered];
-                            if (buffer is null)
-                            {
-                                buffer = new float[gathered];
-                                floatBuffers[index][gathered] = buffer;
-                                wrapped[index][gathered] = MathBlockValue.Vector(buffer, inputs[index].Type.Unit, true);
-                            }
-                            GatherValues(floats, start, offsets, gathered, buffer);
+                            buffer = new float[gathered];
+                            floatBuffers[index][gathered] = buffer;
+                            wrapped[index][gathered] = MathBlockValue.Vector(buffer, inputs[index].Type.Unit, true);
                         }
-                        else
-                        {
-                            var buffer = flagBuffers[index][gathered];
-                            if (buffer is null)
-                            {
-                                buffer = new bool[gathered];
-                                flagBuffers[index][gathered] = buffer;
-                                wrapped[index][gathered] = MathBlockValue.BooleanVector(buffer, true);
-                            }
-                            GatherFlags(
-                                MemoryMarshal.Cast<bool, byte>(flagSeries[index]!.AsSpan()),
-                                start,
-                                offsets,
-                                gathered,
-                                MemoryMarshal.Cast<bool, byte>(buffer.AsSpan()));
-                        }
-                        windowInputs[index] = wrapped[index][gathered];
+                        GatherValues(floats, start, offsets, gathered, buffer);
                     }
-                    var result = source.Evaluate(windowInputs);
-                    if (result.IsValid)
+                    else
                     {
-                        if (lifted.Lift == MathBlockWindowLift.Scalar)
+                        var buffer = flagBuffers[index][gathered];
+                        if (buffer is null)
                         {
-                            value = result.AsScalar();
-                            if (mapsIndex)
-                                value = OriginalOffset(offsets, gathered, (int)value);
+                            buffer = new bool[gathered];
+                            flagBuffers[index][gathered] = buffer;
+                            wrapped[index][gathered] = MathBlockValue.BooleanVector(buffer, true);
                         }
-                        else
-                        {
-                            value = result.AsVector()[gathered - 1];
-                        }
-                        computed = true;
+                        GatherFlags(flagSeries[index]!, start, offsets, gathered, flagTargets[index]);
+                        for (var slot = 0; slot < gathered; slot++)
+                            buffer[slot] = flagTargets[index][slot] != 0;
                     }
+                    windowInputs[index] = wrapped[index][gathered];
+                }
+                var result = source.Evaluate(windowInputs);
+                if (result.IsValid)
+                {
+                    if (lifted.Lift == MathBlockWindowLift.Scalar)
+                    {
+                        value = Result(mapsIndex ? 1 : 0, result.AsScalar(), offsets, gathered);
+                    }
+                    else
+                    {
+                        value = result.AsVector()[gathered - 1];
+                    }
+                    computed = true;
                 }
             }
             if (valid is not null)
@@ -231,12 +223,20 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    // The pointer-based core, pinned for one call.
-    private static unsafe int Positions(ReadOnlySpan<byte> presence, int start, int width, int[] offsets)
+    private static int[] ToInts(bool[] flags)
     {
-        fixed (byte* mask = presence)
+        var result = new int[flags.Length];
+        for (var index = 0; index < flags.Length; index++)
+            result[index] = flags[index] ? 1 : 0;
+        return result;
+    }
+
+    // The pointer-based core, pinned for one call.
+    private static unsafe int Row(int[] presence, int end, int width, int maxMissing, int[] offsets)
+    {
+        fixed (int* mask = presence)
         fixed (int* positions = offsets)
-            return MathBlockMaskedGather.Positions(mask, start, width, positions);
+            return MathBlockMaskedGather.Row(mask, end, width, maxMissing, positions);
     }
 
     private static unsafe void GatherValues(float[] values, int start, int[] offsets, int count, float[] scratch)
@@ -247,17 +247,17 @@ internal sealed class MathBlockMaskedWindowForm
             MathBlockMaskedGather.GatherValues(source, start, positions, count, target);
     }
 
-    private static unsafe void GatherFlags(ReadOnlySpan<byte> values, int start, int[] offsets, int count, Span<byte> scratch)
+    private static unsafe void GatherFlags(int[] values, int start, int[] offsets, int count, int[] scratch)
     {
-        fixed (byte* source = values)
+        fixed (int* source = values)
         fixed (int* positions = offsets)
-        fixed (byte* target = scratch)
+        fixed (int* target = scratch)
             MathBlockMaskedGather.GatherFlags(source, start, positions, count, target);
     }
 
-    private static unsafe int OriginalOffset(int[] offsets, int count, int gathered)
+    private static unsafe float Result(int mapsIndex, float value, int[] offsets, int count)
     {
         fixed (int* positions = offsets)
-            return MathBlockMaskedGather.OriginalOffset(positions, count, gathered);
+            return MathBlockMaskedGather.Result(mapsIndex, value, positions, count);
     }
 }
