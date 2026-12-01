@@ -136,6 +136,23 @@ public readonly struct MathBlockValue
         return new MathBlockValue(MathBlockType.Vector(unit, vector.Count), true, null, reference: vector);
     }
 
+    /// <summary>
+    /// Creates a typed vector value that takes ownership of <paramref name="values"/> without copying it.
+    /// The caller must not read-modify or write the array afterwards: the value keeps and shares it.
+    /// Behaves exactly like <see cref="Vector(IEnumerable{float}, MathBlockUnit)"/> otherwise, including
+    /// the <see cref="ArgumentException"/> thrown for a nonfinite element.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="values"/> contains a nonfinite element.</exception>
+    public static MathBlockValue VectorOwned(float[] values, MathBlockUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        if (!MathBlockSimd.AllFinite(values))
+            throw new ArgumentException("A valid vector must contain finite values.", nameof(values));
+        return new MathBlockValue(MathBlockType.Vector(unit, values.Length), true, null,
+            reference: new MathBlockVector(values, takeOwnership: true));
+    }
+
     internal static MathBlockValue Vector(float[] values, MathBlockUnit unit, bool takeOwnership) =>
         MathBlockSimd.AllFinite(values)
             ? new(MathBlockType.Vector(unit, values.Length), true, null,
