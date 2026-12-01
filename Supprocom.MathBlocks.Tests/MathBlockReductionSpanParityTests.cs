@@ -24,7 +24,22 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         ("Maximum", MathBlockVectorMath.Maximum, MathBlockFrozenReductions.Maximum),
         ("Minimum", MathBlockVectorMath.Minimum, MathBlockFrozenReductions.Minimum),
         ("Product", MathBlockVectorMath.Product, MathBlockFrozenReductions.Product),
+        ("PopulationSkewness", MathBlockStatistics.PopulationSkewness, MathBlockFrozenReductions.PopulationSkewness),
+        ("PopulationExcessKurtosis", MathBlockStatistics.PopulationExcessKurtosis, MathBlockFrozenReductions.PopulationExcessKurtosis),
+        ("PopulationCovariance", values => MathBlockStatistics.PopulationCovariance(values, Rotate(values)), values => MathBlockFrozenReductions.PopulationCovariance(values, Rotate(values))),
+        ("WeightedPopulationVariance", values => MathBlockStatistics.WeightedPopulationVariance(values, Rotate(values)), values => MathBlockFrozenReductions.WeightedPopulationVariance(values, Rotate(values))),
+        ("StandardizeChecksum", values => Checksum(MathBlockVectorMath.Standardize(values)), values => Checksum(MathBlockFrozenReductions.Standardize(values))),
     ];
+
+    // Folds every element's bits into one float-typed value, so the elementwise result is compared through the same
+    // harness: a position-dependent hash of the bit patterns, so any single differing bit changes it.
+    private static float Checksum(float[] values)
+    {
+        var hash = 17u;
+        foreach (var value in values)
+            hash = unchecked((hash * 31u) + BitConverter.SingleToUInt32Bits(value));
+        return BitConverter.UInt32BitsToSingle(hash);
+    }
 
     private static float[] Rotate(IReadOnlyList<float> values)
     {
@@ -150,6 +165,8 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
             ("vector.maximum", MathBlockFrozenReductions.Maximum),
             ("vector.minimum", MathBlockFrozenReductions.Minimum),
             ("vector.product", MathBlockFrozenReductions.Product),
+            ("statistics.population-skewness", MathBlockFrozenReductions.PopulationSkewness),
+            ("statistics.population-excess-kurtosis", MathBlockFrozenReductions.PopulationExcessKurtosis),
         };
         var lengths = Lengths.Where(length => length > 0).Append(100_000).ToArray();
         foreach (var length in lengths)
@@ -172,6 +189,25 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
                         Assert.False(result.IsValid, context);
                     }
                 }
+
+                foreach (var (identifier, frozen) in new (string, Func<IReadOnlyList<float>, IReadOnlyList<float>, float>)[]
+                {
+                    ("statistics.population-covariance", MathBlockFrozenReductions.PopulationCovariance),
+                    ("statistics.weighted-population-variance", MathBlockFrozenReductions.WeightedPopulationVariance),
+                })
+                {
+                    var expected = frozen(values, values);
+                    var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(input, input);
+                    Assert.Equal(float.IsFinite(expected), result.IsValid);
+                    if (result.IsValid)
+                        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(result.AsScalar()));
+                }
+
+                var standardized = MathBlockCatalog.Standard.Get("vector.standardize").Evaluate(input);
+                var standardizedExpected = MathBlockFrozenReductions.Standardize(values);
+                Assert.Equal(standardizedExpected.All(float.IsFinite), standardized.IsValid);
+                if (standardized.IsValid)
+                    Assert.True(standardizedExpected.Select(BitConverter.SingleToInt32Bits).SequenceEqual(standardized.AsVector().Select(BitConverter.SingleToInt32Bits)));
 
                 var dot = MathBlockCatalog.Standard.Get("vector.dot").Evaluate(input, input);
                 var dotExpected = MathBlockFrozenReductions.Dot(values, values);

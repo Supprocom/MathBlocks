@@ -124,4 +124,91 @@ internal static class MathBlockFrozenReductions
             product *= values[index];
         return product;
     }
+
+    public static float PopulationCovariance(IReadOnlyList<float> left, IReadOnlyList<float> right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        var leftMean = Mean(left);
+        var rightMean = Mean(right);
+        var sum = 0f;
+        for (var index = 0; index < left.Count; index++)
+            sum += (left[index] - leftMean) * (right[index] - rightMean);
+        return sum / left.Count;
+    }
+
+    public static float PopulationSkewness(IReadOnlyList<float> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var mean = Mean(values);
+        var second = 0f;
+        var third = 0f;
+        for (var index = 0; index < values.Count; index++)
+        {
+            var difference = values[index] - mean;
+            var square = difference * difference;
+            second += square;
+            third += square * difference;
+        }
+
+        second /= values.Count;
+        third /= values.Count;
+        return third / MathBlockScalar.Power(second, 1.5f);
+    }
+
+    public static float PopulationExcessKurtosis(IReadOnlyList<float> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var mean = Mean(values);
+        var second = 0f;
+        var fourth = 0f;
+        for (var index = 0; index < values.Count; index++)
+        {
+            var difference = values[index] - mean;
+            var square = difference * difference;
+            second += square;
+            fourth += square * square;
+        }
+
+        second /= values.Count;
+        fourth /= values.Count;
+        return fourth / (second * second) - 3f;
+    }
+
+    public static float WeightedMean(IReadOnlyList<float> values, IReadOnlyList<float> weights) => Dot(values, weights) / Sum(weights);
+
+    public static float WeightedPopulationVariance(IReadOnlyList<float> values, IReadOnlyList<float> weights)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(weights);
+        var mean = WeightedMean(values, weights);
+        var numerator = 0f;
+        for (var index = 0; index < values.Count; index++)
+        {
+            var difference = values[index] - mean;
+            numerator += weights[index] * difference * difference;
+        }
+
+        return numerator / Sum(weights);
+    }
+
+    /// <summary>The frozen standardize; the elements come back as an array.</summary>
+    public static float[] Standardize(IReadOnlyList<float> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var mean = Mean(values);
+        var variance = 0f;
+        for (var index = 0; index < values.Count; index++)
+        {
+            var difference = values[index] - mean;
+            variance += difference * difference;
+        }
+
+        variance /= values.Count;
+        var deviation = float.IsFinite(variance) ? MathBlockScalar.SquareRoot(variance) : FromBits(0x7fc0_0000u);
+        var result = new float[values.Count];
+        for (var index = 0; index < result.Length; index++)
+            result[index] = (values[index] - mean) / deviation;
+        return result;
+    }
 }
