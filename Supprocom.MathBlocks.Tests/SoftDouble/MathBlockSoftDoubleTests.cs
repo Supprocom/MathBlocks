@@ -12,11 +12,8 @@ public sealed class MathBlockSoftDoubleTests
     [InlineData("Add")]
     [InlineData("Sub")]
     [InlineData("Mul")]
-    [InlineData("MulWords")]
     [InlineData("Div")]
-    [InlineData("DivNewton")]
     [InlineData("Sqrt")]
-    [InlineData("SqrtNewton")]
     [InlineData("Fma")]
     [InlineData("FmaWords")]
     [InlineData("Floor")]
@@ -69,10 +66,8 @@ public sealed class MathBlockSoftDoubleTests
             Assert.Equal(Soft.CanonicalNaN, Soft.Sub(n, n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Mul(n, one));
             Assert.Equal(Soft.CanonicalNaN, Soft.Div(one, n));
-            Assert.Equal(Soft.CanonicalNaN, Soft.DivNewton(one, n));
-            Assert.Equal(Soft.CanonicalNaN, Soft.Sqrt(n));
-            Assert.Equal(Soft.CanonicalNaN, Soft.SqrtNewton(n));
-            Assert.Equal(Soft.CanonicalNaN, Soft.Fma(one, one, n));
+                Assert.Equal(Soft.CanonicalNaN, Soft.Sqrt(n));
+                Assert.Equal(Soft.CanonicalNaN, Soft.Fma(one, one, n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Neg(n));
             Assert.Equal(Soft.CanonicalNaN, Soft.Abs(n));
             Assert.Equal(Soft.CanonicalNaN, Soft.CopySign(n, one));
@@ -90,9 +85,7 @@ public sealed class MathBlockSoftDoubleTests
         Assert.Equal(Soft.CanonicalNaN, Soft.Mul(inf, 0UL));
         Assert.Equal(Soft.CanonicalNaN, Soft.Div(0UL, 0UL));
         Assert.Equal(Soft.CanonicalNaN, Soft.Div(inf, inf));
-        Assert.Equal(Soft.CanonicalNaN, Soft.DivNewton(inf, inf));
         Assert.Equal(Soft.CanonicalNaN, Soft.Sqrt(0xBFF0000000000000UL));
-        Assert.Equal(Soft.CanonicalNaN, Soft.SqrtNewton(0xFFF0000000000000UL));
         Assert.Equal(Soft.CanonicalNaN, Soft.Fma(inf, 0UL, one));
         Assert.Equal(Soft.CanonicalNaN, Soft.Fma(one, inf, inf ^ (1UL << 63)));
     }
@@ -147,7 +140,6 @@ public sealed class MathBlockSoftDoubleTests
         Assert.Equal(negZero, Soft.Mul(negZero, one));
         Assert.Equal(negZero, Soft.Div(negZero, one));
         Assert.Equal(negZero, Soft.Sqrt(negZero));
-        Assert.Equal(negZero, Soft.SqrtNewton(negZero));
         Assert.Equal(0UL, Soft.Fma(one, one, one ^ (1UL << 63)));
         Assert.Equal(negZero, Soft.Fma(negZero, one, negZero));
         Assert.Equal(0UL, Soft.Fma(negZero, one, 0UL));
@@ -156,24 +148,24 @@ public sealed class MathBlockSoftDoubleTests
         Assert.Equal(0xBFF0000000000000UL, Soft.Floor(0xBFE0000000000000UL));
     }
 
-    /// <summary>Verifies on the CPU, with the inputs and the comparison of the device parity test, that the soft ToSingle (slot 18) and ScaleB (slot 21) results differ from the hardware only in the NaN payload.</summary>
+    /// <summary>Verifies on the CPU, with the inputs and the comparison of the device parity test, that the soft ToSingle (slot 15) and ScaleB (slot 18) results differ from the hardware only in the NaN payload.</summary>
     [Fact]
     public void DeviceParityComparisonAcceptsOnlyNaNPayloadDifferencesForToSingleAndScaleB()
     {
         var (a, b, c) = MathBlockSoftDoubleDeviceTests.ParityInputs();
-        long nanOnly18 = 0, nanOnly21 = 0;
+        long nanOnly15 = 0, nanOnly18 = 0;
         for (var row = 0; row < MathBlockSoftDoubleDeviceTests.ParityRows; row++)
         {
-            var got18 = Soft.ToSingle(a[row]);
-            var got21 = Soft.ScaleB(a[row], (int)(b[row] >> 53) - 512);
+            var got15 = Soft.ToSingle(a[row]);
+            var got18 = Soft.ScaleB(a[row], (int)(b[row] >> 53) - 512);
+            var v15 = MathBlockSoftDoubleDeviceTests.ParityVerdict(15, MathBlockSoftDoubleDeviceTests.Expected(15, a[row], b[row], c[row]), got15, native: false);
             var v18 = MathBlockSoftDoubleDeviceTests.ParityVerdict(18, MathBlockSoftDoubleDeviceTests.Expected(18, a[row], b[row], c[row]), got18, native: false);
-            var v21 = MathBlockSoftDoubleDeviceTests.ParityVerdict(21, MathBlockSoftDoubleDeviceTests.Expected(21, a[row], b[row], c[row]), got21, native: false);
-            Assert.True(v18 != 2, $"slot 18 row {row} a=0x{a[row]:X16} got=0x{got18:X8}");
-            Assert.True(v21 != 2, $"slot 21 row {row} a=0x{a[row]:X16} b=0x{b[row]:X16} got=0x{got21:X16}");
+            Assert.True(v15 != 2, $"slot 15 row {row} a=0x{a[row]:X16} got=0x{got15:X8}");
+            Assert.True(v18 != 2, $"slot 18 row {row} a=0x{a[row]:X16} b=0x{b[row]:X16} got=0x{got18:X16}");
+            nanOnly15 += v15;
             nanOnly18 += v18;
-            nanOnly21 += v21;
         }
 
-        Assert.True(nanOnly18 > 0 && nanOnly21 > 0);
+        Assert.True(nanOnly15 > 0 && nanOnly18 > 0);
     }
 }

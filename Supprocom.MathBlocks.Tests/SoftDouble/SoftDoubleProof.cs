@@ -8,7 +8,7 @@ internal static class SoftDoubleProof
     /// <summary>One proven candidate of one operation.</summary>
     internal enum Op
     {
-        Add, Sub, Mul, MulWords, Div, DivNewton, Sqrt, SqrtNewton, Fma, FmaWords,
+        Add, Sub, Mul, Div, Sqrt, Fma, FmaWords,
         Floor, Ceiling, Truncate, RoundHalfEven, RoundHalfAway,
         Neg, Abs, CopySign
     }
@@ -123,11 +123,8 @@ internal static class SoftDoubleProof
         Op.Add => Soft.Add(a, b),
         Op.Sub => Soft.Sub(a, b),
         Op.Mul => Soft.Mul(a, b),
-        Op.MulWords => Soft.MulWords(a, b),
         Op.Div => Soft.Div(a, b),
-        Op.DivNewton => Soft.DivNewton(a, b),
         Op.Sqrt => Soft.Sqrt(a),
-        Op.SqrtNewton => Soft.SqrtNewton(a),
         Op.Fma => Soft.Fma(a, b, c),
         Op.FmaWords => Soft.FmaWords(a, b, c),
         Op.Floor => Soft.Floor(a),
@@ -147,9 +144,9 @@ internal static class SoftDoubleProof
         {
             Op.Add => Bits(x + y),
             Op.Sub => Bits(x - y),
-            Op.Mul or Op.MulWords => Bits(x * y),
-            Op.Div or Op.DivNewton => Bits(x / y),
-            Op.Sqrt or Op.SqrtNewton => Bits(Math.Sqrt(x)),
+            Op.Mul => Bits(x * y),
+            Op.Div => Bits(x / y),
+            Op.Sqrt => Bits(Math.Sqrt(x)),
             Op.Fma or Op.FmaWords => Bits(Math.FusedMultiplyAdd(x, y, z)),
             Op.Floor => Bits(Math.Floor(x)),
             Op.Ceiling => Bits(Math.Ceiling(x)),
@@ -164,7 +161,7 @@ internal static class SoftDoubleProof
 
     private static int Arity(Op op) => op switch
     {
-        Op.Sqrt or Op.SqrtNewton or Op.Floor or Op.Ceiling or Op.Truncate or Op.RoundHalfEven or Op.RoundHalfAway or Op.Neg or Op.Abs => 1,
+        Op.Sqrt or Op.Floor or Op.Ceiling or Op.Truncate or Op.RoundHalfEven or Op.RoundHalfAway or Op.Neg or Op.Abs => 1,
         Op.Fma or Op.FmaWords => 3,
         _ => 2
     };
@@ -189,13 +186,13 @@ internal static class SoftDoubleProof
                 else if (mode == 3)
                     b = (b & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 53 + r.Next(-1, 3), 0, 0x7FE) << 52);
                 break;
-            case Op.Mul or Op.MulWords:
+            case Op.Mul:
                 if (mode == 0)
                     b = Bits(1.0 / Dbl(a)) ^ (ulong)(r.NextInt64() & 0x7L);
                 else if (mode == 1)
                     b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)(0x3FF + r.Next(-2, 2)) << 52);
                 break;
-            case Op.Div or Op.DivNewton:
+            case Op.Div:
                 if (mode == 0 || mode == 1)
                     a = Bits(Dbl(b) * Dbl(Pattern(r, 6)));
                 else if (mode == 2)
@@ -203,7 +200,7 @@ internal static class SoftDoubleProof
                 else if (mode == 3)
                     b = Pattern(r, 6) & 0x800FFFFFFFFFFFFFUL | 0x3FF0000000000000UL;
                 break;
-            case Op.Sqrt or Op.SqrtNewton:
+            case Op.Sqrt:
                 if (mode == 0 || mode == 1)
                 {
                     var q = Dbl(Pattern(r, 6));

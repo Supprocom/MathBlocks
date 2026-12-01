@@ -10,19 +10,19 @@ internal static class SoftDoubleDeviceSource
     /// <summary>The operations of the parity kernel, in the order of its output slots (the row stride is <see cref="ParitySlots"/>).</summary>
     internal static readonly string[] ParityOperations =
     [
-        "add", "sub", "mul", "mulwords", "div", "divnewton", "sqrt", "sqrtnewton", "fma", "fmawords", "floor", "ceiling", "truncate", "roundeven", "roundaway",
+        "add", "sub", "mul", "div", "sqrt", "fma", "fmawords", "floor", "ceiling", "truncate", "roundeven", "roundaway",
         "neg", "abs", "copysign", "tosingle", "fromint64", "toint64", "scaleb", "ilogb", "frexp", "fromsingle", "toint32"
     ];
 
-    internal const int ParitySlots = 32;
+    internal const int ParitySlots = 26;
 
     /// <summary>The benchmark kernels: (kernel name, operation, whether it runs the native fp64 instruction).</summary>
     internal static readonly (string Kernel, string Operation, bool Native)[] Benchmarks =
     [
         ("bench_soft_add", "add", false), ("bench_native_add", "add", true),
-        ("bench_soft_mul", "mul", false), ("bench_soft_mulwords", "mulwords", false), ("bench_native_mul", "mul", true),
-        ("bench_soft_div", "div", false), ("bench_soft_divnewton", "divnewton", false), ("bench_native_div", "div", true),
-        ("bench_soft_sqrt", "sqrt", false), ("bench_soft_sqrtnewton", "sqrtnewton", false), ("bench_native_sqrt", "sqrt", true),
+        ("bench_soft_mul", "mul", false), ("bench_native_mul", "mul", true),
+        ("bench_soft_div", "div", false), ("bench_native_div", "div", true),
+        ("bench_soft_sqrt", "sqrt", false), ("bench_native_sqrt", "sqrt", true),
         ("bench_soft_fma", "fma", false), ("bench_soft_fmawords", "fmawords", false), ("bench_native_fma", "fma", true),
         ("bench_soft_floor", "floor", false), ("bench_native_floor", "floor", true),
         ("bench_soft_roundeven", "roundeven", false), ("bench_native_roundeven", "roundeven", true),
@@ -51,38 +51,32 @@ internal static class SoftDoubleDeviceSource
                     o[bi + 0] = MathBlockSoftDouble.Add(a, b);
                     o[bi + 1] = MathBlockSoftDouble.Sub(a, b);
                     o[bi + 2] = MathBlockSoftDouble.Mul(a, b);
-                    o[bi + 3] = MathBlockSoftDouble.MulWords(a, b);
-                    o[bi + 4] = MathBlockSoftDouble.Div(a, b);
-                    o[bi + 5] = MathBlockSoftDouble.DivNewton(a, b);
-                    o[bi + 6] = MathBlockSoftDouble.Sqrt(a);
-                    o[bi + 7] = MathBlockSoftDouble.SqrtNewton(a);
-                    o[bi + 8] = MathBlockSoftDouble.Fma(a, b, c);
-                    o[bi + 9] = MathBlockSoftDouble.FmaWords(a, b, c);
-                    o[bi + 10] = MathBlockSoftDouble.Floor(a);
-                    o[bi + 11] = MathBlockSoftDouble.Ceiling(a);
-                    o[bi + 12] = MathBlockSoftDouble.Truncate(a);
-                    o[bi + 13] = MathBlockSoftDouble.RoundHalfEven(a);
-                    o[bi + 14] = MathBlockSoftDouble.RoundHalfAway(a);
-                    o[bi + 15] = MathBlockSoftDouble.Neg(a);
-                    o[bi + 16] = MathBlockSoftDouble.Abs(a);
-                    o[bi + 17] = MathBlockSoftDouble.CopySign(a, b);
-                    o[bi + 18] = (ulong)MathBlockSoftDouble.ToSingle(a);
-                    o[bi + 19] = MathBlockSoftDouble.FromInt64((long)a);
-                    o[bi + 20] = (ulong)MathBlockSoftDouble.ToInt64(a);
-                    o[bi + 21] = MathBlockSoftDouble.ScaleB(a, (int)(b >> 53) - 512);
-                    o[bi + 22] = (ulong)(long)MathBlockSoftDouble.ILogB(a);
+                    o[bi + 3] = MathBlockSoftDouble.Div(a, b);
+                    o[bi + 4] = MathBlockSoftDouble.Sqrt(a);
+                    o[bi + 5] = MathBlockSoftDouble.Fma(a, b, c);
+                    o[bi + 6] = MathBlockSoftDouble.FmaWords(a, b, c);
+                    o[bi + 7] = MathBlockSoftDouble.Floor(a);
+                    o[bi + 8] = MathBlockSoftDouble.Ceiling(a);
+                    o[bi + 9] = MathBlockSoftDouble.Truncate(a);
+                    o[bi + 10] = MathBlockSoftDouble.RoundHalfEven(a);
+                    o[bi + 11] = MathBlockSoftDouble.RoundHalfAway(a);
+                    o[bi + 12] = MathBlockSoftDouble.Neg(a);
+                    o[bi + 13] = MathBlockSoftDouble.Abs(a);
+                    o[bi + 14] = MathBlockSoftDouble.CopySign(a, b);
+                    o[bi + 15] = (ulong)MathBlockSoftDouble.ToSingle(a);
+                    o[bi + 16] = MathBlockSoftDouble.FromInt64((long)a);
+                    o[bi + 17] = (ulong)MathBlockSoftDouble.ToInt64(a);
+                    o[bi + 18] = MathBlockSoftDouble.ScaleB(a, (int)(b >> 53) - 512);
+                    o[bi + 19] = (ulong)(long)MathBlockSoftDouble.ILogB(a);
                     int e;
-                    o[bi + 23] = MathBlockSoftDouble.FrExp(a, out e);
-                    o[bi + 24] = MathBlockSoftDouble.FromSingle((uint)a);
-                    o[bi + 25] = (ulong)(long)MathBlockSoftDouble.ToInt32(a);
-                    o[bi + 26] = (ulong)(long)e;
-                    o[bi + 27] = (MathBlockSoftDouble.Equal(a, b) ? 1UL : 0UL) | (MathBlockSoftDouble.Less(a, b) ? 2UL : 0UL) | (MathBlockSoftDouble.LessEqual(a, b) ? 4UL : 0UL)
+                    o[bi + 20] = MathBlockSoftDouble.FrExp(a, out e);
+                    o[bi + 21] = MathBlockSoftDouble.FromSingle((uint)a);
+                    o[bi + 22] = (ulong)(long)MathBlockSoftDouble.ToInt32(a);
+                    o[bi + 23] = (ulong)(long)e;
+                    o[bi + 24] = (MathBlockSoftDouble.Equal(a, b) ? 1UL : 0UL) | (MathBlockSoftDouble.Less(a, b) ? 2UL : 0UL) | (MathBlockSoftDouble.LessEqual(a, b) ? 4UL : 0UL)
                         | (MathBlockSoftDouble.Unordered(a, b) ? 8UL : 0UL) | (MathBlockSoftDouble.IsFinite(a) ? 16UL : 0UL) | (MathBlockSoftDouble.IsNaN(a) ? 32UL : 0UL)
                         | (MathBlockSoftDouble.IsInfinity(a) ? 64UL : 0UL) | (MathBlockSoftDouble.IsSubnormal(a) ? 128UL : 0UL) | (MathBlockSoftDouble.IsZero(a) ? 256UL : 0UL);
-                    o[bi + 28] = (ulong)MathBlockSoftDouble.TotalOrderKey(a);
-                    o[bi + 29] = 0UL;
-                    o[bi + 30] = 0UL;
-                    o[bi + 31] = 0UL;
+                    o[bi + 25] = (ulong)MathBlockSoftDouble.TotalOrderKey(a);
                 }
 
                 [CudaGlobal(Name = "soft_double_parity")]
@@ -90,7 +84,7 @@ internal static class SoftDoubleDeviceSource
                 {
                     int i = Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X;
                     if (i < n)
-                        ParityRow(a[i], b[i], c[i], o, (long)i * 32);
+                        ParityRow(a[i], b[i], c[i], o, (long)i * 26);
                 }
 
                 // The native fp64 route: the correctly rounded instructions (__d*_rn), --fmad=false.
@@ -101,19 +95,19 @@ internal static class SoftDoubleDeviceSource
                     if (i < n)
                     {
                         double x = D(a[i]), y = D(b[i]), z = D(c[i]);
-                        long bi = (long)i * 32;
+                        long bi = (long)i * 26;
                         o[bi + 0] = U(Cuda.DoubleAddRoundNearest(x, y));
                         o[bi + 1] = U(Cuda.DoubleSubtractRoundNearest(x, y));
                         o[bi + 2] = U(Cuda.DoubleMultiplyRoundNearest(x, y));
-                        o[bi + 4] = U(Cuda.DoubleDivideRoundNearest(x, y));
-                        o[bi + 6] = U(Math.Sqrt(x));
-                        o[bi + 8] = U(Math.FusedMultiplyAdd(x, y, z));
-                        o[bi + 10] = U(Math.Floor(x));
-                        o[bi + 11] = U(Math.Ceiling(x));
-                        o[bi + 12] = U(Math.Truncate(x));
-                        o[bi + 13] = U(Math.Round(x));
-                        o[bi + 18] = (ulong)BitConverter.SingleToInt32Bits((float)x) & 0xFFFFFFFFUL;
-                        o[bi + 19] = U((double)(long)a[i]);
+                        o[bi + 3] = U(Cuda.DoubleDivideRoundNearest(x, y));
+                        o[bi + 4] = U(Math.Sqrt(x));
+                        o[bi + 5] = U(Math.FusedMultiplyAdd(x, y, z));
+                        o[bi + 7] = U(Math.Floor(x));
+                        o[bi + 8] = U(Math.Ceiling(x));
+                        o[bi + 9] = U(Math.Truncate(x));
+                        o[bi + 10] = U(Math.Round(x));
+                        o[bi + 15] = (ulong)BitConverter.SingleToInt32Bits((float)x) & 0xFFFFFFFFUL;
+                        o[bi + 16] = U((double)(long)a[i]);
                     }
                 }
 
@@ -149,11 +143,8 @@ internal static class SoftDoubleDeviceSource
     {
         "add" => "x = MathBlockSoftDouble.Add(x, y);",
         "mul" => "x = MathBlockSoftDouble.Mul(x, y);",
-        "mulwords" => "x = MathBlockSoftDouble.MulWords(x, y);",
         "div" => "x = MathBlockSoftDouble.Div(x, y);",
-        "divnewton" => "x = MathBlockSoftDouble.DivNewton(x, y);",
         "sqrt" => "x = MathBlockSoftDouble.Sqrt(a0 ^ (x & 0xFFFFFFFUL));",
-        "sqrtnewton" => "x = MathBlockSoftDouble.SqrtNewton(a0 ^ (x & 0xFFFFFFFUL));",
         "fma" => "x = MathBlockSoftDouble.Fma(x, y, z);",
         "fmawords" => "x = MathBlockSoftDouble.FmaWords(x, y, z);",
         "floor" => "x = MathBlockSoftDouble.Floor(x) ^ (y & 1UL);",

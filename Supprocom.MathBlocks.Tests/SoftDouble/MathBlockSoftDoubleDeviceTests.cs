@@ -19,7 +19,7 @@ public sealed class MathBlockSoftDoubleDeviceTests
     private const int TimingRows = 1 << 22;
 
     // The slots of the parity kernel that the native fp64 route also fills.
-    private static readonly int[] NativeSlots = [0, 1, 2, 4, 6, 8, 10, 11, 12, 13, 18, 19];
+    private static readonly int[] NativeSlots = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 15, 16];
 
     private static ulong ExpectedHardware(int slot, ulong a, ulong b, ulong c)
     {
@@ -28,25 +28,25 @@ public sealed class MathBlockSoftDoubleDeviceTests
         {
             0 => SoftDoubleProof.Bits(x + y),
             1 => SoftDoubleProof.Bits(x - y),
-            2 or 3 => SoftDoubleProof.Bits(x * y),
-            4 or 5 => SoftDoubleProof.Bits(x / y),
-            6 or 7 => SoftDoubleProof.Bits(Math.Sqrt(x)),
-            8 or 9 => SoftDoubleProof.Bits(Math.FusedMultiplyAdd(x, y, z)),
-            10 => SoftDoubleProof.Bits(Math.Floor(x)),
-            11 => SoftDoubleProof.Bits(Math.Ceiling(x)),
-            12 => SoftDoubleProof.Bits(Math.Truncate(x)),
-            13 => SoftDoubleProof.Bits(Math.Round(x, MidpointRounding.ToEven)),
-            14 => SoftDoubleProof.Bits(Math.Round(x, MidpointRounding.AwayFromZero)),
-            15 => SoftDoubleProof.Bits(-x),
-            16 => SoftDoubleProof.Bits(Math.Abs(x)),
-            17 => SoftDoubleProof.Bits(Math.CopySign(x, y)),
-            18 => BitConverter.SingleToUInt32Bits((float)x),
-            19 => SoftDoubleProof.Bits((double)(long)a),
-            20 => (ulong)(long)x,
-            21 => SoftDoubleProof.Bits(Math.ScaleB(x, (int)(b >> 53) - 512)),
-            22 => (ulong)(long)Math.ILogB(x),
-            25 => (ulong)(long)(int)x,
-            _ => Soft.TotalOrderKey(a) is var key && slot == 28 ? (ulong)key : 0UL
+            2 => SoftDoubleProof.Bits(x * y),
+            3 => SoftDoubleProof.Bits(x / y),
+            4 => SoftDoubleProof.Bits(Math.Sqrt(x)),
+            5 => SoftDoubleProof.Bits(Math.FusedMultiplyAdd(x, y, z)),
+            7 => SoftDoubleProof.Bits(Math.Floor(x)),
+            8 => SoftDoubleProof.Bits(Math.Ceiling(x)),
+            9 => SoftDoubleProof.Bits(Math.Truncate(x)),
+            10 => SoftDoubleProof.Bits(Math.Round(x, MidpointRounding.ToEven)),
+            11 => SoftDoubleProof.Bits(Math.Round(x, MidpointRounding.AwayFromZero)),
+            12 => SoftDoubleProof.Bits(-x),
+            13 => SoftDoubleProof.Bits(Math.Abs(x)),
+            14 => SoftDoubleProof.Bits(Math.CopySign(x, y)),
+            15 => BitConverter.SingleToUInt32Bits((float)x),
+            16 => SoftDoubleProof.Bits((double)(long)a),
+            17 => (ulong)(long)x,
+            18 => SoftDoubleProof.Bits(Math.ScaleB(x, (int)(b >> 53) - 512)),
+            19 => (ulong)(long)Math.ILogB(x),
+            22 => (ulong)(long)(int)x,
+            _ => Soft.TotalOrderKey(a) is var key && slot == 25 ? (ulong)key : 0UL
         };
     }
 
@@ -55,14 +55,14 @@ public sealed class MathBlockSoftDoubleDeviceTests
     {
         switch (slot)
         {
-            case 23:
+            case 20:
                 return Soft.FrExp(a, out _);
-            case 24:
+            case 21:
                 return Soft.FromSingle((uint)a);
-            case 26:
+            case 23:
                 _ = Soft.FrExp(a, out var e);
                 return (ulong)(long)e;
-            case 27:
+            case 24:
                 return (Soft.Equal(a, b) ? 1UL : 0UL) | (Soft.Less(a, b) ? 2UL : 0UL) | (Soft.LessEqual(a, b) ? 4UL : 0UL) | (Soft.Unordered(a, b) ? 8UL : 0UL)
                     | (Soft.IsFinite(a) ? 16UL : 0UL) | (Soft.IsNaN(a) ? 32UL : 0UL) | (Soft.IsInfinity(a) ? 64UL : 0UL) | (Soft.IsSubnormal(a) ? 128UL : 0UL) | (Soft.IsZero(a) ? 256UL : 0UL);
             default:
@@ -71,23 +71,23 @@ public sealed class MathBlockSoftDoubleDeviceTests
     }
 
     internal static ulong Expected(int slot, ulong a, ulong b, ulong c) =>
-        slot is 23 or 24 or 26 or 27 ? ExpectedSoft(slot, a, b) : (slot >= 29 ? 0UL : ExpectedHardware(slot, a, b, c));
+        slot is 20 or 21 or 23 or 24 ? ExpectedSoft(slot, a, b) : (slot >= 26 ? 0UL : ExpectedHardware(slot, a, b, c));
 
     private static bool IsNaN(ulong v) => (v & 0x7FFFFFFFFFFFFFFFUL) > 0x7FF0000000000000UL;
 
-    /// <summary>Compares one slot: 0 equal, 1 equal up to a NaN payload (the soft route must give the canonical NaN, the native route any NaN), 2 a mismatch. Slot 18 holds a float pattern, every other float-valued slot a double.</summary>
+    /// <summary>Compares one slot: 0 equal, 1 equal up to a NaN payload (the soft route must give the canonical NaN, the native route any NaN), 2 a mismatch. Slot 15 holds a float pattern, every other float-valued slot a double.</summary>
     internal static int ParityVerdict(int slot, ulong want, ulong got, bool native)
     {
         if (want == got)
             return 0;
-        if (slot == 18)
+        if (slot == 15)
         {
             var wantNan = (want & 0x7FFFFFFFUL) > 0x7F800000UL;
             var gotNan = (got & 0x7FFFFFFFUL) > 0x7F800000UL;
             return wantNan && gotNan && (native || got == Soft.CanonicalNaNSingle) ? 1 : 2;
         }
 
-        if ((slot <= 17 || slot == 21) && IsNaN(want) && IsNaN(got) && (native || got == Soft.CanonicalNaN))
+        if ((slot <= 14 || slot == 18) && IsNaN(want) && IsNaN(got) && (native || got == Soft.CanonicalNaN))
             return 1;
         return 2;
     }
@@ -213,7 +213,7 @@ public sealed class MathBlockSoftDoubleDeviceTests
         {
             Launch(module, kernel, [pa, pb, pc, po], [ParityRows], ParityRows);
             var result = Download(po, (long)ParityRows * SoftDoubleDeviceSource.ParitySlots);
-            var slots = native ? NativeSlots : Enumerable.Range(0, 29).ToArray();
+            var slots = native ? NativeSlots : Enumerable.Range(0, 26).ToArray();
             var mismatches = new long[SoftDoubleDeviceSource.ParitySlots];
             var nanOnly = new long[SoftDoubleDeviceSource.ParitySlots];
             for (var row = 0; row < ParityRows; row++)
