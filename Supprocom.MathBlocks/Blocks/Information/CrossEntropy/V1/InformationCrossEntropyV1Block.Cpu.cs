@@ -10,7 +10,7 @@ public static partial class MathBlockProbability
         var result = 0f;
         for (var index = 0; index < probabilities.Count; index++)
             if (probabilities[index] > 0f)
-                result -= probabilities[index] * Math.Log(reference[index]);
+                result -= probabilities[index] * MathBlockScalar.NaturalLogarithm(reference[index]);
         return result;
     }
 }

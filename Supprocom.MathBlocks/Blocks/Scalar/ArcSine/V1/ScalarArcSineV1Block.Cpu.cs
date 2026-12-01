@@ -3,5 +3,10 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockScalar
 {
     /// <summary>Computes the <c>scalar.arc-sine@1</c> mathematical operation.</summary>
-    public static float ArcSine(float value) => Math.Asin(value);
+    public static float ArcSine(float value)
+    {
+        if (value < -1f || value > 1f || Math.IsNaN(value))
+            return MathBlockPrimitives.FromBits(0x7fc0_0000u);
+        return ArcTangent2(value, Math.Sqrt((1f - value) * (1f + value)));
+    }
 }

@@ -10,7 +10,7 @@ public static partial class MathBlockAdvanced
         var mean = MathBlockVectorMath.Mean(values);
         var sum = 0f;
         for (var index = 0; index < values.Count; index++)
-            sum += Math.Pow(values[index] - mean, order);
+            sum += MathBlockScalar.Power(values[index] - mean, order);
         return sum / values.Count;
     }
 }

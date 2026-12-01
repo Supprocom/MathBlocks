@@ -10,7 +10,7 @@ public static partial class MathBlockAdvanced
         var degree = coefficients.Count - 1;
         var result = 0f;
         for (var index = 0; index <= degree; index++)
-            result += coefficients[index] * MathBlockProbability.BinomialCoefficient(degree, index) * Math.Pow(parameter, index) * Math.Pow(1f - parameter, degree - index);
+            result += coefficients[index] * MathBlockProbability.BinomialCoefficient(degree, index) * MathBlockScalar.Power(parameter, index) * MathBlockScalar.Power(1f - parameter, degree - index);
         return result;
     }
 }

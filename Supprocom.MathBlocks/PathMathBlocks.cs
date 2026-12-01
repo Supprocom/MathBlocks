@@ -10,7 +10,7 @@ public static partial class MathBlockPath
         ArgumentNullException.ThrowIfNull(values);
         var result = 0f;
         for (var index = 1; index < values.Count; index++)
-            result += Math.Pow(Math.Abs(values[index] - values[index - 1]), order);
+            result += MathBlockScalar.Power(Math.Abs(values[index] - values[index - 1]), order);
         return result;
     }
 }

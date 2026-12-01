@@ -98,11 +98,11 @@ public static partial class MathBlockLinearAlgebra
             }
             if (iteration >= budget)
                 break;
-            var angle = 0.5f * Math.Atan2(
+            var angle = 0.5f * MathBlockScalar.ArcTangent2(
                 2f * values[pivotRow * size + pivotColumn],
                 values[pivotColumn * size + pivotColumn] - values[pivotRow * size + pivotRow]);
-            var cosine = Math.Cos(angle);
-            var sine = Math.Sin(angle);
+            var cosine = MathBlockScalar.Cosine(angle);
+            var sine = MathBlockScalar.Sine(angle);
             var aa = values[pivotRow * size + pivotRow];
             var bb = values[pivotColumn * size + pivotColumn];
             var ab = values[pivotRow * size + pivotColumn];
@@ -157,7 +157,7 @@ public static partial class MathBlockPolynomial
     private static Complex ComplexCubeRoot(Complex value) => value.Real == 0f && value.Imaginary == 0f
         ? new Complex(0f, 0f)
         : MathBlockComplex.FromPolar(
-            Math.Cbrt(MathBlockComplex.Magnitude(value)),
+            MathBlockScalar.CubeRoot(MathBlockComplex.Magnitude(value)),
             MathBlockComplex.Phase(value) / 3f);
 }
 

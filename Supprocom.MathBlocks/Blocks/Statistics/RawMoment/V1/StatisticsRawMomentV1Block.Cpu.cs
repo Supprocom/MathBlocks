@@ -9,7 +9,7 @@ public static partial class MathBlockAdvanced
         ArgumentNullException.ThrowIfNull(values);
         var sum = 0f;
         for (var index = 0; index < values.Count; index++)
-            sum += Math.Pow(values[index], order);
+            sum += MathBlockScalar.Power(values[index], order);
         return sum / values.Count;
     }
 }
