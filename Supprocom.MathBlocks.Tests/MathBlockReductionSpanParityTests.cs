@@ -59,7 +59,7 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         float Next() => (float)((random.NextDouble() * 2 - 1) * Math.Pow(10, random.Next(-6, 7)));
         yield return ("random", Enumerable.Range(0, length).Select(_ => Next()).ToArray());
         yield return ("zeros", Enumerable.Range(0, length).Select(index => index % 3 == 0 ? -0f : 0f).ToArray());
-        yield return ("subnormal", Enumerable.Range(0, length).Select(index => BitConverter.Int32BitsToSingle((index % 2 == 0 ? 1 : -1) * (1 + index % 7))).ToArray());
+        yield return ("subnormal", Enumerable.Range(0, length).Select(index => BitConverter.UInt32BitsToSingle((uint)(1 + index % 7) | (index % 2 == 0 ? 0u : 0x8000_0000u))).ToArray());
         yield return ("max", Enumerable.Range(0, length).Select(index => index % 2 == 0 ? float.MaxValue : -float.MaxValue).ToArray());
         yield return ("max-same-sign", Enumerable.Range(0, length).Select(_ => float.MaxValue).ToArray());
         yield return ("alternating", Enumerable.Range(0, length).Select(index => index % 2 == 0 ? 0.1f * (index + 1) : -0.1f * index).ToArray());
@@ -111,17 +111,21 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
         }
     }
 
+    // The frozen path is run on the same container as the new one, because the indexers of different containers throw
+    // different exception types for an empty list (an array through the interface: ArgumentOutOfRangeException; MathBlockVector: IndexOutOfRangeException).
+    private static void AssertSame(string label, Func<IReadOnlyList<float>, float> actual, Func<IReadOnlyList<float>, float> frozen, IReadOnlyList<float> container) =>
+        Assert.True(string.Equals(Outcome(frozen, container), Outcome(actual, container), StringComparison.Ordinal), label);
+
     private static void AssertIdentical(string context, float[] values, bool finite)
     {
         foreach (var (name, actual, frozen) in Reductions)
         {
-            var expected = Outcome(frozen, values);
-            Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[] {context}");
-            Assert.True(string.Equals(expected, Outcome(actual, new List<float>(values)), StringComparison.Ordinal), $"{name} on List<float> {context}");
-            Assert.True(string.Equals(expected, Outcome(actual, Array.AsReadOnly(values)), StringComparison.Ordinal), $"{name} on the interface fallback {context}");
+            AssertSame($"{name} on float[] {context}", actual, frozen, values);
+            AssertSame($"{name} on List<float> {context}", actual, frozen, new List<float>(values));
+            AssertSame($"{name} on the interface fallback {context}", actual, frozen, Array.AsReadOnly(values));
             if (finite)
-                Assert.True(string.Equals(expected, Outcome(actual, MathBlockValue.Vector(values).AsVector()), StringComparison.Ordinal), $"{name} on MathBlockVector {context}");
-            Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on an owned MathBlockVector {context}");
+                AssertSame($"{name} on MathBlockVector {context}", actual, frozen, MathBlockValue.Vector(values).AsVector());
+            AssertSame($"{name} on an owned MathBlockVector {context}", actual, frozen, OwnedVector(values));
         }
     }
 
@@ -148,10 +152,9 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
             values[index] = (float)((random.NextDouble() * 2 - 1) * 1000);
         foreach (var (name, actual, frozen) in Reductions)
         {
-            var expected = Outcome(frozen, values);
-            Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[]");
-            Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on MathBlockVector");
-            Assert.True(string.Equals(expected, Outcome(actual, Array.AsReadOnly(values)), StringComparison.Ordinal), $"{name} on the interface fallback");
+            AssertSame($"{name} on float[]", actual, frozen, values);
+            AssertSame($"{name} on MathBlockVector", actual, frozen, OwnedVector(values));
+            AssertSame($"{name} on the interface fallback", actual, frozen, Array.AsReadOnly(values));
         }
     }
 
