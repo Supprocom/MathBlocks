@@ -365,19 +365,18 @@ public sealed class MathBlockMaskedWindowTests
         }
     }
 
-    /// <summary>Hand-checked rows: the cumulative sum holds across a gap of K and re-seeds after a longer one.</summary>
+    /// <summary>Hand-checked rows: the cumulative sum holds across a gap of K, re-seeds after a longer one, and waits W rows after a seed.</summary>
     [Fact]
     public void CumulativeSumHoldsAndReseeds()
     {
-        float[] x = [1f, 2f, 3f, 4f, 5f, 6f];
-        bool[] present = [true, false, true, false, false, true];
-        var (values, valid) = Masked(CumulativeSumKind, x, present, 1, 1);
-        Assert.Equal([true, false, true, false, false, true], valid);
-        Assert.Equal(1f, values[0]);
+        float[] x = [1f, 2f, 3f, 4f, 5f, 6f, 7f];
+        bool[] present = [true, false, true, false, false, true, true];
+        var (values, valid) = Masked(CumulativeSumKind, x, present, 2, 1);
+        Assert.Equal([false, false, true, false, false, false, true], valid);
         Assert.Equal(4f, values[2]);
-        Assert.Equal(6f, values[5]);
+        Assert.Equal(13f, values[6]);
         var (_, windowed) = Masked(CumulativeSumKind, x, present, 3, 1);
-        Assert.Equal([false, false, true, false, false, false], windowed);
+        Assert.Equal([false, false, true, false, false, false, false], windowed);
     }
 
     /// <summary>Hand-checked EMA: a gap of one inside K = 1 decays by a = (1 - alpha)^2; a gap of two re-seeds.</summary>
@@ -389,14 +388,13 @@ public sealed class MathBlockMaskedWindowTests
         var average = MathBlockCatalog.Standard.Get("sequence.exponential-moving-average-masked", 1);
         var outValues = average.Evaluate(
         [
-            MathBlockValue.Vector(y), MathBlockValue.BooleanVector(presence), MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1f),
+            MathBlockValue.Vector(y), MathBlockValue.BooleanVector(presence), MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f),
             MathBlockValue.Scalar(1f), MathBlockValue.Scalar(Fill)
         ]).AsVector().ToArray();
-        var outValid = Masked(ExponentialMovingAverageKind, y, presence, 1, 1).Valid;
-        Assert.Equal([true, false, true, false, false, true, true], outValid);
-        Assert.Equal(10f, outValues[0]);
+        var outValid = Masked(ExponentialMovingAverageKind, y, presence, 2, 1).Valid;
+        Assert.Equal([false, false, true, false, false, false, true], outValid);
+        Assert.Equal(Fill, outValues[0]);
         Assert.Equal(0.75f * 20f + 0.25f * 10f, outValues[2]);
-        Assert.Equal(30f, outValues[5]);
         Assert.Equal(0.5f * 40f + 0.5f * 30f, outValues[6]);
     }
 

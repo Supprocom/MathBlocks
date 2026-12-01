@@ -39,7 +39,8 @@ internal static unsafe class MathBlockMaskedExpansion
         _ => 0,
     };
 
-    // The sample: four rows, the second absent; W = 1 and K = 1, so the gap holds the state and every present row is valid.
+    // The sample: four rows, the second absent; W = 2 and K = 1, so the gap holds the state, the first row is warm-up and the
+    // last two rows are valid (the window of row 2 holds the one absent slot that K allows).
     private static MathBlockValue[] CreateSample(int kind, bool validity)
     {
         var inputs = new List<MathBlockValue>(7)
@@ -61,7 +62,7 @@ internal static unsafe class MathBlockMaskedExpansion
                 break;
         }
 
-        inputs.Add(MathBlockValue.Scalar(1f));
+        inputs.Add(MathBlockValue.Scalar(2f));
         inputs.Add(MathBlockValue.Scalar(1f));
         if (!validity)
             inputs.Add(MathBlockValue.Scalar(kind == Hysteresis ? 0f : SampleFill));
@@ -71,15 +72,15 @@ internal static unsafe class MathBlockMaskedExpansion
     private static MathBlockValue CreateExpected(int kind, bool validity)
     {
         if (validity)
-            return MathBlockValue.BooleanVector([true, false, true, true]);
+            return MathBlockValue.BooleanVector([false, false, true, true]);
         var fill = kind == Hysteresis ? 0f : SampleFill;
         return kind switch
         {
-            ExponentialMovingAverage => MathBlockValue.Vector([1f, fill, 2.5f, 3.25f]),
-            CumulativeSum => MathBlockValue.Vector([1f, fill, 4f, 8f]),
-            CumulativeDeviation => MathBlockValue.Vector([0f, fill, 2f, 5f]),
-            Hysteresis => MathBlockValue.Vector([-1f, fill, -1f, 1f]),
-            _ => MathBlockValue.Vector([0f, fill, 1f, 4f]),
+            ExponentialMovingAverage => MathBlockValue.Vector([fill, fill, 2.5f, 3.25f]),
+            CumulativeSum => MathBlockValue.Vector([fill, fill, 4f, 8f]),
+            CumulativeDeviation => MathBlockValue.Vector([fill, fill, 2f, 5f]),
+            Hysteresis => MathBlockValue.Vector([fill, fill, -1f, 1f]),
+            _ => MathBlockValue.Vector([fill, fill, 1f, 4f]),
         };
     }
 
