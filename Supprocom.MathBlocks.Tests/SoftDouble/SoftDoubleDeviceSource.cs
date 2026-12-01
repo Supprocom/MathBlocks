@@ -127,7 +127,7 @@ internal static class SoftDoubleDeviceSource
             text.Append("        int i = Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X;\n");
             text.Append("        if (i < n)\n");
             text.Append("        {\n");
-            text.Append("            ulong x = a[i], y = b[i], z = c[i];\n");
+            text.Append("            ulong x = a[i], y = b[i], z = c[i], a0 = a[i];\n");
             text.Append("            for (int k = 0; k < reps; k++)\n");
             text.Append("            {\n");
             text.Append("                ").Append(body).Append('\n');
@@ -152,8 +152,8 @@ internal static class SoftDoubleDeviceSource
         "mulwords" => "x = MathBlockSoftDouble.MulWords(x, y);",
         "div" => "x = MathBlockSoftDouble.Div(x, y);",
         "divnewton" => "x = MathBlockSoftDouble.DivNewton(x, y);",
-        "sqrt" => "x = MathBlockSoftDouble.Sqrt(x);",
-        "sqrtnewton" => "x = MathBlockSoftDouble.SqrtNewton(x);",
+        "sqrt" => "x = MathBlockSoftDouble.Sqrt(a0 ^ (x & 0xFFFFFFFUL));",
+        "sqrtnewton" => "x = MathBlockSoftDouble.SqrtNewton(a0 ^ (x & 0xFFFFFFFUL));",
         "fma" => "x = MathBlockSoftDouble.Fma(x, y, z);",
         "fmawords" => "x = MathBlockSoftDouble.FmaWords(x, y, z);",
         "floor" => "x = MathBlockSoftDouble.Floor(x) ^ (y & 1UL);",
@@ -168,7 +168,7 @@ internal static class SoftDoubleDeviceSource
         "add" => "x = U(Cuda.DoubleAddRoundNearest(D(x), D(y)));",
         "mul" => "x = U(Cuda.DoubleMultiplyRoundNearest(D(x), D(y)));",
         "div" => "x = U(Cuda.DoubleDivideRoundNearest(D(x), D(y)));",
-        "sqrt" => "x = U(Math.Sqrt(D(x)));",
+        "sqrt" => "x = U(Math.Sqrt(D(a0 ^ (x & 0xFFFFFFFUL))));",
         "fma" => "x = U(Math.FusedMultiplyAdd(D(x), D(y), D(z)));",
         "floor" => "x = U(Math.Floor(D(x))) ^ (y & 1UL);",
         "roundeven" => "x = U(Math.Round(D(x))) ^ (y & 1UL);",

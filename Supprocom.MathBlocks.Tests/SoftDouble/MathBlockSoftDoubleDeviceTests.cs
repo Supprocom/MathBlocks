@@ -15,7 +15,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockSoftDoubleDeviceTests
 {
-    private const int ParityRows = 1 << 21;
+    internal const int ParityRows = 1 << 21;
     private const int TimingRows = 1 << 22;
 
     // The slots of the parity kernel that the native fp64 route also fills.
@@ -70,10 +70,43 @@ public sealed class MathBlockSoftDoubleDeviceTests
         }
     }
 
-    private static ulong Expected(int slot, ulong a, ulong b, ulong c) =>
+    internal static ulong Expected(int slot, ulong a, ulong b, ulong c) =>
         slot is 23 or 24 or 26 or 27 ? ExpectedSoft(slot, a, b) : (slot >= 29 ? 0UL : ExpectedHardware(slot, a, b, c));
 
     private static bool IsNaN(ulong v) => (v & 0x7FFFFFFFFFFFFFFFUL) > 0x7FF0000000000000UL;
+
+    /// <summary>Compares one slot: 0 equal, 1 equal up to a NaN payload (the soft route must give the canonical NaN, the native route any NaN), 2 a mismatch. Slot 18 holds a float pattern, every other float-valued slot a double.</summary>
+    internal static int ParityVerdict(int slot, ulong want, ulong got, bool native)
+    {
+        if (want == got)
+            return 0;
+        if (slot == 18)
+        {
+            var wantNan = (want & 0x7FFFFFFFUL) > 0x7F800000UL;
+            var gotNan = (got & 0x7FFFFFFFUL) > 0x7F800000UL;
+            return wantNan && gotNan && (native || got == Soft.CanonicalNaNSingle) ? 1 : 2;
+        }
+
+        if ((slot <= 17 || slot == 21) && IsNaN(want) && IsNaN(got) && (native || got == Soft.CanonicalNaN))
+            return 1;
+        return 2;
+    }
+
+    internal static (ulong[] A, ulong[] B, ulong[] C) ParityInputs()
+    {
+        var rng = new Random(20261201);
+        var a = new ulong[ParityRows];
+        var b = new ulong[ParityRows];
+        var c = new ulong[ParityRows];
+        for (var i = 0; i < ParityRows; i++)
+        {
+            a[i] = i < SoftDoubleProof.Edge.Length ? SoftDoubleProof.Edge[i] : SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
+            b[i] = i % 7 == 0 ? a[i] ^ (ulong)(rng.NextInt64() & 7) : SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
+            c[i] = SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
+        }
+
+        return (a, b, c);
+    }
 
     private static IntPtr LoadModule(out string kernelSource)
     {
@@ -171,16 +204,7 @@ public sealed class MathBlockSoftDoubleDeviceTests
     public void SoftAndNativeRoutesMatchTheHardwareDoubleOnTheDevice()
     {
         var module = LoadModule(out _);
-        var rng = new Random(20261201);
-        var a = new ulong[ParityRows];
-        var b = new ulong[ParityRows];
-        var c = new ulong[ParityRows];
-        for (var i = 0; i < ParityRows; i++)
-        {
-            a[i] = i < SoftDoubleProof.Edge.Length ? SoftDoubleProof.Edge[i] : SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
-            b[i] = i % 7 == 0 ? a[i] ^ (ulong)(rng.NextInt64() & 7) : SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
-            c[i] = SoftDoubleProof.Pattern(rng, rng.Next(SoftDoubleProof.ClassCount));
-        }
+        var (a, b, c) = ParityInputs();
 
         ulong pa = Upload(a), pb = Upload(b), pc = Upload(c), po = Allocate((long)ParityRows * SoftDoubleDeviceSource.ParitySlots * sizeof(ulong));
         var report = new StringBuilder();
@@ -198,12 +222,11 @@ public sealed class MathBlockSoftDoubleDeviceTests
                 {
                     var want = Expected(slot, a[row], b[row], c[row]);
                     var got = result[((long)row * SoftDoubleDeviceSource.ParitySlots) + slot];
-                    if (want == got)
-                        continue;
-                    if (slot <= 17 && IsNaN(want) && IsNaN(got) && (native || got == Soft.CanonicalNaN))
+                    var verdict = ParityVerdict(slot, want, got, native);
+                    if (verdict == 1)
                         nanOnly[slot]++;
-                    else
-                        mismatches[slot]++;
+                    else if (verdict == 2 && mismatches[slot]++ < 5)
+                        report.Append(CultureInfo.InvariantCulture, $"  first mismatches {(native ? "native" : "soft")} slot={slot} row={row} a=0x{a[row]:X16} b=0x{b[row]:X16} c=0x{c[row]:X16} got=0x{got:X16} want=0x{want:X16}\n");
                 }
             }
 

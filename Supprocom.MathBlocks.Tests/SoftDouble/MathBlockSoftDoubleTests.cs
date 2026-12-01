@@ -155,4 +155,25 @@ public sealed class MathBlockSoftDoubleTests
         Assert.Equal(negZero, Soft.Ceiling(0xBFE0000000000000UL));
         Assert.Equal(0xBFF0000000000000UL, Soft.Floor(0xBFE0000000000000UL));
     }
+
+    /// <summary>Verifies on the CPU, with the inputs and the comparison of the device parity test, that the soft ToSingle (slot 18) and ScaleB (slot 21) results differ from the hardware only in the NaN payload.</summary>
+    [Fact]
+    public void DeviceParityComparisonAcceptsOnlyNaNPayloadDifferencesForToSingleAndScaleB()
+    {
+        var (a, b, c) = MathBlockSoftDoubleDeviceTests.ParityInputs();
+        long nanOnly18 = 0, nanOnly21 = 0;
+        for (var row = 0; row < MathBlockSoftDoubleDeviceTests.ParityRows; row++)
+        {
+            var got18 = Soft.ToSingle(a[row]);
+            var got21 = Soft.ScaleB(a[row], (int)(b[row] >> 53) - 512);
+            var v18 = MathBlockSoftDoubleDeviceTests.ParityVerdict(18, MathBlockSoftDoubleDeviceTests.Expected(18, a[row], b[row], c[row]), got18, native: false);
+            var v21 = MathBlockSoftDoubleDeviceTests.ParityVerdict(21, MathBlockSoftDoubleDeviceTests.Expected(21, a[row], b[row], c[row]), got21, native: false);
+            Assert.True(v18 != 2, $"slot 18 row {row} a=0x{a[row]:X16} got=0x{got18:X8}");
+            Assert.True(v21 != 2, $"slot 21 row {row} a=0x{a[row]:X16} b=0x{b[row]:X16} got=0x{got21:X16}");
+            nanOnly18 += v18;
+            nanOnly21 += v21;
+        }
+
+        Assert.True(nanOnly18 > 0 && nanOnly21 > 0);
+    }
 }
