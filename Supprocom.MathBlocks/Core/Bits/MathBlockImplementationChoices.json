@@ -1156,17 +1156,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 1.821,
-          "pass2": 1.832
+          "pass1": 1.823,
+          "pass2": 1.84
         },
         "hardware": {
-          "pass1": 1.739,
-          "pass2": 1.755
+          "pass1": 1.744,
+          "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.066,
+          "pass2": 2.076
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch abs/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch abs/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1177,17 +1182,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 1.83,
-          "pass2": 1.831
+          "pass1": 1.831,
+          "pass2": 1.838
         },
         "hardware": {
-          "pass1": 1.745,
+          "pass1": 1.759,
           "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.276,
+          "pass2": 2.277
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch neg/32: input 7f800001 hardware 7fffffff reference ff800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch neg/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference ff800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1195,20 +1205,25 @@
       "route": "device-native",
       "precision": "single",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 3.888,
-          "pass2": 3.914
+          "pass1": 3.902,
+          "pass2": 3.905
         },
         "hardware": {
-          "pass1": 1.823,
-          "pass2": 1.832
+          "pass1": 1.825,
+          "pass2": 1.831
+        },
+        "hybrid": {
+          "pass1": 2.212,
+          "pass2": 2.227
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch trunc/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch trunc/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1216,20 +1231,25 @@
       "route": "device-native",
       "precision": "single",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 5.634,
-          "pass2": 5.676
+          "pass1": 5.755,
+          "pass2": 5.67
         },
         "hardware": {
-          "pass1": 1.819,
-          "pass2": 1.837
+          "pass1": 1.834,
+          "pass2": 1.833
+        },
+        "hybrid": {
+          "pass1": 2.213,
+          "pass2": 2.223
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch floor/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch floor/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1237,20 +1257,25 @@
       "route": "device-native",
       "precision": "single",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 5.361,
-          "pass2": 5.4
+          "pass1": 5.392,
+          "pass2": 5.396
         },
         "hardware": {
-          "pass1": 1.823,
-          "pass2": 1.834
+          "pass1": 1.82,
+          "pass2": 1.838
+        },
+        "hybrid": {
+          "pass1": 2.281,
+          "pass2": 2.215
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ceil/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ceil/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1258,20 +1283,25 @@
       "route": "device-native",
       "precision": "single",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 6.481,
-          "pass2": 6.528
+          "pass1": 6.516,
+          "pass2": 6.521
         },
         "hardware": {
-          "pass1": 1.812,
-          "pass2": 1.838
+          "pass1": 1.852,
+          "pass2": 1.826
+        },
+        "hybrid": {
+          "pass1": 2.205,
+          "pass2": 2.218
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch round/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch round/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1286,12 +1316,12 @@
           "pass2": 2.057
         },
         "hardware": {
-          "pass1": 2.054,
+          "pass1": 2.045,
           "pass2": 2.059
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
         "hardware": "all 2^32 patterns: checksum equal to the reference"
       }
     },
@@ -1303,12 +1333,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 4.526,
-          "pass2": 4.563
+          "pass1": 4.538,
+          "pass2": 4.548
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     },
     {
@@ -1319,12 +1349,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 4.531,
-          "pass2": 4.558
+          "pass1": 4.538,
+          "pass2": 4.551
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     },
     {
@@ -1335,17 +1365,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 3.402,
-          "pass2": 3.369
+          "pass1": 3.591,
+          "pass2": 3.368
         },
         "hardware": {
-          "pass1": 3.334,
-          "pass2": 3.346
+          "pass1": 3.345,
+          "pass2": 3.353
+        },
+        "hybrid": {
+          "pass1": 3.752,
+          "pass2": 3.748
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/32: input 7f800001 hardware 80000000 reference 7fffffff"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/32/hw [signalling NaN, positive]: input 7f800001 hw 80000000 reference 7fffffff",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
       }
     },
     {
@@ -1356,17 +1391,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 9.204,
-          "pass2": 9.272
-        },
-        "hardware": {
-          "pass1": 7.574,
-          "pass2": 7.609
+          "pass1": 9.258,
+          "pass2": 9.432
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch scaleb/32: input 7f800001 hardware 7fffffff reference 7f800001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     },
     {
@@ -1377,17 +1407,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 3.636,
-          "pass2": 3.672
+          "pass1": 3.664,
+          "pass2": 3.673
         },
         "hardware": {
-          "pass1": 7.862,
-          "pass2": 7.919
+          "pass1": 8.069,
+          "pass2": 7.907
+        },
+        "hybrid": {
+          "pass1": 7.898,
+          "pass2": 7.904
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch abs/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch abs/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1398,17 +1433,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 3.645,
-          "pass2": 3.672
+          "pass1": 3.659,
+          "pass2": 3.664
         },
         "hardware": {
-          "pass1": 7.861,
-          "pass2": 7.919
+          "pass1": 7.9,
+          "pass2": 7.909
+        },
+        "hybrid": {
+          "pass1": 7.902,
+          "pass2": 7.908
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch neg/64: input 7ff0000000000001 hardware 7ff8000000000001 reference fff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch neg/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference fff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1419,17 +1459,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 5.159,
-          "pass2": 5.169
+          "pass1": 5.165,
+          "pass2": 5.172
         },
         "hardware": {
-          "pass1": 6.725,
-          "pass2": 6.77
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.761,
+          "pass2": 6.765
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch trunc/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch trunc/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1437,20 +1482,25 @@
       "route": "device-native",
       "precision": "double",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 7.283,
-          "pass2": 7.283
+          "pass1": 7.272,
+          "pass2": 7.276
         },
         "hardware": {
-          "pass1": 6.724,
-          "pass2": 6.77
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch floor/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch floor/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1458,20 +1508,25 @@
       "route": "device-native",
       "precision": "double",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 7.244,
-          "pass2": 7.287
+          "pass1": 7.277,
+          "pass2": 7.279
         },
         "hardware": {
-          "pass1": 6.724,
-          "pass2": 6.77
+          "pass1": 6.756,
+          "pass2": 6.758
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ceil/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ceil/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1479,20 +1534,25 @@
       "route": "device-native",
       "precision": "double",
       "target": "RTX 3060 Ti sm_86",
-      "choice": "Bits",
+      "choice": "Hybrid",
       "ps": {
         "bits": {
-          "pass1": 8.214,
-          "pass2": 8.271
+          "pass1": 8.259,
+          "pass2": 8.261
         },
         "hardware": {
-          "pass1": 6.724,
-          "pass2": 6.872
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.764
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch round/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch round/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1503,16 +1563,16 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 6.253,
-          "pass2": 6.266
+          "pass1": 6.272,
+          "pass2": 6.263
         },
         "hardware": {
-          "pass1": 6.444,
-          "pass2": 6.58
+          "pass1": 6.482,
+          "pass2": 6.492
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
         "hardware": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
@@ -1524,12 +1584,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 11.442,
-          "pass2": 11.477
+          "pass1": 11.505,
+          "pass2": 11.462
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     },
     {
@@ -1540,12 +1600,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 11.435,
-          "pass2": 11.466
+          "pass1": 11.477,
+          "pass2": 11.486
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     },
     {
@@ -1556,17 +1616,22 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 4.734,
-          "pass2": 4.741
+          "pass1": 4.73,
+          "pass2": 4.751
         },
         "hardware": {
-          "pass1": 23.601,
-          "pass2": 23.592
+          "pass1": 23.713,
+          "pass2": 23.604
+        },
+        "hybrid": {
+          "pass1": 23.708,
+          "pass2": 23.599
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/64: input 7ff0000000000001 hardware ffffffff80000000 reference 000000007fffffff"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw ffffffff80000000 reference 000000007fffffff",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
       }
     },
     {
@@ -1577,17 +1642,12 @@
       "choice": "Bits",
       "ps": {
         "bits": {
-          "pass1": 14.186,
-          "pass2": 14.148
-        },
-        "hardware": {
-          "pass1": 67.886,
-          "pass2": 67.882
+          "pass1": 14.257,
+          "pass2": 14.137
         }
       },
       "proof": {
-        "bits": "the reference; device checksum equals the CoreCLR reference over the sweep",
-        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch scaleb/64: input 7ff0000000000001 hardware 7ff8000000000001 reference 7ff0000000000001"
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     }
   ]
