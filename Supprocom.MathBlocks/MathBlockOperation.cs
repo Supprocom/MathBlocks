@@ -83,7 +83,9 @@ public sealed class MathBlockOperation
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
-        MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
+        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        if (domainOptions.Precision != MathBlockPrecision.Single)
+            MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
         MathBlockPrecisionSupport.RequireValues(inputs, domainOptions.Precision);
         return Evaluate(inputs, new MathBlockDomainContext(domainOptions));
     }
