@@ -8,6 +8,22 @@ public static partial class MathBlockVectorMath
         ArgumentNullException.ThrowIfNull(values);
         var mean = Mean(values);
         var variance = 0f;
+        if (MathBlockSpans.TryGet(values, out var span))
+        {
+            for (var index = 0; index < span.Length; index++)
+            {
+                var difference = span[index] - mean;
+                variance += difference * difference;
+            }
+
+            variance /= span.Length;
+            var spanDeviation = Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+            var standardized = new float[span.Length];
+            for (var index = 0; index < standardized.Length; index++)
+                standardized[index] = (span[index] - mean) / spanDeviation;
+            return standardized;
+        }
+
         for (var index = 0; index < values.Count; index++)
         {
             var difference = values[index] - mean;
