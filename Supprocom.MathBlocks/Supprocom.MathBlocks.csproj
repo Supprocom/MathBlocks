@@ -39,6 +39,8 @@
     <Compile Include="$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs" AutoGen="true" Visible="false" />
     <Compile Include="$(IntermediateOutputPath)MathBlockCudaTypeRuleGeneratedSource.g.cs" AutoGen="true" Visible="false" />
     <Compile Include="..\MathBlocks.CudaSourceGenerator\TranslationUnits\TypeRuleUnit.cs" Link="Cuda\TypeRuleUnit.cs" />
+    <EmbeddedResource Include="Core\Bits\MathBlockImplementationChoices.json"
+                      LogicalName="Supprocom.MathBlocks.MathBlockImplementationChoices.json" />
     <None Include="..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="..\LICENSE" Pack="true" PackagePath="" />
     <None Include="..\NOTICE" Pack="true" PackagePath="" />
