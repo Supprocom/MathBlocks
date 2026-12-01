@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
 
@@ -56,11 +55,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         var start = text.IndexOf("mathblocks_window_masked_source(int index)", StringComparison.Ordinal);
         Assert.True(start > 0, "The device source table was not found.");
         var end = text.IndexOf("[CudaDevice]", start, StringComparison.Ordinal);
-        var device = Regex.Matches(text[start..end], @"case (\d+):\s*return (-?\d+);", RegexOptions.None, TimeSpan.FromSeconds(10))
-            .Select(match => (Index: int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
-                Source: int.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))
-            .OrderBy(item => item.Index)
-            .ToArray();
+        var device = ParseTable(text[start..end]);
         Assert.Equal(FrozenSourceMap.Length, device.Length);
         for (var index = 0; index < device.Length; index++)
         {
@@ -125,6 +120,24 @@ public sealed class MathBlockWindowMaskedPlanTests
             if (width < int.MaxValue)
                 Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
         }
+    }
+
+    // The (case, return) pairs of the switch in text, ordered by case.
+    private static (int Index, int Source)[] ParseTable(string text)
+    {
+        var pairs = new List<(int Index, int Source)>();
+        var position = 0;
+        while ((position = text.IndexOf("case ", position, StringComparison.Ordinal)) >= 0)
+        {
+            var colon = text.IndexOf(':', position);
+            var returned = text.IndexOf("return ", colon, StringComparison.Ordinal);
+            var semicolon = text.IndexOf(';', returned);
+            pairs.Add((
+                int.Parse(text[(position + 5)..colon], System.Globalization.CultureInfo.InvariantCulture),
+                int.Parse(text[(returned + 7)..semicolon], System.Globalization.CultureInfo.InvariantCulture)));
+            position = semicolon;
+        }
+        return [.. pairs.OrderBy(pair => pair.Index)];
     }
 
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
