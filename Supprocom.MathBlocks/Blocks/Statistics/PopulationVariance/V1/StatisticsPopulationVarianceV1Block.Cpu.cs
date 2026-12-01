@@ -6,6 +6,19 @@ public static partial class MathBlockStatistics
     public static float PopulationVariance(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        if (MathBlockSpans.TryGet(values, out var span))
+        {
+            var spanMean = MathBlockVectorMath.SumSpan(span) / span.Length;
+            var spanSum = 0f;
+            for (var index = 0; index < span.Length; index++)
+            {
+                var difference = span[index] - spanMean;
+                spanSum += difference * difference;
+            }
+
+            return spanSum / span.Length;
+        }
+
         var mean = MathBlockVectorMath.Mean(values);
         var sum = 0f;
         for (var index = 0; index < values.Count; index++)
