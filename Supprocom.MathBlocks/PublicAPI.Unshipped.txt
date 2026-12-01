@@ -366,6 +366,7 @@ Supprocom.MathBlocks.MathBlockTypeRuleKind.None = 0 -> Supprocom.MathBlocks.Math
 Supprocom.MathBlocks.MathBlockTypeRuleKind.Composed = 1 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
 Supprocom.MathBlocks.MathBlockTypeRuleKind.ElementwiseForm = 2 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
 Supprocom.MathBlocks.MathBlockTypeRuleKind.WindowForm = 3 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeRuleKind.MaskedWindowForm = 4 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
 Supprocom.MathBlocks.MathBlockTypeSignature
 Supprocom.MathBlocks.MathBlockTypeSignature.<Clone>$() -> Supprocom.MathBlocks.MathBlockTypeSignature!
 Supprocom.MathBlocks.MathBlockTypeSignature.Equals(Supprocom.MathBlocks.MathBlockTypeSignature? other) -> bool
