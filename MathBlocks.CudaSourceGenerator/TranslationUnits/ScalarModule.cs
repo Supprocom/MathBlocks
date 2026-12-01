@@ -672,7 +672,7 @@ internal static unsafe class ScalarModule
             output->valid = 0;
     }
 
-    // Mirrors MathBlockPrimitives.Asin, so CoreCLR and CUDA use the same algorithm.
+    // Mirrors MathBlockScalar.ScalarArcSine, so CoreCLR and CUDA use the same algorithm.
     [CudaDevice]
     private static float mathblocks_arc_sine(float value)
     {
