@@ -58,6 +58,36 @@ internal sealed class MathBlockWindowForm
 
     internal int FormArity => source.Arity + 2;
 
+    // The signature of the form or of its validity sibling: the lifted operation's signature row embedded in a lift row.
+    internal MathBlockTypeSignature? CreateSignature(string identity, bool validity)
+    {
+        if (source.TypeSignature is not { RuleKind: MathBlockTypeRuleKind.Composed } inner)
+            return null;
+        var seriesKinds = MathBlockTypeOperand.KindBit(MathBlockValueKind.Vector) |
+            MathBlockTypeOperand.KindBit(MathBlockValueKind.BooleanVector);
+        var operands = new List<MathBlockTypeOperand>(inner.Operands.Count + 2);
+        var seriesMask = 0;
+        for (var index = 0; index < inner.Operands.Count; index++)
+        {
+            var operand = inner.Operands[index];
+            if (series[index])
+            {
+                seriesMask |= 1 << index;
+                operand = operand with { AcceptedKindMask = operand.AcceptedKindMask & seriesKinds };
+            }
+            operands.Add(operand with { IsConstant = false });
+        }
+        operands.Add(new MathBlockTypeOperand(
+            MathBlockTypeOperand.KindBit(MathBlockValueKind.Scalar), MathBlockTypeOperand.DimensionlessUnit, true));
+        if (!validity)
+            operands.Add(new MathBlockTypeOperand(MathBlockTypeOperand.KindBit(MathBlockValueKind.Scalar), MathBlockTypeOperand.AnyUnit, false));
+        return new MathBlockTypeSignature(
+            identity,
+            MathBlockTypeRuleKind.WindowForm,
+            [validity ? 1 : 0, lift == MathBlockWindowLift.LastRow ? 1 : 0, seriesMask, .. inner.ToRow()],
+            operands);
+    }
+
     internal int ValidityArity => source.Arity + 1;
 
     private MathBlockType ResolveFormType(IReadOnlyList<MathBlockType> types)
@@ -91,7 +121,7 @@ internal sealed class MathBlockWindowForm
         var type = FormTypeResolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
         if (!TryResolveExtent(inputs, type, out var count, out var width, out var invalid))
             return invalid;
-        var values = new double[count];
+        var values = new float[count];
         var valid = capture is null ? null : new bool[count];
         Run(inputs, count, width, inputs[source.Arity + 1].AsScalar(), values, valid, preparation);
         if (capture is not null)
@@ -107,7 +137,7 @@ internal sealed class MathBlockWindowForm
         if (!TryResolveExtent(inputs, type, out var count, out var width, out var invalid))
             return invalid;
         var valid = new bool[count];
-        Run(inputs, count, width, 0d, null, valid, preparation);
+        Run(inputs, count, width, 0f, null, valid, preparation);
         return MathBlockValue.BooleanVector(valid, true);
     }
 
@@ -199,8 +229,8 @@ internal sealed class MathBlockWindowForm
         IReadOnlyList<MathBlockValue> inputs,
         int count,
         int width,
-        double fill,
-        double[]? values,
+        float fill,
+        float[]? values,
         bool[]? valid,
         MathBlockWindowPreparation? preparation)
     {
@@ -217,7 +247,7 @@ internal sealed class MathBlockWindowForm
         var windowInputs = new MathBlockValue[source.Arity];
         var vectors = new MathBlockVector?[source.Arity];
         var booleanVectors = new MathBlockBooleanVector?[source.Arity];
-        var vectorBuffers = new double[]?[source.Arity];
+        var vectorBuffers = new float[]?[source.Arity];
         var booleanBuffers = new bool[]?[source.Arity];
         for (var index = 0; index < source.Arity; index++)
         {
@@ -228,7 +258,7 @@ internal sealed class MathBlockWindowForm
             else if (inputs[index].Type.Kind == MathBlockValueKind.Vector)
             {
                 vectors[index] = inputs[index].AsVector();
-                var buffer = new double[width];
+                var buffer = new float[width];
                 vectorBuffers[index] = buffer;
                 windowInputs[index] = MathBlockValue.Vector(buffer, inputs[index].Type.Unit, true);
             }
@@ -291,8 +321,8 @@ internal sealed class MathBlockWindowForm
         IReadOnlyList<MathBlockValue> inputs,
         int count,
         int width,
-        double fill,
-        double[]? values,
+        float fill,
+        float[]? values,
         bool[]? valid)
     {
         var input = inputs[0];
@@ -309,7 +339,7 @@ internal sealed class MathBlockWindowForm
         for (var end = width - 1; end < count; end++)
         {
             var start = end - width + 1;
-            var sum = 0d;
+            var sum = 0f;
             for (var index = start + 1; index <= end; index++)
                 sum += Math.Abs(path[index] - path[index - 1]);
             var computed = Math.IsFinite(sum);

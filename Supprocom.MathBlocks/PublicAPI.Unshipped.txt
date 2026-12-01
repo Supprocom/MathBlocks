@@ -64,7 +64,6 @@ Supprocom.MathBlocks.MathBlockFusedExpression.CreateCudaResult(System.Collection
 Supprocom.MathBlocks.MathBlockFusedExpression.CudaFunctionName.get -> string!
 Supprocom.MathBlocks.MathBlockFusedExpression.CudaKernelName.get -> string!
 Supprocom.MathBlocks.MathBlockFusedExpression.CudaSource.get -> string!
-Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity = null) -> Supprocom.MathBlocks.MathBlockFusedResult!
 Supprocom.MathBlocks.MathBlockFusedExpression.Fingerprint.get -> string!
 Supprocom.MathBlocks.MathBlockFusedExpression.MaskNodeIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
 Supprocom.MathBlocks.MathBlockFusedExpression.OutputNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -83,11 +82,11 @@ Supprocom.MathBlocks.MathBlocksWindowBatch
 Supprocom.MathBlocks.MathBlockWindowBatchResult
 Supprocom.MathBlocks.MathBlockWindowBatchResult.Validity.get -> Supprocom.MathBlocks.MathBlockValue
 Supprocom.MathBlocks.MathBlockWindowBatchResult.Values.get -> Supprocom.MathBlocks.MathBlockValue
-static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, double fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
-static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, double fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+static Supprocom.MathBlocks.MathBlocksWindowBatch.Evaluate(Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
 static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateWithValidity(string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockWindowBatchResult!
-static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, double fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
-static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, double fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
+static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, Supprocom.MathBlocks.MathBlockValue series, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! parameters, System.Collections.Generic.IReadOnlyList<int>! widths, float fill) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>!
 static Supprocom.MathBlocks.MathBlocksWindowBatch.EvaluateWithValidityCUDA(Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker! worker, string! formIdentity, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockWindowBatchResult!
 Supprocom.MathBlocks.Cuda.MathBlockCudaNvrtcLibrary
 Supprocom.MathBlocks.Cuda.MathBlockCudaNvrtcLibrary.Path.get -> string!
@@ -111,3 +110,286 @@ Supprocom.MathBlocks.MathBlocksCoreCLRWorker
 Supprocom.MathBlocks.MathBlocksCoreCLRWorker.Execute(Supprocom.MathBlocks.MathBlockProgram! program, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs) -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
 Supprocom.MathBlocks.MathBlocksCoreCLRWorker.MathBlocksCoreCLRWorker(int maximumConcurrency = -1) -> void
 Supprocom.MathBlocks.MathBlocksCoreCLRWorker.MaximumConcurrency.get -> int
+override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Equals(object? obj) -> bool
+override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.GetHashCode() -> int
+override Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ToString() -> string!
+override Supprocom.MathBlocks.MathBlockLimit.Equals(object? obj) -> bool
+override Supprocom.MathBlocks.MathBlockLimit.GetHashCode() -> int
+override Supprocom.MathBlocks.MathBlockLimit.ToString() -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.operator !=(Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? left, Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? right) -> bool
+static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.operator ==(Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? left, Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? right) -> bool
+static Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.WriteJson(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch!>! launches) -> void
+static Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.Default.get -> Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions!
+static Supprocom.MathBlocks.MathBlockLimit.operator !=(Supprocom.MathBlocks.MathBlockLimit? left, Supprocom.MathBlocks.MathBlockLimit? right) -> bool
+static Supprocom.MathBlocks.MathBlockLimit.operator ==(Supprocom.MathBlocks.MathBlockLimit? left, Supprocom.MathBlocks.MathBlockLimit? right) -> bool
+static Supprocom.MathBlocks.MathBlockLimits.For(string! operationIdentity, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? cuda = null, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
+static Supprocom.MathBlocks.MathBlockLimits.Resolve(Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? cuda = null, Supprocom.MathBlocks.MathBlockDomainOptions? domain = null) -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
+static Supprocom.MathBlocks.MathBlockLimits.WriteJson(System.Text.Json.Utf8JsonWriter! writer, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>! limits) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Blocks.get -> int
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Blocks.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ClampedBy.get -> string?
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ClampedBy.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.<Clone>$() -> Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch!
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Deconstruct(out string! Operation, out int? NodeIndex, out int Blocks, out int ThreadsPerBlock, out long ScratchBytesPerBlock, out long WantedBlocks, out string? ClampedBy) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Equals(Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch? other) -> bool
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.MathBlockCudaLaunch(string! Operation, int? NodeIndex, int Blocks, int ThreadsPerBlock, long ScratchBytesPerBlock, long WantedBlocks, string? ClampedBy) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.NodeIndex.get -> int?
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.NodeIndex.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Operation.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.Operation.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ScratchBytesPerBlock.get -> long
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ScratchBytesPerBlock.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ThreadsPerBlock.get -> int
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.ThreadsPerBlock.init -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.WantedBlocks.get -> long
+Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch.WantedBlocks.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedBlockSize.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedBlockSize.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedMaximumBlocks.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedMaximumBlocks.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.MathBlocksCudaOptions() -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.MaximumGridX.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.MaximumGridX.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.WindowScratchBudgetBytes.get -> long
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.WindowScratchBudgetBytes.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Launches.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch!>!
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Options.get -> Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions!
+Supprocom.MathBlocks.MathBlockFusedResult.Launch.get -> Supprocom.MathBlocks.Cuda.MathBlockCudaLaunch?
+Supprocom.MathBlocks.MathBlockLimit
+Supprocom.MathBlocks.MathBlockLimit.<Clone>$() -> Supprocom.MathBlocks.MathBlockLimit!
+Supprocom.MathBlocks.MathBlockLimit.Deconstruct(out string! Name, out string? Operation, out Supprocom.MathBlocks.MathBlockLimitKind Kind, out Supprocom.MathBlocks.MathBlockLimitDevice Device, out long? Minimum, out long? Maximum, out long? Value, out string! Unit, out string? Option, out System.Collections.Generic.IReadOnlyList<string!>! DrivenBy, out string! Rule) -> void
+Supprocom.MathBlocks.MathBlockLimitDevice
+Supprocom.MathBlocks.MathBlockLimitDevice.All = 0 -> Supprocom.MathBlocks.MathBlockLimitDevice
+Supprocom.MathBlocks.MathBlockLimitDevice.CoreCLR = 1 -> Supprocom.MathBlocks.MathBlockLimitDevice
+Supprocom.MathBlocks.MathBlockLimitDevice.Cuda = 2 -> Supprocom.MathBlocks.MathBlockLimitDevice
+Supprocom.MathBlocks.MathBlockLimit.Device.get -> Supprocom.MathBlocks.MathBlockLimitDevice
+Supprocom.MathBlocks.MathBlockLimit.Device.init -> void
+Supprocom.MathBlocks.MathBlockLimit.DrivenBy.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Supprocom.MathBlocks.MathBlockLimit.DrivenBy.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Equals(Supprocom.MathBlocks.MathBlockLimit? other) -> bool
+Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimitKind.Derived = 2 -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimitKind.Domain = 4 -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimitKind.Fixed = 3 -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimit.Kind.get -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimit.Kind.init -> void
+Supprocom.MathBlocks.MathBlockLimitKind.Launch = 0 -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimitKind.Option = 1 -> Supprocom.MathBlocks.MathBlockLimitKind
+Supprocom.MathBlocks.MathBlockLimit.MathBlockLimit(string! Name, string? Operation, Supprocom.MathBlocks.MathBlockLimitKind Kind, Supprocom.MathBlocks.MathBlockLimitDevice Device, long? Minimum, long? Maximum, long? Value, string! Unit, string? Option, System.Collections.Generic.IReadOnlyList<string!>! DrivenBy, string! Rule) -> void
+Supprocom.MathBlocks.MathBlockLimit.Maximum.get -> long?
+Supprocom.MathBlocks.MathBlockLimit.Maximum.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Minimum.get -> long?
+Supprocom.MathBlocks.MathBlockLimit.Minimum.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Name.get -> string!
+Supprocom.MathBlocks.MathBlockLimit.Name.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Operation.get -> string?
+Supprocom.MathBlocks.MathBlockLimit.Operation.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Option.get -> string?
+Supprocom.MathBlocks.MathBlockLimit.Option.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Rule.get -> string!
+Supprocom.MathBlocks.MathBlockLimit.Rule.init -> void
+Supprocom.MathBlocks.MathBlockLimits
+Supprocom.MathBlocks.MathBlockLimit.Unit.get -> string!
+Supprocom.MathBlocks.MathBlockLimit.Unit.init -> void
+Supprocom.MathBlocks.MathBlockLimit.Value.get -> long?
+Supprocom.MathBlocks.MathBlockLimit.Value.init -> void
+Supprocom.MathBlocks.MathBlockOperation.Limits.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockLimit!>!
+static Supprocom.MathBlocks.MathBlockDomainOptions.Default.get -> Supprocom.MathBlocks.MathBlockDomainOptions!
+static Supprocom.MathBlocks.MathBlocksCoreCLRWorker.Create(Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions, int maximumConcurrency = -1) -> Supprocom.MathBlocks.MathBlocksCoreCLRWorker!
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.BlockSize.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.BlockSize.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.DomainOptions.get -> Supprocom.MathBlocks.MathBlockDomainOptions!
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.CompileWithOptions(Supprocom.MathBlocks.MathBlockProgram! program, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions! options, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? prototypeInputs = null, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions = null) -> Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram!
+Supprocom.MathBlocks.MathBlockDomainOptions
+Supprocom.MathBlocks.MathBlockDomainOptions.MathBlockDomainOptions() -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumExplicitSubsetSize.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumExplicitSubsetSize.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumStateCount.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumStateCount.init -> void
+Supprocom.MathBlocks.MathBlockOperation.Evaluate(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> Supprocom.MathBlocks.MathBlockValue
+Supprocom.MathBlocks.MathBlocksCoreCLRWorker.DomainOptions.get -> Supprocom.MathBlocks.MathBlockDomainOptions!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.VirtualLaneCount = 128 -> int
+Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract.PlanCUDA(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! prototypeInputs, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions, int blockSize) -> Supprocom.MathBlocks.Cuda.MathBlockCudaOperationPlan
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaMaximumIterations.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaMaximumIterations.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaNonConvergence.get -> Supprocom.MathBlocks.MathBlockNonConvergencePolicy
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaNonConvergence.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaTolerance.get -> float
+Supprocom.MathBlocks.MathBlockDomainOptions.IncompleteBetaTolerance.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.JacobiNonConvergence.get -> Supprocom.MathBlocks.MathBlockNonConvergencePolicy
+Supprocom.MathBlocks.MathBlockDomainOptions.JacobiNonConvergence.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.JacobiRotationMultiplier.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.JacobiRotationMultiplier.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumChoquetPlayerCount.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumChoquetPlayerCount.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumGeneratedVectorLength.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumGeneratedVectorLength.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumIterationCount.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumIterationCount.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumMatrixSize.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumMatrixSize.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumMaximalMinorColumns.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumMaximalMinorColumns.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumShapleyCoalitionValues.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumShapleyCoalitionValues.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumSubmodularSetFunctionValues.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumSubmodularSetFunctionValues.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumTotallyNonnegativeSize.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MaximumTotallyNonnegativeSize.init -> void
+Supprocom.MathBlocks.MathBlockNonConvergencePolicy
+Supprocom.MathBlocks.MathBlockNonConvergencePolicy.Estimate = 0 -> Supprocom.MathBlocks.MathBlockNonConvergencePolicy
+Supprocom.MathBlocks.MathBlockNonConvergencePolicy.Invalid = 1 -> Supprocom.MathBlocks.MathBlockNonConvergencePolicy
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MathBlockFormulaInterchangeOptions() -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentCharacters.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentCharacters.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentUtf8Bytes.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumDocumentUtf8Bytes.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumExpressionDepth.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumExpressionDepth.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumExpressionElements.get -> int
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.MaximumExpressionElements.init -> void
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OpenMath.get -> Supprocom.MathBlocks.MathBlockOpenMathImportOptions?
+Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.OpenMath.init -> void
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Import(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockType>! inputTypes, string! outputName, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Normalize(string! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> string!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.NormalizeUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> byte[]!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Read(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadAsync(System.IO.TextReader! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ReadUtf8Async(System.IO.Stream! source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Supprocom.MathBlocks.MathBlockFormulaImportResult!>!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImport(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.Buffers.ReadOnlySequence<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryImportUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryRead(System.IO.TextReader? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryReadUtf8(System.IO.Stream? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaImportAttempt!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Validate(string? source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.ValidateUtf8(System.ReadOnlySpan<byte> source, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions! options) -> Supprocom.MathBlocks.MathBlockFormulaValidationResult!
+static Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions.Default.get -> Supprocom.MathBlocks.MathBlockFormulaInterchangeOptions!
+Supprocom.MathBlocks.MathBlockExecutionResult
+Supprocom.MathBlocks.MathBlockExecutionResult.NonConvergedEvaluations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Supprocom.MathBlocks.MathBlockExecutionResult.Outputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
+Supprocom.MathBlocks.MathBlocksCoreCLRWorker.ExecuteWithDiagnostics(Supprocom.MathBlocks.MathBlockProgram! program, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockExecutionResult!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.NonConvergenceCountsSymbol = "mathblocks_nonconvergence_counts" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.BinomialTableSymbol = "mathblocks_binomial_table" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.BinomialTableEntryCount = 262656 -> int
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ComposeSource(string! consumerSource, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.CompilePtx(string! consumerSource, string! sourceName, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> byte[]!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetSource(Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetSourceFingerprint(Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockValue>! inputs, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> Supprocom.MathBlocks.MathBlockValue
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.DeviceOrdinal.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.DeviceOrdinal.init -> void
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.ExecuteWithDiagnostics(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs) -> Supprocom.MathBlocks.MathBlockExecutionResult!
+Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.NonConvergedEvaluations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedRowBlock.get -> int
+Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions.FusedRowBlock.init -> void
+Supprocom.MathBlocks.MathBlockFusedResult.NonConvergedEvaluations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity, Supprocom.MathBlocks.MathBlockDomainOptions? domainOptions, Supprocom.MathBlocks.Cuda.MathBlocksCudaOptions? options) -> Supprocom.MathBlocks.MathBlockFusedResult!
+Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract.EvaluateCoreCLR(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockValue> inputs, System.Span<float> output, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> Supprocom.MathBlocks.MathBlockEvaluation
+Supprocom.MathBlocks.MathBlockEvaluation
+Supprocom.MathBlocks.MathBlockEvaluation.Deconstruct(out bool IsValid, out int Rows, out long NonConvergedCount) -> void
+Supprocom.MathBlocks.MathBlockEvaluation.Equals(Supprocom.MathBlocks.MathBlockEvaluation other) -> bool
+Supprocom.MathBlocks.MathBlockEvaluation.IsValid.get -> bool
+Supprocom.MathBlocks.MathBlockEvaluation.IsValid.init -> void
+Supprocom.MathBlocks.MathBlockEvaluation.MathBlockEvaluation() -> void
+Supprocom.MathBlocks.MathBlockEvaluation.MathBlockEvaluation(bool IsValid, int Rows, long NonConvergedCount) -> void
+Supprocom.MathBlocks.MathBlockEvaluation.NonConvergedCount.get -> long
+Supprocom.MathBlocks.MathBlockEvaluation.NonConvergedCount.init -> void
+Supprocom.MathBlocks.MathBlockEvaluation.Rows.get -> int
+Supprocom.MathBlocks.MathBlockEvaluation.Rows.init -> void
+override Supprocom.MathBlocks.MathBlockEvaluation.GetHashCode() -> int
+static Supprocom.MathBlocks.MathBlockCatalog.TryGetVectorTwin(string! scalarIdentity, out string! vectorIdentity) -> bool
+static Supprocom.MathBlocks.MathBlockEvaluation.operator !=(Supprocom.MathBlocks.MathBlockEvaluation left, Supprocom.MathBlocks.MathBlockEvaluation right) -> bool
+static Supprocom.MathBlocks.MathBlockEvaluation.operator ==(Supprocom.MathBlocks.MathBlockEvaluation left, Supprocom.MathBlocks.MathBlockEvaluation right) -> bool
+~override Supprocom.MathBlocks.MathBlockEvaluation.Equals(object obj) -> bool
+~override Supprocom.MathBlocks.MathBlockEvaluation.ToString() -> string
+Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract.EvaluateCoreCLR(System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockValue> inputs, System.Span<float> output, System.Span<bool> rowValid, Supprocom.MathBlocks.MathBlockDomainOptions! domainOptions) -> Supprocom.MathBlocks.MathBlockEvaluation
+static Supprocom.MathBlocks.MathBlockCatalog.TryGetElementwiseTwin(string! scalarIdentity, out string! elementwiseIdentity) -> bool
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ElementwiseValidityElementBytes = 4 -> int
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ElementwiseValueElementBytes = 4 -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.CubeRootNewtonSteps.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.CubeRootNewtonSteps.init -> void
+Supprocom.MathBlocks.MathBlockDomainOptions.MatrixExponentialTaylorTerms.get -> int
+Supprocom.MathBlocks.MathBlockDomainOptions.MatrixExponentialTaylorTerms.init -> void
+const Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.DeviceTypeSize = 44 -> int
+const Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.FunctionName = "mathblocks_type_resolve" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.Signature = "__device__ void mathblocks_type_resolve(const int* signature_row, const MathBlockDeviceType* inputs, int count, MathBlockDeviceType* output)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.TypeName = "MathBlockDeviceType" -> string!
+const Supprocom.MathBlocks.MathBlockTypeOperand.AnyUnit = -1 -> int
+const Supprocom.MathBlocks.MathBlockTypeOperand.DimensionlessUnit = -2 -> int
+const Supprocom.MathBlocks.MathBlockTypeSignatures.DeviceTypeSize = 44 -> int
+const Supprocom.MathBlocks.MathBlockTypeSignatures.InvalidKind = -1 -> int
+override Supprocom.MathBlocks.MathBlockTypeOperand.Equals(object? obj) -> bool
+override Supprocom.MathBlocks.MathBlockTypeOperand.GetHashCode() -> int
+override Supprocom.MathBlocks.MathBlockTypeOperand.ToString() -> string!
+override Supprocom.MathBlocks.MathBlockTypeSignature.Equals(object? obj) -> bool
+override Supprocom.MathBlocks.MathBlockTypeSignature.GetHashCode() -> int
+override Supprocom.MathBlocks.MathBlockTypeSignature.ToString() -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.Source.get -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule.SourceFingerprint.get -> string!
+static Supprocom.MathBlocks.MathBlockTypeOperand.KindBit(Supprocom.MathBlocks.MathBlockValueKind kind) -> int
+static Supprocom.MathBlocks.MathBlockTypeOperand.operator !=(Supprocom.MathBlocks.MathBlockTypeOperand? left, Supprocom.MathBlocks.MathBlockTypeOperand? right) -> bool
+static Supprocom.MathBlocks.MathBlockTypeOperand.operator ==(Supprocom.MathBlocks.MathBlockTypeOperand? left, Supprocom.MathBlocks.MathBlockTypeOperand? right) -> bool
+static Supprocom.MathBlocks.MathBlockTypeSignature.operator !=(Supprocom.MathBlocks.MathBlockTypeSignature? left, Supprocom.MathBlocks.MathBlockTypeSignature? right) -> bool
+static Supprocom.MathBlocks.MathBlockTypeSignature.operator ==(Supprocom.MathBlocks.MathBlockTypeSignature? left, Supprocom.MathBlocks.MathBlockTypeSignature? right) -> bool
+static Supprocom.MathBlocks.MathBlockTypeSignatures.All.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockTypeSignature!>!
+static Supprocom.MathBlocks.MathBlockTypeSignatures.Get(string! identity) -> Supprocom.MathBlocks.MathBlockTypeSignature?
+static Supprocom.MathBlocks.MathBlockTypeSignatures.IndexOf(string! identity) -> int
+static Supprocom.MathBlocks.MathBlockTypeSignatures.Resolve(Supprocom.MathBlocks.MathBlockTypeSignature! signature, System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockType> inputs) -> Supprocom.MathBlocks.MathBlockType
+static Supprocom.MathBlocks.MathBlockTypeSignatures.TableFingerprint.get -> string!
+static Supprocom.MathBlocks.MathBlockTypeSignatures.TryResolve(Supprocom.MathBlocks.MathBlockTypeSignature! signature, System.ReadOnlySpan<Supprocom.MathBlocks.MathBlockType> inputs, out Supprocom.MathBlocks.MathBlockType output) -> bool
+static Supprocom.MathBlocks.MathBlockTypeSignatures.WriteJson(System.Text.Json.Utf8JsonWriter! writer) -> void
+static Supprocom.MathBlocks.MathBlockTypeSignatures.WriteTable(out int[]! offsets, out int[]! rows) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaTypeRuleModule
+Supprocom.MathBlocks.MathBlockOperation.TypeSignature.get -> Supprocom.MathBlocks.MathBlockTypeSignature?
+Supprocom.MathBlocks.MathBlockTypeOperand
+Supprocom.MathBlocks.MathBlockTypeOperand.<Clone>$() -> Supprocom.MathBlocks.MathBlockTypeOperand!
+Supprocom.MathBlocks.MathBlockTypeOperand.AcceptedKindMask.get -> int
+Supprocom.MathBlocks.MathBlockTypeOperand.AcceptedKindMask.init -> void
+Supprocom.MathBlocks.MathBlockTypeOperand.Accepts(Supprocom.MathBlocks.MathBlockValueKind kind) -> bool
+Supprocom.MathBlocks.MathBlockTypeOperand.Deconstruct(out int AcceptedKindMask, out int UnitConstraint, out bool IsConstant) -> void
+Supprocom.MathBlocks.MathBlockTypeOperand.Equals(Supprocom.MathBlocks.MathBlockTypeOperand? other) -> bool
+Supprocom.MathBlocks.MathBlockTypeOperand.IsConstant.get -> bool
+Supprocom.MathBlocks.MathBlockTypeOperand.IsConstant.init -> void
+Supprocom.MathBlocks.MathBlockTypeOperand.MathBlockTypeOperand(int AcceptedKindMask, int UnitConstraint, bool IsConstant) -> void
+Supprocom.MathBlocks.MathBlockTypeOperand.UnitConstraint.get -> int
+Supprocom.MathBlocks.MathBlockTypeOperand.UnitConstraint.init -> void
+Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeRuleKind.None = 0 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeRuleKind.Composed = 1 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeRuleKind.ElementwiseForm = 2 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeRuleKind.WindowForm = 3 -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeSignature
+Supprocom.MathBlocks.MathBlockTypeSignature.<Clone>$() -> Supprocom.MathBlocks.MathBlockTypeSignature!
+Supprocom.MathBlocks.MathBlockTypeSignature.Equals(Supprocom.MathBlocks.MathBlockTypeSignature? other) -> bool
+Supprocom.MathBlocks.MathBlockTypeSignature.Identity.get -> string!
+Supprocom.MathBlocks.MathBlockTypeSignature.MathBlockTypeSignature(string! identity, Supprocom.MathBlocks.MathBlockTypeRuleKind ruleKind, System.Collections.Generic.IReadOnlyList<int>! parameters, System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockTypeOperand!>! operands) -> void
+Supprocom.MathBlocks.MathBlockTypeSignature.Operands.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockTypeOperand!>!
+Supprocom.MathBlocks.MathBlockTypeSignature.Parameters.get -> System.Collections.Generic.IReadOnlyList<int>!
+Supprocom.MathBlocks.MathBlockTypeSignature.RuleKind.get -> Supprocom.MathBlocks.MathBlockTypeRuleKind
+Supprocom.MathBlocks.MathBlockTypeSignature.ToRow() -> System.Collections.Generic.IReadOnlyList<int>!
+Supprocom.MathBlocks.MathBlockTypeSignatures
+Supprocom.MathBlocks.MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? validity = null) -> Supprocom.MathBlocks.MathBlockFusedResult!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ElementwiseRowSignature = "__device__ bool mathblocks_elementwise_row(int opcode, float a, float b, float c, float fill, float* result)" -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.ElementwiseRowSignature.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.ElementwiseRowSignature.init -> void
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowAddSignature = "static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSubtractSignature = "static __device__ __forceinline__ bool mathblocks_row_subtract(float a, float b, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowMultiplySignature = "static __device__ __forceinline__ bool mathblocks_row_multiply(float a, float b, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowDivideSignature = "static __device__ __forceinline__ bool mathblocks_row_divide(float a, float b, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowAbsoluteSignature = "static __device__ __forceinline__ bool mathblocks_row_absolute(float a, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSquareRootSignature = "static __device__ __forceinline__ bool mathblocks_row_square_root(float a, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowSumSignature = "static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, int count, float fill, float* result)" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.RowFunctionSignatures = "static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_subtract(float a, float b, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_multiply(float a, float b, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_divide(float a, float b, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_absolute(float a, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_square_root(float a, float fill, float* result);static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, int count, float fill, float* result)" -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.RowFunctionSignatures.get -> string!
+Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.RowFunctionSignatures.init -> void
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSource.get -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ConsumerRowFunctionSourceFingerprint.get -> string!
+static Supprocom.MathBlocks.MathBlockValue.VectorOwned(float[]! values, Supprocom.MathBlocks.MathBlockUnit unit) -> Supprocom.MathBlocks.MathBlockValue

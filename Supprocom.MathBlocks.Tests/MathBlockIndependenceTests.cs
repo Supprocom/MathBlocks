@@ -161,7 +161,7 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("formula/v1/* text eol=lf", attributes, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies public release metadata declares the 0.6.3 contract.</summary>
+    /// <summary>Verifies public release metadata declares the 0.7.0 contract.</summary>
     [Fact]
     public void PublicReleaseMetadataDeclaresThe060Contract()
     {
@@ -179,7 +179,7 @@ public sealed partial class MathBlockIndependenceTests
         var developmentGuide = File.ReadAllText(
             Path.Combine(root, "docs", "development.md"));
 
-        Assert.Equal("0.6.3", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.7.0", document.Descendants("Version").Single().Value);
         Assert.Equal("PACKAGE-LICENSE.txt", document.Descendants("PackageLicenseFile").Single().Value);
         Assert.Equal("true", document.Descendants("PublishRepositoryUrl").Single().Value);
         Assert.Contains(
@@ -190,14 +190,14 @@ public sealed partial class MathBlockIndependenceTests
             "Dual-licensed: Commercial or AGPL-3.0.",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 6, 3, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(new Version(0, 7, 0, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Build a program", readme, StringComparison.Ordinal);
         Assert.Contains("## Exchange formulas", readme, StringComparison.Ordinal);
         Assert.Contains("## Choose an API", readme, StringComparison.Ordinal);
         Assert.Contains("## Documentation", readme, StringComparison.Ordinal);
         Assert.Contains("## Build from source", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.6.3",
+            "dotnet add package Supprocom.MathBlocks --version 0.7.0",
             readme,
             StringComparison.Ordinal);
         AssertReadmeUsesOneParagraphAndOneSupplementPerSection(readme);
@@ -496,18 +496,24 @@ string.Equals(match.Value, "Task", StringComparison.Ordinal))
         using var executable = new PEReader(stream);
         var metadata = executable.GetMetadataReader();
         var references = new List<string>();
+        var singleReferences = new List<string>();
         foreach (var handle in metadata.MemberReferences)
         {
             var member = metadata.GetMemberReference(handle);
             if (member.Parent.Kind != HandleKind.TypeReference)
                 continue;
             var type = metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
-            if (string.Equals(metadata.GetString(type.Namespace), "System", StringComparison.Ordinal) && string.Equals(metadata.GetString(type.Name), "Math", StringComparison.Ordinal))
+            if (!string.Equals(metadata.GetString(type.Namespace), "System", StringComparison.Ordinal))
+                continue;
+            if (string.Equals(metadata.GetString(type.Name), "Math", StringComparison.Ordinal))
                 references.Add(metadata.GetString(member.Name));
+            if (string.Equals(metadata.GetString(type.Name), "MathF", StringComparison.Ordinal))
+                singleReferences.Add(metadata.GetString(member.Name));
         }
 
-        // Only the correctly rounded square root (IEEE 754), used by MathBlockPrimitives.Sqrt.
-        Assert.Equal(["Sqrt"], references);
+        // Nothing of the double-precision Math class, and of MathF only the correctly rounded square root (IEEE 754), used by MathBlockPrimitives.Sqrt.
+        Assert.Empty(references);
+        Assert.Equal(["Sqrt"], singleReferences);
     }
 
     /// <summary>Verifies production binary has no system linq enumerable member reference.</summary>

@@ -23,18 +23,68 @@ public sealed class MathBlockCudaTranspilationTests
         "Elementwise"
     ];
 
+    /// <summary>
+    /// Verifies the device source computes in single precision only. The transpiler's own conversion helpers take a double-precision
+    /// parameter and its sign test converts its operand; those signatures and that conversion are the only places the type is named, and no
+    /// double-precision rounding intrinsic is called.
+    /// </summary>
+    [Fact]
+    public void CUDASourceNamesDoublePrecisionOnlyInTheTranspilerHelpers()
+    {
+        var source = MathBlockCudaDeviceModule.Source;
+        foreach (var intrinsic in new[] { "__dadd_rn", "__dsub_rn", "__dmul_rn", "__ddiv_rn", "__dsqrt_rn" })
+            Assert.DoesNotContain(intrinsic, source, StringComparison.Ordinal);
+        string[] helperParameterLines = ["double value)", "double value,", "double minimum,", "double maximum)"];
+        foreach (var line in source.Split('\n'))
+        {
+            if (!NamesDoubleType(line))
+                continue;
+            var text = line.Trim();
+            var allowed = text.Contains("csharp2cuda_f64_", StringComparison.Ordinal) ||
+                          text.Contains("signbit(((double)(", StringComparison.Ordinal) ||
+                          Array.IndexOf(helperParameterLines, text) >= 0;
+            Assert.True(allowed, "The device source names double precision in: " + text);
+        }
+    }
+
+    // True when the line holds the word double as a type name, not as part of a longer identifier.
+    private static bool NamesDoubleType(string line)
+    {
+        const string word = "double";
+        for (var index = line.IndexOf(word, StringComparison.Ordinal);
+             index >= 0;
+             index = line.IndexOf(word, index + 1, StringComparison.Ordinal))
+        {
+            var end = index + word.Length;
+            var startsWord = index == 0 || !(char.IsLetterOrDigit(line[index - 1]) || line[index - 1] == '_');
+            var endsWord = end == line.Length || !(char.IsLetterOrDigit(line[end]) || line[end] == '_');
+            if (startsWord && endsWord)
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Verifies cudascalar unit matches the csharp 2 cuda 031 golden.</summary>
     [Fact]
     public void CUDAScalarUnitMatchesTheCSharp2CUDA031Golden()
     {
         AssertGeneratedUnit("Scalar", 0);
-        Assert.Equal(CreateExpectedSource(), MathBlockCudaDeviceModule.Source);
-        Assert.Equal(
-            "73B34A68E63D6838B5BDD3119B18DDD2FBB1039343ABC5261721FF6F6E3CB8E3",
-            MathBlockCudaDeviceModule.SourceFingerprint);
-        Assert.Equal(
-            "0E9F668A26D40E3B8704D3D5AB0A116FD7AA45D75D6E7593B0B2F58E0E0DA3D7",
-            MathBlockCudaDeviceModule.Abi.OperationTableFingerprint);
+        // The device source is the domain-limit prelude followed by the generated units.
+        Assert.EndsWith(CreateExpectedSource(), MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
+        Assert.Equal(MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), MathBlockCudaDeviceModule.Source);
+        Assert.True(
+            string.Equals(
+                "AA29B1ECADD6F9BAEEB501AE1F6791D5C0723CC16CDDBE8B9D8A920100958EB9",
+                MathBlockCudaDeviceModule.SourceFingerprint,
+                StringComparison.Ordinal),
+            "The source fingerprint is " + MathBlockCudaDeviceModule.SourceFingerprint);
+        Assert.True(
+            string.Equals(
+                "12DDE6354518030A266935899DF5EE672159B48304107D246C3B0FD2EB6B74F2",
+                MathBlockCudaDeviceModule.Abi.OperationTableFingerprint,
+                StringComparison.Ordinal),
+            "The operation table fingerprint is " + MathBlockCudaDeviceModule.Abi.OperationTableFingerprint);
     }
 
     /// <summary>Verifies cudavector unit matches the csharp 2 cuda 031 golden.</summary>
@@ -101,16 +151,20 @@ public sealed class MathBlockCudaTranspilationTests
     [Fact]
     public void CUDADeviceDispatchUnitMatchesTheCSharp2CUDA031Golden()
     {
-        var source = MathBlockCudaDeviceModule.Source;
+        var source = GeneratedUnits();
         var start = OperationCatalogs.Sum(catalog => ReadGolden(catalog).Length + 1) + 1;
         var golden = ReadGolden("DeviceDispatch");
 
         Assert.Equal(golden, source[start..]);
     }
 
+    // The device source after its domain-limit prelude: the generated units.
+    private static string GeneratedUnits() =>
+        MathBlockCudaDeviceModule.Source[^CreateExpectedSource().Length..];
+
     private static void AssertGeneratedUnit(string catalog, int catalogIndex)
     {
-        var source = MathBlockCudaDeviceModule.Source;
+        var source = GeneratedUnits();
         var start = OperationCatalogs
             .Take(catalogIndex)
             .Sum(previous => ReadGolden(previous).Length + 1);

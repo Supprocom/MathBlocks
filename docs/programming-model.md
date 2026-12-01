@@ -9,7 +9,7 @@ Each operation has a stable identifier and a positive version. The version
 binds operand rules, output rules, units, shapes, capacity, scratch
 requirements, validity behavior, and execution semantics.
 
-The standard catalog contains 537 operations. Every standard operation carries
+The standard catalog contains 573 operations. Every standard operation carries
 CoreCLR regression evidence, CUDA regression evidence, and a contract-shape
 performance target.
 
@@ -55,8 +55,8 @@ parallel by graph level while preserving the program's dependency order.
 ```csharp
 var outputs = program.Evaluate(new Dictionary<string, MathBlockValue>
 {
-    ["width"] = MathBlockValue.Scalar(6d),
-    ["height"] = MathBlockValue.Scalar(4d)
+    ["width"] = MathBlockValue.Scalar(6f),
+    ["height"] = MathBlockValue.Scalar(4f)
 });
 
 Console.WriteLine(outputs["area"].AsScalar());

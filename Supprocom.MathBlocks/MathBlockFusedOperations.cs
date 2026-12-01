@@ -68,7 +68,7 @@ internal static class MathBlockFusedOperations
     public static bool TryResolve(string identity, out MathBlockFusedOperation operation) =>
         byIdentity.TryGetValue(identity, out operation!);
 
-    public static double EvaluateNumber(MathBlockFusedOpcode opcode, double first, double second) => opcode switch
+    public static float EvaluateNumber(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
     {
         // Each case is the function the operation's CoreCLR evaluator applies to every element.
         MathBlockFusedOpcode.VectorAbsolute => Math.Abs(first),
@@ -79,7 +79,7 @@ internal static class MathBlockFusedOperations
         MathBlockFusedOpcode.VectorDivide => MathBlockScalar.Divide(first, second),
         MathBlockFusedOpcode.VectorScale => first * second,
         MathBlockFusedOpcode.VectorSign => Math.Sign(first),
-        MathBlockFusedOpcode.VectorPositivePart => Math.Max(first, 0d),
+        MathBlockFusedOpcode.VectorPositivePart => Math.Max(first, 0f),
         MathBlockFusedOpcode.VectorSquare => first * first,
         MathBlockFusedOpcode.VectorSquareRoot => Math.Sqrt(first),
         MathBlockFusedOpcode.VectorExponential => MathBlockScalar.Exponential(first),
@@ -88,7 +88,7 @@ internal static class MathBlockFusedOperations
         _ => throw new InvalidOperationException($"Fused opcode '{opcode}' does not produce a number.")
     };
 
-    public static bool EvaluateFlag(MathBlockFusedOpcode opcode, double first, double second) => opcode switch
+    public static bool EvaluateFlag(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
     {
         MathBlockFusedOpcode.VectorEqual => first == second,
         MathBlockFusedOpcode.VectorLessThan => first < second,
@@ -105,7 +105,7 @@ internal static class MathBlockFusedOperations
         _ => throw new InvalidOperationException($"Fused opcode '{opcode}' is not a Boolean operation.")
     };
 
-    public static double EvaluateProjection(MathBlockFusedOpcode opcode, Complex value) => opcode switch
+    public static float EvaluateProjection(MathBlockFusedOpcode opcode, Complex value) => opcode switch
     {
         MathBlockFusedOpcode.ComplexVectorReal => value.Real,
         MathBlockFusedOpcode.ComplexVectorImaginary => value.Imaginary,
@@ -117,16 +117,16 @@ internal static class MathBlockFusedOperations
     // of the operation's dispatcher case (Vector cases 0-57, Complex cases 14-17).
     public static string CudaExpression(MathBlockFusedOpcode opcode, string[] arguments) => opcode switch
     {
-        MathBlockFusedOpcode.VectorAbsolute => $"fabs({arguments[0]})",
-        MathBlockFusedOpcode.VectorAddScalar => $"__dadd_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorAdd => $"__dadd_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorSubtract => $"__dsub_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorMultiply => $"__dmul_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorDivide => $"__ddiv_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorScale => $"__dmul_rn({arguments[0]}, {arguments[1]})",
-        MathBlockFusedOpcode.VectorSign => $"{arguments[0]} > 0.0 ? 1.0 : {arguments[0]} < 0.0 ? -1.0 : 0.0",
-        MathBlockFusedOpcode.VectorPositivePart => $"mathblocks_maximum({arguments[0]}, 0.0)",
-        MathBlockFusedOpcode.VectorSquare => $"__dmul_rn({arguments[0]}, {arguments[0]})",
+        MathBlockFusedOpcode.VectorAbsolute => $"fabsf({arguments[0]})",
+        MathBlockFusedOpcode.VectorAddScalar => $"__fadd_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorAdd => $"__fadd_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorSubtract => $"__fsub_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorMultiply => $"__fmul_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorDivide => $"__fdiv_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorScale => $"__fmul_rn({arguments[0]}, {arguments[1]})",
+        MathBlockFusedOpcode.VectorSign => $"{arguments[0]} > 0.0f ? 1.0f : {arguments[0]} < 0.0f ? -1.0f : 0.0f",
+        MathBlockFusedOpcode.VectorPositivePart => $"mathblocks_maximum({arguments[0]}, 0.0f)",
+        MathBlockFusedOpcode.VectorSquare => $"__fmul_rn({arguments[0]}, {arguments[0]})",
         MathBlockFusedOpcode.VectorSquareRoot => $"mathblocks_square_root({arguments[0]})",
         MathBlockFusedOpcode.VectorExponential => $"mathblocks_exponential({arguments[0]})",
         MathBlockFusedOpcode.VectorNaturalLogarithm => $"mathblocks_natural_logarithm({arguments[0]})",
@@ -148,13 +148,14 @@ internal static class MathBlockFusedOperations
 
     // The CUDA test of one elementwise row: every argument is finite and the source's per-row function computes it.
     // mathblocks_elementwise_row_value and mathblocks_elementwise_source_opcode are the functions the elementwise
-    // kernel calls, so the row's value and computed flag are the kernel's. A nonfinite argument (a row of a node
-    // that is invalid as a whole) is not computed, as on CoreCLR, where it is not a valid scalar.
+    // kernel calls, so the row's value, computed flag and converged flag are the kernel's. A nonfinite argument (a row
+    // of a node that is invalid as a whole) is not computed, as on CoreCLR, where it is not a valid scalar.
     public static string CudaElementwiseRow(
         int source,
         ReadOnlySpan<string> arguments,
         string[] sourceArguments,
-        string value)
+        string value,
+        string converged)
     {
         var text = new System.Text.StringBuilder();
         foreach (ref readonly var argument in arguments)
@@ -162,7 +163,7 @@ internal static class MathBlockFusedOperations
         text.Append("mathblocks_elementwise_row_value(mathblocks_elementwise_source_opcode(")
             .Append(source.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("), ")
             .Append(sourceArguments[0]).Append(", ").Append(sourceArguments[1]).Append(", ")
-            .Append(sourceArguments[2]).Append(", ").Append(value).Append(')');
+            .Append(sourceArguments[2]).Append(", ").Append(value).Append(", ").Append(converged).Append(')');
         return text.ToString();
     }
 

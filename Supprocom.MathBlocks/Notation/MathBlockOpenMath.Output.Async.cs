@@ -473,9 +473,9 @@ public static partial class MathBlockOpenMath
         await writer.WriteEndElementAsync().ConfigureAwait(false);
     }
 
-    private static async Task WriteDoubleAsync(XmlWriter writer, double value)
+    private static async Task WriteDoubleAsync(XmlWriter writer, float value)
     {
-        if (!double.IsFinite(value))
+        if (!float.IsFinite(value))
             throw new InvalidOperationException("An OpenMath float must be finite.");
         await writer.WriteStartElementAsync(null, "OMF", NamespaceUri).ConfigureAwait(false);
         await writer.WriteAttributeStringAsync(

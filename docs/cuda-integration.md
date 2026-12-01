@@ -10,7 +10,7 @@ performance contracts in MathBlocks 0.6.0.
 dispatch table, source fingerprint, and ABI fingerprint.
 
 `MathBlockCudaDeviceModule.Operations` contains one immutable public contract
-for each of the 537 standard operations. Each entry exposes its operation
+for each of the 573 standard operations. Each entry exposes its operation
 identity, family, opcode, arity, rules, execution behavior, regression cases,
 and fingerprint.
 
@@ -76,7 +76,7 @@ values in production code.
 ## Consumer transaction ownership
 
 The external package gate compiles a consumer-owned CUDA kernel and executes
-all 537 operation identities plus one nested directed acyclic graph in one
+all 573 operation identities plus one nested directed acyclic graph in one
 launch.
 
 That gate performs one immutable arena upload, one kernel launch, one

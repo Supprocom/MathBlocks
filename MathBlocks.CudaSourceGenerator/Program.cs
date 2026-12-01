@@ -23,6 +23,82 @@ internal static class Program
         new("Elementwise", "ElementwiseModule.cs")
     ];
 
+    // The per-row functions, as in MathBlockCudaDevicePrelude.RowFunctions of the library, which a test compares with this text.
+#pragma warning disable MA0136
+    private const string RowFunctions = """
+// Per-row arithmetic for a consumer's fused kernel: mathblocks_row_<op> evaluates one row of the scalar operation with the dispatch's bits.
+// Each returns whether the row is valid (every argument finite and the value finite), and writes the value, or fill when the row is invalid, to *result.
+// No fused multiply-add, no flushing, no slot access and no synchronization.
+// The generated units define mathblocks_square_root; it is declared here so the row function can call it.
+__device__ float mathblocks_square_root(float value);
+static __device__ __forceinline__ bool mathblocks_row_finish(bool valid, float value, float fill, float* result) { *result = valid ? value : fill; return valid; }
+
+// The value of each operation on its arguments, as the dispatch computes it: the dispatch and the row functions both call these.
+// a + b, rounded to nearest
+static __device__ __forceinline__ float mathblocks_row_value_add(float a, float b) { return __fadd_rn(a, b); }
+// a - b, rounded to nearest
+static __device__ __forceinline__ float mathblocks_row_value_subtract(float a, float b) { return __fsub_rn(a, b); }
+// a * b, rounded to nearest
+static __device__ __forceinline__ float mathblocks_row_value_multiply(float a, float b) { return __fmul_rn(a, b); }
+// a / b, rounded to nearest
+static __device__ __forceinline__ float mathblocks_row_value_divide(float a, float b) { return __fdiv_rn(a, b); }
+// |a|
+static __device__ __forceinline__ float mathblocks_row_value_absolute(float a) { return fabsf(a); }
+
+// The row functions. Valid when the arguments and the value are finite.
+// a + b; invalid when the sum overflows
+static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result)
+{
+    float value = mathblocks_row_value_add(a, b);
+    return mathblocks_row_finish(isfinite(a) && isfinite(b) && isfinite(value), value, fill, result);
+}
+// a - b; invalid when the difference overflows
+static __device__ __forceinline__ bool mathblocks_row_subtract(float a, float b, float fill, float* result)
+{
+    float value = mathblocks_row_value_subtract(a, b);
+    return mathblocks_row_finish(isfinite(a) && isfinite(b) && isfinite(value), value, fill, result);
+}
+// a * b; invalid when the product overflows
+static __device__ __forceinline__ bool mathblocks_row_multiply(float a, float b, float fill, float* result)
+{
+    float value = mathblocks_row_value_multiply(a, b);
+    return mathblocks_row_finish(isfinite(a) && isfinite(b) && isfinite(value), value, fill, result);
+}
+// a / b; invalid when b is 0.0f or the quotient overflows
+static __device__ __forceinline__ bool mathblocks_row_divide(float a, float b, float fill, float* result)
+{
+    float value = mathblocks_row_value_divide(a, b);
+    return mathblocks_row_finish(isfinite(a) && isfinite(b) && isfinite(value), value, fill, result);
+}
+// |a|
+static __device__ __forceinline__ bool mathblocks_row_absolute(float a, float fill, float* result)
+{
+    float value = mathblocks_row_value_absolute(a);
+    return mathblocks_row_finish(isfinite(a) && isfinite(value), value, fill, result);
+}
+// the square root of a; invalid when a is negative
+static __device__ __forceinline__ bool mathblocks_row_square_root(float a, float fill, float* result)
+{
+    float value = mathblocks_square_root(a);
+    return mathblocks_row_finish(isfinite(a) && isfinite(value), value, fill, result);
+}
+// The sum of values[0..count) added left to right from 0.0f with mathblocks_row_add's rule; stops at the first invalid step and gives false with fill. A count of 0 gives 0.0.
+static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, int count, float fill, float* result)
+{
+    float sum = 0.0f;
+    for (int index = 0; index < count; index++)
+    {
+        if (!mathblocks_row_add(sum, values[index], fill, &sum))
+            return mathblocks_row_finish(false, 0.0f, fill, result);
+    }
+    return mathblocks_row_finish(true, sum, fill, result);
+}
+""";
+#pragma warning restore MA0136
+
+    private static readonly string DomainPreludeDefaults =
+        "// The default domain limits, no-op non-convergence recorders and no-op binomial table accessors (a load that returns 0, so the loop evaluates every pair), so the generated source compiles on its own. A source built for domain\n// options (MathBlockCudaDeviceModule.GetSource) starts with its own definitions and the macro below, which skips this block.\n#ifndef MATHBLOCKS_DOMAIN_PRELUDE\nstatic __device__ __forceinline__ int mathblocks_limit_explicit_subset_size() { return 20; }\nstatic __device__ __forceinline__ int mathblocks_limit_state_count() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_generated_vector_length() { return 1000000; }\nstatic __device__ __forceinline__ int mathblocks_limit_submodular_set_function_values() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_shapley_coalition_values() { return 1048576; }\nstatic __device__ __forceinline__ int mathblocks_limit_choquet_player_count() { return 30; }\nstatic __device__ __forceinline__ int mathblocks_limit_maximal_minor_columns() { return 20; }\nstatic __device__ __forceinline__ int mathblocks_limit_totally_nonnegative_size() { return 8; }\nstatic __device__ __forceinline__ int mathblocks_limit_matrix_size() { return 4096; }\nstatic __device__ __forceinline__ int mathblocks_limit_iteration_count() { return 10000; }\nstatic __device__ __forceinline__ int mathblocks_limit_incomplete_beta_maximum_iterations() { return 256; }\nstatic __device__ __forceinline__ float mathblocks_limit_incomplete_beta_tolerance() { return 2E-06f; }\nstatic __device__ __forceinline__ int mathblocks_limit_incomplete_beta_policy() { return 0; }\nstatic __device__ __forceinline__ int mathblocks_limit_matrix_exponential_taylor_terms() { return 48; }\nstatic __device__ __forceinline__ int mathblocks_limit_cube_root_newton_steps() { return 3; }\nstatic __device__ __forceinline__ int mathblocks_limit_jacobi_policy() { return 0; }\nstatic __device__ __forceinline__ long long mathblocks_limit_jacobi_rotation_budget(int size) { return (long long)64 * size * size; }\nstatic __device__ __forceinline__ int mathblocks_limit_elementwise_source_count() { return 53; }\n__device__ unsigned long long mathblocks_nonconvergence_counts[1];\nstatic __device__ __forceinline__ float mathblocks_binomial_table_load(int index) { return 0.0f; }\nstatic __device__ __forceinline__ void mathblocks_binomial_table_store(int index, float value) {}\nstatic __device__ void mathblocks_nonconvergence_record_probability(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_elementwise(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_matrix(int opcode) {}\nstatic __device__ void mathblocks_nonconvergence_record_graph(int opcode) {}\n" + RowFunctions.ReplaceLineEndings("\n") + "\n#endif\n\n";
+
     private static int Main(string[] args)
     {
         try
@@ -46,12 +122,12 @@ internal static class Program
             NewLine = "\n",
             SourceRoot = Path.GetFullPath(options.TranslationRoot)
         };
-        var fullSource = string.Concat(GenerateUnits(options, transpilationOptions)) + "\n" +
+        var fullSource = DomainPreludeDefaults + string.Concat(GenerateUnits(options, transpilationOptions)) + "\n" +
                          GenerateDispatch(options, transpilationOptions);
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "73B34A68E63D6838B5BDD3119B18DDD2FBB1039343ABC5261721FF6F6E3CB8E3";
+            "392A11A7D41131D69A39B2DB0FD32EA8036F635E10F40CE834F5AF181574AFF4";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
@@ -62,6 +138,8 @@ internal static class Program
         File.WriteAllText(options.GeneratedSource, CreateGeneratedSource(fullBytes), new UTF8Encoding(false));
         WriteProtocolLine($"source-bytes={fullBytes.Length}");
         WriteProtocolLine($"source-sha256={fullHash}");
+        if (!string.IsNullOrEmpty(options.GeneratedTypeRuleSource))
+            GenerateTypeRules(options, transpilationOptions);
         WriteProtocolLine($"source-normalized-sha256={Hash(NormalizeLineEndings(fullSource))}");
         WriteProtocolLine("exact-source=True");
     }
@@ -96,10 +174,36 @@ internal static class Program
                 $"Device dispatch CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
         var source = NormalizeLineEndings(result.Source);
         var golden = File.ReadAllText(Path.Combine(options.GoldenRoot, "DeviceDispatchCudaBlockCatalog.cu"), Encoding.UTF8);
+        WriteUnitEvidence(options.EvidenceRoot, "DeviceDispatch", source);
         AssertExact("DeviceDispatch", source, NormalizeLineEndings(golden));
         WriteProtocolLine($"unit=DeviceDispatch bytes={Encoding.UTF8.GetByteCount(source)} " +
                           $"sha256={Hash(source)} exact=True diagnostics=0");
         return source;
+    }
+
+    // The type-rule module is a separate CUDA source with its own golden, so the full-source hash above, the device
+    // ABI fingerprint and the operation table do not move with it. Its translation unit is also compiled into
+    // Supprocom.MathBlocks, where the host resolver calls it.
+    private static void GenerateTypeRules(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
+    {
+        var result = CudaTranspiler.TranspileFiles(
+            [Path.Combine(options.TranslationRoot, "TypeRuleUnit.cs"), Path.Combine(options.TranslationRoot, "TypeRuleDeviceUnit.cs")],
+            options: transpilationOptions);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Type-rule CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
+        var source = NormalizeLineEndings(result.Source);
+        WriteUnitEvidence(options.EvidenceRoot, new Unit("TypeRule", "TypeRuleUnit.cs"), source);
+        var golden = File.ReadAllText(Path.Combine(options.GoldenRoot, "TypeRuleCudaBlockCatalog.cu"), Encoding.UTF8);
+        WriteUnitEvidence(options.EvidenceRoot, "TypeRule", source);
+        AssertExact("TypeRule", source, NormalizeLineEndings(golden));
+        var sourceBytes = Encoding.UTF8.GetBytes(source);
+        Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedTypeRuleSource)!);
+        File.WriteAllText(
+            options.GeneratedTypeRuleSource,
+            CreateGeneratedSource(sourceBytes, "MathBlockCudaTypeRuleGeneratedSource"),
+            new UTF8Encoding(false));
+        WriteProtocolLine($"unit=TypeRule bytes={sourceBytes.Length} sha256={Hash(sourceBytes)} exact=True diagnostics=0");
     }
 
     private static void WriteProtocolLine([Localizable(false)] string message) => Console.WriteLine(message);
@@ -121,20 +225,24 @@ internal static class Program
             $"Actual length={actual.Length}, expected length={expected.Length}.");
     }
 
-    private static string CreateGeneratedSource(byte[] source)
+    private static string CreateGeneratedSource(byte[] source, string className = "MathBlockCudaGeneratedSource")
     {
         var text = Encoding.UTF8.GetString(source);
         var builder = new StringBuilder();
         builder.AppendLine("// <auto-generated/>");
         builder.AppendLine("namespace Supprocom.MathBlocks.Cuda;");
         builder.AppendLine();
-        builder.AppendLine("internal static class MathBlockCudaGeneratedSource");
+        builder.Append("internal static class ").AppendLine(className);
         builder.AppendLine("{");
-        builder.AppendLine("    public const string Source =");
-
+        // The source is split into constants of at most LinesPerPart lines: one chain of thousands of concatenations nests so deeply that the compiler's analyzers run out of stack.
+        const int LinesPerPart = 500;
+        var partCount = 0;
+        var linesInPart = 0;
         var lineStart = 0;
         while (lineStart < text.Length)
         {
+            if (linesInPart == 0)
+                builder.Append("    private const string Part").Append(partCount.ToString(CultureInfo.InvariantCulture)).AppendLine(" =");
             var lineEnd = lineStart;
             while (lineEnd < text.Length && text[lineEnd] is not ('\r' or '\n'))
                 lineEnd++;
@@ -159,10 +267,29 @@ internal static class Program
             }
 
             builder.Append('"');
-            builder.AppendLine(lineEnd < text.Length ? " +" : ";");
+            linesInPart++;
+            var last = lineEnd >= text.Length;
+            if (last || linesInPart == LinesPerPart)
+            {
+                builder.AppendLine(";");
+                partCount++;
+                linesInPart = 0;
+            }
+            else
+            {
+                builder.AppendLine(" +");
+            }
+
             lineStart = lineEnd;
         }
 
+        builder.AppendLine();
+        builder.Append("    public const string Source =");
+        if (partCount == 0)
+            builder.Append(" \"\"");
+        for (var part = 0; part < partCount; part++)
+            builder.Append(part == 0 ? " " : " + ").Append("Part").Append(part.ToString(CultureInfo.InvariantCulture));
+        builder.AppendLine(";");
         builder.AppendLine("}");
         return builder.ToString();
     }
@@ -198,13 +325,15 @@ internal static class Program
         }
     }
 
-    private static void WriteUnitEvidence(string evidenceRoot, Unit unit, string source)
+    private static void WriteUnitEvidence(string evidenceRoot, Unit unit, string source) => WriteUnitEvidence(evidenceRoot, unit.Name, source);
+
+    private static void WriteUnitEvidence(string evidenceRoot, string unitName, string source)
     {
         if (string.IsNullOrEmpty(evidenceRoot))
             return;
 
         Directory.CreateDirectory(evidenceRoot);
-        var path = Path.Combine(evidenceRoot, $"{unit.Name}.cu");
+        var path = Path.Combine(evidenceRoot, $"{unitName}.cu");
         File.WriteAllText(path, source, new UTF8Encoding(false));
     }
 
@@ -219,7 +348,8 @@ internal static class Program
         string GoldenRoot,
         string GeneratedSource,
         string GeneratedCuda,
-        string EvidenceRoot);
+        string EvidenceRoot,
+        string GeneratedTypeRuleSource);
 
     private static class Arguments
     {
@@ -238,7 +368,8 @@ internal static class Program
                 Required(values, "--golden-root"),
                 Required(values, "--generated-source"),
                 Required(values, "--generated-cuda"),
-                values.GetValueOrDefault("--evidence-root", string.Empty));
+                values.GetValueOrDefault("--evidence-root", string.Empty),
+                values.GetValueOrDefault("--generated-type-rule-source", string.Empty));
         }
 
         private static string Required(Dictionary<string, string> values, string name) =>

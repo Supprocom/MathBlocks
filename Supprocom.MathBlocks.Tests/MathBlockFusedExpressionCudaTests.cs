@@ -48,6 +48,96 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         Assert.True(filled > 0, "No filled row of a valid output was compared.");
     }
 
+    /// <summary>
+    /// The fused CUDA kernel equals EvaluateCoreCLR bit for bit, including invalid state, row validity and the invalid mask, at fused block sizes
+    /// of 1, 7, 32, 100, 129, 256 and the device maximum and at fused grids of 1 and 7 blocks, and reports the geometry of its launch.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "LaunchOptions")]
+    [InlineData("block-1")]
+    [InlineData("block-7")]
+    [InlineData("block-32")]
+    [InlineData("block-100")]
+    [InlineData("block-129")]
+    [InlineData("block-256")]
+    [InlineData("block-device-maximum")]
+    [InlineData("blocks-1")]
+    [InlineData("blocks-7")]
+    [InlineData("block-7-blocks-3")]
+    public void CUDAFusedKernelEqualsCoreCLRUnderFusedLaunchOptions(string optionSet)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var cases = CreateCases();
+        var options = optionSet switch
+        {
+            "block-device-maximum" => new MathBlocksCudaOptions { FusedBlockSize = DeviceMaximumThreadsPerBlock() },
+            "blocks-1" => new MathBlocksCudaOptions { FusedMaximumBlocks = 1 },
+            "blocks-7" => new MathBlocksCudaOptions { FusedMaximumBlocks = 7 },
+            "block-7-blocks-3" => new MathBlocksCudaOptions { FusedBlockSize = 7, FusedMaximumBlocks = 3 },
+            _ => new MathBlocksCudaOptions { FusedBlockSize = int.Parse(optionSet["block-".Length..], System.Globalization.CultureInfo.InvariantCulture) },
+        };
+        var expressions = cases.Select(item => item.Expression).ToArray();
+        var source = string.Concat(expressions.DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal).Select(expression => expression.CudaSource + "\n"));
+
+        MathBlockFusedResult[] Run(MathBlocksCudaOptions launchOptions) => RunCudaWithOptions(
+            source,
+            false,
+            expressions,
+            cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>)item.Inputs).ToArray(),
+            cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>?)item.Validity).ToArray(),
+            launchOptions);
+
+        MathBlockFusedResult[] results;
+        try
+        {
+            results = Run(options);
+        }
+        catch (ArgumentOutOfRangeException exception) when (string.Equals(optionSet, "block-device-maximum", StringComparison.Ordinal))
+        {
+            // A fused kernel whose register use limits it below the device maximum is rejected at launch setup with an error that names the
+            // kernel and its own maximum; the case then runs at that maximum.
+            var maximum = MathBlockKernelMaximumMessage.Parse(exception.Message);
+            Assert.True(maximum >= 1 && maximum < options.FusedBlockSize, $"{optionSet}: kernel maximum {maximum}, block size {options.FusedBlockSize}.");
+            options = new MathBlocksCudaOptions { FusedBlockSize = maximum };
+            results = Run(options);
+        }
+
+        var clamped = 0;
+        for (var index = 0; index < cases.Length; index++)
+        {
+            var (name, expression, inputs, validity) = cases[index];
+            var context = $"{name} {optionSet}";
+            var reference = expression.EvaluateCoreCLR(inputs, validity);
+            Assert.Equal(reference.InvalidMask, results[index].InvalidMask);
+            foreach (var (outputName, value) in reference.Outputs)
+            {
+                AssertSameValue(value, results[index].Outputs[outputName], $"{context} output {outputName}");
+                AssertSameValue(reference.Validity[outputName], results[index].Validity[outputName], $"{context} validity {outputName}");
+            }
+
+            var launch = results[index].Launch;
+            Assert.NotNull(launch);
+            Assert.Equal(expression.CudaKernelName, launch.Operation);
+            Assert.Null(launch.NodeIndex);
+            Assert.Equal(options.FusedBlockSize, launch.ThreadsPerBlock);
+            Assert.Equal(Math.Min(options.FusedMaximumBlocks, launch.WantedBlocks), launch.Blocks);
+            Assert.Equal(launch.Blocks < launch.WantedBlocks ? "FusedMaximumBlocks" : null, launch.ClampedBy);
+            if (launch.ClampedBy is not null)
+                clamped++;
+        }
+
+        if (options.FusedMaximumBlocks < 8)
+            Assert.True(clamped > 0, $"{optionSet}: no case had more rows than the clamped grid covers.");
+    }
+
+    private static int DeviceMaximumThreadsPerBlock()
+    {
+        var native = typeof(MathBlocksCUDAWorker).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
+        var limits = native.GetMethod("GetDeviceLimits")!.Invoke(null, [0])!;
+        return (int)limits.GetType().GetProperty("MaximumThreadsPerBlock")!.GetValue(limits)!;
+    }
+
     // Runs the cases in one NVRTC program and compares each with EvaluateCoreCLR and the generic dispatcher. Returns
     // the cases compared, the valid outputs and the rows of valid outputs that are not valid in their row validity.
     private (int Ran, int Valid, long Filled) AssertCudaCases(
@@ -139,9 +229,9 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         foreach (var (name, value) in inputs)
             prototype[name] = value.IsValid ? value : value.Type.Kind switch
             {
-                MathBlockValueKind.Vector => MathBlockValue.Vector(new double[rows], value.Type.Unit),
+                MathBlockValueKind.Vector => MathBlockValue.Vector(new float[rows], value.Type.Unit),
                 MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(new bool[rows]),
-                _ => MathBlockValue.Scalar(0d, value.Type.Unit)
+                _ => MathBlockValue.Scalar(0f, value.Type.Unit)
             };
         return prototype;
     }
@@ -192,19 +282,19 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             Enumerable.Repeat((IReadOnlyDictionary<string, MathBlockValue>)inputs, repeats + 1).ToArray(),
             Enumerable.Repeat((IReadOnlyDictionary<string, MathBlockValue>?)null, repeats + 1).ToArray());
         var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner", true)!;
-        var fused = ((IReadOnlyList<double>)runner.GetProperty("LaunchMilliseconds")!.GetValue(null)!).Skip(1).ToArray();
+        var fused = ((IReadOnlyList<float>)runner.GetProperty("LaunchMilliseconds")!.GetValue(null)!).Skip(1).ToArray();
 
         using var generic = new MathBlocksCUDAWorker().Compile(program, inputs);
         generic.UploadInputs(inputs);
         generic.ExecuteResident();
         generic.Synchronize();
-        var dispatched = new double[repeats];
+        var dispatched = new float[repeats];
         for (var repeat = 0; repeat < repeats; repeat++)
         {
             var watch = Stopwatch.StartNew();
             generic.ExecuteResident();
             generic.Synchronize();
-            dispatched[repeat] = watch.Elapsed.TotalMilliseconds;
+            dispatched[repeat] = (float)watch.Elapsed.TotalMilliseconds;
         }
         var ratios = fused.Zip(dispatched, (left, right) => left / right).ToArray();
         var elementwise = program.PlanNodes.Count(node =>
@@ -217,10 +307,10 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         output.WriteLine($"generic ms, each: {string.Join(' ', dispatched.Select(value => value.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)))}");
     }
 
-    private static string Spread(double[] values)
+    private static string Spread(float[] values)
     {
         var sorted = values.Order().ToArray();
-        var median = (sorted[(sorted.Length - 1) / 2] + sorted[sorted.Length / 2]) / 2d;
+        var median = (sorted[(sorted.Length - 1) / 2] + sorted[sorted.Length / 2]) / 2f;
         return string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
             $"min {sorted[0]:F4}, median {median:F4}, max {sorted[^1]:F4}");
@@ -305,8 +395,8 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             var arguments = MathBlockElementwiseTestSupport.CreateArguments(source, FullRows, vectors, 61_000 + source.Length);
             var full = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
             {
-                ["other"] = MathBlockValue.Vector(Enumerable.Range(0, FullRows).Select(row => row % 1_000 * 0.25d).ToArray()),
-                ["fill"] = MathBlockValue.Scalar(-0d)
+                ["other"] = MathBlockValue.Vector(Enumerable.Range(0, FullRows).Select(row => row % 1_000 * 0.25f).ToArray()),
+                ["fill"] = MathBlockValue.Scalar(-0f)
             };
             for (var index = 0; index < arguments.Length; index++)
                 full[$"a{index}"] = arguments[index];
@@ -359,11 +449,11 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         string arguments)
     {
         var values = AdversarialValues;
-        var pairs = new List<(double Left, double Right)>();
+        var pairs = new List<(float Left, float Right)>();
         foreach (var left in values)
             foreach (var right in values)
                 pairs.Add((left, right));
-        var scalars = arguments.Contains('S', StringComparison.Ordinal) ? new[] { 2d, -0d, 0.5, 1d / 3d, -1d } : [2d];
+        var scalars = arguments.Contains('S', StringComparison.Ordinal) ? new[] { 2f, -0f, 0.5f, 1f / 3f, -1f } : [2f];
         foreach (var scalar in scalars)
         {
             var (program, all) = CreatePairProgram(identity, arguments, pairs, scalar);
@@ -383,8 +473,8 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
     private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) CreatePairProgram(
         string identity,
         string arguments,
-        List<(double Left, double Right)> pairs,
-        double scalar)
+        List<(float Left, float Right)> pairs,
+        float scalar)
     {
         var left = pairs.Select(pair => pair.Left).ToArray();
         var right = pairs.Select(pair => pair.Right).ToArray();

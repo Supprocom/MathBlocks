@@ -1,7 +1,7 @@
 # MathBlocks
 
 MathBlocks is a .NET 10 library for immutable, typed computation graphs with
-deterministic CoreCLR and CUDA execution. Its standard catalog contains 537
+deterministic CoreCLR and CUDA execution. Its standard catalog contains 573
 versioned mathematical operations, and every operation can be exchanged
 through both OpenMath 2.0 and Strict Content MathML 3.0.
 
@@ -10,7 +10,7 @@ through both OpenMath 2.0 and Strict Content MathML 3.0.
 Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: MathBlocks compiles its device module with the toolkit's NVRTC and does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/development.md).
 
 ```text
-dotnet add package Supprocom.MathBlocks --version 0.6.3
+dotnet add package Supprocom.MathBlocks --version 0.7.0
 ```
 
 ## Build a program
@@ -31,8 +31,8 @@ var program = builder.Output("area", area).Build();
 
 var result = program.Evaluate(new Dictionary<string, MathBlockValue>
 {
-    ["width"] = MathBlockValue.Scalar(6d),
-    ["height"] = MathBlockValue.Scalar(4d)
+    ["width"] = MathBlockValue.Scalar(6f),
+    ["height"] = MathBlockValue.Scalar(4f)
 });
 
 Console.WriteLine(result["area"].AsScalar());
@@ -42,7 +42,7 @@ Console.WriteLine(result["area"].AsScalar());
 
 `MathBlockOpenMath` preserves a complete typed program, while
 `MathBlockFormulaInterchange` projects one selected output as conventional
-OpenMath or Content MathML with an exact semantic annotation; all 537 standard
+OpenMath or Content MathML with an exact semantic annotation; all 573 standard
 operations have direct mappings.
 
 ```csharp
@@ -95,6 +95,6 @@ dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --confi
 
 ## License
 
-MathBlocks is licensed under [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/NOTICE)
+MathBlocks is available under your choice of the Supprocom Commercial License 2.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/NOTICE)
 file contains the project notice and source offer. Dependency notices and
 separate license terms are in [THIRD-PARTY-NOTICES.md](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/THIRD-PARTY-NOTICES.md).

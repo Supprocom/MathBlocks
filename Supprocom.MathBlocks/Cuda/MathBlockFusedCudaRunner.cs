@@ -8,19 +8,41 @@ namespace Supprocom.MathBlocks.Cuda;
 // invalid validity inputs are passed as zero-filled buffers.
 internal static class MathBlockFusedCudaRunner
 {
-    private const int BlockSize = 256;
-    private const int MaximumBlocks = 4096;
-
     // The launch-to-synchronize time of each case of the latest run, in milliseconds.
-    public static IReadOnlyList<double> LaunchMilliseconds { get; private set; } = [];
+    public static IReadOnlyList<float> LaunchMilliseconds { get; private set; } = [];
 
     public static MathBlockFusedResult[] Run(
         string consumerSource,
         bool fusedMultiplyAdd,
         IReadOnlyList<MathBlockFusedExpression> expressions,
         IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity)
+        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity) =>
+        RunWithOptions(consumerSource, fusedMultiplyAdd, expressions, inputs, validity, MathBlocksCudaOptions.Default);
+
+    // The same run with the fused launch options: FusedBlockSize threads per block and at most FusedMaximumBlocks blocks.
+    public static MathBlockFusedResult[] RunWithOptions(
+        string consumerSource,
+        bool fusedMultiplyAdd,
+        IReadOnlyList<MathBlockFusedExpression> expressions,
+        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
+        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity,
+        MathBlocksCudaOptions options) =>
+        RunWithDomain(consumerSource, fusedMultiplyAdd, expressions, inputs, validity, options, MathBlockDomainOptions.Default);
+
+    // The same run with the device source built for the domain options, so an elementwise row evaluates its source under them. Each case
+    // zeroes the module's non-convergence counters before its launch and reports them by operation identity in NonConvergedEvaluations.
+    public static MathBlockFusedResult[] RunWithDomain(
+        string consumerSource,
+        bool fusedMultiplyAdd,
+        IReadOnlyList<MathBlockFusedExpression> expressions,
+        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
+        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions)
     {
+        ArgumentNullException.ThrowIfNull(domainOptions);
+        domainOptions.Validate();
+        MathBlocksCudaOptionsValidator.ValidateRanges(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(consumerSource);
         ArgumentNullException.ThrowIfNull(expressions);
         ArgumentNullException.ThrowIfNull(inputs);
@@ -28,17 +50,24 @@ internal static class MathBlockFusedCudaRunner
         if (inputs.Count != expressions.Count || validity.Count != expressions.Count)
             throw new ArgumentException("Each case requires an expression, its inputs and its validity.", nameof(inputs));
 
+        MathBlocksCudaOptionsValidator.ValidateDevice(options, MathBlocksCudaNative.GetDeviceLimits(options.DeviceOrdinal));
         var ptx = MathBlocksCudaNative.CompilePtx(
-            MathBlockCudaDeviceModule.ComposeSource(consumerSource),
+            MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
             "mathblocks-fused.cu",
-            fusedMultiplyAdd);
+            fusedMultiplyAdd,
+            options.DeviceOrdinal);
         MathBlocksCudaNative.ThrowIfFailed(MathBlocksCudaNative.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         try
         {
+            MathBlocksCudaNative.ThrowIfFailed(
+                MathBlocksCudaNative.cuModuleGetGlobal(
+                    out var countsPointer, out var countsBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
+                "cuModuleGetGlobal(mathblocks_nonconvergence_counts)");
+            var counters = (countsPointer, checked((int)countsBytes));
             var results = new MathBlockFusedResult[expressions.Count];
-            var times = new double[expressions.Count];
+            var times = new float[expressions.Count];
             for (var index = 0; index < results.Length; index++)
-                results[index] = RunCase(module, expressions[index], inputs[index], validity[index], out times[index]);
+                results[index] = RunCase(module, expressions[index], inputs[index], validity[index], options, counters, out times[index]);
             LaunchMilliseconds = times;
             return results;
         }
@@ -53,11 +82,19 @@ internal static class MathBlockFusedCudaRunner
         MathBlockFusedExpression expression,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue>? validity,
-        out double launchMilliseconds)
+        MathBlocksCudaOptions options,
+        (ulong Pointer, int Bytes) counters,
+        out float launchMilliseconds)
     {
         MathBlocksCudaNative.ThrowIfFailed(
             MathBlocksCudaNative.cuModuleGetFunction(out var function, module, expression.CudaKernelName),
             "cuModuleGetFunction");
+        MathBlocksCudaOptionsValidator.ValidateKernel(
+            options.FusedBlockSize,
+            MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(function),
+            nameof(MathBlocksCudaOptions.FusedBlockSize),
+            expression.CudaKernelName,
+            "the fused-expression kernel");
         var program = expression.Program;
         var rows = 0;
         foreach (var name in expression.VectorInputNames)
@@ -74,13 +111,13 @@ internal static class MathBlockFusedCudaRunner
             var name = expression.VectorInputNames[ordinal];
             var value = inputs[name];
             inputPointers[ordinal] = program.Inputs[name].Kind == MathBlockValueKind.Vector
-                ? allocations.Upload(value.IsValid ? value.AsVector().ToArray() : new double[rows])
+                ? allocations.Upload(value.IsValid ? value.AsVector().ToArray() : new float[rows])
                 : allocations.Upload(ToFlags(value, rows));
             if (validity is not null && validity.TryGetValue(name, out var rowValidity))
                 validityPointers[ordinal] = allocations.Upload(ToFlags(rowValidity, rows));
         }
 
-        var scalars = new double[Math.Max(1, expression.ScalarInputNames.Count)];
+        var scalars = new float[Math.Max(1, expression.ScalarInputNames.Count)];
         for (var ordinal = 0; ordinal < expression.ScalarInputNames.Count; ordinal++)
             if (inputs[expression.ScalarInputNames[ordinal]] is { IsValid: true } scalar)
                 scalars[ordinal] = scalar.AsScalar();
@@ -91,7 +128,7 @@ internal static class MathBlockFusedCudaRunner
         for (var index = 0; index < outputCount; index++)
         {
             var isNumber = program.Outputs[expression.OutputNames[index]].Kind == MathBlockValueKind.Vector;
-            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? sizeof(double) : sizeof(int))));
+            outputPointers[index] = allocations.Allocate(checked(rows * (isNumber ? sizeof(float) : sizeof(int))));
             outputValidityPointers[index] = allocations.Allocate(checked(rows * sizeof(int)));
         }
 
@@ -102,27 +139,66 @@ internal static class MathBlockFusedCudaRunner
         var outputValidityTable = allocations.Upload(outputValidityPointers);
         var mask = allocations.Upload(new ulong[1]);
         var rowCount = (long)rows;
+        var wantedBlocks = rows > 0 ? ((long)rows + options.FusedBlockSize - 1L) / options.FusedBlockSize : 0L;
+        var blocks = Math.Min(options.FusedMaximumBlocks, wantedBlocks);
+        ZeroCounters(counters);
         var watch = Stopwatch.StartNew();
         if (rows > 0)
-            Launch(function, rows, inputTable, scalarTable, validityTable, rowCount, outputTable, outputValidityTable, mask);
-        launchMilliseconds = watch.Elapsed.TotalMilliseconds;
+            Launch(function, (uint)blocks, options.FusedBlockSize, inputTable, scalarTable, validityTable, rowCount, outputTable, outputValidityTable, mask);
+        launchMilliseconds = (float)watch.Elapsed.TotalMilliseconds;
 
         var outputs = new Array[outputCount];
         var validityOutputs = new int[outputCount][];
         for (var index = 0; index < outputCount; index++)
         {
             outputs[index] = program.Outputs[expression.OutputNames[index]].Kind == MathBlockValueKind.Vector
-                ? Download<double>(outputPointers[index], rows)
+                ? Download<float>(outputPointers[index], rows)
                 : Download<int>(outputPointers[index], rows);
             validityOutputs[index] = Download<int>(outputValidityPointers[index], rows);
         }
         var invalidMask = Download<ulong>(mask, 1)[0];
-        return expression.CreateCudaResult(inputs, validity, outputs, validityOutputs, invalidMask);
+        var nonConverged = ReadCounters(counters);
+        var result = expression.CreateCudaResult(inputs, validity, outputs, validityOutputs, invalidMask);
+        result.NonConvergedEvaluations = nonConverged;
+        result.Launch = new MathBlockCudaLaunch(
+            expression.CudaKernelName,
+            null,
+            (int)blocks,
+            options.FusedBlockSize,
+            0L,
+            wantedBlocks,
+            blocks < wantedBlocks ? nameof(MathBlocksCudaOptions.FusedMaximumBlocks) : null);
+        return result;
+    }
+
+    private static unsafe void ZeroCounters((ulong Pointer, int Bytes) counters)
+    {
+        var zeros = new byte[counters.Bytes];
+        fixed (byte* source = zeros)
+            MathBlocksCudaNative.ThrowIfFailed(
+                MathBlocksCudaNative.cuMemcpyHtoD(counters.Pointer, (IntPtr)source, (UIntPtr)(uint)counters.Bytes),
+                "cuMemcpyHtoD(non-convergence counters)");
+    }
+
+    // The counters by operation identity, in the order of MathBlockCudaDeviceModule.Operations; empty when no evaluation failed to converge.
+    private static IReadOnlyDictionary<string, long> ReadCounters((ulong Pointer, int Bytes) counters)
+    {
+        var counts = Download<long>(counters.Pointer, counters.Bytes / sizeof(long));
+        var identities = MathBlockCudaDeviceModule.OperationIdentities;
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        for (var index = 0; index < counts.Length && index < identities.Count; index++)
+        {
+            if (counts[index] != 0)
+                result[identities[index]] = counts[index];
+        }
+
+        return result.Count == 0 ? MathBlockFusedResult.NoNonConverged : result;
     }
 
     private static unsafe void Launch(
         IntPtr function,
-        int rows,
+        uint blocks,
+        int blockSize,
         ulong inputTable,
         ulong scalarTable,
         ulong validityTable,
@@ -131,7 +207,6 @@ internal static class MathBlockFusedCudaRunner
         ulong outputValidityTable,
         ulong mask)
     {
-        var blocks = (uint)Math.Min(MaximumBlocks, (rows + BlockSize - 1) / BlockSize);
         var parameters = stackalloc IntPtr[7];
         parameters[0] = (IntPtr)(&inputTable);
         parameters[1] = (IntPtr)(&scalarTable);
@@ -142,7 +217,7 @@ internal static class MathBlockFusedCudaRunner
         parameters[6] = (IntPtr)(&mask);
         MathBlocksCudaNative.ThrowIfFailed(
             NativeMethods.cuLaunchKernel(
-                function, blocks, 1, 1, BlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                function, blocks, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
             "cuLaunchKernel");
         MathBlocksCudaNative.ThrowIfFailed(NativeMethods.cuCtxSynchronize(), "cuCtxSynchronize");
     }
