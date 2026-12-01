@@ -156,15 +156,19 @@ internal static unsafe class MathBlockMaskedExpansion
         var values = new float[count];
         var valid = new int[count];
         var decayTable = new float[missing + 2];
+        var finite = 1;
         fixed (float* seriesPointer = series)
         fixed (int* flagsPointer = flags)
         fixed (float* tablePointer = decayTable)
         fixed (float* valuesPointer = values)
         fixed (int* validPointer = valid)
         {
-            MathBlockMaskedWindow.Expanding(
+            finite = MathBlockMaskedWindow.Expanding(
                 kind, validity ? 1 : 0, seriesPointer, flagsPointer, count, first, second, width, missing, fill, tablePointer, valuesPointer, validPointer);
         }
+
+        if (finite == 0)
+            return MathBlockOperationFactory.Invalid(resolver, inputs, "The result contains a nonfinite value.");
 
         if (validity)
         {

@@ -7,7 +7,10 @@ namespace Supprocom.MathBlocks;
 // LINQ, no allocation, no exceptions, no generics. The caller validates the inputs (equal lengths, W >= 1, 0 <= K < W, K an integer,
 // the parameters of the base operation) and supplies the arrays; the presence and validity flags are ints (0 or 1).
 //
-// A slot is absent when presence is 0; a present non-finite value is treated as absent. The state holds across an absent slot (the
+// A slot is absent when presence is 0 and only then; only absent slots count toward K. A present non-finite value is a data error,
+// not missing data: it enters the state as today's operation would, and the call reports it (the return value), whatever K is. The
+// same holds for a present slot whose result is non-finite (an overflow of the state), which today's operation turns into an invalid
+// result: one bad row invalidates the whole output. A re-seed does not undo it. The state holds across an absent slot (the
 // EMA decays by delta, the slots since the previous present one). A gap of more than K absent slots re-seeds the state at the next
 // present slot, as at today's index 0. Row t is valid when slot t is present, t - seed + 1 >= W and the W slots ending at t hold at
 // most K absent; an invalid row holds the fill (or 0 in the validity form). The work per row is constant: the EMA decay comes from
@@ -33,10 +36,10 @@ internal static unsafe class MathBlockMaskedWindow
         return leftSmaller ? left : (rightSmaller ? right : (leftNegativeZero ? left : right));
     }
 
-    // 1 when slot is before the series, absent or non-finite; 0 when it is a usable present value.
-    internal static int AbsentSlot(float* x, int* present, int slot)
+    // 1 when slot is before the series or absent; 0 when it is present.
+    internal static int AbsentSlot(int* present, int slot)
     {
-        var usable = slot >= 0 && present[slot] != 0 && IsFinite(x[slot]);
+        var usable = slot >= 0 && present[slot] != 0;
         return usable ? 0 : 1;
     }
 
@@ -44,8 +47,9 @@ internal static unsafe class MathBlockMaskedWindow
     // for the cumulative deviation, the lower and upper thresholds (first, second) for the hysteresis; the other kinds ignore them.
     // validity 0 writes the values (the fill on invalid rows) to values; validity 1 writes 1 or 0 to valid; the other array is not
     // written, so the device passes its one output buffer as both. decayTable holds maxMissing + 2 floats and is read and written for
-    // the EMA only.
-    internal static void Expanding(
+    // the EMA only. The result is 1, or 0 when a present value or a present row's result is non-finite: the whole output is then invalid,
+    // as today's operation gives, at any K (the arrays hold the rows that were computed).
+    internal static int Expanding(
         int kind, int validity, float* x, int* present, int n, float first, float second, int width, int maxMissing, float fill,
         float* decayTable, float* values, int* valid)
     {
@@ -63,10 +67,11 @@ internal static unsafe class MathBlockMaskedWindow
         var state = 0f;
         var minimum = 0f;
         var absent = width;
+        var finite = 1;
         for (var t = 0; t < n; t++)
         {
             var value = x[t];
-            var here = present[t] != 0 && IsFinite(value);
+            var here = present[t] != 0;
             var delta = t - last;
             var reseed = !seeded || delta - 1 > maxMissing;
 
@@ -97,12 +102,15 @@ internal static unsafe class MathBlockMaskedWindow
             last = here ? t : last;
 
             // The window of the W slots ending at t: slot t enters and slot t - W leaves.
-            absent += AbsentSlot(x, present, t) - AbsentSlot(x, present, t - width);
+            absent += AbsentSlot(present, t) - AbsentSlot(present, t - width);
+            finite = here && !(IsFinite(value) && IsFinite(output)) ? 0 : finite;
             var ok = here && t - seed + 1 >= width && absent <= maxMissing;
             if (validity == 0)
                 values[t] = ok ? output : fill;
             else
                 valid[t] = ok ? 1 : 0;
         }
+
+        return finite;
     }
 }

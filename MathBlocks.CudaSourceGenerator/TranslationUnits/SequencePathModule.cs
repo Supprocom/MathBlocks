@@ -749,7 +749,8 @@ internal static unsafe class SequencePathModule
     // K + 2 floats lives in the scratch of the output slot (K + 2 <= count + 2 floats, within the count + 1 eight-byte units that the
     // planner reserves, MathBlocksCUDAProgram.ResolveScratchDoubles). The inputs are the series, its presence, the parameters of the base
     // operation (alpha, none, reference, lower and upper, none), the width W, the maximum missing K and, for the value form, the fill.
-    // The whole call is invalid when an input is invalid, the lengths differ, a parameter leaves the base operation's domain, W is not
+    // The whole call is invalid when an input is invalid, the lengths differ, a present value or a present row's result is non-finite (a data
+    // error, at any K, as today's operation gives), a parameter leaves the base operation's domain, W is not
     // an integer of at least 1 or K is not an integer with 0 <= K < W. The width is limited to count + 1 and K to count, which changes
     // no row and keeps the arithmetic in int. An absent or non-finite present slot holds the state; a gap of more than K absent slots
     // re-seeds it at the next present slot. Row t is valid when slot t is present, t - seed + 1 >= W and at most K of the W slots
@@ -820,7 +821,7 @@ internal static unsafe class SequencePathModule
             {
                 int width = width_value < (float)count + 1.0f ? (int)width_value : count + 1;
                 int missing = missing_value < (float)count ? (int)missing_value : count;
-                Supprocom.MathBlocks.MathBlockMaskedWindow.Expanding(
+                int masked_finite = Supprocom.MathBlocks.MathBlockMaskedWindow.Expanding(
                     kind,
                     sibling ? 1 : 0,
                     (float*)series->data_pointer,
@@ -834,6 +835,8 @@ internal static unsafe class SequencePathModule
                     (float*)output->scratch_pointer,
                     (float*)output->data_pointer,
                     (int*)output->data_pointer);
+                if (masked_finite == 0)
+                    output->valid = 0;
             }
         }
     }
