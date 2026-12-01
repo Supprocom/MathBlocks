@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Supprocom.MathBlocks;
 
 // The masked form of a window.* source: window-masked.<source> with inputs (series..., presence, params..., width,
@@ -132,6 +134,7 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var source = lifted.Source;
         var presence = inputs[seriesCount].AsBooleanVector().ToArray();
+        var presenceBytes = MemoryMarshal.Cast<bool, byte>(presence.AsSpan());
         var offsets = new int[width];
         var floatSeries = new float[]?[seriesCount];
         var flagSeries = new bool[]?[seriesCount];
@@ -170,7 +173,7 @@ internal sealed class MathBlockMaskedWindowForm
             var value = fill;
             if (presence[end])
             {
-                var gathered = MathBlockMaskedGather.Positions(presence, start, width, offsets);
+                var gathered = MathBlockMaskedGather.Positions(presenceBytes, start, width, offsets);
                 if (MathBlockMaskedGather.IsAdmissible(true, width, gathered, maxMissing))
                 {
                     for (var index = 0; index < seriesCount; index++)
@@ -195,7 +198,12 @@ internal sealed class MathBlockMaskedWindowForm
                                 flagBuffers[index][gathered] = buffer;
                                 wrapped[index][gathered] = MathBlockValue.BooleanVector(buffer, true);
                             }
-                            MathBlockMaskedGather.GatherFlags(flagSeries[index]!, start, offsets, gathered, buffer);
+                            MathBlockMaskedGather.GatherFlags(
+                                MemoryMarshal.Cast<bool, byte>(flagSeries[index]!.AsSpan()),
+                                start,
+                                offsets,
+                                gathered,
+                                MemoryMarshal.Cast<bool, byte>(buffer.AsSpan()));
                         }
                         windowInputs[index] = wrapped[index][gathered];
                     }

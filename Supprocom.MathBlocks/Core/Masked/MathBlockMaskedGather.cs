@@ -5,14 +5,15 @@ namespace Supprocom.MathBlocks;
 // number of steps in the window width (or in the gathered count), whatever the mask holds.
 internal static class MathBlockMaskedGather
 {
+    // The presence and Boolean series are bytes, 0 for false and 1 for true (on CoreCLR a bool[] is viewed as bytes).
     // Writes into offsets the offset (0 .. width - 1) of each present slot of the window that starts at start, in
     // order, and returns their count n. The slots after n are left as they were.
-    internal static int Positions(ReadOnlySpan<bool> presence, int start, int width, Span<int> offsets)
+    internal static int Positions(ReadOnlySpan<byte> presence, int start, int width, Span<int> offsets)
     {
         var count = 0;
         for (var slot = 0; slot < width; slot++)
         {
-            if (presence[start + slot])
+            if (presence[start + slot] != 0)
             {
                 offsets[count] = slot;
                 count++;
@@ -28,8 +29,8 @@ internal static class MathBlockMaskedGather
             scratch[index] = values[start + offsets[index]];
     }
 
-    // The same for a Boolean series.
-    internal static void GatherFlags(ReadOnlySpan<bool> values, int start, ReadOnlySpan<int> offsets, int count, Span<bool> scratch)
+    // The same for a Boolean series, held as bytes (0 or 1): a Boolean pointer does not translate to a device view.
+    internal static void GatherFlags(ReadOnlySpan<byte> values, int start, ReadOnlySpan<int> offsets, int count, Span<byte> scratch)
     {
         for (var index = 0; index < count; index++)
             scratch[index] = values[start + offsets[index]];
