@@ -6,6 +6,6 @@ internal static partial class PathMathBlocks
     {
         internal const string Identity = "path.cumulative-deviation-masked-valid@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => PathCumulativeDeviationMaskedValidV1BlockCpu.Create();
+        internal static MathBlockOperation Create() => MathBlockPath.MaskedCumulativeDeviationValid();
     }
 }

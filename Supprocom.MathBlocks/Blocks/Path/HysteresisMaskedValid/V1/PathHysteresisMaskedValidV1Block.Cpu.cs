@@ -1,7 +1,8 @@
 namespace Supprocom.MathBlocks;
 
-internal static class PathHysteresisMaskedValidV1BlockCpu
+public static partial class MathBlockPath
 {
-    internal static MathBlockOperation Create() => MathBlockMaskedExpansion.Create(
+    /// <summary>Creates the <c>path.hysteresis-masked-valid@1</c> operation.</summary>
+    internal static MathBlockOperation MaskedHysteresisValid() => MathBlockMaskedExpansion.Create(
         "path.hysteresis-masked-valid", MathBlockMaskedExpansion.Hysteresis, validity: true, MathBlockCausalityInfo.Expanding);
 }

@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.cumulative-sum-masked-valid@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => VectorCumulativeSumMaskedValidV1BlockCpu.Create();
+        internal static MathBlockOperation Create() => MathBlockVectorMath.MaskedCumulativeSumValid();
     }
 }

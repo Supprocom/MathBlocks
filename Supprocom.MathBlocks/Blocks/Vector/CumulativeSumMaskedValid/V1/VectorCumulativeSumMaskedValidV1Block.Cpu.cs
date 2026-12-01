@@ -1,7 +1,8 @@
 namespace Supprocom.MathBlocks;
 
-internal static class VectorCumulativeSumMaskedValidV1BlockCpu
+public static partial class MathBlockVectorMath
 {
-    internal static MathBlockOperation Create() => MathBlockMaskedExpansion.Create(
+    /// <summary>Creates the <c>vector.cumulative-sum-masked-valid@1</c> operation.</summary>
+    internal static MathBlockOperation MaskedCumulativeSumValid() => MathBlockMaskedExpansion.Create(
         "vector.cumulative-sum-masked-valid", MathBlockMaskedExpansion.CumulativeSum, validity: true, MathBlockCausalityInfo.Expanding);
 }

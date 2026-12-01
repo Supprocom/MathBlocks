@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "sequence.exponential-moving-average-masked-valid@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => SequenceExponentialMovingAverageMaskedValidV1BlockCpu.Create();
+        internal static MathBlockOperation Create() => MathBlockVectorMath.MaskedExponentialMovingAverageValid();
     }
 }

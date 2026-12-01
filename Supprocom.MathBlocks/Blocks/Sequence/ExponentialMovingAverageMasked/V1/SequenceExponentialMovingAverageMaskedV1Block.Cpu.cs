@@ -1,7 +1,8 @@
 namespace Supprocom.MathBlocks;
 
-internal static class SequenceExponentialMovingAverageMaskedV1BlockCpu
+public static partial class MathBlockVectorMath
 {
-    internal static MathBlockOperation Create() => MathBlockMaskedExpansion.Create(
+    /// <summary>Creates the <c>sequence.exponential-moving-average-masked@1</c> operation.</summary>
+    internal static MathBlockOperation MaskedExponentialMovingAverage() => MathBlockMaskedExpansion.Create(
         "sequence.exponential-moving-average-masked", MathBlockMaskedExpansion.ExponentialMovingAverage, validity: false, MathBlockCausalityInfo.Expanding);
 }

@@ -1,7 +1,8 @@
 namespace Supprocom.MathBlocks;
 
-internal static class PathReflectedCumulativeSumMaskedV1BlockCpu
+public static partial class MathBlockPath
 {
-    internal static MathBlockOperation Create() => MathBlockMaskedExpansion.Create(
+    /// <summary>Creates the <c>path.reflected-cumulative-sum-masked@1</c> operation.</summary>
+    internal static MathBlockOperation MaskedReflectedCumulativeSum() => MathBlockMaskedExpansion.Create(
         "path.reflected-cumulative-sum-masked", MathBlockMaskedExpansion.ReflectedCumulativeSum, validity: false, MathBlockCausalityInfo.Expanding);
 }

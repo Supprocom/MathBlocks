@@ -6,6 +6,6 @@ internal static partial class PathMathBlocks
     {
         internal const string Identity = "path.reflected-cumulative-sum-masked@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
-        internal static MathBlockOperation Create() => PathReflectedCumulativeSumMaskedV1BlockCpu.Create();
+        internal static MathBlockOperation Create() => MathBlockPath.MaskedReflectedCumulativeSum();
     }
 }
