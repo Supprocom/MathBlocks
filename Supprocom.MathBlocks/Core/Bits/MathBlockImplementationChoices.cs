@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics.X86;
 using System.Text.Json;
 
 namespace Supprocom.MathBlocks;
@@ -14,6 +15,8 @@ internal static class MathBlockImplementationChoices
     private static readonly string TargetName = DetectTarget();
     private static readonly Dictionary<string, MathBlockImplementation> Rows = LoadRows(TargetName);
 
+    internal static readonly MathBlockImplementation CopySignSingle = Resolve("copysign", "single");
+    internal static readonly MathBlockImplementation IsNaNSingle = Resolve("isnan", "single");
     internal static readonly MathBlockImplementation MinSingle = Resolve("min", "single");
     internal static readonly MathBlockImplementation MaxSingle = Resolve("max", "single");
     internal static readonly MathBlockImplementation TruncateSingle = Resolve("trunc", "single");
@@ -31,31 +34,26 @@ internal static class MathBlockImplementationChoices
     internal static MathBlockImplementation Resolve(string function, string precision) =>
         Rows.TryGetValue(function + "/" + precision, out var choice) ? choice : MathBlockImplementation.Bits;
 
-    /// <summary>Reads the model string of the CPU (the same text the calibration tool writes into the table as the target).</summary>
+    /// <summary>
+    /// Reads the brand string of the CPU from CPUID (leaves 0x80000002 to 0x80000004), with its runs of spaces made one, which is the model name the calibration tool writes into the
+    /// table as the target. A processor that has no such leaves, and every non-x86 one, is "unknown" and gets the reference. The library reads no file and no environment variable.
+    /// </summary>
     internal static string DetectTarget()
     {
-        try
+        if (!X86Base.IsSupported || X86Base.CpuId(unchecked((int)0x8000_0000u), 0).Eax < unchecked((int)0x8000_0004u))
+            return "unknown";
+        var bytes = new byte[48];
+        for (var leaf = 0; leaf < 3; leaf++)
         {
-            if (File.Exists("/proc/cpuinfo"))
-            {
-                foreach (var line in File.ReadLines("/proc/cpuinfo"))
-                {
-                    if (!line.StartsWith("model name", StringComparison.Ordinal))
-                        continue;
-                    var colon = line.IndexOf(':', StringComparison.Ordinal);
-                    if (colon >= 0)
-                        return line[(colon + 1)..].Trim();
-                }
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
+            var (eax, ebx, ecx, edx) = X86Base.CpuId(unchecked((int)0x8000_0002u) + leaf, 0);
+            BitConverter.TryWriteBytes(bytes.AsSpan(leaf * 16, 4), eax);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 4, 4), ebx);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 8, 4), ecx);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 12, 4), edx);
         }
 
-        return Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "unknown";
+        var words = System.Text.Encoding.ASCII.GetString(bytes).Replace('\0', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? "unknown" : string.Join(' ', words);
     }
 
     /// <summary>Reads the table's text and gives the choices of one CPU, keyed by function and precision, for the CoreCLR route.</summary>

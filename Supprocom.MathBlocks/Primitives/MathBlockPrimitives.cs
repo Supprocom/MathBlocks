@@ -33,7 +33,11 @@ internal static class MathBlockPrimitives
         return -value;
     }
 
-    public static float CopySign(float magnitude, float sign) => MathBlockBits32.CopySign(magnitude, sign);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float CopySign(float magnitude, float sign) =>
+        MathBlockImplementationChoices.CopySignSingle == MathBlockImplementation.Hardware
+            ? MathF.CopySign(magnitude, sign)
+            : MathBlockBits32.CopySign(magnitude, sign);
 
     public static int Sign(float value) => MathBlockBits32.Sign(value);
 
@@ -152,7 +156,9 @@ internal static class MathBlockPrimitives
 
     public static bool IsFinite(float value) => MathBlockBits32.IsFinite(value);
 
-    public static bool IsNaN(float value) => MathBlockBits32.IsNaN(value);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNaN(float value) =>
+        MathBlockImplementationChoices.IsNaNSingle == MathBlockImplementation.Hardware ? float.IsNaN(value) : MathBlockBits32.IsNaN(value);
 
     public static bool IsPositiveInfinity(float value) => ToBits(value) == 0x7f80_0000u;
 
