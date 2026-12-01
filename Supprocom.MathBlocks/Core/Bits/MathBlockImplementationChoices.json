@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 50 percent (measurements on a shared machine vary by up to a factor of two between runs).",
+  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 50 percent (measurements on a shared machine vary by up to a factor of two between runs). Rows of route device-native: ps is picoseconds per evaluation of a dependent chain on the device (two passes); the choice is the reference unless a candidate equal to the reference over the sweep is faster in both passes by more than the pass-to-pass spread.",
   "rows": [
     {
       "function": "abs",
@@ -1146,6 +1146,508 @@
       "proof": {
         "bits": "the reference",
         "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 1.823,
+          "pass2": 1.84
+        },
+        "hardware": {
+          "pass1": 1.744,
+          "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.066,
+          "pass2": 2.076
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch abs/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 1.831,
+          "pass2": 1.838
+        },
+        "hardware": {
+          "pass1": 1.759,
+          "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.276,
+          "pass2": 2.277
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch neg/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference ff800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 3.902,
+          "pass2": 3.905
+        },
+        "hardware": {
+          "pass1": 1.825,
+          "pass2": 1.831
+        },
+        "hybrid": {
+          "pass1": 2.212,
+          "pass2": 2.227
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch trunc/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 5.755,
+          "pass2": 5.67
+        },
+        "hardware": {
+          "pass1": 1.834,
+          "pass2": 1.833
+        },
+        "hybrid": {
+          "pass1": 2.213,
+          "pass2": 2.223
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch floor/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 5.392,
+          "pass2": 5.396
+        },
+        "hardware": {
+          "pass1": 1.82,
+          "pass2": 1.838
+        },
+        "hybrid": {
+          "pass1": 2.281,
+          "pass2": 2.215
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ceil/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "round",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 6.516,
+          "pass2": 6.521
+        },
+        "hardware": {
+          "pass1": 1.852,
+          "pass2": 1.826
+        },
+        "hybrid": {
+          "pass1": 2.205,
+          "pass2": 2.218
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch round/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 2.054,
+          "pass2": 2.057
+        },
+        "hardware": {
+          "pass1": 2.045,
+          "pass2": 2.059
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "min",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.538,
+          "pass2": 4.548
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "max",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.538,
+          "pass2": 4.551
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.591,
+          "pass2": 3.368
+        },
+        "hardware": {
+          "pass1": 3.345,
+          "pass2": 3.353
+        },
+        "hybrid": {
+          "pass1": 3.752,
+          "pass2": 3.748
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/32/hw [signalling NaN, positive]: input 7f800001 hw 80000000 reference 7fffffff",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 9.258,
+          "pass2": 9.432
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.664,
+          "pass2": 3.673
+        },
+        "hardware": {
+          "pass1": 8.069,
+          "pass2": 7.907
+        },
+        "hybrid": {
+          "pass1": 7.898,
+          "pass2": 7.904
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch abs/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.659,
+          "pass2": 3.664
+        },
+        "hardware": {
+          "pass1": 7.9,
+          "pass2": 7.909
+        },
+        "hybrid": {
+          "pass1": 7.902,
+          "pass2": 7.908
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch neg/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference fff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 5.165,
+          "pass2": 5.172
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.761,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch trunc/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 7.272,
+          "pass2": 7.276
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch floor/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 7.277,
+          "pass2": 7.279
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.758
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ceil/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "round",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 8.259,
+          "pass2": 8.261
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.764
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch round/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 6.272,
+          "pass2": 6.263
+        },
+        "hardware": {
+          "pass1": 6.482,
+          "pass2": 6.492
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "min",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 11.505,
+          "pass2": 11.462
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "max",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 11.477,
+          "pass2": 11.486
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.73,
+          "pass2": 4.751
+        },
+        "hardware": {
+          "pass1": 23.713,
+          "pass2": 23.604
+        },
+        "hybrid": {
+          "pass1": 23.708,
+          "pass2": 23.599
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw ffffffff80000000 reference 000000007fffffff",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 14.257,
+          "pass2": 14.137
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
       }
     }
   ]

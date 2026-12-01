@@ -54,14 +54,25 @@ public sealed class MathBlockBitsDeviceSourceTests
                 "CompilePtxWithoutDevice",
                 BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
                 [typeof(string), typeof(string), typeof(string)])!;
-        var bytes = (byte[])compile.Invoke(null, [TranspiledSource(), "mathblocks-bits.cu", Architecture])!;
+        var source = TranspiledSource();
+        var bytes = (byte[])compile.Invoke(null, [source, "mathblocks-bits.cu", Architecture])!;
         var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+        // MATHBLOCKS_BITS_DUMP names a folder that receives the CUDA source and the PTX, to read what an instruction compiles to.
+        var dump = Environment.GetEnvironmentVariable("MATHBLOCKS_BITS_DUMP");
+        if (!string.IsNullOrEmpty(dump))
+        {
+            _ = Directory.CreateDirectory(dump);
+            File.WriteAllText(Path.Combine(dump, "mathblocks-bits.cu"), source);
+            File.WriteAllText(Path.Combine(dump, "mathblocks-bits.ptx"), ptx);
+        }
+
         Assert.Contains(".entry bits32_floor_ref", ptx, StringComparison.Ordinal);
-        Assert.Contains(".entry bits64_scaleb_hw", ptx, StringComparison.Ordinal);
+        Assert.Contains(".entry bits64_floor_hy", ptx, StringComparison.Ordinal);
+        Assert.DoesNotContain("bits32_scaleb_hw", ptx, StringComparison.Ordinal);
 
         var findings = MathBlockPtxAllowListTests.Scan(ptx);
-        var reference = findings.Where(finding => !finding.Contains("_hw", StringComparison.Ordinal)).ToArray();
-        var hardware = findings.Where(finding => finding.Contains("_hw", StringComparison.Ordinal)).ToArray();
+        var reference = findings.Where(finding => !finding.Contains("_hw", StringComparison.Ordinal) && !finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
+        var hardware = findings.Where(finding => finding.Contains("_hw", StringComparison.Ordinal) || finding.Contains("_hy", StringComparison.Ordinal)).ToArray();
         // The hardware candidates' findings are data for the choice table: a candidate with a finding is not chosen on the device.
         Console.WriteLine("hardware candidates with an allow-list finding: " + hardware.Length);
         foreach (var finding in hardware)
