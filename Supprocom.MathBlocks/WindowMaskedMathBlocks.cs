@@ -70,7 +70,9 @@ internal static class WindowMaskedMathBlocks
         var sample = new List<MathBlockValue>(sourceArity + 4);
         for (var index = 0; index < seriesCount; index++)
             sample.Add(inputs[index]);
-        sample.Add(MathBlockValue.BooleanVector(Enumerable.Repeat(true, length)));
+        var present = new bool[length];
+        Array.Fill(present, true);
+        sample.Add(MathBlockValue.BooleanVector(present));
         for (var index = seriesCount; index < sourceArity; index++)
             sample.Add(inputs[index]);
         sample.Add(inputs[sourceArity]);
