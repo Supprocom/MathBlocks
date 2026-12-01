@@ -1,16 +1,19 @@
 namespace Supprocom.MathBlocks;
 
 // The shared core of the masked expanding and recursive operations: sequence.exponential-moving-average, vector.cumulative-sum,
-// path.cumulative-deviation, path.hysteresis and path.reflected-cumulative-sum. Plain static methods over arrays and indices,
-// so the same source can be transpiled for the device: no LINQ, no allocation, no exceptions, no generics. The caller
-// validates the inputs at plan time (equal lengths, W >= 1, 0 <= K < W, K an integer) and supplies the output arrays.
+// path.cumulative-deviation, path.hysteresis and path.reflected-cumulative-sum. One source for CoreCLR and the device: this file is
+// compiled into Supprocom.MathBlocks, and MathBlocks.CudaSourceGenerator transpiles it together with SequencePathModule.cs, as it does
+// for the type rules (TypeRuleUnit.cs). It holds no CSharp2CUDA type, only plain static methods over ints, floats and pointers: no
+// LINQ, no allocation, no exceptions, no generics. The caller validates the inputs (equal lengths, W >= 1, 0 <= K < W, K an integer,
+// the parameters of the base operation) and supplies the arrays; the presence and validity flags are ints (0 or 1).
 //
-// A slot is absent when presence is false; a present non-finite value is treated as absent. The state holds across an absent
-// slot (the EMA decays by delta, the slots since the previous present one). A gap of more than K absent slots re-seeds the
-// state at the next present slot, as at today's index 0. Row t is valid when slot t is present, t - seed + 1 >= W and the
-// W slots ending at t hold at most K absent; an invalid row holds the fill. The per-row work is the W slots of the window
-// (and K + 1 products for the EMA decay) whatever the mask: every loop has a fixed trip count and the mask only selects.
-internal static class MathBlockMaskedWindow
+// A slot is absent when presence is 0; a present non-finite value is treated as absent. The state holds across an absent slot (the
+// EMA decays by delta, the slots since the previous present one). A gap of more than K absent slots re-seeds the state at the next
+// present slot, as at today's index 0. Row t is valid when slot t is present, t - seed + 1 >= W and the W slots ending at t hold at
+// most K absent; an invalid row holds the fill (or 0 in the validity form). The work per row is constant: the EMA decay comes from
+// a table of K + 2 products formed once per call in the order of repeated multiplication (so the bits are those of the loop), and
+// the absent count of the window slides by one slot per row (an integer, so it is exact). The mask only selects.
+internal static unsafe class MathBlockMaskedWindow
 {
     internal const int ExponentialMovingAverageKind = 0;
     internal const int CumulativeSumKind = 1;
@@ -30,30 +33,48 @@ internal static class MathBlockMaskedWindow
         return leftSmaller ? left : (rightSmaller ? right : (leftNegativeZero ? left : right));
     }
 
-    // One masked pass. kind selects the operation; first and second are its parameters: alpha for the EMA, the reference for
-    // the cumulative deviation, the lower and upper thresholds (first, second) for the hysteresis; the other kinds ignore them.
-    // The output holds n rows, as today's operation does.
-    internal static void Expanding(
-        int kind, float[] x, bool[] present, int n, float first, float second, int width, int maxMissing, float fill,
-        float[] values, bool[] valid)
+    // 1 when slot is before the series, absent or non-finite; 0 when it is a usable present value.
+    internal static int AbsentSlot(float* x, int* present, int slot)
     {
+        var usable = slot >= 0 && present[slot] != 0 && IsFinite(x[slot]);
+        return usable ? 0 : 1;
+    }
+
+    // One masked pass over n rows. kind selects the operation; first and second are its parameters: alpha for the EMA, the reference
+    // for the cumulative deviation, the lower and upper thresholds (first, second) for the hysteresis; the other kinds ignore them.
+    // validity 0 writes the values (the fill on invalid rows) to values; validity 1 writes 1 or 0 to valid; the other array is not
+    // written, so the device passes its one output buffer as both. decayTable holds maxMissing + 2 floats and is read and written for
+    // the EMA only.
+    internal static void Expanding(
+        int kind, int validity, float* x, int* present, int n, float first, float second, int width, int maxMissing, float fill,
+        float* decayTable, float* values, int* valid)
+    {
+        var decay = 1f - first;
+        if (kind == ExponentialMovingAverageKind)
+        {
+            decayTable[0] = 1f;
+            for (var d = 1; d <= maxMissing + 1; d++)
+                decayTable[d] = decayTable[d - 1] * decay;
+        }
+
         var seeded = false;
         var seed = 0;
         var last = 0;
         var state = 0f;
         var minimum = 0f;
-        var decay = 1f - first;
+        var absent = width;
         for (var t = 0; t < n; t++)
         {
-            var here = present[t] && IsFinite(x[t]);
+            var value = x[t];
+            var here = present[t] != 0 && IsFinite(value);
             var delta = t - last;
             var reseed = !seeded || delta - 1 > maxMissing;
-            var value = x[t];
 
-            // The EMA decay a = (1 - alpha)^delta by fixed-order products; c = alpha for delta 1, today's exact form.
+            // The EMA decay a = (1 - alpha)^delta, delta capped at maxMissing + 1 (a larger delta re-seeds); c = alpha for delta 1,
+            // today's exact form, and 1 - a otherwise.
             var a = 1f;
-            for (var d = 0; d <= maxMissing; d++)
-                a = d < delta ? a * decay : a;
+            if (kind == ExponentialMovingAverageKind)
+                a = decayTable[delta < maxMissing + 1 ? delta : maxMissing + 1];
             var c = delta == 1 ? first : 1f - a;
             var average = reseed ? value : c * value + a * state;
 
@@ -75,16 +96,13 @@ internal static class MathBlockMaskedWindow
             seeded = seeded || here;
             last = here ? t : last;
 
-            var absent = 0;
-            for (var i = 0; i < width; i++)
-            {
-                var slot = t - width + 1 + i;
-                absent += slot >= 0 && present[slot] && IsFinite(x[slot]) ? 0 : 1;
-            }
-
+            // The window of the W slots ending at t: slot t enters and slot t - W leaves.
+            absent += AbsentSlot(x, present, t) - AbsentSlot(x, present, t - width);
             var ok = here && t - seed + 1 >= width && absent <= maxMissing;
-            values[t] = ok ? output : fill;
-            valid[t] = ok;
+            if (validity == 0)
+                values[t] = ok ? output : fill;
+            else
+                valid[t] = ok ? 1 : 0;
         }
     }
 }

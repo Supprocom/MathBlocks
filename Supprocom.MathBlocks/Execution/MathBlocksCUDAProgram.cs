@@ -2096,6 +2096,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             "matrix.spectral-norm@1" => checked(columns * columns * 2 + columns * 2),
             "matrix.schur-complement@1" => checked(firstCount * 10),
             "polynomial.elementary-symmetric@1" => checked(firstCount + 1),
+            // The decay table of the masked EMA holds maximum missing + 2 floats, and the maximum missing is limited to the row count.
+            "sequence.exponential-moving-average-masked@1" or "sequence.exponential-moving-average-masked-valid@1" => checked(firstCount + 1),
             "information.jensen-shannon@1" => firstCount,
             "information.mutual-information@1" => checked(rows + columns),
             "information.conditional-mutual-information@1" => checked(firstCount * 3),

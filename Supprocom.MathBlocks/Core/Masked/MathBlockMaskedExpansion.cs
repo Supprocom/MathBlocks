@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 // cumulative sum (none). The whole call is invalid when the lengths differ, when W is not an integer of at least 1, when K is not an
 // integer with 0 <= K < W, or when a parameter leaves the base operation's domain (alpha outside (0, 1], lower not below upper).
 // The output holds one row per series row: the value (or true) for a valid row and the fill (or false) otherwise.
-internal static class MathBlockMaskedExpansion
+internal static unsafe class MathBlockMaskedExpansion
 {
     internal const int ExponentialMovingAverage = 0;
     internal const int CumulativeSum = 1;
@@ -148,11 +148,32 @@ internal static class MathBlockMaskedExpansion
         var width = widthValue < count + 1f ? (int)widthValue : count + 1;
         var missing = missingValue < count ? (int)missingValue : count;
         var fill = validity ? 0f : inputs[4 + parameters].AsScalar();
+        var series = x.Span.ToArray();
+        var flags = new int[count];
+        var presence = present.Span;
+        for (var index = 0; index < count; index++)
+            flags[index] = presence[index] ? 1 : 0;
         var values = new float[count];
-        var valid = new bool[count];
-        MathBlockMaskedWindow.Expanding(kind, x.Span.ToArray(), present.Span.ToArray(), count, first, second, width, missing, fill, values, valid);
+        var valid = new int[count];
+        var decayTable = new float[missing + 2];
+        fixed (float* seriesPointer = series)
+        fixed (int* flagsPointer = flags)
+        fixed (float* tablePointer = decayTable)
+        fixed (float* valuesPointer = values)
+        fixed (int* validPointer = valid)
+        {
+            MathBlockMaskedWindow.Expanding(
+                kind, validity ? 1 : 0, seriesPointer, flagsPointer, count, first, second, width, missing, fill, tablePointer, valuesPointer, validPointer);
+        }
+
         if (validity)
-            return MathBlockValue.BooleanVector(valid, true);
+        {
+            var rows = new bool[count];
+            for (var index = 0; index < count; index++)
+                rows[index] = valid[index] != 0;
+            return MathBlockValue.BooleanVector(rows, true);
+        }
+
         return MathBlockValue.Vector(values, kind == Hysteresis ? default : inputs[0].Type.Unit, true);
     }
 }

@@ -742,26 +742,12 @@ internal static unsafe class SequencePathModule
         }
     }
 
-    [CudaDevice]
-    private static bool mathblocks_sequence_masked_finite(float value)
-    {
-        return value - value == 0.0f;
-    }
-
-    // The smaller of two finite values, with -0 smaller than +0, as the CoreCLR library minimum gives.
-    [CudaDevice]
-    private static float mathblocks_sequence_masked_minimum(float left, float right)
-    {
-        bool left_smaller = left < right;
-        bool right_smaller = right < left;
-        bool left_negative_zero = left == 0.0f && 1.0f / left < 0.0f;
-        return left_smaller ? left : (right_smaller ? right : (left_negative_zero ? left : right));
-    }
-
     // The masked expanding and recursive forms, sequence.exponential-moving-average-masked (45), vector.cumulative-sum-masked (47),
     // path.cumulative-deviation-masked (49), path.hysteresis-masked (51) and path.reflected-cumulative-sum-masked (53), each with its
-    // validity sibling at the next opcode. One thread walks the series once, as MathBlockMaskedWindow.Expanding does on CoreCLR, and
-    // the two sources are written line for line the same. The inputs are the series, its presence, the parameters of the base
+    // validity sibling at the next opcode. One thread walks the series once through MathBlockMaskedWindow.Expanding, the one source that
+    // CoreCLR also runs (Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs, transpiled with this file). Its decay table of
+    // K + 2 floats lives in the scratch of the output slot (K + 2 <= count + 2 floats, within the count + 1 eight-byte units that the
+    // planner reserves, MathBlocksCUDAProgram.ResolveScratchDoubles). The inputs are the series, its presence, the parameters of the base
     // operation (alpha, none, reference, lower and upper, none), the width W, the maximum missing K and, for the value form, the fill.
     // The whole call is invalid when an input is invalid, the lengths differ, a parameter leaves the base operation's domain, W is not
     // an integer of at least 1 or K is not an integer with 0 <= K < W. The width is limited to count + 1 and K to count, which changes
@@ -825,63 +811,29 @@ internal static unsafe class SequencePathModule
                     output->valid = 0;
                 if (kind == 3 && !(first < second))
                     output->valid = 0;
-                if (!mathblocks_sequence_masked_finite(width_value) || !(width_value >= 1.0f) || width_value != MathF.Truncate(width_value))
+                if (!(width_value - width_value == 0.0f) || !(width_value >= 1.0f) || width_value != MathF.Truncate(width_value))
                     output->valid = 0;
                 if (!(missing_value >= 0.0f) || missing_value != MathF.Truncate(missing_value) || !(missing_value < width_value))
                     output->valid = 0;
             }
             if (output->valid)
             {
-                float* x = Cuda.ReadOnly((float*)series->data_pointer);
-                CudaInt32* present = Cuda.ReadOnly((CudaInt32*)presence->data_pointer);
-                float* result = (float*)output->data_pointer;
-                CudaInt32* flags = (CudaInt32*)output->data_pointer;
                 int width = width_value < (float)count + 1.0f ? (int)width_value : count + 1;
                 int missing = missing_value < (float)count ? (int)missing_value : count;
-                bool seeded = false;
-                int seed = 0;
-                int last = 0;
-                float state = 0.0f;
-                float minimum = 0.0f;
-                float decay = 1.0f - first;
-                for (int t = 0; t < count; t++)
-                {
-                    float value = x[t];
-                    bool here = present[t] != 0 && mathblocks_sequence_masked_finite(value);
-                    int delta = t - last;
-                    bool reseed = !seeded || delta - 1 > missing;
-                    float a = 1.0f;
-                    for (int d = 0; d <= missing; d++)
-                        a = d < delta ? a * decay : a;
-                    float c = delta == 1 ? first : 1.0f - a;
-                    float average = reseed ? value : c * value + a * state;
-                    float base_state = reseed ? 0.0f : state;
-                    float base_minimum = reseed ? 0.0f : minimum;
-                    float summed = base_state + value;
-                    float deviated = base_state + (value - first);
-                    float raised = value >= second ? 1.0f : (value <= first ? -1.0f : base_state);
-                    float reflected_minimum = mathblocks_sequence_masked_minimum(base_minimum, summed);
-                    float updated = kind == 0 ? average
-                        : (kind == 1 || kind == 4 ? summed
-                        : (kind == 2 ? deviated : raised));
-                    float row_value = kind == 4 ? summed - reflected_minimum : updated;
-                    state = here ? updated : state;
-                    minimum = here ? (kind == 4 ? reflected_minimum : base_minimum) : minimum;
-                    seed = here && reseed ? t : seed;
-                    seeded = seeded || here;
-                    last = here ? t : last;
-                    int absent = 0;
-                    for (int i = 0; i < width; i++)
-                    {
-                        int slot = t - width + 1 + i;
-                        absent += slot >= 0 && present[slot] != 0 && mathblocks_sequence_masked_finite(x[slot]) ? 0 : 1;
-                    }
-                    bool row_valid = here && t - seed + 1 >= width && absent <= missing;
-                    if (sibling)
-                        flags[t] = row_valid ? 1 : 0;
-                    else
-                        result[t] = row_valid ? row_value : fill;
-                }
+                Supprocom.MathBlocks.MathBlockMaskedWindow.Expanding(
+                    kind,
+                    sibling ? 1 : 0,
+                    (float*)series->data_pointer,
+                    (int*)presence->data_pointer,
+                    count,
+                    first,
+                    second,
+                    width,
+                    missing,
+                    fill,
+                    (float*)output->scratch_pointer,
+                    (float*)output->data_pointer,
+                    (int*)output->data_pointer);
             }
         }
     }
