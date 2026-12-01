@@ -181,6 +181,34 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         Assert.Equal(3f, broken[5]);
     }
 
+    /// <summary>
+    /// Verifies a non-finite series value is a data error at any maxMissing. A vector cannot hold one (the public
+    /// constructor throws and the internal wrapper returns an invalid value), so it reaches the op as an invalid
+    /// series input, and the operation contract returns an invalid result for it, with absent slots or without.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    public void AnInvalidSeriesInputGivesAnInvalidResultAtAnyMaxMissing(string source)
+    {
+        const int count = 16;
+        const int width = 5;
+        var inputs = CreateSourceInputs(source, count, width, 7);
+        var presence = Enumerable.Repeat(true, count).ToArray();
+        presence[3] = false;
+        presence[9] = false;
+        var broken = (MathBlockValue[])inputs.Clone();
+        broken[0] = MathBlockValue.Invalid(inputs[0].Type, "A series value is not finite.");
+        var unmasked = Windowed.Get($"window.{source}").Evaluate(UnmaskedInputs(source, broken, width, Fill));
+        Assert.False(unmasked.IsValid);
+        foreach (var maxMissing in new[] { 0, 2, width - 1 })
+        {
+            Assert.False(MaskedForm(source).Evaluate(
+                MaskedInputs(source, broken, presence, width, maxMissing, Fill, true)).IsValid);
+            Assert.False(MaskedValidity(source).Evaluate(
+                MaskedInputs(source, broken, presence, width, maxMissing, Fill, false)).IsValid);
+        }
+    }
+
     /// <summary>Verifies the lifts that act on slot t are invalid when slot t is absent.</summary>
     [Theory]
     [InlineData("vector.rank")]
