@@ -277,4 +277,88 @@ public sealed class MathBlockMaskedWindowTests
         Assert.Equal(30f, outValues[5]);
         Assert.Equal(0.5f * 40f + 0.5f * 30f, outValues[6]);
     }
+
+    private static readonly string[] Identifiers =
+    [
+        "sequence.exponential-moving-average",
+        "vector.cumulative-sum",
+        "path.cumulative-deviation",
+        "path.hysteresis",
+        "path.reflected-cumulative-sum"
+    ];
+
+    private static MathBlockValue[] OperationInputs(int kind, float[] x, bool[] present, float width, float missing, bool validity)
+    {
+        var inputs = new List<MathBlockValue> { MathBlockValue.Vector(x), MathBlockValue.BooleanVector(present) };
+        var (first, second) = Parameters(kind);
+        if (kind is ExponentialMovingAverageKind or CumulativeDeviationKind or HysteresisKind)
+            inputs.Add(MathBlockValue.Scalar(first));
+        if (kind == HysteresisKind)
+            inputs.Add(MathBlockValue.Scalar(second));
+        inputs.Add(MathBlockValue.Scalar(width));
+        inputs.Add(MathBlockValue.Scalar(missing));
+        if (!validity)
+            inputs.Add(MathBlockValue.Scalar(Fill));
+        return [.. inputs];
+    }
+
+    /// <summary>Verifies each masked operation and its validity sibling give the reference's values and validity, with the fill on invalid rows.</summary>
+    [Fact]
+    public void RegisteredOperationsAndSiblingsFollowTheReference()
+    {
+        var random = new Random(11);
+        foreach (var kind in Kinds)
+        {
+            var value = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked", 1);
+            var sibling = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked-valid", 1);
+            Assert.Equal(MathBlockCausality.Expanding, value.Causality.Kind);
+            for (var round = 0; round < 300; round++)
+            {
+                var count = random.Next(1, 14);
+                var x = RandomSeries(random, count);
+                var present = new bool[count];
+                for (var slot = 0; slot < count; slot++)
+                    present[slot] = random.Next(4) != 0;
+                var width = random.Next(1, 6);
+                var missing = random.Next(0, width);
+                var (expected, expectedValid) = Expected(kind, x, present, width, missing);
+                var values = value.Evaluate(OperationInputs(kind, x, present, width, missing, validity: false));
+                var flags = sibling.Evaluate(OperationInputs(kind, x, present, width, missing, validity: true));
+                Assert.True(values.IsValid);
+                Assert.Equal(count, values.AsVector().Count);
+                Assert.Equal(expectedValid, flags.AsBooleanVector().ToArray());
+                Assert.Equal(expected.Select(Bits), values.AsVector().ToArray().Select(Bits));
+            }
+        }
+    }
+
+    /// <summary>Verifies each whole-call invalid input gives an invalid value: widths, maximum missing, lengths and parameters.</summary>
+    [Fact]
+    public void WholeCallInvalidInputsAreInvalid()
+    {
+        float[] x = [1f, 2f, 3f, 4f];
+        bool[] present = [true, true, true, true];
+        foreach (var kind in Kinds)
+        {
+            foreach (var validity in new[] { false, true })
+            {
+                var operation = MathBlockCatalog.Standard.Get(Identifiers[kind] + (validity ? "-masked-valid" : "-masked"), 1);
+                Assert.True(operation.Evaluate(OperationInputs(kind, x, present, 3f, 2f, validity)).IsValid);
+                (float Width, float Missing)[] bad =
+                [
+                    (0f, 0f), (2.5f, 0f), (float.NaN, 0f), (float.PositiveInfinity, 0f), (3f, 3f), (3f, -1f), (3f, 0.5f), (3f, float.NaN)
+                ];
+                foreach (var (width, missing) in bad)
+                    Assert.False(operation.Evaluate(OperationInputs(kind, x, present, width, missing, validity)).IsValid, $"{kind} {width} {missing}");
+                Assert.False(operation.Evaluate(OperationInputs(kind, x, present[..3], 3f, 1f, validity)).IsValid);
+            }
+        }
+
+        var average = MathBlockCatalog.Standard.Get("sequence.exponential-moving-average-masked", 1);
+        Assert.False(average.Evaluate([.. OperationInputs(ExponentialMovingAverageKind, x, present, 1f, 0f, false)
+            .Select((input, index) => index == 2 ? MathBlockValue.Scalar(0f) : input)]).IsValid);
+        var hysteresis = MathBlockCatalog.Standard.Get("path.hysteresis-masked", 1);
+        Assert.False(hysteresis.Evaluate([.. OperationInputs(HysteresisKind, x, present, 1f, 0f, false)
+            .Select((input, index) => index == 3 ? MathBlockValue.Scalar(Lower) : input)]).IsValid);
+    }
 }

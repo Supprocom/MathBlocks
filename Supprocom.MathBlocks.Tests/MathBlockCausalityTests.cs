@@ -23,7 +23,7 @@ public sealed class MathBlockCausalityTests
         var operations = MathBlockCatalog.Standard.Operations;
         var windowed = MathBlockWindowTestSupport.Windowed.Operations;
         var elementwise = MathBlockElementwiseTestSupport.Elementwise.Operations;
-        Assert.Equal(573, operations.Count);
+        Assert.Equal(583, operations.Count);
         Assert.Equal(118, windowed.Count);
         Assert.Equal(106, elementwise.Count);
         Assert.All(windowed, operation => Assert.Equal(MathBlockCausality.Trailing, operation.Causality.Kind));
