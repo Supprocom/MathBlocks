@@ -20,7 +20,7 @@ public sealed class MathBlockCudaImplementationFingerprintTests
     private const string CodecImplementationFingerprint =
         "BACC81DBBF4009609E36F9EADA2D1B21C45F5846C244BEA13949ACD0B76FADE0";
     private const string DeviceAbiFingerprint =
-        "D2028AC30F53C387C65BA88CF3589A4E87F359DB46FFAF18E04F182D54662941";
+        "384AF2002E2E8A7E0CB398F92130F5687856F4BCC77003A50726A65803AA0507";
 
     // The SHA-256 of the full generated CUDA source (the generator checks the same value when it runs).
     private const string FullGeneratedSourceSha256 =
