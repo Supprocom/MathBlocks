@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -119,7 +118,7 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
             var expected = Outcome(frozen, values);
             Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[] {context}");
             Assert.True(string.Equals(expected, Outcome(actual, new List<float>(values)), StringComparison.Ordinal), $"{name} on List<float> {context}");
-            Assert.True(string.Equals(expected, Outcome(actual, new ListView(values)), StringComparison.Ordinal), $"{name} on the interface fallback {context}");
+            Assert.True(string.Equals(expected, Outcome(actual, Array.AsReadOnly(values)), StringComparison.Ordinal), $"{name} on the interface fallback {context}");
             if (finite)
                 Assert.True(string.Equals(expected, Outcome(actual, MathBlockValue.Vector(values).AsVector()), StringComparison.Ordinal), $"{name} on MathBlockVector {context}");
             Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on an owned MathBlockVector {context}");
@@ -152,7 +151,7 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
             var expected = Outcome(frozen, values);
             Assert.True(string.Equals(expected, Outcome(actual, values), StringComparison.Ordinal), $"{name} on float[]");
             Assert.True(string.Equals(expected, Outcome(actual, OwnedVector(values)), StringComparison.Ordinal), $"{name} on MathBlockVector");
-            Assert.True(string.Equals(expected, Outcome(actual, new ListView(values)), StringComparison.Ordinal), $"{name} on the interface fallback");
+            Assert.True(string.Equals(expected, Outcome(actual, Array.AsReadOnly(values)), StringComparison.Ordinal), $"{name} on the interface fallback");
         }
     }
 
@@ -260,17 +259,5 @@ public sealed class MathBlockReductionSpanParityTests(ITestOutputHelper output)
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name}: old {oldBest:F3} ms, new {newBest:F3} ms, ratio {newBest / oldBest:F3} (sink {sink})"));
             Assert.True(newBest <= oldBest * 1.05, $"{name}: new {newBest} ms exceeds old {oldBest} ms by more than 5 percent.");
         }
-    }
-
-    // A list that is neither an array, a List<float> nor a MathBlockVector, so the interface fallback runs.
-    private sealed class ListView(float[] values) : IReadOnlyList<float>
-    {
-        public int Count => values.Length;
-
-        public float this[int index] => values[index];
-
-        public IEnumerator<float> GetEnumerator() => ((IEnumerable<float>)values).GetEnumerator();
-
-        IEnumerator IEnumerable.GetEnumerator() => values.GetEnumerator();
     }
 }
