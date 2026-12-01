@@ -353,6 +353,16 @@ internal static class MathBlockCudaFeatureIndex
         VectorSubtractV1BlockCuda.Identity,
         VectorSumV1BlockCuda.Identity,
         VectorUniqueV1BlockCuda.Identity,
+        SequenceExponentialMovingAverageMaskedV1BlockCuda.Identity,
+        SequenceExponentialMovingAverageMaskedValidV1BlockCuda.Identity,
+        VectorCumulativeSumMaskedV1BlockCuda.Identity,
+        VectorCumulativeSumMaskedValidV1BlockCuda.Identity,
+        PathCumulativeDeviationMaskedV1BlockCuda.Identity,
+        PathCumulativeDeviationMaskedValidV1BlockCuda.Identity,
+        PathHysteresisMaskedV1BlockCuda.Identity,
+        PathHysteresisMaskedValidV1BlockCuda.Identity,
+        PathReflectedCumulativeSumMaskedV1BlockCuda.Identity,
+        PathReflectedCumulativeSumMaskedValidV1BlockCuda.Identity,
         .. WindowCudaBlockCatalog.Identities,
         .. ElementwiseCudaBlockCatalog.Identities,
     ];
@@ -708,6 +718,16 @@ internal static class MathBlockCudaFeatureIndex
         VectorSubtractV1BlockCuda.Identity => VectorSubtractV1BlockCuda.Feature,
         VectorSumV1BlockCuda.Identity => VectorSumV1BlockCuda.Feature,
         VectorUniqueV1BlockCuda.Identity => VectorUniqueV1BlockCuda.Feature,
+        SequenceExponentialMovingAverageMaskedV1BlockCuda.Identity => SequenceExponentialMovingAverageMaskedV1BlockCuda.Feature,
+        SequenceExponentialMovingAverageMaskedValidV1BlockCuda.Identity => SequenceExponentialMovingAverageMaskedValidV1BlockCuda.Feature,
+        VectorCumulativeSumMaskedV1BlockCuda.Identity => VectorCumulativeSumMaskedV1BlockCuda.Feature,
+        VectorCumulativeSumMaskedValidV1BlockCuda.Identity => VectorCumulativeSumMaskedValidV1BlockCuda.Feature,
+        PathCumulativeDeviationMaskedV1BlockCuda.Identity => PathCumulativeDeviationMaskedV1BlockCuda.Feature,
+        PathCumulativeDeviationMaskedValidV1BlockCuda.Identity => PathCumulativeDeviationMaskedValidV1BlockCuda.Feature,
+        PathHysteresisMaskedV1BlockCuda.Identity => PathHysteresisMaskedV1BlockCuda.Feature,
+        PathHysteresisMaskedValidV1BlockCuda.Identity => PathHysteresisMaskedValidV1BlockCuda.Feature,
+        PathReflectedCumulativeSumMaskedV1BlockCuda.Identity => PathReflectedCumulativeSumMaskedV1BlockCuda.Feature,
+        PathReflectedCumulativeSumMaskedValidV1BlockCuda.Identity => PathReflectedCumulativeSumMaskedValidV1BlockCuda.Feature,
         _ => ElementwiseCudaBlockCatalog.TryResolve(identity, out var elementwise)
             ? elementwise
             : WindowCudaBlockCatalog.Resolve(identity)

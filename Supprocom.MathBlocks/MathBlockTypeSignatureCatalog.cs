@@ -342,7 +342,17 @@ internal static class MathBlockTypeSignatureCatalog
         E("vector.standardize@1", [O(Ve, -1)], 4, 3, 0, 0, 0, 0, 0, 1, 1),
         E("vector.subtract@1", [O(Ve, -1), O(Ve, 0)], 4, 2, 3, 0, 1, 0, 0, 1, 1),
         E("vector.sum@1", [O(Ve, -1)], 1, 0, 0, 0, 1, 0, 0, 1, 1),
-        E("vector.unique@1", [O(Ve, -1)], 4, 0, 0, 0, 1, 0, 0, 1, 1)
+        E("vector.unique@1", [O(Ve, -1)], 4, 0, 0, 0, 1, 0, 0, 1, 1),
+        E("sequence.exponential-moving-average-masked@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2), O(Sc, -2), O(Sc, 0)], 4, 3, 0, 0, 1, 0, 0, 1, 1),
+        E("sequence.exponential-moving-average-masked-valid@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2), O(Sc, -2)], 11, 3, 0, 0, 0, 0, 0, 1, 1),
+        E("vector.cumulative-sum-masked@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2), O(Sc, 0)], 4, 3, 0, 0, 1, 0, 0, 1, 1),
+        E("vector.cumulative-sum-masked-valid@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2)], 11, 3, 0, 0, 0, 0, 0, 1, 1),
+        E("path.cumulative-deviation-masked@1", [O(Ve, -1), O(BV, -1), O(Sc, 0), O(Sc, -2), O(Sc, -2), O(Sc, 0)], 4, 3, 0, 0, 1, 0, 0, 1, 1),
+        E("path.cumulative-deviation-masked-valid@1", [O(Ve, -1), O(BV, -1), O(Sc, 0), O(Sc, -2), O(Sc, -2)], 11, 3, 0, 0, 0, 0, 0, 1, 1),
+        E("path.hysteresis-masked@1", [O(Ve, -1), O(BV, -1), O(Sc, 0), O(Sc, 0), O(Sc, -2), O(Sc, -2), O(Sc, -2)], 4, 3, 0, 0, 0, 0, 0, 1, 1),
+        E("path.hysteresis-masked-valid@1", [O(Ve, -1), O(BV, -1), O(Sc, 0), O(Sc, 0), O(Sc, -2), O(Sc, -2)], 11, 3, 0, 0, 0, 0, 0, 1, 1),
+        E("path.reflected-cumulative-sum-masked@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2), O(Sc, 0)], 4, 3, 0, 0, 1, 0, 0, 1, 1),
+        E("path.reflected-cumulative-sum-masked-valid@1", [O(Ve, -1), O(BV, -1), O(Sc, -2), O(Sc, -2)], 11, 3, 0, 0, 0, 0, 0, 1, 1)
     ];
 
     private static MathBlockTypeOperand O(int kinds, int unit) => new(kinds, unit, false);
