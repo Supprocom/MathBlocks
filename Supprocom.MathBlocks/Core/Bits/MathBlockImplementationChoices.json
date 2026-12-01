@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 3 percent.",
+  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 50 percent (measurements on a shared machine vary by up to a factor of two between runs).",
   "rows": [
     {
       "function": "abs",
@@ -10,16 +10,16 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 0.76,
-          "uniform": 0.841
+          "typical": 1.016,
+          "uniform": 1.869
         },
         "legacy": {
-          "typical": 0.788,
-          "uniform": 0.742
+          "typical": 2.687,
+          "uniform": 0.897
         },
         "hardware": {
-          "typical": 0.829,
-          "uniform": 0.894
+          "typical": 0.947,
+          "uniform": 1.257
         }
       },
       "proof": {
@@ -36,12 +36,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 0.827,
-          "uniform": 0.815
+          "typical": 2.139,
+          "uniform": 2.06
         },
         "hardware": {
-          "typical": 0.833,
-          "uniform": 0.834
+          "typical": 1.855,
+          "uniform": 1.343
         }
       },
       "proof": {
@@ -57,12 +57,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 1.991,
-          "uniform": 1.926
+          "typical": 6.122,
+          "uniform": 2.526
         },
         "legacy": {
-          "typical": 5.005,
-          "uniform": 5.033
+          "typical": 5.199,
+          "uniform": 8.419
         }
       },
       "proof": {
@@ -75,19 +75,19 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 1.274,
-          "uniform": 1.185
+          "typical": 3.653,
+          "uniform": 1.406
         },
         "legacy": {
-          "typical": 1.26,
-          "uniform": 1.164
+          "typical": 1.444,
+          "uniform": 1.404
         },
         "hardware": {
-          "typical": 1.342,
-          "uniform": 1.312
+          "typical": 1.531,
+          "uniform": 1.519
         }
       },
       "proof": {
@@ -104,20 +104,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 7.012,
-          "uniform": 7.051
+          "typical": 7.147,
+          "uniform": 7.263
         },
         "legacy": {
-          "typical": 6.423,
-          "uniform": 6.453
+          "typical": 6.438,
+          "uniform": 6.612
         },
         "hardware": {
-          "typical": 1.846,
-          "uniform": 1.881
+          "typical": 3.328,
+          "uniform": 1.859
         },
         "hybrid": {
-          "typical": 2.029,
-          "uniform": 1.961
+          "typical": 2.085,
+          "uniform": 2.02
         }
       },
       "proof": {
@@ -135,20 +135,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 7.116,
-          "uniform": 7.183
+          "typical": 7.273,
+          "uniform": 12.968
         },
         "legacy": {
-          "typical": 6.36,
-          "uniform": 6.379
+          "typical": 6.668,
+          "uniform": 6.796
         },
         "hardware": {
-          "typical": 1.793,
-          "uniform": 1.758
+          "typical": 1.822,
+          "uniform": 1.829
         },
         "hybrid": {
-          "typical": 2.021,
-          "uniform": 1.958
+          "typical": 2.06,
+          "uniform": 2.013
         }
       },
       "proof": {
@@ -166,24 +166,24 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 5.814,
-          "uniform": 6.365
+          "typical": 10.471,
+          "uniform": 6.512
         },
         "legacy": {
-          "typical": 5.752,
-          "uniform": 6.358
+          "typical": 5.536,
+          "uniform": 6.037
         },
         "hardware": {
-          "typical": 1.177,
-          "uniform": 1.168
+          "typical": 1.032,
+          "uniform": 1.031
         },
         "hybrid": {
-          "typical": 1.292,
-          "uniform": 1.217
+          "typical": 1.179,
+          "uniform": 1.141
         },
         "intrinsic": {
-          "typical": 0.985,
-          "uniform": 1.048
+          "typical": 1.022,
+          "uniform": 0.943
         }
       },
       "proof": {
@@ -202,24 +202,24 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 7.485,
-          "uniform": 6.434
+          "typical": 8.203,
+          "uniform": 7.016
         },
         "legacy": {
-          "typical": 9.185,
-          "uniform": 8.243
+          "typical": 9.358,
+          "uniform": 8.37
         },
         "hardware": {
-          "typical": 0.913,
-          "uniform": 1.054
+          "typical": 0.939,
+          "uniform": 1.018
         },
         "hybrid": {
-          "typical": 1.153,
-          "uniform": 1.184
+          "typical": 1.23,
+          "uniform": 1.238
         },
         "intrinsic": {
-          "typical": 1.013,
-          "uniform": 1.047
+          "typical": 1.032,
+          "uniform": 1.013
         }
       },
       "proof": {
@@ -238,24 +238,24 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 7.446,
-          "uniform": 6.53
+          "typical": 8.042,
+          "uniform": 6.445
         },
         "legacy": {
-          "typical": 11.516,
-          "uniform": 8.845
+          "typical": 9.774,
+          "uniform": 8.645
         },
         "hardware": {
-          "typical": 1.031,
-          "uniform": 1.065
+          "typical": 1.027,
+          "uniform": 1.042
         },
         "hybrid": {
-          "typical": 1.145,
-          "uniform": 1.246
+          "typical": 1.155,
+          "uniform": 1.15
         },
         "intrinsic": {
-          "typical": 0.985,
-          "uniform": 1.068
+          "typical": 0.943,
+          "uniform": 0.995
         }
       },
       "proof": {
@@ -274,24 +274,24 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 8.804,
-          "uniform": 6.728
+          "typical": 8.737,
+          "uniform": 6.759
         },
         "legacy": {
-          "typical": 10.191,
-          "uniform": 7.654
+          "typical": 10.07,
+          "uniform": 7.279
         },
         "hardware": {
-          "typical": 1.003,
-          "uniform": 0.993
+          "typical": 1.213,
+          "uniform": 1.603
         },
         "hybrid": {
-          "typical": 1.168,
-          "uniform": 1.255
+          "typical": 1.593,
+          "uniform": 1.622
         },
         "intrinsic": {
-          "typical": 1.014,
-          "uniform": 1.027
+          "typical": 1.119,
+          "uniform": 1.661
         }
       },
       "proof": {
@@ -310,16 +310,16 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 2.24,
-          "uniform": 1.836
+          "typical": 4.491,
+          "uniform": 2.915
         },
         "legacy": {
-          "typical": 2.483,
-          "uniform": 2.517
+          "typical": 3.962,
+          "uniform": 2.551
         },
         "hardware": {
-          "typical": 1.987,
-          "uniform": 1.951
+          "typical": 2.33,
+          "uniform": 1.939
         }
       },
       "proof": {
@@ -336,20 +336,20 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 6.501,
-          "uniform": 8.217
+          "typical": 4.194,
+          "uniform": 9.432
         },
         "legacy": {
-          "typical": 2.934,
-          "uniform": 9.221
+          "typical": 2.99,
+          "uniform": 7.779
         },
         "hardware": {
-          "typical": 2.233,
-          "uniform": 28.088
+          "typical": 2.186,
+          "uniform": 10.371
         },
         "hybrid": {
-          "typical": 4.073,
-          "uniform": 23.245
+          "typical": 2.192,
+          "uniform": 18.015
         }
       },
       "proof": {
@@ -367,16 +367,16 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 0.918,
-          "uniform": 2.28
+          "typical": 0.999,
+          "uniform": 0.978
         },
         "legacy": {
-          "typical": 3.819,
-          "uniform": 2.036
+          "typical": 1.969,
+          "uniform": 2.042
         },
         "hardware": {
-          "typical": 2.666,
-          "uniform": 2.496
+          "typical": 1.05,
+          "uniform": 1.637
         }
       },
       "proof": {
@@ -390,23 +390,23 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 2.174,
-          "uniform": 1.097
+          "typical": 1.634,
+          "uniform": 1.094
         },
         "legacy": {
-          "typical": 1.586,
-          "uniform": 2.676
+          "typical": 1.149,
+          "uniform": 1.116
         },
         "hardware": {
-          "typical": 3.966,
-          "uniform": 1.034
+          "typical": 1.048,
+          "uniform": 1.064
         },
         "selfcompare": {
-          "typical": 2.486,
-          "uniform": 1.045
+          "typical": 1.044,
+          "uniform": 1.093
         }
       },
       "proof": {
@@ -424,12 +424,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 6.307,
-          "uniform": 3.38
+          "typical": 2.718,
+          "uniform": 2.736
         },
         "hardware": {
-          "typical": 4.442,
-          "uniform": 11.372
+          "typical": 1.99,
+          "uniform": 2.005
         }
       },
       "proof": {
@@ -442,15 +442,15 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 10.238,
-          "uniform": 5.538
+          "typical": 2.02,
+          "uniform": 1.965
         },
         "hardware": {
-          "typical": 8.891,
-          "uniform": 2.022
+          "typical": 2.561,
+          "uniform": 1.984
         }
       },
       "proof": {
@@ -466,12 +466,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 1.029,
-          "uniform": 0.961
+          "typical": 0.937,
+          "uniform": 0.879
         },
         "hardware": {
-          "typical": 4.749,
-          "uniform": 4.4
+          "typical": 1.029,
+          "uniform": 1.428
         }
       },
       "proof": {
@@ -484,15 +484,15 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 7.506,
-          "uniform": 2.802
+          "typical": 1.368,
+          "uniform": 1.324
         },
         "hardware": {
-          "typical": 4.061,
-          "uniform": 4.924
+          "typical": 1.148,
+          "uniform": 1.193
         }
       },
       "proof": {
@@ -508,12 +508,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 4.187,
-          "uniform": 2.584
+          "typical": 0.906,
+          "uniform": 0.941
         },
         "hardware": {
-          "typical": 3.799,
-          "uniform": 4.093
+          "typical": 1.179,
+          "uniform": 1.196
         }
       },
       "proof": {
@@ -526,15 +526,15 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 2.437,
-          "uniform": 1.508
+          "typical": 1.082,
+          "uniform": 0.899
         },
         "hardware": {
-          "typical": 0.973,
-          "uniform": 0.949
+          "typical": 0.865,
+          "uniform": 0.977
         }
       },
       "proof": {
@@ -550,12 +550,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 3.838,
-          "uniform": 3.817
+          "typical": 3.696,
+          "uniform": 3.712
         },
         "hardware": {
-          "typical": 1.53,
-          "uniform": 3.548
+          "typical": 1.567,
+          "uniform": 2.244
         }
       },
       "proof": {
@@ -571,12 +571,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 15.109,
-          "uniform": 7.78
+          "typical": 3.654,
+          "uniform": 3.749
         },
         "hardware": {
-          "typical": 1.741,
-          "uniform": 1.443
+          "typical": 1.265,
+          "uniform": 1.499
         }
       },
       "proof": {
@@ -589,15 +589,15 @@
       "route": "coreclr",
       "precision": "single",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 6.07,
-          "uniform": 3.689
+          "typical": 7.595,
+          "uniform": 3.662
         },
         "hardware": {
-          "typical": 9.543,
-          "uniform": 2.737
+          "typical": 2.822,
+          "uniform": 2.096
         }
       },
       "proof": {
@@ -613,12 +613,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 5.075,
-          "uniform": 1.223
+          "typical": 1.334,
+          "uniform": 1.42
         },
         "hardware": {
-          "typical": 1.691,
-          "uniform": 6.363
+          "typical": 1.199,
+          "uniform": 1.34
         }
       },
       "proof": {
@@ -631,15 +631,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 6.503,
-          "uniform": 3.229
+          "typical": 1.759,
+          "uniform": 1.152
         },
         "hardware": {
-          "typical": 4.356,
-          "uniform": 4.585
+          "typical": 1.409,
+          "uniform": 2.048
         }
       },
       "proof": {
@@ -655,12 +655,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 4.344,
-          "uniform": 4.966
+          "typical": 6.008,
+          "uniform": 2.323
         },
         "arithmetic": {
-          "typical": 7.975,
-          "uniform": 7.422
+          "typical": 4.68,
+          "uniform": 4.689
         }
       },
       "proof": {
@@ -673,15 +673,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 7.428,
-          "uniform": 13.05
+          "typical": 2.106,
+          "uniform": 1.992
         },
         "hardware": {
-          "typical": 9.026,
-          "uniform": 9.492
+          "typical": 1.746,
+          "uniform": 2.121
         }
       },
       "proof": {
@@ -697,16 +697,16 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 26.197,
-          "uniform": 17.159
+          "typical": 6.175,
+          "uniform": 6.102
         },
         "hardware": {
-          "typical": 4.928,
-          "uniform": 2.187
+          "typical": 5.102,
+          "uniform": 4.164
         },
         "hybrid": {
-          "typical": 5.574,
-          "uniform": 11.551
+          "typical": 2.185,
+          "uniform": 3.036
         }
       },
       "proof": {
@@ -723,16 +723,16 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 32.642,
-          "uniform": 14.702
+          "typical": 11.731,
+          "uniform": 6.269
         },
         "hardware": {
-          "typical": 6.691,
-          "uniform": 10.91
+          "typical": 3.924,
+          "uniform": 2.59
         },
         "hybrid": {
-          "typical": 6.264,
-          "uniform": 5.937
+          "typical": 2.279,
+          "uniform": 2.372
         }
       },
       "proof": {
@@ -749,20 +749,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 21.313,
-          "uniform": 32.587
+          "typical": 5.544,
+          "uniform": 5.817
         },
         "hardware": {
-          "typical": 1.338,
-          "uniform": 1.593
+          "typical": 3.293,
+          "uniform": 2.433
         },
         "hybrid": {
-          "typical": 1.373,
-          "uniform": 2.484
+          "typical": 2.382,
+          "uniform": 1.463
         },
         "intrinsic": {
-          "typical": 1.717,
-          "uniform": 1.739
+          "typical": 1.781,
+          "uniform": 1.424
         }
       },
       "proof": {
@@ -780,20 +780,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 31.088,
-          "uniform": 35.331
+          "typical": 8.651,
+          "uniform": 6.739
         },
         "hardware": {
-          "typical": 4.82,
-          "uniform": 7.365
+          "typical": 1.31,
+          "uniform": 1.332
         },
         "hybrid": {
-          "typical": 2.258,
-          "uniform": 1.853
+          "typical": 1.642,
+          "uniform": 1.536
         },
         "intrinsic": {
-          "typical": 1.67,
-          "uniform": 3.276
+          "typical": 1.528,
+          "uniform": 1.305
         }
       },
       "proof": {
@@ -811,20 +811,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 39.666,
-          "uniform": 24.053
+          "typical": 8.478,
+          "uniform": 6.573
         },
         "hardware": {
-          "typical": 4.409,
-          "uniform": 4.472
+          "typical": 1.154,
+          "uniform": 1.319
         },
         "hybrid": {
-          "typical": 6.625,
-          "uniform": 5.406
+          "typical": 1.441,
+          "uniform": 1.296
         },
         "intrinsic": {
-          "typical": 7.586,
-          "uniform": 3.383
+          "typical": 1.417,
+          "uniform": 1.136
         }
       },
       "proof": {
@@ -842,20 +842,20 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 27.551,
-          "uniform": 29.558
+          "typical": 8.734,
+          "uniform": 6.183
         },
         "hardware": {
-          "typical": 7.804,
-          "uniform": 8.213
+          "typical": 1.253,
+          "uniform": 1.383
         },
         "hybrid": {
-          "typical": 9.254,
-          "uniform": 7.041
+          "typical": 1.39,
+          "uniform": 1.365
         },
         "intrinsic": {
-          "typical": 9.23,
-          "uniform": 7.277
+          "typical": 1.307,
+          "uniform": 1.278
         }
       },
       "proof": {
@@ -870,15 +870,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 16.976,
-          "uniform": 12.197
+          "typical": 3.729,
+          "uniform": 2.096
         },
         "hardware": {
-          "typical": 19.609,
-          "uniform": 10.042
+          "typical": 2.026,
+          "uniform": 2.047
         }
       },
       "proof": {
@@ -894,16 +894,16 @@
       "choice": "Hybrid",
       "ns": {
         "bits": {
-          "typical": 34.411,
-          "uniform": 37.549
+          "typical": 4.534,
+          "uniform": 6.151
         },
         "hardware": {
-          "typical": 3.776,
-          "uniform": 7.239
+          "typical": 2.098,
+          "uniform": 7.151
         },
         "hybrid": {
-          "typical": 12.394,
-          "uniform": 17.456
+          "typical": 2.626,
+          "uniform": 3.203
         }
       },
       "proof": {
@@ -920,12 +920,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 12.668,
-          "uniform": 14.785
+          "typical": 2.266,
+          "uniform": 2.263
         },
         "hardware": {
-          "typical": 1.22,
-          "uniform": 11.53
+          "typical": 1.145,
+          "uniform": 1.363
         }
       },
       "proof": {
@@ -938,19 +938,19 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Selfcompare",
       "ns": {
         "bits": {
-          "typical": 19.439,
-          "uniform": 18.551
+          "typical": 2.688,
+          "uniform": 5.928
         },
         "hardware": {
-          "typical": 4.051,
-          "uniform": 5.405
+          "typical": 3.174,
+          "uniform": 1.196
         },
         "selfcompare": {
-          "typical": 11.957,
-          "uniform": 8.858
+          "typical": 1.245,
+          "uniform": 1.41
         }
       },
       "proof": {
@@ -964,15 +964,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 23.534,
-          "uniform": 22.597
+          "typical": 4.762,
+          "uniform": 2.805
         },
         "hardware": {
-          "typical": 20.898,
-          "uniform": 22.951
+          "typical": 2.678,
+          "uniform": 2.199
         }
       },
       "proof": {
@@ -985,15 +985,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Bits",
+      "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 20.448,
-          "uniform": 12.401
+          "typical": 4.756,
+          "uniform": 2.302
         },
         "hardware": {
-          "typical": 20.906,
-          "uniform": 21.214
+          "typical": 2.106,
+          "uniform": 2.11
         }
       },
       "proof": {
@@ -1009,12 +1009,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 16.673,
-          "uniform": 19.958
+          "typical": 2.56,
+          "uniform": 2.521
         },
         "hardware": {
-          "typical": 12.218,
-          "uniform": 13.616
+          "typical": 1.47,
+          "uniform": 1.265
         }
       },
       "proof": {
@@ -1030,12 +1030,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 22.534,
-          "uniform": 3.098
+          "typical": 2.795,
+          "uniform": 2.765
         },
         "hardware": {
-          "typical": 3.674,
-          "uniform": 2.123
+          "typical": 1.799,
+          "uniform": 1.781
         }
       },
       "proof": {
@@ -1051,12 +1051,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 10.038,
-          "uniform": 18.234
+          "typical": 2.562,
+          "uniform": 4.094
         },
         "hardware": {
-          "typical": 14.613,
-          "uniform": 7.45
+          "typical": 1.57,
+          "uniform": 1.525
         }
       },
       "proof": {
@@ -1072,12 +1072,12 @@
       "choice": "Hardware",
       "ns": {
         "bits": {
-          "typical": 20.443,
-          "uniform": 15.969
+          "typical": 2.641,
+          "uniform": 2.498
         },
         "hardware": {
-          "typical": 12.15,
-          "uniform": 5.922
+          "typical": 1.35,
+          "uniform": 1.349
         }
       },
       "proof": {
@@ -1090,15 +1090,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 22.507,
-          "uniform": 25.178
+          "typical": 3.161,
+          "uniform": 3.145
         },
         "hardware": {
-          "typical": 21.598,
-          "uniform": 7.164
+          "typical": 1.86,
+          "uniform": 2.542
         }
       },
       "proof": {
@@ -1114,12 +1114,12 @@
       "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 8.765,
-          "uniform": 3.127
+          "typical": 3.24,
+          "uniform": 3.188
         },
         "hardware": {
-          "typical": 17.611,
-          "uniform": 23.362
+          "typical": 2.99,
+          "uniform": 1.703
         }
       },
       "proof": {
@@ -1132,15 +1132,15 @@
       "route": "coreclr",
       "precision": "double",
       "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
-      "choice": "Hardware",
+      "choice": "Bits",
       "ns": {
         "bits": {
-          "typical": 4.608,
-          "uniform": 16.593
+          "typical": 3.099,
+          "uniform": 3.102
         },
         "hardware": {
-          "typical": 3.278,
-          "uniform": 2.543
+          "typical": 3.57,
+          "uniform": 1.659
         }
       },
       "proof": {
