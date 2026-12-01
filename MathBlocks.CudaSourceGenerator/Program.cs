@@ -149,8 +149,16 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var generatedUnits = new List<string>(Units.Length);
         foreach (var unit in Units)
         {
-            var result = CudaTranspiler.TranspileFile(
-                Path.Combine(options.TranslationRoot, unit.SourceFile), options: transpilationOptions);
+            // The SequencePath unit calls the masked core, the one source that CoreCLR also runs. It is a plain file of Supprocom.MathBlocks,
+            // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are.
+            var unitFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal)
+                ? new[]
+                {
+                    Path.Combine(options.TranslationRoot, unit.SourceFile),
+                    Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", "MathBlockMaskedWindow.cs")
+                }
+                : [Path.Combine(options.TranslationRoot, unit.SourceFile)];
+            var result = CudaTranspiler.TranspileFiles(unitFiles, options: transpilationOptions);
             if (!result.Succeeded)
                 throw new InvalidOperationException(
                     $"{unit.Name} CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
