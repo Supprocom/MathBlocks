@@ -1,0 +1,335 @@
+using System.Diagnostics;
+using System.Globalization;
+using Xunit.Abstractions;
+using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
+using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Verifies the CoreCLR window-masked forms and their validity siblings.</summary>
+public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
+{
+    private const float Fill = -777.25f;
+
+    /// <summary>Gets the admitted sources in usage order.</summary>
+    public static TheoryData<string> AdmittedSources => [.. Sources];
+
+    /// <summary>Verifies the registry holds the 46 admitted forms and siblings, apart from Standard.</summary>
+    [Fact]
+    public void RegistryHoldsTheAdmittedFormsAndSiblingsOutsideStandard()
+    {
+        Assert.Equal(46, Sources.Length);
+        Assert.Equal(46, Sources.Distinct(StringComparer.Ordinal).Count());
+        var expected = Sources
+            .SelectMany(source => new[] { $"window-masked.{source}@1", $"window-masked-valid.{source}@1" })
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(expected, Masked.Operations.Select(operation => operation.Identity), StringComparer.Ordinal);
+        var standard = MathBlockCatalog.Standard.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
+        Assert.All(Masked.Operations, operation => Assert.DoesNotContain(operation.Identity, standard));
+        foreach (var source in Sources)
+        {
+            Assert.Equal(SourceArity(source) + 4, MaskedForm(source).Arity);
+            Assert.Equal(SourceArity(source) + 3, MaskedValidity(source).Arity);
+            Assert.Equal(MathBlockCausality.Trailing, MaskedForm(source).Causality.Kind);
+            Assert.Equal(SourceArity(source) + 1, MaskedForm(source).Causality.WidthInputIndex);
+        }
+    }
+
+    /// <summary>Checks each masked operation's regression case, which is the unmasked case with every slot present.</summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    public void RegressionCaseMatchesTheUnmaskedCase(string source)
+    {
+        foreach (var operation in new[] { MaskedForm(source), MaskedValidity(source) })
+        {
+            foreach (var regression in operation.RegressionCases)
+            {
+                var actual = operation.Evaluate(regression.Inputs);
+                Assert.True(actual.ApproximatelyEquals(regression.Expected, regression.Tolerance), operation.Identity);
+            }
+        }
+    }
+
+    /// <summary>Verifies that with every slot present and maxMissing 0 each row equals today's row bit for bit.</summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    public void AllPresentWithNoMissingEqualsTheUnmaskedFormBitForBit(string source)
+    {
+        foreach (var width in new[] { 2, 3, 5 })
+        {
+            for (var seed = 1; seed <= 3; seed++)
+                AssertAllPresentEquality(source, 40, width, seed);
+        }
+    }
+
+    /// <summary>Verifies the rows against the naive reference over the mask class matrix.</summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    public void RowsMatchTheNaiveReferenceOverTheMaskClasses(string source)
+    {
+        const int count = 28;
+        const int width = 5;
+        var inputs = CreateSourceInputs(source, count, width, 11);
+        var checkedRows = 0;
+        foreach (var presence in MaskClasses(count, width))
+        {
+            foreach (var maxMissing in new[] { 0, 1, 2, width - 1 })
+            {
+                var (valid, values) = Reference(source, inputs, presence, width, maxMissing, Fill);
+                var form = MaskedForm(source).Evaluate(MaskedInputs(source, inputs, presence, width, maxMissing, Fill, true));
+                var sibling = MaskedValidity(source).Evaluate(MaskedInputs(source, inputs, presence, width, maxMissing, Fill, false));
+                Assert.True(form.IsValid && sibling.IsValid);
+                for (var row = 0; row < count; row++)
+                {
+                    Assert.Equal(valid[row], sibling.AsBooleanVector()[row]);
+                    Assert.True(
+                        BitsEqual(values[row], form.AsVector()[row]),
+                        $"{source} row {row} K={maxMissing}: {form.AsVector()[row]} != {values[row]}");
+                    if (valid[row])
+                        checkedRows++;
+                }
+            }
+        }
+        Assert.True(checkedRows > 0, $"{source}: no computed row was compared.");
+    }
+
+    /// <summary>Verifies the row classes with a sum: counts 0, 1, K and K+1 absent, start, middle and end, slot t, warm-up.</summary>
+    [Fact]
+    public void RowValidityFollowsTheMissingCountAndTheLastSlot()
+    {
+        const int count = 20;
+        const int width = 6;
+        const int maxMissing = 2;
+        var series = Enumerable.Range(1, count).Select(index => (float)index).ToArray();
+        var cases = new (string Name, int[] Absent)[]
+        {
+            ("none", []), ("one at start", [3]), ("one in middle", [6]), ("K at the end minus one", [9, 10]),
+            ("K+1", [8, 9, 10]), ("run of K over the edge", [7, 8]), ("slot t absent", [12]), ("many", [4, 5, 6, 7, 8, 9, 10, 11])
+        };
+        foreach (var (name, absent) in cases)
+        {
+            var presence = Enumerable.Repeat(true, count).ToArray();
+            foreach (var slot in absent)
+                presence[slot] = false;
+            var inputs = new[]
+            {
+                MathBlockValue.Vector(series), MathBlockValue.BooleanVector(presence), MathBlockValue.Scalar(width),
+                MathBlockValue.Scalar(maxMissing), MathBlockValue.Scalar(Fill)
+            };
+            var form = MaskedForm("vector.sum").Evaluate(inputs).AsVector();
+            var sibling = MaskedValidity("vector.sum").Evaluate(
+                [inputs[0], inputs[1], inputs[2], inputs[3]]).AsBooleanVector();
+            for (var row = 0; row < count; row++)
+            {
+                var start = row - width + 1;
+                var missing = start < 0 ? 0 : Enumerable.Range(start, width).Count(slot => !presence[slot]);
+                var expectedValid = start >= 0 && presence[row] && missing <= maxMissing;
+                Assert.True(expectedValid == sibling[row], $"{name} row {row}");
+                var expected = expectedValid
+                    ? Enumerable.Range(start, width).Where(slot => presence[slot]).Sum(slot => series[slot])
+                    : Fill;
+                Assert.Equal(expected, form[row]);
+            }
+        }
+    }
+
+    /// <summary>Verifies all-missing windows, maxMissing = width - 1 and a lone present slot t.</summary>
+    [Fact]
+    public void AllMissingAndMaximumMissingBehave()
+    {
+        var series = Enumerable.Range(1, 8).Select(index => (float)index).ToArray();
+        var none = Enumerable.Repeat(false, 8).ToArray();
+        var allMissing = MaskedForm("vector.sum").Evaluate(
+            MaskedInputs("vector.sum", [MathBlockValue.Vector(series)], none, 4, 3, Fill, true)).AsVector();
+        Assert.All(allMissing.ToArray(), value => Assert.Equal(Fill, value));
+        var lone = Enumerable.Repeat(false, 8).ToArray();
+        lone[6] = true;
+        var result = MaskedForm("vector.sum").Evaluate(
+            MaskedInputs("vector.sum", [MathBlockValue.Vector(series)], lone, 4, 3, Fill, true)).AsVector();
+        Assert.Equal(7f, result[6]);
+        Assert.Equal(Fill, result[5]);
+        Assert.Equal(Fill, result[7]);
+    }
+
+    /// <summary>Verifies arg-minimum and arg-maximum return the offset in the original window.</summary>
+    [Fact]
+    public void IndexSourcesAreMappedBackToTheWindowOffset()
+    {
+        float[] series = [5f, 1f, 9f, 3f, 2f, 8f];
+        bool[] presence = [true, false, true, true, true, true];
+        var argMinimum = MaskedForm("vector.arg-minimum").Evaluate(
+            MaskedInputs("vector.arg-minimum", [MathBlockValue.Vector(series)], presence, 5, 1, Fill, true)).AsVector();
+        // Window 0..4 holds 5, (1 absent), 9, 3, 2: the minimum 2 sits at offset 4, the maximum 9 at offset 2.
+        Assert.Equal(4f, argMinimum[4]);
+        var argMaximum = MaskedForm("vector.arg-maximum").Evaluate(
+            MaskedInputs("vector.arg-maximum", [MathBlockValue.Vector(series)], presence, 5, 1, Fill, true)).AsVector();
+        Assert.Equal(2f, argMaximum[4]);
+        // Window 1..5 holds (1 absent), 9, 3, 2, 8: the maximum 9 at offset 1.
+        Assert.Equal(1f, argMaximum[5]);
+    }
+
+    /// <summary>Verifies an absent slot does not break a true run, and that a present false does.</summary>
+    [Fact]
+    public void AbsentSlotsDoNotBreakARunButAPresentFalseDoes()
+    {
+        var flags = MathBlockValue.BooleanVector([true, true, false, true, true, true]);
+        var gap = MaskedForm("path.longest-true-run").Evaluate(
+            MaskedInputs("path.longest-true-run", [flags], [true, true, false, true, true, true], 6, 1, Fill, true)).AsVector();
+        Assert.Equal(5f, gap[5]);
+        var broken = MaskedForm("path.longest-true-run").Evaluate(
+            MaskedInputs("path.longest-true-run", [flags], [true, true, true, true, true, true], 6, 0, Fill, true)).AsVector();
+        Assert.Equal(3f, broken[5]);
+    }
+
+    /// <summary>
+    /// Verifies a non-finite series value is a data error at any maxMissing. A vector cannot hold one (the public
+    /// constructor throws and the internal wrapper returns an invalid value), so it reaches the op as an invalid
+    /// series input, and the operation contract returns an invalid result for it, with absent slots or without.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    public void AnInvalidSeriesInputGivesAnInvalidResultAtAnyMaxMissing(string source)
+    {
+        const int count = 16;
+        const int width = 5;
+        var inputs = CreateSourceInputs(source, count, width, 7);
+        var presence = Enumerable.Repeat(true, count).ToArray();
+        presence[3] = false;
+        presence[9] = false;
+        var broken = (MathBlockValue[])inputs.Clone();
+        broken[0] = MathBlockValue.Invalid(inputs[0].Type, "A series value is not finite.");
+        var unmasked = Windowed.Get($"window.{source}").Evaluate(UnmaskedInputs(source, broken, width, Fill));
+        Assert.False(unmasked.IsValid);
+        foreach (var maxMissing in new[] { 0, 2, width - 1 })
+        {
+            Assert.False(MaskedForm(source).Evaluate(
+                MaskedInputs(source, broken, presence, width, maxMissing, Fill, true)).IsValid);
+            Assert.False(MaskedValidity(source).Evaluate(
+                MaskedInputs(source, broken, presence, width, maxMissing, Fill, false)).IsValid);
+        }
+    }
+
+    /// <summary>Verifies the lifts that act on slot t are invalid when slot t is absent.</summary>
+    [Theory]
+    [InlineData("vector.rank")]
+    [InlineData("vector.standardize")]
+    public void LastRowLiftsNeedSlotT(string source)
+    {
+        var inputs = CreateSourceInputs(source, 30, 4, 5);
+        var presence = Enumerable.Repeat(true, 30).ToArray();
+        presence[22] = false;
+        var form = MaskedForm(source).Evaluate(MaskedInputs(source, inputs, presence, 4, 2, Fill, true)).AsVector();
+        Assert.Equal(Fill, form[22]);
+        Assert.NotEqual(Fill, form[23]);
+    }
+
+    /// <summary>Verifies the shape rules: a width beyond the series and a presence of another length are invalid, a maxMissing of at least the width is invalid.</summary>
+    [Fact]
+    public void ExtentAndParameterRules()
+    {
+        float[] series = [1f, 2f, 3f, 4f];
+        var operation = MaskedForm("vector.sum");
+        var tooWide = operation.Evaluate(
+            MaskedInputs("vector.sum", [MathBlockValue.Vector(series)], [true, true, true, true], 5, 0, Fill, true));
+        Assert.False(tooWide.IsValid);
+        var shortMask = operation.Evaluate(
+            MaskedInputs("vector.sum", [MathBlockValue.Vector(series)], [true, true, true], 2, 0, Fill, true));
+        Assert.False(shortMask.IsValid);
+        // maxMissing must be below the width; the operation contract turns the rejected input into an invalid result.
+        var badMissing = operation.Evaluate(
+            MaskedInputs("vector.sum", [MathBlockValue.Vector(series)], [true, true, true, true], 2, 2, Fill, true));
+        Assert.False(badMissing.IsValid);
+    }
+
+    /// <summary>Verifies the all-present equality over 10^6 windows per source (width 2, 3, 5 and 9) by bits.</summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    [Trait("Category", "Exhaustive")]
+    public void AllPresentEqualsTheUnmaskedFormOnAMillionWindows(string source)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        long windows = 0;
+        foreach (var width in new[] { 2, 3, 5, 9 })
+        {
+            const int rows = 250_000;
+            windows += AssertAllPresentEquality(source, rows + width - 1, width, 1000 + width);
+        }
+        output.WriteLine(string.Create(
+            CultureInfo.InvariantCulture, $"{source}: {windows} windows bit-identical in {stopwatch.Elapsed.TotalSeconds:F1} s"));
+        Assert.Equal(1_000_000, windows);
+    }
+
+    /// <summary>Prints the cost of each masked source against the unmasked one on 10^5 rows at width 64.</summary>
+    [Theory]
+    [MemberData(nameof(AdmittedSources))]
+    [Trait("Category", "Performance")]
+    public void MaskedCostAgainstUnmasked(string source)
+    {
+        const int count = 100_000;
+        const int width = 64;
+        var inputs = CreateSourceInputs(source, count, width, 3);
+        var present = Enumerable.Repeat(true, count).ToArray();
+        var random = new Random(9);
+        var sparse = present.Select(_ => random.Next(20) != 0).ToArray();
+        var unmasked = Windowed.Get($"window.{source}");
+        var plain = Time(() => unmasked.Evaluate(UnmaskedInputs(source, inputs, width, Fill)));
+        var all = Time(() => MaskedForm(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, true)));
+        var gaps = Time(() => MaskedForm(source).Evaluate(MaskedInputs(source, inputs, sparse, width, 8, Fill, true)));
+        output.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"{source}\tunmasked {plain:F1} ms\tmasked all-present {all:F1} ms ({all / plain:F2}x)\tmasked 5% absent K=8 {gaps:F1} ms ({gaps / plain:F2}x)"));
+    }
+
+    private static double Time(Action action)
+    {
+        action();
+        var best = double.MaxValue;
+        for (var run = 0; run < 3; run++)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            action();
+            best = Math.Min(best, stopwatch.Elapsed.TotalMilliseconds);
+        }
+        return best;
+    }
+
+    private static long AssertAllPresentEquality(string source, int count, int width, int seed)
+    {
+        var inputs = CreateSourceInputs(source, count, width, seed);
+        var present = Enumerable.Repeat(true, count).ToArray();
+        var expected = Windowed.Get($"window.{source}").Evaluate(UnmaskedInputs(source, inputs, width, Fill)).AsVector();
+        var expectedValid = Windowed.Get($"window-valid.{source}").Evaluate(
+            [.. inputs, MathBlockValue.Scalar(width)]).AsBooleanVector();
+        var form = MaskedForm(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, true)).AsVector();
+        var valid = MaskedValidity(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, false)).AsBooleanVector();
+        for (var row = 0; row < count; row++)
+        {
+            Assert.True(BitsEqual(expected[row], form[row]), $"{source} W={width} row {row}: {form[row]} != {expected[row]}");
+            Assert.Equal(expectedValid[row], valid[row]);
+        }
+        return count - width + 1;
+    }
+
+    // The mask classes: all present, all absent, one absent at every position, runs of 1..4 absent at every third
+    // start (so across both window edges), and random masks.
+    private static IEnumerable<bool[]> MaskClasses(int count, int width)
+    {
+        yield return Enumerable.Repeat(true, count).ToArray();
+        yield return Enumerable.Repeat(false, count).ToArray();
+        for (var length = 1; length < width; length++)
+        {
+            for (var start = 0; start + length <= count; start += length == 1 ? 1 : 3)
+            {
+                var presence = Enumerable.Repeat(true, count).ToArray();
+                for (var slot = start; slot < start + length; slot++)
+                    presence[slot] = false;
+                yield return presence;
+            }
+        }
+        foreach (var (seed, absent) in new[] { (1, 10), (2, 4), (3, 2) })
+        {
+            var random = new Random(seed);
+            yield return Enumerable.Range(0, count).Select(_ => random.Next(absent) != 0).ToArray();
+        }
+    }
+}
