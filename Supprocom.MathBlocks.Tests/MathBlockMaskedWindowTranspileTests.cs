@@ -22,14 +22,13 @@ public sealed class MathBlockMaskedWindowTranspileTests
         throw new FileNotFoundException("MathBlockMaskedWindow.cs was not found above the test binaries.");
     }
 
-    // The production file has no transpiler attributes; the test adds them, and declares the square root as the external
-    // function the device dispatch supplies, so the file itself stays free of the package.
+    // The production file has no transpiler attributes (the generator transpiles it next to SequencePathModule.cs, which carries
+    // them); the test adds a class attribute and a device attribute on every method, so the file itself stays free of the package.
     private static string PrepareSource()
     {
         var source = File.ReadAllText(FindCoreSource());
         source = source.Replace("namespace Supprocom.MathBlocks;", "using System;\nusing Supprocom.CSharp2CUDA;\n", StringComparison.Ordinal);
-        source = source.Replace("internal static class MathBlockMaskedWindow", "[TranspileToCUDA]\ninternal static class MathBlockMaskedWindow\n", StringComparison.Ordinal);
-        source = source.Replace("MathBlockPrimitives.Sqrt(", "mathblocks_square_root(", StringComparison.Ordinal);
+        source = source.Replace("internal static unsafe class MathBlockMaskedWindow", "[TranspileToCUDA]\ninternal static unsafe class MathBlockMaskedWindow", StringComparison.Ordinal);
         var builder = new StringBuilder();
         foreach (var line in source.Split('\n'))
         {
@@ -38,9 +37,7 @@ public sealed class MathBlockMaskedWindowTranspileTests
             builder.Append(line).Append('\n');
         }
 
-        var text = builder.ToString();
-        var brace = text.IndexOf("{\n", text.IndexOf("class MathBlockMaskedWindow", StringComparison.Ordinal), StringComparison.Ordinal) + 2;
-        return text.Insert(brace, "    [CudaExternal(IsPure = true)]\n    private static float mathblocks_square_root(float value) => throw new NotSupportedException();\n\n");
+        return builder.ToString();
     }
 
     /// <summary>Verifies the core transpiles and the transpiled source compiles to PTX without a device.</summary>

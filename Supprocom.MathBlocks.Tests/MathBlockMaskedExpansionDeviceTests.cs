@@ -115,7 +115,7 @@ public sealed class MathBlockMaskedExpansionDeviceTests
                 Array.Fill(present, true);
                 foreach (var slot in absentSets[set])
                     present[slot] = false;
-                cases[$"mask-w{width}-k{missing}-set{set}"] = Make(Series(random, Length), present, width, missing);
+                cases[string.Create(CultureInfo.InvariantCulture, $"mask-w{width}-k{missing}-set{set}")] = Make(Series(random, Length), present, width, missing);
             }
         }
 

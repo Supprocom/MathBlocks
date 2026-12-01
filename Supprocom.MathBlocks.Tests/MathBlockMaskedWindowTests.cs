@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Checks the shared core of the masked expanding and recursive operations against today's operations and a naive reference.</summary>
@@ -9,7 +11,7 @@ public sealed class MathBlockMaskedWindowTests
     private const float Lower = -2f;
     private const float Upper = 3f;
 
-    // The kind numbers of MathBlockMaskedWindow (internal, so the core is reached by reflection; the assembly shows no internals to tests).
+    // The kind numbers of MathBlockMaskedWindow (internal; the tests reach the core through the registered operations).
     private const int ExponentialMovingAverageKind = 0;
     private const int CumulativeSumKind = 1;
     private const int CumulativeDeviationKind = 2;
@@ -17,15 +19,6 @@ public sealed class MathBlockMaskedWindowTests
     private const int ReflectedCumulativeSumKind = 4;
 
     private static readonly int[] Kinds = [ExponentialMovingAverageKind, CumulativeSumKind, CumulativeDeviationKind, HysteresisKind, ReflectedCumulativeSumKind];
-
-    private delegate void ExpandingFunction(
-        int kind, float[] x, bool[] present, int n, float first, float second, int width, int maxMissing, float fill,
-        float[] values, bool[] valid);
-
-    private static readonly ExpandingFunction Expanding = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.MathBlockMaskedWindow", throwOnError: true)!
-        .GetMethod("Expanding", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
-        .CreateDelegate<ExpandingFunction>();
 
     private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
 
@@ -49,11 +42,13 @@ public sealed class MathBlockMaskedWindowTests
 
     private static (float[] Values, bool[] Valid) Masked(int kind, float[] x, bool[] present, int width, int missing)
     {
-        var values = new float[x.Length];
-        var valid = new bool[x.Length];
-        var (first, second) = Parameters(kind);
-        Expanding(kind, x, present, x.Length, first, second, width, missing, Fill, values, valid);
-        return (values, valid);
+        var value = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked", 1)
+            .Evaluate(OperationInputs(kind, x, present, width, missing, validity: false));
+        var sibling = MathBlockCatalog.Standard.Get(Identifiers[kind] + "-masked-valid", 1)
+            .Evaluate(OperationInputs(kind, x, present, width, missing, validity: true));
+        Assert.True(value.IsValid);
+        Assert.True(sibling.IsValid);
+        return (value.AsVector().ToArray(), sibling.AsBooleanVector().ToArray());
     }
 
     private static (float First, float Second) Parameters(int kind) => kind switch
@@ -267,10 +262,13 @@ public sealed class MathBlockMaskedWindowTests
     {
         float[] y = [10f, 0f, 20f, 0f, 0f, 30f, 40f];
         bool[] presence = [true, false, true, false, false, true, true];
-        var outValues = new float[7];
-        var outValid = new bool[7];
-        Expanding(
-            ExponentialMovingAverageKind, y, presence, 7, 0.5f, 0f, 1, 1, Fill, outValues, outValid);
+        var average = MathBlockCatalog.Standard.Get("sequence.exponential-moving-average-masked", 1);
+        var outValues = average.Evaluate(
+        [
+            MathBlockValue.Vector(y), MathBlockValue.BooleanVector(presence), MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1f),
+            MathBlockValue.Scalar(1f), MathBlockValue.Scalar(Fill)
+        ]).AsVector().ToArray();
+        var outValid = Masked(ExponentialMovingAverageKind, y, presence, 1, 1).Valid;
         Assert.Equal([true, false, true, false, false, true, true], outValid);
         Assert.Equal(10f, outValues[0]);
         Assert.Equal(0.75f * 20f + 0.25f * 10f, outValues[2]);
@@ -349,7 +347,7 @@ public sealed class MathBlockMaskedWindowTests
                     (0f, 0f), (2.5f, 0f), (float.NaN, 0f), (float.PositiveInfinity, 0f), (3f, 3f), (3f, -1f), (3f, 0.5f), (3f, float.NaN)
                 ];
                 foreach (var (width, missing) in bad)
-                    Assert.False(operation.Evaluate(OperationInputs(kind, x, present, width, missing, validity)).IsValid, $"{kind} {width} {missing}");
+                    Assert.False(operation.Evaluate(OperationInputs(kind, x, present, width, missing, validity)).IsValid, string.Create(CultureInfo.InvariantCulture, $"{kind} {width} {missing}"));
                 Assert.False(operation.Evaluate(OperationInputs(kind, x, present[..3], 3f, 1f, validity)).IsValid);
             }
         }
