@@ -92,7 +92,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
         Exactly(0d, Api.Exponential(-double.MaxValue), "exp(-max)");
         foreach (var nan in NaNs)
             CanonicalNaN(Api.Exponential(nan), "exp(NaN)");
-        foreach (var x in FiniteMatrix().Concat([709.782712893384d, 709.78d, -745.1332191019411d, -744.4400719213812d, -745d, -708.3964185322641d, -708.4d, 700d, -700d, 1000d, -1000d]))
+        foreach (var x in FiniteMatrix().Concat([709.782712893384d, 709.78d, -745.1332191019411d, -744.4400719213812d, -745d, -708.3964185322641d, -708.4d, 700d, -700d, 1000d, -1000d, Math.PI, -621.3800000000001d, Bits(0xc083_6b13_83c7_d346ul)]))
             WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp({x:R})"), Api.Exponential(x), HighPrecisionReference.Exp(x));
     }
 
@@ -110,7 +110,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
         Exactly(0d, Api.Exponential2(double.NegativeInfinity), "exp2(-inf)");
         foreach (var nan in NaNs)
             CanonicalNaN(Api.Exponential2(nan), "exp2(NaN)");
-        foreach (var x in FiniteMatrix().Concat([1023.9999999999999d, -1074.9999999999998d, -1075.0000000000002d, 0.5d, -0.5d, 1.5d, -1022.5d, 1e-20d, 0.3333333333333333d]))
+        foreach (var x in FiniteMatrix().Concat([1023.9999999999999d, -1074.9999999999998d, -1075.0000000000002d, 0.5d, -0.5d, 1.5d, -1022.5d, 1e-20d, 0.3333333333333333d, Bits(0x3fe0_56eb_48a0_add8ul)]))
             WithinBound(string.Create(CultureInfo.InvariantCulture, $"exp2({x:R})"), Api.Exponential2(x), HighPrecisionReference.Exp2(x));
     }
 
@@ -129,7 +129,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
         Exactly(-1d, Api.ExponentialMinusOne(-40d), "expm1(-40)");
         foreach (var nan in NaNs)
             CanonicalNaN(Api.ExponentialMinusOne(nan), "expm1(NaN)");
-        foreach (var x in FiniteMatrix().Concat([709.782712893384d, -37.42994775023704d, -37.5d, -36d, -20d, -1d, -0.4d, -0.3466d, 0.3466d, 0.34657359027997264d, 0.35d, 0.69d, 1.0397d, 1.05d, 5d, 53d * 0.6931471805599453d, 54d * 0.6931471805599453d]))
+        foreach (var x in FiniteMatrix().Concat([709.782712893384d, -37.42994775023704d, -37.5d, -36d, -20d, -1d, -0.4d, -0.3466d, 0.3466d, 0.34657359027997264d, 0.35d, 0.69d, 1.0397d, 1.05d, 5d, 53d * 0.6931471805599453d, 54d * 0.6931471805599453d, Bits(0x3fd9_0272_cd32_04e8ul), 1d, Bits(0x3ffb_7e15_1628_aed4ul)]))
             WithinBound(string.Create(CultureInfo.InvariantCulture, $"expm1({x:R})"), Api.ExponentialMinusOne(x), HighPrecisionReference.ExpMinusOne(x));
     }
 
@@ -196,7 +196,7 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
         CanonicalNaN(Api.LogOnePlus(-2d), "log1p(-2)");
         foreach (var nan in NaNs)
             CanonicalNaN(Api.LogOnePlus(nan), "log1p(NaN)");
-        foreach (var x in FiniteMatrix().Concat([-0.9999999999999999d, -0.5d, -0.29289321881345254d, 0.41421356237309515d, 1e-17d, -1e-17d, 1.1102230246251565e-16d, 2.220446049250313e-16d, -1.1102230246251565e-16d, 1e22d]))
+        foreach (var x in FiniteMatrix().Concat([-0.9999999999999999d, -0.5d, -0.29289321881345254d, 0.41421356237309515d, 1e-17d, -1e-17d, 1.1102230246251565e-16d, 2.220446049250313e-16d, -1.1102230246251565e-16d, 1e22d, Bits(0xbca8_3984_faf0_730aul)]))
         {
             if (x > -1d)
                 WithinBound(string.Create(CultureInfo.InvariantCulture, $"log1p({x:R})"), Api.LogOnePlus(x), HighPrecisionReference.Log1p(x));

@@ -6,12 +6,11 @@ namespace Supprocom.MathBlocks;
 // MathBlockBits64 are used (all correctly rounded, no fused multiply-add). Accuracy is measured, not proven correctly rounded: the
 // bound for all seven is 1 ulp, the published bound of the CUDA Math API double functions; MathBlockDoubleExpLogAccuracyTests measures it.
 //
-// Origin: the algorithms of 0.6.1 (4fad6aa), the last release with double: the Cephes rational exp(r) = 1 + 2 P(r) / (Q(r) - P(r)) after
-// reduction by ln 2, and the Cephes rational logarithm of the reduced mantissa. Changes against 0.6.1, all for the 1 ulp bound:
-//   - the exponent reduction uses the fdlibm split of ln 2 (a high part with trailing zero bits, so n * high is exact for |n| < 2^11);
-//   - the logarithms add the exponent part and the mantissa part in double-double (Dekker products, Knuth two-sum), so log, log2 and log10
-//     round once instead of three times, and log2 of a power of two is exact;
-//   - exp2 and expm1 are new here (0.6.1 had no such operations).
+// Origin: exp, expm1 and log1p are the fdlibm algorithms (e_exp.c, s_expm1.c, s_log1p.c: Remez rational, hi/lo split of ln 2, correction c for the
+// rounding of 1 + x), each below 1 ulp; the 0.6.1 (4fad6aa) Cephes versions measured up to 3.9 ulp (expm1) and were replaced. The scaling by 2^k is one
+// ScaleB (one rounding) where fdlibm adds to the exponent word. log, log2 and log10 keep the 0.6.1 Cephes logarithm of the reduced mantissa, but add the
+// exponent and mantissa parts in double-double (Dekker products, Knuth two-sum), so they round once and log2 of a power of two is exact. exp2 is new
+// (0.6.1 had none): the fraction times ln 2 as a double-double feeds the e_exp.c core as hi - lo.
 // The 0.8.0 changes to the single code of these operations are the single thresholds and the single bit layout only (git log 4fad6aa..HEAD on
 // ScalarMathBlocks.cs): the overflow and underflow limits of exp, which here are the double ones, and the explicit canonical NaN, which this class
 // returns for every NaN input and every out-of-domain input (0x7ff8000000000000, the double form of the single canonical NaN 0x7fc00000).
@@ -50,26 +49,27 @@ internal static class MathBlockDoubleTranscendental
         return sum;
     }
 
-    // exp(reduced) - 1 for |reduced| <= ln(2) / 2 as the Cephes rational 2 P / (Q - P), accurate to the last bit even for tiny reduced.
-    private static double ExpMinusOneReduced(double reduced)
+    // fdlibm e_exp.c: exp(hi - lo) for a reduced argument held as hi - lo, |hi - lo| <= 0.5 ln 2 (+ rounding), by the Remez form
+    // exp(x) = 1 - ((lo - x c / (2 - c)) - hi) with c = x - x^2 (P1 + x^2 (P2 + ... P5)) and x = hi - lo; below one ulp.
+    private static double ExpReduced(double hi, double lo)
     {
-        var square = reduced * reduced;
-        var numerator = reduced * ((
-            0.000126177193074810590878d * square + 0.03029944077074419613d) * square + 1d);
-        var denominator = (((
-            0.00000300198505138664455042d * square + 0.00252448340349684104192d) * square +
-            0.227265548208155028766d) * square + 2d);
-        return 2d * numerator / (denominator - numerator);
+        var x = hi - lo;
+        var t = x * x;
+        var c = x - t * (1.66666666666666019037e-01d + t * (-2.77777777770155933842e-03d + t * (6.61375632143793436117e-05d
+            + t * (-1.65339022054652515390e-06d + t * 4.13813679705723846039e-08d))));
+        return 1d - ((lo - (x * c) / (2d - c)) - hi);
     }
 
-    // value - n ln 2 with n = round(value / ln 2): n * 0.693147180369123816490 is exact (the constant has 32 trailing zero bits).
-    private static double ReduceByLogTwo(double value, out double count)
+    // The nearest integer to value / ln 2 with halves away from zero (fdlibm: (int)(invln2 * x +- 0.5)); zero inside 0.5 ln 2.
+    private static double RoundByLogTwo(double value)
     {
-        count = MathBlockBits64.Floor(1.44269504088896340736d * value + 0.5d);
-        return (value - count * 0.693147180369123816490d) - count * 0.000000000190821492927058770002d;
+        if (MathBlockBits64.Abs(value) <= 0.34657359027997264d)
+            return 0d;
+        var scaled = 1.44269504088896338700d * value;
+        return value >= 0d ? MathBlockBits64.Floor(scaled + 0.5d) : MathBlockBits64.Ceiling(scaled - 0.5d);
     }
 
-    /// <summary>exp(value): infinite above ln(max), zero below ln(min subnormal / 2), the canonical NaN for NaN.</summary>
+    /// <summary>exp(value) (fdlibm e_exp.c): infinite above ln(max), zero below ln(min subnormal / 2), the canonical NaN for NaN.</summary>
     public static double Exponential(double value)
     {
         if (MathBlockBits64.IsNaN(value))
@@ -78,9 +78,10 @@ internal static class MathBlockDoubleTranscendental
             return PositiveInfinity();
         if (value < -745.13321910194110842d)
             return 0d;
-        var reduced = ReduceByLogTwo(value, out var count);
-        var result = 1d + ExpMinusOneReduced(reduced);
-        return MathBlockBits64.ScaleB(result, (int)count);
+        var count = RoundByLogTwo(value);
+        var hi = value - count * 6.93147180369123816490e-01d;
+        var lo = count * 1.90821492927058770002e-10d;
+        return MathBlockBits64.ScaleB(ExpReduced(hi, lo), (int)count);
     }
 
     /// <summary>2^value: infinite from 1024, zero below -1075 (the tie at -1075 rounds to even, zero), the canonical NaN for NaN.</summary>
@@ -92,38 +93,61 @@ internal static class MathBlockDoubleTranscendental
             return PositiveInfinity();
         if (value < -1075d)
             return 0d;
+        // value = count + fraction exactly, |fraction| <= 0.5; fraction * ln 2 = hi + tail as a double-double, so the reduced argument is hi - lo with lo = -tail.
         var count = MathBlockBits64.Floor(value + 0.5d);
         var fraction = value - count;
-        // reduced = fraction * ln 2 as a double and a correction: ln 2 = high + low.
-        var reduced = fraction * 0.69314718055994528622676398299518041312694549560546875d;
-        var tail = TwoProductError(fraction, 0.69314718055994528622676398299518041312694549560546875d, reduced)
+        var hi = fraction * 0.69314718055994528622676398299518041312694549560546875d;
+        var tail = TwoProductError(fraction, 0.69314718055994528622676398299518041312694549560546875d, hi)
                    + fraction * 0.0000000000000000231904681384629961548730545043945312500d;
-        var result = 1d + ExpMinusOneReduced(reduced);
-        result += result * tail;
-        return MathBlockBits64.ScaleB(result, (int)count);
+        return MathBlockBits64.ScaleB(ExpReduced(hi, -tail), (int)count);
     }
 
-    /// <summary>exp(value) - 1 without cancellation near zero; -1 below -38, infinite above ln(max), the canonical NaN for NaN.</summary>
+    /// <summary>exp(value) - 1 (fdlibm s_expm1.c, with its k = +-1, small-argument and large-k paths); -1 below -56 ln 2, infinite above ln(max), the canonical NaN for NaN.</summary>
     public static double ExponentialMinusOne(double value)
     {
         if (MathBlockBits64.IsNaN(value))
             return QuietNaN();
         if (value > 709.782712893383973096d)
             return PositiveInfinity();
-        if (value < -38d)
+        if (value < -38.816242111356935d)
             return -1d;
-        var reduced = ReduceByLogTwo(value, out var count);
-        var small = ExpMinusOneReduced(reduced);
-        var n = (int)count;
-        if (n == 0)
-            return small;
-        if (n > 0 && n < 54)
+        if (MathBlockBits64.Abs(value) < 5.5511151231257827e-17d)
+            return value;
+        var count = RoundByLogTwo(value);
+        var k = (int)count;
+        var x = value;
+        var c = 0d;
+        if (k != 0)
         {
-            // (2^n - 1) + 2^n * small: both parts exact, one rounding.
-            var power = MathBlockBits64.ScaleB(1d, n);
-            return (power - 1d) + power * small;
+            var hi = value - count * 6.93147180369123816490e-01d;
+            var lo = count * 1.90821492927058770002e-10d;
+            x = hi - lo;
+            c = (hi - x) - lo;
         }
-        return MathBlockBits64.ScaleB(1d + small, n) - 1d;
+
+        var halfX = 0.5d * x;
+        var halfSquare = x * halfX;
+        var r1 = 1d + halfSquare * (-3.33333333333331316428e-02d + halfSquare * (1.58730158725481460165e-03d + halfSquare * (-7.93650757867487942473e-05d
+            + halfSquare * (4.00821782732936239552e-06d + halfSquare * -2.01099218183624371326e-07d))));
+        var t = 3d - r1 * halfX;
+        var e = halfSquare * ((r1 - t) / (6d - x * t));
+        if (k == 0)
+            return x - (x * e - halfSquare);
+        e = (x * (e - c) - c) - halfSquare;
+        if (k == -1)
+            return 0.5d * (x - e) - 0.5d;
+        if (k == 1)
+            return x < -0.25d ? -2d * (e - (x + 0.5d)) : 1d + 2d * (x - e);
+        if (k <= -2 || k > 56)
+            return MathBlockBits64.ScaleB(1d - (e - x), k) - 1d;
+        if (k < 20)
+        {
+            var below = 1d - MathBlockBits64.ScaleB(1d, -k);
+            return MathBlockBits64.ScaleB(below - (e - x), k);
+        }
+
+        var y = (x - (e + MathBlockBits64.ScaleB(1d, -k))) + 1d;
+        return MathBlockBits64.ScaleB(y, k);
     }
 
     // The mantissa decomposition of a positive finite nonzero value: value = 2^exponent * (1 + reduced) with reduced in [-0.293, 0.414], and
@@ -215,7 +239,7 @@ internal static class MathBlockDoubleTranscendental
         return sum + small;
     }
 
-    /// <summary>ln(1 + value) without cancellation near zero; minus infinity at -1, the canonical NaN below -1 and for NaN.</summary>
+    /// <summary>ln(1 + value) (fdlibm s_log1p.c, with its correction c for the rounding of 1 + value); minus infinity at -1, the canonical NaN below -1 and for NaN.</summary>
     public static double LogOnePlus(double value)
     {
         if (MathBlockBits64.IsNaN(value) || value < -1d)
@@ -224,10 +248,64 @@ internal static class MathBlockDoubleTranscendental
             return NegativeInfinity();
         if (MathBlockBits64.IsInfinity(value))
             return PositiveInfinity();
-        var sum = 1d + value;
-        if (sum == 1d)
-            return value;
-        // The rounding error of 1 + value, (sum - 1) - value, corrects ln(sum): ln(1 + value) = ln(sum) - error / sum.
-        return NaturalLogarithm(sum) - ((sum - 1d) - value) / sum;
+        var magnitude = MathBlockBits64.Abs(value);
+        if (magnitude < 1.862645149230957e-09d)
+            return magnitude < 5.5511151231257827e-17d ? value : value - value * value * 0.5d;
+        var k = 0;
+        var f = value;
+        var c = 0d;
+        var reduced = false;
+        if (value > 0.41421356237309503d || value <= -0.29289321881345254d)
+        {
+            // value = u - 1 with u = 1 + value; u = 2^k m with m in [sqrt(1/2), sqrt(2)), f = m - 1, c the lost low part of 1 + value over u.
+            reduced = true;
+            double u;
+            if (value < 9007199254740992d)
+            {
+                u = 1d + value;
+                k = MathBlockBits64.ILogB(u);
+                c = k > 0 ? 1d - (u - value) : value - (u - 1d);
+                c /= u;
+            }
+            else
+            {
+                u = value;
+                k = MathBlockBits64.ILogB(u);
+            }
+
+            var m = MathBlockBits64.ScaleB(u, -k);
+            if (m >= 1.4142135623730951d)
+            {
+                m *= 0.5d;
+                k++;
+            }
+
+            f = m - 1d;
+        }
+
+        var halfSquare = 0.5d * f * f;
+        if (reduced && MathBlockBits64.Abs(f) < 9.5367431640625e-07d)
+        {
+            if (f == 0d)
+            {
+                if (k == 0)
+                    return 0d;
+                c += k * 1.90821492927058770002e-10d;
+                return k * 6.93147180369123816490e-01d + c;
+            }
+
+            var tiny = halfSquare * (1d - 0.66666666666666666d * f);
+            if (k == 0)
+                return f - tiny;
+            return k * 6.93147180369123816490e-01d - ((tiny - (k * 1.90821492927058770002e-10d + c)) - f);
+        }
+
+        var s = f / (2d + f);
+        var z = s * s;
+        var poly = z * (6.666666666666735130e-01d + z * (3.999999999940941908e-01d + z * (2.857142874366239149e-01d + z * (2.222219843214978396e-01d
+            + z * (1.818357216161805012e-01d + z * (1.531383769920937332e-01d + z * 1.479819860511658591e-01d))))));
+        if (k == 0)
+            return f - (halfSquare - s * (halfSquare + poly));
+        return k * 6.93147180369123816490e-01d - ((halfSquare - (s * (halfSquare + poly) + (k * 1.90821492927058770002e-10d + c))) - f);
     }
 }
