@@ -1,0 +1,867 @@
+#pragma warning disable CS0078, CS0649
+
+using System;
+using Supprocom.CSharp2CUDA;
+using Supprocom.MathBlocks;
+
+// The CUDA entry points of the bit-level primitives (MathBlockBits32, MathBlockBits64) and the hardware candidates they are measured against.
+// Only MathBlocks.CudaSourceGenerator and the tests compile this file, next to MathBlockBits32.cs, MathBlockBits64.cs and MathBlockBitsSweep.cs, so the
+// CSharp2CUDA attributes never reach Supprocom.MathBlocks.
+//
+// Each kernel folds the checksum of one function over a sweep: the single-precision sweeps cover every one of the 2^32 patterns, the double-precision
+// sweeps the patterns of MathBlockBitsSweep.Pattern64. The thread's partial sum goes to partial[thread]; the host adds them, and a result that equals
+// the CoreCLR checksum of the same function is a result that equals the CoreCLR bits for every operand of the sweep. reps repeats the evaluation on
+// operands xor-ed with a constant per repetition, so one launch can be long enough to time; reps = 1 is the parity sweep.
+//   bits32_<function>_ref: the bit-level reference; bits32_<function>_hw: the device instruction (floorf, scalbnf and so on).
+[TranspileToCUDA]
+internal static unsafe class MathBlockBitsDevice
+{
+    [CudaGlobal(Name = "bits32_abs_ref")]
+    private static void Abs32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Abs(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_abs_hw")]
+    private static void Abs32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathF.Abs(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_neg_ref")]
+    private static void Neg32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Negate(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_neg_hw")]
+    private static void Neg32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = -x;
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_trunc_ref")]
+    private static void Trunc32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Truncate(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_trunc_hw")]
+    private static void Trunc32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathF.Truncate(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_floor_ref")]
+    private static void Floor32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Floor(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_floor_hw")]
+    private static void Floor32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathF.Floor(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_ceil_ref")]
+    private static void Ceil32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Ceiling(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_ceil_hw")]
+    private static void Ceil32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathF.Ceiling(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_round_ref")]
+    private static void Round32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathBlockBits32.Round(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_round_hw")]
+    private static void Round32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float y = MathF.Round(x);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_copysign_ref")]
+    private static void Copysign32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float z = MathBlockBits32.FromBits(MathBlockBitsSweep.Second32(operand));
+                float y = MathBlockBits32.CopySign(x, z);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_copysign_hw")]
+    private static void Copysign32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float z = MathBlockBits32.FromBits(MathBlockBitsSweep.Second32(operand));
+                float y = MathF.CopySign(x, z);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_min_ref")]
+    private static void Min32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float z = MathBlockBits32.FromBits(MathBlockBitsSweep.Second32(operand));
+                float y = MathBlockBits32.Min(x, z);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_max_ref")]
+    private static void Max32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                float z = MathBlockBits32.FromBits(MathBlockBitsSweep.Second32(operand));
+                float y = MathBlockBits32.Max(x, z);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_ilogb_ref")]
+    private static void Ilogb32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                int y = MathBlockBits32.ILogB(x);
+                sum += MathBlockBitsSweep.Mix32(operand, (uint)y);
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_ilogb_hw")]
+    private static void Ilogb32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                int y = MathF.ILogB(x);
+                sum += MathBlockBitsSweep.Mix32(operand, (uint)y);
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_scaleb_ref")]
+    private static void Scaleb32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                int n = MathBlockBitsSweep.ScaleExponent32(operand);
+                float y = MathBlockBits32.ScaleB(x, n);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_scaleb_hw")]
+    private static void Scaleb32Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                float x = MathBlockBits32.FromBits(operand);
+                int n = MathBlockBitsSweep.ScaleExponent32(operand);
+                float y = MathF.ScaleB(x, n);
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBits32.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits32_other_ref")]
+    private static void Other32Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                uint operand = (uint)i ^ (uint)rep * 0x9e3779b1u;
+                sum += MathBlockBitsSweep.Mix32(operand, MathBlockBitsSweep.Fold32(operand));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_abs_ref")]
+    private static void Abs64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Abs(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_abs_hw")]
+    private static void Abs64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = Math.Abs(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_neg_ref")]
+    private static void Neg64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Negate(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_neg_hw")]
+    private static void Neg64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = -x;
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_trunc_ref")]
+    private static void Trunc64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Truncate(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_trunc_hw")]
+    private static void Trunc64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = Math.Truncate(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_floor_ref")]
+    private static void Floor64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Floor(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_floor_hw")]
+    private static void Floor64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = Math.Floor(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_ceil_ref")]
+    private static void Ceil64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Ceiling(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_ceil_hw")]
+    private static void Ceil64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = Math.Ceiling(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_round_ref")]
+    private static void Round64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = MathBlockBits64.Round(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_round_hw")]
+    private static void Round64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double y = Math.Round(x);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_copysign_ref")]
+    private static void Copysign64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double z = MathBlockBits64.FromBits(MathBlockBitsSweep.Second64(operand));
+                double y = MathBlockBits64.CopySign(x, z);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_copysign_hw")]
+    private static void Copysign64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double z = MathBlockBits64.FromBits(MathBlockBitsSweep.Second64(operand));
+                double y = Math.CopySign(x, z);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_min_ref")]
+    private static void Min64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double z = MathBlockBits64.FromBits(MathBlockBitsSweep.Second64(operand));
+                double y = MathBlockBits64.Min(x, z);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_max_ref")]
+    private static void Max64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                double z = MathBlockBits64.FromBits(MathBlockBitsSweep.Second64(operand));
+                double y = MathBlockBits64.Max(x, z);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_ilogb_ref")]
+    private static void Ilogb64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                int y = MathBlockBits64.ILogB(x);
+                sum += MathBlockBitsSweep.Mix64(operand, (ulong)y);
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_ilogb_hw")]
+    private static void Ilogb64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                int y = Math.ILogB(x);
+                sum += MathBlockBitsSweep.Mix64(operand, (ulong)y);
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_scaleb_ref")]
+    private static void Scaleb64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                int n = MathBlockBitsSweep.ScaleExponent64(operand);
+                double y = MathBlockBits64.ScaleB(x, n);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_scaleb_hw")]
+    private static void Scaleb64Hw(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                double x = MathBlockBits64.FromBits(operand);
+                int n = MathBlockBitsSweep.ScaleExponent64(operand);
+                double y = Math.ScaleB(x, n);
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBits64.ToBits(y));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+    [CudaGlobal(Name = "bits64_other_ref")]
+    private static void Other64Ref(ulong* partial, ulong start, ulong count, int reps)
+    {
+        ulong index = (ulong)(Cuda.BlockIdx.X * Cuda.BlockDim.X + Cuda.ThreadIdx.X);
+        ulong stride = (ulong)(Cuda.GridDim.X * Cuda.BlockDim.X);
+        ulong sum = 0ul;
+        for (ulong i = start + index; i < start + count; i += stride)
+        {
+            for (int rep = 0; rep < reps; rep++)
+            {
+                ulong operand = MathBlockBitsSweep.Pattern64(i) ^ (ulong)rep * 0x9e3779b97f4a7c15ul;
+                sum += MathBlockBitsSweep.Mix64(operand, MathBlockBitsSweep.Fold64(operand));
+            }
+        }
+
+        partial[index] = sum;
+    }
+
+}
