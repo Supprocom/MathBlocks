@@ -173,7 +173,7 @@ internal sealed class MathBlockMaskedWindowForm
             var value = fill;
             if (presence[end])
             {
-                var gathered = MathBlockMaskedGather.Positions(presenceBytes, start, width, offsets);
+                var gathered = Positions(presenceBytes, start, width, offsets);
                 if (MathBlockMaskedGather.IsAdmissible(true, width, gathered, maxMissing))
                 {
                     for (var index = 0; index < seriesCount; index++)
@@ -187,7 +187,7 @@ internal sealed class MathBlockMaskedWindowForm
                                 floatBuffers[index][gathered] = buffer;
                                 wrapped[index][gathered] = MathBlockValue.Vector(buffer, inputs[index].Type.Unit, true);
                             }
-                            MathBlockMaskedGather.GatherValues(floats, start, offsets, gathered, buffer);
+                            GatherValues(floats, start, offsets, gathered, buffer);
                         }
                         else
                         {
@@ -198,7 +198,7 @@ internal sealed class MathBlockMaskedWindowForm
                                 flagBuffers[index][gathered] = buffer;
                                 wrapped[index][gathered] = MathBlockValue.BooleanVector(buffer, true);
                             }
-                            MathBlockMaskedGather.GatherFlags(
+                            GatherFlags(
                                 MemoryMarshal.Cast<bool, byte>(flagSeries[index]!.AsSpan()),
                                 start,
                                 offsets,
@@ -214,7 +214,7 @@ internal sealed class MathBlockMaskedWindowForm
                         {
                             value = result.AsScalar();
                             if (mapsIndex)
-                                value = MathBlockMaskedGather.OriginalOffset(offsets, gathered, (int)value);
+                                value = OriginalOffset(offsets, gathered, (int)value);
                         }
                         else
                         {
@@ -229,5 +229,35 @@ internal sealed class MathBlockMaskedWindowForm
             if (values is not null)
                 values[end] = computed ? value : fill;
         }
+    }
+
+    // The pointer-based core, pinned for one call.
+    private static unsafe int Positions(ReadOnlySpan<byte> presence, int start, int width, int[] offsets)
+    {
+        fixed (byte* mask = presence)
+        fixed (int* positions = offsets)
+            return MathBlockMaskedGather.Positions(mask, start, width, positions);
+    }
+
+    private static unsafe void GatherValues(float[] values, int start, int[] offsets, int count, float[] scratch)
+    {
+        fixed (float* source = values)
+        fixed (int* positions = offsets)
+        fixed (float* target = scratch)
+            MathBlockMaskedGather.GatherValues(source, start, positions, count, target);
+    }
+
+    private static unsafe void GatherFlags(ReadOnlySpan<byte> values, int start, int[] offsets, int count, Span<byte> scratch)
+    {
+        fixed (byte* source = values)
+        fixed (int* positions = offsets)
+        fixed (byte* target = scratch)
+            MathBlockMaskedGather.GatherFlags(source, start, positions, count, target);
+    }
+
+    private static unsafe int OriginalOffset(int[] offsets, int count, int gathered)
+    {
+        fixed (int* positions = offsets)
+            return MathBlockMaskedGather.OriginalOffset(positions, count, gathered);
     }
 }
