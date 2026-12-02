@@ -18,6 +18,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     private const int TimedRows = 10_000_000;
     private const int Repeats = 7;
 
+    /// <summary>The lane numbers of the exhaustive exponential and logarithm theories.</summary>
     public static TheoryData<int> LaneNumbers
     {
         get
@@ -138,7 +139,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         0 => MathBlockBits32.FromBits((uint)random.NextInt64(0, 1L << 32)),
         1 => (float)((random.NextDouble() * 2_000.0) - 1_000.0),
         2 => (float)random.NextDouble() * 10f,
-        _ => (float)Math.Round((random.NextDouble() * 40.0) - 20.0, random.Next(0, 3)),
+        _ => (float)Math.Round((random.NextDouble() * 40.0) - 20.0, random.Next(0, 3), MidpointRounding.ToEven),
     };
 
     private static float[] PowerClasses()
@@ -187,9 +188,8 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
                     continue;
                 Interlocked.Increment(ref mismatches);
-                firsts[chunk] ??= string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}");
+                firsts[chunk] ??=
+                    $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
             }
         });
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {(endChunk - firstChunk) * (long)ChunkSize} inputs, {mismatches} mismatches"));
