@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Supprocom.MathBlocks.Cuda;
 
 // Launch: the grid, the kernel binding and the window launch geometry of every operation node.
