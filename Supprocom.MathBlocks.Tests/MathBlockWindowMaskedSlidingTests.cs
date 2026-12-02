@@ -26,7 +26,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         "vector.minimum", "vector.maximum", "vector.arg-minimum", "vector.arg-maximum"
     ];
 
-    /// <summary>Gets the extreme sources and the fold sources (sum, mean, root-mean-square, total-variation), which keep the gather window and fold it without allocation.</summary>
+    /// <summary>Gets the extreme sources, which slide, and sum, mean, root-mean-square and total-variation, which keep the gather path and are proven here against the naive reference.</summary>
     public static TheoryData<string> AllSources =>
     [
         "vector.minimum", "vector.maximum", "vector.arg-minimum", "vector.arg-maximum",
@@ -39,7 +39,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
     /// </summary>
     [Theory]
     [MemberData(nameof(AllSources))]
-    public void SlidingEqualsGatherOverTheMatrix(string source)
+    public void FastPathEqualsGatherOverTheMatrix(string source)
     {
         var gatherForm = GatherReference(source, validity: false);
         var gatherValidity = GatherReference(source, validity: true);
@@ -89,7 +89,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(AllSources))]
     [Trait("Category", "Exhaustive")]
-    public void SlidingEqualsGatherOnAMillionRows(string source)
+    public void FastPathEqualsGatherOnAMillionRows(string source)
     {
         ArgumentNullException.ThrowIfNull(source);
         var gatherForm = GatherReference(source, validity: false);
@@ -147,20 +147,12 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    /// <summary>Prints the gather and fast-path cost of the masked extreme, sum, mean, root-mean-square and total-variation on 10^6 rows, best of 7.</summary>
+    /// <summary>Prints the gather and sliding cost of the masked minimum and arg-minimum on 10^6 rows, best of 7.</summary>
     [Theory]
     [InlineData("vector.minimum", 34)]
     [InlineData("vector.minimum", 89)]
     [InlineData("vector.arg-minimum", 34)]
     [InlineData("vector.arg-minimum", 89)]
-    [InlineData("vector.sum", 34)]
-    [InlineData("vector.sum", 89)]
-    [InlineData("vector.mean", 34)]
-    [InlineData("vector.mean", 89)]
-    [InlineData("statistics.root-mean-square", 34)]
-    [InlineData("statistics.root-mean-square", 89)]
-    [InlineData("path.total-variation", 34)]
-    [InlineData("path.total-variation", 89)]
     [Trait("Category", "Performance")]
     public void SlidingCostAgainstGather(string source, int width)
     {
