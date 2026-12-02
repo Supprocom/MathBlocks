@@ -158,11 +158,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             "Cuda",
             "Native",
             "MathBlocksCudaNative.cs"));
-        var workerSource = File.ReadAllText(Path.Combine(
-            root,
-            "Supprocom.MathBlocks",
-            "Execution",
-            "MathBlocksCUDAProgram.cs"));
+        var workerSource = ReadProgramSource(root);
 
         Assert.DoesNotContain("cuMemcpyHostToDevice", nativeSource, StringComparison.Ordinal);
         Assert.DoesNotContain("cuMemcpyDeviceToHost", nativeSource, StringComparison.Ordinal);
@@ -179,11 +175,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     public void CUDAKernelABIPreservesReadonlyInputsAcrossTheDispatchBridge()
     {
         var root = FindRepositoryRoot();
-        var workerSource = File.ReadAllText(Path.Combine(
-            root,
-            "Supprocom.MathBlocks",
-            "Execution",
-            "MathBlocksCUDAProgram.cs"));
+        var workerSource = ReadProgramSource(root);
         var dispatchSource = File.ReadAllText(Path.Combine(
             root,
             "MathBlocks.CudaSourceGenerator",
@@ -1371,6 +1363,13 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             _ => value.Type.ToString()
         };
     }
+
+    // The source of MathBlocksCUDAProgram, a partial class: every part, in file name order.
+    private static string ReadProgramSource(string root) =>
+        string.Concat(Directory
+            .EnumerateFiles(Path.Combine(root, "Supprocom.MathBlocks", "Execution"), "MathBlocksCUDAProgram*.cs")
+            .Order(StringComparer.Ordinal)
+            .Select(File.ReadAllText));
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {
