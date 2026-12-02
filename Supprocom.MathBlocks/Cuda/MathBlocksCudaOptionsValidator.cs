@@ -92,7 +92,7 @@ internal static class MathBlocksCudaOptionsValidator
             "(CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK, which its register use sets).");
     }
 
-    // One block of a window form needs scratchPerThread doubles for each of its blockSize threads, and a launch needs one block.
+    // One block of a window form needs scratchPerThread values for each of its blockSize threads, and a launch needs one block.
     internal static void ValidateWindowBudget(
         MathBlocksCudaOptions options,
         string identity,

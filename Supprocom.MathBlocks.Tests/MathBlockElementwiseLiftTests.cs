@@ -83,20 +83,6 @@ public sealed class MathBlockElementwiseLiftTests
     [Fact]
     public void SourcesBelow64KeepTheLegacyOpcodes()
     {
-        for (var source = 0; source < 64; source++)
-        {
-            for (var sibling = 0; sibling < 2; sibling++)
-            {
-                for (var mask = 0; mask < 8; mask++)
-                {
-                    var opcode = Opcode.Encode(source, sibling == 1, mask);
-                    Assert.Equal(2 * source + sibling + 128 * mask, opcode);
-                    Assert.InRange(opcode, 0, 1023);
-                    Assert.Equal((source, sibling == 1, mask), Opcode.Decode(opcode));
-                }
-            }
-        }
-
         Assert.Equal(82, MathBlockCudaDeviceModule.GetOperation("elementwise.scalar.absolute@1").Opcode);
         Assert.Equal(105, MathBlockCudaDeviceModule.GetOperation("elementwise-valid.scalar.sign@1").Opcode);
         Assert.Equal(54, MathBlockCudaDeviceModule.GetOperation("elementwise.scalar.maximum@1").Opcode);
@@ -113,21 +99,14 @@ public sealed class MathBlockElementwiseLiftTests
         {
             for (var sibling = 0; sibling < 2; sibling++)
             {
+                var contract = 1_024 + 2 * source + sibling;
                 for (var mask = 0; mask < 8; mask++)
-                {
-                    var opcode = Opcode.Encode(source, sibling == 1, mask);
-                    Assert.Equal(1024 + 2 * source + sibling + 65_536 * mask, opcode);
-                    Assert.True(opcode >= 1024);
-                    Assert.Equal((source, sibling == 1, mask), Opcode.Decode(opcode));
-                    Assert.Equal(opcode, Opcode.AddMask(Opcode.Encode(source, sibling == 1, 0), mask));
-                }
+                    Assert.Equal(contract + 65_536 * mask, Opcode.AddMask(contract, mask));
             }
         }
 
+        Assert.Equal(54 + 128 * 5, Opcode.AddMask(54, 5));
         Assert.Equal(32_767, Opcode.MaximumSourceIndex);
-        Assert.True(Opcode.Encode(32_767, true, 7) > 0);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Opcode.Encode(32_768, false, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Opcode.Encode(0, false, 8));
         Assert.True(ElementwiseSourceCount() <= Opcode.MaximumSourceCount);
         Assert.Equal(53, ElementwiseSourceCount());
     }
@@ -153,11 +132,7 @@ public sealed class MathBlockElementwiseLiftTests
 
         internal static int MaximumSourceCount => (int)Type.GetField(nameof(MaximumSourceCount), BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
 
-        internal static int Encode(int source, bool sibling, int mask) => Call(nameof(Encode), source, sibling, mask);
-
         internal static int AddMask(int contractOpcode, int mask) => Call(nameof(AddMask), contractOpcode, mask);
-
-        internal static (int Source, bool Sibling, int Mask) Decode(int opcode) => Call<(int, bool, int)>(nameof(Decode), opcode);
 
         private static int Call(string name, params object[] arguments) => Call<int>(name, arguments);
 

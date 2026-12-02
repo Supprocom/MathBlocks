@@ -1,0 +1,250 @@
+using System.Runtime.InteropServices;
+
+namespace Supprocom.MathBlocks.Cuda;
+
+// Launch: the grid, the kernel binding and the window launch geometry of every operation node.
+public sealed partial class MathBlocksCUDAProgram
+{
+    // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of the block size, with the
+    // rows striped over at most MaximumGridX blocks and no scratch.
+    private static RowStripedPlan ResolveRowStripedLaunch(
+        MathBlockProgramNode node,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget,
+        MathBlockPrecision precision)
+    {
+        if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
+        var gridX = ElementwiseCudaBlockCatalog.GridXFor(
+            payloadLayout.Capacities[node.Index], options.BlockSize, options.MaximumGridX, out var wanted);
+        return new RowStripedPlan(
+            new WindowLaunch(gridX, 0, 0),
+            wanted,
+            0L,
+            gridX < wanted ? ClampedByMaximumGridX : null);
+    }
+
+    // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
+    // contract opcode.
+    private static int ResolveDispatchOpcode(
+        MathBlockProgramNode node,
+        int opcode,
+        MathBlockCudaPayloadLayout payloadLayout)
+    {
+        if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
+            return opcode;
+        var inputTypes = new MathBlockType[node.Inputs.Count];
+        for (var index = 0; index < inputTypes.Length; index++)
+            inputTypes[index] = payloadLayout.ResolvedTypes[node.Inputs[index]];
+        return ElementwiseCudaBlockCatalog.DispatchOpcode(opcode, inputTypes);
+    }
+
+    // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread
+    // (WindowCudaBlockCatalog.RowsPerThread). Each thread owns ScratchCapacity values for the planned width, so
+    // ScratchBytes = ScratchCapacity * ElementBytes * threads (4 in Single, 8 in Double). The width is the exact width input (a constant or prototype);
+    // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
+    // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
+    // block. With enforceWindowBudget a budget below one block is an error.
+    internal static RowStripedPlan ResolveWindowLaunch(
+        MathBlockProgramNode node,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget,
+        MathBlockPrecision precision = MathBlockPrecision.Single)
+    {
+        var identity = node.OperationIdentity!;
+        // One window scratch element is one number of the precision.
+        var elementBytes = MathBlockElementLayout.For(precision).ElementBytes;
+        var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
+        var rows = (long)payloadLayout.Capacities[node.Index];
+        long width;
+        long? plannedWidth = null;
+        if (payloadLayout.ExactValues[node.Inputs[ResolveWindowWidthInput(node)]] is { } widthValue &&
+            widthValue.Type.Kind == MathBlockValueKind.Scalar)
+        {
+            var exact = widthValue.AsScalar();
+            width = exact >= 1f && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            plannedWidth = width;
+        }
+        else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
+        {
+            throw new InvalidOperationException($"CUDA window scratch for {identity} needs a plan-time width.");
+        }
+        else
+        {
+            width = rows;
+        }
+        var blockSize = (long)options.BlockSize;
+        var rowsPerThread = WindowCudaBlockCatalog.RowsPerThread(source, plannedWidth);
+        var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
+        var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
+        var rowBlocks = wantedBlocks;
+        if (rowBlocks > options.MaximumGridX)
+            rowBlocks = options.MaximumGridX;
+        var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width);
+        if (perThread == 0L)
+            return new RowStripedPlan(
+                new WindowLaunch((int)rowBlocks, 0, 0),
+                wantedBlocks,
+                0L,
+                rowBlocks < wantedBlocks ? ClampedByMaximumGridX : null);
+        if (perThread > int.MaxValue / (elementBytes * blockSize))
+        {
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, options.BlockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
+        }
+        var blockBytes = perThread * elementBytes * blockSize;
+        if (enforceWindowBudget)
+            MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
+        var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
+        var gridX = budgetBlocks < 1L ? 1L : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
+        var bytes = blockBytes * gridX;
+        var clampedBy = gridX >= wantedBlocks
+            ? null
+            : budgetBlocks < rowBlocks ? ClampedByWindowScratchBudgetBytes : ClampedByMaximumGridX;
+        return new RowStripedPlan(
+            new WindowLaunch((int)gridX, (int)perThread, (int)bytes),
+            wantedBlocks,
+            blockBytes,
+            clampedBy);
+    }
+
+    private const string ClampedByMaximumGridX = nameof(MathBlocksCudaOptions.MaximumGridX);
+    private const string ClampedByWindowScratchBudgetBytes = nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes);
+
+    // One row-striped launch with what the CompileWithOptions launch geometry reports: the blocks the rows call for before any
+    // clamp, the scratch bytes of one block, and the option that reduced the grid.
+    internal readonly record struct RowStripedPlan(WindowLaunch Launch, long WantedBlocks, long ScratchBytesPerBlock, string? ClampedBy);
+
+    // The launch geometry of every operation node that runs: one block of the block size for a family kernel (one thread for the
+    // scalar family), the row-striped plan for the window and elementwise kernels.
+    private static List<MathBlockCudaLaunch> ResolveLaunches(
+        MathBlockProgram program,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int[] scratchSizes,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget,
+        MathBlockPrecision precision)
+    {
+        var result = new List<MathBlockCudaLaunch>();
+        foreach (var node in program.PlanNodes)
+        {
+            if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
+                continue;
+            var identity = node.OperationIdentity!;
+            var family = MathBlockCudaFeatureIndex.Resolve(identity).Family;
+            if (family is MathBlockCudaFamily.Window or MathBlockCudaFamily.Elementwise)
+            {
+                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
+                result.Add(new MathBlockCudaLaunch(
+                    identity,
+                    node.Index,
+                    plan.Launch.GridX,
+                    options.BlockSize,
+                    plan.ScratchBytesPerBlock,
+                    plan.WantedBlocks,
+                    plan.ClampedBy));
+            }
+            else
+            {
+                result.Add(new MathBlockCudaLaunch(
+                    identity,
+                    node.Index,
+                    1,
+                    family == MathBlockCudaFamily.Scalar ? 1 : options.BlockSize,
+                    scratchSizes[node.Index],
+                    1L,
+                    null));
+            }
+        }
+        return result;
+    }
+
+    // The kernel of every operation node that runs, for the block size, each checked against its own thread limit.
+    private static MathBlocksCudaKernelModule.KernelBinding[] ResolveKernels(
+        MathBlockProgram program,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions)
+    {
+        var kernels = new MathBlocksCudaKernelModule.KernelBinding[program.PlanNodes.Count];
+        var maximums = new Dictionary<IntPtr, int>();
+        foreach (var node in program.PlanNodes)
+        {
+            if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
+                continue;
+            var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
+            kernels[node.Index] = kernel;
+            if (kernel.BlockX == 1u && options.BlockSize != 1)
+                continue;
+            if (!maximums.TryGetValue(kernel.Function, out var maximum))
+            {
+                maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(kernel.Function);
+                maximums.Add(kernel.Function, maximum);
+            }
+            MathBlocksCudaOptionsValidator.ValidateKernel(
+                options.BlockSize,
+                maximum,
+                nameof(MathBlocksCudaOptions.BlockSize),
+                MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
+                node.OperationIdentity!);
+        }
+        return kernels;
+    }
+
+    // The width follows the source inputs: second to last for a form (fill is last), last for a sibling. A masked form has the
+    // maximum missing between the width and the fill, so its width is third to last (a masked sibling: second to last).
+    private static int ResolveWindowWidthInput(MathBlockProgramNode node)
+    {
+        var opcode = WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode;
+        var sibling = opcode % 2 != 0;
+        if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
+            return node.Inputs.Count - (sibling ? 2 : 3);
+        return node.Inputs.Count - (sibling ? 1 : 2);
+    }
+
+    private static bool WindowSeriesLengthsDiffer(
+        MathBlockType[] inputTypes,
+        int[] inputShapeRows)
+    {
+        var rows = -1;
+        for (var index = 0; index < inputTypes.Length; index++)
+        {
+            if (inputTypes[index].Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+                continue;
+            if (rows < 0)
+                rows = inputShapeRows[index];
+            else if (rows != inputShapeRows[index])
+                return true;
+        }
+        return false;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal readonly record struct WindowLaunch(int GridX, int ScratchCapacity, int ScratchBytes);
+
+    internal static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
+    {
+        if (inputCount <= 0 || windowWidth <= 1)
+            return 0;
+        if (windowWidth > inputCount)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling window shape exceeds its input.");
+        }
+        // The 36 bytes per input row and the 8 bytes per window row are the 64-bit keys and the int32 and 64-bit work arrays of the rolling
+        // order-statistic kernel, not values, so they do not depend on the precision.
+        var bytes = checked(
+            checked((long)inputCount * 36) +
+            checked((long)windowWidth * 8) +
+            checked((long)MathBlockCudaDeviceModule.VirtualLaneCount * sizeof(int) * 2));
+        if (bytes > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling order-statistic scratch exceeds the supported resource range.");
+        }
+        return (int)bytes;
+    }
+}

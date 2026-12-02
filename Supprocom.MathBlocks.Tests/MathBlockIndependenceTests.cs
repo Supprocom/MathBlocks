@@ -421,7 +421,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
                 failures.Add($"{Path.GetFileName(file)}: {match.Value}");
             var isNativeInfrastructure = relative.StartsWith($"Cuda{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
 string.Equals(relative, Path.Combine("Execution", "MathBlocksCUDAWorker.cs"), StringComparison.Ordinal) ||
-string.Equals(relative, Path.Combine("Execution", "MathBlocksCUDAProgram.cs"), StringComparison.Ordinal);
+relative.StartsWith(Path.Combine("Execution", "MathBlocksCUDAProgram"), StringComparison.Ordinal);
             if (!isNativeInfrastructure)
                 foreach (Match match in ForbiddenEffectWord().Matches(text))
                 {
