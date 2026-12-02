@@ -47,35 +47,20 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     [Trait("Category", "Exhaustive")]
     public void SubOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.Sub);
 
-    /// <summary>Verifies 10^8 stratified cases of mul, candidate (a).</summary>
+    /// <summary>Verifies 10^8 stratified cases of mul, the uint-word partial products.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
     public void MulOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.Mul);
 
-    /// <summary>Verifies 10^8 stratified cases of mul, candidate (b), the uint-word partial products.</summary>
-    [Fact]
-    [Trait("Category", "Exhaustive")]
-    public void MulWordsOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.MulWords);
-
-    /// <summary>Verifies 10^8 stratified cases of div, candidate (a), long division.</summary>
+    /// <summary>Verifies 10^8 stratified cases of div, the Newton reciprocal.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
     public void DivOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.Div);
 
-    /// <summary>Verifies 10^8 stratified cases of div, candidate (c), the Newton reciprocal.</summary>
-    [Fact]
-    [Trait("Category", "Exhaustive")]
-    public void DivNewtonOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.DivNewton);
-
-    /// <summary>Verifies 10^8 stratified cases of sqrt, candidate (a), digit by digit.</summary>
+    /// <summary>Verifies 10^8 stratified cases of sqrt, the Newton reciprocal square root.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
     public void SqrtOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.Sqrt);
-
-    /// <summary>Verifies 10^8 stratified cases of sqrt, candidate (c), the Newton reciprocal square root.</summary>
-    [Fact]
-    [Trait("Category", "Exhaustive")]
-    public void SqrtNewtonOverOneHundredMillionCases() => Arithmetic(SoftDoubleProof.Op.SqrtNewton);
 
     /// <summary>Verifies 10^8 stratified triples of fma, candidate (a), including the exact cancellations and the tiny addends.</summary>
     [Fact]

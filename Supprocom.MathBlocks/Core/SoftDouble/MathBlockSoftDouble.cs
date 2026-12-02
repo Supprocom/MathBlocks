@@ -345,12 +345,8 @@ internal static class MathBlockSoftDouble
 
     public static ulong Sub(ulong a, ulong b) => Add(a, b ^ SignMask);
 
-    public static ulong Mul(ulong a, ulong b) => MulCore(a, b, false);
-
     // The product with the partial products as uint-word multiplications.
-    public static ulong MulWords(ulong a, ulong b) => MulCore(a, b, true);
-
-    private static ulong MulCore(ulong a, ulong b, bool words)
+    public static ulong Mul(ulong a, ulong b)
     {
         ulong s = (a ^ b) & SignMask;
         int ea = (int)((a >> 52) & 0x7FFUL), eb = (int)((b >> 52) & 0x7FFUL);
@@ -366,22 +362,17 @@ internal static class MathBlockSoftDouble
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
         if (eb == 0) { int lz = Clz64(fb) - 11; fb <<= lz; eb = 1 - lz; } else fb |= 0x10000000000000UL;
         ulong lo;
-        ulong hi = words ? MulHiWords(fa << 10, fb << 11, out lo) : MulHi(fa << 10, fb << 11, out lo);
+        ulong hi = MulHiWords(fa << 10, fb << 11, out lo);
         int xe; ulong sig;
         if ((hi >> 62) != 0UL) { sig = hi | (lo != 0UL ? 1UL : 0UL); xe = ea + eb - 1022; }
         else { sig = (hi << 1) | (lo >> 63) | ((lo << 1) != 0UL ? 1UL : 0UL); xe = ea + eb - 1023; }
         return RoundPack(s, xe, sig);
     }
 
-    // Division, candidate (a): restoring long division, 63 quotient bits from one compare and subtract each, the remainder as the sticky bit.
-    public static ulong Div(ulong a, ulong b) => DivCore(a, b, false);
-
-    // Division, candidate (c): a Newton reciprocal from a linear seed (three 32-bit iterations and one 64-bit one), one multiplication
+    // Division: a Newton reciprocal from a linear seed (three 32-bit iterations and one 64-bit one), one multiplication
     // for the 56-bit quotient estimate, then the exact remainder (a wrapping 64-bit product is exact because the estimate is within a
     // few units) and a fixed number of selects that move the quotient to the correctly rounded one. The cost is the same for every input.
-    public static ulong DivNewton(ulong a, ulong b) => DivCore(a, b, true);
-
-    private static ulong DivCore(ulong a, ulong b, bool newton)
+    public static ulong Div(ulong a, ulong b)
     {
         ulong s = (a ^ b) & SignMask;
         int ea = (int)((a >> 52) & 0x7FFUL), eb = (int)((b >> 52) & 0x7FFUL);
@@ -399,26 +390,9 @@ internal static class MathBlockSoftDouble
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
         if (eb == 0) { int lz = Clz64(fb) - 11; fb <<= lz; eb = 1 - lz; } else fb |= 0x10000000000000UL;
         int xe = ea - eb + 1023;
-        ulong sig;
-        if (newton)
-        {
-            ulong qa = fa;
-            if (qa < fb) { qa <<= 1; xe -= 1; }
-            sig = QuotientNewton(qa, fb);
-        }
-        else
-        {
-            ulong r = fa;
-            if (r < fb) { r <<= 1; xe -= 1; }
-            ulong q = 0UL;
-            for (int i = 0; i < 63; i++)
-            {
-                q <<= 1;
-                if (r >= fb) { r -= fb; q |= 1UL; }
-                r <<= 1;
-            }
-            sig = q | (r != 0UL ? 1UL : 0UL);
-        }
+        ulong qa = fa;
+        if (qa < fb) { qa <<= 1; xe -= 1; }
+        ulong sig = QuotientNewton(qa, fb);
         return RoundPack(s, xe, sig);
     }
 
@@ -455,14 +429,9 @@ internal static class MathBlockSoftDouble
         return (q << 7) | (rem != 0L ? 1UL : 0UL);
     }
 
-    // Square root, candidate (a): restoring digit-pair method, 55 root bits, the remainder as the sticky bit.
-    public static ulong Sqrt(ulong a) => SqrtCore(a, false);
-
-    // Square root, candidate (c): a Newton reciprocal square root (four 32-bit iterations from a linear seed and one 64-bit one), the
-    // root estimate as one product, then the exact remainder and a fixed number of selects, as in DivNewton.
-    public static ulong SqrtNewton(ulong a) => SqrtCore(a, true);
-
-    private static ulong SqrtCore(ulong a, bool newton)
+    // Square root: a Newton reciprocal square root (four 32-bit iterations from a linear seed and one 64-bit one), the
+    // root estimate as one product, then the exact remainder and a fixed number of selects, as in Div.
+    public static ulong Sqrt(ulong a)
     {
         ulong s = a & SignMask;
         int ea = (int)((a >> 52) & 0x7FFUL);
@@ -477,25 +446,7 @@ internal static class MathBlockSoftDouble
         if (ea == 0) { int lz = Clz64(fa) - 11; fa <<= lz; ea = 1 - lz; } else fa |= 0x10000000000000UL;
         int e = ea - 1023;
         if ((e & 1) != 0) { fa <<= 1; e -= 1; }
-        ulong sig;
-        if (newton)
-        {
-            sig = RootNewton(fa);
-        }
-        else
-        {
-            ulong nlo = fa << 56, nhi = fa >> 8;
-            ulong root = 0UL, rem = 0UL;
-            for (int i = 54; i >= 0; i--)
-            {
-                int p = 2 * i;
-                ulong pair = p >= 64 ? ((nhi >> (p - 64)) & 3UL) : ((nlo >> p) & 3UL);
-                rem = (rem << 2) | pair;
-                ulong trial = (root << 2) | 1UL;
-                if (rem >= trial) { rem -= trial; root = (root << 1) | 1UL; } else root <<= 1;
-            }
-            sig = (root << 8) | (rem != 0UL ? 1UL : 0UL);
-        }
+        ulong sig = RootNewton(fa);
         return RoundPack(0UL, (e >> 1) + 1023, sig);
     }
 
