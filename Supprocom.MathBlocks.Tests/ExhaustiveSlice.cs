@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -6,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Selects slice <see cref="Index"/> of <see cref="Count"/> of an exhaustive input space that is split into chunks. The environment variable MB_EXHAUSTIVE_SLICE holds "k/n"; unset means "0/1", the whole space.
 /// The slices of one chunk space are contiguous, disjoint and together complete.
 /// </summary>
+[StructLayout(LayoutKind.Auto)]
 internal readonly struct ExhaustiveSlice
 {
     public const string VariableName = "MB_EXHAUSTIVE_SLICE";
