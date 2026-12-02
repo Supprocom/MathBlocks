@@ -168,8 +168,11 @@ public static partial class MathBlockScalar
     // DeterministicExponential before the final scaling.
     private static float ReduceExponential(float value, out int exponent)
     {
-        var exponentValue = Math.Floor(1.44269504088896340736f * value + 0.5f);
-        exponent = (int)exponentValue;
+        // The count is the floor of the scaled argument, read from its bits: the argument is in [-104, 89] or NaN, where the floor is an integer of
+        // at most 8 bits, so (float)exponent is Floor(...) exactly, and for NaN it is 0 (the reduced argument is then the argument, which has the bits
+        // the old NaN chain gave it: every operand of that chain was the argument's NaN).
+        exponent = FloorToInteger(1.44269504088896340736f * value + 0.5f);
+        var exponentValue = (float)exponent;
         var reduced = value - exponentValue * 0.693359375f;
         reduced -= exponentValue * -0.000212194440054690582768f;
         var square = reduced * reduced;
@@ -179,6 +182,23 @@ public static partial class MathBlockScalar
             0.00000300198505138664455042f * square + 0.00252448340349684104192f) * square +
             0.227265548208155028766f) * square + 2f);
         return 1f + 2f * numerator / (denominator - numerator);
+    }
+
+    // The floor of a finite value of magnitude below 2^23, from the exponent and significand fields; 0 for a NaN, an infinity and a larger magnitude.
+    private static int FloorToInteger(float value)
+    {
+        var bits = MathBlockBits32.ToBits(value);
+        var exponent = (int)((bits >> MathBlockBits32.ExponentShift) & 0xffu) - MathBlockBits32.Bias;
+        var negative = (bits & MathBlockBits32.SignMask) != 0u;
+        if (exponent < 0)
+            return negative && (bits & MathBlockBits32.MagnitudeMask) != 0u ? -1 : 0;
+        if (exponent >= 23)
+            return 0;
+        var significand = (bits & MathBlockBits32.MantissaMask) | MathBlockBits32.ImplicitBit;
+        var shift = 23 - exponent;
+        var whole = (int)(significand >> shift);
+        var inexact = (significand & ((1u << shift) - 1u)) != 0u;
+        return negative ? -whole - (inexact ? 1 : 0) : whole;
     }
 
     private static float DeterministicNaturalLogarithm(float value)
