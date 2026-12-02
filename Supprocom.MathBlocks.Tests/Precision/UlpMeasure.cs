@@ -13,7 +13,7 @@ internal static class UlpMeasure
             return double.PositiveInfinity;
         var leading = reference.LeadingExponent;
         if (leading >= 1024)
-            return double.IsPositiveInfinity(result) && reference.Mantissa.Sign > 0 ? 0d : double.PositiveInfinity;
+            return double.IsInfinity(result) && double.IsPositive(result) == reference.Mantissa.Sign > 0 ? 0d : double.PositiveInfinity;
         var spacing = leading == int.MinValue ? -1074 : Math.Max(leading - 52, -1074);
         var value = double.IsInfinity(result)
             ? new HighPrecisionValue(double.IsPositiveInfinity(result) ? 1 : -1, 1024)

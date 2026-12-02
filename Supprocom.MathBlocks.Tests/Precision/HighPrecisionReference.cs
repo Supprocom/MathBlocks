@@ -3,11 +3,11 @@ using System.Numerics;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// The test-only high-precision reference for exp and log: BigInteger fixed point with 384 fraction bits (the brief asks for at least 200),
+/// The test-only high-precision reference (exp and log here; the circular, hyperbolic, power and special functions in the partial files): BigInteger fixed point with 384 fraction bits (the brief asks for at least 200),
 /// argument reduction by ln 2 and by halving, Taylor series for exp and the atanh series for ln. Results are exact to about 2^-370 of an absolute
 /// error (and relative for the tiny-argument expm1 and log1p, which use their own series), far below any double ulp.
 /// </summary>
-internal static class HighPrecisionReference
+internal static partial class HighPrecisionReference
 {
     private const int Bits = 384;
     private const int Halvings = 10;
