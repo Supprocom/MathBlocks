@@ -49,10 +49,14 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     public void PowerMatchesTheFrozenImplementationOverTheClassMatrix()
     {
         var classes = PowerClasses();
+        var slice = ExhaustiveSlice.FromEnvironment();
+        var (firstRow, endRow) = slice.Chunks(classes.Length);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{slice}: power class matrix rows {firstRow}..{endRow - 1} of {classes.Length}"));
         var mismatches = 0;
         var first = string.Empty;
-        foreach (var value in classes)
+        for (var row = firstRow; row < endRow; row++)
         {
+            var value = classes[row];
             foreach (var exponent in classes)
             {
                 var expected = MathBlockFrozenScalarReductions.Power(value, exponent);
@@ -64,7 +68,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
             }
         }
 
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power class matrix: {classes.Length}x{classes.Length} pairs, {mismatches} mismatches"));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power class matrix: {endRow - firstRow}x{classes.Length} pairs, {mismatches} mismatches"));
         Assert.True(mismatches == 0, $"{mismatches} mismatches; first {first}");
     }
 
@@ -74,9 +78,12 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     public void PowerMatchesTheFrozenImplementationOverOneHundredMillionRandomPairs()
     {
         var chunks = RandomPairs / PairChunk;
+        var slice = ExhaustiveSlice.FromEnvironment();
+        var (firstChunk, endChunk) = slice.Chunks(chunks);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{slice}: power random chunks {firstChunk}..{endChunk - 1} of {chunks}, pairs {(long)firstChunk * PairChunk}..{((long)endChunk * PairChunk) - 1}"));
         var mismatches = 0L;
         var firsts = new string[chunks];
-        Parallel.For(0, chunks, chunk =>
+        Parallel.For(firstChunk, endChunk, chunk =>
         {
             var random = new Random(20_261_202 + chunk);
             for (var index = 0; index < PairChunk; index++)
@@ -91,7 +98,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 firsts[chunk] ??= Describe(value, exponent, expected, actual);
             }
         });
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power random: {RandomPairs} pairs, {mismatches} mismatches"));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"power random: {(long)(endChunk - firstChunk) * PairChunk} pairs, {mismatches} mismatches"));
         Assert.True(mismatches == 0L, $"{mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
     }
 
@@ -155,11 +162,23 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
 
     private void ProveLane(string name, int lane, Func<float, float> current, Func<float, float> frozen)
     {
+        var slice = ExhaustiveSlice.FromEnvironment();
+        var (sliceFirst, sliceEnd) = slice.Chunks(Lanes * ChunksPerLane);
+        var laneFirst = lane * ChunksPerLane;
+        var firstChunk = Math.Max(laneFirst, sliceFirst);
+        var endChunk = Math.Max(firstChunk, Math.Min(laneFirst + ChunksPerLane, sliceEnd));
+        output.WriteLine(
+            endChunk == firstChunk
+                ? string.Create(CultureInfo.InvariantCulture, $"{slice}: {name} lane {lane}: no chunks of {Lanes * ChunksPerLane} in this slice")
+                : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{slice}: {name} lane {lane}: chunks {firstChunk}..{endChunk - 1} of {Lanes * ChunksPerLane}, inputs 0x{(uint)firstChunk * ChunkSize:X8}..0x{((uint)endChunk * ChunkSize) - 1:X8}"));
         var mismatches = 0L;
         var firsts = new string[ChunksPerLane];
-        Parallel.For(0, ChunksPerLane, chunk =>
+        Parallel.For(firstChunk, endChunk, globalChunk =>
         {
-            var start = ((uint)((lane * ChunksPerLane) + chunk)) * ChunkSize;
+            var chunk = globalChunk - laneFirst;
+            var start = (uint)globalChunk * ChunkSize;
             for (uint offset = 0; offset < ChunkSize; offset++)
             {
                 var value = MathBlockBits32.FromBits(start + offset);
@@ -173,7 +192,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                     $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}");
             }
         });
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {ChunksPerLane * (long)ChunkSize} inputs, {mismatches} mismatches"));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {(endChunk - firstChunk) * (long)ChunkSize} inputs, {mismatches} mismatches"));
         Assert.True(mismatches == 0L, $"{name} lane {lane}: {mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
     }
 
