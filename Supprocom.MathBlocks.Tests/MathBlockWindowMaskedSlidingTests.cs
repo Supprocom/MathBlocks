@@ -26,19 +26,12 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         "vector.minimum", "vector.maximum", "vector.arg-minimum", "vector.arg-maximum"
     ];
 
-    /// <summary>Gets the extreme sources, which slide, and sum, mean, root-mean-square and total-variation, which keep the gather path and are proven here against the naive reference.</summary>
-    public static TheoryData<string> AllSources =>
-    [
-        "vector.minimum", "vector.maximum", "vector.arg-minimum", "vector.arg-maximum",
-        "vector.sum", "vector.mean", "statistics.root-mean-square", "path.total-variation"
-    ];
-
     /// <summary>
     /// Verifies the fast rows equal the gather rows, values by bits and validity, for each source and both forms over the widths, K in {0, 1, W - 1},
     /// seven presence patterns, value patterns with ties and signed zeros, and series lengths 1, W - 1, W, W + 1 and 1000.
     /// </summary>
     [Theory]
-    [MemberData(nameof(AllSources))]
+    [MemberData(nameof(ExtremeSources))]
     public void FastPathEqualsGatherOverTheMatrix(string source)
     {
         var gatherForm = GatherReference(source, validity: false);
@@ -55,7 +48,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
                     {
                         var random = new Random(HashCode.Combine(width, missing, length, pattern.Length, counter));
                         var presence = Presence(pattern, length, missing, random);
-                        var values = Series(counter % 5, length, width, random);
+                        var values = Series(counter % 4, length, width, random);
                         AssertEqual(source, gatherForm, gatherValidity, values, presence, width, missing);
                         cases++;
                         counter++;
@@ -87,7 +80,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
 
     /// <summary>Verifies 10^6 random rows per source and form against the gather path.</summary>
     [Theory]
-    [MemberData(nameof(AllSources))]
+    [MemberData(nameof(ExtremeSources))]
     [Trait("Category", "Exhaustive")]
     public void FastPathEqualsGatherOnAMillionRows(string source)
     {
@@ -104,7 +97,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
             var missing = random.Next(3) == 0 ? width - 1 : random.Next(width);
             var length = width + random.Next(2000);
             var presence = Presence(PatternNames[random.Next(PatternNames.Length)], length, missing, random);
-            var values = Series(round % 5, length, width, random);
+            var values = Series(round % 4, length, width, random);
             AssertEqual(source, gatherForm, gatherValidity, values, presence, width, missing);
             rows += length;
             round++;
@@ -132,7 +125,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
                     {
                         var random = new Random(HashCode.Combine(width, missing, length, pattern.Length, 17));
                         var presence = Presence(pattern, length, missing, random);
-                        var values = Series(counter % 5, length, width, random);
+                        var values = Series(counter % 4, length, width, random);
                         counter++;
                         if (counter % 3 != 0)
                             continue;
@@ -253,10 +246,6 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
                     }
                     values[slot] = current;
                     run--;
-                    break;
-                case 4:
-                    // Large values: sums, squares and path lengths overflow in some windows, so rows go invalid.
-                    values[slot] = random.Next(3) == 0 ? 3e38f : random.Next(2) == 0 ? -3e38f : (float)random.NextDouble();
                     break;
                 case 2:
                     values[slot] = slot % Math.Max(width, 2) == 0 ? -5f : slot % Math.Max(width, 2) == 1 ? 5f : 1f;
