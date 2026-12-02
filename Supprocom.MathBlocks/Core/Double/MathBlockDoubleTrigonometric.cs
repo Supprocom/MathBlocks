@@ -4,7 +4,7 @@
 namespace Supprocom.MathBlocks;
 
 // The double-precision circular functions as shared-core code: sin, cos, tan, asin, acos, atan and atan2, plain static methods over doubles with
-// no System.Math, so one source serves CoreCLR, the native device route and the soft route (bit-identical: add, subtract, multiply, divide, compares,
+// no BCL Math calls, so one source serves CoreCLR, the native device route and the soft route (bit-identical: add, subtract, multiply, divide, compares,
 // the bit-level helpers of MathBlockBits64 and the exact soft-double square root only; no fused multiply-add).
 //
 // Origin, ported with their exact constants, hi/lo splits and special paths: sin, cos and tan are fdlibm s_sin.c, s_cos.c and s_tan.c with k_sin.c, k_cos.c,

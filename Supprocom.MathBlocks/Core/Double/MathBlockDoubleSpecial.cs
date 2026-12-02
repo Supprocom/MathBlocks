@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks;
 
 // The double-precision error function and log-gamma as shared-core code: erf is fdlibm s_erf.c (four rational ranges, exp(-z^2 - 0.5625) exp(...) with
 // z cleared to 21 bits for the tail) over G1's exp; lgamma is fdlibm e_lgamma_r.c (the ranges (0, 0.9], (0.9, 2), [2, 8), [8, 2^58) and beyond, the
-// reflection by sin_pi for negative arguments) over G1's log and the fdlibm sine kernels of MathBlockDoubleTrigonometric. Plain static methods, no System.Math,
+// reflection by sin_pi for negative arguments) over G1's log and the fdlibm sine kernels of MathBlockDoubleTrigonometric. Plain static methods, no BCL Math calls,
 // bit-identical on every route. Bounds: erf 2 ulp (CUDA Math API, double); lgamma 4 ulp outside the interval (-23.0001, -2.2637) of the negative arguments near the
 // zeros of lgamma, where the relative error is unbounded (the CUDA Math API states that interval for the double function). Measured by MathBlockDoubleTrigPowAccuracyTests.
 // NaN gives the canonical NaN (0x7ff8000000000000); lgamma is +infinity at zero, at the negative integers and at the infinities.

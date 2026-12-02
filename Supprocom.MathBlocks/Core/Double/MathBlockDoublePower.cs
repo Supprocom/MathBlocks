@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 // The double-precision cube root and power as shared-core code: cbrt is fdlibm s_cbrt.c (a 5 bit polynomial start, a 23 bit rational step, a chopped
 // Newton step; error below 0.667 ulp, bound 1 ulp) and pow is fdlibm e_pow.c (log2 of x as t1 + t2 to 70 bits by the L1..L6 series, y times it as a
 // hi/lo product, then 2^(p_h + p_l) by the P1..P5 series; bound 2 ulp), the CUDA Math API double bounds. pow carries its own log and exp parts as fdlibm does.
-// Plain static methods over doubles, no System.Math, bit-identical on every route. NaN gives the canonical NaN (0x7ff8000000000000), also for a negative
+// Plain static methods over doubles, no BCL Math calls, bit-identical on every route. NaN gives the canonical NaN (0x7ff8000000000000), also for a negative
 // base with a non-integer exponent; the special values follow fdlibm (pow(x, +-0) = 1 even for NaN x, pow(1, NaN) = NaN as e_pow.c, the infinities and the signed zeros as e_pow.c).
 // Measured against a 384-bit reference by MathBlockDoubleTrigPowAccuracyTests.
 internal static class MathBlockDoublePower

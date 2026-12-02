@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The double-precision exponential and logarithm family as shared-core code: plain static methods over doubles, with no
-// allocation, no collections, no generics and no System.Math, so one source serves CoreCLR, the native device route and the soft route.
+// allocation, no collections, no generics and no BCL Math calls, so one source serves CoreCLR, the native device route and the soft route.
 // Results are bit-identical on every route because only add, subtract, multiply, divide, compares and the bit-level helpers of
 // MathBlockBits64 are used (all correctly rounded, no fused multiply-add). Accuracy is measured, not proven correctly rounded: the
 // bound for all seven is 1 ulp, the published bound of the CUDA Math API double functions; MathBlockDoubleExpLogAccuracyTests measures it.

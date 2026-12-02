@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 // The double-precision hyperbolic functions as shared-core code, with the ranges and thresholds of fdlibm e_sinh.c, e_cosh.c and s_tanh.c (tiny values returned
-// as they are, plus or minus one from 22, the exponential alone from 22). Plain static methods, no System.Math, bit-identical on every route.
+// as they are, plus or minus one from 22, the exponential alone from 22). Plain static methods, no BCL Math calls, bit-identical on every route.
 // fdlibm's own forms (h (2t - t^2/(t+1)), 0.5 t + 0.5/t, t/(t+2) over a one ulp expm1 or exp) measured up to 1.9 (sinh), 1.2 (cosh) and 2.4 (tanh) ulp, so
 // below 22 the three are evaluated in double-double from e_exp.c's reduction and Remez form: expm1 as a pair (ExpMinusOneParts), then the same algebra
 // (sinh = (m + m/(m+1))/2, cosh = (e + 1/e)/2, tanh = m/(m+2) with m = expm1(2x)) with one final rounding. From 22, sinh and cosh are half of G1's exp (with
