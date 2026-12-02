@@ -20,3 +20,4 @@ internal static class MathBlockCudaElementwiseOpcode
     // The contract opcode (mask 0) with the mask of vector arguments added.
     internal static int AddMask(int contractOpcode, int mask) =>
         checked(contractOpcode < WideBase ? contractOpcode + LegacyMaskStep * mask : contractOpcode + WideMaskStep * mask);
+}
