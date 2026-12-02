@@ -1,7 +1,7 @@
 # MathBlocks
 
 MathBlocks is a .NET 10 library for immutable, typed computation graphs with
-deterministic CoreCLR and CUDA execution. Its standard catalog contains 537
+deterministic CoreCLR and CUDA execution. Its standard catalog contains 675
 versioned mathematical operations, and every operation can be exchanged
 through both OpenMath 2.0 and Strict Content MathML 3.0.
 
@@ -42,7 +42,7 @@ Console.WriteLine(result["area"].AsScalar());
 
 `MathBlockOpenMath` preserves a complete typed program, while
 `MathBlockFormulaInterchange` projects one selected output as conventional
-OpenMath or Content MathML with an exact semantic annotation; all 537 standard
+OpenMath or Content MathML with an exact semantic annotation; all 675 standard
 operations have direct mappings.
 
 ```csharp
@@ -95,6 +95,6 @@ dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --confi
 
 ## License
 
-MathBlocks is licensed under [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/NOTICE)
+MathBlocks is available under your choice of the Supprocom Commercial License 2.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/NOTICE)
 file contains the project notice and source offer. Dependency notices and
 separate license terms are in [THIRD-PARTY-NOTICES.md](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/THIRD-PARTY-NOTICES.md).
