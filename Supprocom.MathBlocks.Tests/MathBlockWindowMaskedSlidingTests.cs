@@ -84,6 +84,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
     [Trait("Category", "Exhaustive")]
     public void SlidingEqualsGatherOnAMillionRows(string source)
     {
+        ArgumentNullException.ThrowIfNull(source);
         var gatherForm = GatherReference(source, validity: false);
         var gatherValidity = GatherReference(source, validity: true);
         var random = new Random(0x6d6f + source.Length);
