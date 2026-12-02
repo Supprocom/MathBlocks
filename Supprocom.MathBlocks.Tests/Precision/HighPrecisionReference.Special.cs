@@ -119,7 +119,7 @@ internal static partial class HighPrecisionReference
         var v = HighPrecisionValue.FromDouble(x);
         if (x > 0d)
             return LogGammaPositive(v);
-        var nearest = new BigInteger(Math.Round(x));
+        var nearest = new BigInteger(Math.Round(x, MidpointRounding.ToEven));
         var fraction = v.Subtract(new HighPrecisionValue(nearest, 0));
         var (sine, _) = SineCosineOf(new HighPrecisionValue(fraction.Mantissa * Constants.Pi, fraction.Exponent - Bits));
         var logSine = LogMantissaAndExponent(Magnitude(sine));

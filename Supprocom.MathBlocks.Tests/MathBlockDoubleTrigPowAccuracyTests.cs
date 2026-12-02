@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -502,7 +503,7 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             WithinBound(Name("pow", x, y), Api.Power(x, y), HighPrecisionReference.Pow(x, y), 2d);
     }
 
-    private static List<(double X, double Y)> PowerMatrix()
+    private static (double X, double Y)[] PowerMatrix()
     {
         var list = new List<(double, double)>();
         double[] bases = [0.5, 0.9999999999999999, 1.0000000000000002, 1.5, 2d, 3d, 10d, 0.1, 1e-300, 1e300, 5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, 0.99999990930802907, 1.00000009];
@@ -585,7 +586,7 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             -0.1, -0.25, -0.5, -0.75, -1.5, -1.0000000000000002, -0.9999999999999999, -1.9999999999999998, -2.0000000000000004, -2.1, -2.2636, -23.00011, -23.5, -24.1, -25.5, -30.5, -50.25,
             -100.5, -1000.5, -1e5 - 0.5, -4503599627370495.5, -23.0001000000000001, -1e-5, -1e-20, -5e-324,
         };
-        foreach (var x in list)
+        foreach (var x in CollectionsMarshal.AsSpan(list))
         {
             if (x is >= LogGammaExceptionLow and <= LogGammaExceptionHigh)
                 continue;
