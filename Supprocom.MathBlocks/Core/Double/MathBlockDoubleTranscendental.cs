@@ -24,14 +24,14 @@ internal static class MathBlockDoubleTranscendental
     private static double NegativeInfinity() => MathBlockBits64.FromBits(MathBlockBits64.SignMask | MathBlockBits64.ExponentMask);
 
     // The high part of Dekker's split of a: 26 significant bits, so a product of two high parts is exact.
-    private static double SplitHigh(double a)
+    internal static double SplitHigh(double a)
     {
         var scaled = 134217729d * a;
         return scaled - (scaled - a);
     }
 
     // The exact rounding error of the product p = a * b (Dekker, no fused multiply-add): a * b = p + error.
-    private static double TwoProductError(double a, double b, double p)
+    internal static double TwoProductError(double a, double b, double p)
     {
         var aHigh = SplitHigh(a);
         var aLow = a - aHigh;
@@ -41,7 +41,7 @@ internal static class MathBlockDoubleTranscendental
     }
 
     // Knuth's two-sum: the sum s = a + b and its exact rounding error, a + b = s + error, for any a and b.
-    private static double TwoSum(double a, double b, out double error)
+    internal static double TwoSum(double a, double b, out double error)
     {
         var sum = a + b;
         var virtualB = sum - a;
@@ -51,7 +51,7 @@ internal static class MathBlockDoubleTranscendental
 
     // fdlibm e_exp.c: exp(hi - lo) for a reduced argument held as hi - lo, |hi - lo| <= 0.5 ln 2 (+ rounding), by the Remez form
     // exp(x) = 1 - ((lo - x c / (2 - c)) - hi) with c = x - x^2 (P1 + x^2 (P2 + ... P5)) and x = hi - lo; below one ulp.
-    private static double ExpReduced(double hi, double lo)
+    internal static double ExpReduced(double hi, double lo)
     {
         var x = hi - lo;
         var t = x * x;
