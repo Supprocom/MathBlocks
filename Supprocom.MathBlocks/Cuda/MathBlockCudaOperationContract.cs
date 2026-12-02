@@ -153,7 +153,7 @@ public sealed class MathBlockCudaOperationContract
 
     /// <summary>Evaluates a vector-to-vector operation on CoreCLR into a caller-owned span without allocating in the common case.</summary>
     /// <remarks>
-    /// Rows are written as doubles; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
+    /// Rows are written as single-precision values; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
     /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue})"/>
     /// bit for bit. Operations without a span kernel, and inputs outside the common case (an invalid input, a unit, an
     /// empty or unequal vector), take that allocating evaluation and copy its rows.

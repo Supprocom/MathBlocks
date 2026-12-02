@@ -269,6 +269,6 @@ internal static class MathBlockCudaValueCodecCorpus
     /// <param name="Name">The entry name, hashed with the bytes.</param>
     /// <param name="Type">The type the host reads it as.</param>
     /// <param name="Slot">The slot header.</param>
-    /// <param name="Payload">The payload, doubles placed after the header.</param>
+    /// <param name="Payload">The payload, values placed after the header.</param>
     internal sealed record ReadCase(string Name, MathBlockType Type, MathBlockCudaSlotDescriptor Slot, float[] Payload);
 }
