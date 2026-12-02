@@ -17,11 +17,15 @@ namespace Supprocom.MathBlocks;
 // Cost does not depend on the value: the only branches are the special cases and the fixed argument classes of the reduction.
 internal static class MathBlockDoubleTranscendental
 {
-    private static double QuietNaN() => MathBlockBits64.FromBits(MathBlockBits64.CanonicalNaNBits);
-
-    private static double PositiveInfinity() => MathBlockBits64.FromBits(MathBlockBits64.ExponentMask);
-
-    private static double NegativeInfinity() => MathBlockBits64.FromBits(MathBlockBits64.SignMask | MathBlockBits64.ExponentMask);
+    // e_exp.c, shared by every double function that reduces by ln 2: the Remez coefficients of the exponential, the hi/lo split of ln 2 and 1/ln 2.
+    internal const double ExpP1 = 1.66666666666666019037e-01;
+    internal const double ExpP2 = -2.77777777770155933842e-03;
+    internal const double ExpP3 = 6.61375632143793436117e-05;
+    internal const double ExpP4 = -1.65339022054652515390e-06;
+    internal const double ExpP5 = 4.13813679705723846039e-08;
+    internal const double Ln2High = 6.93147180369123816490e-01;
+    internal const double Ln2Low = 1.90821492927058770002e-10;
+    internal const double InverseLn2 = 1.44269504088896338700;
 
     // The high part of Dekker's split of a: 26 significant bits, so a product of two high parts is exact.
     internal static double SplitHigh(double a)
@@ -55,8 +59,8 @@ internal static class MathBlockDoubleTranscendental
     {
         var x = hi - lo;
         var t = x * x;
-        var c = x - t * (1.66666666666666019037e-01d + t * (-2.77777777770155933842e-03d + t * (6.61375632143793436117e-05d
-            + t * (-1.65339022054652515390e-06d + t * 4.13813679705723846039e-08d))));
+        var c = x - t * (ExpP1 + t * (ExpP2 + t * (ExpP3
+            + t * (ExpP4 + t * ExpP5))));
         return 1d - ((lo - (x * c) / (2d - c)) - hi);
     }
 
@@ -65,7 +69,7 @@ internal static class MathBlockDoubleTranscendental
     {
         if (MathBlockBits64.Abs(value) <= 0.34657359027997264d)
             return 0d;
-        var scaled = 1.44269504088896338700d * value;
+        var scaled = InverseLn2 * value;
         return value >= 0d ? MathBlockBits64.Floor(scaled + 0.5d) : MathBlockBits64.Ceiling(scaled - 0.5d);
     }
 
@@ -73,14 +77,14 @@ internal static class MathBlockDoubleTranscendental
     public static double Exponential(double value)
     {
         if (MathBlockBits64.IsNaN(value))
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (value > 709.782712893383973096d)
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         if (value < -745.13321910194110842d)
             return 0d;
         var count = RoundByLogTwo(value);
-        var hi = value - count * 6.93147180369123816490e-01d;
-        var lo = count * 1.90821492927058770002e-10d;
+        var hi = value - count * Ln2High;
+        var lo = count * Ln2Low;
         return MathBlockBits64.ScaleB(ExpReduced(hi, lo), (int)count);
     }
 
@@ -88,9 +92,9 @@ internal static class MathBlockDoubleTranscendental
     public static double Exponential2(double value)
     {
         if (MathBlockBits64.IsNaN(value))
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (value >= 1024d)
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         if (value < -1075d)
             return 0d;
         // value = count + fraction exactly, |fraction| <= 0.5; fraction * ln 2 = hi + tail as a double-double, so the reduced argument is hi - lo with lo = -tail.
@@ -106,9 +110,9 @@ internal static class MathBlockDoubleTranscendental
     public static double ExponentialMinusOne(double value)
     {
         if (MathBlockBits64.IsNaN(value))
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (value > 709.782712893383973096d)
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         if (value < -38.816242111356935d)
             return -1d;
         if (MathBlockBits64.Abs(value) < 5.5511151231257827e-17d)
@@ -119,8 +123,8 @@ internal static class MathBlockDoubleTranscendental
         var c = 0d;
         if (k != 0)
         {
-            var hi = value - count * 6.93147180369123816490e-01d;
-            var lo = count * 1.90821492927058770002e-10d;
+            var hi = value - count * Ln2High;
+            var lo = count * Ln2Low;
             x = hi - lo;
             c = (hi - x) - lo;
         }
@@ -184,11 +188,11 @@ internal static class MathBlockDoubleTranscendental
     public static double NaturalLogarithm(double value)
     {
         if (MathBlockBits64.IsNaN(value) || MathBlockBits64.Sign(value) < 0)
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (MathBlockBits64.IsZero(value))
-            return NegativeInfinity();
+            return MathBlockDoubleWords.NegativeInfinity();
         if (MathBlockBits64.IsInfinity(value))
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         LogReduce(value, out var exponent, out var reduced, out var tail);
         // exponent * ln 2 + reduced + tail, with ln 2 = high + low.
         var product = exponent * 0.69314718055994528622676398299518041312694549560546875d;
@@ -201,11 +205,11 @@ internal static class MathBlockDoubleTranscendental
     public static double BinaryLogarithm(double value)
     {
         if (MathBlockBits64.IsNaN(value) || MathBlockBits64.Sign(value) < 0)
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (MathBlockBits64.IsZero(value))
-            return NegativeInfinity();
+            return MathBlockDoubleWords.NegativeInfinity();
         if (MathBlockBits64.IsInfinity(value))
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         LogReduce(value, out var exponent, out var reduced, out var tail);
         // exponent + (reduced + tail) * log2(e), with log2(e) = high + low.
         var product = reduced * 1.442695040888963387004650940070860087871551513671875d;
@@ -220,11 +224,11 @@ internal static class MathBlockDoubleTranscendental
     public static double CommonLogarithm(double value)
     {
         if (MathBlockBits64.IsNaN(value) || MathBlockBits64.Sign(value) < 0)
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (MathBlockBits64.IsZero(value))
-            return NegativeInfinity();
+            return MathBlockDoubleWords.NegativeInfinity();
         if (MathBlockBits64.IsInfinity(value))
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         LogReduce(value, out var exponent, out var reduced, out var tail);
         // exponent * log10(2) + (reduced + tail) * log10(e), each constant as high + low.
         var exponentPart = exponent * 0.30102999566398119801746702250966336578130722045898437500d;
@@ -243,11 +247,11 @@ internal static class MathBlockDoubleTranscendental
     public static double LogOnePlus(double value)
     {
         if (MathBlockBits64.IsNaN(value) || value < -1d)
-            return QuietNaN();
+            return MathBlockDoubleWords.QuietNaN();
         if (value == -1d)
-            return NegativeInfinity();
+            return MathBlockDoubleWords.NegativeInfinity();
         if (MathBlockBits64.IsInfinity(value))
-            return PositiveInfinity();
+            return MathBlockDoubleWords.PositiveInfinity();
         var magnitude = MathBlockBits64.Abs(value);
         if (magnitude < 1.862645149230957e-09d)
             return magnitude < 5.5511151231257827e-17d ? value : value - value * value * 0.5d;
@@ -290,14 +294,14 @@ internal static class MathBlockDoubleTranscendental
             {
                 if (k == 0)
                     return 0d;
-                c += k * 1.90821492927058770002e-10d;
-                return k * 6.93147180369123816490e-01d + c;
+                c += k * Ln2Low;
+                return k * Ln2High + c;
             }
 
             var tiny = halfSquare * (1d - 0.66666666666666666d * f);
             if (k == 0)
                 return f - tiny;
-            return k * 6.93147180369123816490e-01d - ((tiny - (k * 1.90821492927058770002e-10d + c)) - f);
+            return k * Ln2High - ((tiny - (k * Ln2Low + c)) - f);
         }
 
         var s = f / (2d + f);
@@ -306,6 +310,6 @@ internal static class MathBlockDoubleTranscendental
             + z * (1.818357216161805012e-01d + z * (1.531383769920937332e-01d + z * 1.479819860511658591e-01d))))));
         if (k == 0)
             return f - (halfSquare - s * (halfSquare + poly));
-        return k * 6.93147180369123816490e-01d - ((halfSquare - (s * (halfSquare + poly) + (k * 1.90821492927058770002e-10d + c))) - f);
+        return k * Ln2High - ((halfSquare - (s * (halfSquare + poly) + (k * Ln2Low + c))) - f);
     }
 }

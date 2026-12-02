@@ -30,6 +30,9 @@ internal static class MathBlockDoubleWords
     /// <summary>Positive infinity.</summary>
     public static double PositiveInfinity() => MathBlockBits64.FromBits(MathBlockBits64.ExponentMask);
 
+    /// <summary>Negative infinity.</summary>
+    public static double NegativeInfinity() => MathBlockBits64.FromBits(MathBlockBits64.SignMask | MathBlockBits64.ExponentMask);
+
     /// <summary>The correctly rounded square root (IEEE 754), by the exact soft-double routine, so every route gives the same bits; the canonical NaN for a negative value or NaN.</summary>
     public static double SquareRoot(double value) => MathBlockBits64.FromBits(MathBlockSoftDouble.Sqrt(MathBlockBits64.ToBits(value)));
 }

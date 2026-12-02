@@ -14,15 +14,6 @@ internal static class MathBlockDoubleHyperbolic
     private const int OverflowHigh = 0x408633ce;
     private const uint OverflowLow = 0x8fb9f87d;
 
-    // e_exp.c: the Remez coefficients and the hi/lo split of ln 2.
-    private const double ExpP1 = 1.66666666666666019037e-01;
-    private const double ExpP2 = -2.77777777770155933842e-03;
-    private const double ExpP3 = 6.61375632143793436117e-05;
-    private const double ExpP4 = -1.65339022054652515390e-06;
-    private const double ExpP5 = 4.13813679705723846039e-08;
-    private const double Ln2High = 6.93147180369123816490e-01;
-    private const double Ln2Low = 1.90821492927058770002e-10;
-
     // True for |x| in [log(maxdouble), overflow threshold]: the high word is below 0x408633ce, or equal with a low word at most 0x8fb9f87d.
     private static bool BelowOverflow(int ix, double x) =>
         ix < OverflowHigh || (ix == OverflowHigh && MathBlockDoubleWords.Low(x) <= OverflowLow);
@@ -32,21 +23,21 @@ internal static class MathBlockDoubleHyperbolic
     private static double HalfExponential(double x)
     {
         var k = x > 710.13 ? 1025 : 1024;
-        var hi = x - k * 6.93147180369123816490e-01;
-        var lo = k * 1.90821492927058770002e-10;
+        var hi = x - k * MathBlockDoubleTranscendental.Ln2High;
+        var lo = k * MathBlockDoubleTranscendental.Ln2Low;
         return MathBlockBits64.ScaleB(MathBlockDoubleTranscendental.ExpReduced(hi, lo), k - 1);
     }
 
     // exp(x) - 1 as a double-double (hi + low) for 0 < x <= 45: e_exp.c's reduction x = k ln 2 + (hi - lo) and its c / (2 - c) correction, the pieces added in double-double.
     private static double ExpMinusOneParts(double x, out double low)
     {
-        var count = x <= 0.34657359027997264 ? 0.0 : MathBlockBits64.Floor(1.44269504088896338700 * x + 0.5);
-        var hi = x - count * Ln2High;
-        var lo = count * Ln2Low;
+        var count = x <= 0.34657359027997264 ? 0.0 : MathBlockBits64.Floor(MathBlockDoubleTranscendental.InverseLn2 * x + 0.5);
+        var hi = x - count * MathBlockDoubleTranscendental.Ln2High;
+        var lo = count * MathBlockDoubleTranscendental.Ln2Low;
         var r = hi - lo;
         var tail = (hi - r) - lo;
         var t = r * r;
-        var c = r - t * (ExpP1 + t * (ExpP2 + t * (ExpP3 + t * (ExpP4 + t * ExpP5))));
+        var c = r - t * (MathBlockDoubleTranscendental.ExpP1 + t * (MathBlockDoubleTranscendental.ExpP2 + t * (MathBlockDoubleTranscendental.ExpP3 + t * (MathBlockDoubleTranscendental.ExpP4 + t * MathBlockDoubleTranscendental.ExpP5))));
         var u = (r * c) / (2.0 - c);
         var mHigh = MathBlockDoubleTranscendental.TwoSum(r, u, out var mError);
         var mLow = mError + tail;

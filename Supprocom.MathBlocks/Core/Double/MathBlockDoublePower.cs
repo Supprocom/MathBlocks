@@ -30,11 +30,6 @@ internal static class MathBlockDoublePower
     private const double PowL4 = 2.72728123808534006489e-01;
     private const double PowL5 = 2.30660745775561754067e-01;
     private const double PowL6 = 2.06975017800338417784e-01;
-    private const double PowP1 = 1.66666666666666019037e-01;
-    private const double PowP2 = -2.77777777770155933842e-03;
-    private const double PowP3 = 6.61375632143793436117e-05;
-    private const double PowP4 = -1.65339022054652515390e-06;
-    private const double PowP5 = 4.13813679705723846039e-08;
     private const double PowLg2 = 6.93147180559945286227e-01;
     private const double PowLg2High = 6.93147182464599609375e-01;
     private const double PowLg2Low = -1.90465429995776804525e-09;
@@ -42,7 +37,6 @@ internal static class MathBlockDoublePower
     private const double PowCp = 9.61796693925975554329e-01;
     private const double PowCpHigh = 9.61796700954437255859e-01;
     private const double PowCpLow = -7.02846165095275826516e-09;
-    private const double PowInvLn2 = 1.44269504088896338700e+00;
     private const double PowInvLn2High = 1.44269502162933349609e+00;
     private const double PowInvLn2Low = 1.92596299112661746887e-08;
 
@@ -115,7 +109,7 @@ internal static class MathBlockDoublePower
         // The one change to e_pow.c: ivln2_h has 24 bits, so ivln2_h * t is exact only for t of at most 29 bits, and t has up to 32; t is split at its high word (21 bits) and the low part joins v.
         var th = MathBlockDoubleWords.ClearLow(t);
         var u = PowInvLn2High * th;
-        var v = (t - th) * PowInvLn2High + t * PowInvLn2Low - w * PowInvLn2;
+        var v = (t - th) * PowInvLn2High + t * PowInvLn2Low - w * MathBlockDoubleTranscendental.InverseLn2;
         t1 = MathBlockDoubleWords.ClearLow(u + v);
         t2 = v - (t1 - u);
     }
@@ -221,7 +215,7 @@ internal static class MathBlockDoublePower
         z = u + v;
         var w = v - (z - u);
         t = z * z;
-        var t1b = z - t * (PowP1 + t * (PowP2 + t * (PowP3 + t * (PowP4 + t * PowP5))));
+        var t1b = z - t * (MathBlockDoubleTranscendental.ExpP1 + t * (MathBlockDoubleTranscendental.ExpP2 + t * (MathBlockDoubleTranscendental.ExpP3 + t * (MathBlockDoubleTranscendental.ExpP4 + t * MathBlockDoubleTranscendental.ExpP5))));
         var r = (z * t1b) / (t1b - 2.0) - (w + z * w);
         z = 1.0 - (r - z);
         j = MathBlockDoubleWords.High(z);
