@@ -17,6 +17,7 @@ internal sealed class MathBlockMaskedWindowForm
     private readonly bool mapsIndex;
     private readonly bool slides;
     private readonly bool slidesMaximum;
+    private readonly FoldKind fold;
 
     internal MathBlockMaskedWindowForm(MathBlockWindowForm lifted)
     {
@@ -37,6 +38,14 @@ internal sealed class MathBlockMaskedWindowForm
             string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) || mapsIndex;
         slidesMaximum = string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) ||
             string.Equals(lifted.Source.Identifier, "vector.arg-maximum", StringComparison.Ordinal);
+        fold = lifted.Source.Identifier switch
+        {
+            "vector.sum" => FoldKind.Sum,
+            "vector.mean" => FoldKind.Mean,
+            "statistics.root-mean-square" => FoldKind.RootMeanSquare,
+            "path.total-variation" => FoldKind.TotalVariation,
+            _ => FoldKind.None
+        };
         FormTypeResolver = ResolveFormType;
         ValidityTypeResolver = ResolveValidityType;
     }
@@ -178,11 +187,94 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid,
         bool slide)
     {
-        var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().ToArray());
+        var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().Span);
         if (slide && slides)
-            RunSliding(inputs[0].AsVector().ToArray(), presenceInts, count, width, maxMissing, fill, values, valid);
+            RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
+        else if (fold != FoldKind.None && inputs[0].Type.Kind == MathBlockValueKind.Vector)
+            RunFold(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
         else
             RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
+    }
+
+    // The sum, mean, root-mean-square and total-variation sources. Each is a compensated fold of its own window in window order, so a
+    // running update would change bits; the gather path is kept, with the per-row allocation, the wrapped values and the source
+    // evaluation taken out: the present slots go into one reused buffer and the source's own span function folds them.
+    private unsafe void RunFold(
+        ReadOnlySpan<float> series,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        float[]? values,
+        bool[]? valid)
+    {
+        var offsets = new int[width];
+        var gathered = new float[width];
+        var products = new float[width];
+        for (var row = 0; row < width - 1; row++)
+        {
+            if (values is not null)
+                values[row] = fill;
+        }
+        fixed (float* x = series)
+        fixed (int* mask = presenceInts)
+        fixed (int* positions = offsets)
+        fixed (float* buffer = gathered)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var computed = false;
+                var value = fill;
+                var present = MathBlockMaskedGather.Row(mask, end, width, maxMissing, positions);
+                if (present >= 0)
+                {
+                    MathBlockMaskedGather.GatherValues(x, end - width + 1, positions, present, buffer);
+                    var result = FoldWindow(gathered, products, present);
+                    if (Math.IsFinite(result))
+                    {
+                        computed = true;
+                        value = result;
+                    }
+                }
+                if (valid is not null)
+                    valid[end] = computed;
+                if (values is not null)
+                    values[end] = value;
+            }
+        }
+    }
+
+    // The source's value on the first count gathered values, with the source's own expressions (VectorMathBlocks Sum and Mean,
+    // StatisticsRootMeanSquare through Dot, PathTotalVariation).
+    private float FoldWindow(float[] gathered, float[] products, int count)
+    {
+        var window = gathered.AsSpan(0, count);
+        switch (fold)
+        {
+            case FoldKind.Sum:
+                return MathBlockVectorMath.SumSpan(window);
+            case FoldKind.Mean:
+                return MathBlockVectorMath.SumSpan(window) / count;
+            case FoldKind.RootMeanSquare:
+                for (var index = 0; index < count; index++)
+                    products[index] = window[index] * window[index];
+                return Math.Sqrt(MathBlockVectorMath.SumSpan(products.AsSpan(0, count)) / count);
+            default:
+                var result = 0f;
+                for (var index = 1; index < count; index++)
+                    result += Math.Abs(window[index] - window[index - 1]);
+                return result;
+        }
+    }
+
+    private enum FoldKind
+    {
+        None,
+        Sum,
+        Mean,
+        RootMeanSquare,
+        TotalVariation
     }
 
     private void RunGather(
@@ -288,7 +380,7 @@ internal sealed class MathBlockMaskedWindowForm
 
     // The extreme kernel over the present slots: one pass of the shared sliding core.
     private unsafe void RunSliding(
-        float[] series,
+        ReadOnlySpan<float> series,
         int[] presenceInts,
         int count,
         int width,
@@ -312,7 +404,7 @@ internal sealed class MathBlockMaskedWindowForm
                 valid[row] = rowFlags[row] != 0;
     }
 
-    private static int[] ToInts(bool[] flags)
+    private static int[] ToInts(ReadOnlySpan<bool> flags)
     {
         var result = new int[flags.Length];
         for (var index = 0; index < flags.Length; index++)
