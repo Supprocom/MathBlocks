@@ -114,7 +114,7 @@ internal static unsafe class MathBlockMaskedExtreme
     // Maps a finite single to an integer whose signed order is the IEEE 754 total order, with -0 before +0.
     private static int OrderKey(float value)
     {
-        var bits = BitConverter.SingleToInt32Bits(value);
+        var bits = System.BitConverter.SingleToInt32Bits(value);
         return bits >= 0 ? bits : bits ^ int.MaxValue;
     }
 }
