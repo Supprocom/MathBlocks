@@ -185,8 +185,9 @@ public static partial class MathBlockScalar
         if (float.IsPositiveInfinity(value))
             return Math.PositiveInfinity;
 
-        var exponent = Math.ILogB(value) + 1;
-        var reduced = Math.ScaleB(value, -exponent);
+        // value = reduced * 2^exponent with reduced in [0.5, 1), read from the exponent and significand fields. The value is positive and finite here, so
+        // this is exactly ILogB(value) + 1 and the exact scaling of the value by 2^-exponent (no rounding, subnormals included).
+        var reduced = MathBlockBits32.Frexp(value, out var exponent);
         if (reduced < 0.70710678118654752440f)
         {
             exponent--;

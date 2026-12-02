@@ -162,6 +162,42 @@ internal static unsafe class ScalarModule
         return mathblocks_scale_binary(result, exponent);
     }
 
+    // Number of leading zero bits of a 32-bit value, in a fixed sequence of five steps (32 for zero): MathBlockBits32.LeadingZeros.
+    [CudaDevice]
+    private static int mathblocks_leading_zeros(uint value)
+    {
+        if (value == 0u)
+            return 32;
+        int count = 0;
+        if ((value >> 16) == 0u)
+        {
+            count += 16;
+            value = value << 16;
+        }
+
+        if ((value >> 24) == 0u)
+        {
+            count += 8;
+            value = value << 8;
+        }
+
+        if ((value >> 28) == 0u)
+        {
+            count += 4;
+            value = value << 4;
+        }
+
+        if ((value >> 30) == 0u)
+        {
+            count += 2;
+            value = value << 2;
+        }
+
+        if ((value >> 31) == 0u)
+            count += 1;
+        return count;
+    }
+
     [CudaDevice]
     private static float mathblocks_natural_logarithm(float value)
     {
@@ -172,8 +208,20 @@ internal static unsafe class ScalarModule
         if (float.IsInfinity(value))
             return mathblocks_positive_infinity();
 
-        int exponent = MathF.ILogB(value) + 1;
-        float reduced = mathblocks_scale_binary(value, -exponent);
+        // value = reduced * 2^exponent with reduced in [0.5, 1), read from the exponent and significand fields (MathBlockBits32.Frexp, which the CoreCLR
+        // logarithm calls): the value is positive and finite here, so this is exactly ILogB(value) + 1 and the exact scaling by 2^-exponent.
+        uint bits = (uint)BitConverter.SingleToInt32Bits(value);
+        int field = (int)(bits >> 23);
+        uint significand = bits & 0x007fffffu;
+        if (field == 0)
+        {
+            int shift = mathblocks_leading_zeros(significand) - 8;
+            significand = significand << shift;
+            field = 1 - shift;
+        }
+
+        int exponent = field - 126;
+        float reduced = BitConverter.Int32BitsToSingle((int)(0x3f000000u | (significand & 0x007fffffu)));
         if (reduced < 0.70710678118654752440f)
         {
             exponent--;
