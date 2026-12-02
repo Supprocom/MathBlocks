@@ -17,26 +17,6 @@ internal static class MathBlockCudaElementwiseOpcode
     // The number of sources the encoding holds.
     internal const int MaximumSourceCount = MaximumSourceIndex + 1;
 
-    // The opcode of a source with the given mask; a mask of 0 is the contract opcode.
-    internal static int Encode(int source, bool sibling, int mask)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(source);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(source, MaximumSourceIndex);
-        ArgumentOutOfRangeException.ThrowIfNegative(mask);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(mask, MaskCount);
-        var form = 2 * source + (sibling ? 1 : 0);
-        return source < LegacySourceCount ? form + LegacyMaskStep * mask : WideBase + form + WideMaskStep * mask;
-    }
-
     // The contract opcode (mask 0) with the mask of vector arguments added.
     internal static int AddMask(int contractOpcode, int mask) =>
         checked(contractOpcode < WideBase ? contractOpcode + LegacyMaskStep * mask : contractOpcode + WideMaskStep * mask);
-
-    internal static (int Source, bool Sibling, int Mask) Decode(int opcode)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(opcode);
-        var mask = opcode < WideBase ? opcode / LegacyMaskStep : (opcode - WideBase) / WideMaskStep;
-        var form = opcode < WideBase ? opcode % LegacyMaskStep : (opcode - WideBase) % WideMaskStep;
-        return (form / 2, form % 2 != 0, mask);
-    }
-}

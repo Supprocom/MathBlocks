@@ -269,7 +269,7 @@ internal static class MathBlockLimitCatalog
             "units.exponent-component", null, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,
             int.MinValue, int.MaxValue, null, "integer", null, NoDrivers,
             "exponents are rationals whose numerator and denominator are int32; a power or product that leaves int32 throws OverflowException instead of giving Invalid"));
-        limits.Add(Fixed("cube-root.internal-newton-steps", "polynomial.cubic-roots@1", MathBlockLimitDevice.Cuda, 3, "steps",
+        limits.Add(Fixed("cube-root.internal-newton-steps", "polynomial.cubic-roots@1", MathBlockLimitDevice.Cuda, MathBlockDomainOptions.Default.CubeRootNewtonSteps, "steps",
             "the complex cube root inside the cubic solver on CUDA uses the default 3 Newton steps whatever CubeRootNewtonSteps is"));
         limits.Add(Fixed("cube-root.internal-system-cbrt", "polynomial.cubic-roots@1", MathBlockLimitDevice.CoreCLR, 0, "steps",
             "the complex cube root inside the cubic solver on CoreCLR is Math.Cbrt, with no Newton step count; CubeRootNewtonSteps does not reach it"));
