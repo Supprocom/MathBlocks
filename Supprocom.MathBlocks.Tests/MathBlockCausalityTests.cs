@@ -9,11 +9,10 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCausalityTests
 {
     private const string StandardCausalityFingerprint =
-        "a38d336d0332c9ed6741bbfe3f6daae5f946cbe21169b9ea86dae4876e6e7855";
+        "28f12640d763f6b801e79063fb84c803538e01677fafcf399016e42230768bd5";
 
     /// <summary>
-    /// Verifies every standard operation has an explicit causality label: in its block definition for the 337
-    /// per-block operations, and from the lift for the table-generated forms (Trailing on the width for the window
+    /// Verifies every standard operation has an explicit causality label: in its block definition for the per-block operations, and from the lift for the table-generated forms (Trailing on the width for the window
     /// families, Pointwise for the elementwise families).
     /// </summary>
     [Fact]
@@ -23,10 +22,13 @@ public sealed class MathBlockCausalityTests
         var operations = MathBlockCatalog.Standard.Operations;
         var windowed = MathBlockWindowTestSupport.Windowed.Operations;
         var elementwise = MathBlockElementwiseTestSupport.Elementwise.Operations;
-        Assert.Equal(583, operations.Count);
+        var masked = MathBlockWindowMaskedTestSupport.Masked.Operations;
+        Assert.Equal(675, operations.Count);
         Assert.Equal(118, windowed.Count);
+        Assert.Equal(92, masked.Count);
         Assert.Equal(106, elementwise.Count);
         Assert.All(windowed, operation => Assert.Equal(MathBlockCausality.Trailing, operation.Causality.Kind));
+        Assert.All(masked, operation => Assert.Equal(MathBlockCausality.Trailing, operation.Causality.Kind));
         Assert.All(elementwise, operation => Assert.Equal(MathBlockCausality.Pointwise, operation.Causality.Kind));
         Assert.All(operations, operation =>
         {
@@ -47,7 +49,7 @@ public sealed class MathBlockCausalityTests
 
         var blocksRoot = Path.Combine(FindRepositoryRoot(), "Supprocom.MathBlocks", "Blocks");
         var definitions = Directory.GetFiles(blocksRoot, "*.Definition.cs", SearchOption.AllDirectories);
-        Assert.Equal(operations.Count - windowed.Count - elementwise.Count, definitions.Length);
+        Assert.Equal(operations.Count - windowed.Count - masked.Count - elementwise.Count, definitions.Length);
         Assert.All(definitions, definition => Assert.Contains(
             "internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.",
             File.ReadAllText(definition),

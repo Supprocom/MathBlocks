@@ -6,6 +6,6 @@ public static partial class MathBlockVectorMath
     public static float Mean(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return Sum(values) / values.Count;
+        return MathBlockSpans.TryGet(values, out var span) ? SumSpan(span) / span.Length : Sum(values) / values.Count;
     }
 }

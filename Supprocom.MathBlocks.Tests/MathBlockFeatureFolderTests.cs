@@ -21,6 +21,7 @@ public sealed class MathBlockFeatureFolderTests
         var cudaBindings = Directory.GetFiles(blocksRoot, "*.Cuda.cs", SearchOption.AllDirectories);
         var tests = Directory.GetFiles(blocksRoot, "*.Tests.cs", SearchOption.AllDirectories);
         var generated = MathBlockWindowTestSupport.Windowed.Operations
+            .Concat(MathBlockWindowMaskedTestSupport.Masked.Operations)
             .Concat(MathBlockElementwiseTestSupport.Elementwise.Operations)
             .ToArray();
         Assert.All(generated, operation =>

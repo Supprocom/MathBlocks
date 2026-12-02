@@ -2366,9 +2366,16 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         return kernels;
     }
 
-    // The width follows the source inputs: second to last for a form (fill is last), last for a sibling.
-    private static int ResolveWindowWidthInput(MathBlockProgramNode node) =>
-        node.Inputs.Count - (WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode % 2 != 0 ? 1 : 2);
+    // The width follows the source inputs: second to last for a form (fill is last), last for a sibling. A masked form has the
+    // maximum missing between the width and the fill, so its width is third to last (a masked sibling: second to last).
+    private static int ResolveWindowWidthInput(MathBlockProgramNode node)
+    {
+        var opcode = WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode;
+        var sibling = opcode % 2 != 0;
+        if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
+            return node.Inputs.Count - (sibling ? 2 : 3);
+        return node.Inputs.Count - (sibling ? 1 : 2);
+    }
 
     private static bool WindowSeriesLengthsDiffer(
         MathBlockType[] inputTypes,

@@ -2395,6 +2395,466 @@
     <Description>This application identifies exact MathBlocks operation window-accurate.sum@1. It requires 3 ordered arguments.</Description>
   </CDDefinition>
   <CDDefinition>
+    <Name>op.window-masked-valid.information.binary-shannon-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.information.binary-shannon-entropy@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.information.gini-impurity.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.information.gini-impurity@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.information.renyi-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.information.renyi-entropy@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.information.shannon-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.information.shannon-entropy@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.information.tsallis-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.information.tsallis-entropy@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.longest-true-run.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.longest-true-run@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.maximum-decline.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.maximum-decline@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.maximum-relative-decline.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.maximum-relative-decline@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.power-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.power-variation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.quadratic-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.quadratic-variation@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.total-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.total-variation@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.turning-point-count.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.turning-point-count@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.path.zero-crossing-count.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.path.zero-crossing-count@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.autocorrelation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.autocorrelation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.central-moment.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.central-moment@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.interquartile-range.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.interquartile-range@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.linear-intercept.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.linear-intercept@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.linear-r-squared.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.linear-r-squared@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.linear-slope.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.linear-slope@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.median-absolute-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.median-absolute-deviation@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.pearson-correlation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.pearson-correlation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.population-covariance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.population-covariance@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.population-excess-kurtosis.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.population-excess-kurtosis@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.population-skewness.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.population-skewness@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.population-standard-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.population-standard-deviation@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.population-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.population-variance@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.raw-moment.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.raw-moment@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.root-mean-square.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.root-mean-square@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.sample-covariance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.sample-covariance@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.sample-standard-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.sample-standard-deviation@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.sample-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.sample-variance@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.weighted-mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.weighted-mean@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.statistics.weighted-population-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.statistics.weighted-population-variance@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.arg-maximum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.arg-maximum@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.arg-minimum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.arg-minimum@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.geometric-mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.geometric-mean@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.l1-norm.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.l1-norm@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.l2-norm.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.l2-norm@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.maximum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.maximum@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.mean@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.median.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.median@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.minimum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.minimum@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.quantile.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.quantile@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.rank.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.rank@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.standardize.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.standardize@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked-valid.vector.sum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked-valid.vector.sum@1. It requires 4 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.information.binary-shannon-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.information.binary-shannon-entropy@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.information.gini-impurity.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.information.gini-impurity@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.information.renyi-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.information.renyi-entropy@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.information.shannon-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.information.shannon-entropy@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.information.tsallis-entropy.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.information.tsallis-entropy@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.longest-true-run.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.longest-true-run@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.maximum-decline.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.maximum-decline@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.maximum-relative-decline.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.maximum-relative-decline@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.power-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.power-variation@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.quadratic-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.quadratic-variation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.total-variation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.total-variation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.turning-point-count.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.turning-point-count@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.path.zero-crossing-count.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.path.zero-crossing-count@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.autocorrelation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.autocorrelation@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.central-moment.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.central-moment@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.interquartile-range.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.interquartile-range@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.linear-intercept.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.linear-intercept@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.linear-r-squared.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.linear-r-squared@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.linear-slope.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.linear-slope@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.median-absolute-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.median-absolute-deviation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.pearson-correlation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.pearson-correlation@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.population-covariance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.population-covariance@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.population-excess-kurtosis.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.population-excess-kurtosis@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.population-skewness.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.population-skewness@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.population-standard-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.population-standard-deviation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.population-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.population-variance@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.raw-moment.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.raw-moment@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.root-mean-square.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.root-mean-square@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.sample-covariance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.sample-covariance@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.sample-standard-deviation.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.sample-standard-deviation@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.sample-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.sample-variance@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.weighted-mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.weighted-mean@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.statistics.weighted-population-variance.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.statistics.weighted-population-variance@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.arg-maximum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.arg-maximum@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.arg-minimum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.arg-minimum@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.geometric-mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.geometric-mean@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.l1-norm.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.l1-norm@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.l2-norm.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.l2-norm@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.maximum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.maximum@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.mean.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.mean@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.median.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.median@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.minimum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.minimum@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.quantile.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.quantile@1. It requires 6 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.rank.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.rank@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.standardize.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.standardize@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
+    <Name>op.window-masked.vector.sum.v1</Name>
+    <Role>application</Role>
+    <Description>This application identifies exact MathBlocks operation window-masked.vector.sum@1. It requires 5 ordered arguments.</Description>
+  </CDDefinition>
+  <CDDefinition>
     <Name>op.window-valid.information.binary-shannon-entropy.v1</Name>
     <Role>application</Role>
     <Description>This application identifies exact MathBlocks operation window-valid.information.binary-shannon-entropy@1. It requires 2 ordered arguments.</Description>

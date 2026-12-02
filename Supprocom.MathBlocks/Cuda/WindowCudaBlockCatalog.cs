@@ -4,12 +4,20 @@ namespace Supprocom.MathBlocks.Cuda;
 // 2 * source + sibling, with source the index in the window source list (WindowMathBlocks), or 53 .. 58 for
 // the window-accurate.* forms and window-accurate-valid.* siblings (sum, mean, population variance, sample variance,
 // population and sample standard deviation); the source index selects the per-thread function and the scratch
-// rule below, which mirrors mathblocks_window_scratch_count.
+// rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
+// (WindowMaskedMathBlocks.Sources, in that frozen order) take the opcodes 118 + 2 * index + sibling, so their source number
+// opcode / 2 is 59 + index; they are the only entries with a source number of 59 or more. Their rows are one per thread, and
+// their scratch is the unmasked source's scratch plus the gathered slots (MaskedScratchDoubles). Every rule for the sources 0 to
+// 58 is unchanged.
 internal static class WindowCudaBlockCatalog
 {
     // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
     internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
     internal const int MaximumGridX = 65_535;
+
+    // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
+    internal const int FirstMaskedSource = 59;
+    internal const int MaskedFirstOpcode = 118;
 
     public static string KernelEntryPoint => "mathblocks_window";
     public static uint BlockSize => 128;
@@ -133,10 +141,15 @@ internal static class WindowCudaBlockCatalog
         new("window-accurate.population-standard-deviation@1", MathBlockCudaFamily.Window, 114),
         new("window-accurate-valid.population-standard-deviation@1", MathBlockCudaFamily.Window, 115),
         new("window-accurate.sample-standard-deviation@1", MathBlockCudaFamily.Window, 116),
-        new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117)
+        new("window-accurate-valid.sample-standard-deviation@1", MathBlockCudaFamily.Window, 117),
+        .. CreateMaskedFeatures(),
     ];
 
     private static readonly Dictionary<string, MathBlockCudaFeature> featuresByIdentity = CreateIndex();
+
+    // The window source (0 to 52) that each masked index evaluates, in the order of WindowMaskedMathBlocks.Sources. The device
+    // table mathblocks_window_masked_source (WindowModule.cs) holds the same numbers; a test pins both.
+    internal static readonly int[] MaskedSources = CreateMaskedSourceNumbers();
 
     internal static IReadOnlyCollection<string> Identities { get; } =
         Array.AsReadOnly(MathBlockCollectionPrimitives.Map(Features, feature => feature.Identity));
@@ -156,6 +169,7 @@ internal static class WindowCudaBlockCatalog
     // 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations, whatever the width.
     internal static long ScratchDoubles(int source, long width) => source switch
     {
+        >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         44 or 47 or 48 => width,
         2 or 3 or 8 or 21 => width * 2,
         22 => width * (width - 1),
@@ -164,6 +178,42 @@ internal static class WindowCudaBlockCatalog
         55 or 56 or 57 or 58 => 236,
         _ => 0
     };
+
+    // The sources whose input is two series (the others read one); the masked gather copies each float series.
+    internal static int SeriesCount(int source) => source is 2 or 4 or 5 or 6 or 7 or 9 or 10 or 18 or 21 or 22 or 23 or 24 ? 2 : 1;
+
+    // Scratch values one thread needs for one masked window of the given width: the unmasked source's rule plus the gather
+    // area: the gathered float series (none for path.longest-true-run, source 25, whose series is Boolean), the width window
+    // offsets, and for source 25 the width gathered flags. It mirrors mathblocks_window_masked_scratch_count. The gather is always
+    // at most the width, so the width bounds every row.
+    internal static long MaskedScratchDoubles(int maskedIndex, long width)
+    {
+        var source = MaskedSources[maskedIndex];
+        var floatSeries = source == 25 ? 0 : SeriesCount(source);
+        var intSlots = source == 25 ? 2 : 1;
+        return ScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
+    }
+
+    private static int[] CreateMaskedSourceNumbers()
+    {
+        var sources = WindowMaskedMathBlocks.Sources;
+        var result = new int[sources.Length];
+        for (var index = 0; index < sources.Length; index++)
+            result[index] = Resolve($"window.{sources[index]}@1").Opcode / 2;
+        return result;
+    }
+
+    private static MathBlockCudaFeature[] CreateMaskedFeatures()
+    {
+        var sources = WindowMaskedMathBlocks.Sources;
+        var result = new MathBlockCudaFeature[sources.Length * 2];
+        for (var index = 0; index < sources.Length; index++)
+        {
+            result[index * 2] = new($"{WindowMaskedMathBlocks.FormFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2));
+            result[(index * 2) + 1] = new($"{WindowMaskedMathBlocks.ValidityFamily}.{sources[index]}@1", MathBlockCudaFamily.Window, MaskedFirstOpcode + (index * 2) + 1);
+        }
+        return result;
+    }
 
     // The largest width whose scratch for one block of threads fits the int byte count of the plan (the plan needs at least
     // one block); a source whose scratch does not depend on the width has no limit.
@@ -202,6 +252,8 @@ internal static class WindowCudaBlockCatalog
     // of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
     {
+        if (source >= FirstMaskedSource)
+            return 1;
         if (source is not (47 or 48 or >= 53))
             return 1;
         if (width is not { } planned)

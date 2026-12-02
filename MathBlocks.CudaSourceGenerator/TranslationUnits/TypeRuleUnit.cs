@@ -25,6 +25,8 @@
 //   unitB. 4: unit of unitA divided by unit of unitB.
 // Rule 2 (ElementwiseForm) parameters: validityFlag, then the embedded row of the lifted scalar operation.
 // Rule 3 (WindowForm) parameters: validityFlag, lastRowFlag, seriesMask, then the embedded row of the lifted operation.
+// Rule 4 (MaskedWindowForm) parameters are rule 3's. Its inputs are the series, the presence (a Boolean vector), the source parameters,
+// the width, the maximum missing (a dimensionless scalar) and, for the form, the fill.
 internal static unsafe class MathBlockTypeRuleModule
 {
     public struct MathBlockDeviceType
@@ -548,6 +550,53 @@ internal static unsafe class MathBlockTypeRuleModule
         return LiftResult(inputs, &result, validity, sourceArity + 1, rows, output);
     }
 
+    // Resolves a rule-4 row: the masked trailing-window form of a series operation, or its validity sibling. It checks the presence and the
+    // maximum missing, moves the source parameters over the presence and the width and fill over the maximum missing, resolves the result as rule 3
+    // does, and moves every input back.
+    private static int MaskedWindowForm(
+        int* row,
+        MathBlockDeviceType* inputs,
+        int count,
+        MathBlockDeviceType* output)
+    {
+        int validity = row[2];
+        int seriesMask = row[4];
+        int source = 5;
+        int sourceArity = row[source + 2 + row[source + 1]];
+        if (count != sourceArity + 4 - validity)
+            return StatusArity;
+        int seriesCount = 0;
+        for (int index = 0; index < sourceArity; index++)
+            seriesCount += (seriesMask >> index) & 1;
+        MathBlockDeviceType presence = inputs[seriesCount];
+        if (presence.kind != 11)
+            return StatusKind;
+        MathBlockDeviceType missing = inputs[sourceArity + 2];
+        if (missing.kind != 1)
+            return StatusKind;
+        if (!IsDimensionless(&missing))
+            return StatusDimensionless;
+        MathBlockDeviceType width = inputs[sourceArity + 1];
+        MathBlockDeviceType fill;
+        Clear(&fill, 0);
+        if (validity == 0)
+            fill = inputs[sourceArity + 3];
+        for (int index = seriesCount; index < sourceArity; index++)
+            inputs[index] = inputs[index + 1];
+        inputs[sourceArity] = width;
+        if (validity == 0)
+            inputs[sourceArity + 1] = fill;
+        int status = WindowForm(row, inputs, count - 2, output);
+        if (validity == 0)
+            inputs[sourceArity + 3] = fill;
+        inputs[sourceArity + 2] = missing;
+        inputs[sourceArity + 1] = width;
+        for (int index = sourceArity; index > seriesCount; index--)
+            inputs[index] = inputs[index - 1];
+        inputs[seriesCount] = presence;
+        return status;
+    }
+
     // Resolves a signature row and returns the status: 0 for a valid type, otherwise the first failing check.
     internal static int ResolveStatus(
         int* signature_row,
@@ -561,6 +610,8 @@ internal static unsafe class MathBlockTypeRuleModule
             status = ElementwiseForm(signature_row, inputs, count, output);
         else if (rule == 3)
             status = WindowForm(signature_row, inputs, count, output);
+        else if (rule == 4)
+            status = MaskedWindowForm(signature_row, inputs, count, output);
         else
             status = Core(signature_row, 0, inputs, count, output, 0, 0);
         if (status != StatusOk)

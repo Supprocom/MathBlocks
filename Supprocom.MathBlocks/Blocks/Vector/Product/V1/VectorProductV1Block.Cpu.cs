@@ -7,6 +7,13 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var product = 1f;
+        if (MathBlockSpans.TryGet(values, out var span))
+        {
+            for (var index = 0; index < span.Length; index++)
+                product *= span[index];
+            return product;
+        }
+
         for (var index = 0; index < values.Count; index++)
             product *= values[index];
         return product;

@@ -22,7 +22,7 @@ public sealed class MathBlockWindowMaskedGatherTranspileTests
         "{",
         "    [CudaGlobal(Name = \"masked_gather_probe\")]",
         "    private static void Kernel(",
-        "        byte* presence, float* values, byte* flags, int* offsets, float* scratch, byte* flagScratch,",
+        "        int* presence, float* values, int* flags, int* offsets, float* scratch, int* flagScratch,",
         "        int* result, int start, int width, int maxMissing)",
         "    {",
         "        var count = MathBlockMaskedGather.Positions(presence, start, width, offsets);",
@@ -31,6 +31,8 @@ public sealed class MathBlockWindowMaskedGatherTranspileTests
         "        result[0] = count;",
         "        result[1] = MathBlockMaskedGather.IsAdmissible(presence[start + width - 1] != 0, width, count, maxMissing) ? 1 : 0;",
         "        result[2] = MathBlockMaskedGather.OriginalOffset(offsets, count, 0);",
+        "        result[3] = MathBlockMaskedGather.Row(presence, start + width - 1, width, maxMissing, offsets);",
+        "        scratch[0] = MathBlockMaskedGather.Result(1, 0f, offsets, count);",
         "    }",
         "}");
 

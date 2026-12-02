@@ -9,6 +9,17 @@ public static partial class MathBlockStatistics
         ArgumentNullException.ThrowIfNull(weights);
         var mean = WeightedMean(values, weights);
         var numerator = 0f;
+        if (MathBlockSpans.TryGet(values, out var valueSpan) && MathBlockSpans.TryGet(weights, out var weightSpan) && weightSpan.Length >= valueSpan.Length)
+        {
+            for (var index = 0; index < valueSpan.Length; index++)
+            {
+                var difference = valueSpan[index] - mean;
+                numerator += weightSpan[index] * difference * difference;
+            }
+
+            return numerator / MathBlockVectorMath.Sum(weights);
+        }
+
         for (var index = 0; index < values.Count; index++)
         {
             var difference = values[index] - mean;
