@@ -178,14 +178,24 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid,
         bool slide)
     {
-        var source = lifted.Source;
-        var presence = inputs[seriesCount].AsBooleanVector().ToArray();
-        var presenceInts = ToInts(presence);
+        var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().ToArray());
         if (slide && slides)
-        {
             RunSliding(inputs[0].AsVector().ToArray(), presenceInts, count, width, maxMissing, fill, values, valid);
-            return;
-        }
+        else
+            RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
+    }
+
+    private void RunGather(
+        IReadOnlyList<MathBlockValue> inputs,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        float[]? values,
+        bool[]? valid)
+    {
+        var source = lifted.Source;
         var offsets = new int[width];
         var floatSeries = new float[]?[seriesCount];
         var flagSeries = new int[]?[seriesCount];

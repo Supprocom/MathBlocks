@@ -94,7 +94,7 @@ internal static class WindowMaskedMathBlocks
 
     private static MathBlockOperation CreateForm(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form, bool gather = false)
     {
-        Func<IReadOnlyList<MathBlockValue>, MathBlockValue> evaluate = gather ? form.EvaluateFormGather : form.EvaluateForm;
+        MathBlockEvaluator evaluate = gather ? form.EvaluateFormGather : form.EvaluateForm;
         var sample = CreateSample(entry, withFill: true);
         var regression = entry.FormOperation.RegressionCases[0];
         var operation = MathBlockOperationFactory.Create(
@@ -113,7 +113,7 @@ internal static class WindowMaskedMathBlocks
 
     private static MathBlockOperation CreateValidity(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form, bool gather = false)
     {
-        Func<IReadOnlyList<MathBlockValue>, MathBlockValue> evaluate = gather ? form.EvaluateValidityGather : form.EvaluateValidity;
+        MathBlockEvaluator evaluate = gather ? form.EvaluateValidityGather : form.EvaluateValidity;
         var sample = CreateSample(entry, withFill: false);
         var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{entry.Form.Source.Identifier}",
