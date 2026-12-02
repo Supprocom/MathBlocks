@@ -586,7 +586,7 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             -0.1, -0.25, -0.5, -0.75, -1.5, -1.0000000000000002, -0.9999999999999999, -1.9999999999999998, -2.0000000000000004, -2.1, -2.2636, -23.00011, -23.5, -24.1, -25.5, -30.5, -50.25,
             -100.5, -1000.5, -1e5 - 0.5, -4503599627370495.5, -23.0001000000000001, -1e-5, -1e-20, -5e-324,
         };
-        foreach (var x in CollectionsMarshal.AsSpan(list))
+        foreach (ref readonly var x in CollectionsMarshal.AsSpan(list))
         {
             if (x is >= LogGammaExceptionLow and <= LogGammaExceptionHigh)
                 continue;
