@@ -159,6 +159,12 @@ internal static unsafe class ScalarModule
             0.00000300198505138664455042f * square + 0.00252448340349684104192f) * square +
             0.227265548208155028766f) * square + 2.0f);
         float result = 1.0f + 2.0f * numerator / (denominator - numerator);
+        // As in the CoreCLR DeterministicExponential: the result is NaN or a normal number between 0.7 and 1.42, so when its exponent field plus the
+        // count stays in 1..254 the product is the same sign and significand with the field moved (exact, as the multiplication it replaces is);
+        // every other case is the scaling above.
+        uint bits = (uint)BitConverter.SingleToInt32Bits(result);
+        if ((uint)((int)((bits >> 23) & 0xffu) + exponent - 1) < 254u)
+            return BitConverter.Int32BitsToSingle((int)(bits + ((uint)exponent << 23)));
         return mathblocks_scale_binary(result, exponent);
     }
 

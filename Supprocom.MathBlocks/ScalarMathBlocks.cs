@@ -156,6 +156,11 @@ public static partial class MathBlockScalar
             return 0f;
 
         var result = ReduceExponential(value, out var exponent);
+        // The result is e^r for |r| of at most 0.35, so it is NaN or a normal number between 0.7 and 1.42. When its exponent field plus the count stays in 1..254 the product is the same sign and significand with the field moved: one
+        // integer add, the normal branch of ScaleB. Every other case (subnormal or overflowing product, NaN, infinity) is ScaleB itself.
+        var bits = MathBlockBits32.ToBits(result);
+        if ((uint)((int)((bits >> MathBlockBits32.ExponentShift) & 0xffu) + exponent - 1) < 254u)
+            return MathBlockBits32.FromBits(bits + ((uint)exponent << MathBlockBits32.ExponentShift));
         return Math.ScaleB(result, exponent);
     }
 
