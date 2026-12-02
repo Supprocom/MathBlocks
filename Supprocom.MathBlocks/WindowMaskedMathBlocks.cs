@@ -83,15 +83,25 @@ internal static class WindowMaskedMathBlocks
         return [.. sample];
     }
 
-    private static MathBlockOperation CreateForm(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form)
+    // The gather path of a form or sibling, for every source, as an operation outside the registry: the reference the sliding
+    // paths are proven bit for bit against. The tests reach it by reflection.
+    internal static MathBlockOperation CreateGatherReference(string source, bool validity)
     {
+        var entry = Find(WindowMathBlocks.Entries, source);
+        var form = new MathBlockMaskedWindowForm(entry.Form);
+        return validity ? CreateValidity(entry, form, gather: true) : CreateForm(entry, form, gather: true);
+    }
+
+    private static MathBlockOperation CreateForm(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form, bool gather = false)
+    {
+        MathBlockEvaluator evaluate = gather ? form.EvaluateFormGather : form.EvaluateForm;
         var sample = CreateSample(entry, withFill: true);
         var regression = entry.FormOperation.RegressionCases[0];
         var operation = MathBlockOperationFactory.Create(
             $"{FormFamily}.{entry.Form.Source.Identifier}",
             form.FormArity,
             form.FormTypeResolver,
-            form.EvaluateForm,
+            evaluate,
             sample,
             regression.Expected,
             regression.Tolerance,
@@ -101,14 +111,15 @@ internal static class WindowMaskedMathBlocks
         return operation;
     }
 
-    private static MathBlockOperation CreateValidity(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form)
+    private static MathBlockOperation CreateValidity(MathBlockWindowEntry entry, MathBlockMaskedWindowForm form, bool gather = false)
     {
+        MathBlockEvaluator evaluate = gather ? form.EvaluateValidityGather : form.EvaluateValidity;
         var sample = CreateSample(entry, withFill: false);
         var operation = MathBlockOperationFactory.Create(
             $"{ValidityFamily}.{entry.Form.Source.Identifier}",
             form.ValidityArity,
             form.ValidityTypeResolver,
-            form.EvaluateValidity,
+            evaluate,
             sample,
             entry.ValidityOperation.RegressionCases[0].Expected,
             performanceIterations: 16,

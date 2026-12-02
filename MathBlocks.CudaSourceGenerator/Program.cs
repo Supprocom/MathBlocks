@@ -127,7 +127,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "9EFD39EA69FA2E5270DD540CDE8AA7039DCA16A18147412BB27BA155EF98C989";
+            "6F81B6C04C87953793B9AEEBB9DB6C7921EA098E9D3E12042AF333C9A92B821A";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
@@ -152,13 +152,13 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             // The SequencePath unit calls the masked core, the one source that CoreCLR also runs. It is a plain file of Supprocom.MathBlocks,
             // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are. Every other unit is one file, as before.
             var unitPath = Path.Combine(options.TranslationRoot, unit.SourceFile);
-            // The Window unit does the same with the masked gather (MathBlockMaskedGather.cs).
-            var coreFile = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? "MathBlockMaskedWindow.cs"
-                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? "MathBlockMaskedGather.cs"
-                : null;
-            var result = coreFile is not null
+            // The Window unit does the same with the masked gather and the masked extreme (MathBlockMaskedGather.cs, MathBlockMaskedExtreme.cs).
+            string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["MathBlockMaskedWindow.cs"]
+                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["MathBlockMaskedGather.cs", "MathBlockMaskedExtreme.cs"]
+                : [];
+            var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
-                    [unitPath, Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile)],
+                    [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile))],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
             if (!result.Succeeded)

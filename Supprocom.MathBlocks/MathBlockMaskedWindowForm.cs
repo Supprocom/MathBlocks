@@ -8,11 +8,15 @@ namespace Supprocom.MathBlocks;
 // when the source result is invalid. The single presence input is the mask of the row frame, shared by every series.
 // An index source (vector.arg-minimum, vector.arg-maximum) returns its index mapped back to the window offset of the
 // gathered slot. All other sources see the gathered values as a shorter, contiguous series.
+// The four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) do not gather: they slide a
+// monotone deque over the present slots (MathBlockMaskedExtreme), with the bits of the gather path on every row.
 internal sealed class MathBlockMaskedWindowForm
 {
     private readonly MathBlockWindowForm lifted;
     private readonly int seriesCount;
     private readonly bool mapsIndex;
+    private readonly bool slides;
+    private readonly bool slidesMaximum;
 
     internal MathBlockMaskedWindowForm(MathBlockWindowForm lifted)
     {
@@ -27,6 +31,11 @@ internal sealed class MathBlockMaskedWindowForm
             }
         }
         mapsIndex = string.Equals(lifted.Source.Identifier, "vector.arg-minimum", StringComparison.Ordinal) ||
+            string.Equals(lifted.Source.Identifier, "vector.arg-maximum", StringComparison.Ordinal);
+        // The extreme kernel's four sources slide over the present slots (MathBlockMaskedExtreme); every other source gathers.
+        slides = string.Equals(lifted.Source.Identifier, "vector.minimum", StringComparison.Ordinal) ||
+            string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) || mapsIndex;
+        slidesMaximum = string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) ||
             string.Equals(lifted.Source.Identifier, "vector.arg-maximum", StringComparison.Ordinal);
         FormTypeResolver = ResolveFormType;
         ValidityTypeResolver = ResolveValidityType;
@@ -94,23 +103,32 @@ internal sealed class MathBlockMaskedWindowForm
     private MathBlockType ResolveValidityType(IReadOnlyList<MathBlockType> types) =>
         lifted.ValidityTypeResolver(ToLiftedTypes(types, withFill: false));
 
-    internal MathBlockValue EvaluateForm(IReadOnlyList<MathBlockValue> inputs)
+    internal MathBlockValue EvaluateForm(IReadOnlyList<MathBlockValue> inputs) => EvaluateFormMode(inputs, slide: true);
+
+    // The gather path for every source: the reference the sliding path is proven against.
+    internal MathBlockValue EvaluateFormGather(IReadOnlyList<MathBlockValue> inputs) => EvaluateFormMode(inputs, slide: false);
+
+    internal MathBlockValue EvaluateValidity(IReadOnlyList<MathBlockValue> inputs) => EvaluateValidityMode(inputs, slide: true);
+
+    internal MathBlockValue EvaluateValidityGather(IReadOnlyList<MathBlockValue> inputs) => EvaluateValidityMode(inputs, slide: false);
+
+    private MathBlockValue EvaluateFormMode(IReadOnlyList<MathBlockValue> inputs, bool slide)
     {
         var type = FormTypeResolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
         if (!TryResolveExtent(inputs, type, out var count, out var width, out var maxMissing, out var invalid))
             return invalid;
         var values = new float[count];
-        Run(inputs, count, width, maxMissing, inputs[WidthIndex + 2].AsScalar(), values, null);
+        Run(inputs, count, width, maxMissing, inputs[WidthIndex + 2].AsScalar(), values, null, slide);
         return MathBlockValue.Vector(values, type.Unit, true);
     }
 
-    internal MathBlockValue EvaluateValidity(IReadOnlyList<MathBlockValue> inputs)
+    private MathBlockValue EvaluateValidityMode(IReadOnlyList<MathBlockValue> inputs, bool slide)
     {
         var type = ValidityTypeResolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
         if (!TryResolveExtent(inputs, type, out var count, out var width, out var maxMissing, out var invalid))
             return invalid;
         var valid = new bool[count];
-        Run(inputs, count, width, maxMissing, 0f, null, valid);
+        Run(inputs, count, width, maxMissing, 0f, null, valid, slide);
         return MathBlockValue.BooleanVector(valid, true);
     }
 
@@ -157,11 +175,27 @@ internal sealed class MathBlockMaskedWindowForm
         int maxMissing,
         float fill,
         float[]? values,
+        bool[]? valid,
+        bool slide)
+    {
+        var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().Span);
+        if (slide && slides)
+            RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
+        else
+            RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
+    }
+
+    private void RunGather(
+        IReadOnlyList<MathBlockValue> inputs,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        float[]? values,
         bool[]? valid)
     {
         var source = lifted.Source;
-        var presence = inputs[seriesCount].AsBooleanVector().ToArray();
-        var presenceInts = ToInts(presence);
         var offsets = new int[width];
         var floatSeries = new float[]?[seriesCount];
         var flagSeries = new int[]?[seriesCount];
@@ -252,7 +286,33 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    private static int[] ToInts(bool[] flags)
+    // The extreme kernel over the present slots: one pass of the shared sliding core.
+    private unsafe void RunSliding(
+        ReadOnlySpan<float> series,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        float[]? values,
+        bool[]? valid)
+    {
+        var deque = new int[width];
+        var rowValues = values ?? new float[1];
+        var rowFlags = new int[valid is null ? 1 : count];
+        fixed (float* x = series)
+        fixed (int* mask = presenceInts)
+        fixed (int* ring = deque)
+        fixed (float* target = rowValues)
+        fixed (int* flags = rowFlags)
+            MathBlockMaskedExtreme.Rows(
+                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, valid is not null, target, flags);
+        if (valid is not null)
+            for (var row = 0; row < count; row++)
+                valid[row] = rowFlags[row] != 0;
+    }
+
+    private static int[] ToInts(ReadOnlySpan<bool> flags)
     {
         var result = new int[flags.Length];
         for (var index = 0; index < flags.Length; index++)
