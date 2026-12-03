@@ -1,3 +1,4 @@
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowKernelTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -211,11 +212,82 @@ public sealed class MathBlockWindowReductionKernelTests
             Assert.True(difference is null, $"{source}: {difference}");
         }
 
+        foreach (var fill in new[] { Sentinel, 0f })
+        {
+            var contractDifference = ContractDifference(source, invalid, width, fill, 12);
+            Assert.True(contractDifference is null, $"{source}: {contractDifference}");
+        }
+
         var validityInputs = new[] { invalid, MathBlockValue.Scalar(width) };
         var validity = Validity(source).Evaluate(validityInputs);
         Assert.False(validity.IsValid);
         var validityDifference = Difference(DirectValidity(source).Evaluate(validityInputs), validity);
         Assert.True(validityDifference is null, $"{source}: {validityDifference}");
+    }
+
+    /// <summary>
+    /// Verifies a sample of the regular cases through the contract's list, options and span overloads equals the same
+    /// overloads on the form without its kernel, bit for bit.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ReductionSources))]
+    public void ContractOverloadsEqualTheFormWithoutItsKernel(string source)
+    {
+        var failures = new List<string>();
+        foreach (var (name, series) in CreateSeries(300, 17))
+        {
+            foreach (var width in new[] { 1, 3, 21, 300, 301 })
+            {
+                var difference = ContractDifference(source, MathBlockValue.Vector(series), width, Sentinel, series.Length);
+                if (difference is not null)
+                    failures.Add($"{source} {name} w={width}: {difference}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
+    // Compares the list, options and span overloads of the form's contract with the same overloads of a contract
+    // over the form without its kernel. Returns the first difference or null.
+    private static string? ContractDifference(string source, MathBlockValue series, int width, float fill, int rows)
+    {
+        var identity = $"window.{source}@1";
+        var kernelContract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var constructor = Assert.Single(
+            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
+        var directContract = Assert.IsType<MathBlockCudaOperationContract>(constructor.Invoke(
+            [
+                DirectForm(source),
+                kernelContract.Family,
+                kernelContract.Opcode,
+                kernelContract.NativeBlockSize,
+                MathBlockCudaDeviceModule.SourceFingerprint
+            ]));
+        MathBlockValue[] inputs = [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
+
+        var list = Difference(directContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs), kernelContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs));
+        if (list is not null)
+            return $"list overload {list}";
+        var options = Difference(
+            directContract.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default),
+            kernelContract.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default));
+        if (options is not null)
+            return $"options overload {options}";
+
+        var expectedRows = new float[rows];
+        var actualRows = new float[rows];
+        var expected = directContract.EvaluateCoreCLR(inputs, expectedRows, MathBlockDomainOptions.Default);
+        var actual = kernelContract.EvaluateCoreCLR(inputs, actualRows, MathBlockDomainOptions.Default);
+        if (expected != actual)
+            return $"span overload {actual}, expected {expected}";
+        if (expected.IsValid)
+        {
+            for (var row = 0; row < expected.Rows; row++)
+                if (BitConverter.SingleToInt32Bits(expectedRows[row]) != BitConverter.SingleToInt32Bits(actualRows[row]))
+                    return $"span overload row {row}: {actualRows[row]}, expected {expectedRows[row]}";
+        }
+
+        return null;
     }
 
     /// <summary>
