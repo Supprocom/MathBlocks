@@ -235,7 +235,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                     if (expected == deviceBits[row])
                         continue;
                     if (mismatches++ == 0)
-                        first = string.Create(CultureInfo.InvariantCulture, $"input bits 0x{inputBits[row]:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}");
+                        first = $"input bits 0x{inputBits[row]:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
                     if (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(expected)) && !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(deviceBits[row])))
                         bothNonFinite++;
                 }
@@ -314,7 +314,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         }
         finally
         {
-            foreach (var pointer in allocations)
+            foreach (ref var pointer in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(allocations))
                 _ = Driver.cuMemFree(pointer);
         }
     }
