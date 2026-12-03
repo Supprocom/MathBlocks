@@ -319,6 +319,240 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         }
     }
 
+    /// <summary>
+    /// Compares the fused consumer kernel with the CPU, bit for bit, on the operations whose NaN comes from propagation or from a bit copy (add, add-scalar, subtract, multiply, divide, scale, square, exponential, power, absolute, select,
+    /// complex create with real, imaginary and magnitude), with natural logarithm, square root and positive part as the canonical-NaN control. The inputs are raw float bits that a consumer's own buffer can hold. Unary operations take all 2^23
+    /// NaN payloads of both signs (mantissa 0 is +-Infinity); binary operations take a strided payload set (mantissas k * 256 and k * 256 + 0x55, so the quiet bit is set and clear, both signs) against finite, +-0, +-Infinity and NaN operands in both
+    /// orders, plus every pair of those operands; the scalar operations take the same payload set and operands as the vector and a list of finite, infinite and NaN scalars. The CPU side is the function the fused CoreCLR switch applies to each
+    /// row. The per-operation table (mismatches, NaN-versus-NaN mismatches, other mismatches, the invalid mask and the first mismatch) is printed and written to device-nan-propagation.tsv beside the test assembly before the Fact fails on any mismatch.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAFusedNaNPropagationAndBitCopyOperationsMatchTheCpuBitForBit()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        Driver.Initialize();
+        var vector = MathBlockValue.Vector([0f]).Type;
+        var flags = MathBlockValue.BooleanVector([true]).Type;
+        var scalar = MathBlockValue.Scalar(1f).Type;
+        const int Unary = 0;
+        const int Pair = 1;
+        const int WithScalar = 2;
+        const int Select = 3;
+        (string Name, MathBlockFusedExpression Expression, int Kind, Func<uint, float, float, float> Cpu)[] cases =
+        [
+            ("absolute", Make(["vector.absolute"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Abs(a)),
+            ("square", Make(["vector.square"], ("a", vector)), Unary, (_, a, _) => a * a),
+            ("exponential", Make(["vector.exponential"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.Exponential(a)),
+            ("natural-logarithm (control)", Make(["vector.natural-logarithm"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.NaturalLogarithm(a)),
+            ("square-root (control)", Make(["vector.square-root"], ("a", vector)), Unary, (_, a, _) => LibrarySquareRoot(a)),
+            ("positive-part (control)", Make(["vector.positive-part"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Max(a, 0f)),
+            ("add", Make(["vector.add"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a + b),
+            ("subtract", Make(["vector.subtract"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a - b),
+            ("multiply", Make(["vector.multiply"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a * b),
+            ("divide", Make(["vector.divide"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a / b),
+            ("complex create + real", Make(["complex-vector.create", "complex-vector.real"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Real),
+            ("complex create + imaginary", Make(["complex-vector.create", "complex-vector.imaginary"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Imaginary),
+            ("complex create + magnitude", Make(["complex-vector.create", "complex-vector.magnitude"], ("a", vector), ("b", vector)), Pair, (_, a, b) => MathBlockComplex.Magnitude(new Complex(a, b))),
+            ("select", Make(["vector.select"], ("c", flags), ("a", vector), ("b", vector)), Select, (flag, a, b) => flag != 0u ? a : b),
+            ("add-scalar", Make(["vector.add-scalar"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a + s),
+            ("scale", Make(["vector.scale"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a * s),
+            ("power", Make(["vector.power"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => MathBlockScalar.Power(a, s)),
+        ];
+
+        var payloads = new List<uint>();
+        for (var k = 0; k < 32_768; k++)
+            foreach (var mantissa in new[] { (uint)k * 256u, ((uint)k * 256u) + 0x55u })
+                foreach (var sign in new[] { 0u, MathBlockBits32.SignMask })
+                    payloads.Add(sign | MathBlockBits32.ExponentMask | mantissa);
+        uint[] operands =
+        [
+            MathBlockBits32.ToBits(1.5f), MathBlockBits32.ToBits(-2.5f), MathBlockBits32.ToBits(3f), MathBlockBits32.ToBits(0.1f), 0u, MathBlockBits32.SignMask,
+            0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc0_0000u, 0x7f80_0001u, 0xffff_ffffu, 0x7fc1_2345u, 0xff81_2345u,
+        ];
+        var pairA = new List<uint>();
+        var pairB = new List<uint>();
+        foreach (var payload in payloads)
+        {
+            foreach (var operand in operands)
+            {
+                pairA.Add(payload);
+                pairB.Add(operand);
+                pairA.Add(operand);
+                pairB.Add(payload);
+            }
+        }
+
+        foreach (var left in operands)
+        {
+            foreach (var right in operands)
+            {
+                pairA.Add(left);
+                pairB.Add(right);
+            }
+        }
+
+        var baseRows = new List<uint>(payloads);
+        baseRows.AddRange(operands);
+        foreach (var extra in new[] { 2.5f, 0.5f, -0.5f, 1f, -1f, 2f, -3f })
+            baseRows.Add(MathBlockBits32.ToBits(extra));
+        var allRaw = new uint[NanRows];
+        for (var row = 0; row < NanRows; row++)
+            allRaw[row] = ((uint)row >> 23 << 31) | MathBlockBits32.ExponentMask | ((uint)row & MathBlockBits32.MantissaMask);
+        uint[] scalarBits =
+        [
+            MathBlockBits32.ToBits(2f), MathBlockBits32.ToBits(-3f), 0u, MathBlockBits32.SignMask, MathBlockBits32.ToBits(0.5f), MathBlockBits32.ToBits(-1.5f), MathBlockBits32.ToBits(1f),
+            0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc1_2345u, 0x7f80_0001u,
+        ];
+
+        var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join("\n", cases.Select(item => item.Expression.CudaSource)));
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+        var table = new StringBuilder("operation\trows\tmismatches\tnan_vs_nan\tother\tinvalid_mask\tfirst_mismatch\n");
+        var failures = new List<string>();
+        try
+        {
+            foreach (var (name, expression, kind, cpu) in cases)
+            {
+                var rowsA = kind switch { Unary => allRaw, WithScalar => [.. baseRows], _ => [.. pairA] };
+                var rowsB = kind is Pair or Select ? pairB.ToArray() : null;
+                var rowFlags = kind == Select ? Enumerable.Range(0, rowsA.Length).Select(row => (uint)(row & 1)).ToArray() : null;
+                long total = 0;
+                long mismatches = 0;
+                long nanVersusNan = 0;
+                ulong invalidMask = 0;
+                var first = string.Empty;
+                foreach (var scalarOperand in kind == WithScalar ? scalarBits : [0u])
+                {
+                    var vectors = new Dictionary<string, uint[]>(StringComparer.Ordinal);
+                    var names = expression.VectorInputNames;
+                    switch (kind)
+                    {
+                        case Select:
+                            vectors[names[0]] = rowFlags!;
+                            vectors[names[1]] = rowsA;
+                            vectors[names[2]] = rowsB!;
+                            break;
+                        case Pair:
+                            vectors[names[0]] = rowsA;
+                            vectors[names[1]] = rowsB!;
+                            break;
+                        default:
+                            vectors[names[0]] = rowsA;
+                            break;
+                    }
+
+                    var (deviceBits, mask) = LaunchFused(module, expression, vectors, kind == WithScalar ? [MathBlockBits32.FromBits(scalarOperand)] : []);
+                    invalidMask |= mask;
+                    for (var row = 0; row < rowsA.Length; row++)
+                    {
+                        var second = kind == WithScalar ? scalarOperand : rowsB is null ? 0u : rowsB[row];
+                        var flag = rowFlags is null ? 0u : rowFlags[row];
+                        var expected = MathBlockBits32.ToBits(cpu(flag, MathBlockBits32.FromBits(rowsA[row]), MathBlockBits32.FromBits(second)));
+                        total++;
+                        if (expected == deviceBits[row])
+                            continue;
+                        if (mismatches++ == 0)
+                            first = $"flag {flag}, input bits 0x{rowsA[row]:X8} 0x{second:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
+                        if (MathBlockBits32.IsNaN(MathBlockBits32.FromBits(expected)) && MathBlockBits32.IsNaN(MathBlockBits32.FromBits(deviceBits[row])))
+                            nanVersusNan++;
+                    }
+                }
+
+                table.Append($"{name}\t{total}\t{mismatches}\t{nanVersusNan}\t{mismatches - nanVersusNan}\t0x{invalidMask:X}\t{first}\n");
+                if (mismatches != 0)
+                    failures.Add($"{name}: {mismatches} mismatches");
+            }
+        }
+        finally
+        {
+            _ = Driver.cuModuleUnload(module);
+        }
+
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-nan-propagation.tsv"), table.ToString());
+        output.WriteLine(table.ToString());
+        Assert.True(failures.Count == 0, string.Join(" | ", failures));
+    }
+
+    // The library's square root for one value: zero and +Infinity unchanged, a negative or NaN argument the canonical quiet NaN, else the correctly rounded root.
+    private static float LibrarySquareRoot(float value) =>
+        value == 0f || float.IsPositiveInfinity(value) ? value
+        : value < 0f || float.IsNaN(value) ? MathBlockBits32.FromBits(0x7fc0_0000u)
+        : MathF.Sqrt(value);
+
+    private static MathBlockFusedExpression Make(string[] identifiers, params (string Name, MathBlockType Type)[] inputs)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = inputs.Select(item => builder.Input(item.Name, item.Type)).ToArray();
+        var node = builder.Apply(identifiers[0], 1, nodes);
+        for (var index = 1; index < identifiers.Length; index++)
+            node = builder.Apply(identifiers[index], 1, node);
+        return MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+    }
+
+    private static ulong AllocateDevice(List<ulong> allocations, int bytes)
+    {
+        Driver.Require(Driver.cuMemAlloc(out var pointer, new UIntPtr((uint)Math.Max(bytes, 8))), "cuMemAlloc");
+        allocations.Add(pointer);
+        return pointer;
+    }
+
+    private static unsafe ulong UploadDevice<T>(List<ulong> allocations, T[] values)
+        where T : unmanaged
+    {
+        var bytes = values.Length * sizeof(T);
+        var pointer = AllocateDevice(allocations, bytes);
+        fixed (T* source = values)
+            Driver.Require(Driver.cuMemcpyHtoD(pointer, (IntPtr)source, new UIntPtr((uint)bytes)), "cuMemcpyHtoD");
+        return pointer;
+    }
+
+    // One launch of the consumer kernel of a fused expression with a single Number output over raw input buffers: the vector inputs by name (floats as bits, Boolean flags as 0 and 1), the scalar inputs in order.
+    private static unsafe (uint[] Output, ulong Mask) LaunchFused(IntPtr module, MathBlockFusedExpression expression, Dictionary<string, uint[]> vectors, float[] scalarValues)
+    {
+        var rows = vectors[expression.VectorInputNames[0]].Length;
+        var allocations = new List<ulong>();
+        try
+        {
+            var inputPointers = new ulong[expression.VectorInputNames.Count];
+            for (var ordinal = 0; ordinal < inputPointers.Length; ordinal++)
+                inputPointers[ordinal] = UploadDevice(allocations, vectors[expression.VectorInputNames[ordinal]]);
+            var inputTable = UploadDevice(allocations, inputPointers);
+            var scalars = UploadDevice(allocations, scalarValues.Length == 0 ? new float[1] : scalarValues);
+            var outputBuffer = AllocateDevice(allocations, rows * sizeof(uint));
+            var outputTable = UploadDevice(allocations, new[] { outputBuffer });
+            var validityTable = UploadDevice(allocations, new[] { AllocateDevice(allocations, rows * sizeof(uint)) });
+            var maskBuffer = UploadDevice(allocations, new ulong[1]);
+            ulong noValidity = 0;
+            long rowCount = rows;
+            var parameters = stackalloc IntPtr[7];
+            parameters[0] = (IntPtr)(&inputTable);
+            parameters[1] = (IntPtr)(&scalars);
+            parameters[2] = (IntPtr)(&noValidity);
+            parameters[3] = (IntPtr)(&rowCount);
+            parameters[4] = (IntPtr)(&outputTable);
+            parameters[5] = (IntPtr)(&validityTable);
+            parameters[6] = (IntPtr)(&maskBuffer);
+            Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction " + expression.CudaKernelName);
+            var options = MathBlocksCudaOptions.Default;
+            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + options.FusedBlockSize - 1L) / options.FusedBlockSize);
+            Driver.Require(
+                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)options.FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                "cuLaunchKernel " + expression.CudaKernelName);
+            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            var result = new uint[rows];
+            fixed (uint* destination = result)
+                Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, outputBuffer, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyDtoH");
+            ulong mask = 0;
+            Driver.Require(Driver.cuMemcpyDtoH((IntPtr)(&mask), maskBuffer, new UIntPtr(8)), "cuMemcpyDtoH");
+            return (result, mask);
+        }
+        finally
+        {
+            foreach (ref var pointer in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(allocations))
+                _ = Driver.cuMemFree(pointer);
+        }
+    }
+
     private static MathBlocksCUDAProgram Compile(string identity, float[] inputs)
     {
         var (program, named) = MathBlockCudaDomainDeviceTests.Build(identity, [MathBlockValue.VectorOwned(inputs, default), MathBlockValue.Scalar(Fill)]);
