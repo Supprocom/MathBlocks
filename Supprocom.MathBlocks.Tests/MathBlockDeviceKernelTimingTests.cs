@@ -16,10 +16,6 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     private const int Rows = 1 << 24;
     private const int Warmups = 3;
     private const int Launches = 21;
-    private const string RealFrames = "/home/claude/data/patternresearcher/cushion60-frames-2021-2024/close-mark-low.csv";
-
-    // Representative, not PatternResearcher's exact list: 1..12, then 16, 24, 32, 48, 64, 96, 128, 192, 288, 384, 480, 576 and 690, where the values between 16 and 690 were not given.
-    private static readonly int[] Lags = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 24, 32, 48, 64, 96, 128, 192, 288, 384, 480, 576, 690];
 
     /// <summary>
     /// Times the kernel of vector.exponential and of vector.natural-logarithm over 2^24 rows per input class (the four classes of the CPU timing test, the four classes that reach the branches of the new code, an invalid-mixed class with a NaN
@@ -35,9 +31,9 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         VectorBlockDriver.Initialize();
-        var real = RealColumns();
+        var real = MathBlockRealFrameColumns.Load();
         if (real is null)
-            output.WriteLine("The real frame file " + RealFrames + " does not exist; the real classes are skipped.");
+            output.WriteLine("The real frame file " + MathBlockRealFrameColumns.Path + " does not exist; the real classes are skipped.");
         var table = new StringBuilder("function\tclass\trows\tmedian_us\tmin_us\tns_per_row\tgbytes_per_s\tparity_raw_mismatches\tparity_canonical_mismatches\n");
         var failures = new List<string>();
         foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
@@ -98,30 +94,6 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
         }
 
         return classes;
-    }
-
-    // The real columns, all Single: the ratios ClosePrice[t] / ClosePrice[t - L] and MarkBtcLow[t] / MarkBtcLow[t - L] for each lag (divided in float on the CPU), and the raw prices of both columns; null when the file does not exist.
-    private static (float[] Ratios, float[] Prices)? RealColumns()
-    {
-        if (!File.Exists(RealFrames))
-            return null;
-        var close = new List<float>();
-        var mark = new List<float>();
-        foreach (var line in File.ReadLines(RealFrames).Skip(1))
-        {
-            var fields = line.Split(',');
-            if (fields.Length < 3)
-                continue;
-            close.Add(float.Parse(fields[1], CultureInfo.InvariantCulture));
-            mark.Add(float.Parse(fields[2], CultureInfo.InvariantCulture));
-        }
-
-        var ratios = new List<float>();
-        foreach (var series in new[] { close, mark })
-            foreach (var lag in Lags)
-                for (var row = lag; row < series.Count; row++)
-                    ratios.Add(series[row] / series[row - lag]);
-        return ([.. ratios], [.. close, .. mark]);
     }
 
     // The values repeated to 2^24 rows, as bits.
