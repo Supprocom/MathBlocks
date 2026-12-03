@@ -224,6 +224,14 @@ internal static class WindowMathBlocks
         "statistics.population-excess-kurtosis" => new MathBlockWindowPopulationExcessKurtosisKernel(),
         // window kernels: standardize (WK-STD)
         "vector.standardize" => new MathBlockWindowStandardizeKernel(),
+        // window kernels: path and information (WK-PI)
+        "path.maximum-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumDecline),
+        "path.maximum-relative-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumRelativeDecline),
+        "path.turning-point-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TurningPointCount),
+        "path.zero-crossing-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.ZeroCrossingCount),
+        "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
+        "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
+        "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
         _ => null
     };
 
