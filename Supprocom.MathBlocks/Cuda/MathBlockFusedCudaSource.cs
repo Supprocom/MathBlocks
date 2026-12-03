@@ -22,7 +22,7 @@ internal static class MathBlockFusedCudaSource
             .Append("    long long row,\n")
             .Append("    float* outputs,\n")
             .Append("    int* output_validity,\n")
-            .Append("    unsigned long long* invalid_mask)\n")
+            .Append("    unsigned long long* invalid_accumulator)\n")
             .Append("{\n")
             .Append("    unsigned long long invalid = 0ULL;\n");
 
@@ -67,8 +67,8 @@ internal static class MathBlockFusedCudaSource
                 .Append(RowValidity(expression, node)).Append(";\n");
         }
 
-        builder.Append("    if (invalid != 0ULL)\n")
-            .Append("        atomicOr(invalid_mask, invalid);\n")
+        // The row's bits join the calling thread's accumulator; no atomic is issued per row.
+        builder.Append("    *invalid_accumulator |= invalid;\n")
             .Append("}\n\n");
 
         AppendKernel(builder, expression);
@@ -227,13 +227,14 @@ internal static class MathBlockFusedCudaSource
             .Append("    int* const* output_validity,\n")
             .Append("    unsigned long long* invalid_mask)\n")
             .Append("{\n")
+            .Append("    unsigned long long invalid_bits = 0ULL;\n")
             .Append("    for (long long row = (long long)blockIdx.x * blockDim.x + threadIdx.x; row < rows;\n")
             .Append("         row += (long long)gridDim.x * blockDim.x)\n")
             .Append("    {\n")
             .Append("        float values[").Append(outputCount).Append("];\n")
             .Append("        int row_validity[").Append(outputCount).Append("];\n")
             .Append("        ").Append(expression.CudaFunctionName)
-            .Append("(inputs, scalars, validity, row, values, row_validity, invalid_mask);\n");
+            .Append("(inputs, scalars, validity, row, values, row_validity, &invalid_bits);\n");
         for (var index = 0; index < expression.OutputNodes.Length; index++)
         {
             var output = Number(index);
@@ -243,7 +244,22 @@ internal static class MathBlockFusedCudaSource
                 .Append("        output_validity[").Append(output).Append("][row] = row_validity[")
                 .Append(output).Append("];\n");
         }
+        // The loop has no early exit, so every thread reaches the OR-tree. A whole warp ORs its 64-bit value with a
+        // shuffle tree and lane 0 issues the only atomic. The last warp of a block whose size is not a multiple of 32
+        // has lanes that do not exist, so the full mask is not valid there: each of its threads issues its own atomic
+        // (at most 31 per block, whatever the data).
         builder.Append("    }\n")
+            .Append("    __syncwarp();\n")
+            .Append("    const unsigned int warp_start = threadIdx.x & ~31u;\n")
+            .Append("    if (warp_start + 32u <= blockDim.x)\n")
+            .Append("    {\n")
+            .Append("        for (int offset = 16; offset > 0; offset >>= 1)\n")
+            .Append("            invalid_bits |= __shfl_xor_sync(0xffffffffu, invalid_bits, offset);\n")
+            .Append("        if ((threadIdx.x & 31u) == 0u && invalid_bits != 0ULL)\n")
+            .Append("            atomicOr(invalid_mask, invalid_bits);\n")
+            .Append("    }\n")
+            .Append("    else if (invalid_bits != 0ULL)\n")
+            .Append("        atomicOr(invalid_mask, invalid_bits);\n")
             .Append("}\n");
     }
 
