@@ -218,6 +218,8 @@ internal static class WindowMathBlocks
         "vector.arg-maximum" => new MathBlockWindowExtremeKernel(maximum: true, position: true),
         "vector.median" => new MathBlockWindowQuantileKernel(median: true),
         "vector.quantile" => new MathBlockWindowQuantileKernel(median: false),
+        // window kernels: standardize (WK-STD)
+        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
         _ => null
     };
 
