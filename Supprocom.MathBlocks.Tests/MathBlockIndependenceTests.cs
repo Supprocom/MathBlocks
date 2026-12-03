@@ -180,11 +180,15 @@ public sealed partial class MathBlockIndependenceTests
             Path.Combine(root, "docs", "development.md"));
 
         Assert.Equal("0.8.0", document.Descendants("Version").Single().Value);
-        Assert.Equal("AGPL-3.0-only", document.Descendants("PackageLicenseExpression").Single().Value);
+        Assert.Equal("PACKAGE-LICENSE.txt", document.Descendants("PackageLicenseFile").Single().Value);
         Assert.Equal("true", document.Descendants("PublishRepositoryUrl").Single().Value);
         Assert.Contains(
             "ExpectedRepositoryCommit",
             File.ReadAllText(projectPath),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Dual-licensed: Commercial or AGPL-3.0.",
+            document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
         Assert.Contains(
             "Minor release with a breaking change: every value is single precision",
