@@ -3,8 +3,8 @@ namespace Supprocom.MathBlocks;
 // The kernel of window.vector.standardize, whose lift is LastRow: the row is element [width - 1] of
 // Standardize(window), valid only when every element of the standardized window is finite (the vector the lift
 // evaluates is valid only then). Rows before the first full window get fill and invalid, and so does a row with a
-// non-finite element. The window is standardized by MathBlockVectorMath.StandardizeSpan, the code the public
-// Standardize runs, into one buffer reused across rows.
+// non-finite element. Only the last element is computed: MathBlockVectorMath.StandardizeLast decides the row's
+// validity from the largest rounded numerator and the deviation (the argument is at StandardizedFinite).
 internal sealed class MathBlockWindowStandardizeKernel : MathBlockWindowKernel
 {
     internal override void Run(
@@ -25,15 +25,11 @@ internal sealed class MathBlockWindowStandardizeKernel : MathBlockWindowKernel
                 valid[row] = false;
         }
 
-        var buffer = new float[width];
         for (var end = width - 1; end < count; end++)
         {
-            MathBlockVectorMath.StandardizeSpan(series.Slice(end - width + 1, width), buffer);
-            var finite = true;
-            for (var index = 0; index < buffer.Length && finite; index++)
-                finite = Math.IsFinite(buffer[index]);
+            var finite = MathBlockVectorMath.StandardizeLast(series.Slice(end - width + 1, width), out var last);
             if (values is not null)
-                values[end] = finite ? buffer[width - 1] : fill;
+                values[end] = finite ? last : fill;
             if (valid is not null)
                 valid[end] = finite;
         }
