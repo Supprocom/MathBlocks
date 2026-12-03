@@ -379,7 +379,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 pairB.Add(payload);
             }
         }
-        
+
         foreach (var left in operands)
         {
             foreach (var right in operands)
@@ -388,7 +388,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 pairB.Add(right);
             }
         }
-        
+
         var baseRows = new List<uint>(payloads);
         baseRows.AddRange(operands);
         foreach (var extra in new[] { 2.5f, 0.5f, -0.5f, 1f, -1f, 2f, -3f })
