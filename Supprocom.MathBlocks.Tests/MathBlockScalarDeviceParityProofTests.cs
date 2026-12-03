@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
+using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -17,6 +18,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     private const int ChunkRows = 1 << 24;
     private const int ChunksPerFunction = 256;
     private const int TimedRows = 1_000_000;
+    private const int NanRows = 1 << 24;
     private const int TimedLaunches = 15;
     private const float Fill = -1f;
     private const string ExponentialIdentity = "elementwise.scalar.exponential@1";
@@ -192,6 +194,129 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         output.WriteLine(path);
         output.WriteLine(table.ToString());
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
+    }
+
+    /// <summary>
+    /// Compares the fused consumer kernel (MathBlockFusedExpression.CudaSource, the route on which a consumer's own float buffer reaches mathblocks_exponential and mathblocks_natural_logarithm without the finite check of the
+    /// elementwise rows) with the CPU on every NaN payload of both signs (2^23 mantissas x 2 signs, which includes +Infinity and -Infinity as mantissa 0): one launch of 2^24 raw rows per function, the output buffer read back bit for bit.
+    /// The CPU side is the routine the fused CoreCLR evaluation applies to each row (MathBlockScalar.Exponential and NaturalLogarithm). The first mismatch gives the input bits, the CPU bits and the device bits; the counts split
+    /// the mismatches into rows where both results are not finite (payload or sign only) and rows where finiteness differs.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDARawNaNAndInfinityInputsOfTheFusedExponentialAndLogarithmMatchTheCpuBitForBit()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        Driver.Initialize();
+        var failures = new List<string>();
+        foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
+        {
+            ("vector.exponential", "exponential", MathBlockScalar.Exponential),
+            ("vector.natural-logarithm", "natural logarithm", MathBlockScalar.NaturalLogarithm),
+        })
+        {
+            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+            var input = builder.Input("x", MathBlockValue.Vector([0f]).Type);
+            var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
+            var ptx = MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource);
+            Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+            try
+            {
+                var inputBits = new uint[NanRows];
+                for (var row = 0; row < NanRows; row++)
+                    inputBits[row] = ((uint)row >> 23 << 31) | MathBlockBits32.ExponentMask | ((uint)row & MathBlockBits32.MantissaMask);
+                var (deviceBits, mask) = LaunchRawFused(module, expression.CudaKernelName, inputBits);
+                long mismatches = 0;
+                long bothNonFinite = 0;
+                var first = string.Empty;
+                for (var row = 0; row < NanRows; row++)
+                {
+                    var expected = MathBlockBits32.ToBits(cpu(MathBlockBits32.FromBits(inputBits[row])));
+                    if (expected == deviceBits[row])
+                        continue;
+                    if (mismatches++ == 0)
+                        first = string.Create(CultureInfo.InvariantCulture, $"input bits 0x{inputBits[row]:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}");
+                    if (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(expected)) && !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(deviceBits[row])))
+                        bothNonFinite++;
+                }
+
+                output.WriteLine(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{name}: {NanRows} raw NaN and infinity rows, {mismatches} mismatches ({bothNonFinite} with both results not finite), invalid mask 0x{mask:X}; first {first}"));
+                if (mismatches != 0)
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {mismatches} mismatches ({bothNonFinite} both not finite); first {first}"));
+            }
+            finally
+            {
+                _ = Driver.cuModuleUnload(module);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(" | ", failures));
+    }
+
+    private static unsafe (uint[] Output, ulong Mask) LaunchRawFused(IntPtr module, string kernel, uint[] inputBits)
+    {
+        var rows = inputBits.Length;
+        var bytes = new UIntPtr((uint)(rows * sizeof(uint)));
+        var allocations = new List<ulong>();
+        ulong Allocate(UIntPtr size)
+        {
+            Driver.Require(Driver.cuMemAlloc(out var pointer, size), "cuMemAlloc");
+            allocations.Add(pointer);
+            return pointer;
+        }
+
+        ulong UploadTable(ulong value)
+        {
+            var pointer = Allocate(new UIntPtr(8));
+            Driver.Require(Driver.cuMemcpyHtoD(pointer, (IntPtr)(&value), new UIntPtr(8)), "cuMemcpyHtoD");
+            return pointer;
+        }
+
+        try
+        {
+            var inputBuffer = Allocate(bytes);
+            fixed (uint* source = inputBits)
+                Driver.Require(Driver.cuMemcpyHtoD(inputBuffer, (IntPtr)source, bytes), "cuMemcpyHtoD");
+            var outputBuffer = Allocate(bytes);
+            var validityBuffer = Allocate(bytes);
+            var inputTable = UploadTable(inputBuffer);
+            var outputTable = UploadTable(outputBuffer);
+            var validityOutputTable = UploadTable(validityBuffer);
+            var scalars = Allocate(new UIntPtr(8));
+            var maskBuffer = Allocate(new UIntPtr(8));
+            ulong zero = 0;
+            Driver.Require(Driver.cuMemcpyHtoD(maskBuffer, (IntPtr)(&zero), new UIntPtr(8)), "cuMemcpyHtoD");
+            ulong noValidity = 0;
+            long rowCount = rows;
+            var parameters = stackalloc IntPtr[7];
+            parameters[0] = (IntPtr)(&inputTable);
+            parameters[1] = (IntPtr)(&scalars);
+            parameters[2] = (IntPtr)(&noValidity);
+            parameters[3] = (IntPtr)(&rowCount);
+            parameters[4] = (IntPtr)(&outputTable);
+            parameters[5] = (IntPtr)(&validityOutputTable);
+            parameters[6] = (IntPtr)(&maskBuffer);
+            Driver.Require(Driver.cuModuleGetFunction(out var function, module, kernel), "cuModuleGetFunction " + kernel);
+            var options = MathBlocksCudaOptions.Default;
+            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, ((long)rows + options.FusedBlockSize - 1) / options.FusedBlockSize);
+            Driver.Require(
+                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)options.FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                "cuLaunchKernel " + kernel);
+            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            var result = new uint[rows];
+            fixed (uint* destination = result)
+                Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, outputBuffer, bytes), "cuMemcpyDtoH");
+            ulong mask = 0;
+            Driver.Require(Driver.cuMemcpyDtoH((IntPtr)(&mask), maskBuffer, new UIntPtr(8)), "cuMemcpyDtoH");
+            return (result, mask);
+        }
+        finally
+        {
+            foreach (var pointer in allocations)
+                _ = Driver.cuMemFree(pointer);
+        }
     }
 
     private static MathBlocksCUDAProgram Compile(string identity, float[] inputs)
