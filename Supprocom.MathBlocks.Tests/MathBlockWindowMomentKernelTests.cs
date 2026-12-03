@@ -30,7 +30,7 @@ public sealed class MathBlockWindowMomentKernelTests
     public void TheSourcesAreInTheSharedKernelList()
     {
         foreach (var source in MomentSources)
-            Assert.Contains(source, NewKernelSources);
+            Assert.Contains(source, NewKernelSources, StringComparer.Ordinal);
     }
 
     /// <summary>

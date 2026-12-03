@@ -26,7 +26,7 @@ public sealed class MathBlockWindowReductionKernelTests
     public void TheSourcesAreInTheSharedKernelList()
     {
         foreach (var source in Sources)
-            Assert.Contains(source, NewKernelSources);
+            Assert.Contains(source, NewKernelSources, StringComparer.Ordinal);
     }
 
     /// <summary>
