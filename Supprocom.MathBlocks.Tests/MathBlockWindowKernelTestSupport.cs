@@ -25,7 +25,10 @@ internal static class MathBlockWindowKernelTestSupport
         "statistics.population-standard-deviation",
         "statistics.sample-standard-deviation",
         "statistics.population-skewness",
-        "statistics.population-excess-kurtosis"
+        "statistics.population-excess-kurtosis",
+        // window kernels: reductions and order statistics (WK-RED)
+        "vector.sum", "vector.mean", "vector.l1-norm", "vector.geometric-mean", "statistics.interquartile-range",
+        "statistics.median-absolute-deviation"
     ];
 
     // All kernel sources, old and new, for tests that cover every kernel.
