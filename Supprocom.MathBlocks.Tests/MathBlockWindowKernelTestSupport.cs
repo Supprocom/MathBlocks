@@ -76,7 +76,7 @@ internal static class MathBlockWindowKernelTestSupport
         // Non-negative values, many windows of which sum to 1 (width 8: 1/8 each) or nearly so, and some do not.
         var probabilities = new float[count];
         for (var row = 0; row < count; row++)
-            probabilities[row] = row / 64 % 3 switch
+            probabilities[row] = (row / 64 % 3) switch
             {
                 0 => 0.125f,
                 1 => random.NextSingle() * 0.25f,
@@ -99,7 +99,7 @@ internal static class MathBlockWindowKernelTestSupport
         int limit = 40)
     {
         var failures = new List<string>();
-        var widthList = widths.ToList();
+        var widthList = widths.ToArray();
         foreach (var (name, values) in series)
         {
             foreach (var width in widthList)
