@@ -26,7 +26,10 @@ internal static class MathBlockWindowKernelTestSupport
         "statistics.population-excess-kurtosis",
         // window kernels: reductions and order statistics (WK-RED)
         "vector.sum", "vector.mean", "vector.l1-norm", "vector.geometric-mean", "statistics.interquartile-range",
-        "statistics.median-absolute-deviation"
+        "statistics.median-absolute-deviation",
+        // window kernels: path and information (WK-PI)
+        "path.maximum-decline", "path.maximum-relative-decline", "path.turning-point-count", "path.zero-crossing-count",
+        "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy"
     ];
 
     // All kernel sources, old and new, for tests that cover every kernel.
