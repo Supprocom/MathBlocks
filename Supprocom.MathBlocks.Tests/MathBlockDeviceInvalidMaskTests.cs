@@ -132,7 +132,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         VectorBlockDriver.Initialize();
-        var real = MathBlockDeviceKernelTimingTests.RealColumns();
+        var real = MathBlockRealFrameColumns.Load();
         var table = new StringBuilder("function\tclass\trows\tmedian_us\tmin_us\tns_per_row\n");
         foreach (var (identifier, name) in new[] { ("vector.exponential", "exponential"), ("vector.natural-logarithm", "natural logarithm") })
         {

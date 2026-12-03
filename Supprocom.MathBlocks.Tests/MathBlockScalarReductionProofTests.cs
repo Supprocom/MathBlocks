@@ -132,6 +132,20 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         TimeUnary(table, "exponential", "all bit patterns", anyBits, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
         TimeUnary(table, "natural logarithm", "typical (0, 1e4]", positiveTypical, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
         TimeUnary(table, "natural logarithm", "all positive bit patterns", positiveBits, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        var real = MathBlockRealFrameColumns.Load();
+        if (real is null)
+            output.WriteLine("The real frame file " + MathBlockRealFrameColumns.Path + " does not exist; the real classes are skipped.");
+        else
+        {
+            var logRatios = TileToTimedRows(real.Value.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray());
+            var ratios = TileToTimedRows(real.Value.Ratios);
+            var prices = TileToTimedRows(real.Value.Prices);
+            TimeUnary(table, "exponential", "real-exp-logratio", logRatios, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
+            TimeUnary(table, "exponential", "real-price-level", prices, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
+            TimeUnary(table, "natural logarithm", "real-logratio", ratios, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+            TimeUnary(table, "natural logarithm", "real-price-level", prices, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        }
+
         TimeBinary(table, "positive (0, 1e4] to non-integer exponents in [-10, 10]", positiveTypical, exponents);
 
         var powerRandom = new Random(20_261_204);
@@ -181,6 +195,15 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         var path = Environment.GetEnvironmentVariable("MATHBLOCKS_REDUCTION_TIMING_TSV");
         if (!string.IsNullOrEmpty(path))
             File.WriteAllText(path, table.ToString());
+    }
+
+    // The values repeated to TimedRows rows.
+    private static float[] TileToTimedRows(float[] values)
+    {
+        var tiled = new float[TimedRows];
+        for (var index = 0; index < tiled.Length; index++)
+            tiled[index] = values[index % values.Length];
+        return tiled;
     }
 
     private static float DrawOperand(Random random, int kind) => kind switch
