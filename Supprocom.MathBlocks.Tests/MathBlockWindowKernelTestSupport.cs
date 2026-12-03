@@ -19,6 +19,13 @@ internal static class MathBlockWindowKernelTestSupport
     [
         // window kernels: standardize (WK-STD)
         "vector.standardize",
+        // window kernels: moments and norms (WK-MOM)
+        "statistics.root-mean-square",
+        "vector.l2-norm",
+        "statistics.population-standard-deviation",
+        "statistics.sample-standard-deviation",
+        "statistics.population-skewness",
+        "statistics.population-excess-kurtosis"
     ];
 
     // All kernel sources, old and new, for tests that cover every kernel.
