@@ -164,7 +164,15 @@ internal static class MathBlockCollectionPrimitives
     {
         if (values.Length < 2)
             return;
-        var scratch = new T[values.Length];
+        StableMergeSort(values, new T[values.Length], comparison);
+    }
+
+    // The same merge sort with a caller-owned scratch array of at least values.Length elements, so a loop over many
+    // windows allocates nothing. The order of comparisons and moves is the same as the overload above.
+    internal static void StableMergeSort<T>(T[] values, T[] scratch, Comparison<T> comparison)
+    {
+        if (values.Length < 2)
+            return;
         var width = 1;
         while (true)
         {

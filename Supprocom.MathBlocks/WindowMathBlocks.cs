@@ -225,6 +225,13 @@ internal static class WindowMathBlocks
         "statistics.sample-standard-deviation" => new MathBlockWindowSampleStandardDeviationKernel(),
         "statistics.population-skewness" => new MathBlockWindowPopulationSkewnessKernel(),
         "statistics.population-excess-kurtosis" => new MathBlockWindowPopulationExcessKurtosisKernel(),
+        // window kernels: reductions and order statistics (WK-RED)
+        "vector.sum" => new MathBlockWindowSumKernel(),
+        "vector.mean" => new MathBlockWindowMeanKernel(),
+        "vector.l1-norm" => new MathBlockWindowL1NormKernel(),
+        "vector.geometric-mean" => new MathBlockWindowGeometricMeanKernel(),
+        "statistics.interquartile-range" => new MathBlockWindowInterquartileRangeKernel(),
+        "statistics.median-absolute-deviation" => new MathBlockWindowMedianAbsoluteDeviationKernel(),
         _ => null
     };
 

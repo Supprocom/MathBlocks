@@ -4,5 +4,5 @@ namespace Supprocom.MathBlocks;
 internal sealed class MathBlockWindowRootMeanSquareKernel : MathBlockWindowSliceKernel
 {
     protected override float Evaluate(ReadOnlySpan<float> window) =>
-        MathBlockStatistics.RootMeanSquareSpan(window, MathBlockWindowScratch.Get(window.Length));
+        MathBlockStatistics.RootMeanSquareSpan(window, MathBlockWindowScratch.Products(window.Length));
 }
