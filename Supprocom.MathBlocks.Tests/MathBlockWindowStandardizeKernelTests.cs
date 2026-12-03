@@ -226,7 +226,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         var constant = new float[count];
         for (var row = 0; row < count; row++)
         {
-            nearOverflow[row] = row % 3 == 0 ? 3.4e38f : row % 3 == 1 ? -3.4e38f : (random.NextSingle() - 0.5f) * 6e38f;
+            nearOverflow[row] = row % 3 == 0 ? 3.4e38f : row % 3 == 1 ? -3.4e38f : (random.NextSingle() * 2f - 1f) * 3.4e38f;
             tinyDeviation[row] = 1e30f + (row % 5) * 7.5e22f;
             underflow[row] = (row % 4) * 1e-23f;
             subnormalVariance[row] = (row % 4) * 3e-20f;
