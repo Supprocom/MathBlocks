@@ -57,9 +57,10 @@ internal static class MathBlockFusedCudaSource
         for (var index = 0; index < expression.OutputNodes.Length; index++)
         {
             var node = expression.OutputNodes[index];
+            // A number output that is not finite (a NaN of any payload, or an infinity) is written as the quiet NaN 0x7fc00000: the row is invalid, and its bits no longer depend on how the device propagates a payload.
             builder.Append("    outputs[").Append(Number(index)).Append("] = ")
                 .Append(expression.Kinds[node] == MathBlockFusedKind.Number
-                    ? "n" + Number(node)
+                    ? "isfinite(n" + Number(node) + ") ? n" + Number(node) + " : mathblocks_quiet_nan()"
                     : "b" + Number(node) + " ? 1.0f : 0.0f")
                 .Append(";\n");
             builder.Append("    output_validity[").Append(Number(index)).Append("] = ")

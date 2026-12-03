@@ -209,13 +209,13 @@ __device__ void mathblocks_fused_<fused-fingerprint>(
     // node 39 boolean-vector.and@1
     const int b39 = b25 && b37;
     const int r39 = r25 & r37;
-    outputs[0] = n38;
+    outputs[0] = isfinite(n38) ? n38 : mathblocks_quiet_nan();
     output_validity[0] = r38;
     outputs[1] = b39 ? 1.0f : 0.0f;
     output_validity[1] = r39;
-    outputs[2] = n1;
+    outputs[2] = isfinite(n1) ? n1 : mathblocks_quiet_nan();
     output_validity[2] = r1;
-    outputs[3] = n18;
+    outputs[3] = isfinite(n18) ? n18 : mathblocks_quiet_nan();
     output_validity[3] = r18;
     if (invalid != 0ULL)
         atomicOr(invalid_mask, invalid);
