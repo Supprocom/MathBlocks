@@ -101,7 +101,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     }
 
     // The real columns, all Single: the ratios ClosePrice[t] / ClosePrice[t - L] and MarkBtcLow[t] / MarkBtcLow[t - L] for each lag (divided in float on the CPU), and the raw prices of both columns; null when the file does not exist.
-    private static (float[] Ratios, float[] Prices)? RealColumns()
+    internal static (float[] Ratios, float[] Prices)? RealColumns()
     {
         if (!File.Exists(RealFrames))
             return null;
@@ -125,7 +125,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     }
 
     // The values repeated to 2^24 rows, as bits.
-    private static uint[] Tile(float[] values)
+    internal static uint[] Tile(float[] values)
     {
         var inputs = new uint[Rows];
         for (var index = 0; index < inputs.Length; index++)
@@ -133,9 +133,9 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
         return inputs;
     }
 
-    private static uint Bits(double value) => MathBlockBits32.ToBits((float)value);
+    internal static uint Bits(double value) => MathBlockBits32.ToBits((float)value);
 
-    private static uint[] Fill(int seed, Func<Random, uint> draw)
+    internal static uint[] Fill(int seed, Func<Random, uint> draw)
     {
         var random = new Random(20_261_200 + seed);
         var inputs = new uint[Rows];
@@ -189,7 +189,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     }
 
     // The median and minimum, in milliseconds, of the event-timed launches of the consumer kernel over one input buffer, and the output of the last launch.
-    private static unsafe (double Median, double Minimum, uint[] Output) TimeKernel(IntPtr function, IntPtr started, IntPtr finished, uint[] inputs)
+    internal static unsafe (double Median, double Minimum, uint[] Output) TimeKernel(IntPtr function, IntPtr started, IntPtr finished, uint[] inputs)
     {
         var rows = inputs.Length;
         var allocations = new List<ulong>();
