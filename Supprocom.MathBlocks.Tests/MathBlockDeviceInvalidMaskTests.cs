@@ -52,63 +52,8 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         try
         {
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-            foreach (var (label, xs, ys, validityX, validityY, gridBlocks) in RowSets())
-            {
-                var rowCount = xs.Length;
-                var expected = new uint[3][];
-                var expectedValidity = new uint[3][];
-                for (var column = 0; column < 3; column++)
-                {
-                    expected[column] = new uint[rowCount];
-                    expectedValidity[column] = new uint[rowCount];
-                }
-
-                ulong expectedMask = 0;
-                for (var row = 0; row < rowCount; row++)
-                {
-                    var left = MathBlockBits32.FromBits(xs[row]);
-                    var right = MathBlockBits32.FromBits(ys[row]);
-                    var leftValid = validityX is null || validityX[row] != 0u ? 1u : 0u;
-                    var rightValid = validityY is null || validityY[row] != 0u ? 1u : 0u;
-                    float[] results = [MathBlockScalar.Exponential(left), MathBlockScalar.NaturalLogarithm(right), left + right];
-                    uint[] rowValidity = [leftValid, rightValid, leftValid & rightValid];
-                    for (var column = 0; column < 3; column++)
-                    {
-                        var finite = MathBlockBits32.IsFinite(results[column]);
-                        expected[column][row] = finite ? MathBlockBits32.ToBits(results[column]) : QuietNaN;
-                        expectedValidity[column][row] = rowValidity[column];
-                        if (!finite)
-                            expectedMask |= 1UL << bits[column];
-                    }
-                }
-
-                foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20, 1 })
-                {
-                    var inputs = new uint[2][];
-                    inputs[xOrdinal] = xs;
-                    inputs[yOrdinal] = ys;
-                    var inputValidity = new uint[]?[2];
-                    inputValidity[xOrdinal] = validityX;
-                    inputValidity[yOrdinal] = validityY;
-                    var (device, validity, mask) = Launch(function, inputs, inputValidity, 3, blockSize, gridBlocks);
-                    long outputMismatches = 0;
-                    long validityMismatches = 0;
-                    for (var column = 0; column < 3; column++)
-                    {
-                        for (var row = 0; row < rowCount; row++)
-                        {
-                            if (device[column][row] != expected[column][row])
-                                outputMismatches++;
-                            if (validity[column][row] != expectedValidity[column][row])
-                                validityMismatches++;
-                        }
-                    }
-
-                    table.Append(CultureInfo.InvariantCulture, $"{label}\t{blockSize}\t0x{expectedMask:X}\t0x{mask:X}\t{outputMismatches}\t{validityMismatches}\n");
-                    if (mask != expectedMask || outputMismatches != 0 || validityMismatches != 0)
-                        failures.Add($"{label} (block {blockSize}): mask expected 0x{expectedMask:X} got 0x{mask:X}, {outputMismatches} output mismatches, {validityMismatches} validity mismatches");
-                }
-            }
+            foreach (ref var rowSet in CollectionsMarshal.AsSpan(RowSets()))
+                CheckRowSet(function, bits, xOrdinal, yOrdinal, rowSet, table, failures);
             CheckBitsAbove31(failures, table);
         }
         finally
@@ -262,9 +207,84 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         return sets;
     }
 
+    // The outputs, output validity and invalid mask the CPU routines give for one row set (a result that is not finite is the quiet NaN).
+    private static (uint[][] Outputs, uint[][] Validity, ulong Mask) CpuExpected(int[] bits, uint[] xs, uint[] ys, uint[]? validityX, uint[]? validityY)
+    {
+        var rowCount = xs.Length;
+        var expected = new uint[3][];
+        var expectedValidity = new uint[3][];
+        for (var column = 0; column < 3; column++)
+        {
+            expected[column] = new uint[rowCount];
+            expectedValidity[column] = new uint[rowCount];
+        }
+
+        ulong expectedMask = 0;
+        for (var row = 0; row < rowCount; row++)
+        {
+            var left = MathBlockBits32.FromBits(xs[row]);
+            var right = MathBlockBits32.FromBits(ys[row]);
+            var leftValid = validityX is null || validityX[row] != 0u ? 1u : 0u;
+            var rightValid = validityY is null || validityY[row] != 0u ? 1u : 0u;
+            float[] results = [MathBlockScalar.Exponential(left), MathBlockScalar.NaturalLogarithm(right), left + right];
+            uint[] rowValidity = [leftValid, rightValid, leftValid & rightValid];
+            for (var column = 0; column < 3; column++)
+            {
+                var finite = MathBlockBits32.IsFinite(results[column]);
+                expected[column][row] = finite ? MathBlockBits32.ToBits(results[column]) : QuietNaN;
+                expectedValidity[column][row] = rowValidity[column];
+                if (!finite)
+                    expectedMask |= 1UL << bits[column];
+            }
+        }
+
+        return (expected, expectedValidity, expectedMask);
+    }
+
+    // One row set at each block size: the device against the CPU expectation.
+    private static void CheckRowSet(
+        IntPtr function,
+        int[] bits,
+        int xOrdinal,
+        int yOrdinal,
+        (string Label, uint[] X, uint[] Y, uint[]? ValidityX, uint[]? ValidityY, int GridBlocks) rowSet,
+        StringBuilder table,
+        List<string> failures)
+    {
+        var (label, xs, ys, validityX, validityY, gridBlocks) = rowSet;
+        var rowCount = xs.Length;
+        var (expected, expectedValidity, expectedMask) = CpuExpected(bits, xs, ys, validityX, validityY);
+        foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20, 1 })
+        {
+            var inputs = new uint[2][];
+            inputs[xOrdinal] = xs;
+            inputs[yOrdinal] = ys;
+            var inputValidity = new uint[]?[2];
+            inputValidity[xOrdinal] = validityX;
+            inputValidity[yOrdinal] = validityY;
+            var (device, validity, mask) = Launch(function, inputs, inputValidity, 3, blockSize, gridBlocks);
+            long outputMismatches = 0;
+            long validityMismatches = 0;
+            for (var column = 0; column < 3; column++)
+            {
+                for (var row = 0; row < rowCount; row++)
+                {
+                    if (device[column][row] != expected[column][row])
+                        outputMismatches++;
+                    if (validity[column][row] != expectedValidity[column][row])
+                        validityMismatches++;
+                }
+            }
+
+            table.Append(CultureInfo.InvariantCulture, $"{label}\t{blockSize}\t0x{expectedMask:X}\t0x{mask:X}\t{outputMismatches}\t{validityMismatches}\n");
+            if (mask != expectedMask || outputMismatches != 0 || validityMismatches != 0)
+                failures.Add($"{label} (block {blockSize}): mask expected 0x{expectedMask:X} got 0x{mask:X}, {outputMismatches} output mismatches, {validityMismatches} validity mismatches");
+        }
+    }
+
     // A chain of 34 operation nodes (bits 0 to 33 of the mask): t0 = x + z, t1 to t31 = t + z, t32 = t31 * x, t33 = t32 + z. With z = 0 every node holds x until t32 = x * x, so a row with x = 3e38 sets bits 32 and 33 only, a NaN row sets
     // bits 0 to 33, and the device mask must equal the CPU OR (bits at or above 32 are the upper half of the 64-bit value shuffled and ORed across the warp).
-    private void CheckBitsAbove31(List<string> failures, StringBuilder table)
+    private static void CheckBitsAbove31(List<string> failures, StringBuilder table)
     {
         var vector = MathBlockValue.Vector([0f]).Type;
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
