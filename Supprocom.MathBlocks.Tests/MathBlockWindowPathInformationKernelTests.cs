@@ -26,7 +26,7 @@ public sealed class MathBlockWindowPathInformationKernelTests
     public void TheSourcesAreInTheSharedKernelList()
     {
         foreach (var source in OwnSources)
-            Assert.Contains(source, NewKernelSources);
+            Assert.Contains(source, NewKernelSources, StringComparer.Ordinal);
     }
 
     /// <summary>Verifies zero, negative and signed-zero maxima, all-zero windows and mixed signs.</summary>

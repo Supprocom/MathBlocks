@@ -53,7 +53,7 @@ public sealed class MathBlockWindowKernelDifferentialTests
         var failures = new List<string>();
         var all = CreateSeries(FullScaleLength, 20_261_204).ToArray();
         var some = all.Where(item => FullScaleSeries.Contains(item.Name, StringComparer.Ordinal)).ToArray();
-        foreach (var source in NewKernelSources)
+        foreach (var source in NewKernelSources.ToArray())
         {
             var series = AllSeriesPrefixes.Any(prefix => source.StartsWith(prefix, StringComparison.Ordinal)) ? all : some;
             failures.AddRange(DifferentialFailures(source, series, FullScaleWidths, []));
