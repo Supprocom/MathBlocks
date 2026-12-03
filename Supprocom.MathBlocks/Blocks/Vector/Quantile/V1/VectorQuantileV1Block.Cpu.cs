@@ -8,6 +8,23 @@ public static partial class MathBlockVectorMath
         var sorted = MathBlockCollectionPrimitives.SortedCopy(
             values,
             MathBlockCollectionPrimitives.CompareDoubleAscending);
+        return QuantileOfSorted(sorted, probability);
+    }
+
+    // The span form of Quantile's sort: copies values into sorted and stable-sorts it with the same comparer. Both
+    // arrays have the length of values; scratch is the merge sort's work array.
+    internal static void SortInto(ReadOnlySpan<float> values, float[] sorted, float[] scratch)
+    {
+        values.CopyTo(sorted);
+        MathBlockCollectionPrimitives.StableMergeSort(
+            sorted,
+            scratch,
+            MathBlockCollectionPrimitives.CompareDoubleAscending);
+    }
+
+    // The pick of Quantile from values already sorted ascending.
+    internal static float QuantileOfSorted(ReadOnlySpan<float> sorted, float probability)
+    {
         if (sorted.Length == 1)
             return sorted[0];
         var position = probability * (sorted.Length - 1);
