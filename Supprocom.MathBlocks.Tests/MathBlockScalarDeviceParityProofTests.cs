@@ -231,7 +231,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 var first = string.Empty;
                 for (var row = 0; row < NanRows; row++)
                 {
-                    var expected = MathBlockBits32.ToBits(cpu(MathBlockBits32.FromBits(inputBits[row])));
+                    var raw = cpu(MathBlockBits32.FromBits(inputBits[row]));
+                    var expected = MathBlockBits32.IsFinite(raw) ? MathBlockBits32.ToBits(raw) : MathBlockBits32.CanonicalNaNBits;
                     if (expected == deviceBits[row])
                         continue;
                     if (mismatches++ == 0)
@@ -407,7 +408,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
 
         var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join("\n", cases.Select(item => item.Expression.CudaSource)));
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
-        var table = new StringBuilder("operation\trows\tmismatches\tnan_vs_nan\tother\tinvalid_mask\tfirst_mismatch\n");
+        var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
         var failures = new List<string>();
         try
         {
@@ -417,9 +418,12 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 var rowsB = kind is Pair or Select ? pairB.ToArray() : null;
                 var rowFlags = kind == Select ? Enumerable.Range(0, rowsA.Length).Select(row => (uint)(row & 1)).ToArray() : null;
                 long total = 0;
-                long mismatches = 0;
-                long nanVersusNan = 0;
+                long validMismatches = 0;
+                long invalidMismatches = 0;
+                long validityNotOne = 0;
                 ulong invalidMask = 0;
+                ulong expectedMask = 0;
+                var complex = name.StartsWith("complex", StringComparison.Ordinal);
                 var first = string.Empty;
                 foreach (var scalarOperand in kind == WithScalar ? scalarBits : [0u])
                 {
@@ -441,26 +445,37 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                             break;
                     }
 
-                    var (deviceBits, mask) = LaunchFused(module, expression, vectors, kind == WithScalar ? [MathBlockBits32.FromBits(scalarOperand)] : []);
+                    var (deviceBits, deviceValidity, mask) = LaunchFused(module, expression, vectors, kind == WithScalar ? [MathBlockBits32.FromBits(scalarOperand)] : []);
                     invalidMask |= mask;
                     for (var row = 0; row < rowsA.Length; row++)
                     {
                         var second = kind == WithScalar ? scalarOperand : rowsB is null ? 0u : rowsB[row];
                         var flag = rowFlags is null ? 0u : rowFlags[row];
-                        var expected = MathBlockBits32.ToBits(cpu(flag, MathBlockBits32.FromBits(rowsA[row]), MathBlockBits32.FromBits(second)));
+                        var result = cpu(flag, MathBlockBits32.FromBits(rowsA[row]), MathBlockBits32.FromBits(second));
+                        var valid = MathBlockBits32.IsFinite(result);
+                        var expected = valid ? MathBlockBits32.ToBits(result) : MathBlockBits32.CanonicalNaNBits;
+                        if (complex && (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(rowsA[row])) || !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(second))))
+                            expectedMask |= 1UL;
+                        if (!valid)
+                            expectedMask |= complex ? 2UL : 1UL;
                         total++;
+                        if (deviceValidity[row] != 1u)
+                            validityNotOne++;
                         if (expected == deviceBits[row])
                             continue;
-                        if (mismatches++ == 0)
+                        if (valid)
+                            validMismatches++;
+                        else
+                            invalidMismatches++;
+                        if (validMismatches + invalidMismatches == 1)
                             first = $"flag {flag}, input bits 0x{rowsA[row]:X8} 0x{second:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
-                        if (MathBlockBits32.IsNaN(MathBlockBits32.FromBits(expected)) && MathBlockBits32.IsNaN(MathBlockBits32.FromBits(deviceBits[row])))
-                            nanVersusNan++;
                     }
                 }
 
-                table.Append($"{name}\t{total}\t{mismatches}\t{nanVersusNan}\t{mismatches - nanVersusNan}\t0x{invalidMask:X}\t{first}\n");
-                if (mismatches != 0)
-                    failures.Add($"{name}: {mismatches} mismatches");
+                var maskDiffers = expectedMask != invalidMask;
+                table.Append($"{name}\t{total}\t{validMismatches}\t{invalidMismatches}\t0x{expectedMask:X}\t0x{invalidMask:X}\t{validityNotOne}\t{first}\n");
+                if (validMismatches + invalidMismatches != 0 || maskDiffers || validityNotOne != 0)
+                    failures.Add($"{name}: {validMismatches} valid-row and {invalidMismatches} invalid-row mismatches, mask expected 0x{expectedMask:X} got 0x{invalidMask:X}, {validityNotOne} validity rows not 1");
             }
         }
         finally
@@ -507,7 +522,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     // One launch of the consumer kernel of a fused expression with a single Number output over raw input buffers: the vector inputs by name (floats as bits, Boolean flags as 0 and 1), the scalar inputs in order.
-    private static unsafe (uint[] Output, ulong Mask) LaunchFused(IntPtr module, MathBlockFusedExpression expression, Dictionary<string, uint[]> vectors, float[] scalarValues)
+    private static unsafe (uint[] Output, uint[] Validity, ulong Mask) LaunchFused(IntPtr module, MathBlockFusedExpression expression, Dictionary<string, uint[]> vectors, float[] scalarValues)
     {
         var rows = vectors[expression.VectorInputNames[0]].Length;
         var allocations = new List<ulong>();
@@ -520,7 +535,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             var scalars = UploadDevice(allocations, scalarValues.Length == 0 ? new float[1] : scalarValues);
             var outputBuffer = AllocateDevice(allocations, rows * sizeof(uint));
             var outputTable = UploadDevice(allocations, new[] { outputBuffer });
-            var validityTable = UploadDevice(allocations, new[] { AllocateDevice(allocations, rows * sizeof(uint)) });
+            var validityBuffer = AllocateDevice(allocations, rows * sizeof(uint));
+            var validityTable = UploadDevice(allocations, new[] { validityBuffer });
             var maskBuffer = UploadDevice(allocations, new ulong[1]);
             ulong noValidity = 0;
             long rowCount = rows;
@@ -544,7 +560,10 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, outputBuffer, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyDtoH");
             ulong mask = 0;
             Driver.Require(Driver.cuMemcpyDtoH((IntPtr)(&mask), maskBuffer, new UIntPtr(8)), "cuMemcpyDtoH");
-            return (result, mask);
+            var validity = new uint[rows];
+            fixed (uint* destination = validity)
+                Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, validityBuffer, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyDtoH");
+            return (result, validity, mask);
         }
         finally
         {
