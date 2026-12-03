@@ -159,7 +159,49 @@ internal static unsafe class ScalarModule
             0.00000300198505138664455042f * square + 0.00252448340349684104192f) * square +
             0.227265548208155028766f) * square + 2.0f);
         float result = 1.0f + 2.0f * numerator / (denominator - numerator);
+        // As in the CoreCLR DeterministicExponential: the result is NaN or a normal number between 0.7 and 1.42, so when its exponent field plus the
+        // count stays in 1..254 the product is the same sign and significand with the field moved (exact, as the multiplication it replaces is);
+        // every other case is the scaling above.
+        uint bits = (uint)BitConverter.SingleToInt32Bits(result);
+        if ((uint)((int)((bits >> 23) & 0xffu) + exponent - 1) < 254u)
+            return BitConverter.Int32BitsToSingle((int)(bits + ((uint)exponent << 23)));
         return mathblocks_scale_binary(result, exponent);
+    }
+
+    // Number of leading zero bits of a 32-bit value, in a fixed sequence of five steps (32 for zero): MathBlockBits32.LeadingZeros.
+    [CudaDevice]
+    private static int mathblocks_leading_zeros(uint value)
+    {
+        if (value == 0u)
+            return 32;
+        int count = 0;
+        if ((value >> 16) == 0u)
+        {
+            count += 16;
+            value = value << 16;
+        }
+
+        if ((value >> 24) == 0u)
+        {
+            count += 8;
+            value = value << 8;
+        }
+
+        if ((value >> 28) == 0u)
+        {
+            count += 4;
+            value = value << 4;
+        }
+
+        if ((value >> 30) == 0u)
+        {
+            count += 2;
+            value = value << 2;
+        }
+
+        if ((value >> 31) == 0u)
+            count += 1;
+        return count;
     }
 
     [CudaDevice]
@@ -172,8 +214,20 @@ internal static unsafe class ScalarModule
         if (float.IsInfinity(value))
             return mathblocks_positive_infinity();
 
-        int exponent = MathF.ILogB(value) + 1;
-        float reduced = mathblocks_scale_binary(value, -exponent);
+        // value = reduced * 2^exponent with reduced in [0.5, 1), read from the exponent and significand fields (MathBlockBits32.Frexp, which the CoreCLR
+        // logarithm calls): the value is positive and finite here, so this is exactly ILogB(value) + 1 and the exact scaling by 2^-exponent.
+        uint bits = (uint)BitConverter.SingleToInt32Bits(value);
+        int field = (int)(bits >> 23);
+        uint significand = bits & 0x007fffffu;
+        if (field == 0)
+        {
+            int shift = mathblocks_leading_zeros(significand) - 8;
+            significand = significand << shift;
+            field = 1 - shift;
+        }
+
+        int exponent = field - 126;
+        float reduced = BitConverter.Int32BitsToSingle((int)(0x3f000000u | (significand & 0x007fffffu)));
         if (reduced < 0.70710678118654752440f)
         {
             exponent--;
