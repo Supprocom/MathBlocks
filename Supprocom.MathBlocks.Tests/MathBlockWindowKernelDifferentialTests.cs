@@ -1,3 +1,4 @@
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowKernelTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -144,6 +145,72 @@ public sealed class MathBlockWindowKernelDifferentialTests
             var directValidity = DirectValidity(source).Evaluate(validityInputs);
             Assert.False(directValidity.IsValid);
             Assert.Null(Difference(directValidity, Validity(source).Evaluate(validityInputs)));
+        }
+    }
+
+    /// <summary>
+    /// Verifies the contract's CoreCLR overloads (positional, list, list with options and the span overload) give the
+    /// same result for the kernel form as for the direct lift wrapped in a contract of its own, on a regular series,
+    /// on width 1, on a width longer than the series and on an invalid series (the only way non-finite input arrives).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sources))]
+    public void ContractOverloadsEqualTheDirectLift(string source)
+    {
+        if (IsPlaceholder(source))
+            return;
+
+        var kernelContract = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1");
+        var constructor = Assert.Single(
+            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
+        var directContract = Assert.IsType<MathBlockCudaOperationContract>(constructor.Invoke(
+        [
+            DirectForm(source),
+            kernelContract.Family,
+            kernelContract.Opcode,
+            kernelContract.NativeBlockSize,
+            MathBlockCudaDeviceModule.SourceFingerprint
+        ]));
+        var random = new Random(20_261_205);
+        var values = new float[200];
+        for (var row = 0; row < values.Length; row++)
+            values[row] = row % 20 < 8 ? 2.5f : random.NextSingle() * 6f - 3f;
+        var series = MathBlockValue.Vector(values);
+        var invalid = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
+        var options = MathBlockDomainOptions.Default;
+
+        foreach (var input in new[] { series, invalid })
+        {
+            foreach (var width in new[] { 1f, 5f, 8f, 200f, 201f })
+            {
+                MathBlockValue[] inputs = [input, MathBlockValue.Scalar(width), MathBlockValue.Scalar(-7f)];
+                var where = $"{source} w={width} valid={input.IsValid}";
+                var expected = directContract.EvaluateCoreCLR(inputs);
+                Assert.True(Difference(expected, kernelContract.EvaluateCoreCLR(inputs)) is null, where + " params");
+                Assert.True(
+                    Difference(
+                        directContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs),
+                        kernelContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs)) is null,
+                    where + " list");
+                Assert.True(
+                    Difference(
+                        directContract.EvaluateCoreCLR(inputs, options),
+                        kernelContract.EvaluateCoreCLR(inputs, options)) is null,
+                    where + " options");
+
+                var directOutput = new float[values.Length];
+                var kernelOutput = new float[values.Length];
+                var directEvaluation = directContract.EvaluateCoreCLR(inputs.AsSpan(), directOutput, options);
+                var kernelEvaluation = kernelContract.EvaluateCoreCLR(inputs.AsSpan(), kernelOutput, options);
+                Assert.True(directEvaluation == kernelEvaluation, where + " span evaluation");
+                if (directEvaluation.IsValid)
+                {
+                    for (var row = 0; row < directEvaluation.Rows; row++)
+                        Assert.True(
+                            BitConverter.SingleToInt32Bits(directOutput[row]) == BitConverter.SingleToInt32Bits(kernelOutput[row]),
+                            $"{where} span row {row}");
+                }
+            }
         }
     }
 }
