@@ -15,7 +15,11 @@ internal static class MathBlockWindowKernelTestSupport
     internal const int FullScaleLength = 864_000;
 
     // The M1 sources that gain a CPU slice kernel, appended to by each kernel's commit. Empty until a kernel lands.
-    internal static readonly List<string> NewKernelSources = [];
+    internal static readonly List<string> NewKernelSources =
+    [
+        // window kernels: standardize (WK-STD)
+        "vector.standardize",
+    ];
 
     // All kernel sources, old and new, for tests that cover every kernel.
     internal static IEnumerable<string> AllKernelSources => KernelSources.Concat(NewKernelSources);

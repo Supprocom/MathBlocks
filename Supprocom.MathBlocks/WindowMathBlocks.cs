@@ -222,6 +222,8 @@ internal static class WindowMathBlocks
         "statistics.sample-standard-deviation" => new MathBlockWindowSampleStandardDeviationKernel(),
         "statistics.population-skewness" => new MathBlockWindowPopulationSkewnessKernel(),
         "statistics.population-excess-kurtosis" => new MathBlockWindowPopulationExcessKurtosisKernel(),
+        // window kernels: standardize (WK-STD)
+        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
         _ => null
     };
 
