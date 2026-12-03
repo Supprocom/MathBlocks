@@ -218,6 +218,13 @@ internal static class WindowMathBlocks
         "vector.arg-maximum" => new MathBlockWindowExtremeKernel(maximum: true, position: true),
         "vector.median" => new MathBlockWindowQuantileKernel(median: true),
         "vector.quantile" => new MathBlockWindowQuantileKernel(median: false),
+        // window kernels: reductions and order statistics (WK-RED)
+        "vector.sum" => new MathBlockWindowSumKernel(),
+        "vector.mean" => new MathBlockWindowMeanKernel(),
+        "vector.l1-norm" => new MathBlockWindowL1NormKernel(),
+        "vector.geometric-mean" => new MathBlockWindowGeometricMeanKernel(),
+        "statistics.interquartile-range" => new MathBlockWindowInterquartileRangeKernel(),
+        "statistics.median-absolute-deviation" => new MathBlockWindowMedianAbsoluteDeviationKernel(),
         _ => null
     };
 
