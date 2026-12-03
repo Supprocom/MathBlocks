@@ -333,33 +333,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var vector = MathBlockValue.Vector([0f]).Type;
-        var flags = MathBlockValue.BooleanVector([true]).Type;
-        var scalar = MathBlockValue.Scalar(1f).Type;
-        const int Unary = 0;
-        const int Pair = 1;
-        const int WithScalar = 2;
-        const int Select = 3;
-        (string Name, MathBlockFusedExpression Expression, int Kind, Func<uint, float, float, float> Cpu)[] cases =
-        [
-            ("absolute", Make(["vector.absolute"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Abs(a)),
-            ("square", Make(["vector.square"], ("a", vector)), Unary, (_, a, _) => a * a),
-            ("exponential", Make(["vector.exponential"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.Exponential(a)),
-            ("natural-logarithm (control)", Make(["vector.natural-logarithm"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.NaturalLogarithm(a)),
-            ("square-root (control)", Make(["vector.square-root"], ("a", vector)), Unary, (_, a, _) => LibrarySquareRoot(a)),
-            ("positive-part (control)", Make(["vector.positive-part"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Max(a, 0f)),
-            ("add", Make(["vector.add"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a + b),
-            ("subtract", Make(["vector.subtract"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a - b),
-            ("multiply", Make(["vector.multiply"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a * b),
-            ("divide", Make(["vector.divide"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a / b),
-            ("complex create + real", Make(["complex-vector.create", "complex-vector.real"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Real),
-            ("complex create + imaginary", Make(["complex-vector.create", "complex-vector.imaginary"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Imaginary),
-            ("complex create + magnitude", Make(["complex-vector.create", "complex-vector.magnitude"], ("a", vector), ("b", vector)), Pair, (_, a, b) => MathBlockComplex.Magnitude(new Complex(a, b))),
-            ("select", Make(["vector.select"], ("c", flags), ("a", vector), ("b", vector)), Select, (flag, a, b) => flag != 0u ? a : b),
-            ("add-scalar", Make(["vector.add-scalar"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a + s),
-            ("scale", Make(["vector.scale"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a * s),
-            ("power", Make(["vector.power"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => MathBlockScalar.Power(a, s)),
-        ];
+        var cases = FusedNanCases();
 
         var payloads = new List<uint>();
         for (var k = 0; k < 32_768; k++)
@@ -373,7 +347,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         ];
         var pairA = new List<uint>();
         var pairB = new List<uint>();
-        foreach (var payload in payloads)
+        foreach (ref var payload in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(payloads))
         {
             foreach (var operand in operands)
             {
@@ -406,7 +380,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc1_2345u, 0x7f80_0001u,
         ];
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join("\n", cases.Select(item => item.Expression.CudaSource)));
+        var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join('\n', cases.Select(item => item.Expression.CudaSource)));
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
         var failures = new List<string>();
@@ -473,7 +447,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 }
 
                 var maskDiffers = expectedMask != invalidMask;
-                table.Append($"{name}\t{total}\t{validMismatches}\t{invalidMismatches}\t0x{expectedMask:X}\t0x{invalidMask:X}\t{validityNotOne}\t{first}\n");
+                table.Append(CultureInfo.InvariantCulture, $"{name}\t{total}\t{validMismatches}\t{invalidMismatches}\t0x{expectedMask:X}\t0x{invalidMask:X}\t{validityNotOne}\t{first}\n");
                 if (validMismatches + invalidMismatches != 0 || maskDiffers || validityNotOne != 0)
                     failures.Add($"{name}: {validMismatches} valid-row and {invalidMismatches} invalid-row mismatches, mask expected 0x{expectedMask:X} got 0x{invalidMask:X}, {validityNotOne} validity rows not 1");
             }
@@ -600,7 +574,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var nodeStart = start + Marker.Length;
         var node = withSource[nodeStart..withSource.IndexOf(')', nodeStart)];
         var withoutSource = withSource.Replace($"isfinite({node}) ? {node} : mathblocks_quiet_nan()", node, StringComparison.Ordinal);
-        Assert.NotEqual(withSource, withoutSource);
+        Assert.NotEqual(withSource, withoutSource, StringComparer.Ordinal);
 
         var random = new Random(20_261_203);
         var first = new uint[NanRows];
@@ -683,8 +657,6 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             }
 
-            var withOutput = new uint[rows];
-            var withoutOutput = new uint[rows];
             for (var warm = 0; warm < 3; warm++)
             {
                 _ = Time(withFunction);
@@ -692,11 +664,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             }
 
             _ = Time(withFunction);
-            fixed (uint* destination = withOutput)
-                Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, outputBuffer, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyDtoH");
+            var withOutput = DownloadWords(outputBuffer, rows);
             _ = Time(withoutFunction);
-            fixed (uint* destination = withoutOutput)
-                Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, outputBuffer, new UIntPtr((uint)(rows * sizeof(uint)))), "cuMemcpyDtoH");
+            var withoutOutput = DownloadWords(outputBuffer, rows);
             var withTimes = new double[rounds];
             var withoutTimes = new double[rounds];
             for (var round = 0; round < rounds; round++)
@@ -713,18 +683,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 }
             }
 
-            long finiteDifferences = 0;
-            long nonFiniteDifferences = 0;
-            for (var row = 0; row < rows; row++)
-            {
-                if (withOutput[row] == withoutOutput[row])
-                    continue;
-                if (MathBlockBits32.IsFinite(MathBlockBits32.FromBits(withoutOutput[row])))
-                    finiteDifferences++;
-                else
-                    nonFiniteDifferences++;
-            }
-
+            var (finiteDifferences, nonFiniteDifferences) = CountDifferences(withOutput, withoutOutput);
             return (withTimes, withoutTimes, finiteDifferences, nonFiniteDifferences);
         }
         finally
@@ -734,6 +693,64 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             _ = Driver.cuModuleUnload(withModule);
             _ = Driver.cuModuleUnload(withoutModule);
         }
+    }
+
+    private const int Unary = 0;
+    private const int Pair = 1;
+    private const int WithScalar = 2;
+    private const int Select = 3;
+
+    private static (string Name, MathBlockFusedExpression Expression, int Kind, Func<uint, float, float, float> Cpu)[] FusedNanCases()
+    {
+        var vector = MathBlockValue.Vector([0f]).Type;
+        var flags = MathBlockValue.BooleanVector([true]).Type;
+        var scalar = MathBlockValue.Scalar(1f).Type;
+        return
+        [
+            ("absolute", Make(["vector.absolute"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Abs(a)),
+            ("square", Make(["vector.square"], ("a", vector)), Unary, (_, a, _) => a * a),
+            ("exponential", Make(["vector.exponential"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.Exponential(a)),
+            ("natural-logarithm (control)", Make(["vector.natural-logarithm"], ("a", vector)), Unary, (_, a, _) => MathBlockScalar.NaturalLogarithm(a)),
+            ("square-root (control)", Make(["vector.square-root"], ("a", vector)), Unary, (_, a, _) => LibrarySquareRoot(a)),
+            ("positive-part (control)", Make(["vector.positive-part"], ("a", vector)), Unary, (_, a, _) => MathBlockBits32.Max(a, 0f)),
+            ("add", Make(["vector.add"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a + b),
+            ("subtract", Make(["vector.subtract"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a - b),
+            ("multiply", Make(["vector.multiply"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a * b),
+            ("divide", Make(["vector.divide"], ("a", vector), ("b", vector)), Pair, (_, a, b) => a / b),
+            ("complex create + real", Make(["complex-vector.create", "complex-vector.real"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Real),
+            ("complex create + imaginary", Make(["complex-vector.create", "complex-vector.imaginary"], ("a", vector), ("b", vector)), Pair, (_, a, b) => new Complex(a, b).Imaginary),
+            ("complex create + magnitude", Make(["complex-vector.create", "complex-vector.magnitude"], ("a", vector), ("b", vector)), Pair, (_, a, b) => MathBlockComplex.Magnitude(new Complex(a, b))),
+            ("select", Make(["vector.select"], ("c", flags), ("a", vector), ("b", vector)), Select, (flag, a, b) => flag != 0u ? a : b),
+            ("add-scalar", Make(["vector.add-scalar"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a + s),
+            ("scale", Make(["vector.scale"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => a * s),
+            ("power", Make(["vector.power"], ("a", vector), ("s", scalar)), WithScalar, (_, a, s) => MathBlockScalar.Power(a, s)),
+        ];
+    }
+
+    private static unsafe uint[] DownloadWords(ulong pointer, int count)
+    {
+        var result = new uint[count];
+        fixed (uint* destination = result)
+            Driver.Require(Driver.cuMemcpyDtoH((IntPtr)destination, pointer, new UIntPtr((uint)(count * sizeof(uint)))), "cuMemcpyDtoH");
+        return result;
+    }
+
+    // The rows where two output buffers differ, split by whether the second buffer's value is finite.
+    private static (long Finite, long NonFinite) CountDifferences(uint[] left, uint[] right)
+    {
+        long finite = 0;
+        long nonFinite = 0;
+        for (var row = 0; row < left.Length; row++)
+        {
+            if (left[row] == right[row])
+                continue;
+            if (MathBlockBits32.IsFinite(MathBlockBits32.FromBits(right[row])))
+                finite++;
+            else
+                nonFinite++;
+        }
+
+        return (finite, nonFinite);
     }
 
     private static MathBlocksCUDAProgram Compile(string identity, float[] inputs)
