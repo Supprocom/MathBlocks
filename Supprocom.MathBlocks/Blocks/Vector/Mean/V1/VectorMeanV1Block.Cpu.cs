@@ -6,6 +6,9 @@ public static partial class MathBlockVectorMath
     public static float Mean(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return MathBlockSpans.TryGet(values, out var span) ? SumSpan(span) / span.Length : Sum(values) / values.Count;
+        return MathBlockSpans.TryGet(values, out var span) ? MeanSpan(span) : Sum(values) / values.Count;
     }
+
+    // The span form of Mean: SumSpan divided by the length.
+    internal static float MeanSpan(ReadOnlySpan<float> values) => SumSpan(values) / values.Length;
 }
