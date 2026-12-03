@@ -335,6 +335,28 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         Driver.Initialize();
         var cases = FusedNanCases();
 
+        var rows = FusedNanRows();
+        var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join('\n', cases.Select(item => item.Expression.CudaSource)));
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+        var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
+        var failures = new List<string>();
+        try
+        {
+            foreach (var (name, expression, kind, cpu) in cases)
+                RunNanCase(module, name, expression, kind, cpu, rows, table, failures);
+        }
+        finally
+        {
+            _ = Driver.cuModuleUnload(module);
+        }
+
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-nan-propagation.tsv"), table.ToString());
+        output.WriteLine(table.ToString());
+        Assert.True(failures.Count == 0, string.Join(" | ", failures));
+    }
+
+    private static (uint[] PairA, uint[] PairB, uint[] BaseRows, uint[] AllRaw, uint[] ScalarBits) FusedNanRows()
+    {
         var payloads = new List<uint>();
         for (var k = 0; k < 32_768; k++)
             foreach (var mantissa in new[] { (uint)k * 256u, ((uint)k * 256u) + 0x55u })
@@ -357,7 +379,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 pairB.Add(payload);
             }
         }
-
+        
         foreach (var left in operands)
         {
             foreach (var right in operands)
@@ -366,7 +388,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                 pairB.Add(right);
             }
         }
-
+        
         var baseRows = new List<uint>(payloads);
         baseRows.AddRange(operands);
         foreach (var extra in new[] { 2.5f, 0.5f, -0.5f, 1f, -1f, 2f, -3f })
@@ -379,87 +401,82 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             MathBlockBits32.ToBits(2f), MathBlockBits32.ToBits(-3f), 0u, MathBlockBits32.SignMask, MathBlockBits32.ToBits(0.5f), MathBlockBits32.ToBits(-1.5f), MathBlockBits32.ToBits(1f),
             0x7f80_0000u, 0xff80_0000u, 0x7fc0_0000u, 0xffc1_2345u, 0x7f80_0001u,
         ];
+        return ([.. pairA], [.. pairB], [.. baseRows], allRaw, scalarBits);
+    }
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(string.Join('\n', cases.Select(item => item.Expression.CudaSource)));
-        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
-        var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
-        var failures = new List<string>();
-        try
+    private static void RunNanCase(
+        IntPtr module,
+        string name,
+        MathBlockFusedExpression expression,
+        int kind,
+        Func<uint, float, float, float> cpu,
+        (uint[] PairA, uint[] PairB, uint[] BaseRows, uint[] AllRaw, uint[] ScalarBits) rows,
+        StringBuilder table,
+        List<string> failures)
+    {
+        var (pairA, pairB, baseRows, allRaw, scalarBits) = rows;
+        var rowsA = kind switch { Unary => allRaw, WithScalar => baseRows, _ => pairA };
+        var rowsB = kind is Pair or Select ? pairB : null;
+        var rowFlags = kind == Select ? Enumerable.Range(0, rowsA.Length).Select(row => (uint)(row & 1)).ToArray() : null;
+        long total = 0;
+        long validMismatches = 0;
+        long invalidMismatches = 0;
+        long validityNotOne = 0;
+        ulong invalidMask = 0;
+        ulong expectedMask = 0;
+        var complex = name.StartsWith("complex", StringComparison.Ordinal);
+        var first = string.Empty;
+        foreach (var scalarOperand in kind == WithScalar ? scalarBits : [0u])
         {
-            foreach (var (name, expression, kind, cpu) in cases)
+            var vectors = new Dictionary<string, uint[]>(StringComparer.Ordinal);
+            var names = expression.VectorInputNames;
+            switch (kind)
             {
-                var rowsA = kind switch { Unary => allRaw, WithScalar => [.. baseRows], _ => [.. pairA] };
-                var rowsB = kind is Pair or Select ? pairB.ToArray() : null;
-                var rowFlags = kind == Select ? Enumerable.Range(0, rowsA.Length).Select(row => (uint)(row & 1)).ToArray() : null;
-                long total = 0;
-                long validMismatches = 0;
-                long invalidMismatches = 0;
-                long validityNotOne = 0;
-                ulong invalidMask = 0;
-                ulong expectedMask = 0;
-                var complex = name.StartsWith("complex", StringComparison.Ordinal);
-                var first = string.Empty;
-                foreach (var scalarOperand in kind == WithScalar ? scalarBits : [0u])
-                {
-                    var vectors = new Dictionary<string, uint[]>(StringComparer.Ordinal);
-                    var names = expression.VectorInputNames;
-                    switch (kind)
-                    {
-                        case Select:
-                            vectors[names[0]] = rowFlags!;
-                            vectors[names[1]] = rowsA;
-                            vectors[names[2]] = rowsB!;
-                            break;
-                        case Pair:
-                            vectors[names[0]] = rowsA;
-                            vectors[names[1]] = rowsB!;
-                            break;
-                        default:
-                            vectors[names[0]] = rowsA;
-                            break;
-                    }
+                case Select:
+                    vectors[names[0]] = rowFlags!;
+                    vectors[names[1]] = rowsA;
+                    vectors[names[2]] = rowsB!;
+                    break;
+                case Pair:
+                    vectors[names[0]] = rowsA;
+                    vectors[names[1]] = rowsB!;
+                    break;
+                default:
+                    vectors[names[0]] = rowsA;
+                    break;
+            }
 
-                    var (deviceBits, deviceValidity, mask) = LaunchFused(module, expression, vectors, kind == WithScalar ? [MathBlockBits32.FromBits(scalarOperand)] : []);
-                    invalidMask |= mask;
-                    for (var row = 0; row < rowsA.Length; row++)
-                    {
-                        var second = kind == WithScalar ? scalarOperand : rowsB is null ? 0u : rowsB[row];
-                        var flag = rowFlags is null ? 0u : rowFlags[row];
-                        var result = cpu(flag, MathBlockBits32.FromBits(rowsA[row]), MathBlockBits32.FromBits(second));
-                        var valid = MathBlockBits32.IsFinite(result);
-                        var expected = valid ? MathBlockBits32.ToBits(result) : MathBlockBits32.CanonicalNaNBits;
-                        if (complex && (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(rowsA[row])) || !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(second))))
-                            expectedMask |= 1UL;
-                        if (!valid)
-                            expectedMask |= complex ? 2UL : 1UL;
-                        total++;
-                        if (deviceValidity[row] != 1u)
-                            validityNotOne++;
-                        if (expected == deviceBits[row])
-                            continue;
-                        if (valid)
-                            validMismatches++;
-                        else
-                            invalidMismatches++;
-                        if (validMismatches + invalidMismatches == 1)
-                            first = $"flag {flag}, input bits 0x{rowsA[row]:X8} 0x{second:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
-                    }
-                }
-
-                var maskDiffers = expectedMask != invalidMask;
-                table.Append(CultureInfo.InvariantCulture, $"{name}\t{total}\t{validMismatches}\t{invalidMismatches}\t0x{expectedMask:X}\t0x{invalidMask:X}\t{validityNotOne}\t{first}\n");
-                if (validMismatches + invalidMismatches != 0 || maskDiffers || validityNotOne != 0)
-                    failures.Add($"{name}: {validMismatches} valid-row and {invalidMismatches} invalid-row mismatches, mask expected 0x{expectedMask:X} got 0x{invalidMask:X}, {validityNotOne} validity rows not 1");
+            var (deviceBits, deviceValidity, mask) = LaunchFused(module, expression, vectors, kind == WithScalar ? [MathBlockBits32.FromBits(scalarOperand)] : []);
+            invalidMask |= mask;
+            for (var row = 0; row < rowsA.Length; row++)
+            {
+                var second = kind == WithScalar ? scalarOperand : rowsB is null ? 0u : rowsB[row];
+                var flag = rowFlags is null ? 0u : rowFlags[row];
+                var result = cpu(flag, MathBlockBits32.FromBits(rowsA[row]), MathBlockBits32.FromBits(second));
+                var valid = MathBlockBits32.IsFinite(result);
+                var expected = valid ? MathBlockBits32.ToBits(result) : MathBlockBits32.CanonicalNaNBits;
+                if (complex && (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(rowsA[row])) || !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(second))))
+                    expectedMask |= 1UL;
+                if (!valid)
+                    expectedMask |= complex ? 2UL : 1UL;
+                total++;
+                if (deviceValidity[row] != 1u)
+                    validityNotOne++;
+                if (expected == deviceBits[row])
+                    continue;
+                if (valid)
+                    validMismatches++;
+                else
+                    invalidMismatches++;
+                if (validMismatches + invalidMismatches == 1)
+                    first = $"flag {flag}, input bits 0x{rowsA[row]:X8} 0x{second:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
             }
         }
-        finally
-        {
-            _ = Driver.cuModuleUnload(module);
-        }
 
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-nan-propagation.tsv"), table.ToString());
-        output.WriteLine(table.ToString());
-        Assert.True(failures.Count == 0, string.Join(" | ", failures));
+        var maskDiffers = expectedMask != invalidMask;
+        table.Append(CultureInfo.InvariantCulture, $"{name}\t{total}\t{validMismatches}\t{invalidMismatches}\t0x{expectedMask:X}\t0x{invalidMask:X}\t{validityNotOne}\t{first}\n");
+        if (validMismatches + invalidMismatches != 0 || maskDiffers || validityNotOne != 0)
+            failures.Add($"{name}: {validMismatches} valid-row and {invalidMismatches} invalid-row mismatches, mask expected 0x{expectedMask:X} got 0x{invalidMask:X}, {validityNotOne} validity rows not 1");
     }
 
     // The library's square root for one value: zero and +Infinity unchanged, a negative or NaN argument the canonical quiet NaN, else the correctly rounded root.
