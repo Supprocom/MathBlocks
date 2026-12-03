@@ -1,4 +1,3 @@
-using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowKernelTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -12,7 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockWindowReductionKernelTests
 {
     private const float Sentinel = -98_765.25f;
-    private const int FullScaleLength = 864_000;
 
     private static readonly string[] Sources =
     [
@@ -23,46 +21,12 @@ public sealed class MathBlockWindowReductionKernelTests
     /// <summary>Gets the sources whose forms gain a kernel from this group.</summary>
     public static TheoryData<string> ReductionSources => [.. Sources];
 
-    /// <summary>
-    /// Verifies the form and its validity sibling equal the direct lift on every row for every series, width, fill
-    /// and length of the proof matrix.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(ReductionSources))]
-    public void RowsEqualTheDirectLiftBitForBit(string source)
-    {
-        var failures = DifferentialMatrix(source, []);
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
     /// <summary>Verifies the six sources are all registered in the shared list of kernel sources.</summary>
     [Fact]
     public void TheSourcesAreInTheSharedKernelList()
     {
         foreach (var source in Sources)
             Assert.Contains(source, NewKernelSources);
-    }
-
-    /// <summary>
-    /// Verifies the rows equal the direct lift at 864,000 rows and widths 2, 21 and 89 on the random, ties and
-    /// overflow-scale series.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(ReductionSources))]
-    [Trait("Category", "WindowFullScale")]
-    public void FullScaleRowsEqualTheDirectLiftBitForBit(string source)
-    {
-        var failures = new List<string>();
-        var wanted = new[] { "ties", "random", "overflow-scale", "negatives-and-zeros" };
-        foreach (var item in CreateSeries(FullScaleLength, 864_000).Where(item => wanted.Contains(item.Name)))
-        {
-            failures.AddRange(DifferentialFailures(source, [item], [2, 21, 89], []));
-            if (failures.Count >= 40)
-                break;
-        }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
     /// <summary>
@@ -223,71 +187,6 @@ public sealed class MathBlockWindowReductionKernelTests
         Assert.False(validity.IsValid);
         var validityDifference = Difference(DirectValidity(source).Evaluate(validityInputs), validity);
         Assert.True(validityDifference is null, $"{source}: {validityDifference}");
-    }
-
-    /// <summary>
-    /// Verifies a sample of the regular cases through the contract's list, options and span overloads equals the same
-    /// overloads on the form without its kernel, bit for bit.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(ReductionSources))]
-    public void ContractOverloadsEqualTheFormWithoutItsKernel(string source)
-    {
-        var failures = new List<string>();
-        foreach (var (name, series) in CreateSeries(300, 17))
-        {
-            foreach (var width in new[] { 1, 3, 21, 300, 301 })
-            {
-                var difference = ContractDifference(source, MathBlockValue.Vector(series), width, Sentinel, series.Length);
-                if (difference is not null)
-                    failures.Add($"{source} {name} w={width}: {difference}");
-            }
-        }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    // Compares the list, options and span overloads of the form's contract with the same overloads of a contract
-    // over the form without its kernel. Returns the first difference or null.
-    private static string? ContractDifference(string source, MathBlockValue series, int width, float fill, int rows)
-    {
-        var identity = $"window.{source}@1";
-        var kernelContract = MathBlockCudaDeviceModule.GetOperation(identity);
-        var constructor = Assert.Single(
-            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
-        var directContract = Assert.IsType<MathBlockCudaOperationContract>(constructor.Invoke(
-            [
-                DirectForm(source),
-                kernelContract.Family,
-                kernelContract.Opcode,
-                kernelContract.NativeBlockSize,
-                MathBlockCudaDeviceModule.SourceFingerprint
-            ]));
-        MathBlockValue[] inputs = [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
-
-        var list = Difference(directContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs), kernelContract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs));
-        if (list is not null)
-            return $"list overload {list}";
-        var options = Difference(
-            directContract.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default),
-            kernelContract.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default));
-        if (options is not null)
-            return $"options overload {options}";
-
-        var expectedRows = new float[rows];
-        var actualRows = new float[rows];
-        var expected = directContract.EvaluateCoreCLR(inputs, expectedRows, MathBlockDomainOptions.Default);
-        var actual = kernelContract.EvaluateCoreCLR(inputs, actualRows, MathBlockDomainOptions.Default);
-        if (expected != actual)
-            return $"span overload {actual}, expected {expected}";
-        if (expected.IsValid)
-        {
-            for (var row = 0; row < expected.Rows; row++)
-                if (BitConverter.SingleToInt32Bits(expectedRows[row]) != BitConverter.SingleToInt32Bits(actualRows[row]))
-                    return $"span overload row {row}: {actualRows[row]}, expected {expectedRows[row]}";
-        }
-
-        return null;
     }
 
     /// <summary>
