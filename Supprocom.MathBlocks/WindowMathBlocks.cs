@@ -240,6 +240,8 @@ internal static class WindowMathBlocks
         "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
         "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
         "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
+        // window kernels: standardize (WK-STD)
+        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
         _ => null
     };
 

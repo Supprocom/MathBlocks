@@ -29,7 +29,9 @@ internal static class MathBlockWindowKernelTestSupport
         "statistics.median-absolute-deviation",
         // window kernels: path and information (WK-PI)
         "path.maximum-decline", "path.maximum-relative-decline", "path.turning-point-count", "path.zero-crossing-count",
-        "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy"
+        "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy",
+        // window kernels: standardize (WK-STD)
+        "vector.standardize"
     ];
 
     // All kernel sources, old and new, for tests that cover every kernel.
