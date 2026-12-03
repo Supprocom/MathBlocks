@@ -24,7 +24,7 @@ internal sealed class CostHarness(CostSettings settings)
     /// <summary>Times every operation, precision, route and class of the settings and returns the rows.</summary>
     internal List<CostRow> Run()
     {
-        for (var op = 0; op < settings.Operations.Count; op++)
+        for (var op = 0; op < settings.Operations.Length; op++)
         {
             for (var p = 0; p < settings.Precisions.Count; p++)
             {

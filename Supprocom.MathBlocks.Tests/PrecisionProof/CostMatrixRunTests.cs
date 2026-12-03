@@ -1,5 +1,6 @@
 using System.Text;
 using Supprocom.MathBlocks.Tests.Proof;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
@@ -8,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// it asserts only that something was timed. Without a CUDA device the device routes are skipped with a message; a combination the library does not support yet is skipped with its reason.
 /// The TSV goes to MATHBLOCKS_COST_OUT when set, and otherwise to the proof report folder as cost-matrix-&lt;candidate&gt;.tsv (MATHBLOCKS_PROOF_OUT moves that folder).
 /// </summary>
-public sealed class CostMatrixRunTests
+public sealed class CostMatrixRunTests(ITestOutputHelper output)
 {
     /// <summary>Times the matrix and writes the cost-matrix TSV.</summary>
     [Fact]
@@ -25,9 +26,9 @@ public sealed class CostMatrixRunTests
         var path = string.IsNullOrEmpty(configured)
             ? ProofReport.WriteText("cost-matrix-" + settings.Candidate + ".tsv", text.ToString())
             : ReportOutput.Write(configured, text.ToString());
-        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Cost matrix: {rows.Count} rows written to {path}"));
+        output.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Cost matrix: {rows.Count} rows written to {path}"));
         for (var index = 0; index < harness.Skips.Count; index++)
-            Console.WriteLine("Skipped " + harness.Skips[index]);
+            output.WriteLine("Skipped " + harness.Skips[index]);
         Assert.NotEmpty(rows);
     }
 }

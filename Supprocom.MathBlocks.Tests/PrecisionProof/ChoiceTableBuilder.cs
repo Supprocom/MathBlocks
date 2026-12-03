@@ -36,7 +36,7 @@ internal static class ChoiceTableBuilder
         foreach (var key in keys.Values)
         {
             if (!passA.TryGetValue((key, ChoiceRule.ReferenceName), out var referenceA) || !passB.TryGetValue((key, ChoiceRule.ReferenceName), out var referenceB))
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{Sort(key)} has no reference timing in both passes."));
+                throw new InvalidDataException($"{Sort(key)} has no reference timing in both passes.");
             entries.Add(ChoiceRule.Decide(key, referenceA, referenceB, Candidates(key, passA, passB, parity)));
         }
 
@@ -50,9 +50,7 @@ internal static class ChoiceTableBuilder
         for (var index = 0; index < entries.Count; index++)
         {
             var entry = entries[index];
-            text.Append(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{entry.Key.Operation}\t{entry.Key.Precision}\t{entry.Key.Route}\t{entry.Key.Target}\t{entry.Chosen}\t{Number(entry.MarginA)}\t{Number(entry.MarginB)}\t{Number(entry.Spread)}\t{entry.Reason}\n"));
+            text.Append(CultureInfo.InvariantCulture, $"{entry.Key.Operation}\t{entry.Key.Precision}\t{entry.Key.Route}\t{entry.Key.Target}\t{entry.Chosen}\t{Number(entry.MarginA)}\t{Number(entry.MarginB)}\t{Number(entry.Spread)}\t{entry.Reason}\n");
         }
 
         return text.ToString();

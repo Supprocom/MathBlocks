@@ -1,4 +1,5 @@
 using Supprocom.MathBlocks.Tests.Proof;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
@@ -6,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// Renders the speed table from the cost-matrix TSVs named by MATHBLOCKS_SPEED_INPUT (comma-separated), for the candidate in MATHBLOCKS_SPEED_CANDIDATE (default ref), to MATHBLOCKS_SPEED_OUT
 /// (default speed-table.md in the proof report folder). Without input it does nothing and says so.
 /// </summary>
-public sealed class SpeedTableRunTests
+public sealed class SpeedTableRunTests(ITestOutputHelper output)
 {
     /// <summary>Writes the Markdown speed table.</summary>
     [Fact]
@@ -16,7 +17,7 @@ public sealed class SpeedTableRunTests
         var inputs = (Environment.GetEnvironmentVariable("MATHBLOCKS_SPEED_INPUT") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (inputs.Length == 0)
         {
-            Console.WriteLine("Speed table not built: MATHBLOCKS_SPEED_INPUT names no files.");
+            output.WriteLine("Speed table not built: MATHBLOCKS_SPEED_INPUT names no files.");
             return;
         }
 
@@ -24,7 +25,7 @@ public sealed class SpeedTableRunTests
         var text = SpeedTable.Render(inputs, candidate);
         var configured = Environment.GetEnvironmentVariable("MATHBLOCKS_SPEED_OUT");
         var path = string.IsNullOrEmpty(configured) ? ProofReport.WriteText("speed-table.md", text) : ReportOutput.Write(configured, text);
-        Console.WriteLine($"Speed table written to {path}");
+        output.WriteLine($"Speed table written to {path}");
         Assert.Contains("| op |", text, StringComparison.Ordinal);
     }
 }

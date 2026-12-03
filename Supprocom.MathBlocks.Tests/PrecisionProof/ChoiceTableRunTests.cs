@@ -1,4 +1,5 @@
 using Supprocom.MathBlocks.Tests.Proof;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
@@ -6,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// Builds the choice table from the files the environment names: MATHBLOCKS_CHOICE_PASS_A and MATHBLOCKS_CHOICE_PASS_B (comma-separated timing TSVs of the two passes, candidate rows and reference rows),
 /// MATHBLOCKS_CHOICE_PARITY (comma-separated bit-parity TSVs) and MATHBLOCKS_CHOICE_OUT (the output file; default choice-table.tsv in the proof report folder). Without them it does nothing and says so.
 /// </summary>
-public sealed class ChoiceTableRunTests
+public sealed class ChoiceTableRunTests(ITestOutputHelper output)
 {
     /// <summary>Applies the owner's rule to the two passes and writes the table.</summary>
     [Fact]
@@ -18,7 +19,7 @@ public sealed class ChoiceTableRunTests
         var parity = Paths("MATHBLOCKS_CHOICE_PARITY");
         if (passA.Length == 0 || passB.Length == 0)
         {
-            Console.WriteLine("Choice table not built: MATHBLOCKS_CHOICE_PASS_A and MATHBLOCKS_CHOICE_PASS_B name no files.");
+            output.WriteLine("Choice table not built: MATHBLOCKS_CHOICE_PASS_A and MATHBLOCKS_CHOICE_PASS_B name no files.");
             return;
         }
 
@@ -26,7 +27,7 @@ public sealed class ChoiceTableRunTests
         var text = ChoiceTableBuilder.Render(entries);
         var configured = Environment.GetEnvironmentVariable("MATHBLOCKS_CHOICE_OUT");
         var path = string.IsNullOrEmpty(configured) ? ProofReport.WriteText("choice-table.tsv", text) : ReportOutput.Write(configured, text);
-        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Choice table: {entries.Count} rows written to {path}"));
+        output.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Choice table: {entries.Count} rows written to {path}"));
         Assert.NotEmpty(entries);
     }
 

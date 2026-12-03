@@ -39,7 +39,7 @@ internal sealed class TsvTable
         }
 
         if (table.columns.Count == 0)
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{source} has no header line."));
+            throw new InvalidDataException($"{source} has no header line.");
         return table;
     }
 
@@ -49,7 +49,7 @@ internal sealed class TsvTable
         for (var index = 0; index < names.Length; index++)
         {
             if (!columns.ContainsKey(names[index]))
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{source} has no column {names[index]}."));
+                throw new InvalidDataException($"{source} has no column {names[index]}.");
         }
     }
 

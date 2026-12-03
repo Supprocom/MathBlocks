@@ -40,7 +40,7 @@ internal sealed class RealDataLoader : IRealColumnSource
     /// <summary>Creates a loader over given allowed roots (tests use their own), the folder to read the files of, and the limits.</summary>
     internal RealDataLoader(string[] roots, string folder, int fileCount, int rowsPerFile)
     {
-        this.roots = new string[roots.Count];
+        this.roots = new string[roots.Length];
         for (var index = 0; index < this.roots.Length; index++)
             this.roots[index] = Path.GetFullPath(roots[index]);
         this.folder = folder;
