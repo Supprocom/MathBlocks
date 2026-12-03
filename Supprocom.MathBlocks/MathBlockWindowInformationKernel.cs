@@ -17,7 +17,7 @@ internal sealed class MathBlockWindowInformationKernel(MathBlockWindowInformatio
 
     protected override float Evaluate(ReadOnlySpan<float> window)
     {
-        if (!MathBlockProbability.IsDistributionSpan(window))
+        if (!ProbabilityMathBlocks.IsDistributionSpan(window))
             return float.NaN;
         switch (form)
         {
