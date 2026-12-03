@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -128,6 +130,66 @@ internal static class MathBlockWindowKernelTestSupport
         }
         return failures;
     }
+
+    // Runs the contract's params, list, list-with-options and span overloads of source's form with the kernel and of the
+    // same contract over the form without its kernel, and returns the first overload whose outcome differs (value
+    // bits, validity and reason, or the exception type and message), or null. rows is the span overload's output size.
+    internal static string? ContractDifference(string source, MathBlockValue series, int width, float fill, int rows)
+    {
+        var kernel = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1");
+        var constructor = Assert.Single(
+            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
+        var direct = Assert.IsType<MathBlockCudaOperationContract>(constructor.Invoke(
+            [
+                DirectForm(source),
+                kernel.Family,
+                kernel.Opcode,
+                kernel.NativeBlockSize,
+                MathBlockCudaDeviceModule.SourceFingerprint
+            ]));
+        MathBlockValue[] inputs = [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
+        string[] names = ["params", "list", "options", "span"];
+        var expected = ContractOutcomes(direct, inputs, rows);
+        var actual = ContractOutcomes(kernel, inputs, rows);
+        for (var index = 0; index < names.Length; index++)
+        {
+            if (!string.Equals(expected[index], actual[index], StringComparison.Ordinal))
+                return $"{names[index]} overload {actual[index]}, expected {expected[index]}";
+        }
+
+        return null;
+    }
+
+    private static string[] ContractOutcomes(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, int rows) =>
+    [
+        Describe(() => Dump(contract.EvaluateCoreCLR(inputs))),
+        Describe(() => Dump(contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs.ToList()))),
+        Describe(() => Dump(contract.EvaluateCoreCLR(inputs.ToList(), MathBlockDomainOptions.Default))),
+        Describe(() =>
+        {
+            var output = new float[rows];
+            var evaluation = contract.EvaluateCoreCLR(inputs.AsSpan(), output, MathBlockDomainOptions.Default);
+            return $"{evaluation}|{(evaluation.IsValid ? Bits(output.Take(evaluation.Rows)) : string.Empty)}";
+        })
+    ];
+
+    private static string Describe(Func<string> evaluate)
+    {
+        try
+        {
+            return evaluate();
+        }
+        catch (ArgumentException exception)
+        {
+            return $"{exception.GetType().Name}: {exception.Message}";
+        }
+    }
+
+    private static string Dump(MathBlockValue value) =>
+        value.IsValid ? $"{value.Type}|{Bits(value.AsVector().ToArray())}" : $"invalid|{value.InvalidReason}";
+
+    private static string Bits(IEnumerable<float> values) =>
+        string.Join(',', values.Select(value => BitConverter.SingleToInt32Bits(value).ToString("x8", CultureInfo.InvariantCulture)));
 
     // The full matrix for one source: every length, the plan's widths plus count and count + 1, every series.
     internal static List<string> DifferentialMatrix(string source, float[] parameters, int seed = 20_261_203)

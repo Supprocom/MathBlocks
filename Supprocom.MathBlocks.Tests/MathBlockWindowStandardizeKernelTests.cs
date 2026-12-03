@@ -13,7 +13,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockWindowStandardizeKernelTests
 {
     private const float Sentinel = 4_321.75f;
-    private const int FullScale = 864_000;
 
     private delegate float DeviationFunction(ReadOnlySpan<float> values, float mean, out float maxNumerator);
 
@@ -38,9 +37,6 @@ public sealed class MathBlockWindowStandardizeKernelTests
         typeof(MathBlockVectorMath).GetMethod(
             "StandardizedFinite", BindingFlags.NonPublic | BindingFlags.Static)!);
 
-    /// <summary>Gets the sources that gained a kernel in 0.7.2.</summary>
-    public static TheoryData<string> Sources => [.. NewKernelSources];
-
     /// <summary>Gets a kind of non-finite value and the window position it sits at.</summary>
     public static TheoryData<string, int> NonFinitePlacements
     {
@@ -52,31 +48,6 @@ public sealed class MathBlockWindowStandardizeKernelTests
                     data.Add(kind, position);
             return data;
         }
-    }
-
-    /// <summary>
-    /// Verifies every row of every new kernel's form and validity sibling equals the direct lift bit for bit, on the
-    /// proof series, the plan's widths with count and count + 1, a sentinel fill and a series value as fill, and
-    /// lengths 40, 1,200 and 35,040.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(Sources))]
-    public void NewKernelsEqualTheDirectLiftOnEveryRow(string source)
-    {
-        var failures = DifferentialMatrix(source, []);
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    /// <summary>Verifies the standardize kernel equals the direct lift at 864,000 rows and widths 2, 21 and 89.</summary>
-    [Fact]
-    [Trait("Category", "WindowFullScale")]
-    public void StandardizeEqualsTheDirectLiftAtFullScale()
-    {
-        var failures = DifferentialFailures(
-            "vector.standardize", CreateSeries(FullScale, 20_261_204), [2, 21, 89], []);
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
     /// <summary>
@@ -102,73 +73,8 @@ public sealed class MathBlockWindowStandardizeKernelTests
         Assert.False(validity.IsValid);
         Assert.Null(Difference(DirectForm("vector.standardize").Evaluate(formInputs), form));
         Assert.Null(Difference(DirectValidity("vector.standardize").Evaluate(validityInputs), validity));
-        AssertContractOutcomesEqual(formInputs, values.Length);
+        Assert.Null(ContractDifference("vector.standardize", invalid, 5, Sentinel, values.Length));
     }
-
-    /// <summary>
-    /// Verifies a sample of the regular differential cases through the contract's EvaluateCoreCLR overloads (positional,
-    /// list, list with options, and span) equals the same overload on the form without its kernel.
-    /// </summary>
-    [Fact]
-    public void ContractOverloadsEqualTheDirectLift()
-    {
-        foreach (var (_, series) in CreateSeries(300, 20_261_207))
-        {
-            foreach (var width in new[] { 3, 21 })
-            {
-                var inputs = FormInputs([MathBlockValue.Vector(series)], width, MathBlockValue.Scalar(Sentinel));
-                AssertContractOutcomesEqual(inputs, series.Length);
-            }
-        }
-    }
-
-    private static void AssertContractOutcomesEqual(MathBlockValue[] inputs, int rows)
-    {
-        var kernel = MathBlockCudaDeviceModule.GetOperation("window.vector.standardize@1");
-        var constructor = Assert.Single(
-            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
-        var direct = (MathBlockCudaOperationContract)constructor.Invoke(
-            [
-                DirectForm("vector.standardize"),
-                kernel.Family,
-                kernel.Opcode,
-                kernel.NativeBlockSize,
-                MathBlockCudaDeviceModule.SourceFingerprint
-            ]);
-
-        Assert.Equal(Outcomes(direct, inputs, rows), Outcomes(kernel, inputs, rows));
-    }
-
-    private static string[] Outcomes(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, int rows) =>
-    [
-        Describe(() => Dump(contract.EvaluateCoreCLR(inputs))),
-        Describe(() => Dump(contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs.ToList()))),
-        Describe(() => Dump(contract.EvaluateCoreCLR(inputs.ToList(), MathBlockDomainOptions.Default))),
-        Describe(() =>
-        {
-            var output = new float[rows];
-            var evaluation = contract.EvaluateCoreCLR(inputs.AsSpan(), output, MathBlockDomainOptions.Default);
-            return $"{evaluation}|{(evaluation.IsValid ? Bits(output.Take(evaluation.Rows)) : string.Empty)}";
-        })
-    ];
-
-    private static string Describe(Func<string> evaluate)
-    {
-        try
-        {
-            return evaluate();
-        }
-        catch (ArgumentException exception)
-        {
-            return $"{exception.GetType().Name}: {exception.Message}";
-        }
-    }
-
-    private static string Dump(MathBlockValue value) =>
-        value.IsValid ? $"{value.Type}|{Bits(value.AsVector().ToArray())}" : $"invalid|{value.InvalidReason}";
-
-    private static string Bits(IEnumerable<float> values) =>
-        string.Join(',', values.Select(value => BitConverter.SingleToInt32Bits(value).ToString("x8", System.Globalization.CultureInfo.InvariantCulture)));
 
     /// <summary>
     /// Verifies the last element and the validity of random windows (overflow-scale, tiny, subnormal, constant, signed

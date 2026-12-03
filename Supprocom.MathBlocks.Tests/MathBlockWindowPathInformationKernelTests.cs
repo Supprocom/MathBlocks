@@ -1,4 +1,3 @@
-using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowKernelTestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
@@ -19,40 +18,15 @@ public sealed class MathBlockWindowPathInformationKernelTests
         "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy"
     ];
 
-    private static readonly int[] FullScaleWidths = [2, 21, 89];
-
-    /// <summary>Gets the sources that gained a kernel.</summary>
-    public static TheoryData<string> Sources => [.. NewKernelSourcesOrPlaceholder];
-
     /// <summary>Gets the sources of this group.</summary>
     public static TheoryData<string> PathInformationSources => [.. OwnSources];
 
-    /// <summary>
-    /// Verifies the form and its validity sibling equal the direct lift on every row, for every series, width, fill
-    /// and the lengths 40, 1,200 and 35,040.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(Sources))]
-    public void KernelRowsEqualTheDirectLiftBitForBit(string source)
-    {
-        if (IsPlaceholder(source))
-            return;
-        var failures = DifferentialMatrix(source, []);
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    /// <summary>Verifies the same at 864,000 rows and widths 2, 21 and 89.</summary>
+    /// <summary>Verifies the seven sources are all registered in the shared list of kernel sources.</summary>
     [Fact]
-    [Trait("Category", "WindowFullScale")]
-    public void KernelRowsEqualTheDirectLiftAtFullScale()
+    public void TheSourcesAreInTheSharedKernelList()
     {
-        var failures = new List<string>();
-        var series = CreateSeries(FullScaleLength, 20_261_204).ToArray();
         foreach (var source in OwnSources)
-            failures.AddRange(DifferentialFailures(source, series, FullScaleWidths, []));
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+            Assert.Contains(source, NewKernelSources);
     }
 
     /// <summary>Verifies zero, negative and signed-zero maxima, all-zero windows and mixed signs.</summary>
@@ -172,64 +146,4 @@ public sealed class MathBlockWindowPathInformationKernelTests
         Assert.Null(validity);
     }
 
-    /// <summary>
-    /// Verifies the contract's list, options and span overloads give the kernel form's result equal to the same
-    /// overload on the form without its kernel, for an input that is invalid as a whole (the only way a NaN or
-    /// infinite element can arrive) and for a sample of the regular series, widths and fills.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(PathInformationSources))]
-    public void ContractOverloadsEqualTheDirectLift(string source)
-    {
-        var failures = new List<string>();
-        var invalid = MathBlockValue.Invalid(MathBlockType.Vector(), "upstream");
-        foreach (var width in new[] { 2, 3, 21 })
-            failures.AddRange(OverloadFailures(source, "invalid-input", invalid, 5, width, Sentinel));
-        foreach (var (name, series) in CreateSeries(200, 20_261_205))
-        {
-            var x = MathBlockValue.Vector(series);
-            foreach (var width in new[] { 1, 3, 8, 21, 200, 201 })
-            {
-                failures.AddRange(OverloadFailures(source, name, x, series.Length, width, Sentinel));
-                failures.AddRange(OverloadFailures(source, name, x, series.Length, width, series[^1]));
-            }
-        }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    private static List<string> OverloadFailures(string source, string name, MathBlockValue x, int count, int width, float fill)
-    {
-        var failures = new List<string>();
-        var kernel = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1");
-        var direct = (MathBlockCudaOperationContract)typeof(MathBlockCudaOperationContract)
-            .GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)[0]
-            .Invoke([DirectForm(source), MathBlockCudaOperationFamily.Window, kernel.Opcode, kernel.NativeBlockSize, string.Empty]);
-        IReadOnlyList<MathBlockValue> inputs = [x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
-        var where = $"{source} {name} w={width} fill={fill}";
-
-        var list = Difference(direct.EvaluateCoreCLR(inputs), kernel.EvaluateCoreCLR(inputs));
-        if (list is not null)
-            failures.Add($"{where}: list {list}");
-        var options = Difference(
-            direct.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default),
-            kernel.EvaluateCoreCLR(inputs, MathBlockDomainOptions.Default));
-        if (options is not null)
-            failures.Add($"{where}: options {options}");
-
-        var expectedRows = new float[count + 3];
-        var actualRows = new float[count + 3];
-        var expected = direct.EvaluateCoreCLR(inputs.ToArray().AsSpan(), expectedRows, MathBlockDomainOptions.Default);
-        var actual = kernel.EvaluateCoreCLR(inputs.ToArray().AsSpan(), actualRows, MathBlockDomainOptions.Default);
-        if (expected != actual)
-            failures.Add($"{where}: span evaluation {actual}, expected {expected}");
-        else if (expected.IsValid)
-            for (var row = 0; row < expected.Rows; row++)
-                if (BitConverter.SingleToInt32Bits(expectedRows[row]) != BitConverter.SingleToInt32Bits(actualRows[row]))
-                {
-                    failures.Add($"{where}: span row {row} bits {BitConverter.SingleToInt32Bits(actualRows[row]):X8}, expected {BitConverter.SingleToInt32Bits(expectedRows[row]):X8}");
-                    break;
-                }
-        return failures;
-    }
 }
