@@ -249,7 +249,6 @@ internal static class MathBlockFusedCudaSource
         // has lanes that do not exist, so the full mask is not valid there: each of its threads issues its own atomic
         // (at most 31 per block, whatever the data).
         builder.Append("    }\n")
-            .Append("    __syncwarp();\n")
             .Append("    const unsigned int warp_start = threadIdx.x & ~31u;\n")
             .Append("    if (warp_start + 32u <= blockDim.x)\n")
             .Append("    {\n")
