@@ -15,6 +15,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 {
     // Not a multiple of 32 or of the launch block size.
     private const int MaskRows = (1 << 20) + 7;
+    private const int SanitizerRows = 3_001;
     private const int TimingRows = 1 << 24;
     private const uint QuietNaN = 0x7fc0_0000u;
 
@@ -22,8 +23,9 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     /// One kernel with three Number outputs (exponential of x, natural logarithm of y, x + y; one invalid-mask bit each) over 1,048,583 raw rows, launched with the default block size and with 100, 20 and 1 threads per block
     /// (the smallest FusedBlockSize allowed is 1, MathBlockLimitSeam.cs:33). Row sets: every row invalid, every 16th row invalid, a lone invalid row at lane 31 of a warp, a lone invalid row as the last row, no invalid row, invalid
     /// rows on different output nodes (several distinct mask bits, and each bit alone), 1,000 rows on the maximum grid and on 64 blocks (most threads run no loop iteration), and rows invalid only through the validity of an input
-    /// (mask 0, output validity 0). A second kernel of 34 operation nodes sets mask bits 32 and 33 (rows of 3e38) and 0 to 33 (a NaN row). The device mask must equal the OR of the CPU per-row results, and every output and validity
+    /// (mask 0, output validity 0); 1, 7 and 31 rows (none, all and the last row invalid); a lone lane-31 row in the last block of a 256-thread grid (the block partly filled, and full). A second kernel of 34 operation nodes sets mask bits 32 and 33 (rows of 3e38) and 0 to 33 (a NaN row). The device mask must equal the OR of the CPU per-row results, and every output and validity
     /// bit must match the CPU bit for bit (a result that is not finite is the quiet NaN 0x7fc00000).
+    /// With MATHBLOCKS_SANITIZER_SMALL=1 (for compute-sanitizer runs) every set is capped at a few thousand rows (3,001; the lane-31 last-block sets 2,148 and 2,048; the idle-thread sets 300) and every value is still checked.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -52,9 +54,13 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         try
         {
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-            foreach (ref var rowSet in CollectionsMarshal.AsSpan(RowSets()))
+            var small = string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_SANITIZER_SMALL"), "1", StringComparison.Ordinal);
+            var rowSets = RowSets(small);
+            rowSets.AddRange(EdgeRowSets(small));
+            rowSets.AddRange(SmallRowSets(small));
+            foreach (ref var rowSet in CollectionsMarshal.AsSpan(rowSets))
                 CheckRowSet(function, bits, xOrdinal, yOrdinal, rowSet, table, failures);
-            CheckBitsAbove31(failures, table);
+            CheckBitsAbove31(failures, table, small ? SanitizerRows : MaskRows);
         }
         finally
         {
@@ -143,23 +149,25 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     }
 
     // The row sets as the bits of x and y, with the optional row validity of x and of y (0 or 1 per row) and the grid in blocks (0: as many as the rows need). The finite base keeps all three outputs finite; an invalid row
-    // spoils the output named.
-    private static List<(string Label, uint[] X, uint[] Y, uint[]? ValidityX, uint[]? ValidityY, int GridBlocks)> RowSets()
+    // spoils the output named. With small set (MATHBLOCKS_SANITIZER_SMALL) every set has 3,001 rows instead of 1,048,583, with the rows named moved inside.
+    private static List<(string Label, uint[] X, uint[] Y, uint[]? ValidityX, uint[]? ValidityY, int GridBlocks)> RowSets(bool small)
     {
         // exp(x) is finite for 0.5 to 2.25; log(y) is finite and valid for y in 1.5 to 4.5; x + y is finite.
-        uint[] BaseX(int count = MaskRows) => Enumerable.Range(0, count).Select(row => MathBlockBits32.ToBits(0.5f + ((row % 8) * 0.25f))).ToArray();
-        uint[] BaseY(int count = MaskRows) => Enumerable.Range(0, count).Select(row => MathBlockBits32.ToBits(1.5f + ((row % 13) * 0.25f))).ToArray();
+        var rows = small ? SanitizerRows : MaskRows;
+        var laneRow = small ? (32 * 50) + 31 : (32 * 1000) + 31;
+        var middleRow = small ? 1500 : 2000;
+        var farRow = small ? 2501 : 70001;
         var sets = new List<(string, uint[], uint[], uint[]?, uint[]?, int)>();
 
-        var allX = BaseX();
-        var allY = BaseY();
+        var allX = FiniteColumn(rows, 0.5f, 8);
+        var allY = FiniteColumn(rows, 1.5f, 13);
         Array.Fill(allX, QuietNaN);
         Array.Fill(allY, MathBlockBits32.ToBits(-1f));
         sets.Add(("all rows invalid", allX, allY, null, null, 0));
 
-        var sixteenthX = BaseX();
-        var sixteenthY = BaseY();
-        for (var row = 0; row < MaskRows; row += 16)
+        var sixteenthX = FiniteColumn(rows, 0.5f, 8);
+        var sixteenthY = FiniteColumn(rows, 1.5f, 13);
+        for (var row = 0; row < rows; row += 16)
         {
             sixteenthX[row] = 0x7f80_0000u;
             sixteenthY[row] = 0u;
@@ -167,44 +175,50 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 
         sets.Add(("every 16th row invalid", sixteenthX, sixteenthY, null, null, 0));
 
-        var laneX = BaseX();
-        laneX[(32 * 1000) + 31] = QuietNaN;
-        sets.Add(("lone invalid row at lane 31", laneX, BaseY(), null, null, 0));
+        var laneX = FiniteColumn(rows, 0.5f, 8);
+        laneX[laneRow] = QuietNaN;
+        sets.Add(("lone invalid row at lane 31", laneX, FiniteColumn(rows, 1.5f, 13), null, null, 0));
 
-        var lastY = BaseY();
-        lastY[MaskRows - 1] = MathBlockBits32.ToBits(-3f);
-        sets.Add(("lone invalid row as the last row", BaseX(), lastY, null, null, 0));
+        var lastY = FiniteColumn(rows, 1.5f, 13);
+        lastY[rows - 1] = MathBlockBits32.ToBits(-3f);
+        sets.Add(("lone invalid row as the last row", FiniteColumn(rows, 0.5f, 8), lastY, null, null, 0));
 
-        sets.Add(("no invalid rows", BaseX(), BaseY(), null, null, 0));
+        sets.Add(("no invalid rows", FiniteColumn(rows, 0.5f, 8), FiniteColumn(rows, 1.5f, 13), null, null, 0));
 
-        // Row 100: x NaN (the exponential and the sum); row 2000: y 0 (the logarithm alone); row 70001: x and y of -3e38 (the logarithm and the sum, the exponential is 0).
-        var mixedX = BaseX();
-        var mixedY = BaseY();
+        // Row 100: x NaN (the exponential and the sum); the middle row: y 0 (the logarithm alone); the far row: x and y of -3e38 (the logarithm and the sum, the exponential is 0).
+        var mixedX = FiniteColumn(rows, 0.5f, 8);
+        var mixedY = FiniteColumn(rows, 1.5f, 13);
         mixedX[100] = QuietNaN;
-        mixedY[2000] = 0u;
-        mixedX[70001] = MathBlockBits32.ToBits(-3e38f);
-        mixedY[70001] = MathBlockBits32.ToBits(-3e38f);
+        mixedY[middleRow] = 0u;
+        mixedX[farRow] = MathBlockBits32.ToBits(-3e38f);
+        mixedY[farRow] = MathBlockBits32.ToBits(-3e38f);
         sets.Add(("invalid rows on different output nodes", mixedX, mixedY, null, null, 0));
 
-        var onlyLogX = BaseX();
-        var onlyLogY = BaseY();
-        onlyLogY[MaskRows - 1] = 0xff80_0000u;
-        sets.Add(("logarithm alone, last row", onlyLogX, onlyLogY, null, null, 0));
-
-        // Fewer rows than threads: most threads (whole warps, whatever the block size) run no iteration of the loop. Row 100 spoils the exponential and the sum, the last row the logarithm.
-        const int FewRows = 1000;
-        var fewX = BaseX(FewRows);
-        var fewY = BaseY(FewRows);
-        fewX[100] = QuietNaN;
-        fewY[FewRows - 1] = 0u;
-        sets.Add(("1000 rows, maximum grid", fewX, fewY, null, null, MathBlocksCudaOptions.Default.FusedMaximumBlocks));
-        sets.Add(("1000 rows, 64 blocks", fewX, fewY, null, null, 64));
-
-        // Finite values everywhere; rows invalid only through the validity of x (every 7th row) and of y (the last row): the mask stays 0, the outputs hold the computed values and the validity of the outputs reached drops to 0.
-        var validityX = Enumerable.Range(0, MaskRows).Select(row => row % 7 == 0 ? 0u : 1u).ToArray();
-        var validityY = Enumerable.Range(0, MaskRows).Select(row => row == MaskRows - 1 ? 0u : 1u).ToArray();
-        sets.Add(("invalid only through input validity", BaseX(), BaseY(), validityX, validityY, 0));
+        var onlyLogY = FiniteColumn(rows, 1.5f, 13);
+        onlyLogY[rows - 1] = 0xff80_0000u;
+        sets.Add(("logarithm alone, last row", FiniteColumn(rows, 0.5f, 8), onlyLogY, null, null, 0));
         return sets;
+    }
+
+    // Fewer rows than threads, and rows invalid only through input validity. Idle threads: most threads (whole warps, whatever the block size) run no iteration of the loop; row 100 spoils the exponential and the sum, the last row
+    // the logarithm. Validity: finite values everywhere; rows invalid only through the validity of x (every 7th row) and of y (the last row): the mask stays 0, the outputs hold the computed values and the validity of the outputs
+    // reached drops to 0.
+    private static List<(string Label, uint[] X, uint[] Y, uint[]? ValidityX, uint[]? ValidityY, int GridBlocks)> EdgeRowSets(bool small)
+    {
+        var fewRows = small ? 300 : 1000;
+        var rows = small ? SanitizerRows : MaskRows;
+        var fewX = FiniteColumn(fewRows, 0.5f, 8);
+        var fewY = FiniteColumn(fewRows, 1.5f, 13);
+        fewX[100] = QuietNaN;
+        fewY[fewRows - 1] = 0u;
+        var validityX = Enumerable.Range(0, rows).Select(row => row % 7 == 0 ? 0u : 1u).ToArray();
+        var validityY = Enumerable.Range(0, rows).Select(row => row == rows - 1 ? 0u : 1u).ToArray();
+        return
+        [
+            ($"{fewRows} rows, maximum grid", fewX, fewY, null, null, MathBlocksCudaOptions.Default.FusedMaximumBlocks),
+            ($"{fewRows} rows, 64 blocks", fewX, fewY, null, null, 64),
+            ("invalid only through input validity", FiniteColumn(rows, 0.5f, 8), FiniteColumn(rows, 1.5f, 13), validityX, validityY, 0),
+        ];
     }
 
     // The outputs, output validity and invalid mask the CPU routines give for one row set (a result that is not finite is the quiet NaN).
@@ -282,9 +296,42 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         }
     }
 
+    // Row sets of other sizes. (a) Fewer than 32 rows in all (1, 7 and 31): lanes with no row still join the shuffle; none invalid, all invalid, and the last row invalid. (c) A lone invalid row at lane 31 of a warp in the last block
+    // of the grid and nowhere else, at the default block size of 256 (rows 25,700: the last block holds 100 rows, so the row is row 25,631, lane 31 of its first warp; rows 25,600: the last block is full, row 25,599 is lane 31 of its
+    // last warp). The finite base keeps the three outputs finite; x NaN spoils the exponential and the sum, y 0 the logarithm.
+    private static List<(string Label, uint[] X, uint[] Y, uint[]? ValidityX, uint[]? ValidityY, int GridBlocks)> SmallRowSets(bool small)
+    {
+        var sets = new List<(string, uint[], uint[], uint[]?, uint[]?, int)>();
+        foreach (var count in new[] { 1, 7, 31 })
+        {
+            sets.Add(($"{count} rows, none invalid", FiniteColumn(count, 0.5f, 8), FiniteColumn(count, 1.5f, 13), null, null, 0));
+            var allX = FiniteColumn(count, 0.5f, 8);
+            var allY = FiniteColumn(count, 1.5f, 13);
+            Array.Fill(allX, QuietNaN);
+            Array.Fill(allY, 0u);
+            sets.Add(($"{count} rows, all invalid", allX, allY, null, null, 0));
+            var lastX = FiniteColumn(count, 0.5f, 8);
+            lastX[count - 1] = QuietNaN;
+            sets.Add(($"{count} rows, last row invalid", lastX, FiniteColumn(count, 1.5f, 13), null, null, 0));
+        }
+
+        foreach (var (label, count, row) in new[] { ("last block partly filled", small ? 2_148 : 25_700, small ? 2_079 : 25_631), ("last block full", small ? 2_048 : 25_600, small ? 2_047 : 25_599) })
+        {
+            var x = FiniteColumn(count, 0.5f, 8);
+            x[row] = QuietNaN;
+            sets.Add(($"lone invalid row at lane 31 of the last block, {label}", x, FiniteColumn(count, 1.5f, 13), null, null, 0));
+        }
+
+        return sets;
+    }
+
+    // A finite column of count rows: first + (row % period) * 0.25.
+    private static uint[] FiniteColumn(int count, float first, int period) =>
+        Enumerable.Range(0, count).Select(row => MathBlockBits32.ToBits(first + ((row % period) * 0.25f))).ToArray();
+
     // A chain of 34 operation nodes (bits 0 to 33 of the mask): t0 = x + z, t1 to t31 = t + z, t32 = t31 * x, t33 = t32 + z. With z = 0 every node holds x until t32 = x * x, so a row with x = 3e38 sets bits 32 and 33 only, a NaN row sets
     // bits 0 to 33, and the device mask must equal the CPU OR (bits at or above 32 are the upper half of the 64-bit value shuffled and ORed across the warp).
-    private static void CheckBitsAbove31(List<string> failures, StringBuilder table)
+    private static void CheckBitsAbove31(List<string> failures, StringBuilder table, int rowCount)
     {
         var vector = MathBlockValue.Vector([0f]).Type;
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
@@ -303,7 +350,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         try
         {
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-            foreach (var (label, xs) in ChainRowSets())
+            foreach (var (label, xs) in ChainRowSets(rowCount))
             {
                 var rows = xs.Length;
                 var expected = new uint[rows];
@@ -347,13 +394,13 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         }
     }
 
-    private static List<(string Label, uint[] X)> ChainRowSets()
+    private static List<(string Label, uint[] X)> ChainRowSets(int rows)
     {
-        uint[] Base() => Enumerable.Range(0, MaskRows).Select(row => MathBlockBits32.ToBits(1.5f + ((row % 8) * 0.25f))).ToArray();
+        uint[] Base() => Enumerable.Range(0, rows).Select(row => MathBlockBits32.ToBits(1.5f + ((row % 8) * 0.25f))).ToArray();
         var overflowLast = Base();
-        overflowLast[MaskRows - 1] = MathBlockBits32.ToBits(3e38f);
+        overflowLast[rows - 1] = MathBlockBits32.ToBits(3e38f);
         var overflowEverySixteenth = Base();
-        for (var row = 5; row < MaskRows; row += 16)
+        for (var row = 5; row < rows; row += 16)
             overflowEverySixteenth[row] = MathBlockBits32.ToBits(3e38f);
         var nan = Base();
         nan[31] = QuietNaN;
