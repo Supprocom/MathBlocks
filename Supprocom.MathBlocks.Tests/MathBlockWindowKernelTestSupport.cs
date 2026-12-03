@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
