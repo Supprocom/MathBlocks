@@ -906,7 +906,7 @@ internal static unsafe class VectorModule
                     int combined = opcode == 55 ? local_count : opcode == 50 ? (local_all ? 1 : 0) : (local_any ? 1 : 0);
                     for (int offset = 16; offset > 0; offset /= 2)
                     {
-                        int other = Cuda.ShuffleDownSync(0xFFFFFFFFu, combined, offset);
+                        int other = Cuda.ShuffleDownSync(0xFFFFFFFFu, combined, (uint)offset, 32);
                         combined = opcode == 55 ? combined + other : opcode == 50 ? (combined & other) : (combined | other);
                     }
                     local_count = lane == 0 ? combined : 0;
