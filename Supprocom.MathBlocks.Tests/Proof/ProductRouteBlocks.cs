@@ -27,6 +27,9 @@ internal static class ProductRouteBlocks
     /// <summary>The class where the exact result is not finite at the first, middle and last row; only the blocks that can overflow or leave their domain have it.</summary>
     internal const string NonFinite = "NonFinite";
 
+    /// <summary>The class of the in-memory spoof market columns (close as the first operand, volume as the second), as the proof matrix has it.</summary>
+    internal const string Spoof = "Spoof";
+
     /// <summary>The scalar of the scalar forms.</summary>
     internal const float Constant = 1.5f;
 
@@ -35,6 +38,9 @@ internal static class ProductRouteBlocks
 
     /// <summary>The input classes of the cost matrix.</summary>
     internal static readonly string[] Classes = [Typical, Invalid, Mixed, SignedZeros, Ties];
+
+    /// <summary>The input classes of the lane-route cost matrix: the cost classes and the spoof market class.</summary>
+    internal static readonly string[] LaneClasses = [Typical, Mixed, Invalid, SignedZeros, Ties, Spoof];
 
     /// <summary>The input classes of the parity test (a block without a non-finite result has no NonFinite operands).</summary>
     internal static readonly string[] ParityClasses = [Typical, Invalid, Mixed, SignedZeros, Ties, NonFinite];
@@ -101,9 +107,21 @@ internal static class ProductRouteBlocks
         var positive = Array.IndexOf(PositiveDomain, identity) >= 0;
         var bounded = string.Equals(identity, "vector.exponential@1", StringComparison.Ordinal);
         var kindOf = className switch { Mixed => -1, SignedZeros => 1, Ties => 2, _ => 0 };
+        var spoof = string.Equals(className, Spoof, StringComparison.Ordinal);
+        var closes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Close, rows, 0) : [];
+        var volumes = spoof ? ProofSets.Tile(ProofSpoofMarketData.Get().Volume, rows, 1) : [];
         for (var row = 0; row < rows; row++)
         {
-            (first[row], second[row]) = Pair(kindOf < 0 ? row % 4 : kindOf, row, divide);
+            if (spoof)
+            {
+                first[row] = closes[row];
+                second[row] = divide && volumes[row] == 0f ? 1f : volumes[row];
+            }
+            else
+            {
+                (first[row], second[row]) = Pair(kindOf < 0 ? row % 4 : kindOf, row, divide);
+            }
+
             if (positive && kindOf != 1)
                 first[row] = Math.Abs(first[row]) + 0.5f;
             if (bounded)
