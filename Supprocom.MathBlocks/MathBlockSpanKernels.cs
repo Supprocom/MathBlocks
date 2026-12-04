@@ -9,9 +9,11 @@ namespace Supprocom.MathBlocks;
 // same function to the same doubles as the operation's own evaluator, so the rows are bit-identical.
 internal static class MathBlockSpanKernels
 {
-    internal delegate bool Kernel(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid);
+    // The domain options are the ones the caller evaluates under; a kernel that reads them (a generated length limit) or
+    // whose source evaluates differently under them returns false, having written nothing, when it cannot match Evaluate.
+    internal delegate bool Kernel(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid);
 
-    internal delegate bool RowKernel(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, out int rows);
+    internal delegate bool RowKernel(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, out int rows);
 
     private static readonly ConcurrentDictionary<string, Kernel?> cache = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, RowKernel?> rowCache = new(StringComparer.Ordinal);
@@ -23,6 +25,37 @@ internal static class MathBlockSpanKernels
     // computed) and rowValid[i] the validity sibling's flag.
     internal static RowKernel? FindRows(string identity) =>
         rowCache.TryGetValue(identity, out var kernel) ? kernel : rowCache.GetOrAdd(identity, CreateRows);
+
+    // The kernel of a window form or its validity sibling, found by the operation instance and not by identity: the
+    // direct-lift instances of the tests carry the same identities and must keep taking the allocating evaluation.
+    // The sibling writes 1 for a computed row and 0 for any other, as the Boolean-vector copy of the allocating path does.
+    internal static Kernel? FindWindow(MathBlockOperation operation)
+    {
+        if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity) || !entry.Form.HasSpanRows)
+            return null;
+
+        var form = entry.Form;
+        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
+        {
+            valid = false;
+            if (!form.TryRunInto(inputs, validity, false, output, default, out rows))
+                return false;
+            valid = true;
+            return true;
+        };
+    }
+
+    // The window form with its per-row validity in one pass: row t holds the form's value (the fill where the row is
+    // not computed) and rowValid[t] the validity sibling's flag.
+    internal static RowKernel? FindWindowRows(MathBlockOperation operation)
+    {
+        if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity) || validity || !entry.Form.HasSpanRows)
+            return null;
+
+        var form = entry.Form;
+        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, out int rows) =>
+            form.TryRunInto(inputs, false, true, output, rowValid, out rows);
+    }
 
     private static Kernel? Create(string identity) => identity switch
     {
@@ -48,6 +81,8 @@ internal static class MathBlockSpanKernels
         "boolean-vector.xor@1" => BooleanBinary(static (a, b) => a != b),
         "boolean-vector.not@1" => BooleanNot(),
         "vector.select@1" => Select(),
+        "vector.standardize@1" => Standardize(),
+        "vector.repeat@1" => Repeat(),
         _ => CreateElementwise(identity)
     };
 
@@ -88,7 +123,7 @@ internal static class MathBlockSpanKernels
         return false;
     }
 
-    private static void RequireLength(Span<float> output, int rows)
+    internal static void RequireLength(Span<float> output, int rows)
     {
         if (output.Length < rows)
         {
@@ -98,8 +133,57 @@ internal static class MathBlockSpanKernels
         }
     }
 
+    // The row validity span of the form-with-validity overload, with the message of the output span.
+    internal static void RequireRowValidLength(Span<bool> rowValid, int rows)
+    {
+        if (rowValid.Length < rows)
+        {
+            throw new ArgumentException(
+                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {rows} elements; it has {rowValid.Length}."),
+                nameof(rowValid));
+        }
+    }
+
+    // vector.standardize: the mean, deviation and division of MathBlockVectorMath.Standardize, which calls this very
+    // span form for a vector input.
+    private static Kernel Standardize() =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
+        {
+            rows = 0;
+            valid = false;
+            if (inputs.Length != 1 || !TryVector(in inputs[0], out var values) || values.Length == 0)
+                return false;
+            rows = values.Length;
+            RequireLength(output, rows);
+            MathBlockVectorMath.StandardizeSpan(values, output[..rows]);
+            valid = MathBlockSimd.AllFinite(output[..rows]);
+            return true;
+        };
+
+    // vector.repeat: the value of input 0 in count rows, count being input 1. A count that is not a nonnegative integer,
+    // is zero, or exceeds the generated-length limit of the domain options is left to Evaluate (an invalid result).
+    private static Kernel Repeat() =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
+        {
+            rows = 0;
+            valid = false;
+            if (inputs.Length != 2 || !inputs[0].IsValid || inputs[0].Type.Kind != MathBlockValueKind.Scalar ||
+                !TryScalar(in inputs[1], out var count))
+            {
+                return false;
+            }
+
+            if (count < 1f || count > int.MaxValue || count != Math.Truncate(count) || (int)count > domainOptions.MaximumGeneratedVectorLength)
+                return false;
+            rows = (int)count;
+            RequireLength(output, rows);
+            output[..rows].Fill(inputs[0].AsScalar());
+            valid = true;
+            return true;
+        };
+
     private static Kernel Unary(Func<float, float> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -114,7 +198,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel Arithmetic(Action<ReadOnlySpan<float>, ReadOnlySpan<float>, Span<float>> block) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -132,7 +216,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel WithScalar(Func<float, float, float> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -151,7 +235,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel Comparison(Func<float, float, bool> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -170,7 +254,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel BooleanBinary(Func<bool, bool, bool> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -189,7 +273,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel BooleanNot() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -204,7 +288,7 @@ internal static class MathBlockSpanKernels
         };
 
     private static Kernel Select() =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
@@ -254,11 +338,13 @@ internal static class MathBlockSpanKernels
         var unary = source.UnaryKernel;
         var binary = source.BinaryKernel;
         var formArity = validity ? arity : arity + 1;
-        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, out int rows, out bool valid) =>
+        var readsOptions = source.DomainEvaluator is not null;
+        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             rows = 0;
             valid = false;
-            if (inputs.Length != formArity)
+            // The form's own evaluation takes the kernel path only under the default options when the source reads them.
+            if (inputs.Length != formArity || (readsOptions && !ReferenceEquals(domainOptions, MathBlockDomainOptions.Default)))
                 return false;
             if (!TryArgument(in inputs[0], out var first, out var constantFirst, out var firstIsVector))
                 return false;
@@ -312,10 +398,11 @@ internal static class MathBlockSpanKernels
         var arity = source.Arity;
         var unary = source.UnaryKernel;
         var binary = source.BinaryKernel;
-        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, out int rows) =>
+        var readsOptions = source.DomainEvaluator is not null;
+        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, out int rows) =>
         {
             rows = 0;
-            if (inputs.Length != arity + 1)
+            if (inputs.Length != arity + 1 || (readsOptions && !ReferenceEquals(domainOptions, MathBlockDomainOptions.Default)))
                 return false;
             if (!TryArgument(in inputs[0], out var first, out var constantFirst, out var firstIsVector))
                 return false;

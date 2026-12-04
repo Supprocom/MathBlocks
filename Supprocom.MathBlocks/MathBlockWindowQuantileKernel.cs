@@ -9,8 +9,8 @@ internal sealed class MathBlockWindowQuantileKernel(bool median) : MathBlockWind
         int count,
         int width,
         float fill,
-        float[]? values,
-        bool[]? valid) =>
+        Span<float> values,
+        Span<bool> valid) =>
         MathBlockWindowSelection.RunQuantile(
             inputs[0].AsVector().Span, count, width, median ? 0.5f : inputs[1].AsScalar(), fill, values, valid);
 }

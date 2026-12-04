@@ -20,16 +20,16 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
         int count,
         int width,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var series = inputs[0].AsVector().Span;
         var guarded = InvalidOnDomainException;
         for (var row = 0; row < width - 1; row++)
         {
-            if (values is not null)
+            if (!values.IsEmpty)
                 values[row] = fill;
-            if (valid is not null)
+            if (!valid.IsEmpty)
                 valid[row] = false;
         }
         for (var end = width - 1; end < count; end++)
@@ -37,9 +37,9 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
             var window = series.Slice(end - width + 1, width);
             var result = guarded ? EvaluateGuarded(window) : Evaluate(window);
             var finite = Math.IsFinite(result);
-            if (values is not null)
+            if (!values.IsEmpty)
                 values[end] = finite ? result : fill;
-            if (valid is not null)
+            if (!valid.IsEmpty)
                 valid[end] = finite;
         }
     }
