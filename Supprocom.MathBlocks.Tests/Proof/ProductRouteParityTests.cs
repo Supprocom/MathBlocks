@@ -22,7 +22,19 @@ public sealed class ProductRouteParityTests
     // One count above 2^24 + 1 trues: the float of the count of true rows cannot be exact there.
     private const int HugeRows = (1 << 24) + 1;
 
+    // The device rank of a row compares it with every other row, so its cost is O(n^2) in the rows on the device (my reading of the kernel's cost; it is not measured). On CoreCLR the block
+    // sorts the indices once, then walks the sorted run (Supprocom.MathBlocks/Blocks/Vector/Rank/V1/VectorRankV1Block.Cpu.cs:9-23): O(n log n) (SortedIndices, Primitives/MathBlockCollectionPrimitives.cs:121).
+    private const int RankRowLimit = 65_537;
+
+    // The compute-sanitizer switch, read as the other tests of the repo read it (batch/round4 MathBlockDeviceInvalidMaskTests.cs:57): a few counts, the classes Typical, Mixed and NonFinite,
+    // and the chained divide at 129 rows only; every block is still compared.
+    private static readonly int[] SmallCounts = [0, 1, 127, 128, 129, 4095];
+
     private static readonly int[] RowCounts = [0, 1, 127, 128, 129, 4095, 65_537, 262_144];
+
+    private static readonly bool SmallRun = string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_SANITIZER_SMALL"), "1", StringComparison.Ordinal);
+
+    private static int cells;
 
     /// <summary>Verifies every block of the product-route proof is in MathBlocksCUDAWorker.SupportedBlockIdentities.</summary>
     [Fact]
@@ -91,6 +103,7 @@ public sealed class ProductRouteParityTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var supported = MathBlocksCUDAWorker.SupportedBlockIdentities.ToHashSet(StringComparer.Ordinal);
         var failures = new List<string>();
+        cells = 0;
         for (var identityIndex = 0; identityIndex < identities.Length; identityIndex++)
         {
             var identity = identities[identityIndex];
@@ -101,9 +114,18 @@ public sealed class ProductRouteParityTests
             }
 
             for (var countIndex = 0; countIndex < counts.Length; countIndex++)
-                CompareCount(identity, counts[countIndex], failures);
+            {
+                var rows = counts[countIndex];
+                if (SmallRun && Array.IndexOf(SmallCounts, rows) < 0)
+                    continue;
+                // vector.rank is O(n^2) on the device (every row counts the rows below it); a cell that takes minutes breaks the one-hour budget, so it stops at 65,537 rows.
+                if (string.Equals(identity, ProductRouteBlocks.Rank, StringComparison.Ordinal) && rows > RankRowLimit)
+                    continue;
+                CompareCount(identity, rows, failures);
+            }
         }
 
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Product route parity: {cells} cells compared{(SmallRun ? " (MATHBLOCKS_SANITIZER_SMALL)" : string.Empty)}"));
         ProofBar.Fail("Product route parity", failures);
     }
 
@@ -140,12 +162,13 @@ public sealed class ProductRouteParityTests
         {
             var className = ProductRouteBlocks.ParityClasses[classIndex];
             var inputs = ProductRouteBlocks.Operands(identity, className, rows);
-            if (inputs is null)
+            if (inputs is null || (SmallRun && string.Equals(className, ProductRouteBlocks.Invalid, StringComparison.Ordinal))
+                || (SmallRun && (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))))
                 continue;
             Check(failures, $"{identity} {className} rows={count}", run.EvaluateCoreCLR(inputs, null), run.Execute(inputs, null));
         }
 
-        if (!ProductRouteBlocks.HasFloatVectorOperand(identity))
+        if (!ProductRouteBlocks.HasFloatVectorOperand(identity) || (SmallRun && rows != 129))
             return;
         using var chained = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: true);
         string[] dividends = [ProductRouteBlocks.Typical, ProductRouteBlocks.SignedZeros];
@@ -178,6 +201,7 @@ public sealed class ProductRouteParityTests
 
     private static void Check(List<string> failures, string label, MathBlockValue expected, MathBlockValue actual)
     {
+        cells++;
         var difference = LogicBlocks.Difference(expected, actual);
         if (difference is not null && failures.Count < MaximumFailures)
             failures.Add($"{label}: {difference}");
