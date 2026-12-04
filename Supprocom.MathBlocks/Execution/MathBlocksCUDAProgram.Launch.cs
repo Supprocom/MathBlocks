@@ -25,6 +25,73 @@ public sealed partial class MathBlocksCUDAProgram
             gridX < wanted ? ClampedByMaximumGridX : null);
     }
 
+    // The rows of a split vector operation, or 0 when the operation stays one node: the row-independent vector
+    // operations (VectorCudaBlockCatalog.IsRowParallel) with more rows than one block. The rows are the planned
+    // capacities, so the grid depends on the plan and never on the data.
+    private static int ResolveSplitRows(
+        MathBlockProgramNode node,
+        MathBlocksCudaKernelModule.KernelBinding kernel,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options)
+    {
+        if (kernel.SplitFunction == IntPtr.Zero)
+            return 0;
+        return ResolveVectorRows(node, kernel.Opcode, payloadLayout, options.BlockSize);
+    }
+
+    private static int ResolveVectorRows(
+        MathBlockProgramNode node,
+        int opcode,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize)
+    {
+        var inputCapacities = new int[node.Inputs.Count];
+        for (var index = 0; index < inputCapacities.Length; index++)
+            inputCapacities[index] = payloadLayout.Capacities[node.Inputs[index]];
+        var rows = VectorCudaBlockCatalog.Rows(payloadLayout.Capacities[node.Index], inputCapacities);
+        return VectorCudaBlockCatalog.IsSplit(opcode, rows, blockSize) ? rows : 0;
+    }
+
+    // One kernel node of the program graph; its arguments are kept alive with the program. The fifth argument (the
+    // scratch values of a window kernel, the phase of a split vector kernel) is passed when it is not null.
+    private static IntPtr AddKernelNode(
+        IntPtr graph,
+        IntPtr function,
+        uint gridX,
+        uint blockX,
+        int opcode,
+        ulong inputPointers,
+        int inputCount,
+        ulong output,
+        int? fifthArgument,
+        IntPtr[] dependencies,
+        List<KernelArgumentStorage> arguments,
+        string? identity)
+    {
+        var storage = new KernelArgumentStorage(opcode, inputPointers, inputCount, output, fifthArgument);
+        arguments.Add(storage);
+        var parameters = new MathBlocksCudaNative.KernelNodeParameters
+        {
+            Function = function,
+            GridX = gridX,
+            GridY = 1,
+            GridZ = 1,
+            BlockX = blockX,
+            BlockY = 1,
+            BlockZ = 1,
+            KernelParameters = storage.PointerArray
+        };
+        MathBlocksCudaNative.ThrowIfFailed(
+            MathBlocksCudaNative.cuGraphAddKernelNode(
+                out var node,
+                graph,
+                dependencies.Length == 0 ? null : dependencies,
+                new UIntPtr((uint)dependencies.Length),
+                ref parameters),
+            $"cuGraphAddKernelNode({identity})");
+        return node;
+    }
+
     // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
     // contract opcode.
     private static int ResolveDispatchOpcode(
@@ -149,14 +216,26 @@ public sealed partial class MathBlocksCUDAProgram
             }
             else
             {
+                // A split vector operation reports the grid of its rows node.
+                var splitRows = family == MathBlockCudaFamily.Vector
+                    ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
+                    : 0;
+                var wanted = 1L;
+                var blocks = 1;
+                string? clampedBy = null;
+                if (splitRows > 0)
+                {
+                    blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                    clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
+                }
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,
-                    1,
+                    blocks,
                     family == MathBlockCudaFamily.Scalar ? 1 : options.BlockSize,
                     scratchSizes[node.Index],
-                    1L,
-                    null));
+                    wanted,
+                    clampedBy));
             }
         }
         return result;
@@ -179,17 +258,22 @@ public sealed partial class MathBlocksCUDAProgram
             kernels[node.Index] = kernel;
             if (kernel.BlockX == 1u && options.BlockSize != 1)
                 continue;
-            if (!maximums.TryGetValue(kernel.Function, out var maximum))
+            foreach (var function in kernel.SplitFunction == IntPtr.Zero
+                ? new[] { kernel.Function }
+                : new[] { kernel.Function, kernel.SplitFunction })
             {
-                maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(kernel.Function);
-                maximums.Add(kernel.Function, maximum);
+                if (!maximums.TryGetValue(function, out var maximum))
+                {
+                    maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(function);
+                    maximums.Add(function, maximum);
+                }
+                MathBlocksCudaOptionsValidator.ValidateKernel(
+                    options.BlockSize,
+                    maximum,
+                    nameof(MathBlocksCudaOptions.BlockSize),
+                    MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
+                    node.OperationIdentity!);
             }
-            MathBlocksCudaOptionsValidator.ValidateKernel(
-                options.BlockSize,
-                maximum,
-                nameof(MathBlocksCudaOptions.BlockSize),
-                MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
-                node.OperationIdentity!);
         }
         return kernels;
     }

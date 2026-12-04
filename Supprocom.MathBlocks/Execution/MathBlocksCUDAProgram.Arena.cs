@@ -154,33 +154,36 @@ public sealed partial class MathBlocksCUDAProgram
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
-                var storage = new KernelArgumentStorage(
-                    ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout),
-                    inputPointers,
-                    node.Inputs.Count,
-                    output,
-                    kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null);
-                arguments.Add(storage);
+                var dispatchOpcode = ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout);
                 var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, uploadNode);
-                var parameters = new MathBlocksCudaNative.KernelNodeParameters
+                var vectorRows = ResolveSplitRows(node, kernel, payloadLayout, options);
+                if (vectorRows > 0)
                 {
-                    Function = kernel.Function,
-                    GridX = (uint)launch.GridX,
-                    GridY = 1,
-                    GridZ = 1,
-                    BlockX = kernel.BlockX,
-                    BlockY = 1,
-                    BlockZ = 1,
-                    KernelParameters = storage.PointerArray
-                };
-                MathBlocksCudaNative.ThrowIfFailed(
-                    MathBlocksCudaNative.cuGraphAddKernelNode(
-                        out plannedGraphNodes[node.Index],
-                        createdGraph,
-                        dependencies.Length == 0 ? null : dependencies,
-                        new UIntPtr((uint)dependencies.Length),
-                        ref parameters),
-                    $"cuGraphAddKernelNode({node.OperationIdentity})");
+                    // A row-independent vector operation longer than one block: the head (one block) writes the header
+                    // and the shape once, the rows (a grid sized from the row count) only clear validity, and the tail
+                    // (one block, counts only) converts the counter. Each node depends on the one before it, and the
+                    // consumers of the operation on the last, so no block reads or clears validity before the header
+                    // is written and nothing reads the result before every row is done.
+                    var head = AddKernelNode(
+                        createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers, node.Inputs.Count,
+                        output, VectorCudaBlockCatalog.HeadPhase, dependencies, arguments, node.OperationIdentity);
+                    plannedGraphNodes[node.Index] = AddKernelNode(
+                        createdGraph, kernel.SplitFunction,
+                        (uint)VectorCudaBlockCatalog.GridX(vectorRows, options.BlockSize, options.MaximumGridX), kernel.BlockX,
+                        dispatchOpcode, inputPointers, node.Inputs.Count, output, VectorCudaBlockCatalog.RowsPhase,
+                        [head], arguments, node.OperationIdentity);
+                    if (VectorCudaBlockCatalog.HasTail(kernel.Opcode))
+                        plannedGraphNodes[node.Index] = AddKernelNode(
+                            createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                            node.Inputs.Count, output, VectorCudaBlockCatalog.TailPhase,
+                            [plannedGraphNodes[node.Index]], arguments, node.OperationIdentity);
+                    continue;
+                }
+
+                plannedGraphNodes[node.Index] = AddKernelNode(
+                    createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
+                    node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,
+                    dependencies, arguments, node.OperationIdentity);
             }
 
             var terminalDependencies = CreateTerminalDependencies(plannedGraphNodes, uploadNode);

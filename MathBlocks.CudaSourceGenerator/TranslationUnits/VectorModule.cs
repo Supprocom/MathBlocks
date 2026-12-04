@@ -384,14 +384,50 @@ internal static unsafe class VectorModule
         *deviation = float.IsFinite(variance) ? mathblocks_square_root(variance) : mathblocks_quiet_nan();
     }
 
-    [CudaDevice(Name = "mathblocks_vector_dispatch")]
-    private static void mathblocks_vector(
+    // Only the one-block phases synchronise: the rows phase (2) runs many blocks, where a block barrier orders nothing
+    // between blocks and, after a return taken on a concurrently cleared validity, could be reached by part of a block.
+    // The phase is the same for every thread of a launch.
+    [CudaDevice]
+    private static void mathblocks_vector_sync(int phase)
+    {
+        if (phase != 2)
+            Cuda.SyncThreads();
+    }
+
+    // The vector operations in four phases of one body.
+    //   0  everything in one block (the dispatch of a consumer's kernel and the graph node of an operation that is not
+    //      split): header, shape, row loops with the block's threads, finish.
+    //   1  the head of a split operation, one block: the header (outputs, validity of the inputs), the shape and every
+    //      single-thread step (checks, sums, copies of single values). No row loop runs.
+    //   2  the rows of a split operation, many blocks striping the rows over the grid (block * block size + thread,
+    //      stride grid * block size). Row loops only: no header, no shape, no barrier, and validity is only ever
+    //      cleared (atomic exchange to 0), never set.
+    //   3  the tail of a split operation, one block: the finish that needs every row done (the count of true rows).
+    // Ordering: the graph runs phase 1, then 2, then 3 (a dependency edge each), so the header of the output is written
+    // exactly once, before any block of phase 2 reads or clears validity, and the finish reads the counter after the
+    // last atomic of phase 2. Each row of a split operation is a function of the inputs and of header values written by
+    // phase 1 only, so the result is the one the single block gives; the operations that combine rows in an order
+    // (sums, products, scans, sorts, norms, ranks of the whole vector, dot products) never run in phase 1, 2 or 3.
+    [CudaDevice]
+    private static void mathblocks_vector_phase(
         int opcode,
         MathBlockSlot** inputs,
         int input_count,
-        MathBlockSlot* output)
+        MathBlockSlot* output,
+        int phase)
     {
-        int thread = (int)Cuda.ThreadIdx.X;
+        // thread: 0 only for the single thread that runs the head and header steps (phases 0 and 1).
+        // row: where this thread's row loops start; past every count in the phases without row loops (1 and 3).
+        // threads: the stride of the row loops.
+        int thread = phase == 0 || phase == 1 ? (int)Cuda.ThreadIdx.X : -1;
+        int row = phase == 0
+            ? (int)Cuda.ThreadIdx.X
+            : phase == 2
+                ? (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X
+                : 2147483647;
+        int threads = phase == 2
+            ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
+            : (int)Cuda.BlockDim.X;
         MathBlockSlot* first = Cuda.ReadOnly(input_count > 0 ? inputs[0] : null);
         MathBlockSlot* second = Cuda.ReadOnly(input_count > 1 ? inputs[1] : null);
         MathBlockSlot* third = Cuda.ReadOnly(input_count > 2 ? inputs[2] : null);
@@ -409,7 +445,7 @@ internal static unsafe class VectorModule
             if (third != null)
                 output->valid = output->valid && third->valid;
         }
-        Cuda.SyncThreads();
+        mathblocks_vector_sync(phase);
         if (!output->valid)
             return;
 
@@ -427,14 +463,14 @@ internal static unsafe class VectorModule
         {
             case 0:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index] = MathF.Abs(a[index]);
                 break;
             case 1:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     result[index] = a[index] + second->scalar_value;
                     if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -449,8 +485,8 @@ internal static unsafe class VectorModule
                     mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     float value = opcode == 2 ? a[index] + b[index]
                         : opcode == 9 ? a[index] / b[index]
@@ -462,8 +498,8 @@ internal static unsafe class VectorModule
                 break;
             case 3:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index] = a[index];
                 if (thread == 0 && output->valid) result[first->count] = second->scalar_value;
                 break;
@@ -475,10 +511,10 @@ internal static unsafe class VectorModule
                 break;
             case 6:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + second->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index] = a[index];
-                for (int index = thread; output->valid && index < second->count; index += Cuda.BlockDim.X)
+                for (int index = row; output->valid && index < second->count; index += threads)
                     result[first->count + index] = b[index];
                 break;
             case 7:
@@ -526,8 +562,8 @@ internal static unsafe class VectorModule
                     mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     // A vector never holds a value that is not finite: a row of NaN or an infinity makes the whole result invalid, as on CoreCLR.
                     if (!float.IsFinite(a[index]) || !float.IsFinite(b[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -540,8 +576,8 @@ internal static unsafe class VectorModule
             case 27:
             case 44:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     float value = opcode == 12 ? mathblocks_exponential(a[index])
                         : opcode == 27 ? mathblocks_natural_logarithm(a[index])
@@ -552,8 +588,8 @@ internal static unsafe class VectorModule
                 break;
             case 13:
                 if (thread == 0) mathblocks_set_vector_shape(output, second->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < second->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < second->count; index += threads)
                 {
                     int source_index = 0;
                     if (!mathblocks_nonnegative_integer(b[index], &source_index) || source_index >= first->count)
@@ -601,13 +637,13 @@ internal static unsafe class VectorModule
                     else
                         mathblocks_set_vector_shape(output, count);
                 }
-                Cuda.SyncThreads();
+                mathblocks_vector_sync(phase);
                 if (output->valid)
                 {
                     float start = first->scalar_value;
                     float end = second->scalar_value;
                     float step = output->count == 1 ? 0.0f : (end - start) / (output->count - 1);
-                    for (int index = thread; index < output->count; index += Cuda.BlockDim.X)
+                    for (int index = row; index < output->count; index += threads)
                     {
                         result[index] = index == output->count - 1 ? end : start + step * index;
                         if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -665,8 +701,8 @@ internal static unsafe class VectorModule
                         : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
                     if (!float.IsFinite(output->scalar_value) || output->scalar_value == 0.0f) output->valid = 0;
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     result[index] = a[index] * (1.0f / output->scalar_value);
                     if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -687,8 +723,8 @@ internal static unsafe class VectorModule
             case 41:
             case 45:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     float value = opcode == 31 ? mathblocks_maximum(a[index], 0.0f)
                         : opcode == 41 ? (float)(Cuda.Int(a[index] > 0.0f) - Cuda.Int(a[index] < 0.0f))
@@ -699,8 +735,8 @@ internal static unsafe class VectorModule
                 break;
             case 32:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     result[index] = mathblocks_power(a[index], second->scalar_value);
                     if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -708,9 +744,9 @@ internal static unsafe class VectorModule
                 break;
             case 33:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
-                Cuda.SyncThreads();
+                mathblocks_vector_sync(phase);
                 if (thread == 0 && output->valid) result[0] = second->scalar_value;
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index + 1] = a[index];
                 break;
             case 34:
@@ -724,8 +760,8 @@ internal static unsafe class VectorModule
                 break;
             case 36:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index] = mathblocks_vector_rank_at(a, first->count, index);
                 break;
             case 37:
@@ -737,20 +773,20 @@ internal static unsafe class VectorModule
                     else
                         mathblocks_set_vector_shape(output, count);
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < output->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < output->count; index += threads)
                     result[index] = first->scalar_value;
                 break;
             case 38:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     result[index] = a[first->count - index - 1];
                 break;
             case 39:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     result[index] = a[index] * second->scalar_value;
                     if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -762,8 +798,8 @@ internal static unsafe class VectorModule
                     mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count || first->count != third->count) output->valid = 0;
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                 {
                     // Both branches are checked: an operand vector with a non-finite row is invalid on CoreCLR whichever branch the row takes.
                     if (!float.IsFinite(b[index]) || !float.IsFinite(c[index])) Cuda.AtomicExchange(ref output->valid, 0);
@@ -782,11 +818,11 @@ internal static unsafe class VectorModule
                     else
                         mathblocks_set_vector_shape(output, length);
                 }
-                Cuda.SyncThreads();
+                mathblocks_vector_sync(phase);
                 if (output->valid)
                 {
                     int start = (int)second->scalar_value;
-                    for (int index = thread; index < output->count; index += Cuda.BlockDim.X)
+                    for (int index = row; index < output->count; index += threads)
                         result[index] = a[start + index];
                 }
                 break;
@@ -839,11 +875,11 @@ internal static unsafe class VectorModule
                     output->boolean_value = opcode == 50 ? 1 : 0;
                     output->scalar_value = 0.0f;
                 }
-                Cuda.SyncThreads();
+                mathblocks_vector_sync(phase);
                 int local_count = 0;
                 bool local_all = true;
                 bool local_any = false;
-                for (int index = thread; index < first->count; index += Cuda.BlockDim.X)
+                for (int index = row; index < first->count; index += threads)
                 {
                     bool value = boolean_a[index] != 0;
                     if (value) local_count++;
@@ -856,8 +892,8 @@ internal static unsafe class VectorModule
                     Cuda.AtomicExchange(ref output->boolean_value, 0);
                 else if (opcode == 52 && local_any)
                     Cuda.AtomicExchange(ref output->boolean_value, 1);
-                Cuda.SyncThreads();
-                if (thread == 0 && opcode == 55)
+                mathblocks_vector_sync(phase);
+                if ((phase == 0 || phase == 3) && Cuda.ThreadIdx.X == 0 && opcode == 55)
                 {
                     output->scalar_value = (float)output->boolean_value;
                     output->boolean_value = 0;
@@ -872,16 +908,16 @@ internal static unsafe class VectorModule
                     mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     boolean_result[index] = opcode == 51 ? boolean_a[index] && boolean_b[index]
                         : opcode == 54 ? boolean_a[index] || boolean_b[index]
                         : boolean_a[index] != boolean_b[index];
                 break;
             case 53:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
-                Cuda.SyncThreads();
-                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                mathblocks_vector_sync(phase);
+                for (int index = row; output->valid && index < first->count; index += threads)
                     boolean_result[index] = !boolean_a[index];
                 break;
             case 56:
@@ -897,5 +933,16 @@ internal static unsafe class VectorModule
                 if (thread == 0) output->valid = 0;
                 break;
         }
+    }
+
+    // The public dispatch of the vector family: one block, every phase in one body.
+    [CudaDevice(Name = "mathblocks_vector_dispatch")]
+    private static void mathblocks_vector(
+        int opcode,
+        MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output)
+    {
+        mathblocks_vector_phase(opcode, inputs, input_count, output, 0);
     }
 }
