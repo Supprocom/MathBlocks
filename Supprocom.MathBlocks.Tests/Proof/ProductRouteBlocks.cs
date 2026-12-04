@@ -226,7 +226,8 @@ internal static class ProductRouteBlocks
             case "vector.add-scalar@1" or "vector.scale@1" or "vector.append@1" or "vector.prepend@1":
                 return [vector, MathBlockValue.Scalar(scalar)];
             case "vector.concatenate@1":
-                return [vector, MathBlockValue.Vector(second[..(rows / 2)], MathBlockUnit.Dimensionless)];
+                // The planner needs a positive row count for the second operand (RequireInputShapeRows, MathBlocksCUDAProgram.cs:1781-1793 at 7775f2d), so it is never shorter than one row.
+                return [vector, MathBlockValue.Vector(second[..(rows / 2 > 0 ? rows / 2 : rows)], MathBlockUnit.Dimensionless)];
             case "vector.gather@1":
                 return [vector, MathBlockValue.Vector(Indices(rows), MathBlockUnit.Dimensionless)];
             case "vector.slice@1":
