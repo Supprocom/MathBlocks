@@ -24,7 +24,7 @@ public sealed class OffsetValidityOracleTests
     public void TheProofClassesMatchTheOraclesForEverySpanAndCountsClass()
     {
         var failures = new List<string>();
-        var sets = ProofSets.ForSequences(Rows, includeReal: false, includeAllFalse: true);
+        var sets = ProofSets.ForSequences(Rows, includeSpoof: false, includeAllFalse: true);
         for (var kind = 0; kind < ProofCounts.SafetyKinds; kind++)
         {
             var counts = ProofCounts.Build(kind, Rows, 7, 101);

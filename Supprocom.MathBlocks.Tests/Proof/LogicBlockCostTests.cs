@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The per-row cost matrix of the logic blocks on the plain device route: every block on every input class of the proof matrix (typical, counts, extreme, near-overflow, subnormal,
-/// invalid, domain edge, mixed, and the real market columns when they exist), timed with CUDA events as the median of seven launches after a warm-up launch. A vector block is timed in
+/// invalid, domain edge, mixed, and the spoof market columns), timed with CUDA events as the median of seven launches after a warm-up launch. A vector block is timed in
 /// nanoseconds per row at 262,144 and 1,048,576 rows. A scalar or Boolean block takes one value per dispatch, so it is timed in nanoseconds per dispatch over 2,048 dispatches of one class.
 /// The scalar classes keep NaN and the infinities (such an operand is an invalid value); the vector classes replace them by zero, as the host does. The matrix goes to logic-blocks-cost.tsv.
 /// boolean-vector.any and boolean-vector.all are whole-vector reducers with no window form.
@@ -21,8 +21,6 @@ public sealed class LogicBlockCostTests
     public void TheLogicBlocksCostTheSamePerRowOnEveryInputClass()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
         var cells = new List<ProofCell>();
         var table = new List<string> { "identity\tclass\trows\tns_per_row" };
         using var device = new VectorBlockDevice();
@@ -71,7 +69,7 @@ public sealed class LogicBlockCostTests
 
     private static void Measure(VectorBlockDevice device, string identity, int rows, bool scalar, bool onlyTypical, List<ProofCell> cells, List<string> table)
     {
-        var sets = ProofSets.ForRows(rows, includeReal: true);
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var set = sets[setIndex];
