@@ -11,10 +11,6 @@ internal sealed class MathBlockWindowInformationKernel(MathBlockWindowInformatio
         BinaryShannonEntropy
     }
 
-    // The products of Dot(p, p), reused across the rows of a thread.
-    [ThreadStatic]
-    private static float[]? scratch;
-
     protected override float Evaluate(ReadOnlySpan<float> window)
     {
         if (!ProbabilityMathBlocks.IsDistributionSpan(window))
@@ -24,12 +20,9 @@ internal sealed class MathBlockWindowInformationKernel(MathBlockWindowInformatio
             case Form.ShannonEntropy:
                 return MathBlockProbability.ShannonEntropySpan(window);
             case Form.GiniImpurity:
-                var buffer = scratch;
-                if (buffer is null || buffer.Length < window.Length)
-                    scratch = buffer = new float[window.Length];
-                return 1f - MathBlockVectorMath.DotSelfSpan(window, buffer);
+                return 1f - MathBlockVectorMath.DotSelfSpan(window, MathBlockWindowScratch.Products(window.Length));
             default:
-                return MathBlockProbability.ShannonEntropySpan(window) / Math.Log(2f);
+                return MathBlockProbability.ShannonEntropySpan(window) / MathBlockScalar.NaturalLogarithm(2f);
         }
     }
 }

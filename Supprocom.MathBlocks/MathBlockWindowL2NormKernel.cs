@@ -4,5 +4,5 @@ namespace Supprocom.MathBlocks;
 internal sealed class MathBlockWindowL2NormKernel : MathBlockWindowSliceKernel
 {
     protected override float Evaluate(ReadOnlySpan<float> window) =>
-        MathBlockVectorMath.L2NormSpan(window, MathBlockWindowScratch.Get(window.Length));
+        MathBlockVectorMath.L2NormSpan(window, MathBlockWindowScratch.Products(window.Length));
 }

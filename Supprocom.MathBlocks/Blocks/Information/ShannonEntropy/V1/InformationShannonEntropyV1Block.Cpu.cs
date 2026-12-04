@@ -22,7 +22,7 @@ public static partial class MathBlockProbability
         var entropy = 0f;
         for (var index = 0; index < probabilities.Length; index++)
             if (probabilities[index] > 0f)
-                entropy -= probabilities[index] * Math.Log(probabilities[index]);
+                entropy -= probabilities[index] * MathBlockScalar.NaturalLogarithm(probabilities[index]);
         return entropy;
     }
 }
