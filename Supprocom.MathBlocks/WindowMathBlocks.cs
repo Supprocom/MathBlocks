@@ -144,13 +144,28 @@ internal static class WindowMathBlocks
         return result;
     }
 
-    // The forms the window batch accepts: those whose rows come from a kernel.
+    // The lifted forms the window batch accepts: the six that had a kernel in 0.7.1 (7775f2d CreateKernel). The kernels
+    // added in 0.7.2 do not make their forms batch-eligible, so the batch's contract is unchanged. The window-accurate
+    // forms are accepted by their kernel type.
+    private static readonly HashSet<string> BatchLiftedSources = new(StringComparer.Ordinal)
+    {
+        "vector.minimum",
+        "vector.maximum",
+        "vector.arg-minimum",
+        "vector.arg-maximum",
+        "vector.median",
+        "vector.quantile"
+    };
+
+    // The forms the window batch accepts: those whose rows come from a batch-eligible kernel.
     internal static bool TryGetBatchEntry(string formIdentity, out MathBlockWindowEntry entry)
     {
         var all = Entries;
         for (var index = 0; index < all.Count; index++)
         {
-            if (all[index].Form.Kernel is not null &&
+            var kernel = all[index].Form.Kernel;
+            if (kernel is not null &&
+                (kernel is MathBlockWindowAccurateKernel || BatchLiftedSources.Contains(all[index].Form.Source.Identifier)) &&
                 string.Equals(all[index].FormOperation.Identity, formIdentity, StringComparison.Ordinal))
             {
                 entry = all[index];
