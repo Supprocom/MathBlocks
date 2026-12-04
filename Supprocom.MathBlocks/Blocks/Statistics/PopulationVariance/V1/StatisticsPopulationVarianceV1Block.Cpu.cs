@@ -7,17 +7,7 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(values);
         if (MathBlockSpans.TryGet(values, out var span))
-        {
-            var spanMean = MathBlockVectorMath.SumSpan(span) / span.Length;
-            var spanSum = 0f;
-            for (var index = 0; index < span.Length; index++)
-            {
-                var difference = span[index] - spanMean;
-                spanSum += difference * difference;
-            }
-
-            return spanSum / span.Length;
-        }
+            return PopulationVarianceSpan(span);
 
         var mean = MathBlockVectorMath.Mean(values);
         var sum = 0f;
@@ -28,5 +18,19 @@ public static partial class MathBlockStatistics
         }
 
         return sum / values.Count;
+    }
+
+    // The span form of PopulationVariance, shared with the window kernels: the same accumulation in the same order.
+    internal static float PopulationVarianceSpan(ReadOnlySpan<float> span)
+    {
+        var spanMean = MathBlockVectorMath.SumSpan(span) / span.Length;
+        var spanSum = 0f;
+        for (var index = 0; index < span.Length; index++)
+        {
+            var difference = span[index] - spanMean;
+            spanSum += difference * difference;
+        }
+
+        return spanSum / span.Length;
     }
 }
