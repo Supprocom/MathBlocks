@@ -64,15 +64,13 @@ internal sealed class MathBlockWindowForm
     // width and the fill a valid scalar, all dimensionless, equal series lengths, and an integer width from 1 up to the
     // length. Anything else returns false having written nothing, and the caller then takes the allocating evaluation,
     // so every other outcome (an exception, an invalid result) stays that of Evaluate.
-    // The form writes its value into output (the fill where the row is not computed) and, when wantValid is set, the
-    // flag of each row into rowValid. The validity sibling writes 1 for a computed row and 0 for any other into output.
+    // The form writes its value into output (the fill where the row is not computed). The validity sibling writes 1 for
+    // a computed row and 0 for any other into output.
     // Allocation does not depend on the row count: the inputs array, and the kernel's own width-sized scratch.
     internal bool TryRunInto(
         ReadOnlySpan<MathBlockValue> inputs,
         bool validityForm,
-        bool wantValid,
         Span<float> output,
-        Span<bool> rowValid,
         out int rows)
     {
         rows = 0;
@@ -114,14 +112,12 @@ internal sealed class MathBlockWindowForm
             return false;
 
         MathBlockSpanKernels.RequireLength(output, count);
-        if (wantValid)
-            MathBlockSpanKernels.RequireRowValidLength(rowValid, count);
         var list = inputs.ToArray();
         // The sibling's flags are written into the first count bytes of the float span, then widened to 1 and 0 from the
         // last row down: float row r covers bytes 4r .. 4r + 3, which are above every flag byte below r still to be read.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var valid = validityForm ? flags : wantValid ? rowValid[..count] : default;
+        var valid = flags;
         if (kernel is not null)
         {
             var prepared = kernel.Prepare(list);

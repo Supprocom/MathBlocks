@@ -175,15 +175,13 @@ public sealed class MathBlockCudaOperationContract
         return CopyResult(result, output, context.NonConverged);
     }
 
-    /// <summary>Evaluates an elementwise or window form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
+    /// <summary>Evaluates an elementwise form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
     /// <remarks>
     /// <paramref name="output"/> equals the value of the form bit for bit, with the fill in every row that was not
     /// computed, and <paramref name="rowValid"/> equals the validity sibling. The result is invalid only when the
     /// evaluation as a whole cannot run, such as an input of the wrong kind; invalid rows alone never make it so.
-    /// For a window form the result is also invalid when the width is outside the sequence domain or the series
-    /// lengths differ, and the warm-up rows hold the fill and false.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The operation is not an <c>elementwise.*</c>, <c>window.*</c> or <c>window-accurate.*</c> form.</exception>
+    /// <exception cref="InvalidOperationException">The operation is not an <c>elementwise.*</c> form.</exception>
     /// <exception cref="ArgumentException">A span is shorter than the rows of the result; the message names the needed length.</exception>
     public MathBlockEvaluation EvaluateCoreCLR(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions)
     {
@@ -196,18 +194,16 @@ public sealed class MathBlockCudaOperationContract
             return new MathBlockEvaluation(true, kernelRows, 0);
 
         const string formPrefix = "elementwise.";
-        var isWindow = WindowMathBlocks.TryGetEntry(operation, out var windowEntry, out var windowValidity) && !windowValidity;
-        if (!isWindow && !Identity.StartsWith(formPrefix, StringComparison.Ordinal))
-            throw new InvalidOperationException($"'{Identity}' is not an elementwise or window form.");
+        if (!Identity.StartsWith(formPrefix, StringComparison.Ordinal))
+            throw new InvalidOperationException($"'{Identity}' is not an elementwise form.");
 
         var values = inputs.ToArray();
         var context = new MathBlockDomainContext(domainOptions);
         var form = operation.Evaluate(values, context);
         if (!form.IsValid)
             return new MathBlockEvaluation(false, form.Type.Rows, context.NonConverged);
-        var validityOperation = isWindow
-            ? windowEntry.ValidityOperation
-            : MathBlockCatalog.Standard.Get(("elementwise-valid." + Identity[formPrefix.Length..])[..^2], 1);
+        var validityIdentity = "elementwise-valid." + Identity[formPrefix.Length..];
+        var validityOperation = MathBlockCatalog.Standard.Get(validityIdentity[..^2], 1);
         var validity = validityOperation.Evaluate(values.AsSpan(0, values.Length - 1).ToArray(), new MathBlockDomainContext(domainOptions, counting: false));
         if (!validity.IsValid)
             return new MathBlockEvaluation(false, validity.Type.Rows, context.NonConverged);
@@ -241,7 +237,7 @@ public sealed class MathBlockCudaOperationContract
 
     private MathBlockSpanKernels.RowKernel? ResolveSpanRowKernel()
     {
-        spanRowKernel = MathBlockSpanKernels.FindRows(Identity) ?? MathBlockSpanKernels.FindWindowRows(operation);
+        spanRowKernel = MathBlockSpanKernels.FindRows(Identity);
         spanRowKernelResolved = true;
         return spanRowKernel;
     }
