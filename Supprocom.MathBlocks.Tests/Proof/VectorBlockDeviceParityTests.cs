@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// Compares window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on PatternResearcher's device route with CoreCLR, bit for bit in value and in validity: every input class and the
-/// real market columns at 262,144 rows and at the short series (one row, the rows before a window is full, a full window), for every window width and scale factor of the proof. Each
+/// spoof market columns at 262,144 rows and at the short series (one row, the rows before a window is full, a full window), for every window width and scale factor of the proof. Each
 /// dispatch of the route (the whole-vector contract, or the elementwise twin and its validity sibling, or the window form and its validity sibling) is compared with its CoreCLR evaluation.
 /// </summary>
 public sealed class VectorBlockDeviceParityTests
@@ -37,7 +37,7 @@ public sealed class VectorBlockDeviceParityTests
     {
         var failures = new List<string>();
         var calls = VectorBlockCalls.All(includeLifted: true);
-        var first = ProofSets.ForRows(VectorBlockCalls.ParityRows, includeReal: false)[0];
+        var first = ProofSets.ForRows(VectorBlockCalls.ParityRows, includeSpoof: false)[0];
         for (var callIndex = 0; callIndex < calls.Count; callIndex++)
         {
             for (var step = 0; step < calls[callIndex].Contracts.Length; step++)
@@ -56,8 +56,6 @@ public sealed class VectorBlockDeviceParityTests
     private static void Compare(string identity)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
         var calls = VectorBlockCalls.All(includeLifted: true);
@@ -76,7 +74,7 @@ public sealed class VectorBlockDeviceParityTests
 
     private static void CompareCall(VectorBlockDevice device, VectorBlockCall call, int rows, List<string> failures)
     {
-        var sets = ProofSets.ForRows(rows, includeReal: true);
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var first = VectorBlockCalls.Clean(sets[setIndex].First);

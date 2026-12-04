@@ -4,7 +4,7 @@ using System.Text;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Measures the vector-block table the one way the test and the 0.6.1 baseline console share: the same calls, the same input classes and real columns, the same row counts and the same
+/// Measures the vector-block table the one way the test and the 0.6.1 baseline console share: the same calls, the same input classes and spoof columns, the same row counts and the same
 /// timing method. The file has no test-framework dependency; the console links it unchanged.
 /// </summary>
 internal static class VectorBlockTable
@@ -20,7 +20,7 @@ internal static class VectorBlockTable
         for (var rowIndex = 0; rowIndex < rowCounts.Length; rowIndex++)
         {
             var rows = rowCounts[rowIndex];
-            var sets = ProofSets.ForRows(rows, includeReal: true);
+            var sets = ProofSets.ForRows(rows, includeSpoof: true);
             for (var callIndex = 0; callIndex < calls.Count; callIndex++)
             {
                 for (var setIndex = 0; setIndex < sets.Length; setIndex++)

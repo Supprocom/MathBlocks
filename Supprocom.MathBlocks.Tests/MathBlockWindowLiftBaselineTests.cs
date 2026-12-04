@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Supprocom.MathBlocks.Tests.Proof;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
@@ -12,8 +13,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
 {
-    private const string RealCloseFile =
-        "/home/claude/data/patternresearcher/cushion60-frames-2021-2024/close-mark-low.csv";
     private const string TsvVariable = "MATHBLOCKS_WK_BASELINE_TSV";
     private const string DefaultTsv = "wk-baseline.tsv";
     private const float Sentinel = -98_765.25f;
@@ -46,7 +45,7 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
         var path = Environment.GetEnvironmentVariable(TsvVariable);
         if (string.IsNullOrWhiteSpace(path))
             path = DefaultTsv;
-        var close = LoadClose();
+        var close = ProofSpoofMarketData.Get().Close;
         var lines = new List<string> { "form\tclass\tlength\twidth\tmedian_ms\tmin_ms\tns_per_row\tvalid_rows" };
         var clock = Stopwatch.StartNew();
         var skippedLong = false;
@@ -57,9 +56,7 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
             foreach (var source in Sources)
             {
                 var isInformation = source.StartsWith("information.", StringComparison.Ordinal);
-                var classes = new List<string> { "typical" };
-                if (close is not null)
-                    classes.Add("real-close");
+                var classes = new List<string> { "typical", "spoof-close" };
                 if (isInformation)
                     classes.Add("probability");
                 foreach (var series in classes.ToArray())
@@ -77,8 +74,6 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
             }
             File.WriteAllLines(path, lines);
         }
-        if (close is null)
-            output.WriteLine("real-close class skipped: " + RealCloseFile + " is missing.");
         if (skippedLong)
             output.WriteLine("Some long cells were skipped: the time budget was reached.");
         output.WriteLine("Rows written: " + (lines.Count - 1).ToString(CultureInfo.InvariantCulture) +
@@ -93,7 +88,7 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
         string series,
         int length,
         int width,
-        float[]? close,
+        float[] close,
         bool isLong)
     {
         var inputs = BuildInputs(source, series, length, width, close);
@@ -136,13 +131,13 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
     }
 
     // Parameters and units come from a small template; the one series input is replaced by the class's series.
-    private static MathBlockValue[] BuildInputs(string source, string series, int length, int width, float[]? close)
+    private static MathBlockValue[] BuildInputs(string source, string series, int length, int width, float[] close)
     {
         if (string.Equals(series, "probability", StringComparison.Ordinal))
             return CreateSourceInputs(source, length, width, 7_000 + width);
         var inputs = CreateSourceInputs(source, 8, width, 7_000 + width);
-        var data = string.Equals(series, "real-close", StringComparison.Ordinal)
-            ? Tile(close!, length)
+        var data = string.Equals(series, "spoof-close", StringComparison.Ordinal)
+            ? Tile(close, length)
             : RandomWalk(length, 12_345 + width);
         for (var index = 0; index < inputs.Length; index++)
         {
@@ -174,33 +169,5 @@ public sealed class MathBlockWindowLiftBaselineTests(ITestOutputHelper output)
         for (var row = 0; row < length; row++)
             values[row] = source[row % source.Length];
         return values;
-    }
-
-    // Field 0 must start with a year below 2025 (no 2025 or 2026 row is ever read); field 1 is the close.
-    private static float[]? LoadClose()
-    {
-        if (!File.Exists(RealCloseFile))
-            return null;
-        var values = new List<float>();
-        var first = true;
-        foreach (var line in File.ReadLines(RealCloseFile))
-        {
-            if (first)
-            {
-                first = false;
-                continue;
-            }
-            if (line.Length == 0)
-                continue;
-            var fields = line.Split(',');
-            if (fields.Length < 2 || fields[0].Length < 4 ||
-                !int.TryParse(fields[0].AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year) ||
-                year >= 2025)
-            {
-                throw new InvalidOperationException("The close file has a row outside 2021-2024 or a malformed row.");
-            }
-            values.Add(float.Parse(fields[1], NumberStyles.Float, CultureInfo.InvariantCulture));
-        }
-        return values.Count == 0 ? null : [.. values];
     }
 }

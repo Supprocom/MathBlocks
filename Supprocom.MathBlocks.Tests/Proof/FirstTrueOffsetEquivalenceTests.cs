@@ -23,7 +23,7 @@ public sealed class FirstTrueOffsetEquivalenceTests
     [Fact]
     public void TheLinearPathMatchesTheScanOverTheClassMatrix()
     {
-        var sets = ProofSets.ForSequences(MatrixRows, includeReal: true, includeAllFalse: true);
+        var sets = ProofSets.ForSequences(MatrixRows, includeSpoof: true, includeAllFalse: true);
         ProofParameter[] spans = [.. SequenceOps.SpanSafety, .. WideSpans];
         var failures = new List<string>();
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)

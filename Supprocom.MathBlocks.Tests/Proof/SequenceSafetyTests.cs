@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The safety proof of the six new sequence operations and their -valid siblings on CoreCLR, in the normal suite: every row's value bits and validity against an independent
-/// evaluation of the design over the input-class matrix (the seven base classes, Mixed, the all-false predicate and the real market columns when present), four counts classes
+/// evaluation of the design over the input-class matrix (the seven base classes, Mixed, the all-false predicate and the spoof market columns), four counts classes
 /// and PatternResearcher's parameter range; the output length; the causality label; and the whole-call-invalid inputs.
 /// </summary>
 public sealed class SequenceSafetyTests
@@ -47,7 +47,7 @@ public sealed class SequenceSafetyTests
         for (var lengthIndex = 0; lengthIndex < lengths.Length; lengthIndex++)
         {
             var length = lengths[lengthIndex];
-            var set = ProofSets.ForSequences(length, includeReal: false, includeAllFalse: false)[0];
+            var set = ProofSets.ForSequences(length, includeSpoof: false, includeAllFalse: false)[0];
             var counts = ProofCounts.Build(0, length, GapPeriod, SeriesPeriod);
             for (var nameIndex = 0; nameIndex < SequenceOps.Names.Length; nameIndex++)
             {
@@ -82,7 +82,7 @@ public sealed class SequenceSafetyTests
     [Fact]
     public void BadParametersAndBadCountsInvalidateTheWholeCall()
     {
-        var set = ProofSets.ForSequences(40, includeReal: false, includeAllFalse: false)[0];
+        var set = ProofSets.ForSequences(40, includeSpoof: false, includeAllFalse: false)[0];
         var good = ProofCounts.Build(0, 40, GapPeriod, SeriesPeriod);
         var failures = new List<string>();
         for (var index = 0; index < SequenceOps.Names.Length; index++)
@@ -114,9 +114,7 @@ public sealed class SequenceSafetyTests
 
     private static void Sweep(string name)
     {
-        var sets = ProofSets.ForSequences(Rows, includeReal: true, includeAllFalse: true);
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
+        var sets = ProofSets.ForSequences(Rows, includeSpoof: true, includeAllFalse: true);
         var parameters = SequenceOps.Parameters(name, SequenceOps.ShiftSafety, SequenceOps.SpanSafety);
         var failures = new List<string>();
         var cases = 0;

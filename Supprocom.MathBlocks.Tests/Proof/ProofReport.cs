@@ -1,29 +1,21 @@
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Writes the proof tables and the provenance notes. The folder is the experiments folder of the proof run when its parent exists,
-/// <c>MATHBLOCKS_PROOF_OUT</c> when that variable is set, and the test output folder otherwise.
+/// Writes the proof tables. A file is written only when the environment variable <c>MATHBLOCKS_PROOF_OUT</c> names a folder; otherwise nothing is written and the tables stay in the test output.
 /// </summary>
 internal static class ProofReport
 {
-    private const string DefaultFolder = "/home/claude/MathBlocks-Overwatch/projects/mathblocks/experiments/2026-11-15-proof";
+    private const string FolderVariable = "MATHBLOCKS_PROOF_OUT";
 
-    /// <summary>Writes a text file into the report folder and returns its path.</summary>
+    /// <summary>Writes a text file into the report folder and returns its path, or returns an empty string when no folder is named.</summary>
     internal static string WriteText(string fileName, string text)
     {
-        var folder = Folder();
+        var folder = Environment.GetEnvironmentVariable(FolderVariable);
+        if (string.IsNullOrEmpty(folder))
+            return string.Empty;
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, fileName);
         File.WriteAllText(path, text);
         return path;
-    }
-
-    private static string Folder()
-    {
-        var configured = Environment.GetEnvironmentVariable("MATHBLOCKS_PROOF_OUT");
-        if (!string.IsNullOrEmpty(configured))
-            return configured;
-        var parent = Path.GetDirectoryName(DefaultFolder);
-        return parent is not null && Directory.Exists(parent) ? DefaultFolder : Path.Combine(AppContext.BaseDirectory, "proof");
     }
 }

@@ -25,8 +25,6 @@ public sealed class VectorBlockTwinReferenceTimingTests
     public void LiftedTwinsAreConsistentlyFastAndWithinTwiceThePerRowElementwiseOperation()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
         var measured = Measure(LiftedCalls());
         var table = Render(measured);
         Console.WriteLine(table);
@@ -77,7 +75,7 @@ public sealed class VectorBlockTwinReferenceTimingTests
         for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
         {
             var rows = VectorBlockCalls.TimingRows[rowIndex];
-            var sets = ProofSets.ForRows(rows, includeReal: true);
+            var sets = ProofSets.ForRows(rows, includeSpoof: true);
             for (var callIndex = 0; callIndex < calls.Count; callIndex++)
             {
                 var call = calls[callIndex];
