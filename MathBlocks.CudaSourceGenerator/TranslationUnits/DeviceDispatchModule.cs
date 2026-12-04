@@ -54,7 +54,7 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_vector_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_vector_phase(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int phase) => throw new NotSupportedException();
+    private static void mathblocks_vector_phase(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int phase, int row_start, int row_stride) => throw new NotSupportedException();
 
     [CudaExternal]
     private static void mathblocks_window_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
@@ -143,7 +143,14 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output,
         int phase)
     {
-        mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase);
+        // The rows phase strides the whole grid; the head and tail run no row loop (a start past every count).
+        int row_start = phase == 2
+            ? (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X
+            : 2147483647;
+        int row_stride = phase == 2
+            ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
+            : (int)Cuda.BlockDim.X;
+        mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase, row_start, row_stride);
     }
 
     [CudaGlobal]

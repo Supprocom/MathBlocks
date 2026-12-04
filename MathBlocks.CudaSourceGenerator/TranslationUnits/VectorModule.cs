@@ -414,20 +414,18 @@ internal static unsafe class VectorModule
         MathBlockSlot** inputs,
         int input_count,
         MathBlockSlot* output,
-        int phase)
+        int phase,
+        int row_start,
+        int row_stride)
     {
         // thread: 0 only for the single thread that runs the head and header steps (phases 0 and 1).
-        // row: where this thread's row loops start; past every count in the phases without row loops (1 and 3).
-        // threads: the stride of the row loops.
+        // row: where this thread's row loops start, passed in by the kernel (grid indexing lives in the dispatch
+        // kernels only): the block-local thread in phase 0, the global thread in phase 2, past every count (the
+        // largest int) in the phases without row loops (1 and 3).
+        // threads: the stride of the row loops, passed in the same way (block size, or grid size in phase 2).
         int thread = phase == 0 || phase == 1 ? (int)Cuda.ThreadIdx.X : -1;
-        int row = phase == 0
-            ? (int)Cuda.ThreadIdx.X
-            : phase == 2
-                ? (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X
-                : 2147483647;
-        int threads = phase == 2
-            ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
-            : (int)Cuda.BlockDim.X;
+        int row = row_start;
+        int threads = row_stride;
         MathBlockSlot* first = Cuda.ReadOnly(input_count > 0 ? inputs[0] : null);
         MathBlockSlot* second = Cuda.ReadOnly(input_count > 1 ? inputs[1] : null);
         MathBlockSlot* third = Cuda.ReadOnly(input_count > 2 ? inputs[2] : null);
@@ -943,6 +941,6 @@ internal static unsafe class VectorModule
         int input_count,
         MathBlockSlot* output)
     {
-        mathblocks_vector_phase(opcode, inputs, input_count, output, 0);
+        mathblocks_vector_phase(opcode, inputs, input_count, output, 0, (int)Cuda.ThreadIdx.X, (int)Cuda.BlockDim.X);
     }
 }
