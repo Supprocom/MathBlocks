@@ -27,9 +27,7 @@ public sealed class RowFunctionTimingTests
     public void RowFunctionsAreConsistentlyFastAndNoSlowerThanInlineArithmeticOrTheDispatch()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(Rows, includeReal: true);
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
+        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
         var dispatch = DispatchNanoseconds(sets[0]);
         var cells = new List<ProofCell>();
         using (var session = new ProofDeviceSession(RowFunctionKernels.Source(), "proof-row-timing.cu"))

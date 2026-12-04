@@ -167,7 +167,7 @@ public sealed class SumOverOffsetsKernelTests
     {
         const int Rows = 4096;
         var failures = new List<string>();
-        var sets = ProofSets.ForSequences(Rows, includeReal: false, includeAllFalse: false);
+        var sets = ProofSets.ForSequences(Rows, includeSpoof: false, includeAllFalse: false);
         for (var setIndex = 0; setIndex < sets.Length && failures.Count < MaximumFailures; setIndex++)
         {
             var set = sets[setIndex];

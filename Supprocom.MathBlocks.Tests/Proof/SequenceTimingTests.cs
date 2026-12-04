@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The speed proof of the six new sequence operations on CoreCLR over 100,000 rows: every input class (the real market columns when present) against three counts classes (all
+/// The speed proof of the six new sequence operations on CoreCLR over 100,000 rows: every input class (the spoof market columns) against three counts classes (all
 /// contiguous, a gap every 10 rows, series starts every 1000 rows) across PatternResearcher's parameter range, as the median of five evaluations after a warm-up, in nanoseconds
 /// per row. A -valid sibling is timed on the Typical, Mixed, Invalid and AllFalse classes only. The numbers go to l3-timing-&lt;group&gt;.tsv. Each cell is the median of 15 timed evaluations
 /// (see <see cref="ProofTiming"/> for the evaluations that count).
@@ -44,9 +44,7 @@ public sealed class SequenceTimingTests
     private static void Measure(string table, string[] names, ProofParameter[] parameters)
     {
         var firstTrue = Array.IndexOf(names, SequenceOps.FirstTrue) >= 0;
-        var sets = ProofSets.ForSequences(Rows, includeReal: true, includeAllFalse: firstTrue);
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
+        var sets = ProofSets.ForSequences(Rows, includeSpoof: true, includeAllFalse: firstTrue);
         var counts = new MathBlockValue[ProofCounts.TimingKinds];
         for (var kind = 0; kind < counts.Length; kind++)
             counts[kind] = MathBlockValue.Vector(ProofCounts.Build(kind, Rows, GapPeriod, SeriesPeriod));

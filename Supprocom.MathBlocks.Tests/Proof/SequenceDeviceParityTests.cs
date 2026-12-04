@@ -44,7 +44,7 @@ public sealed class SequenceDeviceParityTests
     public void CUDAMatchesCoreCLRForMaximumOverOffsetsAtTheTimingSpansAndSignedZeros()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForSequences(Rows, includeReal: true, includeAllFalse: true);
+        var sets = ProofSets.ForSequences(Rows, includeSpoof: true, includeAllFalse: true);
         var zeros = new float[Rows];
         var zeroAvailable = new bool[Rows];
         var random = new Random(20261120);
@@ -69,7 +69,7 @@ public sealed class SequenceDeviceParityTests
     }
 
     private static void Compare(string name) =>
-        Compare(name, ProofSets.ForSequences(Rows, includeReal: true, includeAllFalse: true), SequenceOps.Parameters(name, SequenceOps.ShiftDevice, SequenceOps.SpanDevice));
+        Compare(name, ProofSets.ForSequences(Rows, includeSpoof: true, includeAllFalse: true), SequenceOps.Parameters(name, SequenceOps.ShiftDevice, SequenceOps.SpanDevice));
 
     private static void Compare(string name, ProofSet[] sets, ProofParameter[] parameters)
     {
