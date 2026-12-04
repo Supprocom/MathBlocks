@@ -23,7 +23,8 @@ public sealed class MathBlockEvaluateIntoTests
 
     private static readonly int[] RowCounts = [0, 1, 7, 8, 9, 1_000, 4_097];
     private static readonly int[] NonEmptyRowCounts = [1, 7, 8, 9, 1_000, 4_097];
-    private static readonly int[] WindowWidths = [3, 8, 89];
+    private static readonly int[] WindowWidths = [1, 3, 8, 89];
+    private static readonly float[] Probabilities = [0f, 0.3f, 0.5f, 1f, 1.5f];
     private static readonly float[] ScalarParameters = [1.5f, 3e38f, -0f];
     private static readonly float[] Exponents = [2f, 0.5f];
 
@@ -80,9 +81,7 @@ public sealed class MathBlockEvaluateIntoTests
     /// <summary>Gets the routes that have the form and validity overload.</summary>
     public static TheoryData<string> FormRoutes =>
     [
-        "elementwise.scalar.negate@1", "elementwise.scalar.minimum@1", "window.vector.median@1",
-        "window.vector.maximum@1", "window.vector.standardize@1", "window.statistics.root-mean-square@1",
-        "window.path.total-variation@1", "window-accurate.sum@1", "window-accurate.sample-standard-deviation@1"
+        "elementwise.scalar.negate@1", "elementwise.scalar.minimum@1"
     ];
 
     /// <summary>Verifies the vector routes into a span equal the allocating evaluation on every row count and value class.</summary>
@@ -227,16 +226,26 @@ public sealed class MathBlockEvaluateIntoTests
         {
             foreach (var (name, series) in MathBlockWindowKernelTestSupport.CreateSeries(rows, Seed + rows))
             {
-                foreach (var width in WindowWidths)
+                // The widths of the plan plus the series length; fills: the sentinel and a value of the series.
+                foreach (var width in WindowWidths.Append(rows).Distinct())
                 {
-                    MathBlockValue[] inputs = hasParameter
-                        ? [MathBlockValue.Vector(series), MathBlockValue.Scalar(0.3f), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Fill)]
-                        : [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(Fill)];
-                    var difference = Differ(form, inputs, MathBlockDomainOptions.Default) ??
-                        Differ(validity, inputs[..^1], MathBlockDomainOptions.Default) ??
-                        DifferRows(form, validity, inputs, MathBlockDomainOptions.Default);
-                    if (difference is not null)
-                        failures.Add($"{formIdentity} {name} rows {rows} width {width}: {difference}");
+                    foreach (var fill in new[] { Fill, series[rows / 2] })
+                    {
+                        foreach (var probability in hasParameter ? Probabilities : [0.3f])
+                        {
+                            MathBlockValue[] inputs = hasParameter
+                                ? [MathBlockValue.Vector(series), MathBlockValue.Scalar(probability), MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)]
+                                : [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
+                            var difference = Differ(form, inputs, MathBlockDomainOptions.Default) ??
+                                Differ(validity, inputs[..^1], MathBlockDomainOptions.Default);
+                            if (difference is not null)
+                            {
+                                failures.Add(string.Create(
+                                    CultureInfo.InvariantCulture,
+                                    $"{formIdentity} {name} rows {rows} width {width} fill {fill} p {probability}: {difference}"));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -264,8 +273,7 @@ public sealed class MathBlockEvaluateIntoTests
         for (var index = 0; index < cases.Length; index++)
         {
             var difference = Differ(form, cases[index], MathBlockDomainOptions.Default) ??
-                Differ(validity, cases[index][..^1], MathBlockDomainOptions.Default) ??
-                DifferRows(form, validity, cases[index], MathBlockDomainOptions.Default);
+                Differ(validity, cases[index][..^1], MathBlockDomainOptions.Default);
             if (difference is not null)
                 failures.Add($"case {index}: {difference}");
         }
@@ -273,16 +281,64 @@ public sealed class MathBlockEvaluateIntoTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    /// <summary>Verifies the form-and-validity overload accepts the window forms and still rejects any other operation.</summary>
+    /// <summary>Verifies the form-and-validity overload is unchanged: it takes elementwise forms only, with the 0.7.1 message.</summary>
     [Fact]
-    public void FormAndValidityOverloadRejectsOtherOperations()
+    public void FormAndValidityOverloadStillRejectsOtherOperations()
     {
-        var add = MathBlockCudaDeviceModule.GetOperation("vector.add@1");
-        var sibling = MathBlockCudaDeviceModule.GetOperation("window-valid.vector.median@1");
         var inputs = new[] { MathBlockValue.Vector([1f, 2f]), MathBlockValue.Vector([3f, 4f]) };
 
-        Assert.Throws<InvalidOperationException>(() => add.EvaluateCoreCLR(inputs, new float[2], new bool[2], MathBlockDomainOptions.Default));
-        Assert.Throws<InvalidOperationException>(() => sibling.EvaluateCoreCLR(inputs, new float[2], new bool[2], MathBlockDomainOptions.Default));
+        foreach (var identity in new[] { "vector.add@1", "window.vector.median@1", "window-valid.vector.median@1" })
+        {
+            var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+            var exception = Assert.Throws<InvalidOperationException>(
+                () => contract.EvaluateCoreCLR(inputs, new float[2], new bool[2], MathBlockDomainOptions.Default));
+            Assert.Equal($"'{identity}' is not an elementwise form.", exception.Message);
+        }
+    }
+
+    /// <summary>Verifies vector.repeat at counts 0, NaN and 2^31 gives the allocating evaluation's outcome through both routes.</summary>
+    [Fact]
+    public void RepeatAtTheEdgeCountsTakesTheAllocatingOutcome()
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation("vector.repeat@1");
+        var failures = new List<string>();
+        foreach (var count in new[] { 0f, float.NaN, 2_147_483_648f, 4_294_967_296f, 1_000_001f })
+        {
+            var inputs = new[] { MathBlockValue.Scalar(1.5f), MathBlockValue.Scalar(count) };
+            var difference = Differ(contract, inputs, MathBlockDomainOptions.Default);
+            if (difference is not null)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"count {count}: {difference}"));
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.False(contract.EvaluateCoreCLR(
+            [MathBlockValue.Scalar(1.5f), MathBlockValue.Scalar(2_147_483_648f)], new float[4], MathBlockDomainOptions.Default).IsValid);
+    }
+
+    /// <summary>
+    /// Verifies the non-converged count of the kernel route equals the one of the allocating route: a default-valued
+    /// options instance is not the default instance, so the cube root takes the allocating evaluation under it.
+    /// </summary>
+    [Fact]
+    public void NonConvergedCountEqualsTheAllocatingRoutes()
+    {
+        var failures = new List<string>();
+        foreach (var identity in new[] { "elementwise.scalar.cube-root@1", "elementwise.scalar.negate@1", "vector.add@1" })
+        {
+            var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+            foreach (var (name, values) in Classes(1_000, Seed))
+            {
+                MathBlockValue[] inputs = identity.StartsWith("vector.", StringComparison.Ordinal)
+                    ? [MathBlockValue.Vector(values), MathBlockValue.Vector(values)]
+                    : [MathBlockValue.Vector(values), MathBlockValue.Scalar(Fill)];
+                var kernel = contract.EvaluateCoreCLR(inputs, new float[1_000], MathBlockDomainOptions.Default);
+                var allocating = contract.EvaluateCoreCLR(inputs, new float[1_000], new MathBlockDomainOptions());
+                if (kernel.NonConvergedCount != allocating.NonConvergedCount || kernel.IsValid != allocating.IsValid || kernel.Rows != allocating.Rows)
+                    failures.Add($"{identity} {name}: {kernel} against {allocating}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     /// <summary>Verifies a span shorter than the rows throws an exception that names the needed and the supplied length.</summary>
@@ -494,6 +550,7 @@ public sealed class MathBlockEvaluateIntoTests
 
         var values = ExpectedRows(expected);
         var output = new float[values.Length];
+        FillWithGarbage(output);
         var actual = contract.EvaluateCoreCLR(inputs, output, options);
         if (!actual.IsValid)
             return "invalid, the allocating evaluation is valid";
@@ -520,6 +577,9 @@ public sealed class MathBlockEvaluateIntoTests
         var flags = validity.EvaluateCoreCLR(inputs[..^1], options).AsBooleanVector().ToArray();
         var output = new float[values.Length];
         var rowValid = new bool[flags.Length];
+        FillWithGarbage(output);
+        for (var row = 0; row < flags.Length; row++)
+            rowValid[row] = !flags[row];
         var actual = form.EvaluateCoreCLR(inputs, output, rowValid, options);
         if (!actual.IsValid)
             return "rows overload: invalid, the allocating evaluation is valid";
@@ -532,6 +592,14 @@ public sealed class MathBlockEvaluateIntoTests
         }
 
         return FirstBitDifference(values, output) is { } difference ? "rows overload: " + difference : null;
+    }
+
+    // Every byte 0xFF in even rows and a NaN payload in odd rows: a row that is not written keeps a pattern no result equals,
+    // and for the validity sibling no flag byte is 0 or 1 unless the kernel wrote it.
+    private static void FillWithGarbage(float[] output)
+    {
+        for (var row = 0; row < output.Length; row++)
+            output[row] = BitConverter.Int32BitsToSingle(row % 2 == 0 ? unchecked((int)0xFFFFFFFF) : 0x7FC1_2345);
     }
 
     private static float[] ExpectedRows(MathBlockValue value)
