@@ -132,6 +132,26 @@ internal static class WindowMathBlocks
     // operations are the instances registered in MathBlockCatalog.Windowed and MathBlockCatalog.Standard.
     internal static IReadOnlyList<MathBlockWindowEntry> Entries => entries.Value;
 
+    // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
+    // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
+    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockWindowEntry entry, out bool validity)
+    {
+        var all = Entries;
+        for (var index = 0; index < all.Count; index++)
+        {
+            var isForm = ReferenceEquals(all[index].FormOperation, operation);
+            if (!isForm && !ReferenceEquals(all[index].ValidityOperation, operation))
+                continue;
+            entry = all[index];
+            validity = !isForm;
+            return true;
+        }
+
+        entry = null!;
+        validity = false;
+        return false;
+    }
+
     internal static MathBlockOperation[] CreateOperations()
     {
         var all = Entries;

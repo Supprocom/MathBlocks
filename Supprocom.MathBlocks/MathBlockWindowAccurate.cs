@@ -58,8 +58,8 @@ internal static class MathBlockWindowAccurate
         int width,
         bool mean,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var sum = new MathBlockExactAccumulator();
         for (var row = 0; row < count; row++)
@@ -88,8 +88,8 @@ internal static class MathBlockWindowAccurate
         bool sample,
         bool deviation,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var first = new MathBlockExactAccumulator();
         var second = new MathBlockExactAccumulator();
