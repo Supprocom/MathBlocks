@@ -25,10 +25,10 @@ public sealed class ProductRouteCostTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var cells = new List<ProofCell>();
         var table = new List<string> { Header };
-        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.All.Length; blockIndex++)
+        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.CostBlocks.Length; blockIndex++)
         {
             for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
-                Measure(ProductRouteBlocks.All[blockIndex], VectorBlockCalls.TimingRows[rowIndex], ProductRouteBlocks.Classes, cells, table);
+                Measure(ProductRouteBlocks.CostBlocks[blockIndex], VectorBlockCalls.TimingRows[rowIndex], ProductRouteBlocks.Classes, cells, table);
         }
 
         File.WriteAllText(TablePath(string.Empty), string.Join('\n', table) + "\n");
@@ -45,16 +45,16 @@ public sealed class ProductRouteCostTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var cells = new List<ProofCell>();
         var table = new List<string> { Header };
-        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.All.Length; blockIndex++)
+        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.CostBlocks.Length; blockIndex++)
         {
             for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
-                Measure(ProductRouteBlocks.All[blockIndex], VectorBlockCalls.TimingRows[rowIndex], [ProductRouteBlocks.Typical], cells, table);
+                Measure(ProductRouteBlocks.CostBlocks[blockIndex], VectorBlockCalls.TimingRows[rowIndex], [ProductRouteBlocks.Typical], cells, table);
         }
 
         var failures = new List<string>();
-        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.All.Length; blockIndex++)
+        for (var blockIndex = 0; blockIndex < ProductRouteBlocks.CostBlocks.Length; blockIndex++)
         {
-            var identity = ProductRouteBlocks.All[blockIndex];
+            var identity = ProductRouteBlocks.CostBlocks[blockIndex];
             var small = cells.First(cell => string.Equals(cell.Operation, Operation(identity, VectorBlockCalls.TimingRows[0]), StringComparison.Ordinal));
             var large = cells.First(cell => string.Equals(cell.Operation, Operation(identity, VectorBlockCalls.TimingRows[1]), StringComparison.Ordinal));
             var ratio = large.NanosecondsPerRow * VectorBlockCalls.TimingRows[1] / (small.NanosecondsPerRow * VectorBlockCalls.TimingRows[0]);
@@ -74,10 +74,10 @@ public sealed class ProductRouteCostTests
     // One program per block and row count; every class is uploaded to it and timed.
     private static void Measure(string identity, int rows, string[] classes, List<ProofCell> cells, List<string> table)
     {
-        using var run = new ProductRouteRun(identity, ProductRouteBlocks.Operands(identity, ProductRouteBlocks.Typical, rows), chained: false);
+        using var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: false);
         for (var classIndex = 0; classIndex < classes.Length; classIndex++)
         {
-            var inputs = ProductRouteBlocks.Operands(identity, classes[classIndex], rows);
+            var inputs = ProductRouteBlocks.Required(identity, classes[classIndex], rows);
             _ = run.TimeLaunch(inputs);
             var times = new float[Samples];
             for (var sample = 0; sample < Samples; sample++)
