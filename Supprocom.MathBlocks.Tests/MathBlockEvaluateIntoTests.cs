@@ -90,6 +90,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(VectorRouteIdentities))]
     public void VectorRoutesEqualTheAllocatingEvaluation(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var failures = new List<string>();
         foreach (var rows in RowCounts)
@@ -172,6 +173,7 @@ public sealed class MathBlockEvaluateIntoTests
     [InlineData("elementwise.scalar.cube-root@1")]
     public void ElementwiseFormsEqualTheAllocatingEvaluation(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var validity = MathBlockCudaDeviceModule.GetOperation("elementwise-valid." + identity["elementwise.".Length..]);
         var failures = new List<string>();
@@ -214,6 +216,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(WindowSources))]
     public void WindowFormsEqualTheAllocatingEvaluation(string source)
     {
+        ArgumentNullException.ThrowIfNull(source);
         const string accuratePrefix = "accurate:";
         var accurate = source.StartsWith(accuratePrefix, StringComparison.Ordinal);
         var formIdentity = accurate ? $"window-accurate.{source[accuratePrefix.Length..]}@1" : $"window.{source}@1";
@@ -347,6 +350,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(AllocationRoutes))]
     public void AShortOutputThrowsAndNamesTheLengths(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var inputs = RouteInputs(identity, 64);
 
@@ -363,6 +367,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(FormRoutes))]
     public void AShortRowValiditySpanThrowsAndNamesTheLengths(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var inputs = RouteInputs(identity, 64);
 
@@ -386,6 +391,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(AllocationRoutes))]
     public void ALongOutputIsAcceptedAndItsTailIsUntouched(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var inputs = RouteInputs(identity, 64);
         var output = new float[70];
@@ -405,6 +411,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(AllocationRoutes))]
     public void AllocationDoesNotGrowWithTheRows(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var shortInputs = RouteInputs(identity, ShortRows);
         var longInputs = RouteInputs(identity, LongRows);
@@ -439,6 +446,7 @@ public sealed class MathBlockEvaluateIntoTests
     [MemberData(nameof(FormRoutes))]
     public void AllocationWithValidityDoesNotGrowWithTheRows(string identity)
     {
+        ArgumentNullException.ThrowIfNull(identity);
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var shortInputs = RouteInputs(identity, ShortRows);
         var longInputs = RouteInputs(identity, LongRows);
