@@ -609,7 +609,8 @@ internal static unsafe class VectorModule
                     float step = output->count == 1 ? 0.0f : (end - start) / (output->count - 1);
                     for (int index = thread; index < output->count; index += Cuda.BlockDim.X)
                     {
-                        result[index] = index == output->count - 1 ? end : start + step * index;
+                        // As MathBlockVectorMath.Linspace: one element is start; otherwise the last is end.
+                        result[index] = output->count == 1 ? start : index == output->count - 1 ? end : start + step * index;
                         if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                     }
                 }
@@ -663,7 +664,9 @@ internal static unsafe class VectorModule
                     output->scalar_value = opcode == 28
                         ? mathblocks_compensated_absolute_sum(a, first->count)
                         : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
-                    if (!float.IsFinite(output->scalar_value) || output->scalar_value == 0.0f) output->valid = 0;
+                    // CoreCLR scales by 1 / norm and checks the finite result rows: an empty input gives a valid empty
+                    // vector, a zero norm gives an infinity or NaN row (invalid in the row loop), and an infinite
+                    // norm scales every row to zero (valid). No validity is decided from the norm here.
                 }
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
