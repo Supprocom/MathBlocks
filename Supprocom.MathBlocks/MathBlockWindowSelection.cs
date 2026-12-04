@@ -22,8 +22,8 @@ internal static class MathBlockWindowSelection
         float fill,
         bool maximum,
         bool position,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var deque = new int[width];
         var head = 0;
@@ -82,8 +82,8 @@ internal static class MathBlockWindowSelection
         int width,
         float probability,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         if (probability is not (>= 0f and <= 1f))
         {
@@ -128,11 +128,11 @@ internal static class MathBlockWindowSelection
         return bits >= 0 ? bits : bits ^ int.MaxValue;
     }
 
-    private static void Store(float[]? values, bool[]? valid, int row, float fill, float value, bool computed)
+    private static void Store(Span<float> values, Span<bool> valid, int row, float fill, float value, bool computed)
     {
-        if (values is not null)
+        if (!values.IsEmpty)
             values[row] = computed ? value : fill;
-        if (valid is not null)
+        if (!valid.IsEmpty)
             valid[row] = computed;
     }
 

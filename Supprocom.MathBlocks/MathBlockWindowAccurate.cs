@@ -58,8 +58,8 @@ internal static class MathBlockWindowAccurate
         int width,
         bool mean,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var sum = new MathBlockExactAccumulator();
         for (var row = 0; row < count; row++)
@@ -88,8 +88,8 @@ internal static class MathBlockWindowAccurate
         bool sample,
         bool deviation,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var first = new MathBlockExactAccumulator();
         var second = new MathBlockExactAccumulator();
@@ -209,11 +209,11 @@ internal static class MathBlockWindowAccurate
         return zh;
     }
 
-    private static void Store(float[]? values, bool[]? valid, int row, float fill, float value, bool computed)
+    private static void Store(Span<float> values, Span<bool> valid, int row, float fill, float value, bool computed)
     {
-        if (values is not null)
+        if (!values.IsEmpty)
             values[row] = computed ? value : fill;
-        if (valid is not null)
+        if (!valid.IsEmpty)
             valid[row] = computed;
     }
 }

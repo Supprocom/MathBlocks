@@ -163,7 +163,7 @@ public sealed class MathBlockCudaOperationContract
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
-        if (SpanKernel is { } kernel && kernel(inputs, output, out var kernelRows, out var kernelValid))
+        if (SpanKernel is { } kernel && kernel(inputs, output, domainOptions, out var kernelRows, out var kernelValid))
             return new MathBlockEvaluation(kernelValid, kernelRows, 0);
 
         var values = inputs.ToArray();
@@ -184,7 +184,7 @@ public sealed class MathBlockCudaOperationContract
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
-        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, out var kernelRows))
+        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, domainOptions, out var kernelRows))
             return new MathBlockEvaluation(true, kernelRows, 0);
 
         const string formPrefix = "elementwise.";
@@ -224,7 +224,7 @@ public sealed class MathBlockCudaOperationContract
 
     private MathBlockSpanKernels.Kernel? ResolveSpanKernel()
     {
-        spanKernel = MathBlockSpanKernels.Find(Identity);
+        spanKernel = MathBlockSpanKernels.Find(Identity) ?? MathBlockSpanKernels.FindWindow(operation);
         spanKernelResolved = true;
         return spanKernel;
     }

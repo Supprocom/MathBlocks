@@ -137,6 +137,26 @@ internal static class WindowMathBlocks
     // a kernel. It is the reference the kernels are tested against.
     internal static MathBlockRegistry DirectReference => directReference.Value;
 
+    // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
+    // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
+    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockWindowEntry entry, out bool validity)
+    {
+        var all = Entries;
+        for (var index = 0; index < all.Count; index++)
+        {
+            var isForm = ReferenceEquals(all[index].FormOperation, operation);
+            if (!isForm && !ReferenceEquals(all[index].ValidityOperation, operation))
+                continue;
+            entry = all[index];
+            validity = !isForm;
+            return true;
+        }
+
+        entry = null!;
+        validity = false;
+        return false;
+    }
+
     internal static MathBlockOperation[] CreateOperations()
     {
         var all = Entries;
