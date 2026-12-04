@@ -132,6 +132,26 @@ internal static class WindowMathBlocks
     // operations are the instances registered in MathBlockCatalog.Windowed and MathBlockCatalog.Standard.
     internal static IReadOnlyList<MathBlockWindowEntry> Entries => entries.Value;
 
+    // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
+    // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
+    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockWindowEntry entry, out bool validity)
+    {
+        var all = Entries;
+        for (var index = 0; index < all.Count; index++)
+        {
+            var isForm = ReferenceEquals(all[index].FormOperation, operation);
+            if (!isForm && !ReferenceEquals(all[index].ValidityOperation, operation))
+                continue;
+            entry = all[index];
+            validity = !isForm;
+            return true;
+        }
+
+        entry = null!;
+        validity = false;
+        return false;
+    }
+
     internal static MathBlockOperation[] CreateOperations()
     {
         var all = Entries;
@@ -144,13 +164,28 @@ internal static class WindowMathBlocks
         return result;
     }
 
-    // The forms the window batch accepts: those whose rows come from a kernel.
+    // The lifted forms the window batch accepts: the six that had a kernel in 0.7.1 (7775f2d CreateKernel). The kernels
+    // added in 0.7.2 do not make their forms batch-eligible, so the batch's contract is unchanged. The window-accurate
+    // forms are accepted by their kernel type.
+    private static readonly HashSet<string> BatchLiftedSources = new(StringComparer.Ordinal)
+    {
+        "vector.minimum",
+        "vector.maximum",
+        "vector.arg-minimum",
+        "vector.arg-maximum",
+        "vector.median",
+        "vector.quantile"
+    };
+
+    // The forms the window batch accepts: those whose rows come from a batch-eligible kernel.
     internal static bool TryGetBatchEntry(string formIdentity, out MathBlockWindowEntry entry)
     {
         var all = Entries;
         for (var index = 0; index < all.Count; index++)
         {
-            if (all[index].Form.Kernel is not null &&
+            var kernel = all[index].Form.Kernel;
+            if (kernel is not null &&
+                (kernel is MathBlockWindowAccurateKernel || BatchLiftedSources.Contains(all[index].Form.Source.Identifier)) &&
                 string.Equals(all[index].FormOperation.Identity, formIdentity, StringComparison.Ordinal))
             {
                 entry = all[index];
@@ -215,6 +250,30 @@ internal static class WindowMathBlocks
         "vector.arg-maximum" => new MathBlockWindowExtremeKernel(maximum: true, position: true),
         "vector.median" => new MathBlockWindowQuantileKernel(median: true),
         "vector.quantile" => new MathBlockWindowQuantileKernel(median: false),
+        // window kernels: moments and norms (WK-MOM)
+        "statistics.root-mean-square" => new MathBlockWindowRootMeanSquareKernel(),
+        "vector.l2-norm" => new MathBlockWindowL2NormKernel(),
+        "statistics.population-standard-deviation" => new MathBlockWindowPopulationStandardDeviationKernel(),
+        "statistics.sample-standard-deviation" => new MathBlockWindowSampleStandardDeviationKernel(),
+        "statistics.population-skewness" => new MathBlockWindowPopulationSkewnessKernel(),
+        "statistics.population-excess-kurtosis" => new MathBlockWindowPopulationExcessKurtosisKernel(),
+        // window kernels: standardize (WK-STD)
+        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
+        // window kernels: path and information (WK-PI)
+        "path.maximum-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumDecline),
+        "path.maximum-relative-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumRelativeDecline),
+        "path.turning-point-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TurningPointCount),
+        "path.zero-crossing-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.ZeroCrossingCount),
+        "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
+        "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
+        "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
+        // window kernels: reductions and order statistics (WK-RED)
+        "vector.sum" => new MathBlockWindowSumKernel(),
+        "vector.mean" => new MathBlockWindowMeanKernel(),
+        "vector.l1-norm" => new MathBlockWindowL1NormKernel(),
+        "vector.geometric-mean" => new MathBlockWindowGeometricMeanKernel(),
+        "statistics.interquartile-range" => new MathBlockWindowInterquartileRangeKernel(),
+        "statistics.median-absolute-deviation" => new MathBlockWindowMedianAbsoluteDeviationKernel(),
         _ => null
     };
 

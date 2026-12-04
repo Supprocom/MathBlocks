@@ -166,7 +166,7 @@ public sealed class MathBlockCudaOperationContract
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        if (SpanKernel is { } kernel && kernel(inputs, output, out var kernelRows, out var kernelValid))
+        if (SpanKernel is { } kernel && kernel(inputs, output, domainOptions, out var kernelRows, out var kernelValid))
             return new MathBlockEvaluation(kernelValid, kernelRows, 0);
 
         var values = inputs.ToArray();
@@ -190,7 +190,7 @@ public sealed class MathBlockCudaOperationContract
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, out var kernelRows))
+        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, domainOptions, out var kernelRows))
             return new MathBlockEvaluation(true, kernelRows, 0);
 
         const string formPrefix = "elementwise.";
@@ -230,7 +230,7 @@ public sealed class MathBlockCudaOperationContract
 
     private MathBlockSpanKernels.Kernel? ResolveSpanKernel()
     {
-        spanKernel = MathBlockSpanKernels.Find(Identity);
+        spanKernel = MathBlockSpanKernels.Find(Identity) ?? MathBlockSpanKernels.FindWindow(operation);
         spanKernelResolved = true;
         return spanKernel;
     }

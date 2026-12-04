@@ -9,8 +9,8 @@ internal sealed class MathBlockWindowExtremeKernel(bool maximum, bool position) 
         int count,
         int width,
         float fill,
-        float[]? values,
-        bool[]? valid) =>
+        Span<float> values,
+        Span<bool> valid) =>
         MathBlockWindowSelection.RunExtreme(
             inputs[0].AsVector().Span, count, width, fill, maximum, position, values, valid);
 }

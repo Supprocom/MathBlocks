@@ -22,8 +22,8 @@ internal static class MathBlockWindowSelection
         float fill,
         bool maximum,
         bool position,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         var deque = new int[width];
         var head = 0;
@@ -82,8 +82,8 @@ internal static class MathBlockWindowSelection
         int width,
         float probability,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
         if (probability is not (>= 0f and <= 1f))
         {
