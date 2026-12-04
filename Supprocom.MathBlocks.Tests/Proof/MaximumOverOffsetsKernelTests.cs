@@ -233,7 +233,7 @@ public sealed class MaximumOverOffsetsKernelTests
     public void TheClassMatrixMatchesTheSequentialScan()
     {
         const int rows = 2500;
-        var sets = ProofSets.ForSequences(rows, includeReal: true, includeAllFalse: true);
+        var sets = ProofSets.ForSequences(rows, includeSpoof: true, includeAllFalse: true);
         var failures = new List<string>();
         for (var setIndex = 0; setIndex < sets.Length && failures.Count < MaximumFailures; setIndex++)
         {

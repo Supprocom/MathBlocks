@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <summary>
 /// The CoreCLR safety proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 as PatternResearcher's device route calls them (the whole-vector contracts, the
 /// elementwise twins of the scalar operations with their validity siblings, and the window form with its validity sibling), in the normal suite: every EvaluateCoreCLR overload the route can
-/// reach agrees bit for bit over the input-class matrix and the real market columns; the labels, the output length, the refusal of a length mismatch, the empty input; the zero-variance and
+/// reach agrees bit for bit over the input-class matrix and the spoof market columns; the labels, the output length, the refusal of a length mismatch, the empty input; the zero-variance and
 /// variance-overflow windows and the warm-up rows; and causality at every window size of the proof.
 /// </summary>
 public sealed class VectorBlockSafetyTests
@@ -52,8 +52,6 @@ public sealed class VectorBlockSafetyTests
     {
         var failures = new List<string>();
         var calls = VectorBlockCalls.All(includeLifted: true);
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
         for (var callIndex = 0; callIndex < calls.Count; callIndex++)
         {
             var call = calls[callIndex];
@@ -77,7 +75,7 @@ public sealed class VectorBlockSafetyTests
         var calls = VectorBlockCalls.All(includeLifted: true);
         for (var lengthIndex = 0; lengthIndex < lengths.Length; lengthIndex++)
         {
-            var set = ProofSets.ForRows(lengths[lengthIndex], includeReal: false)[0];
+            var set = ProofSets.ForRows(lengths[lengthIndex], includeSpoof: false)[0];
             for (var callIndex = 0; callIndex < calls.Count; callIndex++)
             {
                 for (var step = 0; step < calls[callIndex].Contracts.Length; step++)
@@ -155,7 +153,7 @@ public sealed class VectorBlockSafetyTests
     public void ANonFiniteInputIsNeverValid()
     {
         var failures = new List<string>();
-        var raw = ProofSets.ForRows(LongRows, includeReal: false)[(int)ProofClass.Invalid].First;
+        var raw = ProofSets.ForRows(LongRows, includeSpoof: false)[(int)ProofClass.Invalid].First;
         Assert.Contains(raw, value => !float.IsFinite(value));
         var calls = VectorBlockCalls.All(includeLifted: true);
         for (var callIndex = 0; callIndex < calls.Count; callIndex++)
@@ -262,7 +260,7 @@ public sealed class VectorBlockSafetyTests
 
     private static void CompareOverloads(VectorBlockCall call, int rows, List<string> failures)
     {
-        var sets = ProofSets.ForRows(rows, includeReal: true);
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var first = VectorBlockCalls.Clean(sets[setIndex].First);

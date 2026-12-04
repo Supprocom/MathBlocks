@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The safety proof of the per-row device functions on a CUDA device: for each of the six functions and for the row sum, over the input-class matrix (typical market values, counts,
-/// extreme magnitudes, near-overflow pairs, subnormals, NaN and infinities, domain edges, Mixed and the real market columns), the value bits and the validity equal the elementwise
+/// extreme magnitudes, near-overflow pairs, subnormals, NaN and infinities, domain edges, Mixed and the spoof market columns), the value bits and the validity equal the elementwise
 /// row function for the same source (in both opcode encodings), the elementwise forms that the worker dispatches, and the CoreCLR scalar operations.
 /// </summary>
 public sealed class RowFunctionParityTests
@@ -21,8 +21,7 @@ public sealed class RowFunctionParityTests
     public void EveryRowFunctionMatchesTheElementwiseRowAndTheScalarOperationOverTheClassMatrix()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(Rows, includeReal: true);
-        ReportRealSkip();
+        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
         using var harness = new RowFunctionHarness(Rows);
         var failures = new List<string>();
         for (var functionIndex = 0; functionIndex < RowFunctionOp.All.Length; functionIndex++)
@@ -41,7 +40,7 @@ public sealed class RowFunctionParityTests
     public void TheRowSumMatchesACoreCLRAddChainOverTheClassMatrix()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(SumRows, includeReal: true);
+        var sets = ProofSets.ForRows(SumRows, includeSpoof: true);
         using var harness = new RowFunctionHarness(SumRows);
         var failures = new List<string>();
         int[] counts = [0, 1, 2, 7, 8, RowFunctionHarness.MaximumSumCount];
@@ -68,7 +67,7 @@ public sealed class RowFunctionParityTests
     public void EveryRowFunctionMatchesTheWorkerElementwiseForms()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(Rows, includeReal: true);
+        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
         using var harness = new RowFunctionHarness(Rows);
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
@@ -94,12 +93,6 @@ public sealed class RowFunctionParityTests
         }
 
         ProofBar.Fail("Worker elementwise forms", failures);
-    }
-
-    private static void ReportRealSkip()
-    {
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
     }
 
     private static bool IsFinite(float[] values)

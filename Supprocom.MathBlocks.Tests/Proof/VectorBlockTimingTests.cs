@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The device speed proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on PatternResearcher's device route: every call (each window width and scale factor, each route)
-/// on every input class and the real market columns at 262,144 and 1,048,576 rows, timed with CUDA events as the median of seven launches after a warm-up launch, in nanoseconds per row. The
+/// on every input class and the spoof market columns at 262,144 and 1,048,576 rows, timed with CUDA events as the median of seven launches after a warm-up launch, in nanoseconds per row. The
 /// full table goes to the test output and to vector-blocks-070.tsv. Bars (i), (ii) and (iii) are asserted here; bar (iv), the 0.6.1 regression bar, is the baseline console's compare step.
 /// </summary>
 public sealed class VectorBlockTimingTests
@@ -22,8 +22,6 @@ public sealed class VectorBlockTimingTests
     public void VectorBlocksAreConsistentlyFastOnTheDeviceRoute()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        if (ProofRealData.Get() is null)
-            Console.WriteLine($"Real market class skipped: {ProofRealData.SkipReason}");
         var measured = VectorBlockTable.Measure(VectorBlockCalls.All(includeLifted: true), VectorBlockCalls.TimingRows, Console.WriteLine);
         var table = VectorBlockTable.Render(measured);
         Console.WriteLine(table);

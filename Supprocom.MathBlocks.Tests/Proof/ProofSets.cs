@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks.Tests.Proof;
 
-/// <summary>Builds the input sets of the proof matrix at a given size: the seven base classes, Mixed, the real market columns when they exist, and for sequences the all-false predicate.</summary>
+/// <summary>Builds the input sets of the proof matrix at a given size: the seven base classes, Mixed, the spoof market columns, and for sequences the all-false predicate.</summary>
 internal static class ProofSets
 {
     private const float UnavailableShare = 0.3f;
@@ -11,7 +11,7 @@ internal static class ProofSets
     ];
 
     /// <summary>Builds the operand pairs of the row functions: NaN and infinities appear in the Invalid class, in Mixed and nowhere else.</summary>
-    internal static ProofSet[] ForRows(int count, bool includeReal)
+    internal static ProofSet[] ForRows(int count, bool includeSpoof)
     {
         var sets = new List<ProofSet>();
         for (var index = 0; index < Kinds.Length; index++)
@@ -20,8 +20,12 @@ internal static class ProofSets
             sets.Add(new ProofSet(kind.ToString(), ProofData.Series(kind, count, 100 + index, 0, true), ProofData.Series(kind, count, 200 + index, 1, true), [], []));
         }
 
-        if (includeReal && ProofRealData.Get() is { } real)
-            sets.Add(new ProofSet("Real", Tile(real.Close, count, 0), Tile(real.Volume, count, 1), [], []));
+        if (includeSpoof)
+        {
+            var spoof = ProofSpoofMarketData.Get();
+            sets.Add(new ProofSet("Spoof", Tile(spoof.Close, count, 0), Tile(spoof.Volume, count, 1), [], []));
+        }
+
         return [.. sets];
     }
 
@@ -29,7 +33,7 @@ internal static class ProofSets
     /// Builds the series of the sequence operations. A vector never holds NaN or an infinity, so the Invalid class is the rows whose availability flag is false (30 percent of its
     /// rows, and 30 percent of the Invalid-class rows inside Mixed), with a zero value in them as a host's fill would be.
     /// </summary>
-    internal static ProofSet[] ForSequences(int count, bool includeReal, bool includeAllFalse)
+    internal static ProofSet[] ForSequences(int count, bool includeSpoof, bool includeAllFalse)
     {
         var sets = new List<ProofSet>();
         for (var index = 0; index < Kinds.Length; index++)
@@ -42,8 +46,12 @@ internal static class ProofSets
 
         if (includeAllFalse)
             sets.Add(new ProofSet(nameof(ProofClass.AllFalse), ProofData.Series(ProofClass.Typical, count, 500, 0, false), [], ProofData.Series(ProofClass.AllFalse, count, 0, 0, false), AllTrue(count)));
-        if (includeReal && ProofRealData.Get() is { } real)
-            sets.Add(new ProofSet("Real", Tile(real.Close, count, 0), [], PriceChanged(real.Close, count), AllTrue(count)));
+        if (includeSpoof)
+        {
+            var spoof = ProofSpoofMarketData.Get();
+            sets.Add(new ProofSet("Spoof", Tile(spoof.Close, count, 0), [], PriceChanged(spoof.Close, count), AllTrue(count)));
+        }
+
         return [.. sets];
     }
 

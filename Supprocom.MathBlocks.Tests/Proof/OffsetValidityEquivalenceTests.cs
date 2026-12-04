@@ -25,7 +25,7 @@ public sealed class OffsetValidityEquivalenceTests
     [Fact]
     public void TheValueAndValidFormsMatchTheDesignOverTheClassMatrix()
     {
-        var sets = ProofSets.ForSequences(MatrixRows, includeReal: true, includeAllFalse: true);
+        var sets = ProofSets.ForSequences(MatrixRows, includeSpoof: true, includeAllFalse: true);
         ProofParameter[] spans = [.. SequenceOps.SpanSafety, .. WideSpans];
         var failures = new List<string>();
         for (var nameIndex = 0; nameIndex < Names.Length; nameIndex++)
