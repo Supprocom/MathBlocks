@@ -35,7 +35,7 @@ internal static class VectorCudaBlockCatalog
     internal static int Rows(int outputCapacity, ReadOnlySpan<int> inputCapacities)
     {
         var rows = outputCapacity;
-        foreach (var capacity in inputCapacities)
+        foreach (ref readonly var capacity in inputCapacities)
             if (capacity > rows)
                 rows = capacity;
         return rows;
