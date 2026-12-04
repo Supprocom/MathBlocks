@@ -54,6 +54,9 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_vector_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
+    private static void mathblocks_vector_phase(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int phase) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static void mathblocks_window_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -128,6 +131,19 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_vector_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
+    }
+
+    // A vector operation split into graph nodes: phase 1 (head, one block), phase 2 (rows, a grid sized from the rows,
+    // striping the rows over the whole grid) and phase 3 (tail, one block). See mathblocks_vector_phase for the ordering.
+    [CudaGlobal]
+    private static void mathblocks_vector_split(
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output,
+        int phase)
+    {
+        mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase);
     }
 
     [CudaGlobal]

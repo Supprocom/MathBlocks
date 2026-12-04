@@ -37,7 +37,8 @@ internal static class MathBlocksCudaKernelModule
         {
             MathBlockCudaFamily.Scalar => new KernelBinding(state.ScalarFunction, feature.Opcode, 1),
             MathBlockCudaFamily.Vector => new KernelBinding(
-                state.VectorFunction, feature.Opcode, block),
+                state.VectorFunction, feature.Opcode, block,
+                SplitFunction: VectorCudaBlockCatalog.IsRowParallel(feature.Opcode) ? state.VectorSplitFunction : IntPtr.Zero),
             MathBlockCudaFamily.Complex => new KernelBinding(
                 state.ComplexFunction, feature.Opcode, block),
             MathBlockCudaFamily.Matrix => new KernelBinding(
@@ -74,6 +75,7 @@ internal static class MathBlocksCudaKernelModule
             "cuModuleLoadData(mathblocks)");
         var scalarFunction = GetFunction(module, ScalarCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_scalar)");
         var vectorFunction = GetFunction(module, VectorCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_vector)");
+        var vectorSplitFunction = GetFunction(module, VectorCudaBlockCatalog.SplitKernelEntryPoint, "cuModuleGetFunction(mathblocks_vector_split)");
         var complexFunction = GetFunction(module, ComplexCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_complex)");
         var matrixFunction = GetFunction(module, MatrixCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_matrix)");
         var probabilityFunction = GetFunction(module, ProbabilityCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_probability)");
@@ -96,6 +98,7 @@ internal static class MathBlocksCudaKernelModule
             module,
             scalarFunction,
             vectorFunction,
+            vectorSplitFunction,
             complexFunction,
             matrixFunction,
             probabilityFunction,
@@ -121,20 +124,23 @@ internal static class MathBlocksCudaKernelModule
 
     // A row-striped kernel (the window and elementwise families) takes its grid from the plan; the window kernel
     // also takes a fifth argument, the scratch doubles per thread. Every other kernel runs one block with four
-    // arguments.
+    // arguments. SplitFunction, when set (the row-independent vector operations), is the kernel of the head, rows
+    // and tail nodes of an operation too long for one block: it takes the phase as a fifth argument.
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct KernelBinding(
         IntPtr Function,
         int Opcode,
         uint BlockX,
         bool RowStriped = false,
-        bool ScratchCapacityArgument = false);
+        bool ScratchCapacityArgument = false,
+        IntPtr SplitFunction = default);
     // CountsPointer and CountsBytes are the non-convergence counters (MathBlockCudaDeviceModule.NonConvergenceCountsSymbol) of the
     // module. CountsLock orders the zeroing, the launch and the read of one execution against another program's on this module.
     internal sealed record ModuleState(
         IntPtr Module,
         IntPtr ScalarFunction,
         IntPtr VectorFunction,
+        IntPtr VectorSplitFunction,
         IntPtr ComplexFunction,
         IntPtr MatrixFunction,
         IntPtr ProbabilityFunction,

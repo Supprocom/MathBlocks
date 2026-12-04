@@ -400,33 +400,36 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
-                var storage = new KernelArgumentStorage(
-                    ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout),
-                    inputPointers,
-                    node.Inputs.Count,
-                    output,
-                    kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null);
-                arguments.Add(storage);
+                var dispatchOpcode = ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout);
                 var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, uploadNode);
-                var parameters = new MathBlocksCudaNative.KernelNodeParameters
+                var vectorRows = ResolveSplitRows(node, kernel, payloadLayout, options);
+                if (vectorRows > 0)
                 {
-                    Function = kernel.Function,
-                    GridX = (uint)launch.GridX,
-                    GridY = 1,
-                    GridZ = 1,
-                    BlockX = kernel.BlockX,
-                    BlockY = 1,
-                    BlockZ = 1,
-                    KernelParameters = storage.PointerArray
-                };
-                MathBlocksCudaNative.ThrowIfFailed(
-                    MathBlocksCudaNative.cuGraphAddKernelNode(
-                        out plannedGraphNodes[node.Index],
-                        createdGraph,
-                        dependencies.Length == 0 ? null : dependencies,
-                        new UIntPtr((uint)dependencies.Length),
-                        ref parameters),
-                    $"cuGraphAddKernelNode({node.OperationIdentity})");
+                    // A row-independent vector operation longer than one block: the head (one block) writes the header
+                    // and the shape once, the rows (a grid sized from the row count) only clear validity, and the tail
+                    // (one block, counts only) converts the counter. Each node depends on the one before it, and the
+                    // consumers of the operation on the last, so no block reads or clears validity before the header
+                    // is written and nothing reads the result before every row is done.
+                    var head = AddKernelNode(
+                        createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers, node.Inputs.Count,
+                        output, VectorCudaBlockCatalog.HeadPhase, dependencies, arguments, node.OperationIdentity);
+                    plannedGraphNodes[node.Index] = AddKernelNode(
+                        createdGraph, kernel.SplitFunction,
+                        (uint)VectorCudaBlockCatalog.GridX(vectorRows, options.BlockSize, options.MaximumGridX), kernel.BlockX,
+                        dispatchOpcode, inputPointers, node.Inputs.Count, output, VectorCudaBlockCatalog.RowsPhase,
+                        [head], arguments, node.OperationIdentity);
+                    if (VectorCudaBlockCatalog.HasTail(kernel.Opcode))
+                        plannedGraphNodes[node.Index] = AddKernelNode(
+                            createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                            node.Inputs.Count, output, VectorCudaBlockCatalog.TailPhase,
+                            [plannedGraphNodes[node.Index]], arguments, node.OperationIdentity);
+                    continue;
+                }
+
+                plannedGraphNodes[node.Index] = AddKernelNode(
+                    createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
+                    node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,
+                    dependencies, arguments, node.OperationIdentity);
             }
 
             var terminalDependencies = CreateTerminalDependencies(plannedGraphNodes, uploadNode);
@@ -2176,6 +2179,73 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             gridX < wanted ? ClampedByMaximumGridX : null);
     }
 
+    // The rows of a split vector operation, or 0 when the operation stays one node: the row-independent vector
+    // operations (VectorCudaBlockCatalog.IsRowParallel) with more rows than one block. The rows are the planned
+    // capacities, so the grid depends on the plan and never on the data.
+    private static int ResolveSplitRows(
+        MathBlockProgramNode node,
+        MathBlocksCudaKernelModule.KernelBinding kernel,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options)
+    {
+        if (kernel.SplitFunction == IntPtr.Zero)
+            return 0;
+        return ResolveVectorRows(node, kernel.Opcode, payloadLayout, options.BlockSize);
+    }
+
+    private static int ResolveVectorRows(
+        MathBlockProgramNode node,
+        int opcode,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize)
+    {
+        var inputCapacities = new int[node.Inputs.Count];
+        for (var index = 0; index < inputCapacities.Length; index++)
+            inputCapacities[index] = payloadLayout.Capacities[node.Inputs[index]];
+        var rows = VectorCudaBlockCatalog.Rows(payloadLayout.Capacities[node.Index], inputCapacities);
+        return VectorCudaBlockCatalog.IsSplit(opcode, rows, blockSize) ? rows : 0;
+    }
+
+    // One kernel node of the program graph; its arguments are kept alive with the program. The fifth argument (the
+    // scratch doubles of a window kernel, the phase of a split vector kernel) is passed when it is not null.
+    private static IntPtr AddKernelNode(
+        IntPtr graph,
+        IntPtr function,
+        uint gridX,
+        uint blockX,
+        int opcode,
+        ulong inputPointers,
+        int inputCount,
+        ulong output,
+        int? fifthArgument,
+        IntPtr[] dependencies,
+        List<KernelArgumentStorage> arguments,
+        string? identity)
+    {
+        var storage = new KernelArgumentStorage(opcode, inputPointers, inputCount, output, fifthArgument);
+        arguments.Add(storage);
+        var parameters = new MathBlocksCudaNative.KernelNodeParameters
+        {
+            Function = function,
+            GridX = gridX,
+            GridY = 1,
+            GridZ = 1,
+            BlockX = blockX,
+            BlockY = 1,
+            BlockZ = 1,
+            KernelParameters = storage.PointerArray
+        };
+        MathBlocksCudaNative.ThrowIfFailed(
+            MathBlocksCudaNative.cuGraphAddKernelNode(
+                out var node,
+                graph,
+                dependencies.Length == 0 ? null : dependencies,
+                new UIntPtr((uint)dependencies.Length),
+                ref parameters),
+            $"cuGraphAddKernelNode({identity})");
+        return node;
+    }
+
     // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
     // contract opcode.
     private static int ResolveDispatchOpcode(
@@ -2296,14 +2366,26 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             }
             else
             {
+                // A split vector operation reports the grid of its rows node.
+                var splitRows = family == MathBlockCudaFamily.Vector
+                    ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
+                    : 0;
+                var wanted = 1L;
+                var blocks = 1;
+                string? clampedBy = null;
+                if (splitRows > 0)
+                {
+                    blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                    clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
+                }
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,
-                    1,
+                    blocks,
                     family == MathBlockCudaFamily.Scalar ? 1 : options.BlockSize,
                     scratchSizes[node.Index],
-                    1L,
-                    null));
+                    wanted,
+                    clampedBy));
             }
         }
         return result;
@@ -2326,17 +2408,22 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             kernels[node.Index] = kernel;
             if (kernel.BlockX == 1u && options.BlockSize != 1)
                 continue;
-            if (!maximums.TryGetValue(kernel.Function, out var maximum))
+            foreach (var function in kernel.SplitFunction == IntPtr.Zero
+                ? new[] { kernel.Function }
+                : new[] { kernel.Function, kernel.SplitFunction })
             {
-                maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(kernel.Function);
-                maximums.Add(kernel.Function, maximum);
+                if (!maximums.TryGetValue(function, out var maximum))
+                {
+                    maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(function);
+                    maximums.Add(function, maximum);
+                }
+                MathBlocksCudaOptionsValidator.ValidateKernel(
+                    options.BlockSize,
+                    maximum,
+                    nameof(MathBlocksCudaOptions.BlockSize),
+                    MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
+                    node.OperationIdentity!);
             }
-            MathBlocksCudaOptionsValidator.ValidateKernel(
-                options.BlockSize,
-                maximum,
-                nameof(MathBlocksCudaOptions.BlockSize),
-                MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
-                node.OperationIdentity!);
         }
         return kernels;
     }
