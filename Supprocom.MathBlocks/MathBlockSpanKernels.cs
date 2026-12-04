@@ -38,23 +38,11 @@ internal static class MathBlockSpanKernels
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
         {
             valid = false;
-            if (!form.TryRunInto(inputs, validity, false, output, default, out rows))
+            if (!form.TryRunInto(inputs, validity, output, out rows))
                 return false;
             valid = true;
             return true;
         };
-    }
-
-    // The window form with its per-row validity in one pass: row t holds the form's value (the fill where the row is
-    // not computed) and rowValid[t] the validity sibling's flag.
-    internal static RowKernel? FindWindowRows(MathBlockOperation operation)
-    {
-        if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity) || validity || !entry.Form.HasSpanRows)
-            return null;
-
-        var form = entry.Form;
-        return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, out int rows) =>
-            form.TryRunInto(inputs, false, true, output, rowValid, out rows);
     }
 
     private static Kernel? Create(string identity) => identity switch
@@ -130,17 +118,6 @@ internal static class MathBlockSpanKernels
             throw new ArgumentException(
                 string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The output span needs {rows} elements; it has {output.Length}."),
                 nameof(output));
-        }
-    }
-
-    // The row validity span of the form-with-validity overload, with the message of the output span.
-    internal static void RequireRowValidLength(Span<bool> rowValid, int rows)
-    {
-        if (rowValid.Length < rows)
-        {
-            throw new ArgumentException(
-                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {rows} elements; it has {rowValid.Length}."),
-                nameof(rowValid));
         }
     }
 
