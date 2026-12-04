@@ -150,7 +150,8 @@ internal static class MathBlockSpanKernels
                 return false;
             }
 
-            if (count < 1f || count > int.MaxValue || count != Math.Truncate(count) || (int)count > domainOptions.MaximumGeneratedVectorLength)
+            // Compared as floats: the limit is below 2^31, so a count of 2^31 or more is left to Evaluate without a cast.
+            if (count < 1f || count != Math.Truncate(count) || count > domainOptions.MaximumGeneratedVectorLength)
                 return false;
             rows = (int)count;
             RequireLength(output, rows);
