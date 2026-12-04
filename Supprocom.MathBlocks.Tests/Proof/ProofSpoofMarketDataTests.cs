@@ -6,10 +6,10 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 public sealed class ProofSpoofMarketDataTests
 {
     private const int Rows = 100_000;
-    private const string PendingPrice = "PENDING";
-    private const string PendingVolume = "PENDING";
-    private const string PendingCount = "PENDING";
-    private const string PendingRatio = "PENDING";
+    private const string PendingPrice = "B59E43713468A980FC6D8D002EA02588BF2B317A3853F25ADB1E08E767EE1AB4";
+    private const string PendingVolume = "7411239ED021107EA2D7E72967D46523584A6048BE4A7CB3672E6D20BBD6E3F4";
+    private const string PendingCount = "7B2DD520A188FE1ACB7EBFFB678A0A11509458CBF53CCFE47A3EDA94147486C9";
+    private const string PendingRatio = "BC9CAF191D714253A3A2CBEBB73D199CE03946D0ABAF7D8F6F63B8979383E605";
 
     /// <summary>The SHA-256 of every raw column at 100,000 rows equals the pinned value.</summary>
     [Fact]
