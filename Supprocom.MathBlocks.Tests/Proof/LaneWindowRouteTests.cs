@@ -36,7 +36,8 @@ public sealed class LaneWindowRouteTests
     private const long HostBudgetBytes = 2_500_000_000L;
     private const double GigaByte = 1_000_000_000d;
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Scratch, long Total)> LaneBytesCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Grid, long Block, long Total)> LaneBytesCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, MathBlockValue[][]> ScratchPrototypeCache = new(StringComparer.Ordinal);
 
     // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026.
     // Pseudomedian and rank are in PR's CpuExpensive set (dropped unless IncludeExpensive, which no run sets), so the default list is the 27 forms of the included list (28 variants with quantile at 0.25 and 0.75).
@@ -240,8 +241,8 @@ public sealed class LaneWindowRouteTests
                         FitEqualLanes(matrix.Lanes, form, width, matrix.Rows[0], out _, out var smallFull),
                         FitEqualLanes(matrix.Lanes, form, width, matrix.Rows[1], out _, out var largeFull));
                     var note = ReductionNote(matrix.Lanes, lanes, Math.Max(smallFull, largeFull));
-                    var smallScratch = LaneBytes(form, width, matrix.Rows[0], false).Scratch * lanes;
-                    var largeScratch = LaneBytes(form, width, matrix.Rows[1], false).Scratch * lanes;
+                    var smallScratch = LaneBytes(form, width, matrix.Rows[0], false).Block * lanes;
+                    var largeScratch = LaneBytes(form, width, matrix.Rows[1], false).Block * lanes;
                     Say(string.Create(CultureInfo.InvariantCulture, $"cell {form.Label} width {width} class {className}: lanes {lanes} scratch bytes {smallScratch} and {largeScratch}{note}"));
                     if (lanes == 0)
                     {
@@ -301,7 +302,7 @@ public sealed class LaneWindowRouteTests
                 if (raw)
                     injected = MathBlockValue.Invalid(column.Type, "A row is not finite.");
                 expected[lane] = Evaluate(call, Inputs(form, injected, width, fill));
-                runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchPrototypes(form, width, counts[lane]));
                 if (raw)
                 {
                     var row = new[] { 0, counts[lane] / 2, counts[lane] - 1 }[(lane + seed) % 3];
@@ -336,26 +337,56 @@ public sealed class LaneWindowRouteTests
 
     // ---- host memory sizing ----
 
-    // The scratch bytes and the whole arena bytes (payloads plus scratch, which the harness holds on the host and the device) of one lane, planned from the Typical operands of the same rows.
-    private static (long Scratch, long Total) LaneBytes(Form form, int width, int rows, bool withSibling)
+    // The rows of a prototype that plans exactly one block of the window launch at this width: ResolveWindowLaunch gives one block when the threads (rows / rows per thread) are at most the block size. The median and
+    // the quantile (sources 47 and 48) slide over max(32, 2w) rows per thread; every other form of the list takes one row per thread. The prototype never has more rows than the lane.
+    private static int OneBlockRows(Form form, int width, int rows)
+    {
+        var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
+        long perThread = source is 47 or 48 ? Math.Max(32L, 2L * width) : 1L;
+        return (int)Math.Min(rows, BlockSize * perThread);
+    }
+
+    // The operands of a plan that gives one block's scratch (planned at the lane's real width, not at a regression width), one array per dispatch of the call; shared by every lane of the cell.
+    private static MathBlockValue[][] ScratchPrototypes(Form form, int width, int rows)
+    {
+        var protoRows = OneBlockRows(form, width, rows);
+        var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}|{protoRows}");
+        if (ScratchPrototypeCache.TryGetValue(key, out var cached))
+            return cached;
+        var made = Inputs(form, Column(ProductRouteBlocks.Typical, protoRows, 0, 0), width, VectorBlockCalls.Fill);
+        ScratchPrototypeCache[key] = made;
+        return made;
+    }
+
+    // The bytes of one lane: Grid is the planner's whole-grid scratch at the real rows (plan only, never allocated, reported); Block is the scratch the lane is given, from a plan of one block's rows at the same
+    // width, which must equal the block formula (BlockScratchBytes) or the test throws with both numbers; Total is the arena (payloads at the real rows plus the one block's scratch) the harness holds on the host and the device.
+    private static (long Grid, long Block, long Total) LaneBytes(Form form, int width, int rows, bool withSibling)
     {
         var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}|{rows}|{withSibling}");
         if (LaneBytesCache.TryGetValue(key, out var cached))
             return cached;
         var call = Call(form, withSibling);
         var inputs = Inputs(form, Column(ProductRouteBlocks.Typical, rows, 0, 0), width, VectorBlockCalls.Fill);
-        long scratch = 0;
+        var blocks = ScratchPrototypes(form, width, rows);
+        var formula = BlockScratchBytes(form, width);
+        long grid = 0;
+        long block = 0;
         long total = 0;
         for (var step = 0; step < call.Contracts.Length; step++)
         {
-            var plan = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]).PlanCUDA(inputs[step]);
-            scratch += plan.ScratchBytes;
-            total += plan.ScratchBytes + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
+            var contract = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]);
+            var plan = contract.PlanCUDA(inputs[step]);
+            var blockPlan = contract.PlanCUDA(blocks[step]);
+            if (blockPlan.ScratchBytes != formula)
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows} step {call.Contracts[step]}: the one-block plan gives {blockPlan.ScratchBytes} scratch bytes, the block formula {formula}"));
+            grid += plan.ScratchBytes;
+            block += blockPlan.ScratchBytes;
+            total += blockPlan.ScratchBytes + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
             for (var index = 0; index < inputs[step].Length; index++)
                 total += MathBlockCudaValueCodec.GetPayloadByteCount(inputs[step][index].Type.Kind, MathBlockCudaValueCodec.GetElementCount(inputs[step][index])) + 16;
         }
 
-        var result = (scratch, total);
+        var result = (grid, block, total);
         LaneBytesCache[key] = result;
         return result;
     }
@@ -371,11 +402,11 @@ public sealed class LaneWindowRouteTests
         for (var lane = 0; lane < counts.Length; lane++)
         {
             var bytes = LaneBytes(form, width, counts[lane], true);
-            fullScratch += bytes.Scratch;
+            fullScratch += bytes.Block;
             if (open && total + bytes.Total <= HostBudgetBytes)
             {
                 total += bytes.Total;
-                scratch += bytes.Scratch;
+                scratch += bytes.Block;
                 fitting++;
             }
             else
@@ -392,8 +423,8 @@ public sealed class LaneWindowRouteTests
     {
         var bytes = LaneBytes(form, width, rows, false);
         var fitting = (int)Math.Min(requested, HostBudgetBytes / Math.Max(1L, bytes.Total));
-        scratch = bytes.Scratch * fitting;
-        fullScratch = bytes.Scratch * requested;
+        scratch = bytes.Block * fitting;
+        fullScratch = bytes.Block * requested;
         return fitting;
     }
 
@@ -495,7 +526,7 @@ public sealed class LaneWindowRouteTests
             for (var lane = 0; lane < runs.Length; lane++)
             {
                 var prototype = Column(ProductRouteBlocks.Typical, counts[lane], 0, 0);
-                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchPrototypes(form, width, counts[lane]));
             }
 
             using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
@@ -569,7 +600,7 @@ public sealed class LaneWindowRouteTests
         try
         {
             for (var lane = 0; lane < lanes; lane++)
-                runs[lane] = new VectorBlockRun(device, call, [Inputs(form, column, width, VectorBlockCalls.Fill)[0]], [Inputs(form, prototype, width, VectorBlockCalls.Fill)[0]]);
+                runs[lane] = new VectorBlockRun(device, call, [Inputs(form, column, width, VectorBlockCalls.Fill)[0]], [Inputs(form, prototype, width, VectorBlockCalls.Fill)[0]], [ScratchPrototypes(form, width, rows)[0]]);
             using var grid = new LaneGrid(device, runs, 1, BlockSize);
             return grid.Nanoseconds();
         }
@@ -781,8 +812,9 @@ public sealed class LaneWindowRouteTests
             {
                 for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
                 {
-                    var grid = LaneBytes(forms[formIndex], widths[widthIndex], rows[0], false).Scratch;
-                    var block = grid == 0 ? 0 : BlockScratchBytes(forms[formIndex], widths[widthIndex]);
+                    var bytes = LaneBytes(forms[formIndex], widths[widthIndex], rows[0], false);
+                    var grid = bytes.Grid;
+                    var block = bytes.Block;
                     var pair = new Pair(forms[formIndex], widths[widthIndex], block, grid, true);
                     var runs = skip switch
                     {
