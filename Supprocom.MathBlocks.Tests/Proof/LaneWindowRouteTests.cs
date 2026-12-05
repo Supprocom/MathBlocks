@@ -661,6 +661,9 @@ public sealed class LaneWindowRouteTests
         for (var lane = 0; lane < lanes; lane++)
             columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell);
 
+        // A perturbation that changes no row after the cut proves nothing: count the changed rows of every valid lane and cut.
+        var changedRows = 0;
+        var unchangedLaneCuts = 0;
         try
         {
             var plain = raw ? null : Run(device, call, form, width, columns, counts, fill, null, null);
@@ -679,6 +682,13 @@ public sealed class LaneWindowRouteTests
                     // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
                     baseRows[lane] = raw && cut % 2 == 0 ? cuts[lane] / 2 : -1;
                     pertRows[lane] = raw ? (cut % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
+                    if (columns[lane].IsValid)
+                    {
+                        var changedHere = ChangedAfter(columns[lane], perturbed[lane], cuts[lane]);
+                        changedRows += changedHere;
+                        if (changedHere == 0)
+                            unchangedLaneCuts++;
+                    }
                 }
 
                 var baseline = raw ? Run(device, call, form, width, columns, counts, fill, baseRows, values) : plain!;
@@ -686,6 +696,10 @@ public sealed class LaneWindowRouteTests
                 for (var lane = 0; lane < lanes; lane++)
                     CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cut % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}"), failures, flips, string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{fill}"));
             }
+
+            Say(string.Create(CultureInfo.InvariantCulture, $"perturbation {label}: rows changed after the cut {changedRows}, valid lane-cuts with no changed row {unchangedLaneCuts}"));
+            if (unchangedLaneCuts > 0)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {unchangedLaneCuts} valid lane-cut(s) changed no row after the cut, so they prove nothing"));
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -757,6 +771,21 @@ public sealed class LaneWindowRouteTests
                 return;
             }
         }
+    }
+
+    // Counts the rows after the cut whose bits differ between the column and its perturbation.
+    private static int ChangedAfter(MathBlockValue column, MathBlockValue perturbed, int cut)
+    {
+        var before = column.AsVector().ToArray();
+        var after = perturbed.AsVector().ToArray();
+        var changed = 0;
+        for (var row = cut + 1; row < before.Length; row++)
+        {
+            if (BitConverter.SingleToInt32Bits(before[row]) != BitConverter.SingleToInt32Bits(after[row]))
+                changed++;
+        }
+
+        return changed;
     }
 
     // Replaces every row after the cut with seeded different finite values; an invalid column stays as it is.
