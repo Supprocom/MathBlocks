@@ -24,6 +24,8 @@ public sealed class LaneWindowRouteTests
     private const string TsvVariable = "MATHBLOCKS_WINDOW_COST_TSV";
     private const string ShardVariable = "MATHBLOCKS_WINDOW_SHARD";
     private const string SkipVariable = "MATHBLOCKS_WINDOW_SKIP_PR_UNFIT";
+    private const string CausalityClassesVariable = "MATHBLOCKS_WINDOW_CAUSALITY_CLASSES";
+    private const string CausalityFillsVariable = "MATHBLOCKS_WINDOW_CAUSALITY_FILLS";
     private const string QuantileIdentity = "window.vector.quantile@1";
     private const string ColumnSource = "vector.add@1";
     private const int BlockSize = 128;
@@ -138,8 +140,14 @@ public sealed class LaneWindowRouteTests
     }
 
     /// <summary>
-    /// Verifies that a window result row depends only on rows up to itself: per form and width (Typical and Spoof), lanes of about 3,000 rows are evaluated on the device, then every row after a cut
-    /// row t is replaced by seeded different values and the lanes are evaluated again. Every output row up to t, value bits and the validity sibling's flag, must be identical.
+    /// Verifies that a window result row depends only on rows up to itself: per form, width, class and fill, lanes of about 3,000 rows are evaluated on the device, then every row after a cut row t is
+    /// replaced by seeded different values and the lanes are evaluated again. Every output row up to t, value bits and the validity sibling's flag, must be identical. The Raw class also writes a NaN or an
+    /// infinity into a valid slot: in the prefix (row at most t, in both runs) for the even cuts, and in the perturbed suffix only (a row after t) for the odd cuts. A change of the whole result's validity
+    /// caused by a suffix row is reported as its own finding, "whole-vector validity depends on future rows", apart from the violations of row values.
+    /// Causality is a property of which rows a kernel reads, so each selectable class (MATHBLOCKS_WINDOW_CAUSALITY_CLASSES, default Typical, Spoof, Counts, Extreme, NearOverflow, Subnormal, DomainEdge;
+    /// MATHBLOCKS_WINDOW_CAUSALITY_FILLS "0", "NaN" or "0,NaN", default "0") exercises one code path: Typical = the main path; Raw and NonFinite = the non-finite operand read (validity) path;
+    /// NearOverflow = a finite read with a non-finite written result; Ties = equal values (zero-variance and sort-tie branches); DomainEdge = the mixed-sign and extreme mix; Spoof = market columns;
+    /// Counts, Extreme and Subnormal = the magnitude classes of the proof; Mixed = every base class in turn; SignedZeros = signs of zero; Invalid = an invalid operand (both runs invalid, nothing to read).
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -147,11 +155,14 @@ public sealed class LaneWindowRouteTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
-        var cellCount = matrix.FitCount * CausalClasses.Length;
-        Say(matrix.Describe("causal", string.Join(',', CausalClasses), "-", cellCount));
-        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality cells per pair: {CausalClasses.Length}"));
+        var classes = EnvList(CausalityClassesVariable, CausalClasses, AllParityClassNames());
+        var fills = CausalityFills();
+        var cellCount = matrix.FitCount * classes.Length * fills.Length;
+        Say(matrix.Describe("causal", string.Join(',', classes), "-", cellCount));
+        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality cells per pair: {classes.Length * fills.Length} ({classes.Length} classes x {fills.Length} fills; fills {string.Join(',', fills.Select(fill => fill.ToString(CultureInfo.InvariantCulture)))})"));
         matrix.PrintFit();
         var failures = new List<string>();
+        var flips = new List<string>();
         using var device = new VectorBlockDevice();
         var cell = 0;
         var ordinals = new int[matrix.Pairs.Length];
@@ -163,23 +174,27 @@ public sealed class LaneWindowRouteTests
         }
 
         Timing.Reset();
-        for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
+        for (var classIndex = 0; classIndex < classes.Length; classIndex++)
         {
-            for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+            for (var fillIndex = 0; fillIndex < fills.Length; fillIndex++)
             {
-                for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
+                for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
                 {
-                    if (!matrix.At(formIndex, widthIndex).Runs)
-                        continue;
-                    var ordinal = ordinals[(formIndex * matrix.Widths.Length) + widthIndex];
-                    CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], CausalClasses[classIndex], classIndex < 2 ? ordinal + classIndex : 1_000_000 + ((ordinal / 2) * ProofColumns.Length) + (classIndex - 2), failures);
+                    for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
+                    {
+                        if (!matrix.At(formIndex, widthIndex).Runs)
+                            continue;
+                        var ordinal = ordinals[(formIndex * matrix.Widths.Length) + widthIndex];
+                        var seed = CausalSeed(classes[classIndex], ordinal) + (fillIndex * 3_000_000);
+                        CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], classes[classIndex], fills[fillIndex], seed, failures, flips);
+                    }
                 }
             }
         }
 
         Timing.Print("causal");
-        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality: {matrix.FitCount * CausalClasses.Length} cells checked, {failures.Count} violations"));
-        ProofBar.Fail("Lane window route causality", failures);
+        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality: {cellCount} cells checked, {failures.Count} row violations, {flips.Count} whole-vector validity findings"));
+        ProofBar.FailAll([("Lane window route causality", failures), ("Whole-vector validity depends on future rows", flips)]);
     }
 
     /// <summary>
@@ -572,9 +587,50 @@ public sealed class LaneWindowRouteTests
 
     // ---- causality ----
 
-    private static void CheckCausal(VectorBlockDevice device, int lanes, Form form, int width, string className, int cell, List<string> failures)
+    // The seed of a causality cell, by class identity: the old cells (Typical, Spoof and the ProofData classes) keep the seeds they had.
+    private static int CausalSeed(string className, int ordinal)
     {
-        var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className}");
+        if (string.Equals(className, ProductRouteBlocks.Typical, StringComparison.Ordinal))
+            return ordinal;
+        if (string.Equals(className, ProductRouteBlocks.Spoof, StringComparison.Ordinal))
+            return ordinal + 1;
+        var proof = Array.FindIndex(ProofColumns, column => string.Equals(column.Name, className, StringComparison.Ordinal));
+        if (proof >= 0)
+            return 1_000_000 + ((ordinal / 2) * ProofColumns.Length) + proof;
+        return 4_000_000 + ((ordinal / 2) * 16) + Array.IndexOf(AllParityClassNames(), className);
+    }
+
+    // Every class the parity knows: its 8 (the 7 ParityClasses and Spoof, and Raw) and the ProofData classes.
+    private static string[] AllParityClassNames() => [.. ParityClassNames, "Raw", .. ProofColumns.Select(column => column.Name)];
+
+    // The fills of causality: unset is 0 only (the fill PR passes); "0", "NaN" or "0,NaN" otherwise; anything else, an empty value or a repeat fails.
+    private static float[] CausalityFills()
+    {
+        var text = Environment.GetEnvironmentVariable(CausalityFillsVariable);
+        if (text is null)
+            return [VectorBlockCalls.Fill];
+        var items = text.Split(',', StringSplitOptions.TrimEntries);
+        var fills = new List<float>();
+        for (var index = 0; index < items.Length; index++)
+        {
+            var fill = items[index] switch
+            {
+                "0" => VectorBlockCalls.Fill,
+                "NaN" => float.NaN,
+                _ => throw new InvalidOperationException(CausalityFillsVariable + " holds \"" + items[index] + "\"; it must be 0, NaN or 0,NaN")
+            };
+            if (Array.IndexOf(items, items[index]) != index)
+                throw new InvalidOperationException(CausalityFillsVariable + " names \"" + items[index] + "\" twice");
+            fills.Add(fill);
+        }
+
+        return [.. fills];
+    }
+
+    private static void CheckCausal(VectorBlockDevice device, int lanes, Form form, int width, string className, float fill, int cell, List<string> failures, List<string> flips)
+    {
+        var raw = string.Equals(className, "Raw", StringComparison.Ordinal);
+        var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className} fill {fill}");
         var call = Call(form, true);
         var requestedCounts = new int[lanes];
         for (var lane = 0; lane < lanes; lane++)
@@ -591,24 +647,32 @@ public sealed class LaneWindowRouteTests
         var counts = requestedCounts[..lanes];
         var columns = new MathBlockValue[lanes];
         for (var lane = 0; lane < lanes; lane++)
-            columns[lane] = Column(className, counts[lane], lane, cell);
+            columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell);
 
         try
         {
-            var baseline = Run(device, call, form, width, columns, counts);
+            var plain = raw ? null : Run(device, call, form, width, columns, counts, fill, null, null);
             for (var cut = 0; cut < CutFractions.Length; cut++)
             {
                 var cuts = new int[lanes];
                 var perturbed = new MathBlockValue[lanes];
+                var baseRows = new int[lanes];
+                var pertRows = new int[lanes];
+                var values = new float[lanes];
                 for (var lane = 0; lane < lanes; lane++)
                 {
                     cuts[lane] = Math.Clamp((int)((counts[lane] - 1) * (CutFractions[cut] + (((lane % 5) - 2) * 0.01f))), 0, counts[lane] - 2);
                     perturbed[lane] = Perturb(columns[lane], cuts[lane], (cell * 1009) + (cut * 31) + lane);
+                    values[lane] = BadValues[(lane + cut) % BadValues.Length];
+                    // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
+                    baseRows[lane] = raw && cut % 2 == 0 ? cuts[lane] / 2 : -1;
+                    pertRows[lane] = raw ? (cut % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
                 }
 
-                var changed = Run(device, call, form, width, perturbed, counts);
+                var baseline = raw ? Run(device, call, form, width, columns, counts, fill, baseRows, values) : plain!;
+                var changed = Run(device, call, form, width, perturbed, counts, fill, raw ? pertRows : null, raw ? values : null);
                 for (var lane = 0; lane < lanes; lane++)
-                    CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}"), failures);
+                    CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cut % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}"), failures, flips);
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
@@ -617,8 +681,8 @@ public sealed class LaneWindowRouteTests
         }
     }
 
-    // Runs one grid of lanes (the form, then the validity sibling) on the given columns and returns each lane's two outputs.
-    private static MathBlockValue[][] Run(VectorBlockDevice device, VectorBlockCall call, Form form, int width, MathBlockValue[] columns, int[] counts)
+    // Runs one grid of lanes (the form, then the validity sibling) on the given columns and returns each lane's two outputs; a lane with an injection row at least 0 gets the raw value written there (both dispatches).
+    private static MathBlockValue[][] Run(VectorBlockDevice device, VectorBlockCall call, Form form, int width, MathBlockValue[] columns, int[] counts, float fill, int[]? injectRows, float[]? injectValues)
     {
         var runs = new VectorBlockRun[columns.Length];
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -627,7 +691,12 @@ public sealed class LaneWindowRouteTests
             for (var lane = 0; lane < runs.Length; lane++)
             {
                 var prototype = Column(ProductRouteBlocks.Typical, counts[lane], 0, 0);
-                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
+                if (injectRows is not null && injectValues is not null && injectRows[lane] >= 0)
+                {
+                    runs[lane].SetInputRow(0, 0, injectRows[lane], injectValues[lane]);
+                    runs[lane].SetInputRow(1, 0, injectRows[lane], injectValues[lane]);
+                }
             }
 
             using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
@@ -646,20 +715,18 @@ public sealed class LaneWindowRouteTests
         }
     }
 
-    private static void CompareUpTo(MathBlockValue[] before, MathBlockValue[] after, int cut, string label, List<string> failures)
+    // Rows up to the cut must be bit-identical, with their validity flags. When the whole result's validity differs between the runs, that is the named finding "whole-vector validity depends on future rows"
+    // (no row is compared); when both are invalid there is nothing to read.
+    private static void CompareUpTo(MathBlockValue[] before, MathBlockValue[] after, int cut, string label, List<string> failures, List<string> flips)
     {
+        if (before[0].IsValid != after[0].IsValid || before[1].IsValid != after[1].IsValid)
+        {
+            flips.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: whole-vector validity depends on future rows (value {before[0].IsValid} to {after[0].IsValid}, validity flags {before[1].IsValid} to {after[1].IsValid})"));
+            return;
+        }
+
         if (!before[0].IsValid || !before[1].IsValid)
-        {
-            failures.Add(label + ": the unperturbed device result is invalid as a whole, so no row can be compared");
             return;
-        }
-
-        if (!after[0].IsValid || !after[1].IsValid)
-        {
-            failures.Add(label + ": the device result became invalid as a whole after perturbing rows after the cut");
-            return;
-        }
-
         var values = before[0].AsVector().ToArray();
         var valuesAfter = after[0].AsVector().ToArray();
         var flags = before[1].AsBooleanVector().ToArray();
