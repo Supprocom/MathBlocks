@@ -20,6 +20,8 @@ public sealed class LaneRouteParityTests
     // The reducers that combine the rows of a warp.
     private static readonly string[] WarpMixed = ["boolean-vector.any@1", "boolean-vector.all@1", "boolean-vector.true-count@1"];
 
+    private static readonly string[] RefusedAtZeroRows = ["vector.concatenate@1", "vector.slice@1"];
+
     private static readonly float[] BadValues = [float.NaN, float.PositiveInfinity];
 
     private static readonly bool SmallRun = string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_SANITIZER_SMALL"), "1", StringComparison.Ordinal);
@@ -61,8 +63,35 @@ public sealed class LaneRouteParityTests
         ProofBar.Fail("Lane route parity", failures);
     }
 
+    /// <summary>
+    /// Pins a limit of the device planner on the lane route, as the product route pins it: concatenate and slice on empty operands. CoreCLR accepts them and gives a valid empty vector; the
+    /// harness's plan throws InvalidOperationException with the text "row authority" (RequireInputShapeRows, MathBlocksCUDAProgram.cs:1789-1790 at 7775f2d).
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void LaneRouteAZeroRowOperandIsRefusedByTheDevicePlannerWhileCoreCLRAcceptsIt()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        using var device = new VectorBlockDevice();
+        for (var index = 0; index < RefusedAtZeroRows.Length; index++)
+        {
+            var identity = RefusedAtZeroRows[index];
+            var inputs = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, 0);
+            var expected = MathBlockCudaDeviceModule.GetOperation(identity).EvaluateCoreCLR(inputs);
+            Assert.True(expected.IsValid, $"{identity}: CoreCLR is expected to accept empty operands");
+            Assert.Equal(MathBlockValueKind.Vector, expected.Type.Kind);
+            Assert.Empty(expected.AsVector().ToArray());
+            var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+            var exception = Assert.Throws<InvalidOperationException>(() => new VectorBlockRun(device, call, [inputs], [inputs]));
+            Assert.Contains("row authority", exception.Message, StringComparison.Ordinal);
+        }
+    }
+
     private static void CompareCount(VectorBlockDevice device, string identity, int rows, List<string> failures)
     {
+        // The pinned limit above holds these two at zero rows; every other cell is strict.
+        if (rows == 0 && Array.IndexOf(RefusedAtZeroRows, identity) >= 0)
+            return;
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
         var prototype = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows);
@@ -93,11 +122,13 @@ public sealed class LaneRouteParityTests
         if (rows == 0)
             return;
         var valid = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows);
-        int[] badRows = [0, rows / 2, rows - 1];
         for (var operand = 0; operand < valid.Length; operand++)
         {
-            if (valid[operand].Type.Kind != MathBlockValueKind.Vector)
+            if (valid[operand].Type.Kind != MathBlockValueKind.Vector || valid[operand].Type.Rows == 0)
                 continue;
+            // The first, middle and last row of this operand's own length (concatenate's second operand and gather's indices can differ from the first operand's).
+            var own = valid[operand].Type.Rows;
+            int[] badRows = [0, own / 2, own - 1];
             var withInvalid = (MathBlockValue[])valid.Clone();
             withInvalid[operand] = MathBlockValue.Invalid(valid[operand].Type, "A row is not finite.");
             var expected = contract.EvaluateCoreCLR(withInvalid);
