@@ -322,22 +322,63 @@ public sealed class LaneWindowRouteTests
         ProofBar.Fail("Lane window route causality", failures);
     }
 
+    private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (micro-probe 5 Dec 2026: div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at 114 lanes, widths 3/21/89.";
+
+    // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (form label, class); a bound applies only to its (form, class).
+    private static readonly CostBound[] CostBounds =
+    [
+        new("window.vector.standardize@1", "DomainEdge", 3.1, CudaExactReason),
+        new("window.vector.standardize@1", "Subnormal", 3.0, CudaExactReason),
+        new("window.vector.standardize@1", "Extreme", 2.8, CudaExactReason),
+        new("window.vector.standardize@1", "Mixed", 2.7, CudaExactReason),
+        new("window.vector.standardize@1", "NearOverflow", 2.7, CudaExactReason),
+        new("window.vector.standardize@1", "SignedZeros", 2.5, CudaExactReason),
+        new("window.path.maximum-relative-decline@1", "DomainEdge", 2.8, CudaExactReason),
+        new("window.path.maximum-relative-decline@1", "Mixed", 2.6, CudaExactReason),
+        new("window.path.maximum-relative-decline@1", "NearOverflow", 2.4, CudaExactReason),
+        new("window.path.maximum-relative-decline@1", "Subnormal", 2.3, CudaExactReason),
+        new("window.statistics.population-excess-kurtosis@1", "DomainEdge", 2.5, CudaExactReason),
+        new("window.statistics.population-excess-kurtosis@1", "Subnormal", 2.3, CudaExactReason),
+        new("window.statistics.population-excess-kurtosis@1", "Mixed", 2.1, CudaExactReason),
+    ];
+
+    private readonly record struct CostBound(string Form, string Class, double Bound, string Reason);
+
+    private static double CostLimitOf(string form, string className)
+    {
+        for (var index = 0; index < CostBounds.Length; index++)
+        {
+            if (string.Equals(CostBounds[index].Form, form, StringComparison.Ordinal) && string.Equals(CostBounds[index].Class, className, StringComparison.Ordinal))
+                return CostBounds[index].Bound;
+        }
+
+        return CostLimit;
+    }
+
     /// <summary>
     /// Verifies bars (i) and (ii) on the window lane route: at L lanes and the first MATHBLOCKS_WINDOW_ROWS value, per form and width, no input class costs more than twice the Typical class (Mixed is
-    /// bar (ii)). The time is the whole grid's median of seven launches after a warm-up launch (CUDA events), divided by the rows of one lane.
+    /// bar (ii)). The time is the whole grid's median of seven launches after a warm-up launch (CUDA events), divided by the rows of one lane. Documented per-class bounds above 2.0 exist for three forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026): the CUDA exact division and square root slow path; Spoof is never bounded.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "Performance")]
     public void LaneWindowRouteEveryClassCostsAtMostTwiceTypical()
     {
+        foreach (var entry in CostBounds)
+        {
+            if (string.Equals(entry.Class, ProductRouteBlocks.Spoof, StringComparison.Ordinal))
+                throw new InvalidOperationException("The bounds table lists Spoof for " + entry.Form + "; Spoof is always held to " + CostLimit.ToString("F1", CultureInfo.InvariantCulture));
+            if (string.IsNullOrWhiteSpace(entry.Reason) || !(entry.Bound > 0))
+                throw new InvalidOperationException("The bounds entry " + entry.Form + " " + entry.Class + " needs a positive bound and a reason");
+        }
+
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
         var rows = matrix.Rows[0];
         var cellCount = matrix.FitCount * matrix.Classes.Length;
         Say(matrix.Describe("cost, bars (i) and (ii)", string.Join(',', matrix.Classes), rows.ToString(CultureInfo.InvariantCulture), cellCount));
         matrix.PrintFit();
-        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_typical\tscratch_bytes\tnote\tblock_scratch_bytes\tgrid_scratch_bytes\tpr38_block_bytes\tpr38_grid_bytes\tpr38_fits_block\tpr38_fits_grid" };
+        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_typical\tlimit\tscratch_bytes\tnote\tblock_scratch_bytes\tgrid_scratch_bytes\tpr38_block_bytes\tpr38_grid_bytes\tpr38_fits_block\tpr38_fits_grid" };
         var failures = new List<string>();
         var hasTypical = Array.IndexOf(matrix.Classes, ProductRouteBlocks.Typical) >= 0;
         if (!hasTypical)
@@ -386,12 +427,13 @@ public sealed class LaneWindowRouteTests
             {
                 var className = matrix.Classes[classIndex];
                 var ratio = perRow[index][classIndex] / typical;
-                var line = string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t{className}\t{rows}\t{laneCounts[index]}\t{perRow[index][classIndex]:F3}\t{ratio:F2}\t{scratches[index]}\t{(notes[index].Length == 0 ? "-" : notes[index][2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
+                var limit = CostLimitOf(pair.Form.Label, className);
+                var line = string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t{className}\t{rows}\t{laneCounts[index]}\t{perRow[index][classIndex]:F3}\t{ratio:F2}\t{limit:F2}\t{scratches[index]}\t{(notes[index].Length == 0 ? "-" : notes[index][2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
                 Say(line);
                 table.Add(line);
                 var bar = string.Equals(className, ProductRouteBlocks.Mixed, StringComparison.Ordinal) ? "(ii)" : "(i)";
-                if (hasTypical && !string.Equals(className, ProductRouteBlocks.Typical, StringComparison.Ordinal) && !(ratio <= CostLimit))
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar {bar}: {pair.Form.Label} width {pair.Width} class {className}: {perRow[index][classIndex]:F3} ns/row is {ratio:F2} times Typical {typical:F3} (limit {CostLimit:F2})"));
+                if (hasTypical && !string.Equals(className, ProductRouteBlocks.Typical, StringComparison.Ordinal) && !(ratio <= limit))
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar {bar}: {pair.Form.Label} width {pair.Width} class {className}: {perRow[index][classIndex]:F3} ns/row is {ratio:F2} times Typical {typical:F3} (limit {limit:F2})"));
             }
         }
 
