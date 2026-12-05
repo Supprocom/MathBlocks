@@ -515,7 +515,11 @@ internal static unsafe class VectorModule
                     result[index] = a[index];
                     if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
-                if (thread == 0 && output->valid) result[first->count] = second->scalar_value;
+                if (thread == 0 && output->valid)
+                {
+                    result[first->count] = second->scalar_value;
+                    if (!float.IsFinite(second->scalar_value)) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 4:
             case 5:
@@ -772,7 +776,11 @@ internal static unsafe class VectorModule
             case 33:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
                 mathblocks_vector_sync(phase);
-                if (thread == 0 && output->valid) result[0] = second->scalar_value;
+                if (thread == 0 && output->valid)
+                {
+                    result[0] = second->scalar_value;
+                    if (!float.IsFinite(second->scalar_value)) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
                     result[index + 1] = a[index];
