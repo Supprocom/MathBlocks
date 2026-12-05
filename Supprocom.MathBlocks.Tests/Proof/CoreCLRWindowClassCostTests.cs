@@ -121,7 +121,7 @@ public sealed class CoreCLRWindowClassCostTests
     /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. One untimed warm-up pass runs over every form and width before any timing; then per form and width
     /// five rounds time every class once in a rotated order, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
     /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (default 262,144); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
-    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 15 forms and the Extreme and Mixed classes of the zero-crossing count, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026).
+    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026).
     /// </summary>
     [Fact]
     [Trait("Category", "Performance")]
@@ -185,8 +185,6 @@ public sealed class CoreCLRWindowClassCostTests
 
     private const string SubnormalReason = "x86 subnormal assist: float adds, multiplies and divides with subnormal results take a microcode assist (about 20x per element for the compensated sum, 46x for division; CPU micro-benchmark 5 Dec 2026). The kernels re-sum each window, so the ratio grows with width toward the per-element penalty. No bit-exact faster path: pre-scaling changes the bits, and a branch-free select doesn't help. Measured max x 1.15 at widths 3/21/89.";
 
-    private const string SignReason = "Random-sign classes cost more than the all-positive Typical class in the C# kernel (Math.Sign per element). Not reproduced in a C micro-benchmark, cause not established; a branch-free C# version is a 0.9.0 item. Measured max x 1.15.";
-
     // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (form label, class). A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
     private static readonly BoundEntry[] Bounds =
     [
@@ -200,13 +198,10 @@ public sealed class CoreCLRWindowClassCostTests
         new("window.statistics.population-skewness@1", "Subnormal", 9.2, SubnormalReason),
         new("window.vector.standardize@1", "Subnormal", 9.0, SubnormalReason),
         new("window.statistics.interquartile-range@1", "Subnormal", 4.3, SubnormalReason),
-        new("window.path.zero-crossing-count@1", "Subnormal", 3.8, SubnormalReason),
         new("window.vector.quantile@1:q=0.25", "Subnormal", 3.7, SubnormalReason),
         new("window.vector.quantile@1:q=0.75", "Subnormal", 3.5, SubnormalReason),
         new("window.vector.median@1", "Subnormal", 2.5, SubnormalReason),
         new("window.statistics.median-absolute-deviation@1", "Subnormal", 2.2, SubnormalReason),
-        new("window.path.zero-crossing-count@1", "Extreme", 3.9, SignReason),
-        new("window.path.zero-crossing-count@1", "Mixed", 3.7, SignReason),
     ];
 
     private readonly record struct BoundEntry(string Form, string Class, double Bound, string Reason);
