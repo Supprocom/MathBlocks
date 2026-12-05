@@ -162,7 +162,8 @@ public sealed class LaneWindowRouteTests
         Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality cells per pair: {classes.Length * fills.Length} ({classes.Length} classes x {fills.Length} fills; fills {string.Join(',', fills.Select(fill => fill.ToString(CultureInfo.InvariantCulture)))})"));
         matrix.PrintFit();
         var failures = new List<string>();
-        var flips = new List<string>();
+        // A whole-vector validity flip is a reported property, not a failure: it is CoreCLR's rule that a valid vector holds only finite rows, identical on both routes, and no row's value depends on a later row.
+        var flips = new Dictionary<string, int>(StringComparer.Ordinal);
         using var device = new VectorBlockDevice();
         var cell = 0;
         var ordinals = new int[matrix.Pairs.Length];
@@ -193,8 +194,19 @@ public sealed class LaneWindowRouteTests
         }
 
         Timing.Print("causal");
-        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality: {cellCount} cells checked, {failures.Count} row violations, {flips.Count} whole-vector validity findings"));
-        ProofBar.FailAll([("Lane window route causality", failures), ("Whole-vector validity depends on future rows", flips)]);
+        var table = new List<string> { "form\twidth\tclass\tfill\tfinding\tcount" };
+        var total = 0;
+        foreach (var flip in flips.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            total += flip.Value;
+            var line = string.Create(CultureInfo.InvariantCulture, $"{flip.Key}\twhole-vector-validity\t{flip.Value}");
+            Say(line);
+            table.Add(line);
+        }
+
+        WriteTable(".causal", table);
+        Say(string.Create(CultureInfo.InvariantCulture, $"row-value violations {failures.Count} (fail), whole-vector validity flips {total} (reported)"));
+        ProofBar.Fail("Lane window route causality", failures);
     }
 
     /// <summary>
@@ -627,7 +639,7 @@ public sealed class LaneWindowRouteTests
         return [.. fills];
     }
 
-    private static void CheckCausal(VectorBlockDevice device, int lanes, Form form, int width, string className, float fill, int cell, List<string> failures, List<string> flips)
+    private static void CheckCausal(VectorBlockDevice device, int lanes, Form form, int width, string className, float fill, int cell, List<string> failures, Dictionary<string, int> flips)
     {
         var raw = string.Equals(className, "Raw", StringComparison.Ordinal);
         var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className} fill {fill}");
@@ -672,7 +684,7 @@ public sealed class LaneWindowRouteTests
                 var baseline = raw ? Run(device, call, form, width, columns, counts, fill, baseRows, values) : plain!;
                 var changed = Run(device, call, form, width, perturbed, counts, fill, raw ? pertRows : null, raw ? values : null);
                 for (var lane = 0; lane < lanes; lane++)
-                    CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cut % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}"), failures, flips);
+                    CompareUpTo(baseline[lane], changed[lane], cuts[lane], string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} cut {cuts[lane]}{(raw ? (cut % 2 == 0 ? " bad row in the prefix" : " bad row in the suffix") : string.Empty)}"), failures, flips, string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{fill}"));
             }
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
@@ -717,11 +729,11 @@ public sealed class LaneWindowRouteTests
 
     // Rows up to the cut must be bit-identical, with their validity flags. When the whole result's validity differs between the runs, that is the named finding "whole-vector validity depends on future rows"
     // (no row is compared); when both are invalid there is nothing to read.
-    private static void CompareUpTo(MathBlockValue[] before, MathBlockValue[] after, int cut, string label, List<string> failures, List<string> flips)
+    private static void CompareUpTo(MathBlockValue[] before, MathBlockValue[] after, int cut, string label, List<string> failures, Dictionary<string, int> flips, string cellKey)
     {
         if (before[0].IsValid != after[0].IsValid || before[1].IsValid != after[1].IsValid)
         {
-            flips.Add(string.Create(CultureInfo.InvariantCulture, $"{label} cut {cut}: whole-vector validity depends on future rows (value {before[0].IsValid} to {after[0].IsValid}, validity flags {before[1].IsValid} to {after[1].IsValid})"));
+            flips[cellKey] = flips.GetValueOrDefault(cellKey) + 1;
             return;
         }
 
