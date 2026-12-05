@@ -43,7 +43,7 @@ public sealed class LaneWindowRouteTests
 
     // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026.
     // Pseudomedian and rank are in PR's CpuExpensive set (dropped unless IncludeExpensive, which no run sets), so the default list is the 27 forms of the included list (28 variants with quantile at 0.25 and 0.75).
-    private static readonly string[] AllForms =
+    internal static readonly string[] AllForms =
     [
         "window.information.binary-shannon-entropy@1", "window.information.gini-impurity@1", "window.information.shannon-entropy@1",
         "window.path.maximum-decline@1", "window.path.maximum-relative-decline@1", "window.path.total-variation@1", "window.path.turning-point-count@1", "window.path.zero-crossing-count@1",
