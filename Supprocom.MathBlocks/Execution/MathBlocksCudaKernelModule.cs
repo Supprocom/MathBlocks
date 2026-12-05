@@ -59,7 +59,7 @@ internal static class MathBlocksCudaKernelModule
                 state.TransportFunction, feature.Opcode, block),
             MathBlockCudaFamily.Window => new KernelBinding(
                 state.WindowFunction, feature.Opcode, block, RowStriped: true,
-                ScratchCapacityArgument: true),
+                ScratchCapacityArgument: true, HeadFunction: state.WindowHeadFunction),
             MathBlockCudaFamily.Elementwise => new KernelBinding(
                 state.ElementwiseFunction, feature.Opcode, block, RowStriped: true),
             _ => throw new InvalidOperationException($"CUDA family '{feature.Family}' is not supported.")
@@ -86,6 +86,7 @@ internal static class MathBlocksCudaKernelModule
         var advancedFunction = GetFunction(module, AdvancedCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_advanced)");
         var transportFunction = GetFunction(module, TransportCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_transport)");
         var windowFunction = GetFunction(module, WindowCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_window)");
+        var windowHeadFunction = GetFunction(module, WindowCudaBlockCatalog.HeadKernelEntryPoint, "cuModuleGetFunction(mathblocks_window_head)");
         var elementwiseFunction = GetFunction(module, ElementwiseCudaBlockCatalog.KernelEntryPoint, "cuModuleGetFunction(mathblocks_elementwise)");
         MathBlocksCudaNative.ThrowIfFailed(
             MathBlocksCudaNative.cuModuleGetGlobal(
@@ -109,6 +110,7 @@ internal static class MathBlocksCudaKernelModule
             advancedFunction,
             transportFunction,
             windowFunction,
+            windowHeadFunction,
             elementwiseFunction,
             countsPointer,
             checked((int)countsBytes));
@@ -125,7 +127,8 @@ internal static class MathBlocksCudaKernelModule
     // A row-striped kernel (the window and elementwise families) takes its grid from the plan; the window kernel
     // also takes a fifth argument, the scratch doubles per thread. Every other kernel runs one block with four
     // arguments. SplitFunction, when set (the row-independent vector operations), is the kernel of the head, rows
-    // and tail nodes of an operation too long for one block: it takes the phase as a fifth argument.
+    // and tail nodes of an operation too long for one block: it takes the phase as a fifth argument. HeadFunction, when
+    // set (the window family), is the kernel of the one-block head node that writes the header before the rows node.
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct KernelBinding(
         IntPtr Function,
@@ -133,7 +136,8 @@ internal static class MathBlocksCudaKernelModule
         uint BlockX,
         bool RowStriped = false,
         bool ScratchCapacityArgument = false,
-        IntPtr SplitFunction = default);
+        IntPtr SplitFunction = default,
+        IntPtr HeadFunction = default);
     // CountsPointer and CountsBytes are the non-convergence counters (MathBlockCudaDeviceModule.NonConvergenceCountsSymbol) of the
     // module. CountsLock orders the zeroing, the launch and the read of one execution against another program's on this module.
     internal sealed record ModuleState(
@@ -151,6 +155,7 @@ internal static class MathBlocksCudaKernelModule
         IntPtr AdvancedFunction,
         IntPtr TransportFunction,
         IntPtr WindowFunction,
+        IntPtr WindowHeadFunction,
         IntPtr ElementwiseFunction,
         ulong CountsPointer,
         int CountsBytes)

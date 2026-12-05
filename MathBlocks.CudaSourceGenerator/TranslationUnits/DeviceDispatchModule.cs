@@ -66,7 +66,7 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_elementwise_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int scan_start, int scan_stride) => throw new NotSupportedException();
+    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int phase) => throw new NotSupportedException();
 
     [CudaDevice]
     private static MathBlockSlot** mathblocks_dispatch_inputs(
@@ -243,8 +243,9 @@ internal static unsafe class DeviceDispatchModule
         mathblocks_transport_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
-    // The window kernel stripes rows across the whole grid; scratch_capacity is the planned scratch doubles per
-    // thread.
+    // The rows of a window operation stripe across the whole grid; scratch_capacity is the planned scratch doubles
+    // per thread. This is phase 2 of mathblocks_window_run: the grid never writes the header and only clears validity,
+    // after the head node (mathblocks_window_head) has completed.
     [CudaGlobal]
     private static void mathblocks_window(
         int opcode,
@@ -261,8 +262,28 @@ internal static unsafe class DeviceDispatchModule
             (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X,
             (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X,
             scratch_capacity,
-            Cuda.BlockIdx.X == 0 ? (int)Cuda.ThreadIdx.X : 2147483647,
-            (int)Cuda.BlockDim.X);
+            2);
+    }
+
+    // The head of a window operation, one block (phase 1 of mathblocks_window_run): the header, including valid, is
+    // written once, before the node of the rows starts.
+    [CudaGlobal]
+    private static void mathblocks_window_head(
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output,
+        int scratch_capacity)
+    {
+        mathblocks_window_run(
+            opcode,
+            mathblocks_dispatch_inputs(inputs),
+            input_count,
+            output,
+            (int)Cuda.ThreadIdx.X,
+            (int)Cuda.BlockDim.X,
+            scratch_capacity,
+            1);
     }
 
     // The elementwise kernel stripes rows across the whole grid.
