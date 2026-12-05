@@ -23,6 +23,7 @@ public sealed class LaneWindowRouteTests
     private const string RowsVariable = "MATHBLOCKS_WINDOW_ROWS";
     private const string TsvVariable = "MATHBLOCKS_WINDOW_COST_TSV";
     private const string ShardVariable = "MATHBLOCKS_WINDOW_SHARD";
+    private const string SkipVariable = "MATHBLOCKS_WINDOW_SKIP_PR_UNFIT";
     private const string QuantileIdentity = "window.vector.quantile@1";
     private const string ColumnSource = "vector.add@1";
     private const int BlockSize = 128;
@@ -37,18 +38,27 @@ public sealed class LaneWindowRouteTests
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Scratch, long Total)> LaneBytesCache = new(StringComparer.Ordinal);
 
-    // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026
+    // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026.
+    // Pseudomedian and rank are in PR's CpuExpensive set (dropped unless IncludeExpensive, which no run sets), so the default list is the 27 forms of the included list (28 variants with quantile at 0.25 and 0.75).
     private static readonly string[] AllForms =
     [
         "window.information.binary-shannon-entropy@1", "window.information.gini-impurity@1", "window.information.shannon-entropy@1",
         "window.path.maximum-decline@1", "window.path.maximum-relative-decline@1", "window.path.total-variation@1", "window.path.turning-point-count@1", "window.path.zero-crossing-count@1",
         "window.statistics.interquartile-range@1", "window.statistics.median-absolute-deviation@1", "window.statistics.population-excess-kurtosis@1", "window.statistics.population-skewness@1",
-        "window.statistics.population-standard-deviation@1", "window.statistics.pseudomedian@1", "window.statistics.root-mean-square@1", "window.statistics.sample-standard-deviation@1",
+        "window.statistics.population-standard-deviation@1", "window.statistics.root-mean-square@1", "window.statistics.sample-standard-deviation@1",
         "window.vector.arg-maximum@1", "window.vector.arg-minimum@1", "window.vector.geometric-mean@1", "window.vector.l1-norm@1", "window.vector.l2-norm@1", "window.vector.maximum@1",
-        "window.vector.mean@1", "window.vector.median@1", "window.vector.minimum@1", "window.vector.quantile@1", "window.vector.rank@1", "window.vector.standardize@1", "window.vector.sum@1"
+        "window.vector.mean@1", "window.vector.median@1", "window.vector.minimum@1", "window.vector.quantile@1", "window.vector.standardize@1", "window.vector.sum@1"
     ];
 
-    private static readonly int[] DefaultWidths = [3, 12, 30, 90, 168];
+    // PR's CpuExpensive forms: a request for one fails until IncludeExpensive has its proof.
+    private static readonly string[] Expensive = ["window.statistics.pseudomedian@1", "window.vector.rank@1"];
+
+    // 36 is the widest any PR run has used; 90 and 168 are the owner's timeframe frames.
+    private static readonly int[] DefaultWidths = [3, 12, 36, 90, 168];
+
+    // The scratch PR may hold for its 38 candidate lanes: 6 GiB of an 8 GB device, the rest for the payload buffers.
+    private const long PrScratchBudgetBytes = 6L * 1024 * 1024 * 1024;
+    private const int PrLanes = 38;
     private static readonly int[] DefaultRows = [262_144, 1_048_576];
     private static readonly float[] Probabilities = [0.25f, 0.75f];
     private static readonly float[] ParityFills = [VectorBlockCalls.Fill, float.NaN];
@@ -70,8 +80,9 @@ public sealed class LaneWindowRouteTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
         var classNames = new List<string>(ParityClassNames) { "Raw" };
-        var cellCount = matrix.Forms.Length * matrix.Widths.Length * (classNames.Count * ParityFills.Length + 1);
+        var cellCount = matrix.FitCount * ((classNames.Count * ParityFills.Length) + 1);
         Say(matrix.Describe("parity", string.Join(',', classNames), "-", cellCount));
+        matrix.PrintFit();
         var failures = new List<string>();
         var pinned = 0;
         var compared = 0;
@@ -80,6 +91,8 @@ public sealed class LaneWindowRouteTests
         {
             for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
             {
+                if (!matrix.At(formIndex, widthIndex).Runs)
+                    continue;
                 var form = matrix.Forms[formIndex];
                 var width = matrix.Widths[widthIndex];
                 pinned += ZeroRows(device, form, width, failures);
@@ -109,8 +122,9 @@ public sealed class LaneWindowRouteTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
-        var cellCount = matrix.Forms.Length * matrix.Widths.Length * CausalClasses.Length;
+        var cellCount = matrix.FitCount * CausalClasses.Length;
         Say(matrix.Describe("causal", string.Join(',', CausalClasses), "-", cellCount));
+        matrix.PrintFit();
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
         var cell = 0;
@@ -118,6 +132,8 @@ public sealed class LaneWindowRouteTests
         {
             for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
             {
+                if (!matrix.At(formIndex, widthIndex).Runs)
+                    continue;
                 for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
                 {
                     CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], CausalClasses[classIndex], cell++, failures);
@@ -141,9 +157,10 @@ public sealed class LaneWindowRouteTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
         var rows = matrix.Rows[0];
-        var cellCount = matrix.Forms.Length * matrix.Widths.Length * matrix.Classes.Length;
+        var cellCount = matrix.FitCount * matrix.Classes.Length;
         Say(matrix.Describe("cost, bars (i) and (ii)", string.Join(',', matrix.Classes), rows.ToString(CultureInfo.InvariantCulture), cellCount));
-        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_typical\tscratch_bytes\tnote" };
+        matrix.PrintFit();
+        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_typical\tscratch_bytes\tnote\tblock_scratch_bytes\tgrid_scratch_bytes\tpr38_block_bytes\tpr38_grid_bytes\tpr38_fits_block\tpr38_fits_grid" };
         var failures = new List<string>();
         var hasTypical = Array.IndexOf(matrix.Classes, ProductRouteBlocks.Typical) >= 0;
         if (!hasTypical)
@@ -153,6 +170,9 @@ public sealed class LaneWindowRouteTests
         {
             for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
             {
+                var pair = matrix.At(formIndex, widthIndex);
+                if (!pair.Runs)
+                    continue;
                 var form = matrix.Forms[formIndex];
                 var width = matrix.Widths[widthIndex];
                 var lanes = FitEqualLanes(matrix.Lanes, form, width, rows, out var scratch, out var fullScratch);
@@ -172,7 +192,7 @@ public sealed class LaneWindowRouteTests
                 {
                     var className = matrix.Classes[classIndex];
                     var ratio = perRow[classIndex] / typical;
-                    var line = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{rows}\t{lanes}\t{perRow[classIndex]:F3}\t{ratio:F2}\t{scratch}\t{(note.Length == 0 ? "-" : note[2..])}");
+                    var line = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{rows}\t{lanes}\t{perRow[classIndex]:F3}\t{ratio:F2}\t{scratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
                     Say(line);
                     table.Add(line);
                     var bar = string.Equals(className, ProductRouteBlocks.Mixed, StringComparison.Ordinal) ? "(ii)" : "(i)";
@@ -182,6 +202,7 @@ public sealed class LaneWindowRouteTests
             }
         }
 
+        AddRefused(matrix, table);
         WriteTable(".cost", table);
         ProofBar.Fail("Lane window route cost matrix", failures);
     }
@@ -197,15 +218,19 @@ public sealed class LaneWindowRouteTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
-        var cellCount = matrix.Forms.Length * matrix.Widths.Length * CausalClasses.Length;
+        var cellCount = matrix.FitCount * CausalClasses.Length;
         Say(matrix.Describe("growth, bar (iii)", string.Join(',', CausalClasses), string.Join(',', matrix.Rows), cellCount));
-        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_prior_rows\tscratch_bytes\tnote" };
+        matrix.PrintFit();
+        var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_prior_rows\tscratch_bytes\tnote\tblock_scratch_bytes\tgrid_scratch_bytes\tpr38_block_bytes\tpr38_grid_bytes\tpr38_fits_block\tpr38_fits_grid" };
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
         for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
         {
             for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
             {
+                var pair = matrix.At(formIndex, widthIndex);
+                if (!pair.Runs)
+                    continue;
                 for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
                 {
                     var form = matrix.Forms[formIndex];
@@ -227,8 +252,8 @@ public sealed class LaneWindowRouteTests
                     var small = TimeGrid(device, lanes, form, width, className, matrix.Rows[0]);
                     var large = TimeGrid(device, lanes, form, width, className, matrix.Rows[1]);
                     var ratio = large / small;
-                    var first = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[0]}\t{lanes}\t{small / matrix.Rows[0]:F3}\t-\t{smallScratch}\t{(note.Length == 0 ? "-" : note[2..])}");
-                    var second = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[1]}\t{lanes}\t{large / matrix.Rows[1]:F3}\t{ratio:F2}\t{largeScratch}\t{(note.Length == 0 ? "-" : note[2..])}");
+                    var first = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[0]}\t{lanes}\t{small / matrix.Rows[0]:F3}\t-\t{smallScratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
+                    var second = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[1]}\t{lanes}\t{large / matrix.Rows[1]:F3}\t{ratio:F2}\t{largeScratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
                     Say(first);
                     Say(second);
                     table.Add(first);
@@ -239,6 +264,7 @@ public sealed class LaneWindowRouteTests
             }
         }
 
+        AddRefused(matrix, table);
         WriteTable(".growth", table);
         ProofBar.Fail("Lane window route growth with rows", failures);
     }
@@ -314,23 +340,24 @@ public sealed class LaneWindowRouteTests
     private static (long Scratch, long Total) LaneBytes(Form form, int width, int rows, bool withSibling)
     {
         var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}|{rows}|{withSibling}");
-        return LaneBytesCache.GetOrAdd(key, _ =>
+        if (LaneBytesCache.TryGetValue(key, out var cached))
+            return cached;
+        var call = Call(form, withSibling);
+        var inputs = Inputs(form, Column(ProductRouteBlocks.Typical, rows, 0, 0), width, VectorBlockCalls.Fill);
+        long scratch = 0;
+        long total = 0;
+        for (var step = 0; step < call.Contracts.Length; step++)
         {
-            var call = Call(form, withSibling);
-            var inputs = Inputs(form, Column(ProductRouteBlocks.Typical, rows, 0, 0), width, VectorBlockCalls.Fill);
-            long scratch = 0;
-            long total = 0;
-            for (var step = 0; step < call.Contracts.Length; step++)
-            {
-                var plan = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]).PlanCUDA(inputs[step]);
-                scratch += plan.ScratchBytes;
-                total += plan.ScratchBytes + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
-                for (var index = 0; index < inputs[step].Length; index++)
-                    total += MathBlockCudaValueCodec.GetPayloadByteCount(inputs[step][index].Type.Kind, MathBlockCudaValueCodec.GetElementCount(inputs[step][index])) + 16;
-            }
+            var plan = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]).PlanCUDA(inputs[step]);
+            scratch += plan.ScratchBytes;
+            total += plan.ScratchBytes + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
+            for (var index = 0; index < inputs[step].Length; index++)
+                total += MathBlockCudaValueCodec.GetPayloadByteCount(inputs[step][index].Type.Kind, MathBlockCudaValueCodec.GetElementCount(inputs[step][index])) + 16;
+        }
 
-            return (scratch, total);
-        });
+        var result = (scratch, total);
+        LaneBytesCache[key] = result;
+        return result;
     }
 
     // How many of the lanes (in order) fit the host budget, the scratch bytes of those lanes, and the scratch bytes of all of them.
@@ -552,6 +579,17 @@ public sealed class LaneWindowRouteTests
         }
     }
 
+    // The pairs skipped by MATHBLOCKS_WINDOW_SKIP_PR_UNFIT are listed in the report with their bytes; they have no timing.
+    private static void AddRefused(Matrix matrix, List<string> table)
+    {
+        for (var index = 0; index < matrix.Pairs.Length; index++)
+        {
+            var pair = matrix.Pairs[index];
+            if (!pair.Runs)
+                table.Add(string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t-\t{matrix.Rows[0]}\t-\t-\t-\t-\t-\tskipped by {SkipVariable}={matrix.Skip}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}"));
+        }
+    }
+
     private static void WriteTable(string suffix, List<string> table)
     {
         var configured = Environment.GetEnvironmentVariable(TsvVariable);
@@ -570,6 +608,25 @@ public sealed class LaneWindowRouteTests
     {
         for (var lane = 0; lane < runs.Length; lane++)
             runs[lane]?.Dispose();
+    }
+
+    // The scratch of one 128-thread block of the form: the per-thread doubles of the planner (WindowCudaBlockCatalog.ScratchDoubles at source = opcode / 2; the catalog is internal, so the table is
+    // repeated here) times 4 bytes times the block size, as ResolveWindowLaunch computes blockBytes. The result is 0 for a source without scratch.
+    private static long BlockScratchBytes(Form form, int width)
+    {
+        long w = width;
+        var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
+        var doubles = source switch
+        {
+            44 or 47 or 48 => w,
+            2 or 3 or 8 or 21 => w * 2,
+            22 => w * (w - 1),
+            15 => w * (w + 1),
+            53 or 54 => 118,
+            55 or 56 or 57 or 58 => 236,
+            _ => 0
+        };
+        return doubles * sizeof(float) * BlockSize;
     }
 
     private static string Sibling(string identity) => "window-valid." + identity["window.".Length..];
@@ -634,10 +691,59 @@ public sealed class LaneWindowRouteTests
         internal string Label => HasProbability ? string.Create(CultureInfo.InvariantCulture, $"{Identity}:q={Probability}") : Identity;
     }
 
-    private sealed record Matrix(Form[] Forms, int[] Widths, int Lanes, string[] Classes, int[] Rows, string Shard)
+    // Two meanings of "scratch per PR lane", both kept: BlockScratch is one 128-thread block (what PR's lane is, if it sizes its stride from the block); GridScratch is the planner's whole-grid
+    // ScratchBytes at the cell's row count (block bytes times grid blocks, capped at the 256 MiB window budget).
+    private sealed record Pair(Form Form, int Width, long BlockScratch, long GridScratch, bool Runs)
     {
+        internal long Pr38Block => BlockScratch * PrLanes;
+
+        internal long Pr38Grid => GridScratch * PrLanes;
+
+        internal bool FitsBlock => Pr38Block <= PrScratchBudgetBytes;
+
+        internal bool FitsGrid => Pr38Grid <= PrScratchBudgetBytes;
+    }
+
+    private sealed record Matrix(Form[] Forms, int[] Widths, int Lanes, string[] Classes, int[] Rows, string Shard, Pair[] Pairs, string Skip)
+    {
+        internal int FitCount => Pairs.Count(pair => pair.Runs);
+
+        // The pair of a form index and a width index.
+        internal Pair At(int formIndex, int widthIndex) => Pairs[(formIndex * Widths.Length) + widthIndex];
+
+        // The PR fit of every pair, by both measures (block: one 128-thread block; grid: the planner's whole-grid scratch), 38 lanes against 6 GiB, and the pairs unfit under each measure. Nothing is skipped
+        // unless MATHBLOCKS_WINDOW_SKIP_PR_UNFIT names a measure.
+        internal void PrintFit()
+        {
+            for (var index = 0; index < Pairs.Length; index++)
+            {
+                var pair = Pairs[index];
+                Say(string.Create(CultureInfo.InvariantCulture, $"PR fit {pair.Form.Label} width {pair.Width} rows {Rows[0]}: block_scratch_bytes {pair.BlockScratch} grid_scratch_bytes {pair.GridScratch} pr38_block_bytes {pair.Pr38Block} pr38_grid_bytes {pair.Pr38Grid} pr38_fits_block {pair.FitsBlock} pr38_fits_grid {pair.FitsGrid} runs {pair.Runs}"));
+            }
+
+            var byBlock = Pairs.Where(pair => !pair.FitsBlock).ToArray();
+            var byGrid = Pairs.Where(pair => !pair.FitsGrid).ToArray();
+            Say(string.Create(CultureInfo.InvariantCulture, $"PR unfit by the block measure ({byBlock.Length} pairs; budget {PrScratchBudgetBytes} bytes for {PrLanes} lanes; skip mode {Skip}):"));
+            for (var index = 0; index < byBlock.Length; index++)
+                Say(string.Create(CultureInfo.InvariantCulture, $"  {byBlock[index].Form.Label} width {byBlock[index].Width}: pr38_block_bytes {byBlock[index].Pr38Block}"));
+            Say(string.Create(CultureInfo.InvariantCulture, $"PR unfit by the grid measure ({byGrid.Length} pairs):"));
+            for (var index = 0; index < byGrid.Length; index++)
+                Say(string.Create(CultureInfo.InvariantCulture, $"  {byGrid[index].Form.Label} width {byGrid[index].Width}: pr38_grid_bytes {byGrid[index].Pr38Grid}"));
+        }
+
         internal static Matrix Load()
         {
+            var requested = Environment.GetEnvironmentVariable(FormsVariable);
+            if (requested is not null)
+            {
+                var named = requested.Split(',', StringSplitOptions.TrimEntries);
+                for (var item = 0; item < named.Length; item++)
+                {
+                    if (Array.IndexOf(Expensive, named[item]) >= 0)
+                        throw new InvalidOperationException(FormsVariable + " names " + named[item] + ", which is in PR's CpuExpensive set: IncludeExpensive needs the proof of pseudomedian and rank first");
+                }
+            }
+
             var identities = EnvList(FormsVariable, AllForms, AllForms);
             var shard = Environment.GetEnvironmentVariable(ShardVariable) ?? "1/1";
             var parts = shard.Split('/');
@@ -666,7 +772,29 @@ public sealed class LaneWindowRouteTests
             var lanes = EnvInts(GridVariable, [114]);
             if (lanes.Length != 1)
                 throw new InvalidOperationException(GridVariable + " must be one lane count");
-            return new Matrix([.. forms], EnvInts(WidthsVariable, DefaultWidths), lanes[0], classes, rows, shard);
+            var widths = EnvInts(WidthsVariable, DefaultWidths);
+            var skip = Environment.GetEnvironmentVariable(SkipVariable) ?? "none";
+            if (!string.Equals(skip, "grid", StringComparison.Ordinal) && !string.Equals(skip, "block", StringComparison.Ordinal) && !string.Equals(skip, "none", StringComparison.Ordinal))
+                throw new InvalidOperationException(SkipVariable + " must be grid or block (or unset), not \"" + skip + "\"");
+            var pairs = new List<Pair>();
+            for (var formIndex = 0; formIndex < forms.Count; formIndex++)
+            {
+                for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
+                {
+                    var grid = LaneBytes(forms[formIndex], widths[widthIndex], rows[0], false).Scratch;
+                    var block = grid == 0 ? 0 : BlockScratchBytes(forms[formIndex], widths[widthIndex]);
+                    var pair = new Pair(forms[formIndex], widths[widthIndex], block, grid, true);
+                    var runs = skip switch
+                    {
+                        "grid" => pair.FitsGrid,
+                        "block" => pair.FitsBlock,
+                        _ => true
+                    };
+                    pairs.Add(pair with { Runs = runs });
+                }
+            }
+
+            return new Matrix([.. forms], widths, lanes[0], classes, rows, shard, [.. pairs], skip);
         }
 
         internal string Describe(string name, string classes, string rows, int cells) =>
