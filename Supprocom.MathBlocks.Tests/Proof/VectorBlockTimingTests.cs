@@ -105,7 +105,7 @@ public sealed class VectorBlockTimingTests
         }
 
         var text = report.ToString();
-        Console.WriteLine("Single-lane growth with rows (reported, not a bar; gated elsewhere at 114 lanes):");
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Single-lane growth with rows, {VectorBlockCalls.TimingRows[0]} to {VectorBlockCalls.TimingRows[1]} rows (reported, not a bar; gated elsewhere at 114 lanes):"));
         Console.WriteLine(text);
         _ = ProofReport.WriteText("vector-blocks-070-single-lane-growth.tsv", text);
     }
