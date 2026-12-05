@@ -166,7 +166,7 @@ public sealed class LaneWindowRouteTests
             throw new InvalidOperationException(GridVariable + " must be one lane count");
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        foreach (var form in forms)
+        foreach (var form in forms.ToArray())
         {
             foreach (var width in widths)
             {
