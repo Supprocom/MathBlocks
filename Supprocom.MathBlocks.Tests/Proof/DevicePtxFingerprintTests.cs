@@ -38,7 +38,7 @@ public sealed partial class DevicePtxFingerprintTests
         var lines = raw.ReplaceLineEndings("\n").Split('\n')
             .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
             .ToArray();
-        var ptx = string.Join("\n", lines);
+        var ptx = string.Join('\n', lines);
 
         var rows = new StringBuilder();
         rows.Append("kind\tname\tbytes\tsha256\n");
@@ -81,7 +81,7 @@ public sealed partial class DevicePtxFingerprintTests
 
             if (end >= lines.Length)
                 end = lines.Length - 1;
-            var text = string.Join("\n", lines[index..(end + 1)]);
+            var text = string.Join('\n', lines[index..(end + 1)]);
             var kind = match.Groups["kind"].Value;
             if (string.Equals(kind, "entry", StringComparison.Ordinal))
                 entries++;
