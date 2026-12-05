@@ -39,6 +39,15 @@ internal sealed class VectorBlockRun : IDisposable
     /// lengths) while the slots are written from <paramref name="inputs"/>.
     /// </summary>
     internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes)
+        : this(device, call, inputs, prototypes, null)
+    {
+    }
+
+    /// <summary>
+    /// Builds the run as above, and gives each dispatch exactly <paramref name="scratchBytes"/> of scratch when given (for a window form, one block's scratch, as PatternResearcher allocates a lane),
+    /// while the payloads and the output are planned from <paramref name="prototypes"/> as before.
+    /// </summary>
+    internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, long[]? scratchBytes)
     {
         launch = device.Launch;
         begin = device.Begin;
@@ -53,7 +62,7 @@ internal sealed class VectorBlockRun : IDisposable
         {
             contracts[step] = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]);
             plans[step] = contracts[step].PlanCUDA(prototypes?[step] ?? inputs[step]);
-            ScratchBytes[step] = plans[step].ScratchBytes;
+            ScratchBytes[step] = scratchBytes is null ? plans[step].ScratchBytes : checked((int)scratchBytes[step]);
             slotCount += inputs[step].Length + 1;
         }
 
@@ -75,7 +84,7 @@ internal sealed class VectorBlockRun : IDisposable
             }
 
             outputPayloadOffsets[step] = Allocate(ref cursor, MathBlockCudaValueCodec.GetPayloadByteCount(plans[step].OutputType.Kind, plans[step].OutputCapacity));
-            scratchOffsets[step] = Allocate(ref cursor, plans[step].ScratchBytes);
+            scratchOffsets[step] = Allocate(ref cursor, ScratchBytes[step]);
         }
 
         arenaBytes = Align(cursor);
