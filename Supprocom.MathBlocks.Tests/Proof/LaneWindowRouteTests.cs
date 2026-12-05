@@ -61,10 +61,26 @@ public sealed class LaneWindowRouteTests
     private const long PrScratchBudgetBytes = 6L * 1024 * 1024 * 1024;
     private const int PrLanes = 38;
     private static readonly int[] DefaultRows = [262_144, 1_048_576];
+
+    // The classes of bars (i) and (ii): the nine classes of the one-block proof (ProofSets.ForRows, first operand cleaned as the host does, seeds 100 + the class index: Typical 100, Counts 101, Extreme 102,
+    // NearOverflow 103, Subnormal 104, Invalid 105, DomainEdge 106, Mixed 107, and Spoof) and the lane classes SignedZeros and Ties of ProductRouteBlocks. InvalidOperand (the Invalid class of ProductRouteBlocks: an
+    // invalid vector value, not a cleaned column) may be named but is not in the default.
+    private static readonly string[] BarClasses = ["Typical", "Counts", "Extreme", "NearOverflow", "Subnormal", "Invalid", "DomainEdge", "Mixed", "Spoof", "SignedZeros", "Ties"];
+    private static readonly string[] BarClassNames = [.. BarClasses, "InvalidOperand"];
+    private static readonly Split Timing = new();
     private static readonly float[] Probabilities = [0.25f, 0.75f];
     private static readonly float[] ParityFills = [VectorBlockCalls.Fill, float.NaN];
     private static readonly string[] ParityClassNames = [.. ProductRouteBlocks.ParityClasses, ProductRouteBlocks.Spoof];
-    private static readonly string[] CausalClasses = [ProductRouteBlocks.Typical, ProductRouteBlocks.Spoof];
+    private static readonly string[] GrowthClasses = [ProductRouteBlocks.Typical, ProductRouteBlocks.Spoof];
+
+    // The ProofData classes the bars have and the old parity lacked, from the one-block seeds (100 + the class index in ProofSets: Counts 101, Extreme 102, NearOverflow 103, Subnormal 104, DomainEdge 106), cleaned
+    // of non-finite rows as the host does; they follow the old parity classes (and Raw) so every old cell keeps its index and its seed.
+    private static readonly (string Name, ProofClass Kind, int Seed)[] ProofColumns =
+    [
+        ("Counts", ProofClass.Counts, 101), ("Extreme", ProofClass.Extreme, 102), ("NearOverflow", ProofClass.NearOverflow, 103), ("Subnormal", ProofClass.Subnormal, 104), ("DomainEdge", ProofClass.DomainEdge, 106)
+    ];
+
+    private static readonly string[] CausalClasses = [ProductRouteBlocks.Typical, ProductRouteBlocks.Spoof, .. ProofColumns.Select(column => column.Name)];
     private static readonly float[] CutFractions = [0.1f, 0.4f, 0.7f, 0.95f];
     private static readonly float[] BadValues = [float.NaN, float.PositiveInfinity];
 
@@ -81,25 +97,32 @@ public sealed class LaneWindowRouteTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
         var classNames = new List<string>(ParityClassNames) { "Raw" };
+        classNames.AddRange(ProofColumns.Select(column => column.Name));
         var cellCount = matrix.FitCount * ((classNames.Count * ParityFills.Length) + 1);
         Say(matrix.Describe("parity", string.Join(',', classNames), "-", cellCount));
+        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route parity cells per pair: {(classNames.Count * ParityFills.Length) + 1} ({classNames.Count} classes x {ParityFills.Length} fills + 1 zero-row)"));
         matrix.PrintFit();
         var failures = new List<string>();
         var pinned = 0;
         var compared = 0;
         using var device = new VectorBlockDevice();
-        for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+        Timing.Reset();
+        for (var classIndex = 0; classIndex < classNames.Count; classIndex++)
         {
-            for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
+            for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
             {
-                if (!matrix.At(formIndex, widthIndex).Runs)
-                    continue;
-                var form = matrix.Forms[formIndex];
-                var width = matrix.Widths[widthIndex];
-                pinned += ZeroRows(device, form, width, failures);
-                compared++;
-                for (var classIndex = 0; classIndex < classNames.Count; classIndex++)
+                for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
                 {
+                    if (!matrix.At(formIndex, widthIndex).Runs)
+                        continue;
+                    var form = matrix.Forms[formIndex];
+                    var width = matrix.Widths[widthIndex];
+                    if (classIndex == 0)
+                    {
+                        pinned += ZeroRows(device, form, width, failures);
+                        compared++;
+                    }
+
                     for (var fillIndex = 0; fillIndex < ParityFills.Length; fillIndex++)
                     {
                         CompareCell(device, matrix.Lanes, form, width, classNames[classIndex], ParityFills[fillIndex], (formIndex * 31) + (widthIndex * 7) + classIndex + fillIndex, failures);
@@ -109,6 +132,7 @@ public sealed class LaneWindowRouteTests
             }
         }
 
+        Timing.Print("parity");
         Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route parity: {compared} cells compared, {pinned} zero-row cells refused by the device planner as pinned (D1, row authority), {failures.Count} mismatches"));
         ProofBar.Fail("Lane window route parity", failures);
     }
@@ -125,24 +149,36 @@ public sealed class LaneWindowRouteTests
         var matrix = Matrix.Load();
         var cellCount = matrix.FitCount * CausalClasses.Length;
         Say(matrix.Describe("causal", string.Join(',', CausalClasses), "-", cellCount));
+        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality cells per pair: {CausalClasses.Length}"));
         matrix.PrintFit();
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
         var cell = 0;
-        for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+        var ordinals = new int[matrix.Pairs.Length];
+        for (var index = 0; index < ordinals.Length; index++)
         {
-            for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
+            ordinals[index] = cell;
+            if (matrix.Pairs[index].Runs)
+                cell += 2;
+        }
+
+        Timing.Reset();
+        for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
+        {
+            for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
             {
-                if (!matrix.At(formIndex, widthIndex).Runs)
-                    continue;
-                for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
+                for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
                 {
-                    CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], CausalClasses[classIndex], cell++, failures);
+                    if (!matrix.At(formIndex, widthIndex).Runs)
+                        continue;
+                    var ordinal = ordinals[(formIndex * matrix.Widths.Length) + widthIndex];
+                    CheckCausal(device, matrix.Lanes, matrix.Forms[formIndex], matrix.Widths[widthIndex], CausalClasses[classIndex], classIndex < 2 ? ordinal + classIndex : 1_000_000 + ((ordinal / 2) * ProofColumns.Length) + (classIndex - 2), failures);
                 }
             }
         }
 
-        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality: {cell} cells checked, {failures.Count} violations"));
+        Timing.Print("causal");
+        Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route causality: {matrix.FitCount * CausalClasses.Length} cells checked, {failures.Count} violations"));
         ProofBar.Fail("Lane window route causality", failures);
     }
 
@@ -167,39 +203,55 @@ public sealed class LaneWindowRouteTests
         if (!hasTypical)
             failures.Add(ClassesVariable + " has no Typical class, which every ratio is taken against");
         using var device = new VectorBlockDevice();
-        for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+        var laneCounts = new int[matrix.Pairs.Length];
+        var scratches = new long[matrix.Pairs.Length];
+        var notes = new string[matrix.Pairs.Length];
+        for (var index = 0; index < matrix.Pairs.Length; index++)
         {
-            for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
-            {
-                var pair = matrix.At(formIndex, widthIndex);
-                if (!pair.Runs)
-                    continue;
-                var form = matrix.Forms[formIndex];
-                var width = matrix.Widths[widthIndex];
-                var lanes = FitEqualLanes(matrix.Lanes, form, width, rows, out var scratch, out var fullScratch);
-                var note = ReductionNote(matrix.Lanes, lanes, fullScratch);
-                Say(string.Create(CultureInfo.InvariantCulture, $"cell {form.Label} width {width}: lanes {lanes} scratch bytes {scratch}{note}"));
-                if (lanes == 0)
-                {
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width}: one lane alone needs more than the {HostBudgetBytes / GigaByte:F1} GB host budget at {rows} rows (scratch for {matrix.Lanes} lanes {fullScratch / GigaByte:F2} GB); the cells were not run"));
-                    continue;
-                }
+            var pair = matrix.Pairs[index];
+            notes[index] = string.Empty;
+            if (!pair.Runs)
+                continue;
+            laneCounts[index] = FitEqualLanes(matrix.Lanes, pair.Form, pair.Width, rows, out scratches[index], out var fullScratch);
+            notes[index] = ReductionNote(matrix.Lanes, laneCounts[index], fullScratch);
+            Say(string.Create(CultureInfo.InvariantCulture, $"cell {pair.Form.Label} width {pair.Width}: lanes {laneCounts[index]} scratch bytes {scratches[index]}{notes[index]}"));
+            if (laneCounts[index] == 0)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label} width {pair.Width}: one lane alone needs more than the {HostBudgetBytes / GigaByte:F1} GB host budget at {rows} rows (scratch for {matrix.Lanes} lanes {fullScratch / GigaByte:F2} GB); the cells were not run"));
+        }
 
-                var perRow = new float[matrix.Classes.Length];
-                for (var classIndex = 0; classIndex < perRow.Length; classIndex++)
-                    perRow[classIndex] = TimeGrid(device, lanes, form, width, matrix.Classes[classIndex], rows) / rows;
-                var typical = hasTypical ? perRow[Array.IndexOf(matrix.Classes, ProductRouteBlocks.Typical)] : float.NaN;
-                for (var classIndex = 0; classIndex < perRow.Length; classIndex++)
-                {
-                    var className = matrix.Classes[classIndex];
-                    var ratio = perRow[classIndex] / typical;
-                    var line = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{rows}\t{lanes}\t{perRow[classIndex]:F3}\t{ratio:F2}\t{scratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
-                    Say(line);
-                    table.Add(line);
-                    var bar = string.Equals(className, ProductRouteBlocks.Mixed, StringComparison.Ordinal) ? "(ii)" : "(i)";
-                    if (hasTypical && !string.Equals(className, ProductRouteBlocks.Typical, StringComparison.Ordinal) && !(ratio <= CostLimit))
-                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar {bar}: {form.Label} width {width} class {className}: {perRow[classIndex]:F3} ns/row is {ratio:F2} times Typical {typical:F3} (limit {CostLimit:F2})"));
-                }
+        // Class-outer: one class's column is built once and reused for every form and width, then dropped; the ratios are taken after every class has been measured.
+        var perRow = new float[matrix.Pairs.Length][];
+        for (var index = 0; index < perRow.Length; index++)
+            perRow[index] = new float[matrix.Classes.Length];
+        var prototype = Column(ProductRouteBlocks.Typical, rows, 0, 0);
+        Timing.Reset();
+        for (var classIndex = 0; classIndex < matrix.Classes.Length; classIndex++)
+        {
+            var column = BarColumn(matrix.Classes[classIndex], rows);
+            for (var index = 0; index < matrix.Pairs.Length; index++)
+            {
+                if (matrix.Pairs[index].Runs && laneCounts[index] > 0)
+                    perRow[index][classIndex] = TimeGrid(device, laneCounts[index], matrix.Pairs[index].Form, matrix.Pairs[index].Width, column, prototype, rows, matrix.Classes[classIndex]) / rows;
+            }
+        }
+
+        Timing.Print("cost");
+        for (var index = 0; index < matrix.Pairs.Length; index++)
+        {
+            var pair = matrix.Pairs[index];
+            if (!pair.Runs || laneCounts[index] == 0)
+                continue;
+            var typical = hasTypical ? perRow[index][Array.IndexOf(matrix.Classes, ProductRouteBlocks.Typical)] : float.NaN;
+            for (var classIndex = 0; classIndex < matrix.Classes.Length; classIndex++)
+            {
+                var className = matrix.Classes[classIndex];
+                var ratio = perRow[index][classIndex] / typical;
+                var line = string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t{className}\t{rows}\t{laneCounts[index]}\t{perRow[index][classIndex]:F3}\t{ratio:F2}\t{scratches[index]}\t{(notes[index].Length == 0 ? "-" : notes[index][2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
+                Say(line);
+                table.Add(line);
+                var bar = string.Equals(className, ProductRouteBlocks.Mixed, StringComparison.Ordinal) ? "(ii)" : "(i)";
+                if (hasTypical && !string.Equals(className, ProductRouteBlocks.Typical, StringComparison.Ordinal) && !(ratio <= CostLimit))
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar {bar}: {pair.Form.Label} width {pair.Width} class {className}: {perRow[index][classIndex]:F3} ns/row is {ratio:F2} times Typical {typical:F3} (limit {CostLimit:F2})"));
             }
         }
 
@@ -219,49 +271,74 @@ public sealed class LaneWindowRouteTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var matrix = Matrix.Load();
-        var cellCount = matrix.FitCount * CausalClasses.Length;
-        Say(matrix.Describe("growth, bar (iii)", string.Join(',', CausalClasses), string.Join(',', matrix.Rows), cellCount));
+        var cellCount = matrix.FitCount * GrowthClasses.Length;
+        Say(matrix.Describe("growth, bar (iii)", string.Join(',', GrowthClasses), string.Join(',', matrix.Rows), cellCount));
         matrix.PrintFit();
         var table = new List<string> { "form\twidth\tclass\trows\tlanes\tns_per_row\tratio_to_prior_rows\tscratch_bytes\tnote\tblock_scratch_bytes\tgrid_scratch_bytes\tpr38_block_bytes\tpr38_grid_bytes\tpr38_fits_block\tpr38_fits_grid" };
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        for (var formIndex = 0; formIndex < matrix.Forms.Length; formIndex++)
+        var laneCounts = new int[matrix.Pairs.Length];
+        var notes = new string[matrix.Pairs.Length];
+        var scratchSmall = new long[matrix.Pairs.Length];
+        var scratchLarge = new long[matrix.Pairs.Length];
+        for (var index = 0; index < matrix.Pairs.Length; index++)
         {
-            for (var widthIndex = 0; widthIndex < matrix.Widths.Length; widthIndex++)
-            {
-                var pair = matrix.At(formIndex, widthIndex);
-                if (!pair.Runs)
-                    continue;
-                for (var classIndex = 0; classIndex < CausalClasses.Length; classIndex++)
-                {
-                    var form = matrix.Forms[formIndex];
-                    var width = matrix.Widths[widthIndex];
-                    var className = CausalClasses[classIndex];
-                    var lanes = Math.Min(
-                        FitEqualLanes(matrix.Lanes, form, width, matrix.Rows[0], out _, out var smallFull),
-                        FitEqualLanes(matrix.Lanes, form, width, matrix.Rows[1], out _, out var largeFull));
-                    var note = ReductionNote(matrix.Lanes, lanes, Math.Max(smallFull, largeFull));
-                    var smallScratch = LaneBytes(form, width, matrix.Rows[0], false).Block * lanes;
-                    var largeScratch = LaneBytes(form, width, matrix.Rows[1], false).Block * lanes;
-                    Say(string.Create(CultureInfo.InvariantCulture, $"cell {form.Label} width {width} class {className}: lanes {lanes} scratch bytes {smallScratch} and {largeScratch}{note}"));
-                    if (lanes == 0)
-                    {
-                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} class {className}: one lane alone needs more than the {HostBudgetBytes / GigaByte:F1} GB host budget at {matrix.Rows[1]} rows; the cell was not run"));
-                        continue;
-                    }
+            var pair = matrix.Pairs[index];
+            notes[index] = string.Empty;
+            if (!pair.Runs)
+                continue;
+            laneCounts[index] = Math.Min(
+                FitEqualLanes(matrix.Lanes, pair.Form, pair.Width, matrix.Rows[0], out _, out var smallFull),
+                FitEqualLanes(matrix.Lanes, pair.Form, pair.Width, matrix.Rows[1], out _, out var largeFull));
+            notes[index] = ReductionNote(matrix.Lanes, laneCounts[index], Math.Max(smallFull, largeFull));
+            scratchSmall[index] = LaneBytes(pair.Form, pair.Width, matrix.Rows[0], false).Block * laneCounts[index];
+            scratchLarge[index] = LaneBytes(pair.Form, pair.Width, matrix.Rows[1], false).Block * laneCounts[index];
+            Say(string.Create(CultureInfo.InvariantCulture, $"cell {pair.Form.Label} width {pair.Width}: lanes {laneCounts[index]} scratch bytes {scratchSmall[index]} and {scratchLarge[index]}{notes[index]}"));
+            if (laneCounts[index] == 0)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label} width {pair.Width}: one lane alone needs more than the {HostBudgetBytes / GigaByte:F1} GB host budget at {matrix.Rows[1]} rows; the cells were not run"));
+        }
 
-                    var small = TimeGrid(device, lanes, form, width, className, matrix.Rows[0]);
-                    var large = TimeGrid(device, lanes, form, width, className, matrix.Rows[1]);
-                    var ratio = large / small;
-                    var first = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[0]}\t{lanes}\t{small / matrix.Rows[0]:F3}\t-\t{smallScratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
-                    var second = string.Create(CultureInfo.InvariantCulture, $"{form.Label}\t{width}\t{className}\t{matrix.Rows[1]}\t{lanes}\t{large / matrix.Rows[1]:F3}\t{ratio:F2}\t{largeScratch}\t{(note.Length == 0 ? "-" : note[2..])}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
-                    Say(first);
-                    Say(second);
-                    table.Add(first);
-                    table.Add(second);
-                    if (!(ratio <= GrowthLimit))
-                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar (iii): {form.Label} width {width} class {className} at {lanes} lanes: {ratio:F2} times the time at {matrix.Rows[0]} rows (limit {GrowthLimit:F2})"));
+        // Class-outer, then rows: one column per class and row count is built once, used for every form and width, and dropped.
+        var times = new float[GrowthClasses.Length][][];
+        Timing.Reset();
+        for (var classIndex = 0; classIndex < GrowthClasses.Length; classIndex++)
+        {
+            times[classIndex] = new float[matrix.Pairs.Length][];
+            for (var index = 0; index < matrix.Pairs.Length; index++)
+                times[classIndex][index] = new float[2];
+            for (var rowIndex = 0; rowIndex < 2; rowIndex++)
+            {
+                var column = Column(GrowthClasses[classIndex], matrix.Rows[rowIndex], 0, 0);
+                var prototype = Column(ProductRouteBlocks.Typical, matrix.Rows[rowIndex], 0, 0);
+                for (var index = 0; index < matrix.Pairs.Length; index++)
+                {
+                    if (matrix.Pairs[index].Runs && laneCounts[index] > 0)
+                        times[classIndex][index][rowIndex] = TimeGrid(device, laneCounts[index], matrix.Pairs[index].Form, matrix.Pairs[index].Width, column, prototype, matrix.Rows[rowIndex], GrowthClasses[classIndex]);
                 }
+            }
+        }
+
+        Timing.Print("growth");
+        for (var index = 0; index < matrix.Pairs.Length; index++)
+        {
+            var pair = matrix.Pairs[index];
+            if (!pair.Runs || laneCounts[index] == 0)
+                continue;
+            for (var classIndex = 0; classIndex < GrowthClasses.Length; classIndex++)
+            {
+                var className = GrowthClasses[classIndex];
+                var small = times[classIndex][index][0];
+                var large = times[classIndex][index][1];
+                var ratio = large / small;
+                var note = notes[index].Length == 0 ? "-" : notes[index][2..];
+                var first = string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t{className}\t{matrix.Rows[0]}\t{laneCounts[index]}\t{small / matrix.Rows[0]:F3}\t-\t{scratchSmall[index]}\t{note}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
+                var second = string.Create(CultureInfo.InvariantCulture, $"{pair.Form.Label}\t{pair.Width}\t{className}\t{matrix.Rows[1]}\t{laneCounts[index]}\t{large / matrix.Rows[1]:F3}\t{ratio:F2}\t{scratchLarge[index]}\t{note}\t{pair.BlockScratch}\t{pair.GridScratch}\t{pair.Pr38Block}\t{pair.Pr38Grid}\t{pair.FitsBlock}\t{pair.FitsGrid}");
+                Say(first);
+                Say(second);
+                table.Add(first);
+                table.Add(second);
+                if (!(ratio <= GrowthLimit))
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar (iii): {pair.Form.Label} width {pair.Width} class {className} at {laneCounts[index]} lanes: {ratio:F2} times the time at {matrix.Rows[0]} rows (limit {GrowthLimit:F2})"));
             }
         }
 
@@ -292,6 +369,7 @@ public sealed class LaneWindowRouteTests
         var runs = new VectorBlockRun[lanes];
         var expected = new MathBlockValue[lanes][];
         var counts = requestedCounts[..lanes];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             for (var lane = 0; lane < lanes; lane++)
@@ -313,6 +391,8 @@ public sealed class LaneWindowRouteTests
             }
 
             using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
+            var prepare = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
             grid.Execute();
             for (var lane = 0; lane < lanes; lane++)
             {
@@ -324,6 +404,9 @@ public sealed class LaneWindowRouteTests
                         failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} rows={counts[lane]} step {call.Contracts[step]}: {difference}"));
                 }
             }
+
+            Timing.Add(prepare, clock.Elapsed.TotalMilliseconds);
+            Say(string.Create(CultureInfo.InvariantCulture, $"timing {label}: prepare {prepare:F0} ms, measure {clock.Elapsed.TotalMilliseconds:F0} ms"));
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -538,6 +621,7 @@ public sealed class LaneWindowRouteTests
     private static MathBlockValue[][] Run(VectorBlockDevice device, VectorBlockCall call, Form form, int width, MathBlockValue[] columns, int[] counts)
     {
         var runs = new VectorBlockRun[columns.Length];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             for (var lane = 0; lane < runs.Length; lane++)
@@ -547,10 +631,13 @@ public sealed class LaneWindowRouteTests
             }
 
             using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
+            var prepare = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
             grid.Execute();
             var outputs = new MathBlockValue[runs.Length][];
             for (var lane = 0; lane < runs.Length; lane++)
                 outputs[lane] = runs[lane].Download();
+            Timing.Add(prepare, clock.Elapsed.TotalMilliseconds);
             return outputs;
         }
         finally
@@ -607,24 +694,70 @@ public sealed class LaneWindowRouteTests
 
     // ---- timing ----
 
-    // Builds L lanes on one shared column of the class and returns the median grid time in nanoseconds (the form alone is dispatched).
-    private static float TimeGrid(VectorBlockDevice device, int lanes, Form form, int width, string className, int rows)
+    // Builds L lanes on one shared column of the class (built by the caller once per class) and returns the median grid time in nanoseconds (the form alone is dispatched). The prepare time (arenas, upload) and the
+    // measure time (warm-up and seven launches) of the cell are printed and added to the totals of the Fact.
+    private static float TimeGrid(VectorBlockDevice device, int lanes, Form form, int width, MathBlockValue column, MathBlockValue prototype, int rows, string className)
     {
         var call = Call(form, false);
-        var column = Column(className, rows, 0, 0);
-        var prototype = Column(ProductRouteBlocks.Typical, rows, 0, 0);
         var runs = new VectorBlockRun[lanes];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             for (var lane = 0; lane < lanes; lane++)
                 runs[lane] = new VectorBlockRun(device, call, [Inputs(form, column, width, VectorBlockCalls.Fill)[0]], [Inputs(form, prototype, width, VectorBlockCalls.Fill)[0]], ScratchOverride(form, width, 1));
             using var grid = new LaneGrid(device, runs, 1, BlockSize);
-            return grid.Nanoseconds();
+            var prepare = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            var nanoseconds = grid.Nanoseconds();
+            var measure = clock.Elapsed.TotalMilliseconds;
+            Timing.Add(prepare, measure);
+            Say(string.Create(CultureInfo.InvariantCulture, $"timing {form.Label} width {width} class {className} rows {rows}: prepare {prepare:F0} ms, measure {measure:F0} ms"));
+            return nanoseconds;
         }
         finally
         {
             Release(runs);
         }
+    }
+
+    // The column of a bar (i) or (ii) class at the rows: the nine classes of the one-block proof come from ProofSets.ForRows (the first operand, cleaned of non-finite rows as the host does); SignedZeros, Ties and
+    // InvalidOperand are the lane classes of ProductRouteBlocks.
+    private static MathBlockValue BarColumn(string className, int rows)
+    {
+        if (string.Equals(className, "InvalidOperand", StringComparison.Ordinal))
+            return Column(ProductRouteBlocks.Invalid, rows, 0, 0);
+        if (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))
+            return Column(className, rows, 0, 0);
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
+        for (var index = 0; index < sets.Length; index++)
+        {
+            if (string.Equals(sets[index].Name, className, StringComparison.Ordinal))
+                return MathBlockValue.Vector(VectorBlockCalls.Clean(sets[index].First), MathBlockUnit.Dimensionless);
+        }
+
+        throw new InvalidOperationException("The proof sets have no class " + className);
+    }
+
+    // The prepare and measure times of the cells of one Fact (the Facts of this class run one after another).
+    private sealed class Split
+    {
+        private double prepare;
+        private double measure;
+
+        internal void Reset()
+        {
+            prepare = 0;
+            measure = 0;
+        }
+
+        internal void Add(double prepareMilliseconds, double measureMilliseconds)
+        {
+            prepare += prepareMilliseconds;
+            measure += measureMilliseconds;
+        }
+
+        internal void Print(string name) =>
+            Say(string.Create(CultureInfo.InvariantCulture, $"Lane window route {name} timing totals: prepare {prepare:F0} ms, measure {measure:F0} ms"));
     }
 
     // The pairs skipped by MATHBLOCKS_WINDOW_SKIP_PR_UNFIT are listed in the report with their bytes; they have no timing.
@@ -715,7 +848,10 @@ public sealed class LaneWindowRouteTests
     // small scale of the Typical and Spoof rows. An invalid class stays invalid.
     private static MathBlockValue Column(string className, int rows, int lane, int seed)
     {
-        var source = ProductRouteBlocks.Required(ColumnSource, className, rows)[0];
+        var proof = Array.FindIndex(ProofColumns, column => string.Equals(column.Name, className, StringComparison.Ordinal));
+        var source = proof >= 0
+            ? MathBlockValue.Vector(VectorBlockCalls.Clean(ProofData.Series(ProofColumns[proof].Kind, rows, ProofColumns[proof].Seed, 0, true)), MathBlockUnit.Dimensionless)
+            : ProductRouteBlocks.Required(ColumnSource, className, rows)[0];
         if (!source.IsValid || rows == 0 || string.Equals(className, ProductRouteBlocks.NonFinite, StringComparison.Ordinal))
             return source;
         var values = source.AsVector().ToArray();
@@ -816,7 +952,7 @@ public sealed class LaneWindowRouteTests
             var rows = EnvInts(RowsVariable, DefaultRows);
             if (rows.Length != 2)
                 throw new InvalidOperationException(RowsVariable + " must be exactly two row counts");
-            var classes = EnvList(ClassesVariable, ProductRouteBlocks.LaneClasses, ProductRouteBlocks.LaneClasses);
+            var classes = EnvList(ClassesVariable, BarClasses, BarClassNames);
             var lanes = EnvInts(GridVariable, [114]);
             if (lanes.Length != 1)
                 throw new InvalidOperationException(GridVariable + " must be one lane count");
