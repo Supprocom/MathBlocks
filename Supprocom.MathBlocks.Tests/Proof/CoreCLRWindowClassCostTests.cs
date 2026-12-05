@@ -10,13 +10,17 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// window.path.maximum-relative-decline@1 and window.statistics.population-excess-kurtosis@1 at widths 3, 21 and 89 over 262,144 rows. The classes and their columns are the lane cost matrix's default
 /// classes (the nine ProofSets classes including Spoof, SignedZeros and Ties); the operands are (x, width, fill 0) and the evaluation is the operation's EvaluateCoreCLR, the reference the lane parity Facts
 /// compare against. Per cell: one warm-up, then the median of five timed runs. It reports and asserts only that every cell ran with a finite time above zero. The environment can change the matrix:
-/// <c>MATHBLOCKS_WINDOW_FORMS</c> and <c>MATHBLOCKS_WINDOW_WIDTHS</c> (comma lists, as in the lane Facts, without quantile) and <c>MATHBLOCKS_CPU_CLASS_COST_TSV</c> (a file the TSV is also written to).
+/// <c>MATHBLOCKS_WINDOW_FORMS</c> and <c>MATHBLOCKS_WINDOW_WIDTHS</c> (comma lists, as in the lane Facts, without quantile) and <c>MATHBLOCKS_CPU_CLASS_COST_TSV</c> (a file the TSV is also written to) and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE</c>: "value" (the default) times the contract's value overload, "span" times the allocation-free span overload
+/// (EvaluateCoreCLR(ReadOnlySpan, Span, MathBlockDomainOptions)) that reaches the CoreCLR window kernels; the TSV names the route in its last column.
 /// </summary>
 public sealed class CoreCLRWindowClassCostTests
 {
     private const string FormsVariable = "MATHBLOCKS_WINDOW_FORMS";
     private const string WidthsVariable = "MATHBLOCKS_WINDOW_WIDTHS";
     private const string TsvVariable = "MATHBLOCKS_CPU_CLASS_COST_TSV";
+    private const string RouteVariable = "MATHBLOCKS_CPU_CLASS_COST_ROUTE";
+    private const string ValueRoute = "value";
+    private const string SpanRoute = "span";
     private const string QuantileIdentity = "window.vector.quantile@1";
     private const string Typical = "Typical";
     private const int Rows = 262_144;
@@ -39,7 +43,11 @@ public sealed class CoreCLRWindowClassCostTests
     {
         var forms = ParseForms();
         var widths = ParseWidths();
-        var table = new StringBuilder("form\twidth\trows\tclass\tns_per_row\tratio_to_typical\n");
+        var route = ParseRoute();
+        var span = string.Equals(route, SpanRoute, StringComparison.Ordinal);
+        var output = span ? new float[Rows] : [];
+        var domain = new MathBlockDomainOptions();
+        var table = new StringBuilder("form\twidth\trows\tclass\tns_per_row\tratio_to_typical\troute\n");
         var expected = forms.Length * widths.Length * Classes.Length;
         var ran = 0;
         var bad = new List<string>();
@@ -54,12 +62,12 @@ public sealed class CoreCLRWindowClassCostTests
                 for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
                 {
                     MathBlockValue[] inputs = [column, MathBlockValue.Scalar(widths[widthIndex]), MathBlockValue.Scalar(VectorBlockCalls.Fill)];
-                    sink += operation.EvaluateCoreCLR(inputs).IsValid ? 1 : 0;
+                    sink += Evaluate(operation, inputs, span, output, domain) ? 1 : 0;
                     var times = new double[Runs];
                     for (var run = 0; run < Runs; run++)
                     {
                         var start = Stopwatch.GetTimestamp();
-                        sink += operation.EvaluateCoreCLR(inputs).IsValid ? 1 : 0;
+                        sink += Evaluate(operation, inputs, span, output, domain) ? 1 : 0;
                         times[run] = Stopwatch.GetElapsedTime(start).TotalNanoseconds;
                     }
 
@@ -81,7 +89,7 @@ public sealed class CoreCLRWindowClassCostTests
                 for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
                 {
                     var value = perRow[(((formIndex * widths.Length) + widthIndex) * Classes.Length) + classIndex];
-                    table.Append(string.Create(CultureInfo.InvariantCulture, $"{forms[formIndex]}\t{widths[widthIndex]}\t{Rows}\t{Classes[classIndex]}\t{value:F3}\t{value / typical:F2}\n"));
+                    table.Append(string.Create(CultureInfo.InvariantCulture, $"{forms[formIndex]}\t{widths[widthIndex]}\t{Rows}\t{Classes[classIndex]}\t{value:F3}\t{value / typical:F2}\t{route}\n"));
                 }
             }
         }
@@ -116,6 +124,19 @@ public sealed class CoreCLRWindowClassCostTests
         }
 
         throw new InvalidOperationException("The proof sets have no class " + className);
+    }
+
+    private static bool Evaluate(MathBlockCudaOperationContract operation, MathBlockValue[] inputs, bool span, float[] output, MathBlockDomainOptions domain) =>
+        span ? operation.EvaluateCoreCLR(inputs, output, domain).IsValid : operation.EvaluateCoreCLR(inputs).IsValid;
+
+    private static string ParseRoute()
+    {
+        var text = Environment.GetEnvironmentVariable(RouteVariable);
+        if (string.IsNullOrEmpty(text) || string.Equals(text, ValueRoute, StringComparison.Ordinal))
+            return ValueRoute;
+        if (string.Equals(text, SpanRoute, StringComparison.Ordinal))
+            return SpanRoute;
+        throw new InvalidOperationException(RouteVariable + " holds \"" + text + "\"; it is \"" + ValueRoute + "\" or \"" + SpanRoute + "\"");
     }
 
     private static string[] ParseForms()
