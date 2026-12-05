@@ -140,6 +140,119 @@ public sealed class LaneWindowRouteTests
     }
 
     /// <summary>
+    /// Verifies the scratch-pointer guard of the window kernel (WindowModule.cs, "required > 0 &amp;&amp; output->scratch_pointer == 0" marks the result invalid) on the lane route: for the five forms that need
+    /// scratch (interquartile range, median absolute deviation, geometric mean, median, quantile at 0.25 and 0.75) at widths 12 and 89 on the Typical class, the library's scratch is first required to be
+    /// above 0. A control with the library's scratch must be valid and match CoreCLR bit for bit; the same cell with 0 scratch bytes (the header then holds scratch_pointer 0) must give an invalid
+    /// result for the form and for its validity sibling (the guard calls mathblocks_window_publish with valid false), with no exception and no device fault.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void LaneWindowRouteRefusesAZeroScratchPointer()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        string[] identities = ["window.statistics.interquartile-range@1", "window.statistics.median-absolute-deviation@1", "window.vector.geometric-mean@1", "window.vector.median@1", QuantileIdentity];
+        int[] widths = [12, 89];
+        var forms = new List<Form>();
+        foreach (var identity in AllForms.Where(identity => Array.IndexOf(identities, identity) >= 0))
+        {
+            if (string.Equals(identity, QuantileIdentity, StringComparison.Ordinal))
+                forms.AddRange(Probabilities.Select(probability => new Form(identity, true, probability)));
+            else
+                forms.Add(new Form(identity, false, 0f));
+        }
+
+        var gridValues = EnvInts(GridVariable, [114]);
+        if (gridValues.Length != 1)
+            throw new InvalidOperationException(GridVariable + " must be one lane count");
+        var failures = new List<string>();
+        using var device = new VectorBlockDevice();
+        foreach (var form in forms)
+        {
+            foreach (var width in widths)
+            {
+                var label = string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width}");
+                var library = LibraryBlock(form, width).PerBlock;
+                var formula = BlockScratchBytes(form, width);
+                if (library <= 0 || formula <= 0)
+                {
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the library scratch per block is {library} and the block formula {formula}; the form must need scratch"));
+                    continue;
+                }
+
+                var lanes = FitEqualLanes(gridValues[0], form, width, LongRows, out _, out _);
+                if (lanes == 0)
+                {
+                    failures.Add(label + ": one lane alone needs more than the host budget; the cell was not run");
+                    continue;
+                }
+
+                ZeroScratchCell(device, form, width, lanes, library, label, failures);
+            }
+        }
+
+        ProofBar.Fail("Lane window route zero scratch pointer", failures);
+    }
+
+    // One cell of the zero-scratch Fact: the control with the library's scratch against CoreCLR, then the same lanes with 0 scratch bytes, which must be invalid for both dispatches.
+    private static void ZeroScratchCell(VectorBlockDevice device, Form form, int width, int lanes, long library, string label, List<string> failures)
+    {
+        var call = Call(form, true);
+        var invalidLanes = 0;
+        var controlCompared = 0;
+        foreach (var scratch in new[] { library, 0L })
+        {
+            var runs = new VectorBlockRun[lanes];
+            var expected = new MathBlockValue[lanes][];
+            try
+            {
+                for (var lane = 0; lane < lanes; lane++)
+                {
+                    var column = Column(ProductRouteBlocks.Typical, LongRows, lane, 1);
+                    var prototype = Column(ProductRouteBlocks.Typical, LongRows, 0, 0);
+                    expected[lane] = Evaluate(call, Inputs(form, column, width, VectorBlockCalls.Fill));
+                    runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), [scratch, scratch]);
+                }
+
+                using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
+                grid.Execute();
+                for (var lane = 0; lane < lanes; lane++)
+                {
+                    var actual = runs[lane].Download();
+                    for (var step = 0; step < actual.Length; step++)
+                    {
+                        if (scratch == 0)
+                        {
+                            if (actual[step].IsValid)
+                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: valid with scratch_pointer 0 (the guard must mark it invalid)"));
+                            else
+                                invalidLanes++;
+                        }
+                        else
+                        {
+                            controlCompared++;
+                            if (!expected[lane][step].IsValid)
+                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]}: the CoreCLR expectation is invalid, the control is vacuous"));
+                            var difference = LogicBlocks.Difference(expected[lane][step], actual[step]);
+                            if (difference is not null)
+                                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} lane {lane} step {call.Contracts[step]} control: {difference}"));
+                        }
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
+            {
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{label} scratch bytes {scratch}: the harness threw {exception.GetType().Name}: {exception.Message}"));
+            }
+            finally
+            {
+                Release(runs);
+            }
+        }
+
+        Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} rows {LongRows} library scratch {library} bytes, control dispatches compared {controlCompared}, zero-scratch dispatches invalid {invalidLanes} of {lanes * call.Contracts.Length}"));
+    }
+
+    /// <summary>
     /// Verifies that a window result row depends only on rows up to itself: per form, width, class and fill, lanes of about 3,000 rows are evaluated on the device, then every row after a cut row t is
     /// replaced by seeded different values and the lanes are evaluated again. Every output row up to t, value bits and the validity sibling's flag, must be identical. The Raw class also writes a NaN or an
     /// infinity into a valid slot: in the prefix (row at most t, in both runs) for the even cuts, and in the perturbed suffix only (a row after t) for the odd cuts. A change of the whole result's validity
