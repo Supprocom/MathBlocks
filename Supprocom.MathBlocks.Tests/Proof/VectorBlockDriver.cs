@@ -93,4 +93,13 @@ internal static class VectorBlockDriver
         IntPtr stream,
         IntPtr kernelParameters,
         IntPtr extra);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuOccupancyMaxActiveBlocksPerMultiprocessor(out int blocks, IntPtr function, int blockSize, UIntPtr dynamicSharedMemoryBytes);
 }
