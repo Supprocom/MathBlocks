@@ -721,7 +721,7 @@ public sealed class LaneWindowRouteTests
     {
         if (before[0].IsValid != after[0].IsValid || before[1].IsValid != after[1].IsValid)
         {
-            flips.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: whole-vector validity depends on future rows (value {before[0].IsValid} to {after[0].IsValid}, validity flags {before[1].IsValid} to {after[1].IsValid})"));
+            flips.Add(string.Create(CultureInfo.InvariantCulture, $"{label} cut {cut}: whole-vector validity depends on future rows (value {before[0].IsValid} to {after[0].IsValid}, validity flags {before[1].IsValid} to {after[1].IsValid})"));
             return;
         }
 
