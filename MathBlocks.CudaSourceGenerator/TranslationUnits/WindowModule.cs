@@ -141,9 +141,6 @@ internal static unsafe class WindowModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_vector_rank_at([CudaReadOnly] float* values, int count, int position) => throw new NotSupportedException();
 
-    [CudaExternal]
-    private static void mathblocks_vector_standardize_moments([CudaReadOnly] float* values, int count, float* mean, float* deviation) => throw new NotSupportedException();
-
     // Source inputs: the series first, then the scalar parameters.
     [CudaDevice]
     private static int mathblocks_window_source_arity(int source)
@@ -435,14 +432,25 @@ internal static unsafe class WindowModule
     {
         if (count <= 0)
             return false;
-        float mean = 0.0f;
-        float deviation = 0.0f;
-        mathblocks_vector_standardize_moments(values, count, &mean, &deviation);
+        // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, but without
+        // its branch on the variance (an overflowed variance makes the deviation NaN there; here it makes the window
+        // invalid) and without a return at the first quotient that is not finite, so that every row takes the same path
+        // whatever the values. The variance is never negative, so the square root is that of mathblocks_square_root.
+        float mean = mathblocks_compensated_sum(values, count) / count;
+        float variance = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float difference = values[index] - mean;
+            variance += difference * difference;
+        }
+        variance /= count;
+        float deviation = MathF.Sqrt(variance);
+        bool finite = float.IsFinite(variance);
         for (int index = 0; index < count; index++)
             if (!float.IsFinite((values[index] - mean) / deviation))
-                return false;
+                finite = false;
         *value = (values[count - 1] - mean) / deviation;
-        return true;
+        return finite;
     }
 
     // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
@@ -1257,6 +1265,28 @@ internal static unsafe class WindowModule
         output->valid = valid;
     }
 
+    // A valid vector holds finite rows only on CoreCLR (MathBlockValue.Vector), so a series row that is not finite makes
+    // the result invalid, for the form and its sibling. The threads of the first block (scan_start is past every row
+    // for all others) scan every row of the series and clear the validity (atomic exchange to 0), after the barrier
+    // that follows the header write, so that no clear can precede the write of valid. path.longest-true-run (source 25)
+    // reads Boolean flags, which have no finiteness.
+    [CudaDevice]
+    private static void mathblocks_window_clear_non_finite(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        int count,
+        int scan_start,
+        int scan_stride,
+        MathBlockSlot* output)
+    {
+        bool finite = true;
+        for (int row = scan_start; row < count; row += scan_stride)
+            finite = finite && (source == 25 || float.IsFinite(a[row])) && (b == null || float.IsFinite(b[row]));
+        if (!finite)
+            Cuda.AtomicExchange(ref output->valid, 0);
+    }
+
     // thread is this thread's index among the threads that evaluate rows; scratch_capacity is the planned
     // scratch doubles per thread, and a negative capacity (the device dispatch path) takes the run-time
     // requirement of the width.
@@ -1268,7 +1298,9 @@ internal static unsafe class WindowModule
         MathBlockSlot* output,
         int thread,
         int threads,
-        int scratch_capacity)
+        int scratch_capacity,
+        int scan_start,
+        int scan_stride)
     {
         int source = opcode / 2;
         bool sibling = opcode % 2 != 0;
@@ -1277,6 +1309,11 @@ internal static unsafe class WindowModule
         bool valid = opcode >= 0 && source < 59 && input_count == arity + (sibling ? 1 : 2);
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)
+                valid = false;
+        // A valid scalar is finite on CoreCLR (MathBlockValue.Scalar), so a parameter, the width or the fill that is
+        // not finite makes the result invalid, as the fill that is not a valid scalar does (MathBlockWindowForm.TryRunInto).
+        for (int index = series; valid && index < input_count; index++)
+            if (!float.IsFinite(inputs[index]->scalar_value))
                 valid = false;
         if (!valid)
         {
@@ -1305,6 +1342,13 @@ internal static unsafe class WindowModule
         mathblocks_window_publish(output, valid, count, thread);
         if (!valid)
             return;
+        // The header is written before any row is read or any validity is cleared: the barrier orders the write of
+        // valid in the first block (valid is the same for every thread, so every thread reaches it); the other blocks
+        // never write or clear validity. The first block's threads then clear it for a row that is not finite.
+        Cuda.SyncThreads();
+        float* a_rows = Cuda.ReadOnly((float*)first->data_pointer);
+        float* b_rows = Cuda.ReadOnly(second == null ? null : (float*)second->data_pointer);
+        mathblocks_window_clear_non_finite(source, a_rows, b_rows, count, scan_start, scan_stride, output);
 
         float fill = sibling ? 0.0f : fill_input->scalar_value;
         float* a = Cuda.ReadOnly((float*)first->data_pointer);
@@ -1391,6 +1435,8 @@ internal static unsafe class WindowModule
             output,
             (int)Cuda.ThreadIdx.X,
             (int)Cuda.BlockDim.X,
-            -1);
+            -1,
+            (int)Cuda.ThreadIdx.X,
+            (int)Cuda.BlockDim.X);
     }
 }

@@ -66,7 +66,7 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_elementwise_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity) => throw new NotSupportedException();
+    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int scan_start, int scan_stride) => throw new NotSupportedException();
 
     [CudaDevice]
     private static MathBlockSlot** mathblocks_dispatch_inputs(
@@ -260,7 +260,9 @@ internal static unsafe class DeviceDispatchModule
             output,
             (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X,
             (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X,
-            scratch_capacity);
+            scratch_capacity,
+            Cuda.BlockIdx.X == 0 ? (int)Cuda.ThreadIdx.X : 2147483647,
+            (int)Cuda.BlockDim.X);
     }
 
     // The elementwise kernel stripes rows across the whole grid.
