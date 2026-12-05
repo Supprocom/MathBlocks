@@ -12,7 +12,7 @@ public sealed partial class DevicePtxFingerprintTests
 {
     // Same architecture as MathBlockPtxAllowListTests (Supprocom.MathBlocks.Tests/MathBlockPtxAllowListTests.cs:11). The library's own compile function
     // CompilePtxWithoutDevice (Supprocom.MathBlocks/Cuda/Native/MathBlocksCudaNative.cs:118) needs only NVRTC, no context and no device. It passes
-    // --gpu-architecture, --fmad=false, --prec-div=true and --prec-sqrt=true (same file, :150-155), the options of the runtime compile (:113, :99).
+    // the architecture option, --fmad=false, --prec-div=true and --prec-sqrt=true (same file, :150-155), the options of the runtime compile (:113, :99).
     private const string Architecture = "compute_86";
 
     [GeneratedRegex(@"^\s*(?:\.visible\s+|\.weak\s+)?\.(?<kind>entry|func)\s+(?:\([^)]*\)\s*)?(?<name>[\w$.]+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 5000)]
