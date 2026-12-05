@@ -122,11 +122,13 @@ public sealed class LaneRouteParityTests
         if (rows == 0)
             return;
         var valid = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows);
-        int[] badRows = [0, rows / 2, rows - 1];
         for (var operand = 0; operand < valid.Length; operand++)
         {
-            if (valid[operand].Type.Kind != MathBlockValueKind.Vector)
+            if (valid[operand].Type.Kind != MathBlockValueKind.Vector || valid[operand].Type.Rows == 0)
                 continue;
+            // The first, middle and last row of this operand's own length (concatenate's second operand and gather's indices can differ from the first operand's).
+            var own = valid[operand].Type.Rows;
+            int[] badRows = [0, own / 2, own - 1];
             var withInvalid = (MathBlockValue[])valid.Clone();
             withInvalid[operand] = MathBlockValue.Invalid(valid[operand].Type, "A row is not finite.");
             var expected = contract.EvaluateCoreCLR(withInvalid);
