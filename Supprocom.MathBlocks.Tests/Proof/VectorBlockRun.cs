@@ -21,6 +21,7 @@ internal sealed class VectorBlockRun : IDisposable
     private readonly int arenaBytes;
     private readonly IntPtr hostArena;
     private readonly ulong deviceArena;
+    private readonly int slotBaseOffset;
     private readonly IntPtr argumentBlock;
     private readonly IntPtr[] argumentBoxes;
 
@@ -57,6 +58,7 @@ internal sealed class VectorBlockRun : IDisposable
         }
 
         var slotBase = Align(steps * StepBytes);
+        slotBaseOffset = slotBase;
         var cursor = slotBase + slotCount * MathBlockCudaSlotLayout.Size;
         var inputOffsets = new int[steps][];
         inputPayloadOffsets = inputOffsets;
@@ -138,6 +140,18 @@ internal sealed class VectorBlockRun : IDisposable
     {
         Launch(call.Contracts.Length);
         VectorBlockDevice.Synchronize();
+        return Download();
+    }
+
+    /// <summary>Gets the device address of the steps (the start of the arena).</summary>
+    internal ulong StepsPointer => deviceArena;
+
+    /// <summary>Gets the device address of the slots.</summary>
+    internal ulong SlotsPointer => deviceArena + (ulong)slotBaseOffset;
+
+    /// <summary>Reads the outputs of the dispatches that ran (by <see cref="Execute"/> or by a lane launch) as MathBlocks values.</summary>
+    internal MathBlockValue[] Download()
+    {
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyDtoH(hostArena, deviceArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyDtoH");
         var outputs = new MathBlockValue[plans.Length];
         for (var step = 0; step < outputs.Length; step++)

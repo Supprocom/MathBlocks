@@ -42,11 +42,34 @@ internal sealed class VectorBlockDevice : IDisposable
                 __syncthreads();
             }
         }
+
+        extern "C" __global__ void proof_vector_lanes(const VectorBlockStep* const* lane_steps, int step_count, MathBlockSlot* const* lane_slots)
+        {
+            const VectorBlockStep* steps = lane_steps[blockIdx.x];
+            MathBlockSlot* slots = lane_slots[blockIdx.x];
+            for (int step = 0; step < step_count; ++step)
+            {
+                VectorBlockStep current = steps[step];
+                if (threadIdx.x == 0)
+                {
+                    slots[current.output_slot].valid = 1;
+                    slots[current.output_slot].count = 0;
+                }
+
+                __syncthreads();
+                const MathBlockSlot* inputs[4];
+                for (int index = 0; index < current.input_count; ++index)
+                    inputs[index] = &slots[current.first_input_slot + index];
+                mathblocks_operation_dispatch(current.family, current.opcode, inputs, current.input_count, &slots[current.output_slot]);
+                __syncthreads();
+            }
+        }
         """;
 #pragma warning restore MA0136
 
     private readonly IntPtr module;
     private readonly IntPtr function;
+    private readonly IntPtr lanesFunction;
     private readonly IntPtr started;
     private readonly IntPtr finished;
 
@@ -57,6 +80,7 @@ internal sealed class VectorBlockDevice : IDisposable
         var ptx = MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu");
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out function, module, KernelName), "cuModuleGetFunction");
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out lanesFunction, module, "proof_vector_lanes"), "cuModuleGetFunction");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
     }
@@ -88,6 +112,14 @@ internal sealed class VectorBlockDevice : IDisposable
     /// <summary>Launches the dispatch kernel for one run: one block of the dispatcher block size.</summary>
     internal void Launch(IntPtr arguments) => VectorBlockDriver.Require(
         VectorBlockDriver.cuLaunchKernel(function, 1, 1, 1, (uint)MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+        "cuLaunchKernel");
+
+    /// <summary>
+    /// Launches the lane kernel: a grid of <paramref name="lanes"/> blocks of <paramref name="blockSize"/> threads, block b running the dispatches and slots of lane b (the argument block holds the
+    /// device array of each lane's steps, the step count and the device array of each lane's slots).
+    /// </summary>
+    internal void LaunchLanes(int lanes, int blockSize, IntPtr arguments) => VectorBlockDriver.Require(
+        VectorBlockDriver.cuLaunchKernel(lanesFunction, (uint)lanes, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 
     /// <summary>Waits for every launched kernel.</summary>
