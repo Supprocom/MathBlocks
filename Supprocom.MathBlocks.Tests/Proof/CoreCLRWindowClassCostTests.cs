@@ -23,6 +23,11 @@ public sealed class CoreCLRWindowClassCostTests
     private const string SpanRoute = "span";
     private const string QuantileIdentity = "window.vector.quantile@1";
     private const string Typical = "Typical";
+    private const string BarRowsVariable = "MATHBLOCKS_CPU_WINDOW_COST_ROWS";
+    private const string BarTsvVariable = "MATHBLOCKS_CPU_WINDOW_COST_TSV";
+    private const string Spoof = "Spoof";
+    private const double TypicalLimit = 2.0;
+    private const int BarRounds = 5;
     private const int Rows = 262_144;
     private const int Runs = 5;
 
@@ -110,13 +115,194 @@ public sealed class CoreCLRWindowClassCostTests
         Assert.Equal(expected, ran);
     }
 
+    /// <summary>
+    /// Gates the 15 Nov bar on the CoreCLR window-kernel route for every window form (Overwatch, 5 Dec): for each of the 27 window parity form ids (quantile at q = 0.25 and 0.75 as two forms) and each width,
+    /// every one of the 11 lane cost classes costs at most twice Typical per row. Forms, classes and columns are the lane cost Fact's (LaneWindowRouteTests.AllForms, the BarClasses, ClassColumn); the route is the
+    /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. One untimed warm-up pass runs over every form and width before any timing; then per form and width
+    /// five rounds time every class once in a rotated order, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
+    /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (default 262,144); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
+    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void CoreCLRWindowRouteEveryClassCostsAtMostTwiceTypical()
+    {
+        foreach (var entry in Bounds)
+        {
+            if (string.Equals(entry.Class, Spoof, StringComparison.Ordinal))
+                throw new InvalidOperationException("The bounds table lists Spoof for " + entry.Form + "; Spoof is always held to " + TypicalLimit.ToString("F1", CultureInfo.InvariantCulture));
+            if (string.IsNullOrWhiteSpace(entry.Reason) || !(entry.Bound > 0))
+                throw new InvalidOperationException("The bounds entry " + entry.Form + " " + entry.Class + " needs a positive bound and a reason");
+        }
+
+        var forms = BarForms();
+        var widths = ParseWidths();
+        var rows = BarRows();
+        var route = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(RouteVariable)) ? SpanRoute : ParseRoute();
+        var span = string.Equals(route, SpanRoute, StringComparison.Ordinal);
+        var output = span ? new float[rows] : [];
+        var domain = new MathBlockDomainOptions();
+        var columns = new MathBlockValue[Classes.Length];
+        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+            columns[classIndex] = ClassColumn(Classes[classIndex], rows);
+
+        var sink = 0;
+        for (var formIndex = 0; formIndex < forms.Length; formIndex++)
+        {
+            var operation = MathBlockCudaDeviceModule.GetOperation(forms[formIndex].Identity);
+            for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
+                sink += Evaluate(operation, BarInputs(forms[formIndex], columns[0], widths[widthIndex]), span, output, domain) ? 1 : 0;
+        }
+
+        var table = new StringBuilder("form\twidth\trows\tclass\tns_per_row\tratio_to_typical\tlimit\tpass\n");
+        var failures = new List<string>();
+        for (var formIndex = 0; formIndex < forms.Length; formIndex++)
+        {
+            var operation = MathBlockCudaDeviceModule.GetOperation(forms[formIndex].Identity);
+            for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
+            {
+                var perRow = TimeClasses(operation, forms[formIndex], widths[widthIndex], columns, rows, span, output, domain, ref sink);
+                ReportCell(forms[formIndex].Label, widths[widthIndex], rows, perRow, table, failures);
+            }
+        }
+
+        var text = table.ToString();
+        Console.WriteLine(text);
+        for (var index = 0; index < failures.Count; index++)
+            Console.WriteLine(failures[index]);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"route {route}, valid results {sink}"));
+        var path = Environment.GetEnvironmentVariable(BarTsvVariable);
+        if (!string.IsNullOrEmpty(path))
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+            File.WriteAllText(path, text);
+        }
+
+        Assert.True(failures.Count == 0, string.Create(CultureInfo.InvariantCulture, $"{failures.Count} cells cost more than their limit times Typical on the {route} route"));
+    }
+
+    // The bounds above 2.0 that the Supervisor has accepted after a measured run, one per (form label, class); the table starts empty. A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
+    private static readonly BoundEntry[] Bounds = [];
+
+    private sealed record BoundEntry(string Form, string Class, double Bound, string Reason);
+
+    private sealed record BarForm(string Identity, bool HasProbability, float Probability)
+    {
+        internal string Label => HasProbability ? string.Create(CultureInfo.InvariantCulture, $"{Identity}:q={Probability}") : Identity;
+    }
+
+    // Five rounds; each times every class once, starting at a class that moves by one per round. Returns the median ns/row per class.
+    private static double[] TimeClasses(MathBlockCudaOperationContract operation, BarForm form, int width, MathBlockValue[] columns, int rows, bool span, float[] output, MathBlockDomainOptions domain, ref int sink)
+    {
+        var times = new double[Classes.Length][];
+        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+            times[classIndex] = new double[BarRounds];
+        for (var round = 0; round < BarRounds; round++)
+        {
+            for (var step = 0; step < Classes.Length; step++)
+            {
+                var classIndex = (round + step) % Classes.Length;
+                var inputs = BarInputs(form, columns[classIndex], width);
+                var start = Stopwatch.GetTimestamp();
+                sink += Evaluate(operation, inputs, span, output, domain) ? 1 : 0;
+                times[classIndex][round] = Stopwatch.GetElapsedTime(start).TotalNanoseconds;
+            }
+        }
+
+        var perRow = new double[Classes.Length];
+        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+        {
+            Array.Sort(times[classIndex]);
+            perRow[classIndex] = times[classIndex][BarRounds / 2] / rows;
+        }
+
+        return perRow;
+    }
+
+    private static void ReportCell(string form, int width, int rows, double[] perRow, StringBuilder table, List<string> failures)
+    {
+        var typical = perRow[0];
+        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
+        {
+            var limit = LimitOf(form, Classes[classIndex]);
+            var ratio = perRow[classIndex] / typical;
+            var pass = double.IsFinite(ratio) && perRow[classIndex] > 0 && ratio <= limit;
+            table.Append(string.Create(CultureInfo.InvariantCulture, $"{form}\t{width}\t{rows}\t{Classes[classIndex]}\t{perRow[classIndex]:F3}\t{ratio:F2}\t{limit:F2}\t{(pass ? "pass" : "FAIL")}\n"));
+            if (!pass)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"FAIL {form} width {width} class {Classes[classIndex]}: {perRow[classIndex]:F3} ns/row, Typical {typical:F3} ns/row, ratio {ratio:F2}, limit {limit:F2}"));
+        }
+    }
+
+    private static double LimitOf(string form, string className)
+    {
+        for (var index = 0; index < Bounds.Length; index++)
+        {
+            if (string.Equals(Bounds[index].Form, form, StringComparison.Ordinal) && string.Equals(Bounds[index].Class, className, StringComparison.Ordinal))
+                return Bounds[index].Bound;
+        }
+
+        return TypicalLimit;
+    }
+
+    // The operands the lane Facts build for the form: (x, [q,] width, fill 0).
+    private static MathBlockValue[] BarInputs(BarForm form, MathBlockValue column, int width) =>
+        form.HasProbability
+            ? [column, MathBlockValue.Scalar(form.Probability), MathBlockValue.Scalar(width), MathBlockValue.Scalar(VectorBlockCalls.Fill)]
+            : [column, MathBlockValue.Scalar(width), MathBlockValue.Scalar(VectorBlockCalls.Fill)];
+
+    // The lane Facts' form list and parsing: MATHBLOCKS_WINDOW_FORMS or the 27 parity identities, with quantile at 0.25 and 0.75; the two expensive forms are refused.
+    private static BarForm[] BarForms()
+    {
+        var text = Environment.GetEnvironmentVariable(FormsVariable);
+        var identities = text is null ? LaneWindowRouteTests.AllForms : text.Split(',', StringSplitOptions.TrimEntries);
+        var forms = new List<BarForm>();
+        for (var index = 0; index < identities.Length; index++)
+        {
+            if (Array.IndexOf(identities, identities[index]) != index)
+                throw new InvalidOperationException(FormsVariable + " names \"" + identities[index] + "\" twice");
+            _ = MathBlockCudaDeviceModule.GetOperation(identities[index]);
+            if (identities[index].StartsWith("window.", StringComparison.Ordinal) && !string.Equals(identities[index], "window.statistics.pseudomedian@1", StringComparison.Ordinal) && !string.Equals(identities[index], "window.vector.rank@1", StringComparison.Ordinal))
+            {
+                if (string.Equals(identities[index], QuantileIdentity, StringComparison.Ordinal))
+                {
+                    forms.Add(new BarForm(identities[index], true, 0.25f));
+                    forms.Add(new BarForm(identities[index], true, 0.75f));
+                }
+                else
+                {
+                    forms.Add(new BarForm(identities[index], false, 0f));
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException(FormsVariable + " names \"" + identities[index] + "\", which is not one of the window parity forms");
+            }
+        }
+
+        return [.. forms];
+    }
+
+    private static int BarRows()
+    {
+        var text = Environment.GetEnvironmentVariable(BarRowsVariable);
+        if (string.IsNullOrEmpty(text))
+            return Rows;
+        if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var rows) || rows < 1)
+            throw new InvalidOperationException(BarRowsVariable + " holds \"" + text + "\", which is not a positive integer");
+        return rows;
+    }
+
     // The column of a class at the rows, as the lane cost matrix builds it (LaneWindowRouteTests.BarColumn): the ProofSets classes (first operand cleaned of non-finite rows as the host does) and the
     // SignedZeros and Ties classes of ProductRouteBlocks.
-    private static MathBlockValue ClassColumn(string className)
+    private static MathBlockValue ClassColumn(string className) => ClassColumn(className, Rows);
+
+    private static MathBlockValue ClassColumn(string className, int rows)
     {
         if (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))
-            return ProductRouteBlocks.Required("vector.add@1", className, Rows)[0];
-        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
+            return ProductRouteBlocks.Required("vector.add@1", className, rows)[0];
+        var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var index = 0; index < sets.Length; index++)
         {
             if (string.Equals(sets[index].Name, className, StringComparison.Ordinal))
