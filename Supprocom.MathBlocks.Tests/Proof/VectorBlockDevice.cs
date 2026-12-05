@@ -71,6 +71,12 @@ internal sealed class VectorBlockDevice : IDisposable
     private readonly IntPtr function;
     private readonly IntPtr lanesFunction;
     private readonly IntPtr started;
+
+    /// <summary>The one-block dispatch kernel.</summary>
+    internal IntPtr DispatchFunction => function;
+
+    /// <summary>The lane kernel.</summary>
+    internal IntPtr LaneFunction => lanesFunction;
     private readonly IntPtr finished;
 
     /// <summary>Initializes the driver, compiles the dispatch kernel after the device module and loads it.</summary>
