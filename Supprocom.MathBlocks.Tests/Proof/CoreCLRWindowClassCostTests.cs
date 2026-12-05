@@ -43,7 +43,7 @@ public sealed class CoreCLRWindowClassCostTests
         var expected = forms.Length * widths.Length * Classes.Length;
         var ran = 0;
         var bad = new List<string>();
-        var perRow = new double[forms.Length, widths.Length, Classes.Length];
+        var perRow = new double[forms.Length * widths.Length * Classes.Length];
         var sink = 0;
         for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
         {
@@ -65,7 +65,7 @@ public sealed class CoreCLRWindowClassCostTests
 
                     Array.Sort(times);
                     var value = times[Runs / 2] / Rows;
-                    perRow[formIndex, widthIndex, classIndex] = value;
+                    perRow[(((formIndex * widths.Length) + widthIndex) * Classes.Length) + classIndex] = value;
                     if (!double.IsFinite(value) || value <= 0)
                         bad.Add(string.Create(CultureInfo.InvariantCulture, $"{forms[formIndex]} width {widths[widthIndex]} class {Classes[classIndex]}: time {value}"));
                     ran++;
@@ -77,10 +77,10 @@ public sealed class CoreCLRWindowClassCostTests
         {
             for (var widthIndex = 0; widthIndex < widths.Length; widthIndex++)
             {
-                var typical = perRow[formIndex, widthIndex, 0];
+                var typical = perRow[((formIndex * widths.Length) + widthIndex) * Classes.Length];
                 for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
                 {
-                    var value = perRow[formIndex, widthIndex, classIndex];
+                    var value = perRow[(((formIndex * widths.Length) + widthIndex) * Classes.Length) + classIndex];
                     table.Append(string.Create(CultureInfo.InvariantCulture, $"{forms[formIndex]}\t{widths[widthIndex]}\t{Rows}\t{Classes[classIndex]}\t{value:F3}\t{value / typical:F2}\n"));
                 }
             }
