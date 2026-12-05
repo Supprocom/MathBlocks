@@ -51,8 +51,9 @@ public sealed class ZeroCrossingNonFiniteRouteTests
             Say("  " + Summary(span));
             Say("  " + Summary(batch));
             AddAll(failures, bad.Name + " value route against span route", Differences(value, span, "value", "span"));
-            AddAll(failures, bad.Name + " value route against batch route", Differences(value, batch, "value", "batch"));
-            AddAll(failures, bad.Name + " exceptions", Escapes(value, span, batch));
+            AddAll(failures, bad.Name + " exceptions", Escapes(value, span));
+            if (bad.Row < 0)
+                CheckBatchRefuses(batch, failures);
             if (bad.Row < 0 && !value.FormValid)
                 failures.Add("control: the clean series gave an invalid form result on the value route");
         }
@@ -226,10 +227,17 @@ public sealed class ZeroCrossingNonFiniteRouteTests
 
     // ---- comparison and report ----
 
-    private static List<string> Escapes(Outcome value, Outcome span, Outcome batch)
+    // The window batch takes only the forms its eligibility gate lists; zero-crossing is not one, so it refuses the clean control input with an ArgumentException (a recorded contract, outside the agreement checks).
+    private static void CheckBatchRefuses(Outcome batch, List<string> failures)
+    {
+        if (batch.Error is null || !batch.Error.StartsWith(nameof(ArgumentException), StringComparison.Ordinal) || !batch.Error.Contains("not supported by the window batch", StringComparison.Ordinal))
+            failures.Add("control: the window batch was expected to refuse the form with an ArgumentException (not supported by the window batch); it gave " + (batch.Error ?? "a result"));
+    }
+
+    private static List<string> Escapes(Outcome value, Outcome span)
     {
         var found = new List<string>();
-        Outcome[] routes = [value, span, batch];
+        Outcome[] routes = [value, span];
         for (var index = 0; index < routes.Length; index++)
         {
             if (routes[index].Error is { } error)
