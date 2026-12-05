@@ -186,7 +186,7 @@ public sealed class CoreCLRWindowClassCostTests
     // The bounds above 2.0 that the Supervisor has accepted after a measured run, one per (form label, class); the table starts empty. A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
     private static readonly BoundEntry[] Bounds = [];
 
-    private sealed record BoundEntry(string Form, string Class, double Bound, string Reason);
+    private readonly record struct BoundEntry(string Form, string Class, double Bound, string Reason);
 
     private sealed record BarForm(string Identity, bool HasProbability, float Probability)
     {
