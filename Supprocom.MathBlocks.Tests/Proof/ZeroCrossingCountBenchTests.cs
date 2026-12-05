@@ -45,8 +45,30 @@ public sealed class ZeroCrossingCountBenchTests
             columns[classIndex] = values[classIndex].AsVector().ToArray();
         }
 
+        var mismatches = CountMismatches(operation, domain, output, values, columns, out var checkedWindows);
+        var nanMismatches = CheckNonFiniteCases();
+        Say(string.Create(CultureInfo.InvariantCulture, $"zero-crossing bench: {checkedWindows} windows compared with V0, {mismatches} count mismatches, {nanMismatches} special-case mismatches"));
+        Assert.Equal(0, mismatches);
+        Assert.Equal(0, nanMismatches);
+
+        var text = TimeVariants(operation, domain, output, values, columns, out var sink);
+        Say(text);
+        Say(string.Create(CultureInfo.InvariantCulture, $"checksum {sink}"));
+        var path = Environment.GetEnvironmentVariable(TsvVariable);
+        if (!string.IsNullOrEmpty(path))
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+            File.WriteAllText(path, text);
+        }
+    }
+
+    // The number of windows whose count in V1, V2 or V3 differs from V0's output row.
+    private static int CountMismatches(MathBlockCudaOperationContract operation, MathBlockDomainOptions domain, float[] output, MathBlockValue[] values, float[][] columns, out long checkedWindows)
+    {
         var mismatches = 0;
-        var checkedWindows = 0L;
+        checkedWindows = 0;
         for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
         {
             for (var widthIndex = 0; widthIndex < Widths.Length; widthIndex++)
@@ -66,22 +88,13 @@ public sealed class ZeroCrossingCountBenchTests
             }
         }
 
-        var nanMismatches = CheckNonFiniteCases();
-        Say(string.Create(CultureInfo.InvariantCulture, $"zero-crossing bench: {checkedWindows} windows compared with V0, {mismatches} count mismatches, {nanMismatches} special-case mismatches"));
-        Assert.Equal(0, mismatches);
-        Assert.Equal(0, nanMismatches);
+        return mismatches;
+    }
 
-        var sink = 0L;
-        for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
-        {
-            for (var widthIndex = 0; widthIndex < Widths.Length; widthIndex++)
-            {
-                MathBlockValue[] inputs = [values[classIndex], MathBlockValue.Scalar(Widths[widthIndex]), MathBlockValue.Scalar(VectorBlockCalls.Fill)];
-                for (var variant = 0; variant < VariantCount; variant++)
-                    sink += Run(variant, operation, inputs, output, domain, columns[classIndex], Widths[widthIndex], out _);
-            }
-        }
-
+    // One warm-up pass, then Rounds rounds with the variants interleaved (the first variant of a round rotates); returns the TSV.
+    private static string TimeVariants(MathBlockCudaOperationContract operation, MathBlockDomainOptions domain, float[] output, MathBlockValue[] values, float[][] columns, out long sink)
+    {
+        sink = 0;
         var times = new double[VariantCount][][];
         for (var variant = 0; variant < VariantCount; variant++)
         {
@@ -90,7 +103,7 @@ public sealed class ZeroCrossingCountBenchTests
                 times[variant][cell] = new double[Rounds];
         }
 
-        for (var round = 0; round < Rounds; round++)
+        for (var round = -1; round < Rounds; round++)
         {
             for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
             {
@@ -99,9 +112,10 @@ public sealed class ZeroCrossingCountBenchTests
                     MathBlockValue[] inputs = [values[classIndex], MathBlockValue.Scalar(Widths[widthIndex]), MathBlockValue.Scalar(VectorBlockCalls.Fill)];
                     for (var step = 0; step < VariantCount; step++)
                     {
-                        var variant = (round + step) % VariantCount;
+                        var variant = (Math.Max(round, 0) + step) % VariantCount;
                         sink += Run(variant, operation, inputs, output, domain, columns[classIndex], Widths[widthIndex], out var nanoseconds);
-                        times[variant][(classIndex * Widths.Length) + widthIndex][round] = nanoseconds;
+                        if (round >= 0)
+                            times[variant][(classIndex * Widths.Length) + widthIndex][round] = nanoseconds;
                     }
                 }
             }
@@ -121,17 +135,7 @@ public sealed class ZeroCrossingCountBenchTests
             }
         }
 
-        var text = table.ToString();
-        Say(text);
-        Say(string.Create(CultureInfo.InvariantCulture, $"checksum {sink}"));
-        var path = Environment.GetEnvironmentVariable(TsvVariable);
-        if (!string.IsNullOrEmpty(path))
-        {
-            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
-            if (!string.IsNullOrEmpty(folder))
-                Directory.CreateDirectory(folder);
-            File.WriteAllText(path, text);
-        }
+        return table.ToString();
     }
 
     private static void Say(string line) => Console.WriteLine(line);
