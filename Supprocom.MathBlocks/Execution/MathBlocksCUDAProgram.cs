@@ -426,6 +426,16 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     continue;
                 }
 
+                if (kernel.HeadFunction != IntPtr.Zero)
+                {
+                    // A window operation: the head (one block) writes the header, valid included, once; the rows (a grid)
+                    // only clear validity, so each depends on the head and no block clears before valid is written.
+                    var windowHead = AddKernelNode(
+                        createdGraph, kernel.HeadFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                        node.Inputs.Count, output, launch.ScratchCapacity, dependencies, arguments, node.OperationIdentity);
+                    dependencies = [windowHead];
+                }
+
                 plannedGraphNodes[node.Index] = AddKernelNode(
                     createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
                     node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,
@@ -2408,9 +2418,11 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             kernels[node.Index] = kernel;
             if (kernel.BlockX == 1u && options.BlockSize != 1)
                 continue;
-            foreach (var function in kernel.SplitFunction == IntPtr.Zero
-                ? new[] { kernel.Function }
-                : new[] { kernel.Function, kernel.SplitFunction })
+            foreach (var function in kernel.SplitFunction != IntPtr.Zero
+                ? new[] { kernel.Function, kernel.SplitFunction }
+                : kernel.HeadFunction != IntPtr.Zero
+                    ? new[] { kernel.Function, kernel.HeadFunction }
+                    : new[] { kernel.Function })
             {
                 if (!maximums.TryGetValue(function, out var maximum))
                 {
