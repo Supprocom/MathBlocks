@@ -624,6 +624,9 @@ internal static unsafe class VectorModule
                         if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                     }
                 }
+                // Every row of the value vector, gathered or not (see the slice).
+                for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 break;
             case 14:
                 if (thread == 0 &&
@@ -874,6 +877,10 @@ internal static unsafe class VectorModule
                         if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                     }
                 }
+                // A vector with any row that is not finite is invalid as a whole on CoreCLR, whether or not the slice
+                // reads that row: every row of the operand is checked, in a loop of its own over all its rows.
+                for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 break;
             case 43:
                 if (thread == 0)
