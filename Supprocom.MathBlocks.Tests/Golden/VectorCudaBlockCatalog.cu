@@ -707,7 +707,7 @@ __device__ bool mathblocks_vector_arg_extreme_value(
     bool maximum,
     float* value);
 
-#line 1007 "VectorModule.cs"
+#line 1014 "VectorModule.cs"
 __device__ void mathblocks_vector_dispatch(
     int opcode,
     MathBlockSlot** inputs,
@@ -1864,15 +1864,15 @@ __device__ bool mathblocks_vector_arg_extreme_value(
     return true;
 }
 
-#line 1007 "VectorModule.cs"
+#line 1014 "VectorModule.cs"
 __device__ void mathblocks_vector_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 1013 "VectorModule.cs"
+#line 1020 "VectorModule.cs"
 {
-#line 1014 "VectorModule.cs"
+#line 1021 "VectorModule.cs"
     mathblocks_vector_phase(opcode, inputs, input_count, output, 0, threadIdx.x, blockDim.x);
 }
 
@@ -3352,2291 +3352,2367 @@ __device__ void mathblocks_vector_phase(
                     (*(csharp2cuda_temp_177) = csharp2cuda_i32_add(csharp2cuda_temp_178, threads));
                 }
             }
-#line 627 "VectorModule.cs"
-            break;
 #line 628 "VectorModule.cs"
-        case 14:
-#line 629 "VectorModule.cs"
-#line 629 "VectorModule.cs"
-            bool csharp2cuda_temp_186;
-#line 629 "VectorModule.cs"
-            if (((thread) == (0)))
             {
-#line 630 "VectorModule.cs"
-                unsigned long long csharp2cuda_temp_187 = (output)->scratch_pointer;
-#line 630 "VectorModule.cs"
-                bool csharp2cuda_temp_188;
-#line 630 "VectorModule.cs"
-                if (!(((csharp2cuda_temp_187) == (((unsigned long long)(0))))))
+#line 628 "VectorModule.cs"
+                bool csharp2cuda_temp_186 = (output)->valid;
+#line 628 "VectorModule.cs"
+                int csharp2cuda_temp_187;
+#line 628 "VectorModule.cs"
+                if (csharp2cuda_temp_186)
                 {
-#line 631 "VectorModule.cs"
-                    int csharp2cuda_temp_189 = (first)->count;
-#line 631 "VectorModule.cs"
-                    float* csharp2cuda_temp_190 = &((output)->scalar_value);
-#line 631 "VectorModule.cs"
-                    bool csharp2cuda_temp_191 = mathblocks_vector_geometric_mean_value(a, csharp2cuda_temp_189, result, csharp2cuda_temp_190);
-#line 630 "VectorModule.cs"
-                    csharp2cuda_temp_188 = (!(csharp2cuda_temp_191));
+#line 628 "VectorModule.cs"
+                    csharp2cuda_temp_187 = row;
                 }
                 else
                 {
-#line 630 "VectorModule.cs"
-                    csharp2cuda_temp_188 = true;
+#line 628 "VectorModule.cs"
+                    csharp2cuda_temp_187 = 2147483647;
                 }
+#line 628 "VectorModule.cs"
+                int index = csharp2cuda_temp_187;
+                while (true)
+                {
+                    if (!(((index) < (first_count))))
+                        break;
 #line 629 "VectorModule.cs"
-                csharp2cuda_temp_186 = csharp2cuda_temp_188;
+#line 629 "VectorModule.cs"
+                    float csharp2cuda_temp_190 = (a)[index];
+                    if ((!(isfinite(csharp2cuda_temp_190))))
+                    {
+#line 629 "VectorModule.cs"
+                        atomicExch(&((output)->valid), 0);
+                    }
+#line 628 "VectorModule.cs"
+                    int* csharp2cuda_temp_188 = &(index);
+#line 628 "VectorModule.cs"
+                    int csharp2cuda_temp_189 = *(csharp2cuda_temp_188);
+                    (*(csharp2cuda_temp_188) = csharp2cuda_i32_add(csharp2cuda_temp_189, threads));
+                }
+            }
+#line 630 "VectorModule.cs"
+            break;
+#line 631 "VectorModule.cs"
+        case 14:
+#line 632 "VectorModule.cs"
+#line 632 "VectorModule.cs"
+            bool csharp2cuda_temp_191;
+#line 632 "VectorModule.cs"
+            if (((thread) == (0)))
+            {
+#line 633 "VectorModule.cs"
+                unsigned long long csharp2cuda_temp_192 = (output)->scratch_pointer;
+#line 633 "VectorModule.cs"
+                bool csharp2cuda_temp_193;
+#line 633 "VectorModule.cs"
+                if (!(((csharp2cuda_temp_192) == (((unsigned long long)(0))))))
+                {
+#line 634 "VectorModule.cs"
+                    int csharp2cuda_temp_194 = (first)->count;
+#line 634 "VectorModule.cs"
+                    float* csharp2cuda_temp_195 = &((output)->scalar_value);
+#line 634 "VectorModule.cs"
+                    bool csharp2cuda_temp_196 = mathblocks_vector_geometric_mean_value(a, csharp2cuda_temp_194, result, csharp2cuda_temp_195);
+#line 633 "VectorModule.cs"
+                    csharp2cuda_temp_193 = (!(csharp2cuda_temp_196));
+                }
+                else
+                {
+#line 633 "VectorModule.cs"
+                    csharp2cuda_temp_193 = true;
+                }
+#line 632 "VectorModule.cs"
+                csharp2cuda_temp_191 = csharp2cuda_temp_193;
             }
             else
             {
-#line 629 "VectorModule.cs"
-                csharp2cuda_temp_186 = false;
+#line 632 "VectorModule.cs"
+                csharp2cuda_temp_191 = false;
             }
-            if (csharp2cuda_temp_186)
+            if (csharp2cuda_temp_191)
             {
-#line 632 "VectorModule.cs"
-#line 632 "VectorModule.cs"
-                int* csharp2cuda_temp_192 = &((output)->valid);
-                (*(csharp2cuda_temp_192) = 0);
-            }
-#line 633 "VectorModule.cs"
-            break;
-#line 634 "VectorModule.cs"
-        case 16:
 #line 635 "VectorModule.cs"
-            if (((thread) == (0)))
+#line 635 "VectorModule.cs"
+                int* csharp2cuda_temp_197 = &((output)->valid);
+                (*(csharp2cuda_temp_197) = 0);
+            }
 #line 636 "VectorModule.cs"
-            {
+            break;
 #line 637 "VectorModule.cs"
+        case 16:
+#line 638 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 639 "VectorModule.cs"
+            {
+#line 640 "VectorModule.cs"
                 int index = 0;
-#line 638 "VectorModule.cs"
-#line 638 "VectorModule.cs"
-                float csharp2cuda_temp_193 = (second)->scalar_value;
-#line 638 "VectorModule.cs"
-                int* csharp2cuda_temp_194 = &(index);
-#line 638 "VectorModule.cs"
-                bool csharp2cuda_temp_195 = mathblocks_nonnegative_integer(csharp2cuda_temp_193, csharp2cuda_temp_194);
-#line 638 "VectorModule.cs"
-                bool csharp2cuda_temp_196;
-#line 638 "VectorModule.cs"
-                if (!((!(csharp2cuda_temp_195))))
+#line 641 "VectorModule.cs"
+#line 641 "VectorModule.cs"
+                float csharp2cuda_temp_198 = (second)->scalar_value;
+#line 641 "VectorModule.cs"
+                int* csharp2cuda_temp_199 = &(index);
+#line 641 "VectorModule.cs"
+                bool csharp2cuda_temp_200 = mathblocks_nonnegative_integer(csharp2cuda_temp_198, csharp2cuda_temp_199);
+#line 641 "VectorModule.cs"
+                bool csharp2cuda_temp_201;
+#line 641 "VectorModule.cs"
+                if (!((!(csharp2cuda_temp_200))))
                 {
-#line 638 "VectorModule.cs"
-                    int csharp2cuda_temp_197 = (first)->count;
-#line 638 "VectorModule.cs"
-                    csharp2cuda_temp_196 = ((index) >= (csharp2cuda_temp_197));
-                }
-                else
-                {
-#line 638 "VectorModule.cs"
-                    csharp2cuda_temp_196 = true;
-                }
-                if (csharp2cuda_temp_196)
-                {
-#line 639 "VectorModule.cs"
-#line 639 "VectorModule.cs"
-                    int* csharp2cuda_temp_198 = &((output)->valid);
-                    (*(csharp2cuda_temp_198) = 0);
+#line 641 "VectorModule.cs"
+                    int csharp2cuda_temp_202 = (first)->count;
+#line 641 "VectorModule.cs"
+                    csharp2cuda_temp_201 = ((index) >= (csharp2cuda_temp_202));
                 }
                 else
                 {
 #line 641 "VectorModule.cs"
-#line 641 "VectorModule.cs"
-                    float* csharp2cuda_temp_199 = &((output)->scalar_value);
-#line 641 "VectorModule.cs"
-                    float csharp2cuda_temp_200 = (a)[index];
-                    (*(csharp2cuda_temp_199) = csharp2cuda_temp_200);
+                    csharp2cuda_temp_201 = true;
+                }
+                if (csharp2cuda_temp_201)
+                {
+#line 642 "VectorModule.cs"
+#line 642 "VectorModule.cs"
+                    int* csharp2cuda_temp_203 = &((output)->valid);
+                    (*(csharp2cuda_temp_203) = 0);
+                }
+                else
+                {
+#line 644 "VectorModule.cs"
+#line 644 "VectorModule.cs"
+                    float* csharp2cuda_temp_204 = &((output)->scalar_value);
+#line 644 "VectorModule.cs"
+                    float csharp2cuda_temp_205 = (a)[index];
+                    (*(csharp2cuda_temp_204) = csharp2cuda_temp_205);
                 }
             }
-#line 643 "VectorModule.cs"
+#line 646 "VectorModule.cs"
             break;
-#line 644 "VectorModule.cs"
+#line 647 "VectorModule.cs"
         case 17:
         case 18:
-#line 646 "VectorModule.cs"
+#line 649 "VectorModule.cs"
             if (((thread) == (0)))
-#line 647 "VectorModule.cs"
+#line 650 "VectorModule.cs"
             {
-#line 648 "VectorModule.cs"
-                float csharp2cuda_temp_201;
-#line 648 "VectorModule.cs"
+#line 651 "VectorModule.cs"
+                float csharp2cuda_temp_206;
+#line 651 "VectorModule.cs"
                 if (((opcode) == (17)))
                 {
-#line 649 "VectorModule.cs"
-                    int csharp2cuda_temp_202 = (first)->count;
-#line 648 "VectorModule.cs"
-                    csharp2cuda_temp_201 = mathblocks_compensated_absolute_sum(a, csharp2cuda_temp_202);
+#line 652 "VectorModule.cs"
+                    int csharp2cuda_temp_207 = (first)->count;
+#line 651 "VectorModule.cs"
+                    csharp2cuda_temp_206 = mathblocks_compensated_absolute_sum(a, csharp2cuda_temp_207);
                 }
                 else
                 {
-#line 650 "VectorModule.cs"
-                    int csharp2cuda_temp_203 = (first)->count;
-#line 650 "VectorModule.cs"
-                    float csharp2cuda_temp_204 = mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_203);
-#line 648 "VectorModule.cs"
-                    csharp2cuda_temp_201 = mathblocks_square_root(csharp2cuda_temp_204);
+#line 653 "VectorModule.cs"
+                    int csharp2cuda_temp_208 = (first)->count;
+#line 653 "VectorModule.cs"
+                    float csharp2cuda_temp_209 = mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_208);
+#line 651 "VectorModule.cs"
+                    csharp2cuda_temp_206 = mathblocks_square_root(csharp2cuda_temp_209);
                 }
-#line 648 "VectorModule.cs"
-                float norm = csharp2cuda_temp_201;
 #line 651 "VectorModule.cs"
-#line 651 "VectorModule.cs"
-                float* csharp2cuda_temp_205 = &((output)->scalar_value);
-                (*(csharp2cuda_temp_205) = norm);
-#line 652 "VectorModule.cs"
+                float norm = csharp2cuda_temp_206;
+#line 654 "VectorModule.cs"
+#line 654 "VectorModule.cs"
+                float* csharp2cuda_temp_210 = &((output)->scalar_value);
+                (*(csharp2cuda_temp_210) = norm);
+#line 655 "VectorModule.cs"
                 if ((!(isfinite(norm))))
                 {
-#line 652 "VectorModule.cs"
-#line 652 "VectorModule.cs"
-                    int* csharp2cuda_temp_206 = &((output)->valid);
-                    (*(csharp2cuda_temp_206) = 0);
-                }
-            }
-#line 654 "VectorModule.cs"
-            break;
 #line 655 "VectorModule.cs"
-        case 19:
-#line 656 "VectorModule.cs"
-            if (((thread) == (0)))
-            {
-#line 656 "VectorModule.cs"
-#line 656 "VectorModule.cs"
-                float* csharp2cuda_temp_207 = &((output)->scalar_value);
-#line 656 "VectorModule.cs"
-                int csharp2cuda_temp_208 = (first)->count;
-                (*(csharp2cuda_temp_207) = ((float)(csharp2cuda_temp_208)));
+#line 655 "VectorModule.cs"
+                    int* csharp2cuda_temp_211 = &((output)->valid);
+                    (*(csharp2cuda_temp_211) = 0);
+                }
             }
 #line 657 "VectorModule.cs"
             break;
 #line 658 "VectorModule.cs"
-        case 21:
+        case 19:
 #line 659 "VectorModule.cs"
             if (((thread) == (0)))
-#line 660 "VectorModule.cs"
             {
+#line 659 "VectorModule.cs"
+#line 659 "VectorModule.cs"
+                float* csharp2cuda_temp_212 = &((output)->scalar_value);
+#line 659 "VectorModule.cs"
+                int csharp2cuda_temp_213 = (first)->count;
+                (*(csharp2cuda_temp_212) = ((float)(csharp2cuda_temp_213)));
+            }
+#line 660 "VectorModule.cs"
+            break;
 #line 661 "VectorModule.cs"
+        case 21:
+#line 662 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 663 "VectorModule.cs"
+            {
+#line 664 "VectorModule.cs"
                 int count = 0;
-#line 662 "VectorModule.cs"
-#line 662 "VectorModule.cs"
-                float csharp2cuda_temp_209 = (third)->scalar_value;
-#line 662 "VectorModule.cs"
-                int* csharp2cuda_temp_210 = &(count);
-#line 662 "VectorModule.cs"
-                bool csharp2cuda_temp_211 = mathblocks_nonnegative_integer(csharp2cuda_temp_209, csharp2cuda_temp_210);
-#line 662 "VectorModule.cs"
-                bool csharp2cuda_temp_212;
-#line 662 "VectorModule.cs"
-                if (!((!(csharp2cuda_temp_211))))
+#line 665 "VectorModule.cs"
+#line 665 "VectorModule.cs"
+                float csharp2cuda_temp_214 = (third)->scalar_value;
+#line 665 "VectorModule.cs"
+                int* csharp2cuda_temp_215 = &(count);
+#line 665 "VectorModule.cs"
+                bool csharp2cuda_temp_216 = mathblocks_nonnegative_integer(csharp2cuda_temp_214, csharp2cuda_temp_215);
+#line 665 "VectorModule.cs"
+                bool csharp2cuda_temp_217;
+#line 665 "VectorModule.cs"
+                if (!((!(csharp2cuda_temp_216))))
                 {
-#line 662 "VectorModule.cs"
-                    csharp2cuda_temp_212 = ((count) <= (0));
-                }
-                else
-                {
-#line 662 "VectorModule.cs"
-                    csharp2cuda_temp_212 = true;
-                }
-#line 662 "VectorModule.cs"
-                bool csharp2cuda_temp_213;
-#line 662 "VectorModule.cs"
-                if (!(csharp2cuda_temp_212))
-                {
-#line 662 "VectorModule.cs"
-                    csharp2cuda_temp_213 = ((count) > (mathblocks_limit_generated_vector_length()));
-                }
-                else
-                {
-#line 662 "VectorModule.cs"
-                    csharp2cuda_temp_213 = true;
-                }
-                if (csharp2cuda_temp_213)
-                {
-#line 663 "VectorModule.cs"
-#line 663 "VectorModule.cs"
-                    int* csharp2cuda_temp_214 = &((output)->valid);
-                    (*(csharp2cuda_temp_214) = 0);
+#line 665 "VectorModule.cs"
+                    csharp2cuda_temp_217 = ((count) <= (0));
                 }
                 else
                 {
 #line 665 "VectorModule.cs"
+                    csharp2cuda_temp_217 = true;
+                }
+#line 665 "VectorModule.cs"
+                bool csharp2cuda_temp_218;
+#line 665 "VectorModule.cs"
+                if (!(csharp2cuda_temp_217))
+                {
+#line 665 "VectorModule.cs"
+                    csharp2cuda_temp_218 = ((count) > (mathblocks_limit_generated_vector_length()));
+                }
+                else
+                {
+#line 665 "VectorModule.cs"
+                    csharp2cuda_temp_218 = true;
+                }
+                if (csharp2cuda_temp_218)
+                {
+#line 666 "VectorModule.cs"
+#line 666 "VectorModule.cs"
+                    int* csharp2cuda_temp_219 = &((output)->valid);
+                    (*(csharp2cuda_temp_219) = 0);
+                }
+                else
+                {
+#line 668 "VectorModule.cs"
                     mathblocks_set_vector_shape(output, count);
                 }
             }
-#line 667 "VectorModule.cs"
-            mathblocks_vector_sync(phase);
-#line 668 "VectorModule.cs"
-            if ((output)->valid)
-#line 669 "VectorModule.cs"
-            {
 #line 670 "VectorModule.cs"
-                float start = (first)->scalar_value;
+            mathblocks_vector_sync(phase);
 #line 671 "VectorModule.cs"
+            if ((output)->valid)
+#line 672 "VectorModule.cs"
+            {
+#line 673 "VectorModule.cs"
+                float start = (first)->scalar_value;
+#line 674 "VectorModule.cs"
                 float end = (second)->scalar_value;
-#line 672 "VectorModule.cs"
-                int csharp2cuda_temp_215 = (output)->count;
-#line 672 "VectorModule.cs"
-                float csharp2cuda_temp_216;
-#line 672 "VectorModule.cs"
-                if (((csharp2cuda_temp_215) == (1)))
+#line 675 "VectorModule.cs"
+                int csharp2cuda_temp_220 = (output)->count;
+#line 675 "VectorModule.cs"
+                float csharp2cuda_temp_221;
+#line 675 "VectorModule.cs"
+                if (((csharp2cuda_temp_220) == (1)))
                 {
-#line 672 "VectorModule.cs"
-                    csharp2cuda_temp_216 = 0.0f;
+#line 675 "VectorModule.cs"
+                    csharp2cuda_temp_221 = 0.0f;
                 }
                 else
                 {
-#line 672 "VectorModule.cs"
-                    int csharp2cuda_temp_217 = (output)->count;
-#line 672 "VectorModule.cs"
-                    csharp2cuda_temp_216 = __fdiv_rn(__fsub_rn(end, start), ((float)(csharp2cuda_i32_sub(csharp2cuda_temp_217, 1))));
+#line 675 "VectorModule.cs"
+                    int csharp2cuda_temp_222 = (output)->count;
+#line 675 "VectorModule.cs"
+                    csharp2cuda_temp_221 = __fdiv_rn(__fsub_rn(end, start), ((float)(csharp2cuda_i32_sub(csharp2cuda_temp_222, 1))));
                 }
-#line 672 "VectorModule.cs"
-                float step = csharp2cuda_temp_216;
-#line 673 "VectorModule.cs"
+#line 675 "VectorModule.cs"
+                float step = csharp2cuda_temp_221;
+#line 676 "VectorModule.cs"
                 {
-#line 673 "VectorModule.cs"
+#line 676 "VectorModule.cs"
                     int index = row;
                     while (true)
                     {
-#line 673 "VectorModule.cs"
-                        int csharp2cuda_temp_220 = (output)->count;
-                        if (!(((index) < (csharp2cuda_temp_220))))
+#line 676 "VectorModule.cs"
+                        int csharp2cuda_temp_225 = (output)->count;
+                        if (!(((index) < (csharp2cuda_temp_225))))
                             break;
-#line 674 "VectorModule.cs"
+#line 677 "VectorModule.cs"
                         {
-#line 676 "VectorModule.cs"
-#line 676 "VectorModule.cs"
-                            float* csharp2cuda_temp_221 = &((result)[index]);
-#line 676 "VectorModule.cs"
-                            int csharp2cuda_temp_222 = (output)->count;
-#line 676 "VectorModule.cs"
-                            float csharp2cuda_temp_223;
-#line 676 "VectorModule.cs"
-                            if (((csharp2cuda_temp_222) == (1)))
+#line 679 "VectorModule.cs"
+#line 679 "VectorModule.cs"
+                            float* csharp2cuda_temp_226 = &((result)[index]);
+#line 679 "VectorModule.cs"
+                            int csharp2cuda_temp_227 = (output)->count;
+#line 679 "VectorModule.cs"
+                            float csharp2cuda_temp_228;
+#line 679 "VectorModule.cs"
+                            if (((csharp2cuda_temp_227) == (1)))
                             {
-#line 676 "VectorModule.cs"
-                                csharp2cuda_temp_223 = start;
+#line 679 "VectorModule.cs"
+                                csharp2cuda_temp_228 = start;
                             }
                             else
                             {
-#line 676 "VectorModule.cs"
-                                int csharp2cuda_temp_224 = (output)->count;
-#line 676 "VectorModule.cs"
-                                float csharp2cuda_temp_225;
-#line 676 "VectorModule.cs"
-                                if (((index) == (csharp2cuda_i32_sub(csharp2cuda_temp_224, 1))))
+#line 679 "VectorModule.cs"
+                                int csharp2cuda_temp_229 = (output)->count;
+#line 679 "VectorModule.cs"
+                                float csharp2cuda_temp_230;
+#line 679 "VectorModule.cs"
+                                if (((index) == (csharp2cuda_i32_sub(csharp2cuda_temp_229, 1))))
                                 {
-#line 676 "VectorModule.cs"
-                                    csharp2cuda_temp_225 = end;
+#line 679 "VectorModule.cs"
+                                    csharp2cuda_temp_230 = end;
                                 }
                                 else
                                 {
-#line 676 "VectorModule.cs"
-                                    csharp2cuda_temp_225 = __fadd_rn(start, __fmul_rn(step, ((float)(index))));
+#line 679 "VectorModule.cs"
+                                    csharp2cuda_temp_230 = __fadd_rn(start, __fmul_rn(step, ((float)(index))));
                                 }
-#line 676 "VectorModule.cs"
-                                csharp2cuda_temp_223 = csharp2cuda_temp_225;
+#line 679 "VectorModule.cs"
+                                csharp2cuda_temp_228 = csharp2cuda_temp_230;
                             }
-                            (*(csharp2cuda_temp_221) = csharp2cuda_temp_223);
-#line 677 "VectorModule.cs"
-#line 677 "VectorModule.cs"
-                            float csharp2cuda_temp_226 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_226))))
+                            (*(csharp2cuda_temp_226) = csharp2cuda_temp_228);
+#line 680 "VectorModule.cs"
+#line 680 "VectorModule.cs"
+                            float csharp2cuda_temp_231 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_231))))
                             {
-#line 677 "VectorModule.cs"
+#line 680 "VectorModule.cs"
                                 atomicExch(&((output)->valid), 0);
                             }
                         }
-#line 673 "VectorModule.cs"
-                        int* csharp2cuda_temp_218 = &(index);
-#line 673 "VectorModule.cs"
-                        int csharp2cuda_temp_219 = *(csharp2cuda_temp_218);
-                        (*(csharp2cuda_temp_218) = csharp2cuda_i32_add(csharp2cuda_temp_219, threads));
+#line 676 "VectorModule.cs"
+                        int* csharp2cuda_temp_223 = &(index);
+#line 676 "VectorModule.cs"
+                        int csharp2cuda_temp_224 = *(csharp2cuda_temp_223);
+                        (*(csharp2cuda_temp_223) = csharp2cuda_i32_add(csharp2cuda_temp_224, threads));
                     }
                 }
             }
-#line 680 "VectorModule.cs"
+#line 683 "VectorModule.cs"
             break;
-#line 681 "VectorModule.cs"
+#line 684 "VectorModule.cs"
         case 22:
         case 25:
-#line 683 "VectorModule.cs"
-            if (((thread) == (0)))
-#line 684 "VectorModule.cs"
-            {
-#line 685 "VectorModule.cs"
-#line 685 "VectorModule.cs"
-                int csharp2cuda_temp_227 = (first)->count;
-                if (((csharp2cuda_temp_227) <= (0)))
 #line 686 "VectorModule.cs"
-                {
+            if (((thread) == (0)))
 #line 687 "VectorModule.cs"
-#line 687 "VectorModule.cs"
-                    int* csharp2cuda_temp_228 = &((output)->valid);
-                    (*(csharp2cuda_temp_228) = 0);
+            {
 #line 688 "VectorModule.cs"
+#line 688 "VectorModule.cs"
+                int csharp2cuda_temp_232 = (first)->count;
+                if (((csharp2cuda_temp_232) <= (0)))
+#line 689 "VectorModule.cs"
+                {
+#line 690 "VectorModule.cs"
+#line 690 "VectorModule.cs"
+                    int* csharp2cuda_temp_233 = &((output)->valid);
+                    (*(csharp2cuda_temp_233) = 0);
+#line 691 "VectorModule.cs"
                     break;
                 }
-#line 690 "VectorModule.cs"
+#line 693 "VectorModule.cs"
                 float selected = (a)[0];
-#line 691 "VectorModule.cs"
+#line 694 "VectorModule.cs"
                 {
-#line 691 "VectorModule.cs"
+#line 694 "VectorModule.cs"
                     int index = 1;
                     while (true)
                     {
-#line 691 "VectorModule.cs"
-                        int csharp2cuda_temp_230 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_230))))
+#line 694 "VectorModule.cs"
+                        int csharp2cuda_temp_235 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_235))))
                             break;
-#line 692 "VectorModule.cs"
-#line 692 "VectorModule.cs"
-                        float* csharp2cuda_temp_231 = &(selected);
-#line 692 "VectorModule.cs"
-                        float csharp2cuda_temp_232;
-#line 692 "VectorModule.cs"
+#line 695 "VectorModule.cs"
+#line 695 "VectorModule.cs"
+                        float* csharp2cuda_temp_236 = &(selected);
+#line 695 "VectorModule.cs"
+                        float csharp2cuda_temp_237;
+#line 695 "VectorModule.cs"
                         if (((opcode) == (22)))
                         {
-#line 693 "VectorModule.cs"
-                            float csharp2cuda_temp_233 = (a)[index];
-#line 692 "VectorModule.cs"
-                            csharp2cuda_temp_232 = mathblocks_maximum(selected, csharp2cuda_temp_233);
+#line 696 "VectorModule.cs"
+                            float csharp2cuda_temp_238 = (a)[index];
+#line 695 "VectorModule.cs"
+                            csharp2cuda_temp_237 = mathblocks_maximum(selected, csharp2cuda_temp_238);
                         }
                         else
                         {
-#line 694 "VectorModule.cs"
-                            float csharp2cuda_temp_234 = (a)[index];
-#line 692 "VectorModule.cs"
-                            csharp2cuda_temp_232 = mathblocks_minimum(selected, csharp2cuda_temp_234);
+#line 697 "VectorModule.cs"
+                            float csharp2cuda_temp_239 = (a)[index];
+#line 695 "VectorModule.cs"
+                            csharp2cuda_temp_237 = mathblocks_minimum(selected, csharp2cuda_temp_239);
                         }
-                        (*(csharp2cuda_temp_231) = csharp2cuda_temp_232);
-#line 691 "VectorModule.cs"
-                        int* csharp2cuda_temp_229 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_229));
+                        (*(csharp2cuda_temp_236) = csharp2cuda_temp_237);
+#line 694 "VectorModule.cs"
+                        int* csharp2cuda_temp_234 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_234));
                     }
                 }
-#line 695 "VectorModule.cs"
-#line 695 "VectorModule.cs"
-                float* csharp2cuda_temp_235 = &((output)->scalar_value);
-                (*(csharp2cuda_temp_235) = selected);
-            }
-#line 697 "VectorModule.cs"
-            break;
 #line 698 "VectorModule.cs"
+#line 698 "VectorModule.cs"
+                float* csharp2cuda_temp_240 = &((output)->scalar_value);
+                (*(csharp2cuda_temp_240) = selected);
+            }
+#line 700 "VectorModule.cs"
+            break;
+#line 701 "VectorModule.cs"
         case 23:
         case 48:
-#line 700 "VectorModule.cs"
+#line 703 "VectorModule.cs"
             if (((thread) == (0)))
-#line 701 "VectorModule.cs"
+#line 704 "VectorModule.cs"
             {
-#line 702 "VectorModule.cs"
-                int csharp2cuda_temp_236 = (first)->count;
-#line 702 "VectorModule.cs"
-                float sum = mathblocks_compensated_sum(a, csharp2cuda_temp_236);
-#line 703 "VectorModule.cs"
-#line 703 "VectorModule.cs"
-                float* csharp2cuda_temp_237 = &((output)->scalar_value);
-#line 703 "VectorModule.cs"
-                float csharp2cuda_temp_238;
-#line 703 "VectorModule.cs"
+#line 705 "VectorModule.cs"
+                int csharp2cuda_temp_241 = (first)->count;
+#line 705 "VectorModule.cs"
+                float sum = mathblocks_compensated_sum(a, csharp2cuda_temp_241);
+#line 706 "VectorModule.cs"
+#line 706 "VectorModule.cs"
+                float* csharp2cuda_temp_242 = &((output)->scalar_value);
+#line 706 "VectorModule.cs"
+                float csharp2cuda_temp_243;
+#line 706 "VectorModule.cs"
                 if (((opcode) == (23)))
                 {
-#line 703 "VectorModule.cs"
-                    int csharp2cuda_temp_239 = (first)->count;
-#line 703 "VectorModule.cs"
-                    csharp2cuda_temp_238 = __fdiv_rn(sum, ((float)(csharp2cuda_temp_239)));
+#line 706 "VectorModule.cs"
+                    int csharp2cuda_temp_244 = (first)->count;
+#line 706 "VectorModule.cs"
+                    csharp2cuda_temp_243 = __fdiv_rn(sum, ((float)(csharp2cuda_temp_244)));
                 }
                 else
                 {
-#line 703 "VectorModule.cs"
-                    csharp2cuda_temp_238 = sum;
+#line 706 "VectorModule.cs"
+                    csharp2cuda_temp_243 = sum;
                 }
-                (*(csharp2cuda_temp_237) = csharp2cuda_temp_238);
-#line 704 "VectorModule.cs"
-#line 704 "VectorModule.cs"
-                float csharp2cuda_temp_240 = (output)->scalar_value;
-                if ((!(isfinite(csharp2cuda_temp_240))))
+                (*(csharp2cuda_temp_242) = csharp2cuda_temp_243);
+#line 707 "VectorModule.cs"
+#line 707 "VectorModule.cs"
+                float csharp2cuda_temp_245 = (output)->scalar_value;
+                if ((!(isfinite(csharp2cuda_temp_245))))
                 {
-#line 704 "VectorModule.cs"
-#line 704 "VectorModule.cs"
-                    int* csharp2cuda_temp_241 = &((output)->valid);
-                    (*(csharp2cuda_temp_241) = 0);
+#line 707 "VectorModule.cs"
+#line 707 "VectorModule.cs"
+                    int* csharp2cuda_temp_246 = &((output)->valid);
+                    (*(csharp2cuda_temp_246) = 0);
                 }
             }
-#line 706 "VectorModule.cs"
+#line 709 "VectorModule.cs"
             break;
-#line 707 "VectorModule.cs"
+#line 710 "VectorModule.cs"
         case 24:
         case 35:
-#line 709 "VectorModule.cs"
+#line 712 "VectorModule.cs"
             if (((thread) == (0)))
-#line 710 "VectorModule.cs"
+#line 713 "VectorModule.cs"
             {
-#line 711 "VectorModule.cs"
-                float csharp2cuda_temp_242;
-#line 711 "VectorModule.cs"
+#line 714 "VectorModule.cs"
+                float csharp2cuda_temp_247;
+#line 714 "VectorModule.cs"
                 if (((opcode) == (24)))
                 {
-#line 711 "VectorModule.cs"
-                    csharp2cuda_temp_242 = 0.5f;
+#line 714 "VectorModule.cs"
+                    csharp2cuda_temp_247 = 0.5f;
                 }
                 else
-                {
-#line 711 "VectorModule.cs"
-                    csharp2cuda_temp_242 = (second)->scalar_value;
-                }
-#line 711 "VectorModule.cs"
-                float probability = csharp2cuda_temp_242;
-#line 712 "VectorModule.cs"
-#line 712 "VectorModule.cs"
-                int csharp2cuda_temp_243 = (first)->count;
-#line 712 "VectorModule.cs"
-                bool csharp2cuda_temp_244;
-#line 712 "VectorModule.cs"
-                if (!(((csharp2cuda_temp_243) <= (0))))
-                {
-#line 712 "VectorModule.cs"
-                    unsigned long long csharp2cuda_temp_245 = (output)->scratch_pointer;
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_244 = ((csharp2cuda_temp_245) == (((unsigned long long)(0))));
-                }
-                else
-                {
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_244 = true;
-                }
-#line 712 "VectorModule.cs"
-                bool csharp2cuda_temp_246;
-#line 712 "VectorModule.cs"
-                if (!(csharp2cuda_temp_244))
-                {
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_246 = ((probability) < (0.0f));
-                }
-                else
-                {
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_246 = true;
-                }
-#line 712 "VectorModule.cs"
-                bool csharp2cuda_temp_247;
-#line 712 "VectorModule.cs"
-                if (!(csharp2cuda_temp_246))
-                {
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_247 = ((probability) > (1.0f));
-                }
-                else
-                {
-#line 712 "VectorModule.cs"
-                    csharp2cuda_temp_247 = true;
-                }
-                if (csharp2cuda_temp_247)
                 {
 #line 714 "VectorModule.cs"
+                    csharp2cuda_temp_247 = (second)->scalar_value;
+                }
 #line 714 "VectorModule.cs"
-                    int* csharp2cuda_temp_248 = &((output)->valid);
-                    (*(csharp2cuda_temp_248) = 0);
+                float probability = csharp2cuda_temp_247;
+#line 715 "VectorModule.cs"
+#line 715 "VectorModule.cs"
+                int csharp2cuda_temp_248 = (first)->count;
+#line 715 "VectorModule.cs"
+                bool csharp2cuda_temp_249;
+#line 715 "VectorModule.cs"
+                if (!(((csharp2cuda_temp_248) <= (0))))
+                {
+#line 715 "VectorModule.cs"
+                    unsigned long long csharp2cuda_temp_250 = (output)->scratch_pointer;
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_249 = ((csharp2cuda_temp_250) == (((unsigned long long)(0))));
                 }
                 else
-#line 716 "VectorModule.cs"
+                {
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_249 = true;
+                }
+#line 715 "VectorModule.cs"
+                bool csharp2cuda_temp_251;
+#line 715 "VectorModule.cs"
+                if (!(csharp2cuda_temp_249))
+                {
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_251 = ((probability) < (0.0f));
+                }
+                else
+                {
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_251 = true;
+                }
+#line 715 "VectorModule.cs"
+                bool csharp2cuda_temp_252;
+#line 715 "VectorModule.cs"
+                if (!(csharp2cuda_temp_251))
+                {
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_252 = ((probability) > (1.0f));
+                }
+                else
+                {
+#line 715 "VectorModule.cs"
+                    csharp2cuda_temp_252 = true;
+                }
+                if (csharp2cuda_temp_252)
                 {
 #line 717 "VectorModule.cs"
 #line 717 "VectorModule.cs"
-                    float* csharp2cuda_temp_249 = &((output)->scalar_value);
-#line 717 "VectorModule.cs"
-                    float csharp2cuda_temp_250 = mathblocks_quantile(first, output, probability);
-                    (*(csharp2cuda_temp_249) = csharp2cuda_temp_250);
-#line 718 "VectorModule.cs"
-#line 718 "VectorModule.cs"
-                    float csharp2cuda_temp_251 = (output)->scalar_value;
-                    if ((!(isfinite(csharp2cuda_temp_251))))
+                    int* csharp2cuda_temp_253 = &((output)->valid);
+                    (*(csharp2cuda_temp_253) = 0);
+                }
+                else
+#line 719 "VectorModule.cs"
+                {
+#line 720 "VectorModule.cs"
+#line 720 "VectorModule.cs"
+                    float* csharp2cuda_temp_254 = &((output)->scalar_value);
+#line 720 "VectorModule.cs"
+                    float csharp2cuda_temp_255 = mathblocks_quantile(first, output, probability);
+                    (*(csharp2cuda_temp_254) = csharp2cuda_temp_255);
+#line 721 "VectorModule.cs"
+#line 721 "VectorModule.cs"
+                    float csharp2cuda_temp_256 = (output)->scalar_value;
+                    if ((!(isfinite(csharp2cuda_temp_256))))
                     {
-#line 718 "VectorModule.cs"
-#line 718 "VectorModule.cs"
-                        int* csharp2cuda_temp_252 = &((output)->valid);
-                        (*(csharp2cuda_temp_252) = 0);
+#line 721 "VectorModule.cs"
+#line 721 "VectorModule.cs"
+                        int* csharp2cuda_temp_257 = &((output)->valid);
+                        (*(csharp2cuda_temp_257) = 0);
                     }
                 }
             }
-#line 721 "VectorModule.cs"
+#line 724 "VectorModule.cs"
             break;
-#line 722 "VectorModule.cs"
+#line 725 "VectorModule.cs"
         case 28:
         case 29:
-#line 724 "VectorModule.cs"
+#line 727 "VectorModule.cs"
             if (((thread) == (0)))
-#line 725 "VectorModule.cs"
+#line 728 "VectorModule.cs"
             {
-#line 726 "VectorModule.cs"
-#line 726 "VectorModule.cs"
-                int csharp2cuda_temp_253 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_253);
-#line 727 "VectorModule.cs"
-#line 727 "VectorModule.cs"
-                float* csharp2cuda_temp_254 = &((output)->scalar_value);
-#line 727 "VectorModule.cs"
-                float csharp2cuda_temp_255;
-#line 727 "VectorModule.cs"
+#line 729 "VectorModule.cs"
+#line 729 "VectorModule.cs"
+                int csharp2cuda_temp_258 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_258);
+#line 730 "VectorModule.cs"
+#line 730 "VectorModule.cs"
+                float* csharp2cuda_temp_259 = &((output)->scalar_value);
+#line 730 "VectorModule.cs"
+                float csharp2cuda_temp_260;
+#line 730 "VectorModule.cs"
                 if (((opcode) == (28)))
                 {
-#line 728 "VectorModule.cs"
-                    int csharp2cuda_temp_256 = (first)->count;
-#line 727 "VectorModule.cs"
-                    csharp2cuda_temp_255 = mathblocks_compensated_absolute_sum(a, csharp2cuda_temp_256);
+#line 731 "VectorModule.cs"
+                    int csharp2cuda_temp_261 = (first)->count;
+#line 730 "VectorModule.cs"
+                    csharp2cuda_temp_260 = mathblocks_compensated_absolute_sum(a, csharp2cuda_temp_261);
                 }
                 else
                 {
-#line 729 "VectorModule.cs"
-                    int csharp2cuda_temp_257 = (first)->count;
-#line 729 "VectorModule.cs"
-                    float csharp2cuda_temp_258 = mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_257);
-#line 727 "VectorModule.cs"
-                    csharp2cuda_temp_255 = mathblocks_square_root(csharp2cuda_temp_258);
+#line 732 "VectorModule.cs"
+                    int csharp2cuda_temp_262 = (first)->count;
+#line 732 "VectorModule.cs"
+                    float csharp2cuda_temp_263 = mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_262);
+#line 730 "VectorModule.cs"
+                    csharp2cuda_temp_260 = mathblocks_square_root(csharp2cuda_temp_263);
                 }
-                (*(csharp2cuda_temp_254) = csharp2cuda_temp_255);
+                (*(csharp2cuda_temp_259) = csharp2cuda_temp_260);
             }
-#line 734 "VectorModule.cs"
+#line 737 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 735 "VectorModule.cs"
+#line 738 "VectorModule.cs"
             float norm_value = (output)->scalar_value;
-#line 736 "VectorModule.cs"
+#line 739 "VectorModule.cs"
             {
-#line 736 "VectorModule.cs"
-                bool csharp2cuda_temp_259 = (output)->valid;
-#line 736 "VectorModule.cs"
-                int csharp2cuda_temp_260;
-#line 736 "VectorModule.cs"
-                if (csharp2cuda_temp_259)
+#line 739 "VectorModule.cs"
+                bool csharp2cuda_temp_264 = (output)->valid;
+#line 739 "VectorModule.cs"
+                int csharp2cuda_temp_265;
+#line 739 "VectorModule.cs"
+                if (csharp2cuda_temp_264)
                 {
-#line 736 "VectorModule.cs"
-                    csharp2cuda_temp_260 = row;
+#line 739 "VectorModule.cs"
+                    csharp2cuda_temp_265 = row;
                 }
                 else
                 {
-#line 736 "VectorModule.cs"
-                    csharp2cuda_temp_260 = 2147483647;
+#line 739 "VectorModule.cs"
+                    csharp2cuda_temp_265 = 2147483647;
                 }
-#line 736 "VectorModule.cs"
-                int index = csharp2cuda_temp_260;
+#line 739 "VectorModule.cs"
+                int index = csharp2cuda_temp_265;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 737 "VectorModule.cs"
+#line 740 "VectorModule.cs"
                     {
-#line 738 "VectorModule.cs"
-#line 738 "VectorModule.cs"
-                        float* csharp2cuda_temp_263 = &((result)[index]);
-#line 738 "VectorModule.cs"
-                        float csharp2cuda_temp_264 = (a)[index];
-#line 738 "VectorModule.cs"
-                        float csharp2cuda_temp_265 = __fdiv_rn(1.0f, norm_value);
-                        (*(csharp2cuda_temp_263) = __fmul_rn(csharp2cuda_temp_264, csharp2cuda_temp_265));
-#line 739 "VectorModule.cs"
-#line 739 "VectorModule.cs"
-                        float csharp2cuda_temp_266 = (a)[index];
-#line 739 "VectorModule.cs"
-                        bool csharp2cuda_temp_267;
-#line 739 "VectorModule.cs"
-                        if (!((!(isfinite(csharp2cuda_temp_266)))))
+#line 741 "VectorModule.cs"
+#line 741 "VectorModule.cs"
+                        float* csharp2cuda_temp_268 = &((result)[index]);
+#line 741 "VectorModule.cs"
+                        float csharp2cuda_temp_269 = (a)[index];
+#line 741 "VectorModule.cs"
+                        float csharp2cuda_temp_270 = __fdiv_rn(1.0f, norm_value);
+                        (*(csharp2cuda_temp_268) = __fmul_rn(csharp2cuda_temp_269, csharp2cuda_temp_270));
+#line 742 "VectorModule.cs"
+#line 742 "VectorModule.cs"
+                        float csharp2cuda_temp_271 = (a)[index];
+#line 742 "VectorModule.cs"
+                        bool csharp2cuda_temp_272;
+#line 742 "VectorModule.cs"
+                        if (!((!(isfinite(csharp2cuda_temp_271)))))
                         {
-#line 739 "VectorModule.cs"
-                            float csharp2cuda_temp_268 = (result)[index];
-#line 739 "VectorModule.cs"
-                            csharp2cuda_temp_267 = (!(isfinite(csharp2cuda_temp_268)));
+#line 742 "VectorModule.cs"
+                            float csharp2cuda_temp_273 = (result)[index];
+#line 742 "VectorModule.cs"
+                            csharp2cuda_temp_272 = (!(isfinite(csharp2cuda_temp_273)));
                         }
                         else
                         {
-#line 739 "VectorModule.cs"
-                            csharp2cuda_temp_267 = true;
+#line 742 "VectorModule.cs"
+                            csharp2cuda_temp_272 = true;
                         }
-                        if (csharp2cuda_temp_267)
+                        if (csharp2cuda_temp_272)
                         {
-#line 739 "VectorModule.cs"
+#line 742 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 736 "VectorModule.cs"
-                    int* csharp2cuda_temp_261 = &(index);
-#line 736 "VectorModule.cs"
-                    int csharp2cuda_temp_262 = *(csharp2cuda_temp_261);
-                    (*(csharp2cuda_temp_261) = csharp2cuda_i32_add(csharp2cuda_temp_262, threads));
+#line 739 "VectorModule.cs"
+                    int* csharp2cuda_temp_266 = &(index);
+#line 739 "VectorModule.cs"
+                    int csharp2cuda_temp_267 = *(csharp2cuda_temp_266);
+                    (*(csharp2cuda_temp_266) = csharp2cuda_i32_add(csharp2cuda_temp_267, threads));
                 }
             }
-#line 741 "VectorModule.cs"
-            break;
-#line 742 "VectorModule.cs"
-        case 30:
-#line 743 "VectorModule.cs"
-            if (((thread) == (0)))
 #line 744 "VectorModule.cs"
-            {
+            break;
 #line 745 "VectorModule.cs"
-                mathblocks_set_vector_shape(output, 2);
+        case 30:
 #line 746 "VectorModule.cs"
-                if ((output)->valid)
+            if (((thread) == (0)))
 #line 747 "VectorModule.cs"
+            {
+#line 748 "VectorModule.cs"
+                mathblocks_set_vector_shape(output, 2);
+#line 749 "VectorModule.cs"
+                if ((output)->valid)
+#line 750 "VectorModule.cs"
                 {
-#line 748 "VectorModule.cs"
-#line 748 "VectorModule.cs"
-                    float* csharp2cuda_temp_269 = &((result)[0]);
-#line 748 "VectorModule.cs"
-                    float csharp2cuda_temp_270 = (first)->scalar_value;
-                    (*(csharp2cuda_temp_269) = csharp2cuda_temp_270);
-#line 749 "VectorModule.cs"
-#line 749 "VectorModule.cs"
-                    float* csharp2cuda_temp_271 = &((result)[1]);
-#line 749 "VectorModule.cs"
-                    float csharp2cuda_temp_272 = (second)->scalar_value;
-                    (*(csharp2cuda_temp_271) = csharp2cuda_temp_272);
+#line 751 "VectorModule.cs"
+#line 751 "VectorModule.cs"
+                    float* csharp2cuda_temp_274 = &((result)[0]);
+#line 751 "VectorModule.cs"
+                    float csharp2cuda_temp_275 = (first)->scalar_value;
+                    (*(csharp2cuda_temp_274) = csharp2cuda_temp_275);
+#line 752 "VectorModule.cs"
+#line 752 "VectorModule.cs"
+                    float* csharp2cuda_temp_276 = &((result)[1]);
+#line 752 "VectorModule.cs"
+                    float csharp2cuda_temp_277 = (second)->scalar_value;
+                    (*(csharp2cuda_temp_276) = csharp2cuda_temp_277);
                 }
             }
-#line 752 "VectorModule.cs"
+#line 755 "VectorModule.cs"
             break;
-#line 753 "VectorModule.cs"
+#line 756 "VectorModule.cs"
         case 31:
         case 41:
         case 45:
-#line 756 "VectorModule.cs"
+#line 759 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 756 "VectorModule.cs"
-#line 756 "VectorModule.cs"
-                int csharp2cuda_temp_273 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_273);
+#line 759 "VectorModule.cs"
+#line 759 "VectorModule.cs"
+                int csharp2cuda_temp_278 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_278);
             }
-#line 757 "VectorModule.cs"
+#line 760 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 758 "VectorModule.cs"
+#line 761 "VectorModule.cs"
             {
-#line 758 "VectorModule.cs"
-                bool csharp2cuda_temp_274 = (output)->valid;
-#line 758 "VectorModule.cs"
-                int csharp2cuda_temp_275;
-#line 758 "VectorModule.cs"
-                if (csharp2cuda_temp_274)
+#line 761 "VectorModule.cs"
+                bool csharp2cuda_temp_279 = (output)->valid;
+#line 761 "VectorModule.cs"
+                int csharp2cuda_temp_280;
+#line 761 "VectorModule.cs"
+                if (csharp2cuda_temp_279)
                 {
-#line 758 "VectorModule.cs"
-                    csharp2cuda_temp_275 = row;
+#line 761 "VectorModule.cs"
+                    csharp2cuda_temp_280 = row;
                 }
                 else
                 {
-#line 758 "VectorModule.cs"
-                    csharp2cuda_temp_275 = 2147483647;
+#line 761 "VectorModule.cs"
+                    csharp2cuda_temp_280 = 2147483647;
                 }
-#line 758 "VectorModule.cs"
-                int index = csharp2cuda_temp_275;
+#line 761 "VectorModule.cs"
+                int index = csharp2cuda_temp_280;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 759 "VectorModule.cs"
+#line 762 "VectorModule.cs"
                     {
-#line 760 "VectorModule.cs"
-                        float csharp2cuda_temp_278;
-#line 760 "VectorModule.cs"
+#line 763 "VectorModule.cs"
+                        float csharp2cuda_temp_283;
+#line 763 "VectorModule.cs"
                         if (((opcode) == (31)))
                         {
-#line 760 "VectorModule.cs"
-                            float csharp2cuda_temp_279 = (a)[index];
-#line 760 "VectorModule.cs"
-                            csharp2cuda_temp_278 = mathblocks_maximum(csharp2cuda_temp_279, 0.0f);
+#line 763 "VectorModule.cs"
+                            float csharp2cuda_temp_284 = (a)[index];
+#line 763 "VectorModule.cs"
+                            csharp2cuda_temp_283 = mathblocks_maximum(csharp2cuda_temp_284, 0.0f);
                         }
                         else
                         {
-#line 761 "VectorModule.cs"
-                            float csharp2cuda_temp_280;
-#line 761 "VectorModule.cs"
+#line 764 "VectorModule.cs"
+                            float csharp2cuda_temp_285;
+#line 764 "VectorModule.cs"
                             if (((opcode) == (41)))
                             {
-#line 761 "VectorModule.cs"
-                                float csharp2cuda_temp_281 = (a)[index];
-#line 761 "VectorModule.cs"
-                                float csharp2cuda_temp_282 = (a)[index];
-#line 761 "VectorModule.cs"
-                                csharp2cuda_temp_280 = ((float)(csharp2cuda_i32_sub(((((csharp2cuda_temp_281) > (0.0f))) ? 1 : 0), ((((csharp2cuda_temp_282) < (0.0f))) ? 1 : 0))));
+#line 764 "VectorModule.cs"
+                                float csharp2cuda_temp_286 = (a)[index];
+#line 764 "VectorModule.cs"
+                                float csharp2cuda_temp_287 = (a)[index];
+#line 764 "VectorModule.cs"
+                                csharp2cuda_temp_285 = ((float)(csharp2cuda_i32_sub(((((csharp2cuda_temp_286) > (0.0f))) ? 1 : 0), ((((csharp2cuda_temp_287) < (0.0f))) ? 1 : 0))));
                             }
                             else
                             {
-#line 762 "VectorModule.cs"
-                                float csharp2cuda_temp_283 = (a)[index];
-#line 762 "VectorModule.cs"
-                                float csharp2cuda_temp_284 = (a)[index];
-#line 761 "VectorModule.cs"
-                                csharp2cuda_temp_280 = __fmul_rn(csharp2cuda_temp_283, csharp2cuda_temp_284);
+#line 765 "VectorModule.cs"
+                                float csharp2cuda_temp_288 = (a)[index];
+#line 765 "VectorModule.cs"
+                                float csharp2cuda_temp_289 = (a)[index];
+#line 764 "VectorModule.cs"
+                                csharp2cuda_temp_285 = __fmul_rn(csharp2cuda_temp_288, csharp2cuda_temp_289);
                             }
-#line 760 "VectorModule.cs"
-                            csharp2cuda_temp_278 = csharp2cuda_temp_280;
+#line 763 "VectorModule.cs"
+                            csharp2cuda_temp_283 = csharp2cuda_temp_285;
                         }
-#line 760 "VectorModule.cs"
-                        float value = csharp2cuda_temp_278;
 #line 763 "VectorModule.cs"
-#line 763 "VectorModule.cs"
-                        float* csharp2cuda_temp_285 = &((result)[index]);
-                        (*(csharp2cuda_temp_285) = value);
-#line 764 "VectorModule.cs"
-#line 764 "VectorModule.cs"
-                        float csharp2cuda_temp_286 = (a)[index];
-#line 764 "VectorModule.cs"
-                        bool csharp2cuda_temp_287;
-#line 764 "VectorModule.cs"
-                        if (!((!(isfinite(csharp2cuda_temp_286)))))
+                        float value = csharp2cuda_temp_283;
+#line 766 "VectorModule.cs"
+#line 766 "VectorModule.cs"
+                        float* csharp2cuda_temp_290 = &((result)[index]);
+                        (*(csharp2cuda_temp_290) = value);
+#line 767 "VectorModule.cs"
+#line 767 "VectorModule.cs"
+                        float csharp2cuda_temp_291 = (a)[index];
+#line 767 "VectorModule.cs"
+                        bool csharp2cuda_temp_292;
+#line 767 "VectorModule.cs"
+                        if (!((!(isfinite(csharp2cuda_temp_291)))))
                         {
-#line 764 "VectorModule.cs"
-                            csharp2cuda_temp_287 = (!(isfinite(value)));
+#line 767 "VectorModule.cs"
+                            csharp2cuda_temp_292 = (!(isfinite(value)));
                         }
                         else
                         {
-#line 764 "VectorModule.cs"
-                            csharp2cuda_temp_287 = true;
+#line 767 "VectorModule.cs"
+                            csharp2cuda_temp_292 = true;
                         }
-                        if (csharp2cuda_temp_287)
+                        if (csharp2cuda_temp_292)
                         {
-#line 764 "VectorModule.cs"
+#line 767 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 758 "VectorModule.cs"
-                    int* csharp2cuda_temp_276 = &(index);
-#line 758 "VectorModule.cs"
-                    int csharp2cuda_temp_277 = *(csharp2cuda_temp_276);
-                    (*(csharp2cuda_temp_276) = csharp2cuda_i32_add(csharp2cuda_temp_277, threads));
+#line 761 "VectorModule.cs"
+                    int* csharp2cuda_temp_281 = &(index);
+#line 761 "VectorModule.cs"
+                    int csharp2cuda_temp_282 = *(csharp2cuda_temp_281);
+                    (*(csharp2cuda_temp_281) = csharp2cuda_i32_add(csharp2cuda_temp_282, threads));
                 }
             }
-#line 766 "VectorModule.cs"
+#line 769 "VectorModule.cs"
             break;
-#line 767 "VectorModule.cs"
+#line 770 "VectorModule.cs"
         case 32:
-#line 768 "VectorModule.cs"
+#line 771 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 768 "VectorModule.cs"
-#line 768 "VectorModule.cs"
-                int csharp2cuda_temp_288 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_288);
+#line 771 "VectorModule.cs"
+#line 771 "VectorModule.cs"
+                int csharp2cuda_temp_293 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_293);
             }
-#line 769 "VectorModule.cs"
+#line 772 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 770 "VectorModule.cs"
+#line 773 "VectorModule.cs"
             {
-#line 770 "VectorModule.cs"
-                bool csharp2cuda_temp_289 = (output)->valid;
-#line 770 "VectorModule.cs"
-                int csharp2cuda_temp_290;
-#line 770 "VectorModule.cs"
-                if (csharp2cuda_temp_289)
+#line 773 "VectorModule.cs"
+                bool csharp2cuda_temp_294 = (output)->valid;
+#line 773 "VectorModule.cs"
+                int csharp2cuda_temp_295;
+#line 773 "VectorModule.cs"
+                if (csharp2cuda_temp_294)
                 {
-#line 770 "VectorModule.cs"
-                    csharp2cuda_temp_290 = row;
+#line 773 "VectorModule.cs"
+                    csharp2cuda_temp_295 = row;
                 }
                 else
                 {
-#line 770 "VectorModule.cs"
-                    csharp2cuda_temp_290 = 2147483647;
+#line 773 "VectorModule.cs"
+                    csharp2cuda_temp_295 = 2147483647;
                 }
-#line 770 "VectorModule.cs"
-                int index = csharp2cuda_temp_290;
+#line 773 "VectorModule.cs"
+                int index = csharp2cuda_temp_295;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 771 "VectorModule.cs"
+#line 774 "VectorModule.cs"
                     {
-#line 772 "VectorModule.cs"
-#line 772 "VectorModule.cs"
-                        float* csharp2cuda_temp_293 = &((result)[index]);
-#line 772 "VectorModule.cs"
-                        float csharp2cuda_temp_294 = (a)[index];
-                        (*(csharp2cuda_temp_293) = mathblocks_power(csharp2cuda_temp_294, second_scalar));
-#line 773 "VectorModule.cs"
-#line 773 "VectorModule.cs"
-                        float csharp2cuda_temp_295 = (a)[index];
-#line 773 "VectorModule.cs"
-                        bool csharp2cuda_temp_296;
-#line 773 "VectorModule.cs"
-                        if (!((!(isfinite(csharp2cuda_temp_295)))))
+#line 775 "VectorModule.cs"
+#line 775 "VectorModule.cs"
+                        float* csharp2cuda_temp_298 = &((result)[index]);
+#line 775 "VectorModule.cs"
+                        float csharp2cuda_temp_299 = (a)[index];
+                        (*(csharp2cuda_temp_298) = mathblocks_power(csharp2cuda_temp_299, second_scalar));
+#line 776 "VectorModule.cs"
+#line 776 "VectorModule.cs"
+                        float csharp2cuda_temp_300 = (a)[index];
+#line 776 "VectorModule.cs"
+                        bool csharp2cuda_temp_301;
+#line 776 "VectorModule.cs"
+                        if (!((!(isfinite(csharp2cuda_temp_300)))))
                         {
-#line 773 "VectorModule.cs"
-                            float csharp2cuda_temp_297 = (result)[index];
-#line 773 "VectorModule.cs"
-                            csharp2cuda_temp_296 = (!(isfinite(csharp2cuda_temp_297)));
+#line 776 "VectorModule.cs"
+                            float csharp2cuda_temp_302 = (result)[index];
+#line 776 "VectorModule.cs"
+                            csharp2cuda_temp_301 = (!(isfinite(csharp2cuda_temp_302)));
                         }
                         else
                         {
-#line 773 "VectorModule.cs"
-                            csharp2cuda_temp_296 = true;
+#line 776 "VectorModule.cs"
+                            csharp2cuda_temp_301 = true;
                         }
-                        if (csharp2cuda_temp_296)
+                        if (csharp2cuda_temp_301)
                         {
-#line 773 "VectorModule.cs"
+#line 776 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 770 "VectorModule.cs"
-                    int* csharp2cuda_temp_291 = &(index);
-#line 770 "VectorModule.cs"
-                    int csharp2cuda_temp_292 = *(csharp2cuda_temp_291);
-                    (*(csharp2cuda_temp_291) = csharp2cuda_i32_add(csharp2cuda_temp_292, threads));
+#line 773 "VectorModule.cs"
+                    int* csharp2cuda_temp_296 = &(index);
+#line 773 "VectorModule.cs"
+                    int csharp2cuda_temp_297 = *(csharp2cuda_temp_296);
+                    (*(csharp2cuda_temp_296) = csharp2cuda_i32_add(csharp2cuda_temp_297, threads));
                 }
             }
-#line 775 "VectorModule.cs"
-            break;
-#line 776 "VectorModule.cs"
-        case 33:
-#line 777 "VectorModule.cs"
-            if (((thread) == (0)))
-            {
-#line 777 "VectorModule.cs"
-#line 777 "VectorModule.cs"
-                int csharp2cuda_temp_298 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_298, 1));
-            }
 #line 778 "VectorModule.cs"
-            mathblocks_vector_sync(phase);
+            break;
 #line 779 "VectorModule.cs"
-#line 779 "VectorModule.cs"
-            bool csharp2cuda_temp_299;
-#line 779 "VectorModule.cs"
+        case 33:
+#line 780 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 779 "VectorModule.cs"
-                csharp2cuda_temp_299 = (output)->valid;
+#line 780 "VectorModule.cs"
+#line 780 "VectorModule.cs"
+                int csharp2cuda_temp_303 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_303, 1));
+            }
+#line 781 "VectorModule.cs"
+            mathblocks_vector_sync(phase);
+#line 782 "VectorModule.cs"
+#line 782 "VectorModule.cs"
+            bool csharp2cuda_temp_304;
+#line 782 "VectorModule.cs"
+            if (((thread) == (0)))
+            {
+#line 782 "VectorModule.cs"
+                csharp2cuda_temp_304 = (output)->valid;
             }
             else
             {
-#line 779 "VectorModule.cs"
-                csharp2cuda_temp_299 = false;
+#line 782 "VectorModule.cs"
+                csharp2cuda_temp_304 = false;
             }
-            if (csharp2cuda_temp_299)
-#line 780 "VectorModule.cs"
+            if (csharp2cuda_temp_304)
+#line 783 "VectorModule.cs"
             {
-#line 781 "VectorModule.cs"
-#line 781 "VectorModule.cs"
-                float* csharp2cuda_temp_300 = &((result)[0]);
-#line 781 "VectorModule.cs"
-                float csharp2cuda_temp_301 = (second)->scalar_value;
-                (*(csharp2cuda_temp_300) = csharp2cuda_temp_301);
-#line 782 "VectorModule.cs"
-#line 782 "VectorModule.cs"
-                float csharp2cuda_temp_302 = (second)->scalar_value;
-                if ((!(isfinite(csharp2cuda_temp_302))))
+#line 784 "VectorModule.cs"
+#line 784 "VectorModule.cs"
+                float* csharp2cuda_temp_305 = &((result)[0]);
+#line 784 "VectorModule.cs"
+                float csharp2cuda_temp_306 = (second)->scalar_value;
+                (*(csharp2cuda_temp_305) = csharp2cuda_temp_306);
+#line 785 "VectorModule.cs"
+#line 785 "VectorModule.cs"
+                float csharp2cuda_temp_307 = (second)->scalar_value;
+                if ((!(isfinite(csharp2cuda_temp_307))))
                 {
-#line 782 "VectorModule.cs"
+#line 785 "VectorModule.cs"
                     atomicExch(&((output)->valid), 0);
                 }
             }
-#line 784 "VectorModule.cs"
+#line 787 "VectorModule.cs"
             {
-#line 784 "VectorModule.cs"
-                bool csharp2cuda_temp_303 = (output)->valid;
-#line 784 "VectorModule.cs"
-                int csharp2cuda_temp_304;
-#line 784 "VectorModule.cs"
-                if (csharp2cuda_temp_303)
+#line 787 "VectorModule.cs"
+                bool csharp2cuda_temp_308 = (output)->valid;
+#line 787 "VectorModule.cs"
+                int csharp2cuda_temp_309;
+#line 787 "VectorModule.cs"
+                if (csharp2cuda_temp_308)
                 {
-#line 784 "VectorModule.cs"
-                    csharp2cuda_temp_304 = row;
+#line 787 "VectorModule.cs"
+                    csharp2cuda_temp_309 = row;
                 }
                 else
                 {
-#line 784 "VectorModule.cs"
-                    csharp2cuda_temp_304 = 2147483647;
+#line 787 "VectorModule.cs"
+                    csharp2cuda_temp_309 = 2147483647;
                 }
-#line 784 "VectorModule.cs"
-                int index = csharp2cuda_temp_304;
+#line 787 "VectorModule.cs"
+                int index = csharp2cuda_temp_309;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 785 "VectorModule.cs"
+#line 788 "VectorModule.cs"
                     {
-#line 786 "VectorModule.cs"
-#line 786 "VectorModule.cs"
-                        float* csharp2cuda_temp_307 = &((result)[csharp2cuda_i32_add(index, 1)]);
-#line 786 "VectorModule.cs"
-                        float csharp2cuda_temp_308 = (a)[index];
-                        (*(csharp2cuda_temp_307) = csharp2cuda_temp_308);
-#line 787 "VectorModule.cs"
-#line 787 "VectorModule.cs"
-                        float csharp2cuda_temp_309 = (a)[index];
-                        if ((!(isfinite(csharp2cuda_temp_309))))
+#line 789 "VectorModule.cs"
+#line 789 "VectorModule.cs"
+                        float* csharp2cuda_temp_312 = &((result)[csharp2cuda_i32_add(index, 1)]);
+#line 789 "VectorModule.cs"
+                        float csharp2cuda_temp_313 = (a)[index];
+                        (*(csharp2cuda_temp_312) = csharp2cuda_temp_313);
+#line 790 "VectorModule.cs"
+#line 790 "VectorModule.cs"
+                        float csharp2cuda_temp_314 = (a)[index];
+                        if ((!(isfinite(csharp2cuda_temp_314))))
                         {
-#line 787 "VectorModule.cs"
+#line 790 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 784 "VectorModule.cs"
-                    int* csharp2cuda_temp_305 = &(index);
-#line 784 "VectorModule.cs"
-                    int csharp2cuda_temp_306 = *(csharp2cuda_temp_305);
-                    (*(csharp2cuda_temp_305) = csharp2cuda_i32_add(csharp2cuda_temp_306, threads));
+#line 787 "VectorModule.cs"
+                    int* csharp2cuda_temp_310 = &(index);
+#line 787 "VectorModule.cs"
+                    int csharp2cuda_temp_311 = *(csharp2cuda_temp_310);
+                    (*(csharp2cuda_temp_310) = csharp2cuda_i32_add(csharp2cuda_temp_311, threads));
                 }
             }
-#line 789 "VectorModule.cs"
-            break;
-#line 790 "VectorModule.cs"
-        case 34:
-#line 791 "VectorModule.cs"
-            if (((thread) == (0)))
 #line 792 "VectorModule.cs"
-            {
+            break;
 #line 793 "VectorModule.cs"
+        case 34:
+#line 794 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 795 "VectorModule.cs"
+            {
+#line 796 "VectorModule.cs"
                 float product = 1.0f;
-#line 794 "VectorModule.cs"
+#line 797 "VectorModule.cs"
                 {
-#line 794 "VectorModule.cs"
+#line 797 "VectorModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 794 "VectorModule.cs"
-                        int csharp2cuda_temp_311 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_311))))
+#line 797 "VectorModule.cs"
+                        int csharp2cuda_temp_316 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_316))))
                             break;
-#line 794 "VectorModule.cs"
-#line 794 "VectorModule.cs"
-                        float* csharp2cuda_temp_312 = &(product);
-#line 794 "VectorModule.cs"
-                        float csharp2cuda_temp_313 = *(csharp2cuda_temp_312);
-#line 794 "VectorModule.cs"
-                        float csharp2cuda_temp_314 = (a)[index];
-                        (*(csharp2cuda_temp_312) = __fmul_rn(csharp2cuda_temp_313, csharp2cuda_temp_314));
-#line 794 "VectorModule.cs"
-                        int* csharp2cuda_temp_310 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_310));
+#line 797 "VectorModule.cs"
+#line 797 "VectorModule.cs"
+                        float* csharp2cuda_temp_317 = &(product);
+#line 797 "VectorModule.cs"
+                        float csharp2cuda_temp_318 = *(csharp2cuda_temp_317);
+#line 797 "VectorModule.cs"
+                        float csharp2cuda_temp_319 = (a)[index];
+                        (*(csharp2cuda_temp_317) = __fmul_rn(csharp2cuda_temp_318, csharp2cuda_temp_319));
+#line 797 "VectorModule.cs"
+                        int* csharp2cuda_temp_315 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_315));
                     }
                 }
-#line 795 "VectorModule.cs"
-#line 795 "VectorModule.cs"
-                float* csharp2cuda_temp_315 = &((output)->scalar_value);
-                (*(csharp2cuda_temp_315) = product);
-#line 796 "VectorModule.cs"
+#line 798 "VectorModule.cs"
+#line 798 "VectorModule.cs"
+                float* csharp2cuda_temp_320 = &((output)->scalar_value);
+                (*(csharp2cuda_temp_320) = product);
+#line 799 "VectorModule.cs"
                 if ((!(isfinite(product))))
                 {
-#line 796 "VectorModule.cs"
-#line 796 "VectorModule.cs"
-                    int* csharp2cuda_temp_316 = &((output)->valid);
-                    (*(csharp2cuda_temp_316) = 0);
+#line 799 "VectorModule.cs"
+#line 799 "VectorModule.cs"
+                    int* csharp2cuda_temp_321 = &((output)->valid);
+                    (*(csharp2cuda_temp_321) = 0);
                 }
             }
-#line 798 "VectorModule.cs"
+#line 801 "VectorModule.cs"
             break;
-#line 799 "VectorModule.cs"
+#line 802 "VectorModule.cs"
         case 36:
-#line 800 "VectorModule.cs"
+#line 803 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 800 "VectorModule.cs"
-#line 800 "VectorModule.cs"
-                int csharp2cuda_temp_317 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_317);
+#line 803 "VectorModule.cs"
+#line 803 "VectorModule.cs"
+                int csharp2cuda_temp_322 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_322);
             }
-#line 801 "VectorModule.cs"
+#line 804 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 802 "VectorModule.cs"
+#line 805 "VectorModule.cs"
             {
-#line 802 "VectorModule.cs"
-                bool csharp2cuda_temp_318 = (output)->valid;
-#line 802 "VectorModule.cs"
-                int csharp2cuda_temp_319;
-#line 802 "VectorModule.cs"
-                if (csharp2cuda_temp_318)
+#line 805 "VectorModule.cs"
+                bool csharp2cuda_temp_323 = (output)->valid;
+#line 805 "VectorModule.cs"
+                int csharp2cuda_temp_324;
+#line 805 "VectorModule.cs"
+                if (csharp2cuda_temp_323)
                 {
-#line 802 "VectorModule.cs"
-                    csharp2cuda_temp_319 = row;
+#line 805 "VectorModule.cs"
+                    csharp2cuda_temp_324 = row;
                 }
                 else
                 {
-#line 802 "VectorModule.cs"
-                    csharp2cuda_temp_319 = 2147483647;
+#line 805 "VectorModule.cs"
+                    csharp2cuda_temp_324 = 2147483647;
                 }
-#line 802 "VectorModule.cs"
-                int index = csharp2cuda_temp_319;
+#line 805 "VectorModule.cs"
+                int index = csharp2cuda_temp_324;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 803 "VectorModule.cs"
+#line 806 "VectorModule.cs"
                     {
-#line 806 "VectorModule.cs"
-#line 806 "VectorModule.cs"
-                        float* csharp2cuda_temp_322 = &((result)[index]);
-#line 806 "VectorModule.cs"
-                        float csharp2cuda_temp_323 = mathblocks_vector_rank_at(a, first_count, index);
-                        (*(csharp2cuda_temp_322) = csharp2cuda_temp_323);
-#line 807 "VectorModule.cs"
-#line 807 "VectorModule.cs"
-                        float csharp2cuda_temp_324 = (a)[index];
-                        if ((!(isfinite(csharp2cuda_temp_324))))
+#line 809 "VectorModule.cs"
+#line 809 "VectorModule.cs"
+                        float* csharp2cuda_temp_327 = &((result)[index]);
+#line 809 "VectorModule.cs"
+                        float csharp2cuda_temp_328 = mathblocks_vector_rank_at(a, first_count, index);
+                        (*(csharp2cuda_temp_327) = csharp2cuda_temp_328);
+#line 810 "VectorModule.cs"
+#line 810 "VectorModule.cs"
+                        float csharp2cuda_temp_329 = (a)[index];
+                        if ((!(isfinite(csharp2cuda_temp_329))))
                         {
-#line 807 "VectorModule.cs"
+#line 810 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 802 "VectorModule.cs"
-                    int* csharp2cuda_temp_320 = &(index);
-#line 802 "VectorModule.cs"
-                    int csharp2cuda_temp_321 = *(csharp2cuda_temp_320);
-                    (*(csharp2cuda_temp_320) = csharp2cuda_i32_add(csharp2cuda_temp_321, threads));
+#line 805 "VectorModule.cs"
+                    int* csharp2cuda_temp_325 = &(index);
+#line 805 "VectorModule.cs"
+                    int csharp2cuda_temp_326 = *(csharp2cuda_temp_325);
+                    (*(csharp2cuda_temp_325) = csharp2cuda_i32_add(csharp2cuda_temp_326, threads));
                 }
             }
-#line 809 "VectorModule.cs"
-            break;
-#line 810 "VectorModule.cs"
-        case 37:
-#line 811 "VectorModule.cs"
-            if (((thread) == (0)))
 #line 812 "VectorModule.cs"
-            {
+            break;
 #line 813 "VectorModule.cs"
+        case 37:
+#line 814 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 815 "VectorModule.cs"
+            {
+#line 816 "VectorModule.cs"
                 int count = 0;
-#line 814 "VectorModule.cs"
-#line 814 "VectorModule.cs"
-                float csharp2cuda_temp_325 = (second)->scalar_value;
-#line 814 "VectorModule.cs"
-                int* csharp2cuda_temp_326 = &(count);
-#line 814 "VectorModule.cs"
-                bool csharp2cuda_temp_327 = mathblocks_nonnegative_integer(csharp2cuda_temp_325, csharp2cuda_temp_326);
-#line 814 "VectorModule.cs"
-                bool csharp2cuda_temp_328;
-#line 814 "VectorModule.cs"
-                if (!((!(csharp2cuda_temp_327))))
+#line 817 "VectorModule.cs"
+#line 817 "VectorModule.cs"
+                float csharp2cuda_temp_330 = (second)->scalar_value;
+#line 817 "VectorModule.cs"
+                int* csharp2cuda_temp_331 = &(count);
+#line 817 "VectorModule.cs"
+                bool csharp2cuda_temp_332 = mathblocks_nonnegative_integer(csharp2cuda_temp_330, csharp2cuda_temp_331);
+#line 817 "VectorModule.cs"
+                bool csharp2cuda_temp_333;
+#line 817 "VectorModule.cs"
+                if (!((!(csharp2cuda_temp_332))))
                 {
-#line 814 "VectorModule.cs"
-                    csharp2cuda_temp_328 = ((count) > (mathblocks_limit_generated_vector_length()));
-                }
-                else
-                {
-#line 814 "VectorModule.cs"
-                    csharp2cuda_temp_328 = true;
-                }
-                if (csharp2cuda_temp_328)
-                {
-#line 815 "VectorModule.cs"
-#line 815 "VectorModule.cs"
-                    int* csharp2cuda_temp_329 = &((output)->valid);
-                    (*(csharp2cuda_temp_329) = 0);
+#line 817 "VectorModule.cs"
+                    csharp2cuda_temp_333 = ((count) > (mathblocks_limit_generated_vector_length()));
                 }
                 else
                 {
 #line 817 "VectorModule.cs"
+                    csharp2cuda_temp_333 = true;
+                }
+                if (csharp2cuda_temp_333)
+                {
+#line 818 "VectorModule.cs"
+#line 818 "VectorModule.cs"
+                    int* csharp2cuda_temp_334 = &((output)->valid);
+                    (*(csharp2cuda_temp_334) = 0);
+                }
+                else
+                {
+#line 820 "VectorModule.cs"
                     mathblocks_set_vector_shape(output, count);
                 }
             }
-#line 819 "VectorModule.cs"
+#line 822 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 820 "VectorModule.cs"
+#line 823 "VectorModule.cs"
             {
-#line 820 "VectorModule.cs"
-                bool csharp2cuda_temp_330 = (output)->valid;
-#line 820 "VectorModule.cs"
-                int csharp2cuda_temp_331;
-#line 820 "VectorModule.cs"
-                if (csharp2cuda_temp_330)
+#line 823 "VectorModule.cs"
+                bool csharp2cuda_temp_335 = (output)->valid;
+#line 823 "VectorModule.cs"
+                int csharp2cuda_temp_336;
+#line 823 "VectorModule.cs"
+                if (csharp2cuda_temp_335)
                 {
-#line 820 "VectorModule.cs"
-                    csharp2cuda_temp_331 = row;
+#line 823 "VectorModule.cs"
+                    csharp2cuda_temp_336 = row;
                 }
                 else
                 {
-#line 820 "VectorModule.cs"
-                    csharp2cuda_temp_331 = 2147483647;
+#line 823 "VectorModule.cs"
+                    csharp2cuda_temp_336 = 2147483647;
                 }
-#line 820 "VectorModule.cs"
-                int index = csharp2cuda_temp_331;
+#line 823 "VectorModule.cs"
+                int index = csharp2cuda_temp_336;
                 while (true)
                 {
-#line 820 "VectorModule.cs"
-                    int csharp2cuda_temp_334 = (output)->count;
-                    if (!(((index) < (csharp2cuda_temp_334))))
-                        break;
-#line 821 "VectorModule.cs"
-#line 821 "VectorModule.cs"
-                    float* csharp2cuda_temp_335 = &((result)[index]);
-                    (*(csharp2cuda_temp_335) = first_scalar);
-#line 820 "VectorModule.cs"
-                    int* csharp2cuda_temp_332 = &(index);
-#line 820 "VectorModule.cs"
-                    int csharp2cuda_temp_333 = *(csharp2cuda_temp_332);
-                    (*(csharp2cuda_temp_332) = csharp2cuda_i32_add(csharp2cuda_temp_333, threads));
-                }
-            }
-#line 822 "VectorModule.cs"
-            break;
 #line 823 "VectorModule.cs"
-        case 38:
+                    int csharp2cuda_temp_339 = (output)->count;
+                    if (!(((index) < (csharp2cuda_temp_339))))
+                        break;
 #line 824 "VectorModule.cs"
-            if (((thread) == (0)))
-            {
 #line 824 "VectorModule.cs"
-#line 824 "VectorModule.cs"
-                int csharp2cuda_temp_336 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_336);
+                    float* csharp2cuda_temp_340 = &((result)[index]);
+                    (*(csharp2cuda_temp_340) = first_scalar);
+#line 823 "VectorModule.cs"
+                    int* csharp2cuda_temp_337 = &(index);
+#line 823 "VectorModule.cs"
+                    int csharp2cuda_temp_338 = *(csharp2cuda_temp_337);
+                    (*(csharp2cuda_temp_337) = csharp2cuda_i32_add(csharp2cuda_temp_338, threads));
+                }
             }
 #line 825 "VectorModule.cs"
-            mathblocks_vector_sync(phase);
+            break;
 #line 826 "VectorModule.cs"
+        case 38:
+#line 827 "VectorModule.cs"
+            if (((thread) == (0)))
             {
-#line 826 "VectorModule.cs"
-                bool csharp2cuda_temp_337 = (output)->valid;
-#line 826 "VectorModule.cs"
-                int csharp2cuda_temp_338;
-#line 826 "VectorModule.cs"
-                if (csharp2cuda_temp_337)
+#line 827 "VectorModule.cs"
+#line 827 "VectorModule.cs"
+                int csharp2cuda_temp_341 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_341);
+            }
+#line 828 "VectorModule.cs"
+            mathblocks_vector_sync(phase);
+#line 829 "VectorModule.cs"
+            {
+#line 829 "VectorModule.cs"
+                bool csharp2cuda_temp_342 = (output)->valid;
+#line 829 "VectorModule.cs"
+                int csharp2cuda_temp_343;
+#line 829 "VectorModule.cs"
+                if (csharp2cuda_temp_342)
                 {
-#line 826 "VectorModule.cs"
-                    csharp2cuda_temp_338 = row;
+#line 829 "VectorModule.cs"
+                    csharp2cuda_temp_343 = row;
                 }
                 else
                 {
-#line 826 "VectorModule.cs"
-                    csharp2cuda_temp_338 = 2147483647;
+#line 829 "VectorModule.cs"
+                    csharp2cuda_temp_343 = 2147483647;
                 }
-#line 826 "VectorModule.cs"
-                int index = csharp2cuda_temp_338;
+#line 829 "VectorModule.cs"
+                int index = csharp2cuda_temp_343;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 827 "VectorModule.cs"
+#line 830 "VectorModule.cs"
                     {
-#line 828 "VectorModule.cs"
-#line 828 "VectorModule.cs"
-                        float* csharp2cuda_temp_341 = &((result)[index]);
-#line 828 "VectorModule.cs"
-                        float csharp2cuda_temp_342 = (a)[csharp2cuda_i32_sub(csharp2cuda_i32_sub(first_count, index), 1)];
-                        (*(csharp2cuda_temp_341) = csharp2cuda_temp_342);
-#line 829 "VectorModule.cs"
-#line 829 "VectorModule.cs"
-                        float csharp2cuda_temp_343 = (result)[index];
-                        if ((!(isfinite(csharp2cuda_temp_343))))
+#line 831 "VectorModule.cs"
+#line 831 "VectorModule.cs"
+                        float* csharp2cuda_temp_346 = &((result)[index]);
+#line 831 "VectorModule.cs"
+                        float csharp2cuda_temp_347 = (a)[csharp2cuda_i32_sub(csharp2cuda_i32_sub(first_count, index), 1)];
+                        (*(csharp2cuda_temp_346) = csharp2cuda_temp_347);
+#line 832 "VectorModule.cs"
+#line 832 "VectorModule.cs"
+                        float csharp2cuda_temp_348 = (result)[index];
+                        if ((!(isfinite(csharp2cuda_temp_348))))
                         {
-#line 829 "VectorModule.cs"
+#line 832 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
-#line 826 "VectorModule.cs"
-                    int* csharp2cuda_temp_339 = &(index);
-#line 826 "VectorModule.cs"
-                    int csharp2cuda_temp_340 = *(csharp2cuda_temp_339);
-                    (*(csharp2cuda_temp_339) = csharp2cuda_i32_add(csharp2cuda_temp_340, threads));
+#line 829 "VectorModule.cs"
+                    int* csharp2cuda_temp_344 = &(index);
+#line 829 "VectorModule.cs"
+                    int csharp2cuda_temp_345 = *(csharp2cuda_temp_344);
+                    (*(csharp2cuda_temp_344) = csharp2cuda_i32_add(csharp2cuda_temp_345, threads));
                 }
-            }
-#line 831 "VectorModule.cs"
-            break;
-#line 832 "VectorModule.cs"
-        case 39:
-#line 833 "VectorModule.cs"
-            if (((thread) == (0)))
-            {
-#line 833 "VectorModule.cs"
-#line 833 "VectorModule.cs"
-                int csharp2cuda_temp_344 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_344);
             }
 #line 834 "VectorModule.cs"
-            mathblocks_vector_sync(phase);
+            break;
 #line 835 "VectorModule.cs"
-            {
-#line 835 "VectorModule.cs"
-                bool csharp2cuda_temp_345 = (output)->valid;
-#line 835 "VectorModule.cs"
-                int csharp2cuda_temp_346;
-#line 835 "VectorModule.cs"
-                if (csharp2cuda_temp_345)
-                {
-#line 835 "VectorModule.cs"
-                    csharp2cuda_temp_346 = row;
-                }
-                else
-                {
-#line 835 "VectorModule.cs"
-                    csharp2cuda_temp_346 = 2147483647;
-                }
-#line 835 "VectorModule.cs"
-                int index = csharp2cuda_temp_346;
-                while (true)
-                {
-                    if (!(((index) < (first_count))))
-                        break;
+        case 39:
 #line 836 "VectorModule.cs"
-                    {
-#line 837 "VectorModule.cs"
-#line 837 "VectorModule.cs"
-                        float* csharp2cuda_temp_349 = &((result)[index]);
-#line 837 "VectorModule.cs"
-                        float csharp2cuda_temp_350 = (a)[index];
-                        (*(csharp2cuda_temp_349) = __fmul_rn(csharp2cuda_temp_350, second_scalar));
-#line 838 "VectorModule.cs"
-#line 838 "VectorModule.cs"
-                        float csharp2cuda_temp_351 = (a)[index];
-#line 838 "VectorModule.cs"
-                        bool csharp2cuda_temp_352;
-#line 838 "VectorModule.cs"
-                        if (!((!(isfinite(csharp2cuda_temp_351)))))
-                        {
-#line 838 "VectorModule.cs"
-                            float csharp2cuda_temp_353 = (result)[index];
-#line 838 "VectorModule.cs"
-                            csharp2cuda_temp_352 = (!(isfinite(csharp2cuda_temp_353)));
-                        }
-                        else
-                        {
-#line 838 "VectorModule.cs"
-                            csharp2cuda_temp_352 = true;
-                        }
-                        if (csharp2cuda_temp_352)
-                        {
-#line 838 "VectorModule.cs"
-                            atomicExch(&((output)->valid), 0);
-                        }
-                    }
-#line 835 "VectorModule.cs"
-                    int* csharp2cuda_temp_347 = &(index);
-#line 835 "VectorModule.cs"
-                    int csharp2cuda_temp_348 = *(csharp2cuda_temp_347);
-                    (*(csharp2cuda_temp_347) = csharp2cuda_i32_add(csharp2cuda_temp_348, threads));
-                }
-            }
-#line 840 "VectorModule.cs"
-            break;
-#line 841 "VectorModule.cs"
-        case 40:
-#line 842 "VectorModule.cs"
             if (((thread) == (0)))
-#line 843 "VectorModule.cs"
             {
-#line 844 "VectorModule.cs"
-#line 844 "VectorModule.cs"
-                int csharp2cuda_temp_354 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_354);
-#line 845 "VectorModule.cs"
-#line 845 "VectorModule.cs"
-                int csharp2cuda_temp_355 = (first)->count;
-#line 845 "VectorModule.cs"
-                int csharp2cuda_temp_356 = (second)->count;
-#line 845 "VectorModule.cs"
-                bool csharp2cuda_temp_357;
-#line 845 "VectorModule.cs"
-                if (!(((csharp2cuda_temp_355) != (csharp2cuda_temp_356))))
-                {
-#line 845 "VectorModule.cs"
-                    int csharp2cuda_temp_358 = (first)->count;
-#line 845 "VectorModule.cs"
-                    int csharp2cuda_temp_359 = (third)->count;
-#line 845 "VectorModule.cs"
-                    csharp2cuda_temp_357 = ((csharp2cuda_temp_358) != (csharp2cuda_temp_359));
-                }
-                else
-                {
-#line 845 "VectorModule.cs"
-                    csharp2cuda_temp_357 = true;
-                }
-                if (csharp2cuda_temp_357)
-                {
-#line 845 "VectorModule.cs"
-#line 845 "VectorModule.cs"
-                    int* csharp2cuda_temp_360 = &((output)->valid);
-                    (*(csharp2cuda_temp_360) = 0);
-                }
+#line 836 "VectorModule.cs"
+#line 836 "VectorModule.cs"
+                int csharp2cuda_temp_349 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_349);
             }
-#line 847 "VectorModule.cs"
+#line 837 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 848 "VectorModule.cs"
+#line 838 "VectorModule.cs"
             {
-#line 848 "VectorModule.cs"
-                bool csharp2cuda_temp_361 = (output)->valid;
-#line 848 "VectorModule.cs"
-                int csharp2cuda_temp_362;
-#line 848 "VectorModule.cs"
-                if (csharp2cuda_temp_361)
+#line 838 "VectorModule.cs"
+                bool csharp2cuda_temp_350 = (output)->valid;
+#line 838 "VectorModule.cs"
+                int csharp2cuda_temp_351;
+#line 838 "VectorModule.cs"
+                if (csharp2cuda_temp_350)
                 {
-#line 848 "VectorModule.cs"
-                    csharp2cuda_temp_362 = row;
+#line 838 "VectorModule.cs"
+                    csharp2cuda_temp_351 = row;
                 }
                 else
                 {
-#line 848 "VectorModule.cs"
-                    csharp2cuda_temp_362 = 2147483647;
+#line 838 "VectorModule.cs"
+                    csharp2cuda_temp_351 = 2147483647;
                 }
-#line 848 "VectorModule.cs"
-                int index = csharp2cuda_temp_362;
+#line 838 "VectorModule.cs"
+                int index = csharp2cuda_temp_351;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 849 "VectorModule.cs"
+#line 839 "VectorModule.cs"
                     {
-#line 851 "VectorModule.cs"
-#line 851 "VectorModule.cs"
-                        float csharp2cuda_temp_365 = (b)[index];
-#line 851 "VectorModule.cs"
-                        bool csharp2cuda_temp_366;
-#line 851 "VectorModule.cs"
-                        if (!((!(isfinite(csharp2cuda_temp_365)))))
+#line 840 "VectorModule.cs"
+#line 840 "VectorModule.cs"
+                        float* csharp2cuda_temp_354 = &((result)[index]);
+#line 840 "VectorModule.cs"
+                        float csharp2cuda_temp_355 = (a)[index];
+                        (*(csharp2cuda_temp_354) = __fmul_rn(csharp2cuda_temp_355, second_scalar));
+#line 841 "VectorModule.cs"
+#line 841 "VectorModule.cs"
+                        float csharp2cuda_temp_356 = (a)[index];
+#line 841 "VectorModule.cs"
+                        bool csharp2cuda_temp_357;
+#line 841 "VectorModule.cs"
+                        if (!((!(isfinite(csharp2cuda_temp_356)))))
                         {
-#line 851 "VectorModule.cs"
-                            float csharp2cuda_temp_367 = (c)[index];
-#line 851 "VectorModule.cs"
-                            csharp2cuda_temp_366 = (!(isfinite(csharp2cuda_temp_367)));
+#line 841 "VectorModule.cs"
+                            float csharp2cuda_temp_358 = (result)[index];
+#line 841 "VectorModule.cs"
+                            csharp2cuda_temp_357 = (!(isfinite(csharp2cuda_temp_358)));
                         }
                         else
                         {
-#line 851 "VectorModule.cs"
-                            csharp2cuda_temp_366 = true;
+#line 841 "VectorModule.cs"
+                            csharp2cuda_temp_357 = true;
                         }
-                        if (csharp2cuda_temp_366)
+                        if (csharp2cuda_temp_357)
                         {
-#line 851 "VectorModule.cs"
+#line 841 "VectorModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
+                    }
+#line 838 "VectorModule.cs"
+                    int* csharp2cuda_temp_352 = &(index);
+#line 838 "VectorModule.cs"
+                    int csharp2cuda_temp_353 = *(csharp2cuda_temp_352);
+                    (*(csharp2cuda_temp_352) = csharp2cuda_i32_add(csharp2cuda_temp_353, threads));
+                }
+            }
+#line 843 "VectorModule.cs"
+            break;
+#line 844 "VectorModule.cs"
+        case 40:
+#line 845 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 846 "VectorModule.cs"
+            {
+#line 847 "VectorModule.cs"
+#line 847 "VectorModule.cs"
+                int csharp2cuda_temp_359 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_359);
+#line 848 "VectorModule.cs"
+#line 848 "VectorModule.cs"
+                int csharp2cuda_temp_360 = (first)->count;
+#line 848 "VectorModule.cs"
+                int csharp2cuda_temp_361 = (second)->count;
+#line 848 "VectorModule.cs"
+                bool csharp2cuda_temp_362;
+#line 848 "VectorModule.cs"
+                if (!(((csharp2cuda_temp_360) != (csharp2cuda_temp_361))))
+                {
+#line 848 "VectorModule.cs"
+                    int csharp2cuda_temp_363 = (first)->count;
+#line 848 "VectorModule.cs"
+                    int csharp2cuda_temp_364 = (third)->count;
+#line 848 "VectorModule.cs"
+                    csharp2cuda_temp_362 = ((csharp2cuda_temp_363) != (csharp2cuda_temp_364));
+                }
+                else
+                {
+#line 848 "VectorModule.cs"
+                    csharp2cuda_temp_362 = true;
+                }
+                if (csharp2cuda_temp_362)
+                {
+#line 848 "VectorModule.cs"
+#line 848 "VectorModule.cs"
+                    int* csharp2cuda_temp_365 = &((output)->valid);
+                    (*(csharp2cuda_temp_365) = 0);
+                }
+            }
+#line 850 "VectorModule.cs"
+            mathblocks_vector_sync(phase);
+#line 851 "VectorModule.cs"
+            {
+#line 851 "VectorModule.cs"
+                bool csharp2cuda_temp_366 = (output)->valid;
+#line 851 "VectorModule.cs"
+                int csharp2cuda_temp_367;
+#line 851 "VectorModule.cs"
+                if (csharp2cuda_temp_366)
+                {
+#line 851 "VectorModule.cs"
+                    csharp2cuda_temp_367 = row;
+                }
+                else
+                {
+#line 851 "VectorModule.cs"
+                    csharp2cuda_temp_367 = 2147483647;
+                }
+#line 851 "VectorModule.cs"
+                int index = csharp2cuda_temp_367;
+                while (true)
+                {
+                    if (!(((index) < (first_count))))
+                        break;
 #line 852 "VectorModule.cs"
-#line 852 "VectorModule.cs"
-                        float* csharp2cuda_temp_368 = &((result)[index]);
-#line 852 "VectorModule.cs"
-                        bool csharp2cuda_temp_369 = (boolean_a)[index];
-#line 852 "VectorModule.cs"
-                        float csharp2cuda_temp_370;
-#line 852 "VectorModule.cs"
-                        if (csharp2cuda_temp_369)
+                    {
+#line 854 "VectorModule.cs"
+#line 854 "VectorModule.cs"
+                        float csharp2cuda_temp_370 = (b)[index];
+#line 854 "VectorModule.cs"
+                        bool csharp2cuda_temp_371;
+#line 854 "VectorModule.cs"
+                        if (!((!(isfinite(csharp2cuda_temp_370)))))
                         {
-#line 852 "VectorModule.cs"
-                            csharp2cuda_temp_370 = (b)[index];
+#line 854 "VectorModule.cs"
+                            float csharp2cuda_temp_372 = (c)[index];
+#line 854 "VectorModule.cs"
+                            csharp2cuda_temp_371 = (!(isfinite(csharp2cuda_temp_372)));
                         }
                         else
                         {
-#line 852 "VectorModule.cs"
-                            csharp2cuda_temp_370 = (c)[index];
+#line 854 "VectorModule.cs"
+                            csharp2cuda_temp_371 = true;
                         }
-                        (*(csharp2cuda_temp_368) = csharp2cuda_temp_370);
+                        if (csharp2cuda_temp_371)
+                        {
+#line 854 "VectorModule.cs"
+                            atomicExch(&((output)->valid), 0);
+                        }
+#line 855 "VectorModule.cs"
+#line 855 "VectorModule.cs"
+                        float* csharp2cuda_temp_373 = &((result)[index]);
+#line 855 "VectorModule.cs"
+                        bool csharp2cuda_temp_374 = (boolean_a)[index];
+#line 855 "VectorModule.cs"
+                        float csharp2cuda_temp_375;
+#line 855 "VectorModule.cs"
+                        if (csharp2cuda_temp_374)
+                        {
+#line 855 "VectorModule.cs"
+                            csharp2cuda_temp_375 = (b)[index];
+                        }
+                        else
+                        {
+#line 855 "VectorModule.cs"
+                            csharp2cuda_temp_375 = (c)[index];
+                        }
+                        (*(csharp2cuda_temp_373) = csharp2cuda_temp_375);
                     }
-#line 848 "VectorModule.cs"
-                    int* csharp2cuda_temp_363 = &(index);
-#line 848 "VectorModule.cs"
-                    int csharp2cuda_temp_364 = *(csharp2cuda_temp_363);
-                    (*(csharp2cuda_temp_363) = csharp2cuda_i32_add(csharp2cuda_temp_364, threads));
+#line 851 "VectorModule.cs"
+                    int* csharp2cuda_temp_368 = &(index);
+#line 851 "VectorModule.cs"
+                    int csharp2cuda_temp_369 = *(csharp2cuda_temp_368);
+                    (*(csharp2cuda_temp_368) = csharp2cuda_i32_add(csharp2cuda_temp_369, threads));
                 }
             }
-#line 854 "VectorModule.cs"
-            break;
-#line 855 "VectorModule.cs"
-        case 42:
-#line 856 "VectorModule.cs"
-            if (((thread) == (0)))
 #line 857 "VectorModule.cs"
-            {
+            break;
 #line 858 "VectorModule.cs"
-                int start = 0;
+        case 42:
 #line 859 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 860 "VectorModule.cs"
+            {
+#line 861 "VectorModule.cs"
+                int start = 0;
+#line 862 "VectorModule.cs"
                 int length = 0;
-#line 860 "VectorModule.cs"
-#line 860 "VectorModule.cs"
-                float csharp2cuda_temp_371 = (second)->scalar_value;
-#line 860 "VectorModule.cs"
-                int* csharp2cuda_temp_372 = &(start);
-#line 860 "VectorModule.cs"
-                bool csharp2cuda_temp_373 = mathblocks_nonnegative_integer(csharp2cuda_temp_371, csharp2cuda_temp_372);
-#line 860 "VectorModule.cs"
-                bool csharp2cuda_temp_374;
-#line 860 "VectorModule.cs"
-                if (!((!(csharp2cuda_temp_373))))
-                {
-#line 861 "VectorModule.cs"
-                    float csharp2cuda_temp_375 = (third)->scalar_value;
-#line 861 "VectorModule.cs"
-                    int* csharp2cuda_temp_376 = &(length);
-#line 861 "VectorModule.cs"
-                    bool csharp2cuda_temp_377 = mathblocks_nonnegative_integer(csharp2cuda_temp_375, csharp2cuda_temp_376);
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_374 = (!(csharp2cuda_temp_377));
-                }
-                else
-                {
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_374 = true;
-                }
-#line 860 "VectorModule.cs"
-                bool csharp2cuda_temp_378;
-#line 860 "VectorModule.cs"
-                if (!(csharp2cuda_temp_374))
-                {
-#line 862 "VectorModule.cs"
-                    int csharp2cuda_temp_379 = (first)->count;
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_378 = ((start) > (csharp2cuda_temp_379));
-                }
-                else
-                {
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_378 = true;
-                }
-#line 860 "VectorModule.cs"
-                bool csharp2cuda_temp_380;
-#line 860 "VectorModule.cs"
-                if (!(csharp2cuda_temp_378))
-                {
-#line 862 "VectorModule.cs"
-                    int csharp2cuda_temp_381 = (first)->count;
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_380 = ((length) > (csharp2cuda_i32_sub(csharp2cuda_temp_381, start)));
-                }
-                else
-                {
-#line 860 "VectorModule.cs"
-                    csharp2cuda_temp_380 = true;
-                }
-                if (csharp2cuda_temp_380)
-                {
 #line 863 "VectorModule.cs"
 #line 863 "VectorModule.cs"
-                    int* csharp2cuda_temp_382 = &((output)->valid);
-                    (*(csharp2cuda_temp_382) = 0);
+                float csharp2cuda_temp_376 = (second)->scalar_value;
+#line 863 "VectorModule.cs"
+                int* csharp2cuda_temp_377 = &(start);
+#line 863 "VectorModule.cs"
+                bool csharp2cuda_temp_378 = mathblocks_nonnegative_integer(csharp2cuda_temp_376, csharp2cuda_temp_377);
+#line 863 "VectorModule.cs"
+                bool csharp2cuda_temp_379;
+#line 863 "VectorModule.cs"
+                if (!((!(csharp2cuda_temp_378))))
+                {
+#line 864 "VectorModule.cs"
+                    float csharp2cuda_temp_380 = (third)->scalar_value;
+#line 864 "VectorModule.cs"
+                    int* csharp2cuda_temp_381 = &(length);
+#line 864 "VectorModule.cs"
+                    bool csharp2cuda_temp_382 = mathblocks_nonnegative_integer(csharp2cuda_temp_380, csharp2cuda_temp_381);
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_379 = (!(csharp2cuda_temp_382));
                 }
                 else
+                {
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_379 = true;
+                }
+#line 863 "VectorModule.cs"
+                bool csharp2cuda_temp_383;
+#line 863 "VectorModule.cs"
+                if (!(csharp2cuda_temp_379))
                 {
 #line 865 "VectorModule.cs"
+                    int csharp2cuda_temp_384 = (first)->count;
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_383 = ((start) > (csharp2cuda_temp_384));
+                }
+                else
+                {
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_383 = true;
+                }
+#line 863 "VectorModule.cs"
+                bool csharp2cuda_temp_385;
+#line 863 "VectorModule.cs"
+                if (!(csharp2cuda_temp_383))
+                {
+#line 865 "VectorModule.cs"
+                    int csharp2cuda_temp_386 = (first)->count;
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_385 = ((length) > (csharp2cuda_i32_sub(csharp2cuda_temp_386, start)));
+                }
+                else
+                {
+#line 863 "VectorModule.cs"
+                    csharp2cuda_temp_385 = true;
+                }
+                if (csharp2cuda_temp_385)
+                {
+#line 866 "VectorModule.cs"
+#line 866 "VectorModule.cs"
+                    int* csharp2cuda_temp_387 = &((output)->valid);
+                    (*(csharp2cuda_temp_387) = 0);
+                }
+                else
+                {
+#line 868 "VectorModule.cs"
                     mathblocks_set_vector_shape(output, length);
                 }
             }
-#line 867 "VectorModule.cs"
+#line 870 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 868 "VectorModule.cs"
+#line 871 "VectorModule.cs"
             if ((output)->valid)
-#line 869 "VectorModule.cs"
+#line 872 "VectorModule.cs"
             {
-#line 870 "VectorModule.cs"
-                float csharp2cuda_temp_383 = (second)->scalar_value;
-#line 870 "VectorModule.cs"
-                int start = csharp2cuda_f64_to_i32(csharp2cuda_temp_383);
-#line 871 "VectorModule.cs"
+#line 873 "VectorModule.cs"
+                float csharp2cuda_temp_388 = (second)->scalar_value;
+#line 873 "VectorModule.cs"
+                int start = csharp2cuda_f64_to_i32(csharp2cuda_temp_388);
+#line 874 "VectorModule.cs"
                 {
-#line 871 "VectorModule.cs"
+#line 874 "VectorModule.cs"
                     int index = row;
                     while (true)
                     {
-#line 871 "VectorModule.cs"
-                        int csharp2cuda_temp_386 = (output)->count;
-                        if (!(((index) < (csharp2cuda_temp_386))))
+#line 874 "VectorModule.cs"
+                        int csharp2cuda_temp_391 = (output)->count;
+                        if (!(((index) < (csharp2cuda_temp_391))))
                             break;
-#line 872 "VectorModule.cs"
+#line 875 "VectorModule.cs"
                         {
-#line 873 "VectorModule.cs"
-#line 873 "VectorModule.cs"
-                            float* csharp2cuda_temp_387 = &((result)[index]);
-#line 873 "VectorModule.cs"
-                            float csharp2cuda_temp_388 = (a)[csharp2cuda_i32_add(start, index)];
-                            (*(csharp2cuda_temp_387) = csharp2cuda_temp_388);
-#line 874 "VectorModule.cs"
-#line 874 "VectorModule.cs"
-                            float csharp2cuda_temp_389 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_389))))
+#line 876 "VectorModule.cs"
+#line 876 "VectorModule.cs"
+                            float* csharp2cuda_temp_392 = &((result)[index]);
+#line 876 "VectorModule.cs"
+                            float csharp2cuda_temp_393 = (a)[csharp2cuda_i32_add(start, index)];
+                            (*(csharp2cuda_temp_392) = csharp2cuda_temp_393);
+#line 877 "VectorModule.cs"
+#line 877 "VectorModule.cs"
+                            float csharp2cuda_temp_394 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_394))))
                             {
-#line 874 "VectorModule.cs"
+#line 877 "VectorModule.cs"
                                 atomicExch(&((output)->valid), 0);
                             }
                         }
-#line 871 "VectorModule.cs"
-                        int* csharp2cuda_temp_384 = &(index);
-#line 871 "VectorModule.cs"
-                        int csharp2cuda_temp_385 = *(csharp2cuda_temp_384);
-                        (*(csharp2cuda_temp_384) = csharp2cuda_i32_add(csharp2cuda_temp_385, threads));
+#line 874 "VectorModule.cs"
+                        int* csharp2cuda_temp_389 = &(index);
+#line 874 "VectorModule.cs"
+                        int csharp2cuda_temp_390 = *(csharp2cuda_temp_389);
+                        (*(csharp2cuda_temp_389) = csharp2cuda_i32_add(csharp2cuda_temp_390, threads));
                     }
                 }
             }
-#line 877 "VectorModule.cs"
-            break;
-#line 878 "VectorModule.cs"
-        case 43:
-#line 879 "VectorModule.cs"
-            if (((thread) == (0)))
-#line 880 "VectorModule.cs"
-            {
-#line 881 "VectorModule.cs"
-#line 881 "VectorModule.cs"
-                int csharp2cuda_temp_390 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_390);
 #line 882 "VectorModule.cs"
-                if ((output)->valid)
+            {
+#line 882 "VectorModule.cs"
+                bool csharp2cuda_temp_395 = (output)->valid;
+#line 882 "VectorModule.cs"
+                int csharp2cuda_temp_396;
+#line 882 "VectorModule.cs"
+                if (csharp2cuda_temp_395)
                 {
 #line 882 "VectorModule.cs"
-                    mathblocks_copy_and_sort(first, output);
+                    csharp2cuda_temp_396 = row;
+                }
+                else
+                {
+#line 882 "VectorModule.cs"
+                    csharp2cuda_temp_396 = 2147483647;
+                }
+#line 882 "VectorModule.cs"
+                int index = csharp2cuda_temp_396;
+                while (true)
+                {
+                    if (!(((index) < (first_count))))
+                        break;
+#line 883 "VectorModule.cs"
+#line 883 "VectorModule.cs"
+                    float csharp2cuda_temp_399 = (a)[index];
+                    if ((!(isfinite(csharp2cuda_temp_399))))
+                    {
+#line 883 "VectorModule.cs"
+                        atomicExch(&((output)->valid), 0);
+                    }
+#line 882 "VectorModule.cs"
+                    int* csharp2cuda_temp_397 = &(index);
+#line 882 "VectorModule.cs"
+                    int csharp2cuda_temp_398 = *(csharp2cuda_temp_397);
+                    (*(csharp2cuda_temp_397) = csharp2cuda_i32_add(csharp2cuda_temp_398, threads));
                 }
             }
 #line 884 "VectorModule.cs"
             break;
 #line 885 "VectorModule.cs"
-        case 46:
+        case 43:
 #line 886 "VectorModule.cs"
             if (((thread) == (0)))
 #line 887 "VectorModule.cs"
             {
 #line 888 "VectorModule.cs"
 #line 888 "VectorModule.cs"
-                int csharp2cuda_temp_391 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_391);
+                int csharp2cuda_temp_400 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_400);
 #line 889 "VectorModule.cs"
-#line 889 "VectorModule.cs"
-                bool csharp2cuda_temp_392 = (output)->valid;
-#line 889 "VectorModule.cs"
-                bool csharp2cuda_temp_393;
-#line 889 "VectorModule.cs"
-                if (!((!(csharp2cuda_temp_392))))
+                if ((output)->valid)
                 {
 #line 889 "VectorModule.cs"
-                    int csharp2cuda_temp_394 = (first)->count;
-#line 889 "VectorModule.cs"
-                    csharp2cuda_temp_393 = ((csharp2cuda_temp_394) <= (0));
+                    mathblocks_copy_and_sort(first, output);
+                }
+            }
+#line 891 "VectorModule.cs"
+            break;
+#line 892 "VectorModule.cs"
+        case 46:
+#line 893 "VectorModule.cs"
+            if (((thread) == (0)))
+#line 894 "VectorModule.cs"
+            {
+#line 895 "VectorModule.cs"
+#line 895 "VectorModule.cs"
+                int csharp2cuda_temp_401 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_401);
+#line 896 "VectorModule.cs"
+#line 896 "VectorModule.cs"
+                bool csharp2cuda_temp_402 = (output)->valid;
+#line 896 "VectorModule.cs"
+                bool csharp2cuda_temp_403;
+#line 896 "VectorModule.cs"
+                if (!((!(csharp2cuda_temp_402))))
+                {
+#line 896 "VectorModule.cs"
+                    int csharp2cuda_temp_404 = (first)->count;
+#line 896 "VectorModule.cs"
+                    csharp2cuda_temp_403 = ((csharp2cuda_temp_404) <= (0));
                 }
                 else
                 {
-#line 889 "VectorModule.cs"
-                    csharp2cuda_temp_393 = true;
+#line 896 "VectorModule.cs"
+                    csharp2cuda_temp_403 = true;
                 }
-                if (csharp2cuda_temp_393)
-#line 890 "VectorModule.cs"
+                if (csharp2cuda_temp_403)
+#line 897 "VectorModule.cs"
                 {
-#line 891 "VectorModule.cs"
-#line 891 "VectorModule.cs"
-                    int* csharp2cuda_temp_395 = &((output)->valid);
-                    (*(csharp2cuda_temp_395) = 0);
-#line 892 "VectorModule.cs"
+#line 898 "VectorModule.cs"
+#line 898 "VectorModule.cs"
+                    int* csharp2cuda_temp_405 = &((output)->valid);
+                    (*(csharp2cuda_temp_405) = 0);
+#line 899 "VectorModule.cs"
                     break;
                 }
-#line 894 "VectorModule.cs"
+#line 901 "VectorModule.cs"
                 float mean = 0.0f;
-#line 895 "VectorModule.cs"
+#line 902 "VectorModule.cs"
                 float deviation = 0.0f;
-#line 896 "VectorModule.cs"
-#line 896 "VectorModule.cs"
-                int csharp2cuda_temp_396 = (first)->count;
-#line 896 "VectorModule.cs"
-                float* csharp2cuda_temp_397 = &(mean);
-#line 896 "VectorModule.cs"
-                float* csharp2cuda_temp_398 = &(deviation);
-                mathblocks_vector_standardize_moments(a, csharp2cuda_temp_396, csharp2cuda_temp_397, csharp2cuda_temp_398);
-#line 897 "VectorModule.cs"
+#line 903 "VectorModule.cs"
+#line 903 "VectorModule.cs"
+                int csharp2cuda_temp_406 = (first)->count;
+#line 903 "VectorModule.cs"
+                float* csharp2cuda_temp_407 = &(mean);
+#line 903 "VectorModule.cs"
+                float* csharp2cuda_temp_408 = &(deviation);
+                mathblocks_vector_standardize_moments(a, csharp2cuda_temp_406, csharp2cuda_temp_407, csharp2cuda_temp_408);
+#line 904 "VectorModule.cs"
                 {
-#line 897 "VectorModule.cs"
+#line 904 "VectorModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 897 "VectorModule.cs"
-                        int csharp2cuda_temp_400 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_400))))
+#line 904 "VectorModule.cs"
+                        int csharp2cuda_temp_410 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_410))))
                             break;
-#line 898 "VectorModule.cs"
+#line 905 "VectorModule.cs"
                         {
-#line 899 "VectorModule.cs"
-#line 899 "VectorModule.cs"
-                            float* csharp2cuda_temp_401 = &((result)[index]);
-#line 899 "VectorModule.cs"
-                            float csharp2cuda_temp_402 = (a)[index];
-#line 899 "VectorModule.cs"
-                            float csharp2cuda_temp_403 = __fdiv_rn(__fsub_rn(csharp2cuda_temp_402, mean), deviation);
-                            (*(csharp2cuda_temp_401) = csharp2cuda_temp_403);
-#line 900 "VectorModule.cs"
-#line 900 "VectorModule.cs"
-                            float csharp2cuda_temp_404 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_404))))
+#line 906 "VectorModule.cs"
+#line 906 "VectorModule.cs"
+                            float* csharp2cuda_temp_411 = &((result)[index]);
+#line 906 "VectorModule.cs"
+                            float csharp2cuda_temp_412 = (a)[index];
+#line 906 "VectorModule.cs"
+                            float csharp2cuda_temp_413 = __fdiv_rn(__fsub_rn(csharp2cuda_temp_412, mean), deviation);
+                            (*(csharp2cuda_temp_411) = csharp2cuda_temp_413);
+#line 907 "VectorModule.cs"
+#line 907 "VectorModule.cs"
+                            float csharp2cuda_temp_414 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_414))))
                             {
-#line 900 "VectorModule.cs"
-#line 900 "VectorModule.cs"
-                                int* csharp2cuda_temp_405 = &((output)->valid);
-                                (*(csharp2cuda_temp_405) = 0);
+#line 907 "VectorModule.cs"
+#line 907 "VectorModule.cs"
+                                int* csharp2cuda_temp_415 = &((output)->valid);
+                                (*(csharp2cuda_temp_415) = 0);
                             }
                         }
-#line 897 "VectorModule.cs"
-                        int* csharp2cuda_temp_399 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_399));
+#line 904 "VectorModule.cs"
+                        int* csharp2cuda_temp_409 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_409));
                     }
                 }
             }
-#line 903 "VectorModule.cs"
+#line 910 "VectorModule.cs"
             break;
-#line 904 "VectorModule.cs"
+#line 911 "VectorModule.cs"
         case 49:
-#line 905 "VectorModule.cs"
+#line 912 "VectorModule.cs"
             if (((thread) == (0)))
-#line 906 "VectorModule.cs"
+#line 913 "VectorModule.cs"
             {
-#line 907 "VectorModule.cs"
+#line 914 "VectorModule.cs"
                 int count = 0;
-#line 908 "VectorModule.cs"
+#line 915 "VectorModule.cs"
                 {
-#line 908 "VectorModule.cs"
+#line 915 "VectorModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 908 "VectorModule.cs"
-                        int csharp2cuda_temp_407 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_407))))
+#line 915 "VectorModule.cs"
+                        int csharp2cuda_temp_417 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_417))))
                             break;
-#line 909 "VectorModule.cs"
+#line 916 "VectorModule.cs"
                         {
-#line 910 "VectorModule.cs"
+#line 917 "VectorModule.cs"
                             bool found = false;
-#line 911 "VectorModule.cs"
+#line 918 "VectorModule.cs"
                             {
-#line 911 "VectorModule.cs"
+#line 918 "VectorModule.cs"
                                 int prior = 0;
                                 while (true)
                                 {
                                     if (!(((prior) < (count))))
                                         break;
-#line 912 "VectorModule.cs"
-#line 912 "VectorModule.cs"
-                                    float csharp2cuda_temp_409 = (result)[prior];
-#line 912 "VectorModule.cs"
-                                    float csharp2cuda_temp_410 = (a)[index];
-                                    if (((csharp2cuda_temp_409) == (csharp2cuda_temp_410)))
-#line 912 "VectorModule.cs"
+#line 919 "VectorModule.cs"
+#line 919 "VectorModule.cs"
+                                    float csharp2cuda_temp_419 = (result)[prior];
+#line 919 "VectorModule.cs"
+                                    float csharp2cuda_temp_420 = (a)[index];
+                                    if (((csharp2cuda_temp_419) == (csharp2cuda_temp_420)))
+#line 919 "VectorModule.cs"
                                     {
-#line 912 "VectorModule.cs"
-#line 912 "VectorModule.cs"
-                                        bool* csharp2cuda_temp_411 = &(found);
-                                        (*(csharp2cuda_temp_411) = true);
-#line 912 "VectorModule.cs"
+#line 919 "VectorModule.cs"
+#line 919 "VectorModule.cs"
+                                        bool* csharp2cuda_temp_421 = &(found);
+                                        (*(csharp2cuda_temp_421) = true);
+#line 919 "VectorModule.cs"
                                         break;
                                     }
-#line 911 "VectorModule.cs"
-                                    int* csharp2cuda_temp_408 = &(prior);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_408));
+#line 918 "VectorModule.cs"
+                                    int* csharp2cuda_temp_418 = &(prior);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_418));
                                 }
                             }
-#line 913 "VectorModule.cs"
+#line 920 "VectorModule.cs"
                             if ((!(found)))
                             {
-#line 913 "VectorModule.cs"
-#line 913 "VectorModule.cs"
-                                int* csharp2cuda_temp_412 = &(count);
-#line 913 "VectorModule.cs"
-                                int csharp2cuda_temp_413 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_412));
-#line 913 "VectorModule.cs"
-                                float* csharp2cuda_temp_414 = &((result)[csharp2cuda_temp_413]);
-#line 913 "VectorModule.cs"
-                                float csharp2cuda_temp_415 = (a)[index];
-                                (*(csharp2cuda_temp_414) = csharp2cuda_temp_415);
+#line 920 "VectorModule.cs"
+#line 920 "VectorModule.cs"
+                                int* csharp2cuda_temp_422 = &(count);
+#line 920 "VectorModule.cs"
+                                int csharp2cuda_temp_423 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_422));
+#line 920 "VectorModule.cs"
+                                float* csharp2cuda_temp_424 = &((result)[csharp2cuda_temp_423]);
+#line 920 "VectorModule.cs"
+                                float csharp2cuda_temp_425 = (a)[index];
+                                (*(csharp2cuda_temp_424) = csharp2cuda_temp_425);
                             }
                         }
-#line 908 "VectorModule.cs"
-                        int* csharp2cuda_temp_406 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_406));
+#line 915 "VectorModule.cs"
+                        int* csharp2cuda_temp_416 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_416));
                     }
                 }
-#line 915 "VectorModule.cs"
+#line 922 "VectorModule.cs"
                 mathblocks_set_vector_shape(output, count);
             }
-#line 917 "VectorModule.cs"
+#line 924 "VectorModule.cs"
             break;
-#line 918 "VectorModule.cs"
+#line 925 "VectorModule.cs"
         case 50:
         case 52:
         case 55:
-#line 921 "VectorModule.cs"
+#line 928 "VectorModule.cs"
             {
-#line 922 "VectorModule.cs"
+#line 929 "VectorModule.cs"
                 if (((thread) == (0)))
-#line 923 "VectorModule.cs"
+#line 930 "VectorModule.cs"
                 {
-#line 924 "VectorModule.cs"
-#line 924 "VectorModule.cs"
-                    int* csharp2cuda_temp_416 = &((output)->boolean_value);
-#line 924 "VectorModule.cs"
-                    int csharp2cuda_temp_417;
-#line 924 "VectorModule.cs"
+#line 931 "VectorModule.cs"
+#line 931 "VectorModule.cs"
+                    int* csharp2cuda_temp_426 = &((output)->boolean_value);
+#line 931 "VectorModule.cs"
+                    int csharp2cuda_temp_427;
+#line 931 "VectorModule.cs"
                     if (((opcode) == (50)))
                     {
-#line 924 "VectorModule.cs"
-                        csharp2cuda_temp_417 = 1;
+#line 931 "VectorModule.cs"
+                        csharp2cuda_temp_427 = 1;
                     }
                     else
                     {
-#line 924 "VectorModule.cs"
-                        csharp2cuda_temp_417 = 0;
+#line 931 "VectorModule.cs"
+                        csharp2cuda_temp_427 = 0;
                     }
-                    (*(csharp2cuda_temp_416) = csharp2cuda_temp_417);
-#line 925 "VectorModule.cs"
-#line 925 "VectorModule.cs"
-                    float* csharp2cuda_temp_418 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_418) = 0.0f);
+                    (*(csharp2cuda_temp_426) = csharp2cuda_temp_427);
+#line 932 "VectorModule.cs"
+#line 932 "VectorModule.cs"
+                    float* csharp2cuda_temp_428 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_428) = 0.0f);
                 }
-#line 927 "VectorModule.cs"
+#line 934 "VectorModule.cs"
                 mathblocks_vector_sync(phase);
-#line 928 "VectorModule.cs"
+#line 935 "VectorModule.cs"
                 int local_count = 0;
-#line 929 "VectorModule.cs"
+#line 936 "VectorModule.cs"
                 bool local_all = true;
-#line 930 "VectorModule.cs"
+#line 937 "VectorModule.cs"
                 bool local_any = false;
-#line 931 "VectorModule.cs"
+#line 938 "VectorModule.cs"
                 {
-#line 931 "VectorModule.cs"
+#line 938 "VectorModule.cs"
                     int index = row;
                     while (true)
                     {
                         if (!(((index) < (first_count))))
                             break;
-#line 932 "VectorModule.cs"
+#line 939 "VectorModule.cs"
                         {
-#line 933 "VectorModule.cs"
-                            int csharp2cuda_temp_421 = (boolean_a)[index];
-#line 933 "VectorModule.cs"
-                            bool value = ((csharp2cuda_temp_421) != (0));
-#line 934 "VectorModule.cs"
+#line 940 "VectorModule.cs"
+                            int csharp2cuda_temp_431 = (boolean_a)[index];
+#line 940 "VectorModule.cs"
+                            bool value = ((csharp2cuda_temp_431) != (0));
+#line 941 "VectorModule.cs"
                             if (value)
                             {
-#line 934 "VectorModule.cs"
-#line 934 "VectorModule.cs"
-                                int* csharp2cuda_temp_422 = &(local_count);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_422));
+#line 941 "VectorModule.cs"
+#line 941 "VectorModule.cs"
+                                int* csharp2cuda_temp_432 = &(local_count);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_432));
                             }
-#line 935 "VectorModule.cs"
-#line 935 "VectorModule.cs"
-                            bool* csharp2cuda_temp_423 = &(local_all);
-#line 935 "VectorModule.cs"
-                            bool csharp2cuda_temp_424;
-#line 935 "VectorModule.cs"
+#line 942 "VectorModule.cs"
+#line 942 "VectorModule.cs"
+                            bool* csharp2cuda_temp_433 = &(local_all);
+#line 942 "VectorModule.cs"
+                            bool csharp2cuda_temp_434;
+#line 942 "VectorModule.cs"
                             if (local_all)
                             {
-#line 935 "VectorModule.cs"
-                                csharp2cuda_temp_424 = value;
+#line 942 "VectorModule.cs"
+                                csharp2cuda_temp_434 = value;
                             }
                             else
                             {
-#line 935 "VectorModule.cs"
-                                csharp2cuda_temp_424 = false;
+#line 942 "VectorModule.cs"
+                                csharp2cuda_temp_434 = false;
                             }
-                            (*(csharp2cuda_temp_423) = csharp2cuda_temp_424);
-#line 936 "VectorModule.cs"
-#line 936 "VectorModule.cs"
-                            bool* csharp2cuda_temp_425 = &(local_any);
-#line 936 "VectorModule.cs"
-                            bool csharp2cuda_temp_426;
-#line 936 "VectorModule.cs"
+                            (*(csharp2cuda_temp_433) = csharp2cuda_temp_434);
+#line 943 "VectorModule.cs"
+#line 943 "VectorModule.cs"
+                            bool* csharp2cuda_temp_435 = &(local_any);
+#line 943 "VectorModule.cs"
+                            bool csharp2cuda_temp_436;
+#line 943 "VectorModule.cs"
                             if (!(local_any))
                             {
-#line 936 "VectorModule.cs"
-                                csharp2cuda_temp_426 = value;
+#line 943 "VectorModule.cs"
+                                csharp2cuda_temp_436 = value;
                             }
                             else
                             {
-#line 936 "VectorModule.cs"
-                                csharp2cuda_temp_426 = true;
+#line 943 "VectorModule.cs"
+                                csharp2cuda_temp_436 = true;
                             }
-                            (*(csharp2cuda_temp_425) = csharp2cuda_temp_426);
+                            (*(csharp2cuda_temp_435) = csharp2cuda_temp_436);
                         }
-#line 931 "VectorModule.cs"
-                        int* csharp2cuda_temp_419 = &(index);
-#line 931 "VectorModule.cs"
-                        int csharp2cuda_temp_420 = *(csharp2cuda_temp_419);
-                        (*(csharp2cuda_temp_419) = csharp2cuda_i32_add(csharp2cuda_temp_420, threads));
+#line 938 "VectorModule.cs"
+                        int* csharp2cuda_temp_429 = &(index);
+#line 938 "VectorModule.cs"
+                        int csharp2cuda_temp_430 = *(csharp2cuda_temp_429);
+                        (*(csharp2cuda_temp_429) = csharp2cuda_i32_add(csharp2cuda_temp_430, threads));
                     }
                 }
-#line 944 "VectorModule.cs"
+#line 951 "VectorModule.cs"
                 int lane = csharp2cuda_i32_rem(threadIdx.x, 32);
-#line 945 "VectorModule.cs"
+#line 952 "VectorModule.cs"
                 if (((csharp2cuda_i32_add(csharp2cuda_i32_sub(threadIdx.x, lane), 32)) <= (blockDim.x)))
-#line 946 "VectorModule.cs"
+#line 953 "VectorModule.cs"
                 {
-#line 947 "VectorModule.cs"
-                    int csharp2cuda_temp_427;
-#line 947 "VectorModule.cs"
+#line 954 "VectorModule.cs"
+                    int csharp2cuda_temp_437;
+#line 954 "VectorModule.cs"
                     if (((opcode) == (55)))
                     {
-#line 947 "VectorModule.cs"
-                        csharp2cuda_temp_427 = local_count;
+#line 954 "VectorModule.cs"
+                        csharp2cuda_temp_437 = local_count;
                     }
                     else
                     {
-#line 947 "VectorModule.cs"
-                        int csharp2cuda_temp_428;
-#line 947 "VectorModule.cs"
+#line 954 "VectorModule.cs"
+                        int csharp2cuda_temp_438;
+#line 954 "VectorModule.cs"
                         if (((opcode) == (50)))
                         {
-#line 947 "VectorModule.cs"
-                            int csharp2cuda_temp_429;
-#line 947 "VectorModule.cs"
+#line 954 "VectorModule.cs"
+                            int csharp2cuda_temp_439;
+#line 954 "VectorModule.cs"
                             if (local_all)
                             {
-#line 947 "VectorModule.cs"
-                                csharp2cuda_temp_429 = 1;
+#line 954 "VectorModule.cs"
+                                csharp2cuda_temp_439 = 1;
                             }
                             else
                             {
-#line 947 "VectorModule.cs"
-                                csharp2cuda_temp_429 = 0;
+#line 954 "VectorModule.cs"
+                                csharp2cuda_temp_439 = 0;
                             }
-#line 947 "VectorModule.cs"
-                            csharp2cuda_temp_428 = csharp2cuda_temp_429;
+#line 954 "VectorModule.cs"
+                            csharp2cuda_temp_438 = csharp2cuda_temp_439;
                         }
                         else
                         {
-#line 947 "VectorModule.cs"
-                            int csharp2cuda_temp_430;
-#line 947 "VectorModule.cs"
+#line 954 "VectorModule.cs"
+                            int csharp2cuda_temp_440;
+#line 954 "VectorModule.cs"
                             if (local_any)
                             {
-#line 947 "VectorModule.cs"
-                                csharp2cuda_temp_430 = 1;
+#line 954 "VectorModule.cs"
+                                csharp2cuda_temp_440 = 1;
                             }
                             else
                             {
-#line 947 "VectorModule.cs"
-                                csharp2cuda_temp_430 = 0;
+#line 954 "VectorModule.cs"
+                                csharp2cuda_temp_440 = 0;
                             }
-#line 947 "VectorModule.cs"
-                            csharp2cuda_temp_428 = csharp2cuda_temp_430;
+#line 954 "VectorModule.cs"
+                            csharp2cuda_temp_438 = csharp2cuda_temp_440;
                         }
-#line 947 "VectorModule.cs"
-                        csharp2cuda_temp_427 = csharp2cuda_temp_428;
+#line 954 "VectorModule.cs"
+                        csharp2cuda_temp_437 = csharp2cuda_temp_438;
                     }
-#line 947 "VectorModule.cs"
-                    int combined = csharp2cuda_temp_427;
-#line 948 "VectorModule.cs"
+#line 954 "VectorModule.cs"
+                    int combined = csharp2cuda_temp_437;
+#line 955 "VectorModule.cs"
                     {
-#line 948 "VectorModule.cs"
+#line 955 "VectorModule.cs"
                         int offset = 16;
                         while (true)
                         {
                             if (!(((offset) > (0))))
                                 break;
-#line 949 "VectorModule.cs"
+#line 956 "VectorModule.cs"
                             {
-#line 950 "VectorModule.cs"
+#line 957 "VectorModule.cs"
                                 int other = __shfl_down_sync(4294967295u, combined, ((unsigned int)(offset)), 32);
-#line 951 "VectorModule.cs"
-#line 951 "VectorModule.cs"
-                                int* csharp2cuda_temp_433 = &(combined);
-#line 951 "VectorModule.cs"
-                                int csharp2cuda_temp_434;
-#line 951 "VectorModule.cs"
+#line 958 "VectorModule.cs"
+#line 958 "VectorModule.cs"
+                                int* csharp2cuda_temp_443 = &(combined);
+#line 958 "VectorModule.cs"
+                                int csharp2cuda_temp_444;
+#line 958 "VectorModule.cs"
                                 if (((opcode) == (55)))
                                 {
-#line 951 "VectorModule.cs"
-                                    csharp2cuda_temp_434 = csharp2cuda_i32_add(combined, other);
+#line 958 "VectorModule.cs"
+                                    csharp2cuda_temp_444 = csharp2cuda_i32_add(combined, other);
                                 }
                                 else
                                 {
-#line 951 "VectorModule.cs"
-                                    int csharp2cuda_temp_435;
-#line 951 "VectorModule.cs"
+#line 958 "VectorModule.cs"
+                                    int csharp2cuda_temp_445;
+#line 958 "VectorModule.cs"
                                     if (((opcode) == (50)))
                                     {
-#line 951 "VectorModule.cs"
-                                        csharp2cuda_temp_435 = csharp2cuda_i32_and(combined, other);
+#line 958 "VectorModule.cs"
+                                        csharp2cuda_temp_445 = csharp2cuda_i32_and(combined, other);
                                     }
                                     else
                                     {
-#line 951 "VectorModule.cs"
-                                        csharp2cuda_temp_435 = csharp2cuda_i32_or(combined, other);
+#line 958 "VectorModule.cs"
+                                        csharp2cuda_temp_445 = csharp2cuda_i32_or(combined, other);
                                     }
-#line 951 "VectorModule.cs"
-                                    csharp2cuda_temp_434 = csharp2cuda_temp_435;
+#line 958 "VectorModule.cs"
+                                    csharp2cuda_temp_444 = csharp2cuda_temp_445;
                                 }
-                                (*(csharp2cuda_temp_433) = csharp2cuda_temp_434);
+                                (*(csharp2cuda_temp_443) = csharp2cuda_temp_444);
                             }
-#line 948 "VectorModule.cs"
-                            int* csharp2cuda_temp_431 = &(offset);
-#line 948 "VectorModule.cs"
-                            int csharp2cuda_temp_432 = *(csharp2cuda_temp_431);
-                            (*(csharp2cuda_temp_431) = csharp2cuda_i32_div(csharp2cuda_temp_432, 2));
+#line 955 "VectorModule.cs"
+                            int* csharp2cuda_temp_441 = &(offset);
+#line 955 "VectorModule.cs"
+                            int csharp2cuda_temp_442 = *(csharp2cuda_temp_441);
+                            (*(csharp2cuda_temp_441) = csharp2cuda_i32_div(csharp2cuda_temp_442, 2));
                         }
                     }
-#line 953 "VectorModule.cs"
-#line 953 "VectorModule.cs"
-                    int* csharp2cuda_temp_436 = &(local_count);
-#line 953 "VectorModule.cs"
-                    int csharp2cuda_temp_437;
-#line 953 "VectorModule.cs"
+#line 960 "VectorModule.cs"
+#line 960 "VectorModule.cs"
+                    int* csharp2cuda_temp_446 = &(local_count);
+#line 960 "VectorModule.cs"
+                    int csharp2cuda_temp_447;
+#line 960 "VectorModule.cs"
                     if (((lane) == (0)))
                     {
-#line 953 "VectorModule.cs"
-                        csharp2cuda_temp_437 = combined;
+#line 960 "VectorModule.cs"
+                        csharp2cuda_temp_447 = combined;
                     }
                     else
                     {
-#line 953 "VectorModule.cs"
-                        csharp2cuda_temp_437 = 0;
+#line 960 "VectorModule.cs"
+                        csharp2cuda_temp_447 = 0;
                     }
-                    (*(csharp2cuda_temp_436) = csharp2cuda_temp_437);
-#line 954 "VectorModule.cs"
-#line 954 "VectorModule.cs"
-                    bool* csharp2cuda_temp_438 = &(local_all);
-#line 954 "VectorModule.cs"
-                    bool csharp2cuda_temp_439;
-#line 954 "VectorModule.cs"
+                    (*(csharp2cuda_temp_446) = csharp2cuda_temp_447);
+#line 961 "VectorModule.cs"
+#line 961 "VectorModule.cs"
+                    bool* csharp2cuda_temp_448 = &(local_all);
+#line 961 "VectorModule.cs"
+                    bool csharp2cuda_temp_449;
+#line 961 "VectorModule.cs"
                     if (!(((lane) != (0))))
                     {
-#line 954 "VectorModule.cs"
-                        csharp2cuda_temp_439 = ((combined) != (0));
+#line 961 "VectorModule.cs"
+                        csharp2cuda_temp_449 = ((combined) != (0));
                     }
                     else
                     {
-#line 954 "VectorModule.cs"
-                        csharp2cuda_temp_439 = true;
+#line 961 "VectorModule.cs"
+                        csharp2cuda_temp_449 = true;
                     }
-                    (*(csharp2cuda_temp_438) = csharp2cuda_temp_439);
-#line 955 "VectorModule.cs"
-#line 955 "VectorModule.cs"
-                    bool* csharp2cuda_temp_440 = &(local_any);
-#line 955 "VectorModule.cs"
-                    bool csharp2cuda_temp_441;
-#line 955 "VectorModule.cs"
+                    (*(csharp2cuda_temp_448) = csharp2cuda_temp_449);
+#line 962 "VectorModule.cs"
+#line 962 "VectorModule.cs"
+                    bool* csharp2cuda_temp_450 = &(local_any);
+#line 962 "VectorModule.cs"
+                    bool csharp2cuda_temp_451;
+#line 962 "VectorModule.cs"
                     if (((lane) == (0)))
                     {
-#line 955 "VectorModule.cs"
-                        csharp2cuda_temp_441 = ((combined) != (0));
+#line 962 "VectorModule.cs"
+                        csharp2cuda_temp_451 = ((combined) != (0));
                     }
                     else
                     {
-#line 955 "VectorModule.cs"
-                        csharp2cuda_temp_441 = false;
+#line 962 "VectorModule.cs"
+                        csharp2cuda_temp_451 = false;
                     }
-                    (*(csharp2cuda_temp_440) = csharp2cuda_temp_441);
+                    (*(csharp2cuda_temp_450) = csharp2cuda_temp_451);
                 }
-#line 957 "VectorModule.cs"
-#line 957 "VectorModule.cs"
-                bool csharp2cuda_temp_442;
-#line 957 "VectorModule.cs"
+#line 964 "VectorModule.cs"
+#line 964 "VectorModule.cs"
+                bool csharp2cuda_temp_452;
+#line 964 "VectorModule.cs"
                 if (((opcode) == (55)))
                 {
-#line 957 "VectorModule.cs"
-                    csharp2cuda_temp_442 = ((local_count) != (0));
+#line 964 "VectorModule.cs"
+                    csharp2cuda_temp_452 = ((local_count) != (0));
                 }
                 else
                 {
-#line 957 "VectorModule.cs"
-                    csharp2cuda_temp_442 = false;
+#line 964 "VectorModule.cs"
+                    csharp2cuda_temp_452 = false;
                 }
-                if (csharp2cuda_temp_442)
+                if (csharp2cuda_temp_452)
                 {
-#line 958 "VectorModule.cs"
+#line 965 "VectorModule.cs"
                     atomicAdd(&((output)->boolean_value), local_count);
                 }
                 else
                 {
-#line 959 "VectorModule.cs"
-#line 959 "VectorModule.cs"
-                    bool csharp2cuda_temp_443;
-#line 959 "VectorModule.cs"
+#line 966 "VectorModule.cs"
+#line 966 "VectorModule.cs"
+                    bool csharp2cuda_temp_453;
+#line 966 "VectorModule.cs"
                     if (((opcode) == (50)))
                     {
-#line 959 "VectorModule.cs"
-                        csharp2cuda_temp_443 = (!(local_all));
+#line 966 "VectorModule.cs"
+                        csharp2cuda_temp_453 = (!(local_all));
                     }
                     else
                     {
-#line 959 "VectorModule.cs"
-                        csharp2cuda_temp_443 = false;
+#line 966 "VectorModule.cs"
+                        csharp2cuda_temp_453 = false;
                     }
-                    if (csharp2cuda_temp_443)
+                    if (csharp2cuda_temp_453)
                     {
-#line 960 "VectorModule.cs"
+#line 967 "VectorModule.cs"
                         atomicExch(&((output)->boolean_value), 0);
                     }
                     else
                     {
-#line 961 "VectorModule.cs"
-#line 961 "VectorModule.cs"
-                        bool csharp2cuda_temp_444;
-#line 961 "VectorModule.cs"
+#line 968 "VectorModule.cs"
+#line 968 "VectorModule.cs"
+                        bool csharp2cuda_temp_454;
+#line 968 "VectorModule.cs"
                         if (((opcode) == (52)))
                         {
-#line 961 "VectorModule.cs"
-                            csharp2cuda_temp_444 = local_any;
+#line 968 "VectorModule.cs"
+                            csharp2cuda_temp_454 = local_any;
                         }
                         else
                         {
-#line 961 "VectorModule.cs"
-                            csharp2cuda_temp_444 = false;
+#line 968 "VectorModule.cs"
+                            csharp2cuda_temp_454 = false;
                         }
-                        if (csharp2cuda_temp_444)
+                        if (csharp2cuda_temp_454)
                         {
-#line 962 "VectorModule.cs"
+#line 969 "VectorModule.cs"
                             atomicExch(&((output)->boolean_value), 1);
                         }
                     }
                 }
-#line 963 "VectorModule.cs"
+#line 970 "VectorModule.cs"
                 mathblocks_vector_sync(phase);
-#line 964 "VectorModule.cs"
-#line 964 "VectorModule.cs"
-                bool csharp2cuda_temp_445;
-#line 964 "VectorModule.cs"
+#line 971 "VectorModule.cs"
+#line 971 "VectorModule.cs"
+                bool csharp2cuda_temp_455;
+#line 971 "VectorModule.cs"
                 if (!(((phase) == (0))))
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_445 = ((phase) == (3));
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_455 = ((phase) == (3));
                 }
                 else
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_445 = true;
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_455 = true;
                 }
-#line 964 "VectorModule.cs"
-                bool csharp2cuda_temp_446;
-#line 964 "VectorModule.cs"
-                if (csharp2cuda_temp_445)
+#line 971 "VectorModule.cs"
+                bool csharp2cuda_temp_456;
+#line 971 "VectorModule.cs"
+                if (csharp2cuda_temp_455)
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_446 = ((threadIdx.x) == (0));
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_456 = ((threadIdx.x) == (0));
                 }
                 else
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_446 = false;
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_456 = false;
                 }
-#line 964 "VectorModule.cs"
-                bool csharp2cuda_temp_447;
-#line 964 "VectorModule.cs"
-                if (csharp2cuda_temp_446)
+#line 971 "VectorModule.cs"
+                bool csharp2cuda_temp_457;
+#line 971 "VectorModule.cs"
+                if (csharp2cuda_temp_456)
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_447 = ((opcode) == (55));
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_457 = ((opcode) == (55));
                 }
                 else
                 {
-#line 964 "VectorModule.cs"
-                    csharp2cuda_temp_447 = false;
+#line 971 "VectorModule.cs"
+                    csharp2cuda_temp_457 = false;
                 }
-                if (csharp2cuda_temp_447)
-#line 965 "VectorModule.cs"
+                if (csharp2cuda_temp_457)
+#line 972 "VectorModule.cs"
                 {
-#line 966 "VectorModule.cs"
-#line 966 "VectorModule.cs"
-                    float* csharp2cuda_temp_448 = &((output)->scalar_value);
-#line 966 "VectorModule.cs"
-                    int csharp2cuda_temp_449 = (output)->boolean_value;
-                    (*(csharp2cuda_temp_448) = ((float)(csharp2cuda_temp_449)));
-#line 967 "VectorModule.cs"
-#line 967 "VectorModule.cs"
-                    int* csharp2cuda_temp_450 = &((output)->boolean_value);
-                    (*(csharp2cuda_temp_450) = 0);
+#line 973 "VectorModule.cs"
+#line 973 "VectorModule.cs"
+                    float* csharp2cuda_temp_458 = &((output)->scalar_value);
+#line 973 "VectorModule.cs"
+                    int csharp2cuda_temp_459 = (output)->boolean_value;
+                    (*(csharp2cuda_temp_458) = ((float)(csharp2cuda_temp_459)));
+#line 974 "VectorModule.cs"
+#line 974 "VectorModule.cs"
+                    int* csharp2cuda_temp_460 = &((output)->boolean_value);
+                    (*(csharp2cuda_temp_460) = 0);
                 }
-#line 969 "VectorModule.cs"
+#line 976 "VectorModule.cs"
                 break;
             }
-#line 971 "VectorModule.cs"
+#line 978 "VectorModule.cs"
         case 51:
         case 54:
         case 57:
-#line 974 "VectorModule.cs"
+#line 981 "VectorModule.cs"
             if (((thread) == (0)))
-#line 975 "VectorModule.cs"
+#line 982 "VectorModule.cs"
             {
-#line 976 "VectorModule.cs"
-#line 976 "VectorModule.cs"
-                int csharp2cuda_temp_451 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_451);
-#line 977 "VectorModule.cs"
-#line 977 "VectorModule.cs"
-                int csharp2cuda_temp_452 = (first)->count;
-#line 977 "VectorModule.cs"
-                int csharp2cuda_temp_453 = (second)->count;
-                if (((csharp2cuda_temp_452) != (csharp2cuda_temp_453)))
+#line 983 "VectorModule.cs"
+#line 983 "VectorModule.cs"
+                int csharp2cuda_temp_461 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_461);
+#line 984 "VectorModule.cs"
+#line 984 "VectorModule.cs"
+                int csharp2cuda_temp_462 = (first)->count;
+#line 984 "VectorModule.cs"
+                int csharp2cuda_temp_463 = (second)->count;
+                if (((csharp2cuda_temp_462) != (csharp2cuda_temp_463)))
                 {
-#line 977 "VectorModule.cs"
-#line 977 "VectorModule.cs"
-                    int* csharp2cuda_temp_454 = &((output)->valid);
-                    (*(csharp2cuda_temp_454) = 0);
+#line 984 "VectorModule.cs"
+#line 984 "VectorModule.cs"
+                    int* csharp2cuda_temp_464 = &((output)->valid);
+                    (*(csharp2cuda_temp_464) = 0);
                 }
             }
-#line 979 "VectorModule.cs"
+#line 986 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 980 "VectorModule.cs"
+#line 987 "VectorModule.cs"
             {
-#line 980 "VectorModule.cs"
-                bool csharp2cuda_temp_455 = (output)->valid;
-#line 980 "VectorModule.cs"
-                int csharp2cuda_temp_456;
-#line 980 "VectorModule.cs"
-                if (csharp2cuda_temp_455)
+#line 987 "VectorModule.cs"
+                bool csharp2cuda_temp_465 = (output)->valid;
+#line 987 "VectorModule.cs"
+                int csharp2cuda_temp_466;
+#line 987 "VectorModule.cs"
+                if (csharp2cuda_temp_465)
                 {
-#line 980 "VectorModule.cs"
-                    csharp2cuda_temp_456 = row;
+#line 987 "VectorModule.cs"
+                    csharp2cuda_temp_466 = row;
                 }
                 else
                 {
-#line 980 "VectorModule.cs"
-                    csharp2cuda_temp_456 = 2147483647;
+#line 987 "VectorModule.cs"
+                    csharp2cuda_temp_466 = 2147483647;
                 }
-#line 980 "VectorModule.cs"
-                int index = csharp2cuda_temp_456;
+#line 987 "VectorModule.cs"
+                int index = csharp2cuda_temp_466;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 981 "VectorModule.cs"
-#line 981 "VectorModule.cs"
-                    int* csharp2cuda_temp_459 = &((boolean_result)[index]);
-#line 981 "VectorModule.cs"
-                    bool csharp2cuda_temp_460;
-#line 981 "VectorModule.cs"
+#line 988 "VectorModule.cs"
+#line 988 "VectorModule.cs"
+                    int* csharp2cuda_temp_469 = &((boolean_result)[index]);
+#line 988 "VectorModule.cs"
+                    bool csharp2cuda_temp_470;
+#line 988 "VectorModule.cs"
                     if (((opcode) == (51)))
                     {
-#line 981 "VectorModule.cs"
-                        bool csharp2cuda_temp_461 = (boolean_a)[index];
-#line 981 "VectorModule.cs"
-                        bool csharp2cuda_temp_462;
-#line 981 "VectorModule.cs"
-                        if (csharp2cuda_temp_461)
+#line 988 "VectorModule.cs"
+                        bool csharp2cuda_temp_471 = (boolean_a)[index];
+#line 988 "VectorModule.cs"
+                        bool csharp2cuda_temp_472;
+#line 988 "VectorModule.cs"
+                        if (csharp2cuda_temp_471)
                         {
-#line 981 "VectorModule.cs"
-                            csharp2cuda_temp_462 = (boolean_b)[index];
+#line 988 "VectorModule.cs"
+                            csharp2cuda_temp_472 = (boolean_b)[index];
                         }
                         else
                         {
-#line 981 "VectorModule.cs"
-                            csharp2cuda_temp_462 = false;
+#line 988 "VectorModule.cs"
+                            csharp2cuda_temp_472 = false;
                         }
-#line 981 "VectorModule.cs"
-                        csharp2cuda_temp_460 = csharp2cuda_temp_462;
+#line 988 "VectorModule.cs"
+                        csharp2cuda_temp_470 = csharp2cuda_temp_472;
                     }
                     else
                     {
-#line 982 "VectorModule.cs"
-                        bool csharp2cuda_temp_463;
-#line 982 "VectorModule.cs"
+#line 989 "VectorModule.cs"
+                        bool csharp2cuda_temp_473;
+#line 989 "VectorModule.cs"
                         if (((opcode) == (54)))
                         {
-#line 982 "VectorModule.cs"
-                            bool csharp2cuda_temp_464 = (boolean_a)[index];
-#line 982 "VectorModule.cs"
-                            bool csharp2cuda_temp_465;
-#line 982 "VectorModule.cs"
-                            if (!(csharp2cuda_temp_464))
+#line 989 "VectorModule.cs"
+                            bool csharp2cuda_temp_474 = (boolean_a)[index];
+#line 989 "VectorModule.cs"
+                            bool csharp2cuda_temp_475;
+#line 989 "VectorModule.cs"
+                            if (!(csharp2cuda_temp_474))
                             {
-#line 982 "VectorModule.cs"
-                                csharp2cuda_temp_465 = (boolean_b)[index];
+#line 989 "VectorModule.cs"
+                                csharp2cuda_temp_475 = (boolean_b)[index];
                             }
                             else
                             {
-#line 982 "VectorModule.cs"
-                                csharp2cuda_temp_465 = true;
+#line 989 "VectorModule.cs"
+                                csharp2cuda_temp_475 = true;
                             }
-#line 982 "VectorModule.cs"
-                            csharp2cuda_temp_463 = csharp2cuda_temp_465;
+#line 989 "VectorModule.cs"
+                            csharp2cuda_temp_473 = csharp2cuda_temp_475;
                         }
                         else
                         {
-#line 983 "VectorModule.cs"
-                            int csharp2cuda_temp_466 = (boolean_a)[index];
-#line 983 "VectorModule.cs"
-                            int csharp2cuda_temp_467 = (boolean_b)[index];
-#line 982 "VectorModule.cs"
-                            csharp2cuda_temp_463 = ((csharp2cuda_temp_466) != (csharp2cuda_temp_467));
+#line 990 "VectorModule.cs"
+                            int csharp2cuda_temp_476 = (boolean_a)[index];
+#line 990 "VectorModule.cs"
+                            int csharp2cuda_temp_477 = (boolean_b)[index];
+#line 989 "VectorModule.cs"
+                            csharp2cuda_temp_473 = ((csharp2cuda_temp_476) != (csharp2cuda_temp_477));
                         }
-#line 981 "VectorModule.cs"
-                        csharp2cuda_temp_460 = csharp2cuda_temp_463;
+#line 988 "VectorModule.cs"
+                        csharp2cuda_temp_470 = csharp2cuda_temp_473;
                     }
-                    (*(csharp2cuda_temp_459) = csharp2cuda_temp_460);
-#line 980 "VectorModule.cs"
-                    int* csharp2cuda_temp_457 = &(index);
-#line 980 "VectorModule.cs"
-                    int csharp2cuda_temp_458 = *(csharp2cuda_temp_457);
-                    (*(csharp2cuda_temp_457) = csharp2cuda_i32_add(csharp2cuda_temp_458, threads));
+                    (*(csharp2cuda_temp_469) = csharp2cuda_temp_470);
+#line 987 "VectorModule.cs"
+                    int* csharp2cuda_temp_467 = &(index);
+#line 987 "VectorModule.cs"
+                    int csharp2cuda_temp_468 = *(csharp2cuda_temp_467);
+                    (*(csharp2cuda_temp_467) = csharp2cuda_i32_add(csharp2cuda_temp_468, threads));
                 }
             }
-#line 984 "VectorModule.cs"
+#line 991 "VectorModule.cs"
             break;
-#line 985 "VectorModule.cs"
+#line 992 "VectorModule.cs"
         case 53:
-#line 986 "VectorModule.cs"
+#line 993 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 986 "VectorModule.cs"
-#line 986 "VectorModule.cs"
-                int csharp2cuda_temp_468 = (first)->count;
-                mathblocks_set_vector_shape(output, csharp2cuda_temp_468);
+#line 993 "VectorModule.cs"
+#line 993 "VectorModule.cs"
+                int csharp2cuda_temp_478 = (first)->count;
+                mathblocks_set_vector_shape(output, csharp2cuda_temp_478);
             }
-#line 987 "VectorModule.cs"
+#line 994 "VectorModule.cs"
             mathblocks_vector_sync(phase);
-#line 988 "VectorModule.cs"
+#line 995 "VectorModule.cs"
             {
-#line 988 "VectorModule.cs"
-                bool csharp2cuda_temp_469 = (output)->valid;
-#line 988 "VectorModule.cs"
-                int csharp2cuda_temp_470;
-#line 988 "VectorModule.cs"
-                if (csharp2cuda_temp_469)
+#line 995 "VectorModule.cs"
+                bool csharp2cuda_temp_479 = (output)->valid;
+#line 995 "VectorModule.cs"
+                int csharp2cuda_temp_480;
+#line 995 "VectorModule.cs"
+                if (csharp2cuda_temp_479)
                 {
-#line 988 "VectorModule.cs"
-                    csharp2cuda_temp_470 = row;
+#line 995 "VectorModule.cs"
+                    csharp2cuda_temp_480 = row;
                 }
                 else
                 {
-#line 988 "VectorModule.cs"
-                    csharp2cuda_temp_470 = 2147483647;
+#line 995 "VectorModule.cs"
+                    csharp2cuda_temp_480 = 2147483647;
                 }
-#line 988 "VectorModule.cs"
-                int index = csharp2cuda_temp_470;
+#line 995 "VectorModule.cs"
+                int index = csharp2cuda_temp_480;
                 while (true)
                 {
                     if (!(((index) < (first_count))))
                         break;
-#line 989 "VectorModule.cs"
-#line 989 "VectorModule.cs"
-                    int* csharp2cuda_temp_473 = &((boolean_result)[index]);
-#line 989 "VectorModule.cs"
-                    bool csharp2cuda_temp_474 = (boolean_a)[index];
-                    (*(csharp2cuda_temp_473) = (!(csharp2cuda_temp_474)));
-#line 988 "VectorModule.cs"
-                    int* csharp2cuda_temp_471 = &(index);
-#line 988 "VectorModule.cs"
-                    int csharp2cuda_temp_472 = *(csharp2cuda_temp_471);
-                    (*(csharp2cuda_temp_471) = csharp2cuda_i32_add(csharp2cuda_temp_472, threads));
+#line 996 "VectorModule.cs"
+#line 996 "VectorModule.cs"
+                    int* csharp2cuda_temp_483 = &((boolean_result)[index]);
+#line 996 "VectorModule.cs"
+                    bool csharp2cuda_temp_484 = (boolean_a)[index];
+                    (*(csharp2cuda_temp_483) = (!(csharp2cuda_temp_484)));
+#line 995 "VectorModule.cs"
+                    int* csharp2cuda_temp_481 = &(index);
+#line 995 "VectorModule.cs"
+                    int csharp2cuda_temp_482 = *(csharp2cuda_temp_481);
+                    (*(csharp2cuda_temp_481) = csharp2cuda_i32_add(csharp2cuda_temp_482, threads));
                 }
             }
-#line 990 "VectorModule.cs"
+#line 997 "VectorModule.cs"
             break;
-#line 991 "VectorModule.cs"
+#line 998 "VectorModule.cs"
         case 56:
-#line 992 "VectorModule.cs"
+#line 999 "VectorModule.cs"
             if (((thread) == (0)))
-#line 993 "VectorModule.cs"
+#line 1000 "VectorModule.cs"
             {
-#line 994 "VectorModule.cs"
+#line 1001 "VectorModule.cs"
                 int count = 0;
-#line 995 "VectorModule.cs"
+#line 1002 "VectorModule.cs"
                 {
-#line 995 "VectorModule.cs"
+#line 1002 "VectorModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 995 "VectorModule.cs"
-                        int csharp2cuda_temp_476 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_476))))
+#line 1002 "VectorModule.cs"
+                        int csharp2cuda_temp_486 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_486))))
                             break;
-#line 996 "VectorModule.cs"
+#line 1003 "VectorModule.cs"
                         if ((boolean_a)[index])
                         {
-#line 996 "VectorModule.cs"
-#line 996 "VectorModule.cs"
-                            int* csharp2cuda_temp_477 = &(count);
-#line 996 "VectorModule.cs"
-                            int csharp2cuda_temp_478 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_477));
-#line 996 "VectorModule.cs"
-                            float* csharp2cuda_temp_479 = &((result)[csharp2cuda_temp_478]);
-                            (*(csharp2cuda_temp_479) = ((float)(index)));
+#line 1003 "VectorModule.cs"
+#line 1003 "VectorModule.cs"
+                            int* csharp2cuda_temp_487 = &(count);
+#line 1003 "VectorModule.cs"
+                            int csharp2cuda_temp_488 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_487));
+#line 1003 "VectorModule.cs"
+                            float* csharp2cuda_temp_489 = &((result)[csharp2cuda_temp_488]);
+                            (*(csharp2cuda_temp_489) = ((float)(index)));
                         }
-#line 995 "VectorModule.cs"
-                        int* csharp2cuda_temp_475 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_475));
+#line 1002 "VectorModule.cs"
+                        int* csharp2cuda_temp_485 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_485));
                     }
                 }
-#line 997 "VectorModule.cs"
+#line 1004 "VectorModule.cs"
                 mathblocks_set_vector_shape(output, count);
             }
-#line 999 "VectorModule.cs"
+#line 1006 "VectorModule.cs"
             break;
-#line 1000 "VectorModule.cs"
+#line 1007 "VectorModule.cs"
         default:
-#line 1001 "VectorModule.cs"
+#line 1008 "VectorModule.cs"
             if (((thread) == (0)))
             {
-#line 1001 "VectorModule.cs"
-#line 1001 "VectorModule.cs"
-                int* csharp2cuda_temp_480 = &((output)->valid);
-                (*(csharp2cuda_temp_480) = 0);
+#line 1008 "VectorModule.cs"
+#line 1008 "VectorModule.cs"
+                int* csharp2cuda_temp_490 = &((output)->valid);
+                (*(csharp2cuda_temp_490) = 0);
             }
-#line 1002 "VectorModule.cs"
+#line 1009 "VectorModule.cs"
             break;
     }
 }
