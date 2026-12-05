@@ -767,7 +767,11 @@ public sealed class LaneWindowRouteTests
         var values = column.AsVector().ToArray();
         var random = new Random(seed);
         for (var row = cut + 1; row < values.Length; row++)
-            values[row] = (values[row] * ((random.NextSingle() * 3f) - 1.5f)) + (random.NextSingle() * 5f) + 0.25f;
+        {
+            // NearOverflow rows sit near float.MaxValue, so the factor can overflow; clamp to keep the promise of finite values.
+            var changed = (values[row] * ((random.NextSingle() * 3f) - 1.5f)) + (random.NextSingle() * 5f) + 0.25f;
+            values[row] = Math.Clamp(changed, -float.MaxValue, float.MaxValue);
+        }
         return MathBlockValue.Vector(values, MathBlockUnit.Dimensionless);
     }
 
