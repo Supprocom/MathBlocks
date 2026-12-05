@@ -11,15 +11,37 @@ public sealed class VectorBlockTimingTests
 {
     private const float WorstClassFactor = 2f;
 
+    private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (micro-probe 5 Dec 2026: div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at one block (grid 1), widths 2-256.";
+
+    // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (identity, class); a bound applies only to its identity and class.
+    private static readonly CostBound[] CostBounds =
+    [
+        new("window.vector.standardize@1", "Subnormal", 3.2, CudaExactReason),
+        new("window.vector.standardize@1", "DomainEdge", 3.1, CudaExactReason),
+        new("window.vector.standardize@1", "Extreme", 3.0, CudaExactReason),
+        new("window.vector.standardize@1", "Mixed", 2.8, CudaExactReason),
+        new("window.vector.standardize@1", "NearOverflow", 2.8, CudaExactReason),
+    ];
+
+    private readonly record struct CostBound(string Form, string Class, double Bound, string Reason);
+
     /// <summary>
     /// Verifies bar (i): per identity, route, parameter and row count, every class (subnormal included) costs at most twice the Typical class; and bar (ii): the mixed warp costs at most twice the
-    /// Typical class. A group without a Typical cell fails. The growth with rows is reported for a single lane, not asserted. All failures are listed; no bar is loosened.
+    /// Typical class. A group without a Typical cell fails. The growth with rows is reported for a single lane, not asserted. All failures are listed; no bar is loosened except by a documented per-class bound (Overwatch, 5 Dec 2026): the CUDA exact division and square root slow path gives window.vector.standardize@1 limits above 2.0 in five classes, and Spoof is never bounded.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "Performance")]
     public void VectorBlocksAreConsistentlyFastOnTheDeviceRoute()
     {
+        foreach (var entry in CostBounds)
+        {
+            if (string.Equals(entry.Class, "Spoof", StringComparison.Ordinal))
+                throw new InvalidOperationException("The bounds table lists Spoof for " + entry.Form + "; Spoof is always held to " + WorstClassFactor.ToString("F1", CultureInfo.InvariantCulture));
+            if (string.IsNullOrWhiteSpace(entry.Reason) || !(entry.Bound > 0))
+                throw new InvalidOperationException("The bounds entry " + entry.Form + " " + entry.Class + " needs a positive bound and a reason");
+        }
+
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var measured = VectorBlockTable.Measure(VectorBlockCalls.All(includeLifted: true), VectorBlockCalls.TimingRows, Console.WriteLine);
         var table = VectorBlockTable.Render(measured);
@@ -72,13 +94,26 @@ public sealed class VectorBlockTimingTests
             }
 
             var ratio = cell.NanosecondsPerRow / reference;
-            if (ratio <= WorstClassFactor)
+            var limit = LimitOf(cell.Operation, cell.ClassName);
+            if (ratio <= limit)
                 continue;
             var bar = string.Equals(cell.ClassName, nameof(ProofClass.Mixed), StringComparison.Ordinal) ? "Bar (ii), mixed warp" : "Bar (i), worst class";
-            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{bar}: {cell.Operation} parameter {cell.Parameter} class {cell.ClassName}: {cell.NanosecondsPerRow:F3} ns/row, Typical {reference:F3} ns/row, {ratio:F2} times Typical (limit {WorstClassFactor:F2})"));
+            failures.Add(string.Create(CultureInfo.InvariantCulture, $"{bar}: {cell.Operation} parameter {cell.Parameter} class {cell.ClassName}: {cell.NanosecondsPerRow:F3} ns/row, Typical {reference:F3} ns/row, {ratio:F2} times Typical (limit {limit:F2})"));
         }
 
         return failures;
+    }
+
+    // The operation text is "<identity> <route> rows=<n>", so a bound matches the identity followed by a space.
+    private static double LimitOf(string operation, string className)
+    {
+        for (var index = 0; index < CostBounds.Length; index++)
+        {
+            if (operation.StartsWith(CostBounds[index].Form + " ", StringComparison.Ordinal) && string.Equals(CostBounds[index].Class, className, StringComparison.Ordinal))
+                return CostBounds[index].Bound;
+        }
+
+        return WorstClassFactor;
     }
 
     private static string GroupKey(ProofCell cell) => string.Concat(cell.Operation, "|", cell.Parameter);
