@@ -298,7 +298,7 @@ public sealed class CoreCLRWindowClassCostTests
     // SignedZeros and Ties classes of ProductRouteBlocks.
     private static MathBlockValue ClassColumn(string className) => ClassColumn(className, Rows);
 
-    private static MathBlockValue ClassColumn(string className, int rows)
+    internal static MathBlockValue ClassColumn(string className, int rows)
     {
         if (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))
             return ProductRouteBlocks.Required("vector.add@1", className, rows)[0];
