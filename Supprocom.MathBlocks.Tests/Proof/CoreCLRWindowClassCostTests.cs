@@ -121,7 +121,7 @@ public sealed class CoreCLRWindowClassCostTests
     /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. One untimed warm-up pass runs over every form and width before any timing; then per form and width
     /// five rounds time every class once in a rotated order, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
     /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (default 262,144); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
-    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026).
+    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026). Nine of those forms (the O(w) window sums, deviations and moments) are admitted to w &lt;= 256 on Subnormal only, because their Subnormal per-element cost still rises with width and no proof exists beyond w256; a wider measured cell fails.
     /// </summary>
     [Fact]
     [Trait("Category", "Performance")]
@@ -185,26 +185,28 @@ public sealed class CoreCLRWindowClassCostTests
 
     private const string SubnormalReason = "x86 subnormal assist: float adds, multiplies and divides with subnormal results take a microcode assist (about 20x per element for the compensated sum, 46x for division; CPU micro-benchmark 5 Dec 2026). The kernels re-sum each window, so the ratio grows with width toward the per-element penalty. No bit-exact faster path: pre-scaling changes the bits, and a branch-free select doesn't help. Measured max x 1.15 at widths 3/21/89.";
 
+    private const string SubnormalWidthReason = "x86 subnormal assist on the compensated per-window sums (re-summed per window, O(w)). Bound = 1.15 x the largest measured ratio over w3/21/89/256 (two to three quiet runs, 5-6 Dec 2026). Admitted for w <= 256 only: the Subnormal per-element cost still rises with width (sum: 18.5 / 25.8 / 30.6 ns per element at w21 / 89 / 256; linear-fit residuals over w21-256 up to 29%), so it isn't saturated at w256. Typical is linear in w within 20%. No bit-exact faster path (pre-scaling changes the bits; a branch-free select doesn't help). Widening the range needs a new proof (0.9.0 item).";
+
     // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (form label, class). A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
     private static readonly BoundEntry[] Bounds =
     [
-        new("window.vector.l1-norm@1", "Subnormal", 24.5, SubnormalReason),
-        new("window.vector.mean@1", "Subnormal", 22.7, SubnormalReason),
-        new("window.vector.sum@1", "Subnormal", 21.5, SubnormalReason),
-        new("window.path.maximum-relative-decline@1", "Subnormal", 14.4, SubnormalReason),
-        new("window.statistics.population-excess-kurtosis@1", "Subnormal", 13.9, SubnormalReason),
-        new("window.statistics.population-standard-deviation@1", "Subnormal", 13.5, SubnormalReason),
-        new("window.statistics.sample-standard-deviation@1", "Subnormal", 12.2, SubnormalReason),
-        new("window.statistics.population-skewness@1", "Subnormal", 9.2, SubnormalReason),
-        new("window.vector.standardize@1", "Subnormal", 9.0, SubnormalReason),
-        new("window.statistics.interquartile-range@1", "Subnormal", 4.3, SubnormalReason),
-        new("window.vector.quantile@1:q=0.25", "Subnormal", 3.7, SubnormalReason),
-        new("window.vector.quantile@1:q=0.75", "Subnormal", 3.5, SubnormalReason),
-        new("window.vector.median@1", "Subnormal", 2.5, SubnormalReason),
-        new("window.statistics.median-absolute-deviation@1", "Subnormal", 2.2, SubnormalReason),
+        new("window.vector.l1-norm@1", "Subnormal", 33.0, SubnormalWidthReason, 256),
+        new("window.vector.mean@1", "Subnormal", 28.3, SubnormalWidthReason, 256),
+        new("window.vector.sum@1", "Subnormal", 27.5, SubnormalWidthReason, 256),
+        new("window.path.maximum-relative-decline@1", "Subnormal", 15.5, SubnormalWidthReason, 256),
+        new("window.statistics.population-excess-kurtosis@1", "Subnormal", 16.7, SubnormalWidthReason, 256),
+        new("window.statistics.population-standard-deviation@1", "Subnormal", 16.1, SubnormalWidthReason, 256),
+        new("window.statistics.sample-standard-deviation@1", "Subnormal", 15.9, SubnormalWidthReason, 256),
+        new("window.statistics.population-skewness@1", "Subnormal", 15.0, SubnormalWidthReason, 256),
+        new("window.vector.standardize@1", "Subnormal", 12.2, SubnormalWidthReason, 256),
+        new("window.statistics.interquartile-range@1", "Subnormal", 4.3, SubnormalReason, int.MaxValue),
+        new("window.vector.quantile@1:q=0.25", "Subnormal", 3.7, SubnormalReason, int.MaxValue),
+        new("window.vector.quantile@1:q=0.75", "Subnormal", 3.5, SubnormalReason, int.MaxValue),
+        new("window.vector.median@1", "Subnormal", 2.5, SubnormalReason, int.MaxValue),
+        new("window.statistics.median-absolute-deviation@1", "Subnormal", 2.2, SubnormalReason, int.MaxValue),
     ];
 
-    private readonly record struct BoundEntry(string Form, string Class, double Bound, string Reason);
+    private readonly record struct BoundEntry(string Form, string Class, double Bound, string Reason, int MaxWidth);
 
     private sealed record BarForm(string Identity, bool HasProbability, float Probability)
     {
@@ -245,6 +247,13 @@ public sealed class CoreCLRWindowClassCostTests
         for (var classIndex = 0; classIndex < Classes.Length; classIndex++)
         {
             var limit = LimitOf(form, Classes[classIndex]);
+            if (width > MaxWidthOf(form, Classes[classIndex]))
+            {
+                table.Append(string.Create(CultureInfo.InvariantCulture, $"{form}\t{width}\t{rows}\t{Classes[classIndex]}\t{perRow[classIndex]:F3}\tn/a\t{limit:F2}\tFAIL\n"));
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"FAIL {form} {Classes[classIndex]}: no cost proof beyond w{MaxWidthOf(form, Classes[classIndex])} (admitted range w <= {MaxWidthOf(form, Classes[classIndex])}, Overwatch 5 Dec 2026), measured width {width}"));
+                continue;
+            }
+
             var ratio = perRow[classIndex] / typical;
             var pass = double.IsFinite(ratio) && perRow[classIndex] > 0 && ratio <= limit;
             table.Append(string.Create(CultureInfo.InvariantCulture, $"{form}\t{width}\t{rows}\t{Classes[classIndex]}\t{perRow[classIndex]:F3}\t{ratio:F2}\t{limit:F2}\t{(pass ? "pass" : "FAIL")}\n"));
@@ -262,6 +271,17 @@ public sealed class CoreCLRWindowClassCostTests
         }
 
         return TypicalLimit;
+    }
+
+    private static int MaxWidthOf(string form, string className)
+    {
+        for (var index = 0; index < Bounds.Length; index++)
+        {
+            if (string.Equals(Bounds[index].Form, form, StringComparison.Ordinal) && string.Equals(Bounds[index].Class, className, StringComparison.Ordinal))
+                return Bounds[index].MaxWidth;
+        }
+
+        return int.MaxValue;
     }
 
     // The operands the lane Facts build for the form: (x, [q,] width, fill 0).
