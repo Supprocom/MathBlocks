@@ -37,7 +37,7 @@ public sealed class LaneWindowRouteTests
     private const double GigaByte = 1_000_000_000d;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Grid, long Block, long Total)> LaneBytesCache = new(StringComparer.Ordinal);
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, MathBlockValue[][]> ScratchPrototypeCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long PerBlock, long Blocks, double Milliseconds, int Rows)> LibraryBlockCache = new(StringComparer.Ordinal);
 
     // PR device-route window forms: flat150 run specification included list (27) united with PR's default catalog walk (+ window.statistics.pseudomedian, window.vector.rank), 5 Dec 2026.
     // Pseudomedian and rank are in PR's CpuExpensive set (dropped unless IncludeExpensive, which no run sets), so the default list is the 27 forms of the included list (28 variants with quantile at 0.25 and 0.75).
@@ -302,7 +302,7 @@ public sealed class LaneWindowRouteTests
                 if (raw)
                     injected = MathBlockValue.Invalid(column.Type, "A row is not finite.");
                 expected[lane] = Evaluate(call, Inputs(form, injected, width, fill));
-                runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchPrototypes(form, width, counts[lane]));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, column, width, fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
                 if (raw)
                 {
                     var row = new[] { 0, counts[lane] / 2, counts[lane] - 1 }[(lane + seed) % 3];
@@ -337,29 +337,50 @@ public sealed class LaneWindowRouteTests
 
     // ---- host memory sizing ----
 
-    // The rows of a prototype that plans exactly one block of the window launch at this width: ResolveWindowLaunch gives one block when the threads (rows / rows per thread) are at most the block size. The median and
-    // the quantile (sources 47 and 48) slide over max(32, 2w) rows per thread; every other form of the list takes one row per thread. The prototype never has more rows than the lane.
-    private static int OneBlockRows(Form form, int width, int rows)
+    // One block's scratch of a window form at a real width, read from the library: ONE MathBlocksCUDAProgram with a single node of the form over a column of max(w + 1, 4,096) rows (a real multi-block
+    // launch) is compiled and its MathBlockCudaLaunch (MathBlocksCUDAProgram.Launches) gives ScratchBytesPerBlock and Blocks. The library figure is what the lanes are given; the block formula only checks it, and
+    // a difference throws with both numbers. Cached per form and width; the program is disposed at once.
+    private static (long PerBlock, long Blocks, double Milliseconds, int Rows) LibraryBlock(Form form, int width)
     {
-        var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
-        long perThread = source is 47 or 48 ? Math.Max(32L, 2L * width) : 1L;
-        return (int)Math.Min(rows, BlockSize * perThread);
-    }
-
-    // The operands of a plan that gives one block's scratch (planned at the lane's real width, not at a regression width), one array per dispatch of the call; shared by every lane of the cell.
-    private static MathBlockValue[][] ScratchPrototypes(Form form, int width, int rows)
-    {
-        var protoRows = OneBlockRows(form, width, rows);
-        var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}|{protoRows}");
-        if (ScratchPrototypeCache.TryGetValue(key, out var cached))
+        var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}");
+        if (LibraryBlockCache.TryGetValue(key, out var cached))
             return cached;
-        var made = Inputs(form, Column(ProductRouteBlocks.Typical, protoRows, 0, 0), width, VectorBlockCalls.Fill);
-        ScratchPrototypeCache[key] = made;
-        return made;
+        var rows = Math.Max(width + 1, 4096);
+        var contract = MathBlockCudaDeviceModule.GetOperation(form.Identity);
+        var series = Column(ProductRouteBlocks.Typical, rows, 0, 0);
+        var fill = MathBlockValue.Scalar(VectorBlockCalls.Fill);
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["series"] = series, ["fill"] = fill };
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var nodes = new List<int> { builder.Input("series", series.Type) };
+        if (form.HasProbability)
+            nodes.Add(builder.Constant(MathBlockValue.Scalar(form.Probability)));
+        nodes.Add(builder.Constant(MathBlockValue.Scalar(width)));
+        nodes.Add(builder.Input("fill", fill.Type));
+        builder.Output("result", builder.Apply(contract.Identifier, contract.Version, nodes.ToArray()));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using var program = new MathBlocksCUDAWorker().Compile(builder.Build(), inputs);
+        clock.Stop();
+        var launches = program.Launches.Where(launch => launch.Operation.Contains(contract.Identifier, StringComparison.Ordinal)).ToArray();
+        if (launches.Length != 1)
+            throw new InvalidOperationException(form.Label + " width " + width.ToString(CultureInfo.InvariantCulture) + ": expected one window launch, found " + string.Join(';', program.Launches.Select(launch => launch.Operation)));
+        var formula = BlockScratchBytes(form, width);
+        if (launches[0].ScratchBytesPerBlock != formula)
+            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows}: the library gives {launches[0].ScratchBytesPerBlock} scratch bytes per block, the block formula {formula}"));
+        var result = (launches[0].ScratchBytesPerBlock, (long)launches[0].Blocks, clock.Elapsed.TotalMilliseconds, rows);
+        LibraryBlockCache[key] = result;
+        return result;
     }
 
-    // The bytes of one lane: Grid is the planner's whole-grid scratch at the real rows (plan only, never allocated, reported); Block is the scratch the lane is given, from a plan of one block's rows at the same
-    // width, which must equal the block formula (BlockScratchBytes) or the test throws with both numbers; Total is the arena (payloads at the real rows plus the one block's scratch) the harness holds on the host and the device.
+    // The scratch each dispatch of a lane is given: one block's, the library figure (the validity sibling has the same source and the same scratch).
+    private static long[] ScratchOverride(Form form, int width, int steps)
+    {
+        var perBlock = LibraryBlock(form, width).PerBlock;
+        var sizes = new long[steps];
+        Array.Fill(sizes, perBlock);
+        return sizes;
+    }
+
+    // The bytes of one lane: Grid is the planner's whole-grid scratch at the real rows (plan only, never allocated, reported); Block is the scratch the lane is given, the library's per-block figure (LibraryBlock); Total is the arena (payloads at the real rows plus the one block's scratch) the harness holds on the host and the device.
     private static (long Grid, long Block, long Total) LaneBytes(Form form, int width, int rows, bool withSibling)
     {
         var key = string.Create(CultureInfo.InvariantCulture, $"{form.Label}|{width}|{rows}|{withSibling}");
@@ -367,8 +388,7 @@ public sealed class LaneWindowRouteTests
             return cached;
         var call = Call(form, withSibling);
         var inputs = Inputs(form, Column(ProductRouteBlocks.Typical, rows, 0, 0), width, VectorBlockCalls.Fill);
-        var blocks = ScratchPrototypes(form, width, rows);
-        var formula = BlockScratchBytes(form, width);
+        var perBlock = LibraryBlock(form, width).PerBlock;
         long grid = 0;
         long block = 0;
         long total = 0;
@@ -376,12 +396,9 @@ public sealed class LaneWindowRouteTests
         {
             var contract = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]);
             var plan = contract.PlanCUDA(inputs[step]);
-            var blockPlan = contract.PlanCUDA(blocks[step]);
-            if (blockPlan.ScratchBytes != formula)
-                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{form.Label} width {width} rows {rows} step {call.Contracts[step]}: the one-block plan gives {blockPlan.ScratchBytes} scratch bytes, the block formula {formula}"));
             grid += plan.ScratchBytes;
-            block += blockPlan.ScratchBytes;
-            total += blockPlan.ScratchBytes + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
+            block += perBlock;
+            total += perBlock + MathBlockCudaValueCodec.GetPayloadByteCount(plan.OutputType.Kind, plan.OutputCapacity) + (6 * 16);
             for (var index = 0; index < inputs[step].Length; index++)
                 total += MathBlockCudaValueCodec.GetPayloadByteCount(inputs[step][index].Type.Kind, MathBlockCudaValueCodec.GetElementCount(inputs[step][index])) + 16;
         }
@@ -526,7 +543,7 @@ public sealed class LaneWindowRouteTests
             for (var lane = 0; lane < runs.Length; lane++)
             {
                 var prototype = Column(ProductRouteBlocks.Typical, counts[lane], 0, 0);
-                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchPrototypes(form, width, counts[lane]));
+                runs[lane] = new VectorBlockRun(device, call, Inputs(form, columns[lane], width, VectorBlockCalls.Fill), Inputs(form, prototype, width, VectorBlockCalls.Fill), ScratchOverride(form, width, 2));
             }
 
             using var grid = new LaneGrid(device, runs, call.Contracts.Length, BlockSize);
@@ -600,7 +617,7 @@ public sealed class LaneWindowRouteTests
         try
         {
             for (var lane = 0; lane < lanes; lane++)
-                runs[lane] = new VectorBlockRun(device, call, [Inputs(form, column, width, VectorBlockCalls.Fill)[0]], [Inputs(form, prototype, width, VectorBlockCalls.Fill)[0]], [ScratchPrototypes(form, width, rows)[0]]);
+                runs[lane] = new VectorBlockRun(device, call, [Inputs(form, column, width, VectorBlockCalls.Fill)[0]], [Inputs(form, prototype, width, VectorBlockCalls.Fill)[0]], ScratchOverride(form, width, 1));
             using var grid = new LaneGrid(device, runs, 1, BlockSize);
             return grid.Nanoseconds();
         }
@@ -749,7 +766,7 @@ public sealed class LaneWindowRouteTests
             for (var index = 0; index < Pairs.Length; index++)
             {
                 var pair = Pairs[index];
-                Say(string.Create(CultureInfo.InvariantCulture, $"PR fit {pair.Form.Label} width {pair.Width} rows {Rows[0]}: block_scratch_bytes {pair.BlockScratch} grid_scratch_bytes {pair.GridScratch} pr38_block_bytes {pair.Pr38Block} pr38_grid_bytes {pair.Pr38Grid} pr38_fits_block {pair.FitsBlock} pr38_fits_grid {pair.FitsGrid} runs {pair.Runs}"));
+                Say(string.Create(CultureInfo.InvariantCulture, $"PR fit {pair.Form.Label} width {pair.Width} rows {Rows[0]}: block_scratch_bytes {pair.BlockScratch} grid_scratch_bytes {pair.GridScratch} pr38_block_bytes {pair.Pr38Block} pr38_grid_bytes {pair.Pr38Grid} pr38_fits_block {pair.FitsBlock} pr38_fits_grid {pair.FitsGrid} runs {pair.Runs}; library per_block {LibraryBlock(pair.Form, pair.Width).PerBlock} blocks {LibraryBlock(pair.Form, pair.Width).Blocks} at {LibraryBlock(pair.Form, pair.Width).Rows} rows, compile {LibraryBlock(pair.Form, pair.Width).Milliseconds:F0} ms"));
             }
 
             var byBlock = Pairs.Where(pair => !pair.FitsBlock).ToArray();

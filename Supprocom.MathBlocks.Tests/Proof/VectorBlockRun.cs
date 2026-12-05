@@ -44,10 +44,10 @@ internal sealed class VectorBlockRun : IDisposable
     }
 
     /// <summary>
-    /// Builds the run as above, and sizes each dispatch's scratch from <paramref name="scratchPrototypes"/> when given: the scratch bytes of a plan made from those operands (for a window form, a
-    /// prototype of one block's rows gives one block's scratch, as PatternResearcher allocates a lane), while the payloads and the output are planned from <paramref name="prototypes"/> as before.
+    /// Builds the run as above, and gives each dispatch exactly <paramref name="scratchBytes"/> of scratch when given (for a window form, one block's scratch, as PatternResearcher allocates a lane),
+    /// while the payloads and the output are planned from <paramref name="prototypes"/> as before.
     /// </summary>
-    internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, MathBlockValue[][]? scratchPrototypes)
+    internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, long[]? scratchBytes)
     {
         launch = device.Launch;
         begin = device.Begin;
@@ -62,7 +62,7 @@ internal sealed class VectorBlockRun : IDisposable
         {
             contracts[step] = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]);
             plans[step] = contracts[step].PlanCUDA(prototypes?[step] ?? inputs[step]);
-            ScratchBytes[step] = scratchPrototypes is null ? plans[step].ScratchBytes : contracts[step].PlanCUDA(scratchPrototypes[step]).ScratchBytes;
+            ScratchBytes[step] = scratchBytes is null ? plans[step].ScratchBytes : checked((int)scratchBytes[step]);
             slotCount += inputs[step].Length + 1;
         }
 
