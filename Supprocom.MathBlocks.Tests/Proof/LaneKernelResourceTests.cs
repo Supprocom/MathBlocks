@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
