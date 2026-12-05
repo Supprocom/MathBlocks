@@ -7,13 +7,14 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// Times one-node MathBlocksCUDAProgram graphs of the window forms (quantile at 0.25 and 0.75: 28 variants), per width (MATHBLOCKS_GRAPH_WINDOW_WIDTHS, default 3,21,89,168) and rows
-/// (MATHBLOCKS_GRAPH_WINDOW_ROWS, default 4096,262144). The small row count shows the per-launch overhead, the large one the per-row cost. Each cell is compiled once, outside the timing; the timed
+/// (MATHBLOCKS_GRAPH_WINDOW_ROWS, default 4096,262144) and resident launches per sample (MATHBLOCKS_GRAPH_WINDOW_CALLS, default 1; with K above 1 a sample is K launches and one synchronization, recorded as elapsed / K). The small row count shows the per-launch overhead, the large one the per-row cost. Each cell is compiled once, outside the timing; the timed
 /// section is the resident graph launch plus the stream synchronization (inputs uploaded once, outputs not downloaded), one warm-up and the median of 15 runs. The TSV is graph-window-timing.tsv.
 /// </summary>
 public sealed class GraphRouteWindowTimingTests
 {
     private const string WidthsVariable = "MATHBLOCKS_GRAPH_WINDOW_WIDTHS";
     private const string RowsVariable = "MATHBLOCKS_GRAPH_WINDOW_ROWS";
+    private const string CallsVariable = "MATHBLOCKS_GRAPH_WINDOW_CALLS";
     private const string QuantileIdentity = "window.vector.quantile@1";
     private const int Runs = 15;
 
@@ -58,7 +59,9 @@ public sealed class GraphRouteWindowTimingTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var widths = ParseList(WidthsVariable, [3, 21, 89, 168]);
         var rowCounts = ParseList(RowsVariable, [4096, 262144]);
-        var table = new StringBuilder("form\twidth\trows\tlaunches\tmedian_ns\tns_per_row\n");
+        var calls = ParseList(CallsVariable, [1])[0];
+        var table = new StringBuilder(calls == 1 ? "form\twidth\trows\tlaunches\tmedian_ns\tns_per_row\n" : "form\twidth\trows\tlaunches\tmedian_ns\tns_per_row\tcalls_per_sample\n");
+        Console.WriteLine(string.Concat("calls per sample: ", calls.ToString(CultureInfo.InvariantCulture)));
         var ran = 0;
         var expected = Forms.Length * widths.Length * rowCounts.Length;
         var worker = new MathBlocksCUDAWorker();
@@ -89,9 +92,10 @@ public sealed class GraphRouteWindowTimingTests
                     for (var run = 0; run < Runs; run++)
                     {
                         var start = Stopwatch.GetTimestamp();
-                        program.ExecuteResident();
+                        for (var call = 0; call < calls; call++)
+                            program.ExecuteResident();
                         program.Synchronize();
-                        times[run] = Stopwatch.GetElapsedTime(start).TotalNanoseconds;
+                        times[run] = Stopwatch.GetElapsedTime(start).TotalNanoseconds / calls;
                     }
 
                     Array.Sort(times);
@@ -99,7 +103,10 @@ public sealed class GraphRouteWindowTimingTests
                     var perRow = median / rows;
                     table.Append(label).Append('\t').Append(width.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(rows.ToString(CultureInfo.InvariantCulture))
                         .Append('\t').Append(launches.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(median.ToString("F0", CultureInfo.InvariantCulture))
-                        .Append('\t').Append(perRow.ToString("F4", CultureInfo.InvariantCulture)).Append('\n');
+                        .Append('\t').Append(perRow.ToString("F4", CultureInfo.InvariantCulture));
+                    if (calls != 1)
+                        table.Append('\t').Append(calls.ToString(CultureInfo.InvariantCulture));
+                    table.Append('\n');
                     summary.Append(" w").Append(width.ToString(CultureInfo.InvariantCulture)).Append(" r").Append(rows.ToString(CultureInfo.InvariantCulture))
                         .Append(" l").Append(launches.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(median.ToString("F0", CultureInfo.InvariantCulture)).Append("ns;");
                     ran++;
