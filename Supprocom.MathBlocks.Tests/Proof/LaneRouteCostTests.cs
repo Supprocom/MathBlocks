@@ -43,7 +43,7 @@ public sealed class LaneRouteCostTests
 
     /// <summary>
     /// Verifies bar (iii) on the lane route at PatternResearcher's lane occupancy: a grid of MATHBLOCKS_LANE_GRID lanes (default 114, which is 38 SMs x 3 resident blocks; PR
-    /// GenericExecutionDeviceDefinition.cs:17 and ResearchGpuDeviceDerivations.cs:34), each lane a block of 128 threads on its own slots and data, the same harness as
+    /// GenericExecutionDeviceDefinition.cs:17 and PatternResearcher's device derivations file, line 34), each lane a block of 128 threads on its own slots and data, the same harness as
     /// LaneRouteGrowthProfileTests.MultiLaneGrowthProfile. Four times the rows (262,144 to 1,048,576, Typical class) costs at most five times the launch time, for every block. The growth of
     /// one lane alone stays reported by SingleLaneGrowthProfile and is not the bar. Three blocks are named out of the failure logic and still print their numbers: vector.rank (O(n^2) on the device,
     /// VectorModule.cs:350-363, a whole-series block PR cannot reach; timed at 65,536 and 262,144 rows), and vector.linspace and vector.repeat (their output length comes from a scalar, not from the rows).
