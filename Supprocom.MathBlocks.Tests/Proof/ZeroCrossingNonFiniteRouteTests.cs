@@ -43,7 +43,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         {
             var bad = Cases[index];
             var input = OperandOf(column, clean, bad);
-            Say(string.Create(CultureInfo.InvariantCulture, $"case {bad.Name}: operand IsValid={input.IsValid}"));
+            Say($"case {bad.Name}: operand IsValid={input.IsValid}");
             var value = ValueRoute(input);
             var span = SpanRoute(input);
             var batch = BatchRoute(input);
@@ -80,7 +80,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         var expected = ValueRoute(OperandOf(column, clean, bad));
         var lane = Guarded("lane", () => LaneRoute(device, column, bad));
         var graph = Guarded("graph", () => GraphRoute(column, clean, bad));
-        Say(string.Create(CultureInfo.InvariantCulture, $"case {bad.Name}"));
+        Say($"case {bad.Name}");
         Say("  " + Summary(expected));
         Say("  " + Summary(lane));
         Say("  " + Summary(graph));
@@ -109,12 +109,12 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         try
         {
             var made = MathBlockValue.Vector(poisoned, MathBlockUnit.Dimensionless);
-            Say(string.Create(CultureInfo.InvariantCulture, $"factory MathBlockValue.Vector with {bad.Name}: returned IsValid={made.IsValid}"));
+            Say($"factory MathBlockValue.Vector with {bad.Name}: returned IsValid={made.IsValid}");
             return made;
         }
-        catch (Exception exception)
+        catch (ArgumentException exception)
         {
-            Say(string.Create(CultureInfo.InvariantCulture, $"factory MathBlockValue.Vector with {bad.Name}: threw {exception.GetType().Name}: {exception.Message}"));
+            Say($"factory MathBlockValue.Vector with {bad.Name}: threw {exception.GetType().Name}: {exception.Message}");
             return MathBlockValue.Invalid(column.Type, "A row is not finite.");
         }
     }
@@ -125,23 +125,23 @@ public sealed class ZeroCrossingNonFiniteRouteTests
 
     // ---- CoreCLR routes ----
 
-    private static Outcome ValueRoute(MathBlockValue series)
+    private static Outcome ValueRoute(MathBlockValue series) =>
+        Guarded("value", () => ValueCore(series));
+
+    private static Outcome ValueCore(MathBlockValue series)
     {
-        try
         {
             var form = MathBlockCudaDeviceModule.GetOperation(Form).EvaluateCoreCLR(FormOperands(series));
             var flags = MathBlockCudaDeviceModule.GetOperation(Validity).EvaluateCoreCLR(ValidityOperands(series));
             return Outcome.From("value", form, flags);
         }
-        catch (Exception exception)
-        {
-            return Outcome.Threw("value", exception);
-        }
     }
 
-    private static Outcome SpanRoute(MathBlockValue series)
+    private static Outcome SpanRoute(MathBlockValue series) =>
+        Guarded("span", () => SpanCore(series));
+
+    private static Outcome SpanCore(MathBlockValue series)
     {
-        try
         {
             var formOutput = new float[Rows];
             var flagOutput = new float[Rows];
@@ -151,22 +151,16 @@ public sealed class ZeroCrossingNonFiniteRouteTests
             var marks = flags.IsValid ? Array.ConvertAll(flagOutput[..flags.Rows], flag => flag != 0f) : [];
             return new Outcome("span", null, form.IsValid, values, flags.IsValid, marks);
         }
-        catch (Exception exception)
-        {
-            return Outcome.Threw("span", exception);
-        }
     }
 
-    private static Outcome BatchRoute(MathBlockValue series)
+    private static Outcome BatchRoute(MathBlockValue series) =>
+        Guarded("batch", () => BatchCore(series));
+
+    private static Outcome BatchCore(MathBlockValue series)
     {
-        try
         {
             var form = MathBlocksWindowBatch.Evaluate(series, Form, [Width], Fill)[0];
             return Outcome.From("batch", form, null);
-        }
-        catch (Exception exception)
-        {
-            return Outcome.Threw("batch", exception);
         }
     }
 
@@ -174,14 +168,9 @@ public sealed class ZeroCrossingNonFiniteRouteTests
 
     private static Outcome Guarded(string route, Func<Outcome> run)
     {
-        try
-        {
-            return run();
-        }
-        catch (Exception exception)
-        {
-            return Outcome.Threw(route, exception);
-        }
+        Outcome? outcome = null;
+        var exception = Record.Exception(() => outcome = run());
+        return exception is null && outcome is not null ? outcome : Outcome.Threw(route, exception ?? new InvalidOperationException("The route gave no outcome."));
     }
 
     private static Outcome LaneRoute(VectorBlockDevice device, MathBlockValue column, Case bad)
@@ -225,7 +214,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
 
         var named = Named(MathBlockValue.Vector(numerator, MathBlockUnit.Dimensionless), MathBlockValue.Vector(denominator, MathBlockUnit.Dimensionless), fill);
         var onCoreCLR = program.Evaluate(named)["result"];
-        Say(string.Create(CultureInfo.InvariantCulture, $"  graph route on CoreCLR (program.Evaluate): valid={onCoreCLR.IsValid}"));
+        Say($"  graph route on CoreCLR (program.Evaluate): valid={onCoreCLR.IsValid}");
         compiled.UploadInputs(named);
         compiled.ExecuteResident();
         compiled.Synchronize();
@@ -262,7 +251,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         if (expected.Error is not null)
             return found;
         if (expected.FormValid != actual.FormValid)
-            found.Add(string.Create(CultureInfo.InvariantCulture, $"form validity: {expectedName} {expected.FormValid}, {actualName} {actual.FormValid}"));
+            found.Add($"form validity: {expectedName} {expected.FormValid}, {actualName} {actual.FormValid}");
         else if (expected.FormValid)
             ValueDifferences(expected.Values, actual.Values, expectedName, actualName, found);
         if (expected.Flags is not null && actual.Flags is not null)
@@ -289,7 +278,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
     {
         if (expected.FlagsValid != actual.FlagsValid)
         {
-            found.Add(string.Create(CultureInfo.InvariantCulture, $"flag validity: {expectedName} {expected.FlagsValid}, {actualName} {actual.FlagsValid}"));
+            found.Add($"flag validity: {expectedName} {expected.FlagsValid}, {actualName} {actual.FlagsValid}");
             return;
         }
 
@@ -320,7 +309,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
     private static string Summary(Outcome outcome)
     {
         if (outcome.Error is { } error)
-            return string.Create(CultureInfo.InvariantCulture, $"{outcome.Route,-6} threw {error}");
+            return $"{outcome.Route,-6} threw {error}";
         var probes = new string[ProbeRows.Length];
         for (var index = 0; index < probes.Length; index++)
         {
