@@ -132,19 +132,14 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         TimeUnary(table, "exponential", "all bit patterns", anyBits, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
         TimeUnary(table, "natural logarithm", "typical (0, 1e4]", positiveTypical, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
         TimeUnary(table, "natural logarithm", "all positive bit patterns", positiveBits, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
-        var real = MathBlockRealFrameColumns.Load();
-        if (real is null)
-            output.WriteLine("The real frame file " + MathBlockRealFrameColumns.Path + " does not exist; the real classes are skipped.");
-        else
-        {
-            var logRatios = TileToTimedRows(real.Value.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray());
-            var ratios = TileToTimedRows(real.Value.Ratios);
-            var prices = TileToTimedRows(real.Value.Prices);
-            TimeUnary(table, "exponential", "real-exp-logratio", logRatios, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-            TimeUnary(table, "exponential", "real-price-level", prices, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-            TimeUnary(table, "natural logarithm", "real-logratio", ratios, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
-            TimeUnary(table, "natural logarithm", "real-price-level", prices, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
-        }
+        var spoof = MathBlockSpoofFrameColumns.Get();
+        var logRatios = TileToTimedRows(spoof.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray());
+        var ratios = TileToTimedRows(spoof.Ratios);
+        var prices = TileToTimedRows(spoof.Prices);
+        TimeUnary(table, "exponential", "spoof-exp-logratio", logRatios, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
+        TimeUnary(table, "exponential", "spoof-price-level", prices, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
+        TimeUnary(table, "natural logarithm", "spoof-logratio", ratios, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        TimeUnary(table, "natural logarithm", "spoof-price-level", prices, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
 
         TimeBinary(table, "positive (0, 1e4] to non-integer exponents in [-10, 10]", positiveTypical, exponents);
 

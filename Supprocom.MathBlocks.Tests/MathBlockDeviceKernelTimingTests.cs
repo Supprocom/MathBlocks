@@ -19,10 +19,10 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
 
     /// <summary>
     /// Times the kernel of vector.exponential and of vector.natural-logarithm over 2^24 rows per input class (the four classes of the CPU timing test, the four classes that reach the branches of the new code, an invalid-mixed class with a NaN
-    /// or infinity in every 16th row, so two per warp, and, when the real frame file exists, real-logratio, real-exp-logratio and real-price-level): 3 warm-up launches, then 21 timed launches, median and minimum, with the inputs uploaded once per class.
+    /// or infinity in every 16th row, so two per warp, and spoof-logratio, spoof-exp-logratio and spoof-price-level): 3 warm-up launches, then 21 timed launches, median and minimum, with the inputs uploaded once per class.
     /// The output of the last launch is compared bit for bit with the CPU routine over the whole buffer, both as it is (parity_raw_mismatches) and with every non-finite CPU result taken as the quiet NaN 0x7fc00000
     /// (parity_canonical_mismatches); the Fact fails when a class matches neither way. The table (function, class, rows, median_us, min_us, ns_per_row, gbytes_per_s of 12 bytes per row: the input read, the output write and the validity write, and the
-    /// two mismatch counts) goes to device-kernel-timing.tsv beside the test assembly. The real file is read only, never written, and its values are not copied anywhere.
+    /// two mismatch counts) goes to device-kernel-timing.tsv beside the test assembly. The spoof columns are seeded in-memory data (ProofSpoofMarketData).
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -31,9 +31,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         VectorBlockDriver.Initialize();
-        var real = MathBlockRealFrameColumns.Load();
-        if (real is null)
-            output.WriteLine("The real frame file " + MathBlockRealFrameColumns.Path + " does not exist; the real classes are skipped.");
+        var spoof = MathBlockSpoofFrameColumns.Get();
         var table = new StringBuilder("function\tclass\trows\tmedian_us\tmin_us\tns_per_row\tgbytes_per_s\tparity_raw_mismatches\tparity_canonical_mismatches\n");
         var failures = new List<string>();
         foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
@@ -51,7 +49,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
             try
             {
                 VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
-                foreach (var (label, make) in Classes(string.Equals(name, "exponential", StringComparison.Ordinal), real))
+                foreach (var (label, make) in Classes(string.Equals(name, "exponential", StringComparison.Ordinal), spoof))
                 {
                     var inputs = make();
                     var (median, minimum, deviceBits) = TimeKernel(function, started, finished, inputs);
@@ -75,7 +73,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
     }
 
-    private static List<(string Label, Func<uint[]> Make)> Classes(bool exponential, (float[] Ratios, float[] Prices)? real)
+    private static List<(string Label, Func<uint[]> Make)> Classes(bool exponential, (float[] Ratios, float[] Prices) spoof)
     {
         var classes = new List<(string, Func<uint[]>)>
         {
@@ -85,13 +83,10 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
             (exponential ? "results near overflow [88, 88.72]" : "near 1 (1 +- 0.05)", () => Fill(4, random => exponential ? Bits(88.0 + (random.NextDouble() * 0.72)) : Bits(1.0 + ((random.NextDouble() - 0.5) * 0.1)))),
             ("invalid mixed (every 16th row NaN or infinity)", () => InvalidMixed(exponential)),
         };
-        if (real is { } columns)
-        {
-            classes.Add(exponential
-                ? ("real-exp-logratio", () => Tile(columns.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray()))
-                : ("real-logratio", () => Tile(columns.Ratios)));
-            classes.Add(("real-price-level", () => Tile(columns.Prices)));
-        }
+        classes.Add(exponential
+            ? ("spoof-exp-logratio", () => Tile(spoof.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray()))
+            : ("spoof-logratio", () => Tile(spoof.Ratios)));
+        classes.Add(("spoof-price-level", () => Tile(spoof.Prices)));
 
         return classes;
     }

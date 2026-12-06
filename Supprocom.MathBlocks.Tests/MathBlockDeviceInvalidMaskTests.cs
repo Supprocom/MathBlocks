@@ -72,8 +72,8 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Times the kernel alone (CUDA events, 3 warm-up and 21 timed launches) of vector.exponential and vector.natural-logarithm over 2^24 rows on five classes: typical, 100% overflow (the real price level, 1e4 to 6e4, as the
-    /// argument of the exponential, and its negation for the logarithm; a deterministic draw over the same range when the real frame file does not exist), all bit patterns, every 16th row NaN, +Infinity, -Infinity, 0 or negative
+    /// Times the kernel alone (CUDA events, 3 warm-up and 21 timed launches) of vector.exponential and vector.natural-logarithm over 2^24 rows on five classes: typical, 100% overflow (the spoof price level, 1e4 to 6e4, as the
+    /// argument of the exponential, and its negation for the logarithm), all bit patterns, every 16th row NaN, +Infinity, -Infinity, 0 or negative
     /// in turn, and 100% NaN. The table (function, class, rows, median_us, min_us, ns_per_row) goes to device-atomic-fix-timing.tsv beside the test assembly. Timing is data; nothing is asserted.
     /// </summary>
     [Fact]
@@ -83,7 +83,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         VectorBlockDriver.Initialize();
-        var real = MathBlockRealFrameColumns.Load();
+        var spoof = MathBlockSpoofFrameColumns.Get();
         var table = new StringBuilder("function\tclass\trows\tmedian_us\tmin_us\tns_per_row\n");
         foreach (var (identifier, name) in new[] { ("vector.exponential", "exponential"), ("vector.natural-logarithm", "natural logarithm") })
         {
@@ -102,7 +102,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
                     ("typical", () => MathBlockDeviceKernelTimingTests.Fill(1, random => isExponential
                         ? MathBlockDeviceKernelTimingTests.Bits((random.NextDouble() * 194.0) - 105.0)
                         : MathBlockDeviceKernelTimingTests.Bits(random.NextDouble() * 10_000.0))),
-                    (isExponential ? "100% overflow (1e4..6e4)" : "100% invalid (-6e4..-1e4)", () => PriceLevel(real, isExponential)),
+                    (isExponential ? "100% overflow (1e4..6e4)" : "100% invalid (-6e4..-1e4)", () => PriceLevel(spoof, isExponential)),
                     ("all bit patterns", () => MathBlockDeviceKernelTimingTests.Fill(2, random => (uint)random.NextInt64(0, 1L << 32))),
                     ("every 16th row NaN, +Inf, -Inf, 0 or negative", EveryTimingSixteenth),
                     ("100% NaN", () => Enumerable.Repeat(QuietNaN, TimingRows).ToArray()),
@@ -125,11 +125,9 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         output.WriteLine(table.ToString());
     }
 
-    private static uint[] PriceLevel((float[] Ratios, float[] Prices)? real, bool positive)
+    private static uint[] PriceLevel((float[] Ratios, float[] Prices) spoof, bool positive)
     {
-        var inputs = real is { } columns
-            ? MathBlockDeviceKernelTimingTests.Tile(columns.Prices)
-            : MathBlockDeviceKernelTimingTests.Fill(3, random => MathBlockDeviceKernelTimingTests.Bits(10_000.0 + (random.NextDouble() * 50_000.0)));
+        var inputs = MathBlockDeviceKernelTimingTests.Tile(spoof.Prices);
         if (!positive)
         {
             for (var row = 0; row < inputs.Length; row++)
