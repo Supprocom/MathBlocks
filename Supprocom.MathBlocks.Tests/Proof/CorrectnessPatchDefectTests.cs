@@ -5,27 +5,25 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// The defects of 0.7.1's device route that the 0.7.2 correctness patch fixes, one Fact each, every one comparing the device (MathBlocksCUDAProgram, the graph route) with CoreCLR.
-/// D3: vector.linspace with count 1 gives the start value. D4: vector.normalize-l1 and vector.normalize-l2 of a 0-row vector give a valid empty vector. D5: a row of the operand that is NaN,
-/// +infinity or -infinity makes the result invalid. A vector value cannot hold such a row (MathBlockValue.Vector throws), so each bad row is made inside the program: the operand is the quotient
-/// of two inputs, and 0/0 is NaN, 1/0 is +infinity and -1/0 is -infinity at the row (a scalar operand is the quotient of two scalars). The control run of every case has no bad row and must agree
-/// with CoreCLR and be valid, so that an invalid result of a bad-row case is the effect of the bad row alone.
+/// D3: vector.linspace with count 1 gives the start value. D4: vector.normalize-l1 and vector.normalize-l2 of a 0-row vector give a valid empty vector. D5: a row that is NaN, +infinity or -infinity in a
+/// valid operand slot (or a scalar that is not finite in a valid scalar slot) makes the result invalid. A CoreCLR vector holds only finite rows, so the graph route cannot make that state; a consumer's
+/// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. D5 is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
+/// result is CoreCLR's with that operand invalid.
 /// </summary>
 public sealed class CorrectnessPatchDefectTests
 {
     private const int Rows = 129;
     private const string Linspace = "vector.linspace@1";
 
-    private static readonly string[] RowParallel =
+    private static readonly string[] D5Operations =
     [
-        .. ProductRouteBlocks.Arithmetic, .. ProductRouteBlocks.DomainArithmetic, .. LogicBlocks.VectorComparisons, LogicBlocks.VectorSelect
+        "vector.absolute@1", "vector.add-scalar@1", "vector.add@1", "vector.subtract@1", "vector.multiply@1", "vector.divide@1", "vector.append@1", "vector.prepend@1",
+        "vector.concatenate@1", "vector.slice@1", "vector.gather@1", "vector.exponential@1", "vector.natural-logarithm@1", "vector.square-root@1", "vector.normalize-l1@1",
+        "vector.normalize-l2@1", "vector.positive-part@1", "vector.sign@1", "vector.square@1", "vector.power@1", "vector.rank@1", "vector.reverse@1", "vector.scale@1"
     ];
 
     private static readonly string[] AppendAndPrepend = ["vector.append@1", "vector.prepend@1"];
-    private static readonly string[] SliceAndGather = ["vector.slice@1", "vector.gather@1"];
-
-    // The numerator over a zero denominator: zero is NaN, one is +infinity, minus one is -infinity.
-    private static readonly string[] KindNames = ["NaN", "+infinity", "-infinity"];
-    private static readonly float[] Numerators = [0f, 1f, -1f];
+    private static readonly float[] BadValues = [float.NaN, float.PositiveInfinity, float.NegativeInfinity];
 
     /// <summary>D3: vector.linspace with count 1 returns the start value, as CoreCLR does.</summary>
     [Fact]
@@ -60,59 +58,30 @@ public sealed class CorrectnessPatchDefectTests
     [Trait("Category", "CudaDevice")]
     public void D4NormalizeL2OfAnEmptyVectorIsAValidEmptyVectorOnTheDevice() => CheckEmptyNormalize("vector.normalize-l2@1");
 
-    /// <summary>D5: a NaN row in any vector operand of a row-parallel vector block makes the result invalid.</summary>
+    /// <summary>D5: a row that is NaN, +infinity or -infinity in a valid vector operand slot makes the result invalid, as the invalid operand does on CoreCLR.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void D5ANaNRowInAnOperandMakesTheResultInvalidOnTheDevice() => CheckRowParallel(0);
-
-    /// <summary>D5: a +infinity row in any vector operand of a row-parallel vector block makes the result invalid.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void D5APositiveInfinityRowInAnOperandMakesTheResultInvalidOnTheDevice() => CheckRowParallel(1);
-
-    /// <summary>D5: a -infinity row in any vector operand of a row-parallel vector block makes the result invalid.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void D5ANegativeInfinityRowInAnOperandMakesTheResultInvalidOnTheDevice() => CheckRowParallel(2);
-
-    /// <summary>D5: append and prepend with a NaN, +infinity or -infinity scalar give an invalid result.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void D5AppendAndPrependOfANonFiniteScalarAreInvalidOnTheDevice()
+    public void D5ANonFiniteRowInAValidOperandSlotMakesTheResultInvalidOnTheDevice()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        for (var index = 0; index < AppendAndPrepend.Length; index++)
-        {
-            var identity = AppendAndPrepend[index];
-            using var run = new BadOperandRun(identity, Prototype(identity), 1);
-            for (var kind = 0; kind < Numerators.Length; kind++)
-                run.Check(failures, kind, 0);
-        }
-
-        ProofBar.Fail("D5 append and prepend of a non-finite scalar", failures);
+        using var device = new VectorBlockDevice();
+        for (var index = 0; index < D5Operations.Length; index++)
+            CheckRows(device, D5Operations[index], failures);
+        FailD5("D5 non-finite row in a valid operand slot", failures);
     }
 
-    /// <summary>D5: slice and gather with a NaN, +infinity or -infinity row in an operand give an invalid result (the slice takes every row; the gather reads every row once).</summary>
+    /// <summary>D5: append and prepend with a NaN, +infinity or -infinity scalar in a valid slot give an invalid result.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void D5SliceAndGatherOfANonFiniteOperandRowAreInvalidOnTheDevice()
+    public void D5ANonFiniteScalarInAValidSlotMakesAppendAndPrependInvalidOnTheDevice()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
-        for (var index = 0; index < SliceAndGather.Length; index++)
-        {
-            var identity = SliceAndGather[index];
-            var prototype = Prototype(identity);
-            for (var operand = 0; operand < prototype.Length; operand++)
-            {
-                if (prototype[operand].Type.Kind != MathBlockValueKind.Vector)
-                    continue;
-                CheckOperand(failures, identity, prototype, operand);
-            }
-        }
-
-        ProofBar.Fail("D5 slice and gather of a non-finite operand row", failures);
+        using var device = new VectorBlockDevice();
+        for (var index = 0; index < AppendAndPrepend.Length; index++)
+            CheckScalars(device, AppendAndPrepend[index], failures);
+        FailD5("D5 non-finite scalar in a valid slot", failures);
     }
 
     private static void CheckEmptyNormalize(string identity)
@@ -129,176 +98,65 @@ public sealed class CorrectnessPatchDefectTests
         Assert.Null(LogicBlocks.Difference(expected, actual));
     }
 
-    private static void CheckRowParallel(int kind)
+    private static void CheckRows(VectorBlockDevice device, string identity, List<string> failures)
     {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var failures = new List<string>();
-        for (var index = 0; index < RowParallel.Length; index++)
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        var valid = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, Rows);
+        for (var operand = 0; operand < valid.Length; operand++)
         {
-            var identity = RowParallel[index];
-            var prototype = Prototype(identity);
-            for (var operand = 0; operand < prototype.Length; operand++)
+            if (valid[operand].Type.Kind != MathBlockValueKind.Vector || valid[operand].Type.Rows <= 0)
+                continue;
+            var own = valid[operand].Type.Rows;
+            int[] badRows = [0, own / 2, own - 1];
+            var expected = contract.EvaluateCoreCLR(WithInvalid(valid, operand, "A row is not finite."));
+            for (var valueIndex = 0; valueIndex < BadValues.Length; valueIndex++)
             {
-                if (prototype[operand].Type.Kind == MathBlockValueKind.Vector)
-                    CheckOperand(failures, identity, prototype, operand, kind);
+                for (var rowIndex = 0; rowIndex < badRows.Length; rowIndex++)
+                {
+                    using var run = new VectorBlockRun(device, call, [valid]);
+                    run.SetInputRow(0, operand, badRows[rowIndex], BadValues[valueIndex]);
+                    AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} operand {operand} row {badRows[rowIndex]} value {BadValues[valueIndex]}"), expected, run.Execute()[0]);
+                }
             }
         }
-
-        ProofBar.Fail("D5 " + KindNames[kind] + " row in an operand", failures);
     }
 
-    private static void CheckOperand(List<string> failures, string identity, MathBlockValue[] prototype, int operand, int onlyKind = -1)
+    private static void CheckScalars(VectorBlockDevice device, string identity, List<string> failures)
     {
-        using var run = new BadOperandRun(identity, prototype, operand);
-        int[] badRows = [0, Rows / 2, Rows - 1];
-        for (var kind = 0; kind < Numerators.Length; kind++)
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        var valid = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, Rows);
+        var scalar = Array.FindIndex(valid, operand => operand.Type.Kind == MathBlockValueKind.Scalar);
+        if (scalar < 0)
         {
-            if (onlyKind >= 0 && kind != onlyKind)
-                continue;
-            for (var rowIndex = 0; rowIndex < badRows.Length; rowIndex++)
-                run.Check(failures, kind, badRows[rowIndex]);
+            failures.Add(identity + ": no scalar operand");
+            return;
+        }
+
+        var expected = contract.EvaluateCoreCLR(WithInvalid(valid, scalar, "The scalar is not finite."));
+        for (var valueIndex = 0; valueIndex < BadValues.Length; valueIndex++)
+        {
+            using var run = new VectorBlockRun(device, call, [valid]);
+            run.SetInputScalar(0, scalar, BadValues[valueIndex]);
+            AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} scalar operand {scalar} value {BadValues[valueIndex]}"), expected, run.Execute()[0]);
         }
     }
 
-    // Typical operands of the block at Rows rows; the slice takes every row and the gather reads every row once, so that a bad row is read wherever it is.
-    private static MathBlockValue[] Prototype(string identity)
+    private static MathBlockValue[] WithInvalid(MathBlockValue[] valid, int operand, string reason)
     {
-        var operands = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, Rows);
-        switch (identity)
-        {
-            case "vector.slice@1":
-                operands[1] = MathBlockValue.Scalar(0f);
-                operands[2] = MathBlockValue.Scalar(Rows);
-                break;
-            case "vector.gather@1":
-                var indices = new float[Rows];
-                for (var row = 0; row < Rows; row++)
-                    indices[row] = Rows - 1 - row;
-                operands[1] = MathBlockValue.Vector(indices, MathBlockUnit.Dimensionless);
-                break;
-            default:
-                break;
-        }
-
-        return operands;
+        var inputs = (MathBlockValue[])valid.Clone();
+        inputs[operand] = MathBlockValue.Invalid(valid[operand].Type, reason);
+        return inputs;
     }
+
+    private static void FailD5(string bar, List<string> failures) =>
+        Assert.True(failures.Count == 0, $"{bar}: {failures.Count} cell(s):\n" + string.Join('\n', failures.Take(60)));
 
     private static void AddDifference(List<string> failures, string label, MathBlockValue expected, MathBlockValue actual)
     {
         var difference = LogicBlocks.Difference(expected, actual);
         if (difference is not null)
             failures.Add($"{label}: {difference}");
-    }
-
-    /// <summary>
-    /// One block compiled through MathBlocksCUDAProgram with one operand produced inside the program as the quotient of two inputs (a vector divide or a scalar divide), so that the divide
-    /// can give the bad row. The other operands are inputs.
-    /// </summary>
-    private sealed class BadOperandRun : IDisposable
-    {
-        private const string Result = "result";
-        private const string Numerator = "numerator";
-        private const string Denominator = "denominator";
-
-        private readonly string identity;
-        private readonly MathBlockValue[] prototype;
-        private readonly int operand;
-        private readonly MathBlockProgram program;
-        private readonly MathBlocksCUDAProgram compiled;
-        private bool controlRun;
-
-        internal BadOperandRun(string identity, MathBlockValue[] prototype, int operand)
-        {
-            this.identity = identity;
-            this.prototype = prototype;
-            this.operand = operand;
-            var operation = MathBlockCatalog.Standard.Get(identity[..^2]);
-            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-            var nodes = new int[prototype.Length];
-            for (var index = 0; index < nodes.Length; index++)
-            {
-                if (index != operand)
-                    nodes[index] = builder.Input(Name(index), prototype[index].Type);
-            }
-
-            var divide = prototype[operand].Type.Kind == MathBlockValueKind.Vector ? "vector.divide" : "scalar.divide";
-            nodes[operand] = builder.Apply(divide, 1, builder.Input(Numerator, prototype[operand].Type), builder.Input(Denominator, prototype[operand].Type));
-            program = builder.Output(Result, builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-            compiled = new MathBlocksCUDAWorker().Compile(program, Named(-1, 0));
-        }
-
-        /// <summary>Runs the control (no bad row) and the bad row of the kind, and adds each disagreement or each device result that is not invalid to the failures.</summary>
-        internal void Check(List<string> failures, int kind, int row)
-        {
-            var where = string.Create(CultureInfo.InvariantCulture, $"{identity} operand {operand} {KindNames[kind]} row {row}");
-            if (!controlRun)
-            {
-                controlRun = true;
-                CheckControl(failures, where);
-            }
-
-            var named = Named(kind, row);
-            var expected = program.Evaluate(named)[Result];
-            var actual = Execute(named);
-            if (expected.IsValid)
-                failures.Add(where + ": CoreCLR is expected to give an invalid result");
-            if (actual.IsValid)
-                failures.Add(where + ": the device result is valid");
-            AddDifference(failures, where, expected, actual);
-        }
-
-        public void Dispose() => compiled.Dispose();
-
-        private void CheckControl(List<string> failures, string where)
-        {
-            var named = Named(-1, 0);
-            var expected = program.Evaluate(named)[Result];
-            if (!expected.IsValid)
-                failures.Add(where + " control: CoreCLR is invalid without a bad row");
-            AddDifference(failures, where + " control", expected, Execute(named));
-        }
-
-        private MathBlockValue Execute(Dictionary<string, MathBlockValue> named)
-        {
-            compiled.UploadInputs(named);
-            compiled.ExecuteResident();
-            compiled.Synchronize();
-            return compiled.ReadOutputs()[Result];
-        }
-
-        private static string Name(int index) => string.Concat("input-", index.ToString(CultureInfo.InvariantCulture));
-
-        // The inputs of the program; a kind below zero is no bad row. The operand is the prototype value over one, and at the bad row the numerator over a zero denominator.
-        private Dictionary<string, MathBlockValue> Named(int kind, int row)
-        {
-            var named = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
-            for (var index = 0; index < prototype.Length; index++)
-            {
-                if (index != operand)
-                    named.Add(Name(index), prototype[index]);
-            }
-
-            if (prototype[operand].Type.Kind == MathBlockValueKind.Vector)
-            {
-                var numerators = prototype[operand].AsVector().ToArray();
-                var denominators = new float[numerators.Length];
-                Array.Fill(denominators, 1f);
-                if (kind >= 0)
-                {
-                    numerators[row] = Numerators[kind];
-                    denominators[row] = 0f;
-                }
-
-                named.Add(Numerator, MathBlockValue.Vector(numerators, MathBlockUnit.Dimensionless));
-                named.Add(Denominator, MathBlockValue.Vector(denominators, MathBlockUnit.Dimensionless));
-            }
-            else
-            {
-                named.Add(Numerator, MathBlockValue.Scalar(kind >= 0 ? Numerators[kind] : prototype[operand].AsScalar()));
-                named.Add(Denominator, MathBlockValue.Scalar(kind >= 0 ? 0f : 1f));
-            }
-
-            return named;
-        }
     }
 }
