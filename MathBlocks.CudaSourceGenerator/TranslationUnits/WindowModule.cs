@@ -1412,7 +1412,7 @@ internal static unsafe class WindowModule
         for (int position = 0; valid && position < input_count; position++)
             if (inputs[position] == null || !inputs[position]->valid)
                 valid = false;
-        // Every input after the series is a scalar (the presence, the parameters, the width, the missing count and the
+        // Every input after the series and the presence (an int flag vector) is a scalar (the parameters, the width, the missing count and the
         // fill): a valid scalar is finite on CoreCLR, so one that is not finite makes the call invalid.
         for (int position = series + 1; valid && position < input_count; position++)
             if (!float.IsFinite(inputs[position]->scalar_value))
