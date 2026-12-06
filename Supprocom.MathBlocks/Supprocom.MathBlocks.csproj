@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.7.1</Version>
-    <AssemblyVersion>0.7.1.0</AssemblyVersion>
+    <Version>0.7.2</Version>
+    <AssemblyVersion>0.7.2.0</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -19,7 +19,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 2.0 comes with a Patreon membership (https://www.patreon.com/cw/mkn8rn); see the COMMERCIAL-LICENSE file. Patch release. On CoreCLR, the sum, mean, L1 norm, population variance, dot product, minimum, maximum, product, standardize, population covariance, population skewness, population excess kurtosis and weighted population variance operations are faster for long vectors: when their input is a MathBlockVector, a float array or a List&lt;float&gt;, they read the values directly from memory instead of one element at a time through the list interface. Operations that call them, such as the standard deviations, norms, correlation and softmax, benefit as well. Results are bit-identical to 0.7.0 on CoreCLR and CUDA, and an input of any other list type takes the same code path as before. No public API is added, removed or changed. The CUDA device source, device ABI and contract pins are unchanged from 0.7.0, so no run boundary is needed to adopt this version. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries. Security support until December 2031.</PackageReleaseNotes>
+    <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 2.0 comes with a Patreon membership (https://www.patreon.com/cw/mkn8rn); see the COMMERCIAL-LICENSE file. Patch release. Fixes three cases where the CUDA route gave a different result from the CoreCLR route. vector.linspace with a count of 1 returned the end value on CUDA; it now returns the start value, as CoreCLR does. vector.normalize-l1 and vector.normalize-l2 on an empty vector returned an invalid result on CUDA; they now return a valid empty vector, as CoreCLR does. On CUDA, vector.absolute, vector.add-scalar, vector.add, vector.subtract, vector.multiply, vector.divide, vector.append, vector.prepend, vector.concatenate, vector.slice, vector.gather, vector.exponential, vector.natural-logarithm, vector.square-root, vector.normalize-l1, vector.normalize-l2, vector.positive-part, vector.sign, vector.square, vector.power, vector.rank, vector.reverse and vector.scale could return a valid vector that held NaN or infinite rows; the result is now invalid when any input or output row is not finite, as on CoreCLR. Known limit: on CUDA, vector.concatenate and vector.slice still refuse an empty operand; CoreCLR returns a valid empty vector. No API changes. The CUDA device source, device ABI and operation table pins differ from 0.7.1, so adopt 0.7.2 at a run boundary: runs recorded on 0.7.1 cannot be replayed. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries. Security support until December 2031.</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
