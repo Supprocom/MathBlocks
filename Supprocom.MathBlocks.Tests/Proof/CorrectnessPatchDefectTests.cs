@@ -84,6 +84,61 @@ public sealed class CorrectnessPatchDefectTests
         FailD5("D5 non-finite scalar in a valid slot", failures);
     }
 
+    /// <summary>
+    /// D5 edge cases of the operations whose device check is on the result only: add, subtract, multiply, add-scalar and scale. A non-finite operand always gives a non-finite result in IEEE arithmetic
+    /// (inf - inf, inf + (-inf), inf * 0 and -inf + inf are NaN; inf with anything else stays infinite), so the result check alone makes every such input invalid, as the invalid operand does on CoreCLR. Each
+    /// case is run at rows 0, 64 and 128 on raw valid slots and must be invalid on both routes. vector.divide is deliberately not in the list: it keeps its operand checks, because x / inf is 0 and finite.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void D5EdgeCasesOfTheValueCheckedOperationsAreInvalidOnBothRoutes()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        (string Identity, float First, float Second)[] cases =
+        [
+            ("vector.subtract@1", float.PositiveInfinity, float.PositiveInfinity),
+            ("vector.add@1", float.PositiveInfinity, float.NegativeInfinity),
+            ("vector.multiply@1", float.PositiveInfinity, 0f),
+            ("vector.scale@1", float.PositiveInfinity, 0f),
+            ("vector.add-scalar@1", float.NegativeInfinity, float.PositiveInfinity)
+        ];
+        var failures = new List<string>();
+        using var device = new VectorBlockDevice();
+        for (var index = 0; index < cases.Length; index++)
+            CheckEdgeCase(device, cases[index].Identity, cases[index].First, cases[index].Second, failures);
+        FailD5("D5 edge cases of the value-checked operations", failures);
+    }
+
+    private static void CheckEdgeCase(VectorBlockDevice device, string identity, float first, float second, List<string> failures)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        var valid = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, Rows);
+        var secondIsScalar = valid[1].Type.Kind == MathBlockValueKind.Scalar;
+        var inputs = (MathBlockValue[])valid.Clone();
+        if (!float.IsFinite(first))
+            inputs[0] = MathBlockValue.Invalid(valid[0].Type, "A row is not finite.");
+        if (!float.IsFinite(second))
+            inputs[1] = MathBlockValue.Invalid(valid[1].Type, "A row is not finite.");
+        var expected = contract.EvaluateCoreCLR(inputs);
+        if (expected.IsValid)
+            failures.Add(identity + ": CoreCLR result is valid");
+        int[] rows = [0, 64, 128];
+        for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+        {
+            using var run = new VectorBlockRun(device, call, [valid]);
+            run.SetInputRow(0, 0, rows[rowIndex], first);
+            if (secondIsScalar)
+                run.SetInputScalar(0, 1, second);
+            else
+                run.SetInputRow(0, 1, rows[rowIndex], second);
+            var actual = run.Execute()[0];
+            if (actual.IsValid)
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{identity} row {rows[rowIndex]}: the device result is valid"));
+            AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} row {rows[rowIndex]} values {first} and {second}"), expected, actual);
+        }
+    }
+
     private static void CheckEmptyNormalize(string identity)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
