@@ -116,6 +116,26 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         FailD5("D5 edge cases of the value-checked operations", failures);
     }
 
+    /// <summary>
+    /// Verifies vector.power of a non-finite row to the power zero is invalid on CoreCLR (the operand is invalid there) and on the device. IEEE gives
+    /// pow(x, 0) = 1 for every x, NaN and the infinities included, so the result check alone keeps such a row valid: this case is why power keeps
+    /// its operand check (owner rule, 6 Dec 2026: a new validity check needs a test that is red without it).
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void D5PowerOfANonFiniteRowToTheZeroIsInvalidOnBothRoutes()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        float[] values = [float.PositiveInfinity, float.NegativeInfinity, float.NaN];
+        var failures = new List<string>();
+        var tally = new Dictionary<string, Tally>(StringComparer.Ordinal);
+        using var device = new VectorBlockDevice();
+        for (var index = 0; index < values.Length; index++)
+            CheckEdgeCase(device, "vector.power@1", values[index], 0f, failures, tally);
+        PrintTable(tally);
+        FailD5("D5 power of a non-finite row to the power zero", failures);
+    }
+
     private static void CheckEdgeCase(VectorBlockDevice device, string identity, float first, float second, List<string> failures, Dictionary<string, Tally> tally)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
