@@ -1,5 +1,6 @@
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
 
@@ -10,7 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. D5 is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
 /// result is CoreCLR's with that operand invalid.
 /// </summary>
-public sealed class CorrectnessPatchDefectTests
+public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
 {
     private const int Rows = 129;
     private const string Linspace = "vector.linspace@1";
@@ -65,9 +66,11 @@ public sealed class CorrectnessPatchDefectTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
+        var tally = new Dictionary<string, Tally>(StringComparer.Ordinal);
         using var device = new VectorBlockDevice();
         for (var index = 0; index < D5Operations.Length; index++)
-            CheckRows(device, D5Operations[index], failures);
+            CheckRows(device, D5Operations[index], failures, tally);
+        PrintTable(tally);
         FailD5("D5 non-finite row in a valid operand slot", failures);
     }
 
@@ -78,9 +81,11 @@ public sealed class CorrectnessPatchDefectTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
+        var tally = new Dictionary<string, Tally>(StringComparer.Ordinal);
         using var device = new VectorBlockDevice();
         for (var index = 0; index < AppendAndPrepend.Length; index++)
-            CheckScalars(device, AppendAndPrepend[index], failures);
+            CheckScalars(device, AppendAndPrepend[index], failures, tally);
+        PrintTable(tally);
         FailD5("D5 non-finite scalar in a valid slot", failures);
     }
 
@@ -103,13 +108,15 @@ public sealed class CorrectnessPatchDefectTests
             ("vector.add-scalar@1", float.NegativeInfinity, float.PositiveInfinity)
         ];
         var failures = new List<string>();
+        var tally = new Dictionary<string, Tally>(StringComparer.Ordinal);
         using var device = new VectorBlockDevice();
         for (var index = 0; index < cases.Length; index++)
-            CheckEdgeCase(device, cases[index].Identity, cases[index].First, cases[index].Second, failures);
+            CheckEdgeCase(device, cases[index].Identity, cases[index].First, cases[index].Second, failures, tally);
+        PrintTable(tally);
         FailD5("D5 edge cases of the value-checked operations", failures);
     }
 
-    private static void CheckEdgeCase(VectorBlockDevice device, string identity, float first, float second, List<string> failures)
+    private static void CheckEdgeCase(VectorBlockDevice device, string identity, float first, float second, List<string> failures, Dictionary<string, Tally> tally)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
@@ -126,16 +133,21 @@ public sealed class CorrectnessPatchDefectTests
         int[] rows = [0, 64, 128];
         for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++)
         {
-            using var run = new VectorBlockRun(device, call, [valid]);
-            run.SetInputRow(0, 0, rows[rowIndex], first);
-            if (secondIsScalar)
-                run.SetInputScalar(0, 1, second);
-            else
-                run.SetInputRow(0, 1, rows[rowIndex], second);
-            var actual = run.Execute()[0];
-            if (actual.IsValid)
-                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{identity} row {rows[rowIndex]}: the device result is valid"));
-            AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} row {rows[rowIndex]} values {first} and {second}"), expected, actual);
+            var row = rows[rowIndex];
+            RecordCase(failures, tally, identity, string.Create(CultureInfo.InvariantCulture, $"{FormatValue(first)}/{FormatValue(second)}"),
+                string.Create(CultureInfo.InvariantCulture, $"{identity} row {row} values {first} and {second}"), () =>
+                {
+                    using var run = new VectorBlockRun(device, call, [valid]);
+                    run.SetInputRow(0, 0, row, first);
+                    if (secondIsScalar)
+                        run.SetInputScalar(0, 1, second);
+                    else
+                        run.SetInputRow(0, 1, row, second);
+                    var actual = run.Execute()[0];
+                    if (actual.IsValid)
+                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"{identity} row {row}: the device result is valid"));
+                    AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} row {row} values {first} and {second}"), expected, actual);
+                });
         }
     }
 
@@ -153,7 +165,7 @@ public sealed class CorrectnessPatchDefectTests
         Assert.Null(LogicBlocks.Difference(expected, actual));
     }
 
-    private static void CheckRows(VectorBlockDevice device, string identity, List<string> failures)
+    private static void CheckRows(VectorBlockDevice device, string identity, List<string> failures, Dictionary<string, Tally> tally)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
@@ -169,15 +181,22 @@ public sealed class CorrectnessPatchDefectTests
             {
                 for (var rowIndex = 0; rowIndex < badRows.Length; rowIndex++)
                 {
-                    using var run = new VectorBlockRun(device, call, [valid]);
-                    run.SetInputRow(0, operand, badRows[rowIndex], BadValues[valueIndex]);
-                    AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} operand {operand} row {badRows[rowIndex]} value {BadValues[valueIndex]}"), expected, run.Execute()[0]);
+                    var operandIndex = operand;
+                    var row = badRows[rowIndex];
+                    var value = BadValues[valueIndex];
+                    var label = string.Create(CultureInfo.InvariantCulture, $"{identity} operand {operandIndex} row {row} value {value}");
+                    RecordCase(failures, tally, identity, FormatValue(value), label, () =>
+                    {
+                        using var run = new VectorBlockRun(device, call, [valid]);
+                        run.SetInputRow(0, operandIndex, row, value);
+                        AddDifference(failures, label, expected, run.Execute()[0]);
+                    });
                 }
             }
         }
     }
 
-    private static void CheckScalars(VectorBlockDevice device, string identity, List<string> failures)
+    private static void CheckScalars(VectorBlockDevice device, string identity, List<string> failures, Dictionary<string, Tally> tally)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
@@ -192,11 +211,48 @@ public sealed class CorrectnessPatchDefectTests
         var expected = contract.EvaluateCoreCLR(WithInvalid(valid, scalar, "The scalar is not finite."));
         for (var valueIndex = 0; valueIndex < BadValues.Length; valueIndex++)
         {
-            using var run = new VectorBlockRun(device, call, [valid]);
-            run.SetInputScalar(0, scalar, BadValues[valueIndex]);
-            AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} scalar operand {scalar} value {BadValues[valueIndex]}"), expected, run.Execute()[0]);
+            var value = BadValues[valueIndex];
+            var label = string.Create(CultureInfo.InvariantCulture, $"{identity} scalar operand {scalar} value {value}");
+            RecordCase(failures, tally, identity, "scalar " + FormatValue(value), label, () =>
+            {
+                using var run = new VectorBlockRun(device, call, [valid]);
+                run.SetInputScalar(0, scalar, value);
+                AddDifference(failures, label, expected, run.Execute()[0]);
+            });
         }
     }
+
+    /// <summary>Runs one case and records its failure line. A valid device vector holding a non-finite row makes the harness decode throw ArgumentException; that is the defect, recorded and not an abort.</summary>
+    private static void RecordCase(List<string> failures, Dictionary<string, Tally> tally, string identity, string valueName, string label, Action work)
+    {
+        var before = failures.Count;
+        var thrown = Record.Exception(work);
+        if (thrown is ArgumentException argument && argument.Message.Contains("finite", StringComparison.Ordinal))
+            failures.Add($"{label}: the device returned a VALID result holding a non-finite row (CoreCLR: invalid)");
+        else if (thrown is not null)
+            failures.Add($"{label}: the harness threw {thrown.GetType().Name}: {thrown.Message}");
+        if (!tally.TryGetValue(identity, out var entry))
+        {
+            entry = new Tally();
+            tally[identity] = entry;
+        }
+
+        entry.Total++;
+        if (failures.Count > before)
+        {
+            entry.Failed++;
+            entry.Values.Add(valueName);
+        }
+    }
+
+    private void PrintTable(Dictionary<string, Tally> tally)
+    {
+        foreach (var pair in tally)
+            output.WriteLine($"{pair.Key}: {pair.Value.Failed}/{pair.Value.Total} failing ({string.Join(", ", pair.Value.Values)})");
+    }
+
+    private static string FormatValue(float value) =>
+        float.IsNaN(value) ? "NaN" : float.IsPositiveInfinity(value) ? "+inf" : float.IsNegativeInfinity(value) ? "-inf" : value.ToString("R", CultureInfo.InvariantCulture);
 
     private static MathBlockValue[] WithInvalid(MathBlockValue[] valid, int operand, string reason)
     {
@@ -213,5 +269,14 @@ public sealed class CorrectnessPatchDefectTests
         var difference = LogicBlocks.Difference(expected, actual);
         if (difference is not null)
             failures.Add($"{label}: {difference}");
+    }
+
+    private sealed class Tally
+    {
+        public int Total { get; set; }
+
+        public int Failed { get; set; }
+
+        public SortedSet<string> Values { get; } = new(StringComparer.Ordinal);
     }
 }
