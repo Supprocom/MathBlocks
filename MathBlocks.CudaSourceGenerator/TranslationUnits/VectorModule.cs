@@ -434,7 +434,7 @@ internal static unsafe class VectorModule
                     // finite makes the result invalid, as on CoreCLR, where a valid vector holds finite rows only.
                     float value = MathF.Abs(a[index]);
                     result[index] = value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 1:
@@ -464,7 +464,7 @@ internal static unsafe class VectorModule
                         : opcode == 26 ? a[index] * b[index]
                         : a[index] - b[index];
                     result[index] = value;
-                    // add, subtract, multiply, add-scalar and scale: a non-finite operand always gives a non-finite result (IEEE: inf−x, NaN, inf×0 and inf+(−inf) are NaN), so the value check alone gives the D5 rule; divide keeps its operand checks (x/inf is 0).
+                    // D5 value-only checks: add, subtract, multiply, add-scalar and scale give a non-finite result for a non-finite operand (IEEE: inf−x, NaN, inf×0 and inf+(−inf) are NaN), and absolute, logarithm, square root, square and normalize propagate it the same way; gather's and slice's copies are covered by their all-rows loops. Divide keeps its operand checks (x/inf is 0), and exponential, positive-part and sign keep theirs.
                     if ((opcode == 9 && (!float.IsFinite(a[index]) || !float.IsFinite(b[index]))) || !float.IsFinite(value))
                         Cuda.AtomicExchange(ref output->valid, 0);
                 }
@@ -569,7 +569,7 @@ internal static unsafe class VectorModule
                         : opcode == 27 ? mathblocks_natural_logarithm(a[index])
                         : mathblocks_square_root(a[index]);
                     result[index] = value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if ((opcode == 12 && !float.IsFinite(a[index])) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 13:
@@ -581,10 +581,7 @@ internal static unsafe class VectorModule
                     if (!mathblocks_nonnegative_integer(b[index], &source_index) || source_index >= first->count)
                         Cuda.AtomicExchange(ref output->valid, 0);
                     else
-                    {
                         result[index] = a[source_index];
-                        if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
-                    }
                 }
                 // Every row of the value vector, gathered or not (see the slice).
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
@@ -700,7 +697,7 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] * (1.0f / output->scalar_value);
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 30:
@@ -725,7 +722,7 @@ internal static unsafe class VectorModule
                         : opcode == 41 ? (float)(Cuda.Int(a[index] > 0.0f) - Cuda.Int(a[index] < 0.0f))
                         : a[index] * a[index];
                     result[index] = value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if ((opcode != 45 && !float.IsFinite(a[index])) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 32:
@@ -834,10 +831,7 @@ internal static unsafe class VectorModule
                 {
                     int start = (int)second->scalar_value;
                     for (int index = thread; index < output->count; index += Cuda.BlockDim.X)
-                    {
                         result[index] = a[start + index];
-                        if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
-                    }
                 }
                 // A vector with any row that is not finite is invalid as a whole on CoreCLR, whether or not the slice
                 // reads that row: every row of the operand is checked, in a loop of its own over all its rows.
