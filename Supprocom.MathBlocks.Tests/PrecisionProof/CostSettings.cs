@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// What a cost-matrix run times, read from environment variables so the Supervisor sets it per run: MATHBLOCKS_COST_OPS (comma-separated operation identities, default the six row functions),
 /// MATHBLOCKS_COST_PRECISIONS (single, double; default both), MATHBLOCKS_COST_ROUTES (coreclr, device, device-soft; default all three), MATHBLOCKS_COST_ROWS (default 1000000),
 /// MATHBLOCKS_COST_WARMUPS (default 3), MATHBLOCKS_COST_REPEATS (timed evaluations per cell, default 9), MATHBLOCKS_COST_CANDIDATE (label of the implementation timed, default ref),
-/// MATHBLOCKS_DEVICE_NAME (target name of the device rows, default "device"), MATHBLOCKS_COST_REAL=1 (add the Real class from the real-data loader).
+/// MATHBLOCKS_DEVICE_NAME (target name of the device rows, default "device").
 /// </summary>
 /// <param name="Operations">The operation identities.</param>
 /// <param name="Precisions">The precisions.</param>
@@ -16,7 +16,6 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// <param name="Repeats">The timed evaluations of each cell.</param>
 /// <param name="Candidate">The candidate label.</param>
 /// <param name="DeviceName">The device target name.</param>
-/// <param name="Real">The real-data columns, or null.</param>
 internal sealed record CostSettings(
     string[] Operations,
     List<MathBlockPrecision> Precisions,
@@ -25,8 +24,7 @@ internal sealed record CostSettings(
     int Warmups,
     int Repeats,
     string Candidate,
-    string DeviceName,
-    RealColumns? Real)
+    string DeviceName)
 {
     private const string DefaultOperations = "scalar.absolute,scalar.add,scalar.subtract,scalar.multiply,scalar.divide,scalar.square-root";
 
@@ -47,8 +45,7 @@ internal sealed record CostSettings(
             Integer("MATHBLOCKS_COST_WARMUPS", 3),
             Integer("MATHBLOCKS_COST_REPEATS", 9),
             Environment.GetEnvironmentVariable("MATHBLOCKS_COST_CANDIDATE") is { Length: > 0 } candidate ? candidate : ChoiceRule.ReferenceName,
-            Environment.GetEnvironmentVariable("MATHBLOCKS_DEVICE_NAME") is { Length: > 0 } device ? device : "device",
-            string.Equals(Environment.GetEnvironmentVariable("MATHBLOCKS_COST_REAL"), "1", StringComparison.Ordinal) ? RealDataLoader.LoadDefault() : null);
+            Environment.GetEnvironmentVariable("MATHBLOCKS_DEVICE_NAME") is { Length: > 0 } device ? device : "device");
     }
 
     private static string[] List(string variable, string fallback) =>

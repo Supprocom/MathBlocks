@@ -7,13 +7,13 @@ internal static class CostInputs
     internal const float Fill = Proof.RowFunctionHarness.Fill;
 
     /// <summary>
-    /// Builds the classes of a precision at a size: the eight classes of the Single proof matrix (typical, counts, extreme, near overflow, subnormal, invalid, domain edge and mixed, the mixed one
-    /// holding all seven base classes in every 32-row warp), for Double also the Double-only classes (binary64 subnormals, beyond float range, halfway cases and their mix), and the Real class when columns are given.
+    /// Builds the classes of a precision at a size: the Single proof matrix classes (seeded Spoof, the PR-like class, besides typical, counts, extreme, near overflow, subnormal, invalid, domain edge and mixed, the mixed one
+    /// holding all seven base classes in every 32-row warp), for Double also the Double-only classes (binary64 subnormals, beyond float range, halfway cases and their mix). There is no Real class: every class is seeded and in memory.
     /// </summary>
-    internal static List<CostInputSet> Classes(MathBlockPrecision precision, int rows, RealColumns? real)
+    internal static List<CostInputSet> Classes(MathBlockPrecision precision, int rows)
     {
         var sets = new List<CostInputSet>();
-        var floats = Proof.ProofSets.ForRows(rows, includeReal: false);
+        var floats = Proof.ProofSets.ForRows(rows, includeSpoof: true);
         for (var index = 0; index < floats.Length; index++)
             sets.Add(new CostInputSet(floats[index].Name, Widen(floats[index].First), Widen(floats[index].Second)));
         if (precision == MathBlockPrecision.Double)
@@ -22,9 +22,6 @@ internal static class CostInputs
             for (var index = 0; index < names.Count; index++)
                 sets.Add(new CostInputSet(names[index], CostDoubleClasses.Series(names[index], rows, 600 + index, 0), CostDoubleClasses.Series(names[index], rows, 700 + index, 1)));
         }
-
-        if (real is not null)
-            sets.Add(new CostInputSet("Real", Tile(real.Close, rows, 0), Tile(real.Volume, rows, 1)));
         return sets;
     }
 
@@ -57,13 +54,5 @@ internal static class CostInputs
         for (var index = 0; index < wide.Length; index++)
             wide[index] = values[index];
         return wide;
-    }
-
-    private static double[] Tile(double[] source, int count, int shift)
-    {
-        var tiled = new double[count];
-        for (var row = 0; row < count; row++)
-            tiled[row] = source[(row + shift) % source.Length];
-        return tiled;
     }
 }

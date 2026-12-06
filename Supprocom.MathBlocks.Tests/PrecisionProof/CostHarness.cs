@@ -29,7 +29,7 @@ internal sealed class CostHarness(CostSettings settings)
             for (var p = 0; p < settings.Precisions.Count; p++)
             {
                 var precision = settings.Precisions[p];
-                var classes = CostInputs.Classes(precision, settings.Rows, settings.Real);
+                var classes = CostInputs.Classes(precision, settings.Rows);
                 for (var r = 0; r < settings.Routes.Count; r++)
                 {
                     if (CostRoutes.Applies(settings.Routes[r], precision))
