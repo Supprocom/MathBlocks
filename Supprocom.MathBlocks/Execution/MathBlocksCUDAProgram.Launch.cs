@@ -258,9 +258,11 @@ public sealed partial class MathBlocksCUDAProgram
             kernels[node.Index] = kernel;
             if (kernel.BlockX == 1u && options.BlockSize != 1)
                 continue;
-            foreach (var function in kernel.SplitFunction == IntPtr.Zero
-                ? new[] { kernel.Function }
-                : new[] { kernel.Function, kernel.SplitFunction })
+            foreach (var function in kernel.SplitFunction != IntPtr.Zero
+                ? new[] { kernel.Function, kernel.SplitFunction }
+                : kernel.HeadFunction != IntPtr.Zero
+                    ? new[] { kernel.Function, kernel.HeadFunction }
+                    : new[] { kernel.Function })
             {
                 if (!maximums.TryGetValue(function, out var maximum))
                 {

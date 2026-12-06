@@ -180,6 +180,16 @@ public sealed partial class MathBlocksCUDAProgram
                     continue;
                 }
 
+                if (kernel.HeadFunction != IntPtr.Zero)
+                {
+                    // A window operation: the head (one block) writes the header, valid included, once; the rows (a grid)
+                    // only clear validity, so each depends on the head and no block clears before valid is written.
+                    var windowHead = AddKernelNode(
+                        createdGraph, kernel.HeadFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                        node.Inputs.Count, output, launch.ScratchCapacity, dependencies, arguments, node.OperationIdentity);
+                    dependencies = [windowHead];
+                }
+
                 plannedGraphNodes[node.Index] = AddKernelNode(
                     createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
                     node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,

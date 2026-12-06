@@ -20,6 +20,7 @@ internal static class WindowCudaBlockCatalog
     internal const int MaskedFirstOpcode = 118;
 
     public static string KernelEntryPoint => "mathblocks_window";
+    public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
     internal static readonly MathBlockCudaFeature[] Features =
