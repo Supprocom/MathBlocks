@@ -134,7 +134,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++)
         {
             var row = rows[rowIndex];
-            RecordCase(failures, tally, identity, string.Create(CultureInfo.InvariantCulture, $"{FormatValue(first)}/{FormatValue(second)}"),
+            RecordCase(failures, tally, identity, $"{FormatValue(first)}/{FormatValue(second)}",
                 string.Create(CultureInfo.InvariantCulture, $"{identity} row {row} values {first} and {second}"), () =>
                 {
                     using var run = new VectorBlockRun(device, call, [valid]);
