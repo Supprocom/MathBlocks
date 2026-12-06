@@ -443,7 +443,8 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] + second->scalar_value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    // D5, see the comment at the add/subtract/multiply/divide case: the value check alone is enough here.
+                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 2:
@@ -463,7 +464,8 @@ internal static unsafe class VectorModule
                         : opcode == 26 ? a[index] * b[index]
                         : a[index] - b[index];
                     result[index] = value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(b[index]) || !float.IsFinite(value))
+                    // add, subtract, multiply, add-scalar and scale: a non-finite operand always gives a non-finite result (IEEE: inf−x, NaN, inf×0 and inf+(−inf) are NaN), so the value check alone gives the D5 rule; divide keeps its operand checks (x/inf is 0).
+                    if ((opcode == 9 && (!float.IsFinite(a[index]) || !float.IsFinite(b[index]))) || !float.IsFinite(value))
                         Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
@@ -797,7 +799,8 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] * second->scalar_value;
-                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    // D5, see the comment at the add/subtract/multiply/divide case: the value check alone is enough here.
+                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 40:
