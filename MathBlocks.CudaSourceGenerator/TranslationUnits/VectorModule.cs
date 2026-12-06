@@ -429,7 +429,13 @@ internal static unsafe class VectorModule
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
-                    result[index] = MathF.Abs(a[index]);
+                {
+                    // One rule for every row-parallel vector operation: a row the operation reads or writes that is not
+                    // finite makes the result invalid, as on CoreCLR, where a valid vector holds finite rows only.
+                    float value = MathF.Abs(a[index]);
+                    result[index] = value;
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 1:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
@@ -437,7 +443,7 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] + second->scalar_value;
-                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 2:
@@ -457,15 +463,23 @@ internal static unsafe class VectorModule
                         : opcode == 26 ? a[index] * b[index]
                         : a[index] - b[index];
                     result[index] = value;
-                    if (!float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(b[index]) || !float.IsFinite(value))
+                        Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 3:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                {
                     result[index] = a[index];
-                if (thread == 0 && output->valid) result[first->count] = second->scalar_value;
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
+                if (thread == 0 && output->valid)
+                {
+                    result[first->count] = second->scalar_value;
+                    if (!float.IsFinite(second->scalar_value)) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 4:
             case 5:
@@ -477,9 +491,15 @@ internal static unsafe class VectorModule
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + second->count);
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                {
                     result[index] = a[index];
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 for (int index = thread; output->valid && index < second->count; index += Cuda.BlockDim.X)
+                {
                     result[first->count + index] = b[index];
+                    if (!float.IsFinite(b[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 7:
                 if (thread == 0)
@@ -547,7 +567,7 @@ internal static unsafe class VectorModule
                         : opcode == 27 ? mathblocks_natural_logarithm(a[index])
                         : mathblocks_square_root(a[index]);
                     result[index] = value;
-                    if (!float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 13:
@@ -559,8 +579,14 @@ internal static unsafe class VectorModule
                     if (!mathblocks_nonnegative_integer(b[index], &source_index) || source_index >= first->count)
                         Cuda.AtomicExchange(ref output->valid, 0);
                     else
+                    {
                         result[index] = a[source_index];
+                        if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    }
                 }
+                // Every row of the value vector, gathered or not (see the slice).
+                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 break;
             case 14:
                 if (thread == 0 &&
@@ -672,7 +698,7 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] * (1.0f / output->scalar_value);
-                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 30:
@@ -697,7 +723,7 @@ internal static unsafe class VectorModule
                         : opcode == 41 ? (float)(Cuda.Int(a[index] > 0.0f) - Cuda.Int(a[index] < 0.0f))
                         : a[index] * a[index];
                     result[index] = value;
-                    if (!float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(value)) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 32:
@@ -706,15 +732,22 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = mathblocks_power(a[index], second->scalar_value);
-                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 33:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
                 Cuda.SyncThreads();
-                if (thread == 0 && output->valid) result[0] = second->scalar_value;
+                if (thread == 0 && output->valid)
+                {
+                    result[0] = second->scalar_value;
+                    if (!float.IsFinite(second->scalar_value)) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                {
                     result[index + 1] = a[index];
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 34:
                 if (thread == 0)
@@ -729,7 +762,12 @@ internal static unsafe class VectorModule
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                {
+                    // Every row of the input is read by the rank of each row; each thread checks its own row, and the rows
+                    // together cover the vector.
                     result[index] = mathblocks_vector_rank_at(a, first->count, index);
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 37:
                 if (thread == 0)
@@ -748,7 +786,10 @@ internal static unsafe class VectorModule
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
                 Cuda.SyncThreads();
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                {
                     result[index] = a[first->count - index - 1];
+                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                }
                 break;
             case 39:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
@@ -756,7 +797,7 @@ internal static unsafe class VectorModule
                 for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 {
                     result[index] = a[index] * second->scalar_value;
-                    if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
             case 40:
@@ -790,8 +831,15 @@ internal static unsafe class VectorModule
                 {
                     int start = (int)second->scalar_value;
                     for (int index = thread; index < output->count; index += Cuda.BlockDim.X)
+                    {
                         result[index] = a[start + index];
+                        if (!float.IsFinite(result[index])) Cuda.AtomicExchange(ref output->valid, 0);
+                    }
                 }
+                // A vector with any row that is not finite is invalid as a whole on CoreCLR, whether or not the slice
+                // reads that row: every row of the operand is checked, in a loop of its own over all its rows.
+                for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
+                    if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 break;
             case 43:
                 if (thread == 0)
