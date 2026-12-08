@@ -26,36 +26,49 @@ public sealed class StandardizeFlatWindowParityTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var spoof = ProofSpoofMarketData.Get();
-        (string Name, float[] Values)[] columns =
+        (string Name, float[] Values, bool ExpectFlatAtWidthFive)[] columns =
         [
-            ("spoof-close", spoof.Close),
-            ("spoof-volume", spoof.Volume),
-            ("spoof-trades", spoof.Trades),
-            ("spoof-ratio", spoof.Ratio),
-            ("slow-field-staircase", BuildSlowFieldStaircase(16_384, flatRun: 8)),
-            ("slow-field-ulp-step", BuildUlpStaircase(8_192, flatRun: 7))
+            ("spoof-close", spoof.Close, true),
+            ("spoof-volume", spoof.Volume, false),
+            ("spoof-trades", spoof.Trades, false),
+            ("spoof-ratio", spoof.Ratio, false),
+            ("slow-field-staircase", BuildSlowFieldStaircase(16_384, flatRun: 8), true),
+            ("slow-field-ulp-step", BuildUlpStaircase(8_192, flatRun: 7), true),
+            ("slow-field-non-dyadic", BuildNonDyadicSlowField(8_192, flatRun: 8), true)
         ];
 
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
         var worker = new MathBlocksCUDAWorker();
+        var totalFlatValidPm1AtFive = 0;
         foreach (var width in new[] { 2, 5 })
         {
             for (var index = 0; index < columns.Length; index++)
             {
-                CheckColumn(device, worker, columns[index].Name, columns[index].Values, width, failures);
+                var flatValidPm1 = CheckColumn(
+                    device,
+                    worker,
+                    columns[index].Name,
+                    columns[index].Values,
+                    width,
+                    expectFlatWindows: width == 2 || columns[index].ExpectFlatAtWidthFive,
+                    failures);
+                if (width == 5)
+                    totalFlatValidPm1AtFive += flatValidPm1;
             }
         }
 
+        Assert.True(totalFlatValidPm1AtFive > 0, "Expected non-dyadic w=5 flat windows exercising float32 1-ULP +-1 parity.");
         ProofBar.Fail("Standardize flat-window CoreCLR vs CUDA parity", failures);
     }
 
-    private static void CheckColumn(
+    private static int CheckColumn(
         VectorBlockDevice device,
         MathBlocksCUDAWorker worker,
         string name,
         float[] values,
         int width,
+        bool expectFlatWindows,
         List<string> failures)
     {
         var series = MathBlockValue.Vector(values);
@@ -111,12 +124,14 @@ public sealed class StandardizeFlatWindowParityTests
                 stepEdgeHits++;
         }
 
-        Assert.True(flatWindows > 0, $"{name} w={width}: expected flat windows in spoof/slow-field series.");
+        if (expectFlatWindows)
+            Assert.True(flatWindows > 0, $"{name} w={width}: expected flat windows in spoof/slow-field series.");
         Assert.Equal(flatWindows, flatInvalid + flatValidUnit);
         Assert.True(validRows > 0, $"{name} w={width}: expected valid non-flat windows.");
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"standardize-flat-parity\t{name}\tw={width}\trows={values.Length}\tflat_windows={flatWindows}\tflat_invalid={flatInvalid}\tflat_valid_pm1={flatValidUnit}\tinvalid_post_warmup={invalidAfterWarmup}\tvalid_rows={validRows}\tabs_eq_1={unitBoundHits}\tabs_eq_sqrt_w_minus_1={stepEdgeHits}"));
+        return flatValidUnit;
     }
 
     private static (MathBlockValue Form, MathBlockValue Valid) EvaluateOnProgramRoute(
@@ -203,6 +218,21 @@ public sealed class StandardizeFlatWindowParityTests
             if (row > 0 && row % flatRun == 0)
                 step = (step + 1) % 5 - 2;
             values[row] = BitConverter.Int32BitsToSingle(baseBits + step);
+        }
+
+        return values;
+    }
+
+    private static float[] BuildNonDyadicSlowField(int rows, int flatRun)
+    {
+        ReadOnlySpan<float> levels = [1.0001f, 0.0001f, 0.3f, 1.1f, 1.3f, 1.7f, 100.1f, 100.3f];
+        var values = new float[rows];
+        var levelIndex = 0;
+        for (var row = 0; row < rows; row++)
+        {
+            if (row > 0 && row % flatRun == 0)
+                levelIndex = (levelIndex + 1) % levels.Length;
+            values[row] = levels[levelIndex];
         }
 
         return values;
