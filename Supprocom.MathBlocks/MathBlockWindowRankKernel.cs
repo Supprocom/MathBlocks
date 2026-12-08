@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.vector.rank (LastRow lift): the average 1-based rank of window[^1] in window, computed in O(w)
 // with the exact same counts (start = elements below last, end = start + elements equal to last) and arithmetic
-// ((start + 1f + end) / 2f) as MathBlockVectorMath.Rank.
+// ((start + 1f + end) / 2f) as MathBlockVectorMath.Rank, using branchless comparisons so per-row cost is independent of
+// input ordering and tie density.
 internal sealed class MathBlockWindowRankKernel : MathBlockWindowSliceKernel
 {
     protected override float Evaluate(ReadOnlySpan<float> window)
@@ -13,10 +16,10 @@ internal sealed class MathBlockWindowRankKernel : MathBlockWindowSliceKernel
         for (var index = 0; index < window.Length; index++)
         {
             var current = window[index];
-            if (current < last)
-                lower++;
-            else if (current == last)
-                equal++;
+            var isLower = current < last;
+            var isEqual = current == last;
+            lower += Unsafe.As<bool, byte>(ref isLower);
+            equal += Unsafe.As<bool, byte>(ref isEqual);
         }
 
         var end = lower + equal;
