@@ -112,7 +112,7 @@ public sealed class ExpensiveWindowCudaProofTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        using var worker = new MathBlocksCUDAWorker();
+        var worker = new MathBlocksCUDAWorker();
         foreach (var (identity, arity, usesScratch) in Forms)
         {
             var perBlock = LibraryScratchBytesPerBlock(identity, arity, 21);

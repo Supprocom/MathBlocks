@@ -47,7 +47,8 @@ public sealed class MathBlockWindowExpensiveKernelTests
     public static TheoryData<string> Sources => [.. SingleSeriesSources, .. PairSeriesSources];
 
     private static int[] LengthsFor(string source) =>
-        source is "vector.rank" or "statistics.spearman-correlation"
+        string.Equals(source, "vector.rank", StringComparison.Ordinal) ||
+        string.Equals(source, "statistics.spearman-correlation", StringComparison.Ordinal)
             ? LinearLengths
             : QuadraticLengths;
 

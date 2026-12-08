@@ -38,7 +38,7 @@ public sealed class StandardizeFlatWindowParityTests
 
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        using var worker = new MathBlocksCUDAWorker();
+        var worker = new MathBlocksCUDAWorker();
         foreach (var width in new[] { 2, 5 })
         {
             for (var index = 0; index < columns.Length; index++)
