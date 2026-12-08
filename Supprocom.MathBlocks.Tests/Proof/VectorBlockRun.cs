@@ -18,6 +18,7 @@ internal sealed class VectorBlockRun : IDisposable
     private readonly int[] outputSlotOffsets;
     private readonly int[] outputPayloadOffsets;
     private readonly int[][] inputPayloadOffsets;
+    private readonly int[][] inputSlotOffsets;
     private readonly int arenaBytes;
     private readonly IntPtr hostArena;
     private readonly ulong deviceArena;
@@ -71,6 +72,7 @@ internal sealed class VectorBlockRun : IDisposable
         var cursor = slotBase + slotCount * MathBlockCudaSlotLayout.Size;
         var inputOffsets = new int[steps][];
         inputPayloadOffsets = inputOffsets;
+        inputSlotOffsets = new int[steps][];
         var scratchOffsets = new int[steps];
         outputPayloadOffsets = new int[steps];
         outputSlotOffsets = new int[steps];
@@ -95,11 +97,13 @@ internal sealed class VectorBlockRun : IDisposable
         for (var step = 0; step < steps; step++)
         {
             var firstInputSlot = nextSlot;
+            inputSlotOffsets[step] = new int[inputs[step].Length];
             for (var index = 0; index < inputs[step].Length; index++)
             {
                 var offset = inputOffsets[step][index];
                 var pointer = offset < 0 ? 0UL : deviceArena + (ulong)offset;
-                MathBlockCudaValueCodec.WriteValue(hostArena, slotBase + nextSlot * MathBlockCudaSlotLayout.Size, offset, pointer, 0UL, MathBlockCudaValueCodec.GetElementCount(prototypes?[step][index] ?? inputs[step][index]), inputs[step][index]);
+                inputSlotOffsets[step][index] = slotBase + nextSlot * MathBlockCudaSlotLayout.Size;
+                MathBlockCudaValueCodec.WriteValue(hostArena, inputSlotOffsets[step][index], offset, pointer, 0UL, MathBlockCudaValueCodec.GetElementCount(prototypes?[step][index] ?? inputs[step][index]), inputs[step][index]);
                 nextSlot++;
             }
 
@@ -141,6 +145,13 @@ internal sealed class VectorBlockRun : IDisposable
     internal void SetInputRow(int step, int input, int row, float value)
     {
         Marshal.WriteInt32(hostArena, inputPayloadOffsets[step][input] + row * sizeof(float), BitConverter.SingleToInt32Bits(value));
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
+    }
+
+    /// <summary>Overwrites a scalar operand's value in its (valid) slot header with a raw value and uploads the arena again, as a consumer's own slot can hold.</summary>
+    internal void SetInputScalar(int step, int input, float value)
+    {
+        Marshal.WriteInt32(hostArena, inputSlotOffsets[step][input] + MathBlockCudaSlotLayout.ScalarValueOffset, BitConverter.SingleToInt32Bits(value));
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
     }
 
