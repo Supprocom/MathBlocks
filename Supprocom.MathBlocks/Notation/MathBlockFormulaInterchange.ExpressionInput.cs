@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 
@@ -13,28 +14,41 @@ public static partial class MathBlockFormulaInterchange
         string source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
-        string outputName)
+        string outputName) =>
+        Import(source, format, inputTypes, outputName, MathBlockFormulaInterchangeOptions.Default);
+
+    /// <summary>
+    /// Imports the visible expression using explicit input types and the specified size ceilings.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
+    public static MathBlockFormulaImportResult Import(
+        string source,
+        MathBlockFormulaFormat format,
+        IReadOnlyDictionary<string, MathBlockType> inputTypes,
+        string outputName,
+        MathBlockFormulaInterchangeOptions options)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(inputTypes);
+        RequireOptions(options);
         RequireFormat(format);
         if (source.Length == 0)
             throw new FormatException("The formula source is empty.");
-        if (source.Length > MaximumDocumentCharacters)
+        if (source.Length > options.MaximumDocumentCharacters)
             throw new FormatException("The formula source exceeds the character limit.");
         if (string.IsNullOrWhiteSpace(outputName) || !string.Equals(outputName, outputName.Trim(), StringComparison.Ordinal))
             throw new ArgumentException("A canonical output name is required.", nameof(outputName));
 
         var bindings = CopyBindings(inputTypes);
-        var expression = ReadVisibleExpression(source, format);
+        var expression = ReadVisibleExpression(source, format, options);
         RequireFormulaVocabulary(expression, format);
-        var state = new VisibleExpressionState(bindings);
+        var state = new VisibleExpressionState(bindings, options.MaximumExpressionDepth);
         int output;
         try
         {
             output = ParseExpression(expression, state, format, 0);
             var program = state.Builder.Output(outputName, output).Build();
-            var exact = MathBlockOpenMath.Import(MathBlockOpenMath.Export(program));
+            var exact = MathBlockOpenMath.Import(MathBlockOpenMath.Export(program), options.OpenMathOptions);
             return new MathBlockFormulaImportResult(
                 exact,
                 ProfileForOpenMath(exact.Profile),
@@ -54,6 +68,10 @@ public static partial class MathBlockFormulaInterchange
         {
             throw new FormatException("The visible formula expression is invalid.", exception);
         }
+        catch (InsufficientExecutionStackException exception)
+        {
+            throw new FormatException("The formula expression nests deeper than the stack allows.", exception);
+        }
     }
 
     /// <summary>
@@ -63,15 +81,28 @@ public static partial class MathBlockFormulaInterchange
         ReadOnlySpan<byte> source,
         MathBlockFormulaFormat format,
         IReadOnlyDictionary<string, MathBlockType> inputTypes,
-        string outputName)
+        string outputName) =>
+        ImportUtf8(source, format, inputTypes, outputName, MathBlockFormulaInterchangeOptions.Default);
+
+    /// <summary>
+    /// Imports a visible UTF-8 expression using explicit input types and the specified size ceilings.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A ceiling is above the .NET limit it is bounded by.</exception>
+    public static MathBlockFormulaImportResult ImportUtf8(
+        ReadOnlySpan<byte> source,
+        MathBlockFormulaFormat format,
+        IReadOnlyDictionary<string, MathBlockType> inputTypes,
+        string outputName,
+        MathBlockFormulaInterchangeOptions options)
     {
+        RequireOptions(options);
         if (source.Length == 0)
             throw new FormatException("The formula source is empty.");
-        if (source.Length > MaximumDocumentUtf8Bytes)
+        if (source.Length > options.MaximumDocumentUtf8Bytes)
             throw new FormatException("The formula source exceeds the byte limit.");
         try
         {
-            return Import(StrictUtf8.GetString(source), format, inputTypes, outputName);
+            return Import(StrictUtf8.GetString(source), format, inputTypes, outputName, options);
         }
         catch (DecoderFallbackException exception)
         {
@@ -106,13 +137,14 @@ public static partial class MathBlockFormulaInterchange
 
     private static FormulaXmlElement ReadVisibleExpression(
         string source,
-        MathBlockFormulaFormat format)
+        MathBlockFormulaFormat format,
+        MathBlockFormulaInterchangeOptions options)
     {
         var settings = new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = MaximumDocumentCharacters,
+            MaxCharactersInDocument = options.MaximumDocumentCharacters,
             IgnoreComments = false,
             IgnoreProcessingInstructions = false,
             IgnoreWhitespace = false,
@@ -136,7 +168,7 @@ public static partial class MathBlockFormulaInterchange
                 {
                     if (root is not null)
                         throw new FormatException("The formula source is not valid XML.");
-                    root = BufferCurrentElement(reader);
+                    root = BufferCurrentElement(reader, options.MaximumExpressionElements);
                     continue;
                 }
                 if ((reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA) &&
@@ -243,7 +275,7 @@ public static partial class MathBlockFormulaInterchange
         return element.Children[0];
     }
 
-    private static FormulaXmlElement BufferCurrentElement(XmlReader reader)
+    private static FormulaXmlElement BufferCurrentElement(XmlReader reader, int maximumElements)
     {
         using var subtree = reader.ReadSubtree();
         var frames = new Stack<FormulaXmlFrame>();
@@ -255,7 +287,7 @@ public static partial class MathBlockFormulaInterchange
             {
                 case XmlNodeType.Element:
                     elementCount++;
-                    if (elementCount > MaximumExpressionElements)
+                    if (elementCount > maximumElements)
                         throw new FormatException("The formula expression exceeds the element limit.");
                     var frame = new FormulaXmlFrame(
                         subtree,
@@ -323,8 +355,10 @@ public static partial class MathBlockFormulaInterchange
         MathBlockFormulaFormat format,
         int depth)
     {
-        if (depth > MaximumExpressionDepth)
+        if (depth > state.MaximumDepth)
             throw new FormatException("The formula expression exceeds the nesting limit.");
+        // The parser recurses once per nesting level, so a raised depth ceiling is bounded by the stack too.
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
         if (IsFormulaElement(element, "OMATTR", OpenMathNamespace))
         {
@@ -688,7 +722,7 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockValue ParseFormulaVector(FormulaXmlElement[] children)
     {
-        var values = new double[children.Length - 1];
+        var values = new float[children.Length - 1];
         for (var index = 0; index < values.Length; index++)
             values[index] = ParseFormulaDouble(children[index + 1]);
         return MathBlockValue.Vector(values);
@@ -705,7 +739,7 @@ public static partial class MathBlockFormulaInterchange
         {
             throw new FormatException("A formula matrix shape is invalid.");
         }
-        var values = new double[rows * columns];
+        var values = new float[rows * columns];
         for (var index = 0; index < values.Length; index++)
             values[index] = ParseFormulaDouble(children[index + 3]);
         return MathBlockValue.Matrix(new MathBlockMatrix(rows, columns, values));
@@ -873,7 +907,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         IsFormulaElement(element, "OMI", OpenMathNamespace) ||
         IsFormulaElement(element, "cn", MathMlNamespace);
 
-    private static double ParseFormulaDouble(FormulaXmlElement element)
+    private static float ParseFormulaDouble(FormulaXmlElement element)
     {
         if (element.Children.Length != 0)
             throw new FormatException("A formula number is invalid.");
@@ -886,12 +920,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
                 throw new FormatException("An OpenMath formula float is invalid.");
             if (hexadecimal is not null)
                 return ParseFormulaHexDouble(hexadecimal);
-            if (!double.TryParse(
+            if (!float.TryParse(
                     decimalValue,
                     NumberStyles.Float,
                     CultureInfo.InvariantCulture,
                     out var openMathValue) ||
-                !double.IsFinite(openMathValue))
+                !float.IsFinite(openMathValue))
             {
                 throw new FormatException("An OpenMath formula float is invalid.");
             }
@@ -908,15 +942,15 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (string.Equals(type, "integer", StringComparison.Ordinal))
             return ParseFormulaArbitraryInteger(text, "A Content MathML integer is invalid.");
         if (type is not ("real" or "double") ||
-            !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
-            !double.IsFinite(value))
+            !float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !float.IsFinite(value))
         {
             throw new FormatException("A Content MathML number is invalid.");
         }
         return value;
     }
 
-    private static double ParseFormulaArbitraryInteger(string text, string message)
+    private static float ParseFormulaArbitraryInteger(string text, string message)
     {
         var firstDigit = text.Length > 0 && text[0] is '+' or '-' ? 1 : 0;
         if (firstDigit == text.Length)
@@ -926,19 +960,19 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             if (text[index] is < '0' or > '9')
                 throw new FormatException(message);
         }
-        if (!double.TryParse(
+        if (!float.TryParse(
                 text,
                 NumberStyles.AllowLeadingSign,
                 CultureInfo.InvariantCulture,
                 out var value) ||
-            !double.IsFinite(value))
+            !float.IsFinite(value))
         {
             throw new FormatException(message);
         }
         return value;
     }
 
-    private static double ParseFormulaHexDouble(string text)
+    private static float ParseFormulaHexDouble(string text)
     {
         if (text.Length != 16 || !string.Equals(text, text.ToUpperInvariant(), StringComparison.Ordinal) ||
             !ulong.TryParse(
@@ -949,9 +983,11 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         {
             throw new FormatException("A formula hexadecimal binary64 value is invalid.");
         }
-        var value = BitConverter.Int64BitsToDouble(unchecked((long)bits));
-        if (!double.IsFinite(value))
-            throw new FormatException("A formula binary64 value must be finite.");
+        // The interchange text holds a binary64 pattern; a single written by this library is widened exactly, and any other value is rounded to the nearest single.
+        var wide = BitConverter.Int64BitsToDouble(unchecked((long)bits));
+        var value = (float)wide;
+        if (!double.IsFinite(wide) || !float.IsFinite(value))
+            throw new FormatException("A formula binary64 value must be finite and within the single-precision range.");
         return value;
     }
 
@@ -1042,8 +1078,10 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         string namespaceName) => string.Equals(element.LocalName, localName, StringComparison.Ordinal) && string.Equals(element.NamespaceName, namespaceName, StringComparison.Ordinal);
 
     private sealed class VisibleExpressionState(
-        IReadOnlyDictionary<string, MathBlockType> bindings)
+        IReadOnlyDictionary<string, MathBlockType> bindings,
+        int maximumDepth)
     {
+        public int MaximumDepth { get; } = maximumDepth;
         public MathBlockProgramBuilder Builder { get; } =
             new(MathBlockCatalog.Standard);
         public IReadOnlyDictionary<string, MathBlockType> Bindings { get; } = bindings;

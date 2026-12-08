@@ -9,7 +9,7 @@ internal static unsafe class DeviceDispatchModule
     [CudaExternal]
     public struct MathBlockSlot
     {
-        public double scalar_value;
+        public float scalar_value;
         public ulong data_pointer;
         public ulong scratch_pointer;
         public CudaInt32 boolean_value;
@@ -54,6 +54,9 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_vector_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
+    private static void mathblocks_vector_phase(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int phase, int row_start, int row_stride) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static void mathblocks_window_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -63,7 +66,7 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_elementwise_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity) => throw new NotSupportedException();
+    private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int phase) => throw new NotSupportedException();
 
     [CudaDevice]
     private static MathBlockSlot** mathblocks_dispatch_inputs(
@@ -128,6 +131,26 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_vector_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
+    }
+
+    // A vector operation split into graph nodes: phase 1 (head, one block), phase 2 (rows, a grid sized from the rows,
+    // striping the rows over the whole grid) and phase 3 (tail, one block). See mathblocks_vector_phase for the ordering.
+    [CudaGlobal]
+    private static void mathblocks_vector_split(
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output,
+        int phase)
+    {
+        // The rows phase strides the whole grid; the head and tail run no row loop (a start past every count).
+        int row_start = phase == 2
+            ? (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X
+            : 2147483647;
+        int row_stride = phase == 2
+            ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
+            : (int)Cuda.BlockDim.X;
+        mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase, row_start, row_stride);
     }
 
     [CudaGlobal]
@@ -220,8 +243,9 @@ internal static unsafe class DeviceDispatchModule
         mathblocks_transport_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
-    // The window kernel stripes rows across the whole grid; scratch_capacity is the planned scratch doubles per
-    // thread.
+    // The rows of a window operation stripe across the whole grid; scratch_capacity is the planned scratch doubles
+    // per thread. This is phase 2 of mathblocks_window_run: the grid never writes the header and only clears validity,
+    // after the head node (mathblocks_window_head) has completed.
     [CudaGlobal]
     private static void mathblocks_window(
         int opcode,
@@ -237,7 +261,29 @@ internal static unsafe class DeviceDispatchModule
             output,
             (int)Cuda.BlockIdx.X * (int)Cuda.BlockDim.X + (int)Cuda.ThreadIdx.X,
             (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X,
-            scratch_capacity);
+            scratch_capacity,
+            2);
+    }
+
+    // The head of a window operation, one block (phase 1 of mathblocks_window_run): the header, including valid, is
+    // written once, before the node of the rows starts.
+    [CudaGlobal]
+    private static void mathblocks_window_head(
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output,
+        int scratch_capacity)
+    {
+        mathblocks_window_run(
+            opcode,
+            mathblocks_dispatch_inputs(inputs),
+            input_count,
+            output,
+            (int)Cuda.ThreadIdx.X,
+            (int)Cuda.BlockDim.X,
+            scratch_capacity,
+            1);
     }
 
     // The elementwise kernel stripes rows across the whole grid.

@@ -9,9 +9,9 @@ internal sealed class MathBlockWindowAccurateKernel(MathBlockWindowAccurateStati
         IReadOnlyList<MathBlockValue> inputs,
         int count,
         int width,
-        double fill,
-        double[]? values,
-        bool[]? valid)
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
     {
         var x = inputs[0].AsVector().Span;
         switch (statistic)

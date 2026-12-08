@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Cuda;
 internal static class MathBlocksCudaNative
 {
     private static readonly Lock contextLock = new();
-    private static IntPtr primaryContext;
+    private static readonly Dictionary<int, IntPtr> primaryContexts = new();
 
     // Logical import name; the resolver maps it to the NVRTC that MathBlocksNvrtcLoader found.
     private const string Nvrtc = "nvrtc";
@@ -21,7 +21,7 @@ internal static class MathBlocksCudaNative
     {
         try
         {
-            EnsureContext();
+            EnsureContext(0);
             return true;
         }
         // Availability is a non-throwing probe across driver/load/runtime failures.
@@ -33,50 +33,99 @@ internal static class MathBlocksCudaNative
 #pragma warning restore CA1031
     }
 
-    public static IntPtr CurrentContext
+    // The primary context of the device with the given ordinal, made current on the calling thread.
+    public static IntPtr ContextFor(int ordinal)
     {
-        get
-        {
-            EnsureContext();
-            return primaryContext;
-        }
+        EnsureContext(ordinal);
+        lock (contextLock)
+            return primaryContexts[ordinal];
     }
 
     public static int cuMemAllocHost(out IntPtr pointer, UIntPtr bytes) =>
         cuMemHostAlloc(out pointer, bytes, 0);
 
-    public static void EnsureContext()
+    // Makes the primary context of the device with the given ordinal current on the calling thread. The ordinal is checked
+    // against the number of CUDA devices, and the error names that number.
+    public static void EnsureContext(int ordinal)
     {
         lock (contextLock)
         {
             ThrowIfFailed(cuInit(0), "cuInit");
-            if (primaryContext == IntPtr.Zero)
+            if (!primaryContexts.TryGetValue(ordinal, out var context))
             {
-                ThrowIfFailed(cuDeviceGet(out var device, 0), "cuDeviceGet");
-                ThrowIfFailed(cuDevicePrimaryCtxRetain(out primaryContext, device), "cuDevicePrimaryCtxRetain");
+                var device = GetDevice(ordinal);
+                ThrowIfFailed(cuDevicePrimaryCtxRetain(out context, device), "cuDevicePrimaryCtxRetain");
+                primaryContexts.Add(ordinal, context);
             }
-            ThrowIfFailed(cuCtxSetCurrent(primaryContext), "cuCtxSetCurrent");
+            ThrowIfFailed(cuCtxSetCurrent(context), "cuCtxSetCurrent");
         }
     }
 
-    public static byte[] CompilePtx(string source, string name)
+    // The device handle for an ordinal from 0 up to the device count; any other ordinal is an ArgumentOutOfRangeException that
+    // names the count. cuInit has run.
+    internal static int GetDevice(int ordinal)
     {
-        EnsureContext();
-        return CompilePtxForArchitecture(source, name, ResolvePtxArchitecture());
+        ThrowIfFailed(cuDeviceGetCount(out var count), "cuDeviceGetCount");
+        if (ordinal < 0 || ordinal >= count)
+        {
+            throw MathBlocksCudaOptionsValidator.DeviceOrdinalOutOfRange(ordinal, count);
+        }
+
+        ThrowIfFailed(cuDeviceGet(out var device, ordinal), "cuDeviceGet");
+        return device;
+    }
+
+    // The limits of the device with the given ordinal: CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK (1) and
+    // CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X (5).
+    public static MathBlockCudaDeviceLimits GetDeviceLimits(int ordinal)
+    {
+        EnsureContext(ordinal);
+        var device = GetDevice(ordinal);
+        ThrowIfFailed(cuDeviceGetAttribute(out var threads, 1, device), "cuDeviceGetAttribute(max threads per block)");
+        ThrowIfFailed(cuDeviceGetAttribute(out var grid, 5, device), "cuDeviceGetAttribute(max grid dim x)");
+        return new MathBlockCudaDeviceLimits(threads, grid);
+    }
+
+    // CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK (0): the most threads per block this compiled kernel can launch with.
+    public static int GetKernelMaximumThreadsPerBlock(IntPtr function)
+    {
+        ThrowIfFailed(cuFuncGetAttribute(out var threads, 0, function), "cuFuncGetAttribute(max threads per block)");
+        return threads;
+    }
+
+    public static byte[] CompilePtx(string source, string name) => CompilePtx(source, name, 0);
+
+    // For the architecture of the device with the given ordinal.
+    public static byte[] CompilePtx(string source, string name, int ordinal)
+    {
+        EnsureContext(ordinal);
+        return CompilePtxForArchitecture(source, name, ResolvePtxArchitecture(ordinal));
     }
 
     // Compiles with --fmad=true or --fmad=false, for checks that code written with explicit rounding intrinsics
     // keeps its bits under either contraction setting a consumer may choose.
-    public static byte[] CompilePtx(string source, string name, bool fusedMultiplyAdd)
+    public static byte[] CompilePtx(string source, string name, bool fusedMultiplyAdd) =>
+        CompilePtx(source, name, fusedMultiplyAdd, 0);
+
+    public static byte[] CompilePtx(string source, string name, bool fusedMultiplyAdd, int ordinal)
     {
-        EnsureContext();
-        return CompileForArchitecture(source, name, ResolvePtxArchitecture(), fusedMultiplyAdd);
+        EnsureContext(ordinal);
+        return CompileForArchitecture(source, name, ResolvePtxArchitecture(ordinal), fusedMultiplyAdd);
     }
 
     // Compiles for a fixed architecture, as production does (--fmad=false), without a context or a device. For the PTX
     // allow-list test, which runs where NVRTC is installed and no CUDA device is.
     internal static byte[] CompilePtxWithoutDevice(string source, string name, string architecture) =>
         CompileForArchitecture(source, name, architecture, fusedMultiplyAdd: false);
+
+    // The same, with either contraction setting, for the fused-expression sources a consumer compiles with --fmad=true or false.
+    internal static byte[] CompilePtxWithoutDevice(string source, string name, string architecture, bool fusedMultiplyAdd) =>
+        CompileForArchitecture(source, name, architecture, fusedMultiplyAdd);
+
+    // The same, optionally as relocatable device code (--relocatable-device-code=true), for the checks of a consumer that compiles its own
+    // translation unit apart from the module and links the two.
+    internal static byte[] CompilePtxWithoutDevice(string source, string name, string architecture, bool fusedMultiplyAdd, bool relocatable) =>
+        CompileForArchitecture(source, name, architecture, fusedMultiplyAdd, relocatable);
 
     private static byte[] CompilePtxForArchitecture(string source, string name, string architecture) =>
         CompileForArchitecture(source, name, architecture, fusedMultiplyAdd: false);
@@ -85,20 +134,29 @@ internal static class MathBlocksCudaNative
         string source,
         string name,
         string architecture,
-        bool fusedMultiplyAdd)
+        bool fusedMultiplyAdd) =>
+        CompileForArchitecture(source, name, architecture, fusedMultiplyAdd, relocatable: false);
+
+    private static byte[] CompileForArchitecture(
+        string source,
+        string name,
+        string architecture,
+        bool fusedMultiplyAdd,
+        bool relocatable)
     {
         // Loads NVRTC, or throws the requirement message, before the first NVRTC import binds.
         _ = MathBlocksNvrtcLoader.Library;
         ThrowIfFailed(nvrtcCreateProgram(out var program, source, name, 0, IntPtr.Zero, IntPtr.Zero), "nvrtcCreateProgram");
         try
         {
-            var options = new[]
-            {
+            string[] common =
+            [
                 $"--gpu-architecture={architecture}",
                 fusedMultiplyAdd ? "--fmad=true" : "--fmad=false",
                 "--prec-div=true",
                 "--prec-sqrt=true"
-            };
+            ];
+            string[] options = relocatable ? [.. common, "--relocatable-device-code=true"] : common;
             var result = CompileWithUtf8Options(program, options);
             if (result != NvrtcResult.Success)
                 throw new InvalidOperationException($"NVRTC failed: {result}. {GetProgramLog(program)}");
@@ -145,9 +203,9 @@ internal static class MathBlocksCudaNative
             throw new InvalidOperationException($"{operation} failed with NVRTC result {result}.");
     }
 
-    private static string ResolvePtxArchitecture()
+    private static string ResolvePtxArchitecture(int ordinal)
     {
-        ThrowIfFailed(cuDeviceGet(out var device, 0), "cuDeviceGet");
+        var device = GetDevice(ordinal);
         ThrowIfFailed(cuDeviceGetAttribute(out var major, 75, device), "cuDeviceGetAttribute(major)");
         ThrowIfFailed(cuDeviceGetAttribute(out var minor, 76, device), "cuDeviceGetAttribute(minor)");
         return $"compute_{major}{minor}";
@@ -284,7 +342,13 @@ internal static class MathBlocksCudaNative
     internal static extern int cuDeviceGet(out int device, int ordinal);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuDeviceGetCount(out int count);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuDevicePrimaryCtxRetain(out IntPtr context, int device);
@@ -304,6 +368,20 @@ internal static class MathBlocksCudaNative
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuModuleUnload(IntPtr module);
+
+    [DllImport("nvcuda.dll", EntryPoint = "cuModuleGetGlobal_v2", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi,
+        BestFitMapping = false, ThrowOnUnmappableChar = true)]
+    internal static extern int cuModuleGetGlobal(
+        out ulong devicePointer,
+        out UIntPtr bytes,
+        IntPtr module,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+
+    [DllImport("nvcuda.dll", EntryPoint = "cuMemcpyDtoH_v2", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuMemcpyDtoH(IntPtr destination, ulong source, UIntPtr bytes);
+
+    [DllImport("nvcuda.dll", EntryPoint = "cuMemsetD8Async", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuMemsetD8OnStream(ulong devicePointer, byte value, UIntPtr count, IntPtr stream);
 
     [DllImport("nvcuda.dll", EntryPoint = "cuMemAlloc_v2", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuMemAlloc(out ulong devicePointer, UIntPtr bytes);

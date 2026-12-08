@@ -3,9 +3,17 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockVectorMath
 {
     /// <summary>Computes the <c>vector.maximum@1</c> mathematical operation.</summary>
-    public static double Maximum(IReadOnlyList<double> values)
+    public static float Maximum(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        if (MathBlockSpans.TryGet(values, out var span) && span.Length > 0)
+        {
+            var best = span[0];
+            for (var index = 1; index < span.Length; index++)
+                best = Math.Max(best, span[index]);
+            return best;
+        }
+
         var result = values[0];
         for (var index = 1; index < values.Count; index++)
             result = Math.Max(result, values[index]);

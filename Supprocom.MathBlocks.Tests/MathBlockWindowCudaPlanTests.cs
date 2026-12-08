@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the CUDA contracts and plans of the window forms without a CUDA device.</summary>
 public sealed class MathBlockWindowCudaPlanTests
 {
-    private const double Fill = -1d;
+    private const float Fill = -1f;
 
     /// <summary>
     /// Verifies each window form and sibling has a family 11 contract with opcode 2 * source + sibling, the six
@@ -45,7 +45,7 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(
             118,
             MathBlockCudaDeviceModule.Operations.Count(contract => contract.Family == MathBlockCudaOperationFamily.Window));
-        Assert.Equal(537, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
+        Assert.Equal(573, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
         Assert.Equal(
             118,
             MathBlockCatalog.Standard.Operations.Count(operation =>
@@ -59,18 +59,18 @@ public sealed class MathBlockWindowCudaPlanTests
     /// block of max(2w, 32) rows, so their grid is smaller.
     /// </summary>
     [Theory]
-    [InlineData("statistics.theil-sen-slope", 302_893, 96, 261_488_640)]
+    [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 266_993_664)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 268_369_920)]
-    [InlineData("statistics.interquartile-range", 1_000, 17, 278_528)]
-    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 278_528)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 278_528)]
-    [InlineData("vector.quantile", 1_000, 17, 17_408)]
-    [InlineData("vector.median", 302_893, 96, 1_277_952)]
-    [InlineData("vector.geometric-mean", 1_000, 17, 139_264)]
-    [InlineData("statistics.theil-sen-slope", 6, 3, 6_144)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 232_685_568)]
+    [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
+    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
+    [InlineData("vector.quantile", 1_000, 17, 8_704)]
+    [InlineData("vector.median", 302_893, 96, 638_976)]
+    [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
+    [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
-    [InlineData("statistics.pseudomedian", 6, 1, 2_048)]
+    [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
     [InlineData("statistics.kendall-tau-b", 302_893, 96, 0)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
@@ -95,22 +95,22 @@ public sealed class MathBlockWindowCudaPlanTests
     }
 
     /// <summary>
-    /// Verifies the window-accurate plans give each thread one exact accumulator (285 words) for the sum and mean
+    /// Verifies the window-accurate plans give each thread one exact accumulator (59 words) for the sum and mean
     /// and two for the variances and deviations, whatever the width, with one thread per block of max(2w, 32) rows.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 13 * 128 * 285 * 8)]
-    [InlineData("mean", 302_893, 2, 74 * 128 * 285 * 8)]
-    [InlineData("population-variance", 302_893, 96, 13 * 128 * 570 * 8)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 70 * 128 * 570 * 8)]
-    [InlineData("sample-variance", 6, 3, 128 * 570 * 8)]
+    [InlineData("sum", 302_893, 96, 13 * 128 * 59 * 8)]
+    [InlineData("mean", 302_893, 2, 74 * 128 * 59 * 8)]
+    [InlineData("population-variance", 302_893, 96, 13 * 128 * 118 * 8)]
+    [InlineData("sample-standard-deviation", 302_893, 17, 70 * 128 * 118 * 8)]
+    [InlineData("sample-variance", 6, 3, 128 * 118 * 8)]
     public void WindowAccurateCUDAPlanGivesEachThreadAConstantAccumulatorScratch(
         string name,
         int count,
         int width,
         int expectedScratchBytes)
     {
-        var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(row => (row % 7) * 0.5d).ToArray());
+        var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(row => (row % 7) * 0.5f).ToArray());
         var form = MathBlockWindowM2TestSupport.AccurateForm(name);
         var unit = form.ResolveOutputType([x.Type, MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
         MathBlockValue[] formInputs = [x, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Fill, unit)];

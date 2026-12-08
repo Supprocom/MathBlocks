@@ -22,6 +22,16 @@ public sealed class MathBlockFusedExpressionSourceTests
         }
     }
 
+    /// <summary>The source of a program that uses every fused operation holds no double-precision type or intrinsic.</summary>
+    [Fact]
+    [Trait("Category", "CudaSourceContract")]
+    public void CUDASourceHoldsNoDoublePrecisionTypeOrIntrinsic()
+    {
+        var source = MathBlockFusedExpression.Create(CreateGoldenProgram()).CudaSource;
+        foreach (var token in new[] { "double", "__dadd_rn", "__dsub_rn", "__dmul_rn", "__ddiv_rn", "__dsqrt_rn" })
+            Assert.DoesNotContain(token, source, StringComparison.Ordinal);
+    }
+
     /// <summary>Inline arithmetic uses rounding intrinsics and each operation calls its dispatcher's device function.</summary>
     [Fact]
     [Trait("Category", "CudaSourceContract")]
@@ -31,9 +41,9 @@ public sealed class MathBlockFusedExpressionSourceTests
         var source = fused.CudaSource;
         foreach (var intrinsic in new[]
                  {
-                     "__dadd_rn(", "__dsub_rn(", "__dmul_rn(", "__ddiv_rn(", "mathblocks_exponential(",
+                     "__fadd_rn(", "__fsub_rn(", "__fmul_rn(", "__fdiv_rn(", "mathblocks_exponential(",
                      "mathblocks_natural_logarithm(", "mathblocks_square_root(", "mathblocks_power(",
-                     "mathblocks_maximum(", "mathblocks_complex_make(", "mathblocks_complex_magnitude(", "fabs(",
+                     "mathblocks_maximum(", "mathblocks_complex_make(", "mathblocks_complex_magnitude(", "fabsf(",
                      "atomicOr(invalid_mask, invalid)"
                  })
             Assert.Contains(intrinsic, source, StringComparison.Ordinal);
@@ -51,11 +61,13 @@ public sealed class MathBlockFusedExpressionSourceTests
         foreach (var row in new[]
                  {
                      "const int k34 = isfinite(n32) && isfinite(n3) && mathblocks_elementwise_row_value(" +
-                     "mathblocks_elementwise_source_opcode(8), n32, n3, 0.0, &v34);",
-                     "const double n34 = k34 ? v34 : n33;",
+                     "mathblocks_elementwise_source_opcode(8), n32, n3, 0.0f, &v34, &g34);",
+                     "bool g34 = true;",
+                     "if (!g34) mathblocks_nonconvergence_record_elementwise(16);",
+                     "const float n34 = k34 ? v34 : n33;",
                      "const int r34 = r32 & k34;",
-                     "mathblocks_elementwise_source_opcode(3), n34, 0.0, 0.0, &v35);",
-                     "mathblocks_elementwise_source_opcode(12), n35, n4, n1, &v36);",
+                     "mathblocks_elementwise_source_opcode(3), n34, 0.0f, 0.0f, &v35, &g35);",
+                     "mathblocks_elementwise_source_opcode(12), n35, n4, n1, &v36, &g36);",
                      "const int r36 = r35 & r1 & k36;",
                      "const int b37 = k37;",
                      "const int r37 = r0 & r1;"
@@ -81,7 +93,7 @@ public sealed class MathBlockFusedExpressionSourceTests
         var y = builder.Input("y", MathBlockType.Vector());
         var mask = builder.Input("mask", MathBlockType.BooleanVector());
         var exponent = builder.Input("exponent", MathBlockType.Scalar());
-        var half = builder.Constant(MathBlockValue.Scalar(-0.5));
+        var half = builder.Constant(MathBlockValue.Scalar(-0.5f));
         var sum = builder.Apply("vector.add", 1, x, y);
         var difference = builder.Apply("vector.subtract", 1, x, y);
         var product = builder.Apply("vector.multiply", 1, sum, difference);
@@ -112,7 +124,7 @@ public sealed class MathBlockFusedExpressionSourceTests
 
         // Elementwise forms of both CUDA per-row functions (Scalar and Probability), with broadcast scalars in
         // the second and third masks, a form of a form, and a sibling.
-        var fill = builder.Constant(MathBlockValue.Scalar(-1d));
+        var fill = builder.Constant(MathBlockValue.Scalar(-1f));
         var angle = builder.Apply("elementwise.scalar.arc-tangent-2", 1, total, exponent, fill);
         var cdf = builder.Apply("elementwise.probability.normal-cdf", 1, angle, fill);
         var clamped = builder.Apply("elementwise.scalar.clamp", 1, cdf, half, y, fill);

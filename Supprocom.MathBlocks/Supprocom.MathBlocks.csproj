@@ -6,21 +6,21 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.6.3</Version>
-    <AssemblyVersion>0.6.3.0</AssemblyVersion>
+    <Version>0.7.1</Version>
+    <AssemblyVersion>0.7.1.0</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
     <PackageLicenseFile>PACKAGE-LICENSE.txt</PackageLicenseFile>
-    <Description>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</Description>
-    <PackageDescription>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</PackageDescription>
+    <Description>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic single-precision CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</Description>
+    <PackageDescription>Commercial or AGPL-3.0. Typed mathematical-operation contracts with exhaustive OpenMath and Content MathML formula interchange, deterministic single-precision CoreCLR execution, and CUDA composition. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries.</PackageDescription>
     <PackageProjectUrl>https://github.com/Supprocom/MathBlocks</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Supprocom/MathBlocks</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 2.0 comes with a Patreon membership (https://www.patreon.com/cw/mkn8rn); see the COMMERCIAL-LICENSE file.
-Security support until November 2031</PackageReleaseNotes>
+    <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 2.0 comes with a Patreon membership (https://www.patreon.com/cw/mkn8rn); see the COMMERCIAL-LICENSE file. Patch release. On CoreCLR, the sum, mean, L1 norm, population variance, dot product, minimum, maximum, product, standardize, population covariance, population skewness, population excess kurtosis and weighted population variance operations are faster for long vectors: when their input is a MathBlockVector, a float array or a List&lt;float&gt;, they read the values directly from memory instead of one element at a time through the list interface. Operations that call them, such as the standard deviations, norms, correlation and softmax, benefit as well. Results are bit-identical to 0.7.0 on CoreCLR and CUDA, and an input of any other list type takes the same code path as before. No public API is added, removed or changed. The CUDA device source, device ABI and contract pins are unchanged from 0.7.0, so no run boundary is needed to adopt this version. CUDA execution uses the installed NVIDIA driver and CUDA Toolkit 12.0 or later; the package ships no native binaries. Security support until December 2031.</PackageReleaseNotes>
+    <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>
@@ -37,6 +37,8 @@ Security support until November 2031</PackageReleaseNotes>
   <ItemGroup>
     <Compile Remove="Blocks\**\*.Tests.cs" />
     <Compile Include="$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs" AutoGen="true" Visible="false" />
+    <Compile Include="$(IntermediateOutputPath)MathBlockCudaTypeRuleGeneratedSource.g.cs" AutoGen="true" Visible="false" />
+    <Compile Include="..\MathBlocks.CudaSourceGenerator\TranslationUnits\TypeRuleUnit.cs" Link="Cuda\TypeRuleUnit.cs" />
     <None Include="..\README.md" Pack="true" PackagePath="README.md" />
     <None Include="..\LICENSE" Pack="true" PackagePath="" />
     <None Include="..\NOTICE" Pack="true" PackagePath="" />
@@ -108,7 +110,7 @@ Security support until November 2031</PackageReleaseNotes>
   <Target Name="GenerateMathBlocksCudaSource" BeforeTargets="CoreCompile">
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)"
-          Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/MathBlocks.CudaSourceGenerator.csproj&quot; --configuration $(Configuration) --no-launch-profile -- --translation-root &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/TranslationUnits&quot; --golden-root &quot;$(MSBuildProjectDirectory)/../Supprocom.MathBlocks.Tests/Golden&quot; --generated-source &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs&quot; --generated-cuda &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.cu&quot;" />
+          Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/MathBlocks.CudaSourceGenerator.csproj&quot; --configuration $(Configuration) --no-launch-profile -- --translation-root &quot;$(MSBuildProjectDirectory)/../MathBlocks.CudaSourceGenerator/TranslationUnits&quot; --golden-root &quot;$(MSBuildProjectDirectory)/../Supprocom.MathBlocks.Tests/Golden&quot; --generated-source &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.g.cs&quot; --generated-cuda &quot;$(IntermediateOutputPath)MathBlockCudaGeneratedSource.cu&quot; --generated-type-rule-source &quot;$(IntermediateOutputPath)MathBlockCudaTypeRuleGeneratedSource.g.cs&quot;" />
   </Target>
 
   <!-- The package license file is generated from the repository's COMMERCIAL-LICENSE and LICENSE files. -->

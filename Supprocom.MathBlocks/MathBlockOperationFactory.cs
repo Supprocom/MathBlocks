@@ -9,7 +9,7 @@ internal static class MathBlockOperationFactory
         MathBlockEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
-        double tolerance = 1e-10,
+        float tolerance = 1e-5f,
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
         new(
@@ -22,13 +22,39 @@ internal static class MathBlockOperationFactory
             new MathBlockPerformanceCase(sampleInputs, performanceIterations),
             causality ?? MathBlockCausalityIndex.Resolve($"{identifier}@1"));
 
+    // As Create, for an evaluator that reads domain options. Evaluate(inputs) runs it under the default context.
+    public static MathBlockOperation CreateDomain(
+        string identifier,
+        int arity,
+        MathBlockTypeResolver typeResolver,
+        MathBlockDomainEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        float tolerance = 1e-5f,
+        int performanceIterations = 64,
+        MathBlockCausalityInfo? causality = null)
+    {
+        var operation = Create(
+            identifier,
+            arity,
+            typeResolver,
+            inputs => evaluator(inputs, MathBlockDomainContext.Default),
+            sampleInputs,
+            sampleOutput,
+            tolerance,
+            performanceIterations,
+            causality);
+        operation.DomainEvaluator = evaluator;
+        return operation;
+    }
+
     public static MathBlockOperation ScalarUnary(
         string identifier,
-        Func<double, double> function,
-        double sample,
-        double expected,
+        Func<float, float> function,
+        float sample,
+        float expected,
         MathBlockTypeResolver? resolver = null,
-        double tolerance = 1e-10)
+        float tolerance = 1e-5f)
     {
         var operation = Create(
             identifier,
@@ -50,12 +76,12 @@ internal static class MathBlockOperationFactory
 
     public static MathBlockOperation ScalarBinary(
         string identifier,
-        Func<double, double, double> function,
-        double left,
-        double right,
-        double expected,
+        Func<float, float, float> function,
+        float left,
+        float right,
+        float expected,
         MathBlockTypeResolver resolver,
-        double tolerance = 1e-10)
+        float tolerance = 1e-5f)
     {
         var operation = Create(
             identifier,
@@ -76,9 +102,9 @@ internal static class MathBlockOperationFactory
 
     public static MathBlockOperation ScalarComparison(
         string identifier,
-        Func<double, double, bool> function,
-        double left,
-        double right,
+        Func<float, float, bool> function,
+        float left,
+        float right,
         bool expected) =>
         Create(
             identifier,

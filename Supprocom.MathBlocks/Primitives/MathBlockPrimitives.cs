@@ -2,14 +2,16 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockPrimitives
 {
-    public const double PI = 3.141592653589793238462643383279502884d;
-    public const double E = 2.718281828459045235360287471352662498d;
+    public const float PI = 3.141592653589793238462643383279502884f;
+    /// <summary>The largest magnitude for which sine, cosine and tangent have a value (2^24); beyond it, and for NaN and the infinities, the row is invalid.</summary>
+    public const float TrigonometricArgumentLimit = 16777216f;
+    public const float E = 2.718281828459045235360287471352662498f;
 
-    public static double PositiveInfinity => FromBits(0x7ff0_0000_0000_0000ul);
-    public static double NegativeInfinity => FromBits(0xfff0_0000_0000_0000ul);
-    public static double NaN => FromBits(0x7ff8_0000_0000_0000ul);
+    public static float PositiveInfinity => FromBits(0x7f80_0000u);
+    public static float NegativeInfinity => FromBits(0xff80_0000u);
+    public static float NaN => FromBits(0x7fc0_0000u);
 
-    public static double Abs(double value) => FromBits(ToBits(value) & 0x7fff_ffff_ffff_fffful);
+    public static float Abs(float value) => FromBits(ToBits(value) & 0x7fff_ffffu);
 
     public static int Abs(int value)
     {
@@ -29,13 +31,13 @@ internal static class MathBlockPrimitives
         return -value;
     }
 
-    public static double CopySign(double magnitude, double sign) =>
-        FromBits((ToBits(magnitude) & 0x7fff_ffff_ffff_fffful) | (ToBits(sign) & 0x8000_0000_0000_0000ul));
+    public static float CopySign(float magnitude, float sign) =>
+        FromBits((ToBits(magnitude) & 0x7fff_ffffu) | (ToBits(sign) & 0x8000_0000u));
 
-    public static int Sign(double value) => value > 0d ? 1 : value < 0d ? -1 : 0;
+    public static int Sign(float value) => value > 0f ? 1 : value < 0f ? -1 : 0;
 
     // IEEE 754-2019 minimum and maximum: a NaN operand gives NaN, and -0 is less than +0.
-    public static double Min(double left, double right)
+    public static float Min(float left, float right)
     {
         if (IsNaN(left) || IsNaN(right))
             return NaN;
@@ -43,14 +45,14 @@ internal static class MathBlockPrimitives
             return left;
         if (right < left)
             return right;
-        if (left == 0d)
+        if (left == 0f)
             return IsNegative(left) ? left : right;
         return left;
     }
 
     public static int Min(int left, int right) => left < right ? left : right;
 
-    public static double Max(double left, double right)
+    public static float Max(float left, float right)
     {
         if (IsNaN(left) || IsNaN(right))
             return NaN;
@@ -58,86 +60,86 @@ internal static class MathBlockPrimitives
             return left;
         if (right > left)
             return right;
-        if (left == 0d)
+        if (left == 0f)
             return IsNegative(left) ? right : left;
         return left;
     }
 
     public static int Max(int left, int right) => left > right ? left : right;
 
-    public static double Clamp(double value, double lower, double upper)
+    public static float Clamp(float value, float lower, float upper)
     {
         if (lower > upper)
             throw new ArgumentException("The lower limit exceeds the upper limit.");
         return value < lower ? lower : value > upper ? upper : value;
     }
 
-    public static double Truncate(double value)
+    public static float Truncate(float value)
     {
         var bits = ToBits(value);
-        var exponent = (int)((bits >> 52) & 0x7fful) - 1023;
+        var exponent = (int)((bits >> 23) & 0xffu) - 127;
         if (exponent < 0)
-            return FromBits(bits & 0x8000_0000_0000_0000ul);
-        if (exponent >= 52)
+            return FromBits(bits & 0x8000_0000u);
+        if (exponent >= 23)
             return value;
-        var fractionMask = (1ul << (52 - exponent)) - 1ul;
+        var fractionMask = (1u << (23 - exponent)) - 1u;
         return FromBits(bits & ~fractionMask);
     }
 
-    public static double Floor(double value)
+    public static float Floor(float value)
     {
         var truncated = Truncate(value);
-        return value < truncated ? truncated - 1d : truncated;
+        return value < truncated ? truncated - 1f : truncated;
     }
 
-    public static double Ceiling(double value)
+    public static float Ceiling(float value)
     {
         var truncated = Truncate(value);
-        return value > truncated ? truncated + 1d : truncated;
+        return value > truncated ? truncated + 1f : truncated;
     }
 
-    public static double Round(double value)
+    public static float Round(float value)
     {
-        if (!IsFinite(value) || Abs(value) >= 4_503_599_627_370_496d)
+        if (!IsFinite(value) || Abs(value) >= 8_388_608f)
             return value;
         var magnitude = Abs(value);
         var integral = Truncate(magnitude);
         var fraction = magnitude - integral;
-        if (fraction > 0.5d || (fraction == 0.5d && (((long)integral & 1L) != 0L)))
-            integral += 1d;
+        if (fraction > 0.5f || (fraction == 0.5f && (((long)integral & 1L) != 0L)))
+            integral += 1f;
         return CopySign(integral, value);
     }
 
-    public static double Round(double value, MidpointRounding mode)
+    public static float Round(float value, MidpointRounding mode)
     {
         if (mode != MidpointRounding.ToEven)
             throw new ArgumentOutOfRangeException(nameof(mode));
         return Round(value);
     }
 
-    // IEEE 754 requires the square root to be correctly rounded, so the base library's Math.Sqrt (the hardware
-    // instruction) and CUDA's double sqrt give the same bits for every input. It is the one member of the base
-    // library's Math class that the library calls.
-    public static double Sqrt(double value)
+    // IEEE 754 requires the square root to be correctly rounded, so the base library's MathF.Sqrt (the hardware
+    // instruction) and CUDA's single-precision sqrt give the same bits for every input. It is the one member of
+    // the base library's math classes that the library calls.
+    public static float Sqrt(float value)
     {
-        if (value == 0d || IsPositiveInfinity(value))
+        if (value == 0f || IsPositiveInfinity(value))
             return value;
-        if (value < 0d || IsNaN(value))
+        if (value < 0f || IsNaN(value))
             return QuietNaN();
-        return System.Math.Sqrt(value);
+        return MathF.Sqrt(value);
     }
 
-    public static int ILogB(double value)
+    public static int ILogB(float value)
     {
         var bits = ToBits(Abs(value));
-        var exponent = (int)((bits >> 52) & 0x7fful);
-        var fraction = bits & 0x000f_ffff_ffff_fffful;
+        var exponent = (int)((bits >> 23) & 0xffu);
+        var fraction = bits & 0x007f_ffffu;
         if (exponent != 0)
-            return exponent == 0x7ff ? int.MaxValue : exponent - 1023;
-        if (fraction == 0ul)
+            return exponent == 0xff ? int.MaxValue : exponent - 127;
+        if (fraction == 0u)
             return int.MinValue;
-        var result = -1022;
-        while ((fraction & 0x0010_0000_0000_0000ul) == 0ul)
+        var result = -126;
+        while ((fraction & 0x0080_0000u) == 0u)
         {
             fraction <<= 1;
             result--;
@@ -147,19 +149,19 @@ internal static class MathBlockPrimitives
 
     // value * 2^exponent rounded once to nearest, ties to even (IEEE 754 scaleB, C ldexp), including subnormal
     // results: the significand is shifted to the result's last bit and rounded there.
-    public static double ScaleB(double value, int exponent)
+    public static float ScaleB(float value, int exponent)
     {
-        if (value == 0d || !IsFinite(value))
+        if (value == 0f || !IsFinite(value))
             return value;
         var bits = ToBits(value);
-        var sign = bits & 0x8000_0000_0000_0000ul;
-        var biased = (long)((bits >> 52) & 0x7fful);
-        var significand = bits & 0x000f_ffff_ffff_fffful;
+        var sign = bits & 0x8000_0000u;
+        var biased = (long)((bits >> 23) & 0xffu);
+        var significand = bits & 0x007f_ffffu;
         if (biased == 0L)
         {
-            // Subnormal input: normalize so the leading bit is bit 52.
+            // Subnormal input: normalize so the leading bit is bit 23.
             biased = 1L;
-            while ((significand & 0x0010_0000_0000_0000ul) == 0ul)
+            while ((significand & 0x0080_0000u) == 0u)
             {
                 significand <<= 1;
                 biased--;
@@ -167,60 +169,60 @@ internal static class MathBlockPrimitives
         }
         else
         {
-            significand |= 0x0010_0000_0000_0000ul;
+            significand |= 0x0080_0000u;
         }
 
-        // value = significand * 2^(biased - 1075); the result's biased exponent is biased + exponent.
+        // value = significand * 2^(biased - 150); the result's biased exponent is biased + exponent.
         var target = biased + exponent;
-        if (target >= 0x7ffL)
-            return FromBits(sign | 0x7ff0_0000_0000_0000ul);
+        if (target >= 0xffL)
+            return FromBits(sign | 0x7f80_0000u);
         if (target >= 1L)
-            return FromBits(sign | ((ulong)target << 52) | (significand & 0x000f_ffff_ffff_fffful));
+            return FromBits(sign | ((uint)target << 23) | (significand & 0x007f_ffffu));
 
-        // Below 2^-1022 the last bit is 2^-1074: keep significand >> (1 - target) and round the bits shifted out.
-        // At a shift of 54 or more the value is below half of 2^-1074 and rounds to zero.
+        // Below 2^-126 the last bit is 2^-149: keep significand >> (1 - target) and round the bits shifted out.
+        // At a shift of 25 or more the value is below half of 2^-149 and rounds to zero.
         var shift = 1L - target;
-        if (shift >= 54L)
+        if (shift >= 25L)
             return FromBits(sign);
         var quotient = significand >> (int)shift;
-        var remainder = significand & ((1ul << (int)shift) - 1ul);
-        var half = 1ul << (int)(shift - 1L);
-        if (remainder > half || (remainder == half && (quotient & 1ul) != 0ul))
+        var remainder = significand & ((1u << (int)shift) - 1u);
+        var half = 1u << (int)(shift - 1L);
+        if (remainder > half || (remainder == half && (quotient & 1u) != 0u))
             quotient++;
-        // A carry into bit 52 gives 2^-1022, whose encoding is the same bits.
+        // A carry into bit 23 gives 2^-126, whose encoding is the same bits.
         return FromBits(sign | quotient);
     }
 
-    public static double Exp(double value) => MathBlockScalar.Exponential(value);
-    public static double Log(double value) => MathBlockScalar.NaturalLogarithm(value);
-    public static double Log2(double value) => MathBlockScalar.BinaryLogarithm(value);
-    public static double Pow(double value, double exponent) => MathBlockScalar.Power(value, exponent);
-    public static double Sin(double value) => MathBlockScalar.Sine(value);
-    public static double Cos(double value) => MathBlockScalar.Cosine(value);
-    public static double Atan2(double y, double x) => MathBlockScalar.ArcTangent2(y, x);
-    public static double Cbrt(double value) => MathBlockScalar.CubeRoot(value);
+    public static float Exp(float value) => MathBlockScalar.Exponential(value);
+    public static float Log(float value) => MathBlockScalar.NaturalLogarithm(value);
+    public static float Log2(float value) => MathBlockScalar.BinaryLogarithm(value);
+    public static float Pow(float value, float exponent) => MathBlockScalar.Power(value, exponent);
+    public static float Sin(float value) => MathBlockScalar.Sine(value);
+    public static float Cos(float value) => MathBlockScalar.Cosine(value);
+    public static float Atan2(float y, float x) => MathBlockScalar.ArcTangent2(y, x);
+    public static float Cbrt(float value) => MathBlockScalar.CubeRoot(value);
 
-    public static double Asin(double value)
+    public static float Asin(float value)
     {
-        if (value < -1d || value > 1d || IsNaN(value))
+        if (value < -1f || value > 1f || IsNaN(value))
             return QuietNaN();
-        return Atan2(value, Sqrt((1d - value) * (1d + value)));
+        return Atan2(value, Sqrt((1f - value) * (1f + value)));
     }
 
-    public static double Acos(double value)
+    public static float Acos(float value)
     {
-        if (value < -1d || value > 1d || IsNaN(value))
+        if (value < -1f || value > 1f || IsNaN(value))
             return QuietNaN();
-        return Atan2(Sqrt((1d - value) * (1d + value)), value);
+        return Atan2(Sqrt((1f - value) * (1f + value)), value);
     }
 
-    public static bool IsFinite(double value) =>
-        (ToBits(value) & 0x7ff0_0000_0000_0000ul) != 0x7ff0_0000_0000_0000ul;
+    public static bool IsFinite(float value) =>
+        (ToBits(value) & 0x7f80_0000u) != 0x7f80_0000u;
 
-    public static bool IsNaN(double value) =>
-        (ToBits(value) & 0x7fff_ffff_ffff_fffful) > 0x7ff0_0000_0000_0000ul;
+    public static bool IsNaN(float value) =>
+        (ToBits(value) & 0x7fff_ffffu) > 0x7f80_0000u;
 
-    public static bool IsPositiveInfinity(double value) => ToBits(value) == 0x7ff0_0000_0000_0000ul;
+    public static bool IsPositiveInfinity(float value) => ToBits(value) == 0x7f80_0000u;
 
     public static int FloorLog2(uint value)
     {
@@ -242,9 +244,9 @@ internal static class MathBlockPrimitives
         return result;
     }
 
-    private static bool IsNegative(double value) => (ToBits(value) & 0x8000_0000_0000_0000ul) != 0ul;
-    private static double QuietNaN() => FromBits(0x7ff8_0000_0000_0000ul);
+    private static bool IsNegative(float value) => (ToBits(value) & 0x8000_0000u) != 0u;
+    private static float QuietNaN() => FromBits(0x7fc0_0000u);
 
-    internal static unsafe ulong ToBits(double value) => *(ulong*)&value;
-    internal static unsafe double FromBits(ulong value) => *(double*)&value;
+    internal static unsafe uint ToBits(float value) => *(uint*)&value;
+    internal static unsafe float FromBits(uint value) => *(float*)&value;
 }

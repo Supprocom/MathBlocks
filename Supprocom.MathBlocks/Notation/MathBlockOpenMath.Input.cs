@@ -682,23 +682,33 @@ public static partial class MathBlockOpenMath
         value[2] == third &&
         value[3] == fourth;
 
+    // Validates import options without importing, for callers that carry them.
+    internal static void RequireOptions(MathBlockOpenMathImportOptions? options) =>
+        _ = CreateOptionsSnapshot(options);
+
     private static OpenMathImportOptionsSnapshot CreateOptionsSnapshot(
         MathBlockOpenMathImportOptions? options)
     {
         var value = options ?? MathBlockOpenMathImportOptions.Default;
         if (value.MaximumDocumentCharacters <= 0 ||
-            value.MaximumDocumentCharacters > MaximumDocumentCharacters)
+            value.MaximumDocumentCharacters > MathBlockOpenMathImportOptions.MaximumStringLength)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(options),
-                "The maximum document character count is outside the supported range.");
+                value.MaximumDocumentCharacters,
+                "The maximum document character count must be from 1 to " +
+                MathBlockOpenMathImportOptions.MaximumStringLength.ToString("N0", CultureInfo.InvariantCulture) +
+                ", the longest .NET string.");
         }
         if (value.MaximumDocumentBytes <= 0 ||
-            value.MaximumDocumentBytes > MaximumDocumentUtf8Bytes)
+            value.MaximumDocumentBytes > Array.MaxLength)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(options),
-                "The maximum document byte count is outside the supported range.");
+                value.MaximumDocumentBytes,
+                "The maximum document byte count must be from 1 to " +
+                Array.MaxLength.ToString("N0", CultureInfo.InvariantCulture) +
+                ", the longest .NET byte array.");
         }
         if (value.MaximumNodes <= 0)
         {
@@ -1187,7 +1197,7 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         var children = ReadBufferedValueApplication(element, "vector", profile);
-        var values = new double[children.Length - 1];
+        var values = new float[children.Length - 1];
         for (var index = 0; index < values.Length; index++)
             values[index] = ParseDouble(children[index + 1]);
         return MathBlockValue.Vector(values, type.Unit);
@@ -1200,7 +1210,7 @@ public static partial class MathBlockOpenMath
     {
         var children = ReadBufferedValueApplication(element, "matrix", profile);
         var count = RequireMatrixElementCount(type, children.Length - 1);
-        var values = new double[count];
+        var values = new float[count];
         for (var index = 0; index < values.Length; index++)
             values[index] = ParseDouble(children[index + 1]);
         return MathBlockValue.Matrix(new MathBlockMatrix(type.Rows, type.Columns, values), type.Unit);
@@ -1329,7 +1339,7 @@ public static partial class MathBlockOpenMath
         return children;
     }
 
-    private static double ParseDouble(BufferedElement element)
+    private static float ParseDouble(BufferedElement element)
     {
         RequireBufferedElement(element, "OMF");
         RequireOnlyBufferedAttributes(element, "hex");
@@ -1344,9 +1354,11 @@ public static partial class MathBlockOpenMath
         {
             throw InvalidFormat("An OpenMath float has an invalid hexadecimal value.");
         }
-        var value = BitConverter.Int64BitsToDouble(unchecked((long)bits));
-        if (!double.IsFinite(value))
-            throw InvalidFormat("An OpenMath float must be finite.");
+        // An OpenMath float is a binary64 pattern; a single written by this library is widened exactly, and any other value is rounded to the nearest single.
+        var wide = BitConverter.Int64BitsToDouble(unchecked((long)bits));
+        var value = (float)wide;
+        if (!double.IsFinite(wide) || !float.IsFinite(value))
+            throw InvalidFormat("An OpenMath float must be finite and within the single-precision range.");
         return value;
     }
 

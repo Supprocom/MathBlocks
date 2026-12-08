@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCausalityTests
 {
     private const string StandardCausalityFingerprint =
-        "3d25163eb2f29ef0eddb85d7cdd40bdd1144515bdc172a02cc62b4fd962fbe32";
+        "e89448ba6422d6523b4f94a312988050cafccfaaf658288065caccb4ca5c8e6d";
 
     /// <summary>
     /// Verifies every standard operation has an explicit causality label: in its block definition for the 337
@@ -23,9 +23,9 @@ public sealed class MathBlockCausalityTests
         var operations = MathBlockCatalog.Standard.Operations;
         var windowed = MathBlockWindowTestSupport.Windowed.Operations;
         var elementwise = MathBlockElementwiseTestSupport.Elementwise.Operations;
-        Assert.Equal(537, operations.Count);
+        Assert.Equal(573, operations.Count);
         Assert.Equal(118, windowed.Count);
-        Assert.Equal(82, elementwise.Count);
+        Assert.Equal(106, elementwise.Count);
         Assert.All(windowed, operation => Assert.Equal(MathBlockCausality.Trailing, operation.Causality.Kind));
         Assert.All(elementwise, operation => Assert.Equal(MathBlockCausality.Pointwise, operation.Causality.Kind));
         Assert.All(operations, operation =>
@@ -68,7 +68,9 @@ public sealed class MathBlockCausalityTests
         var expected = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(material)));
 
         Assert.Equal(expected, MathBlockCatalog.Standard.CausalityFingerprint);
-        Assert.Equal(StandardCausalityFingerprint, MathBlockCatalog.Standard.CausalityFingerprint);
+        Assert.True(
+            string.Equals(StandardCausalityFingerprint, MathBlockCatalog.Standard.CausalityFingerprint, StringComparison.Ordinal),
+            "The causality fingerprint is " + MathBlockCatalog.Standard.CausalityFingerprint);
     }
 
     /// <summary>Verifies an operation is NotSeries exactly when it has no vector-kind input.</summary>
@@ -86,7 +88,11 @@ public sealed class MathBlockCausalityTests
         });
     }
 
-    /// <summary>Verifies every Pointwise, Trailing and Expanding label against seeded random perturbations.</summary>
+    /// <summary>
+    /// Verifies every Pointwise, Trailing and Expanding label against seeded random perturbations, and by a sweep over
+    /// the regression inputs in two value regimes at several lengths: every prefix must give the full run's rows, in
+    /// value and in validity.
+    /// </summary>
     [Fact]
     [Trait("Category", "CausalityContract")]
     public void CausalLabelsHoldUnderLaterAndOutOfWindowPerturbations()
@@ -104,6 +110,27 @@ public sealed class MathBlockCausalityTests
         var failures = CheckLabels(MathBlockCatalog.Standard, causal: false, out var checkedCount);
         Assert.True(failures.Count == 0, MathBlockCausalityChecks.Format(failures));
         Assert.True(checkedCount > 0, "No non-causal label was checked.");
+    }
+
+    /// <summary>
+    /// Verifies the prefix sweep rejects the operations whose validity depends on the whole series when they are
+    /// labelled Expanding, as they were in an earlier version: a power-of-two length, a length limit and a total of 1.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CausalityContract")]
+    [InlineData("capacity.mobius-transform")]
+    [InlineData("combinatorics.nonempty-subset-sums")]
+    [InlineData("survival.discrete-hazard")]
+    public void PrefixSweepRejectsAWholeSeriesValidityRuleLabelledExpanding(string identifier)
+    {
+        var operation = MathBlockCatalog.Standard.Get(identifier);
+        Assert.Equal(MathBlockCausality.WholeSeries, operation.Causality.Kind);
+        Assert.Empty(MathBlockCausalityChecks.Check(operation));
+
+        var mislabelled = Relabel(operation, MathBlockCausalityInfo.Expanding);
+
+        var failures = MathBlockCausalityChecks.Check(mislabelled);
+        Assert.Contains(failures, failure => failure.Contains("validity depends on rows after row", StringComparison.Ordinal));
     }
 
     /// <summary>Verifies the property check rejects whole-series and expanding operations labelled Pointwise.</summary>
@@ -164,11 +191,11 @@ public sealed class MathBlockCausalityTests
         var builder = new MathBlockProgramBuilder(registry);
         var values = builder.Input("values", MathBlockType.Vector());
         var scale = builder.Input("scale", MathBlockType.Scalar());
-        var doubled = builder.Apply("scalar.multiply", 1, scale, builder.Constant(MathBlockValue.Scalar(2d)));
+        var doubled = builder.Apply("scalar.multiply", 1, scale, builder.Constant(MathBlockValue.Scalar(2f)));
         var scaled = builder.Apply("vector.scale", 1, values, doubled);
         Assert.Equal(MathBlockCausality.Pointwise, builder.Output("scaled", scaled).Build().Causality);
 
-        var width = builder.Constant(MathBlockValue.Scalar(2d));
+        var width = builder.Constant(MathBlockValue.Scalar(2f));
         var rolling = builder.Apply("sequence.rolling-maximum", 1, scaled, width);
         Assert.Equal(MathBlockCausality.Trailing, builder.Output("rolling", rolling).Build().Causality);
 
@@ -183,7 +210,7 @@ public sealed class MathBlockCausalityTests
 
         var scalarBuilder = new MathBlockProgramBuilder(registry);
         var left = scalarBuilder.Input("left", MathBlockType.Scalar());
-        var sum = scalarBuilder.Apply("scalar.add", 1, left, scalarBuilder.Constant(MathBlockValue.Scalar(1d)));
+        var sum = scalarBuilder.Apply("scalar.add", 1, left, scalarBuilder.Constant(MathBlockValue.Scalar(1f)));
         Assert.Equal(MathBlockCausality.NotSeries, scalarBuilder.Output("sum", sum).Build().Causality);
 
         var passThrough = new MathBlockProgramBuilder(registry);
@@ -234,27 +261,23 @@ public sealed class MathBlockCausalityTests
         Assert.Throws<ArgumentOutOfRangeException>(() => trailing.WarmUpRows(0));
 
         var rolling = MathBlockCatalog.Standard.Get("sequence.rolling-maximum");
-        var output = rolling.Evaluate(MathBlockValue.Vector([5d, 1d, 4d, 2d, 3d]), MathBlockValue.Scalar(3d));
+        var output = rolling.Evaluate(MathBlockValue.Vector([5f, 1f, 4f, 2f, 3f]), MathBlockValue.Scalar(3f));
         Assert.Equal(5 - rolling.Causality.WarmUpRows(3), output.AsVector().Count);
-        Assert.Equal(new[] { 5d, 4d, 4d }, output.AsVector().ToArray());
+        Assert.Equal(new[] { 5f, 4f, 4f }, output.AsVector().ToArray());
     }
 
     internal static List<string> CheckLabels(MathBlockRegistry registry, bool causal, out int checkedCount)
     {
-        var failures = new List<string>();
-        checkedCount = 0;
-        foreach (var operation in registry.Operations)
+        var selected = registry.Operations.Where(operation =>
         {
             var kind = operation.Causality.Kind;
-            if (kind == MathBlockCausality.NotSeries ||
-                causal != (kind is MathBlockCausality.Pointwise or MathBlockCausality.Trailing or MathBlockCausality.Expanding))
-            {
-                continue;
-            }
-            checkedCount++;
-            failures.AddRange(MathBlockCausalityChecks.Check(operation));
-        }
-        return failures;
+            return kind != MathBlockCausality.NotSeries &&
+                   causal == (kind is MathBlockCausality.Pointwise or MathBlockCausality.Trailing or MathBlockCausality.Expanding);
+        }).ToList();
+        checkedCount = selected.Count;
+        var results = new List<string>[selected.Count];
+        Parallel.For(0, selected.Count, index => results[index] = MathBlockCausalityChecks.Check(selected[index]));
+        return [.. results.SelectMany(result => result)];
     }
 
     internal static MathBlockOperation Relabel(MathBlockOperation source, MathBlockCausalityInfo causality) =>

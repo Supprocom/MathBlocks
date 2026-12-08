@@ -2,10 +2,10 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockCollectionPrimitives
 {
-    public static int CompareDoubleAscending(double left, double right) =>
+    public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
 
-    public static int CompareDoubleDescending(double left, double right) =>
+    public static int CompareDoubleDescending(float left, float right) =>
         left > right ? -1 : left < right ? 1 : 0;
 
     public static T[] Copy<T>(IReadOnlyList<T> values)
@@ -164,7 +164,18 @@ internal static class MathBlockCollectionPrimitives
     {
         if (values.Length < 2)
             return;
-        var scratch = new T[values.Length];
+        StableMergeSort(values, new T[values.Length], comparison);
+    }
+
+    // The same merge sort with a caller-owned scratch array of at least values.Length elements, so a loop over many
+    // windows allocates nothing. The order of comparisons and moves is the same as the overload above.
+    internal static void StableMergeSort<T>(T[] values, T[] scratch, Comparison<T> comparison) =>
+        StableMergeSort(values.AsSpan(), scratch.AsSpan(), comparison);
+
+    internal static void StableMergeSort<T>(Span<T> values, Span<T> scratch, Comparison<T> comparison)
+    {
+        if (values.Length < 2)
+            return;
         var width = 1;
         while (true)
         {

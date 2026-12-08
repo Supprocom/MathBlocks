@@ -8,9 +8,9 @@ internal sealed class MathBlockWindowExtremeKernel(bool maximum, bool position) 
         IReadOnlyList<MathBlockValue> inputs,
         int count,
         int width,
-        double fill,
-        double[]? values,
-        bool[]? valid) =>
+        float fill,
+        Span<float> values,
+        Span<bool> valid) =>
         MathBlockWindowSelection.RunExtreme(
             inputs[0].AsVector().Span, count, width, fill, maximum, position, values, valid);
 }

@@ -33,9 +33,20 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema fingerprint value.</summary>
     public static string SchemaFingerprint => Schema.Fingerprint;
 
-    /// <summary>Gets the implementation fingerprint value.</summary>
-    public static string ImplementationFingerprint { get; } =
-        MathBlockCudaContractHash.CreateImplementation(typeof(MathBlockCudaValueCodec));
+    /// <summary>
+    /// Gets the implementation fingerprint value: SHA-256 over the codec schema fingerprint and the bytes that the
+    /// codec's own write, header and read paths produce for a fixed, versioned corpus of values, headers and device
+    /// slots (every value kind, the edge values, units, shapes and every invalid state). It changes when what the codec
+    /// writes or reads changes, and for no other reason.
+    /// </summary>
+    public static string ImplementationFingerprint => implementationFingerprint.Value;
+
+    private static readonly Lazy<string> implementationFingerprint = new(
+        () => MathBlockCudaContractHash.CreateCodecImplementation(
+            MathBlockCudaValueCodecCorpus.Version,
+            SchemaFingerprint,
+            MathBlockCudaContractHash.EncodeCorpus()),
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Computes the device payload size for a value kind and capacity.</summary>
     public static unsafe int GetPayloadByteCount(MathBlockValueKind kind, int capacity)
@@ -45,11 +56,11 @@ public static class MathBlockCudaValueCodec
         {
             MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
             MathBlockValueKind.Vector or MathBlockValueKind.Matrix =>
-                checked(capacity * sizeof(double)),
+                checked(capacity * sizeof(float)),
             MathBlockValueKind.BooleanVector => checked(capacity * sizeof(int)),
             MathBlockValueKind.Complex or MathBlockValueKind.ComplexVector or
                 MathBlockValueKind.ComplexMatrix or MathBlockValueKind.PointSet =>
-                checked(capacity * 2 * sizeof(double)),
+                checked(capacity * 2 * sizeof(float)),
             MathBlockValueKind.Graph =>
                 checked(capacity * sizeof(MathBlockCudaGraphEdgeDescriptor)),
             MathBlockValueKind.RunSet =>
@@ -99,13 +110,22 @@ public static class MathBlockCudaValueCodec
             Count = type.Kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix &&
                     type.Rows > 0 &&
                     type.Columns > 0
-                ? checked(type.Rows * type.Columns)
+                ? MatrixHeaderCount(type, capacity)
                 : type.Kind == MathBlockValueKind.Complex
                     ? 1
                     : capacity,
             Capacity = capacity
         };
         *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
+    }
+
+    // The header count of a matrix slot is rows * columns. A matrix whose shape is known only at run time (matrix.identity@1,
+    // state.transition-counts@1) is planned with both dimensions equal to its capacity, so the product is capacity squared, which does not fit an
+    // int from a capacity of 46,341; the kernel that publishes the slot writes the shape and count, and the capacity is the bound the header holds.
+    private static int MatrixHeaderCount(MathBlockType type, int capacity)
+    {
+        var product = (long)type.Rows * type.Columns;
+        return product > capacity ? capacity : (int)product;
     }
 
     /// <summary>Writes a formula or typed MathBlocks program in the selected interchange format.</summary>
@@ -133,7 +153,7 @@ public static class MathBlockCudaValueCodec
         {
             ScalarValue = value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar
                 ? value.AsScalar()
-                : 0d,
+                : 0f,
             DataPointer = payloadPointer,
             ScratchPointer = scratchPointer,
             BooleanValue = value.IsValid &&
@@ -216,7 +236,7 @@ public static class MathBlockCudaValueCodec
         RequirePayload(payloadOffset);
         if (value.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.Matrix)
         {
-            var destination = (double*)((byte*)arena + payloadOffset);
+            var destination = (float*)((byte*)arena + payloadOffset);
             if (value.Type.Kind == MathBlockValueKind.Vector)
             {
                 var source = value.AsVector();
@@ -242,14 +262,14 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.Complex)
         {
             var source = value.AsComplex();
-            var destination = (double*)((byte*)arena + payloadOffset);
+            var destination = (float*)((byte*)arena + payloadOffset);
             destination[0] = source.Real;
             destination[1] = source.Imaginary;
         }
         else if (value.Type.Kind is MathBlockValueKind.ComplexVector or
                  MathBlockValueKind.ComplexMatrix)
         {
-            var destination = (double*)((byte*)arena + payloadOffset);
+            var destination = (float*)((byte*)arena + payloadOffset);
             if (value.Type.Kind == MathBlockValueKind.ComplexVector)
             {
                 var source = value.AsComplexVector();
@@ -276,7 +296,7 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.PointSet)
         {
             var source = value.AsPointSet();
-            var destination = (double*)((byte*)arena + payloadOffset);
+            var destination = (float*)((byte*)arena + payloadOffset);
             for (var index = 0; index < count; index++)
             {
                 destination[index * 2] = source[index].X;
@@ -342,7 +362,7 @@ public static class MathBlockCudaValueCodec
     private static unsafe Complex ReadComplex(IntPtr arena, int payloadOffset)
     {
         RequirePayload(payloadOffset);
-        var source = (double*)((byte*)arena + payloadOffset);
+        var source = (float*)((byte*)arena + payloadOffset);
         return new Complex(source[0], source[1]);
     }
 
@@ -352,7 +372,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (double*)((byte*)arena + payloadOffset);
+        var source = (float*)((byte*)arena + payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new Complex(source[index * 2], source[index * 2 + 1]);
         return values;
@@ -364,7 +384,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (double*)((byte*)arena + payloadOffset);
+        var source = (float*)((byte*)arena + payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new MathBlockPoint(source[index * 2], source[index * 2 + 1]);
         return values;
@@ -397,13 +417,13 @@ public static class MathBlockCudaValueCodec
         return values;
     }
 
-    private static unsafe double[] ReadDoubles(IntPtr arena, int payloadOffset, int count)
+    private static unsafe float[] ReadDoubles(IntPtr arena, int payloadOffset, int count)
     {
-        var values = new double[count];
+        var values = new float[count];
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (double*)((byte*)arena + payloadOffset);
+        var source = (float*)((byte*)arena + payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = source[index];
         return values;

@@ -9,6 +9,9 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 
     private readonly Lock stateLock = new();
     private readonly MathBlockProgram program;
+    private readonly MathBlocksCudaOptions options;
+    private readonly MathBlockDomainOptions domainOptions;
+    private readonly IReadOnlyList<MathBlockCudaLaunch> launches;
     private readonly int[] slotOffsets;
     private readonly int[] payloadOffsets;
     private readonly int[] payloadCapacities;
@@ -28,9 +31,17 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     private bool inputsUploaded;
     private bool executionInFlight;
     private bool disposed;
+    private readonly MathBlocksCudaKernelModule.ModuleState? counterModule;
+    private IReadOnlyDictionary<string, long> nonConverged = EmptyNonConverged;
+
+    private static readonly IReadOnlyDictionary<string, long> EmptyNonConverged =
+        new System.Collections.ObjectModel.ReadOnlyDictionary<string, long>(new Dictionary<string, long>(StringComparer.Ordinal));
 
     private MathBlocksCUDAProgram(
         MathBlockProgram program,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        IReadOnlyList<MathBlockCudaLaunch> launches,
         int[] slotOffsets,
         int[] payloadOffsets,
         int[] payloadCapacities,
@@ -50,6 +61,9 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         bool inputsUploaded)
     {
         this.program = program;
+        this.options = options;
+        this.domainOptions = domainOptions;
+        this.launches = launches;
         this.slotOffsets = slotOffsets;
         this.payloadOffsets = payloadOffsets;
         this.payloadCapacities = payloadCapacities;
@@ -69,7 +83,47 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         this.inputsUploaded = inputsUploaded;
         OperationNodeCount = CountOperationNodes(program.PlanNodes);
         MaximumParallelWidth = CalculateMaximumParallelWidth(program.PlanNodes);
+        if (HasNonConvergenceCounters(program.PlanNodes))
+            counterModule = MathBlocksCudaKernelModule.GetState(options.DeviceOrdinal, domainOptions);
     }
+
+    // Whether any operation of the program can end without converging; only then does an execution zero and read the counters.
+    private static bool HasNonConvergenceCounters(IReadOnlyList<MathBlockProgramNode> nodes)
+    {
+        var counted = new HashSet<string>(MathBlockCudaDevicePrelude.CountedIdentities, StringComparer.Ordinal);
+        foreach (var node in nodes)
+        {
+            if (node.Kind == MathBlockProgramNodeKind.Operation && counted.Contains(node.OperationIdentity!))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Gets, by operation identity, the evaluations of the latest synchronized execution that ended without converging; empty when there are none.</summary>
+    /// <remarks>
+    /// Each execution zeroes the module's counters before the launch, and the read after the synchronization fills this value. The counters belong to the
+    /// compiled device module, which programs with the same <see cref="MathBlocksCudaOptions.DeviceOrdinal"/> and domain options share; <see cref="ExecuteWithDiagnostics"/>
+    /// holds the module for the whole execution, so concurrent programs do not mix their counts, and a launch through <see cref="ExecuteResident"/> alone gives
+    /// no such guarantee.
+    /// </remarks>
+    public IReadOnlyDictionary<string, long> NonConvergedEvaluations
+    {
+        get
+        {
+            lock (stateLock)
+                return nonConverged;
+        }
+    }
+
+    /// <summary>Gets the launch options the program was compiled with.</summary>
+    public MathBlocksCudaOptions Options => options;
+
+    /// <summary>Gets the domain limits the program was compiled with.</summary>
+    public MathBlockDomainOptions DomainOptions => domainOptions;
+
+    /// <summary>Gets the launch geometry of each kernel launch, fixed when the program is compiled from its planned row counts.</summary>
+    public IReadOnlyList<MathBlockCudaLaunch> Launches => launches;
 
     /// <summary>Gets the program fingerprint value.</summary>
     public string ProgramFingerprint => program.Fingerprint;
@@ -104,16 +158,27 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 #pragma warning disable MA0051
     internal static ArenaPlan PlanArena(
         MathBlockProgram program,
-        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs)
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs) =>
+        PlanArenaFor(program, prototypeInputs, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
+
+    // The same planning for the given launch options. With enforceWindowBudget (CompileWithOptions) a window scratch budget below
+    // one block of a window form is an error; without it (Compile) such a form runs on one block over the budget, as before.
+    internal static ArenaPlan PlanArenaFor(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget)
     {
         ValidateProgram(program);
 
         var plannedSlotOffsets = new int[program.PlanNodes.Count];
         var plannedPayloadOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
-        var payloadLayout = ResolvePayloadLayout(program.PlanNodes, prototypeInputs);
+        var payloadLayout = ResolvePayloadLayout(program.PlanNodes, prototypeInputs, domainOptions: domainOptions);
         var plannedPayloadCapacities = payloadLayout.Capacities;
         var plannedInputPointerOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
         var scratchOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
+        var scratchSizes = new int[program.PlanNodes.Count];
 
         var outputNodeIndexes = new bool[program.PlanNodes.Count];
         foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
@@ -146,7 +211,9 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
                 continue;
-            var scratchBytes = ResolveScratchBytesOrMarkInvalid(node, program.PlanNodes, payloadLayout);
+            var scratchBytes = ResolveScratchBytesOrMarkInvalid(
+                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget);
+            scratchSizes[node.Index] = scratchBytes;
             if (scratchBytes == 0)
                 continue;
             scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
@@ -159,6 +226,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 AllocateNode(node);
         plannedArenaSize = AlignArenaOffset(plannedArenaSize);
         var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
+        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget);
         return new ArenaPlan(
             plannedSlotOffsets,
             plannedPayloadOffsets,
@@ -167,7 +235,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             scratchOffsets,
             plannedArenaSize,
             plannedDownloadArenaOffset,
-            plannedDownloadArenaSize);
+            plannedDownloadArenaSize,
+            plannedLaunches);
     }
 #pragma warning restore MA0051
 
@@ -179,7 +248,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         int[] ScratchOffsets,
         int ArenaSize,
         int DownloadArenaOffset,
-        int DownloadArenaSize);
+        int DownloadArenaSize,
+        IReadOnlyList<MathBlockCudaLaunch> Launches);
 
     // Keep allocation, graph construction, and rollback in one auditable transaction.
 #pragma warning disable MA0051
@@ -187,8 +257,33 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs)
     {
-        MathBlocksCudaNative.EnsureContext();
+        MathBlocksCudaNative.EnsureContext(0);
         var arenaPlan = PlanArena(program, prototypeInputs);
+        return Create(program, prototypeInputs, arenaPlan, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default);
+    }
+
+    // CompileWithOptions: the options are checked before the device is touched where they can be (ranges, the window scratch
+    // budget against the planned forms), then against the device and each compiled kernel.
+    internal static MathBlocksCUDAProgram CreateWithOptions(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions)
+    {
+        MathBlocksCudaOptionsValidator.ValidateRanges(options);
+        var arenaPlan = PlanArenaFor(program, prototypeInputs, options, domainOptions, enforceWindowBudget: true);
+        MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
+        MathBlocksCudaOptionsValidator.ValidateDevice(options, MathBlocksCudaNative.GetDeviceLimits(options.DeviceOrdinal));
+        return Create(program, prototypeInputs, arenaPlan, options, domainOptions);
+    }
+
+    private static MathBlocksCUDAProgram Create(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        ArenaPlan arenaPlan,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions)
+    {
         var plannedSlotOffsets = arenaPlan.SlotOffsets;
         var plannedPayloadOffsets = arenaPlan.PayloadOffsets;
         var payloadLayout = arenaPlan.Layout;
@@ -200,6 +295,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         var plannedDownloadArenaSize = arenaPlan.DownloadArenaSize;
         var plannedGraphNodes = new IntPtr[program.PlanNodes.Count];
         var arguments = new List<KernelArgumentStorage>();
+        var kernels = ResolveKernels(program, payloadLayout, options, domainOptions);
 
         var allocatedDeviceArena = 0ul;
         var allocatedUploadArena = IntPtr.Zero;
@@ -292,45 +388,58 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     null,
                     UIntPtr.Zero,
                     ref uploadCopy,
-                    MathBlocksCudaNative.CurrentContext),
+                    MathBlocksCudaNative.ContextFor(options.DeviceOrdinal)),
                 "cuGraphAddMemcpyNode(mathblocks upload)");
             foreach (var node in program.PlanNodes)
             {
                 if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
                     continue;
-                var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!);
+                var kernel = kernels[node.Index];
                 var launch = kernel.RowStriped
-                    ? ResolveRowStripedLaunch(node, payloadLayout)
+                    ? ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget: false).Launch
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
-                var storage = new KernelArgumentStorage(
-                    ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout),
-                    inputPointers,
-                    node.Inputs.Count,
-                    output,
-                    kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null);
-                arguments.Add(storage);
+                var dispatchOpcode = ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout);
                 var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, uploadNode);
-                var parameters = new MathBlocksCudaNative.KernelNodeParameters
+                var vectorRows = ResolveSplitRows(node, kernel, payloadLayout, options);
+                if (vectorRows > 0)
                 {
-                    Function = kernel.Function,
-                    GridX = (uint)launch.GridX,
-                    GridY = 1,
-                    GridZ = 1,
-                    BlockX = kernel.BlockX,
-                    BlockY = 1,
-                    BlockZ = 1,
-                    KernelParameters = storage.PointerArray
-                };
-                MathBlocksCudaNative.ThrowIfFailed(
-                    MathBlocksCudaNative.cuGraphAddKernelNode(
-                        out plannedGraphNodes[node.Index],
-                        createdGraph,
-                        dependencies.Length == 0 ? null : dependencies,
-                        new UIntPtr((uint)dependencies.Length),
-                        ref parameters),
-                    $"cuGraphAddKernelNode({node.OperationIdentity})");
+                    // A row-independent vector operation longer than one block: the head (one block) writes the header
+                    // and the shape once, the rows (a grid sized from the row count) only clear validity, and the tail
+                    // (one block, counts only) converts the counter. Each node depends on the one before it, and the
+                    // consumers of the operation on the last, so no block reads or clears validity before the header
+                    // is written and nothing reads the result before every row is done.
+                    var head = AddKernelNode(
+                        createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers, node.Inputs.Count,
+                        output, VectorCudaBlockCatalog.HeadPhase, dependencies, arguments, node.OperationIdentity);
+                    plannedGraphNodes[node.Index] = AddKernelNode(
+                        createdGraph, kernel.SplitFunction,
+                        (uint)VectorCudaBlockCatalog.GridX(vectorRows, options.BlockSize, options.MaximumGridX), kernel.BlockX,
+                        dispatchOpcode, inputPointers, node.Inputs.Count, output, VectorCudaBlockCatalog.RowsPhase,
+                        [head], arguments, node.OperationIdentity);
+                    if (VectorCudaBlockCatalog.HasTail(kernel.Opcode))
+                        plannedGraphNodes[node.Index] = AddKernelNode(
+                            createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                            node.Inputs.Count, output, VectorCudaBlockCatalog.TailPhase,
+                            [plannedGraphNodes[node.Index]], arguments, node.OperationIdentity);
+                    continue;
+                }
+
+                if (kernel.HeadFunction != IntPtr.Zero)
+                {
+                    // A window operation: the head (one block) writes the header, valid included, once; the rows (a grid)
+                    // only clear validity, so each depends on the head and no block clears before valid is written.
+                    var windowHead = AddKernelNode(
+                        createdGraph, kernel.HeadFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                        node.Inputs.Count, output, launch.ScratchCapacity, dependencies, arguments, node.OperationIdentity);
+                    dependencies = [windowHead];
+                }
+
+                plannedGraphNodes[node.Index] = AddKernelNode(
+                    createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
+                    node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,
+                    dependencies, arguments, node.OperationIdentity);
             }
 
             var terminalDependencies = CreateTerminalDependencies(plannedGraphNodes, uploadNode);
@@ -345,7 +454,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     terminalDependencies,
                     new UIntPtr((uint)terminalDependencies.Length),
                     ref downloadCopy,
-                    MathBlocksCudaNative.CurrentContext),
+                    MathBlocksCudaNative.ContextFor(options.DeviceOrdinal)),
                 "cuGraphAddMemcpyNode(mathblocks download)");
 
             MathBlocksCudaNative.ThrowIfFailed(
@@ -353,6 +462,9 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 "cuGraphInstantiate(mathblocks)");
             return new MathBlocksCUDAProgram(
                 program,
+                options,
+                domainOptions,
+                arenaPlan.Launches,
                 plannedSlotOffsets,
                 plannedPayloadOffsets,
                 plannedPayloadCapacities,
@@ -431,14 +543,28 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 
     /// <summary>Runs the resident graph and downloads named outputs.</summary>
     public IReadOnlyDictionary<string, MathBlockValue> Execute(
+        IReadOnlyDictionary<string, MathBlockValue> inputs) => ExecuteWithDiagnostics(inputs).Outputs;
+
+    /// <summary>Runs the resident graph, downloads named outputs, and reports the evaluations that ended without converging.</summary>
+    public MathBlockExecutionResult ExecuteWithDiagnostics(
         IReadOnlyDictionary<string, MathBlockValue> inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         lock (stateLock)
         {
             UploadInputs(inputs);
-            ExecuteResident();
-            return ReadOutputs();
+            if (counterModule is null)
+            {
+                ExecuteResident();
+                return new MathBlockExecutionResult(ReadOutputs(), EmptyNonConverged);
+            }
+
+            lock (counterModule.CountsLock)
+            {
+                ExecuteResident();
+                var outputs = ReadOutputs();
+                return new MathBlockExecutionResult(outputs, nonConverged);
+            }
         }
     }
 
@@ -450,7 +576,13 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             ThrowIfDisposed();
             if (!inputsUploaded)
                 throw new InvalidOperationException("CUDA inputs are not available.");
-            MathBlocksCudaNative.EnsureContext();
+            MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
+            if (counterModule is not null)
+            {
+                MathBlocksCudaNative.ThrowIfFailed(
+                    MathBlocksCudaNative.cuMemsetD8OnStream(counterModule.CountsPointer, 0, new UIntPtr((uint)counterModule.CountsBytes), stream),
+                    "cuMemsetD8Async(mathblocks non-convergence counters)");
+            }
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuGraphLaunch(executable, stream),
                 "cuGraphLaunch(mathblocks)");
@@ -469,12 +601,13 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             ThrowIfDisposed();
             if (!executionInFlight)
                 return;
-            MathBlocksCudaNative.EnsureContext();
+            MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuStreamSynchronize(stream),
                 "cuStreamSynchronize(mathblocks)");
             executionInFlight = false;
             SynchronizationCount++;
+            ReadNonConvergence();
         }
     }
 
@@ -513,7 +646,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         {
             if (disposed)
                 return;
-            MathBlocksCudaNative.EnsureContext();
+            MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
             if (executionInFlight)
             {
                 _ = MathBlocksCudaNative.cuStreamSynchronize(stream);
@@ -545,12 +678,42 @@ public sealed class MathBlocksCUDAProgram : IDisposable
 
     private void SynchronizeCore()
     {
-        MathBlocksCudaNative.EnsureContext();
+        MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
         MathBlocksCudaNative.ThrowIfFailed(
             MathBlocksCudaNative.cuStreamSynchronize(stream),
             "cuStreamSynchronize(mathblocks)");
         executionInFlight = false;
         SynchronizationCount++;
+        ReadNonConvergence();
+    }
+
+    // Reads the module's counters, which the synchronized execution filled, into nonConverged by operation identity.
+    private void ReadNonConvergence()
+    {
+        if (counterModule is null)
+            return;
+        var counts = new long[counterModule.CountsBytes / sizeof(long)];
+        var handle = GCHandle.Alloc(counts, GCHandleType.Pinned);
+        try
+        {
+            MathBlocksCudaNative.ThrowIfFailed(
+                MathBlocksCudaNative.cuMemcpyDtoH(handle.AddrOfPinnedObject(), counterModule.CountsPointer, new UIntPtr((uint)counterModule.CountsBytes)),
+                "cuMemcpyDtoH(mathblocks non-convergence counters)");
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        var identities = MathBlockCudaDeviceModule.OperationIdentities;
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        for (var index = 0; index < counts.Length && index < identities.Count; index++)
+        {
+            if (counts[index] != 0)
+                result[identities[index]] = counts[index];
+        }
+
+        nonConverged = result.Count == 0 ? EmptyNonConverged : new System.Collections.ObjectModel.ReadOnlyDictionary<string, long>(result);
     }
 
     private static int[] CreateFilledIntArray(int count, int value)
@@ -588,8 +751,10 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         IReadOnlyDictionary<string, int>? inputCapacityOverrides = null,
         IReadOnlyDictionary<string, MathBlockCudaShapeAuthority>? inputShapeOverrides = null,
-        IReadOnlyList<bool>? activeNodes = null)
+        IReadOnlyList<bool>? activeNodes = null,
+        MathBlockDomainOptions? domainOptions = null)
     {
+        domainOptions ??= MathBlockDomainOptions.Default;
         var capacities = new int[nodes.Count];
         var shapeRows = new int[nodes.Count];
         var shapeColumns = new int[nodes.Count];
@@ -649,7 +814,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                         node,
                         inputCapacities,
                         inputShapeRows,
-                        inputExactValues);
+                        inputExactValues,
+                        domainOptions);
                 }
                 else
                 {
@@ -664,7 +830,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     inputShapeColumns,
                     prototypeInputs,
                     inputCapacityOverrides,
-                    inputExactValues);
+                    inputExactValues,
+                    domainOptions);
                 if (capacity < 0)
                     throw new InvalidOperationException($"CUDA payload capacity for node {node.Index} is negative.");
                 shape = ResolveShapeAuthority(
@@ -876,7 +1043,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         MathBlockProgramNode node,
         int[] inputCapacities,
         IReadOnlyList<int> inputShapeRows,
-        IReadOnlyList<MathBlockValue?> inputExactValues)
+        IReadOnlyList<MathBlockValue?> inputExactValues,
+        MathBlockDomainOptions domainOptions)
     {
         var identity = node.OperationIdentity!;
         if (string.Equals(identity, "sequence.difference@1", StringComparison.Ordinal) &&
@@ -901,19 +1069,19 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             TryGetExactScalar(inputExactValues, 2, out var rollingProbability))
         {
             RequireDomain(
-                rollingProbability is >= 0d and <= 1d,
+                rollingProbability is >= 0f and <= 1f,
                 node,
                 "rolling probability");
         }
         if (string.Equals(identity, "sequence.exponential-moving-average@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var alpha))
         {
-            RequireDomain(alpha is > 0d and <= 1d, node, "smoothing input");
+            RequireDomain(alpha is > 0f and <= 1f, node, "smoothing input");
         }
         if (string.Equals(identity, "vector.quantile@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var probability))
         {
-            RequireDomain(probability is >= 0d and <= 1d, node, "probability");
+            RequireDomain(probability is >= 0f and <= 1f, node, "probability");
             RequireDomain(inputCapacities[0] > 0, node, "vector length");
         }
         if ((string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal)))
@@ -922,7 +1090,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (TryGetExactInteger(inputExactValues, countInput, out var count))
             {
                 var minimum = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 0 : 1;
-                RequireDomain(count >= minimum && count <= 1_000_000, node, "output length");
+                RequireDomain(count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
             }
         }
         if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
@@ -937,7 +1105,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         if (string.Equals(identity, "matrix.identity@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 0, out var matrixSize))
         {
-            RequireDomain(matrixSize > 0 && matrixSize <= 4096, node, "matrix size");
+            RequireDomain(matrixSize > 0 && matrixSize <= domainOptions.MaximumMatrixSize, node, "matrix size");
         }
         if (string.Equals(identity, "matrix.reshape@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 1, out var rows) &&
@@ -991,7 +1159,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         if (string.Equals(identity, "path.recurrence-rate@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var threshold))
         {
-            RequireDomain(inputCapacities[0] > 0 && threshold >= 0d, node, "recurrence threshold");
+            RequireDomain(inputCapacities[0] > 0 && threshold >= 0f, node, "recurrence threshold");
         }
         if (string.Equals(identity, "path.hysteresis@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var lower) &&
@@ -1003,7 +1171,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             TryGetExactScalar(inputExactValues, 1, out var bernsteinInput))
         {
             RequireDomain(
-                inputCapacities[0] > 0 && bernsteinInput is >= 0d and <= 1d,
+                inputCapacities[0] > 0 && bernsteinInput is >= 0f and <= 1f,
                 node,
                 "Bernstein input");
         }
@@ -1015,7 +1183,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         if (string.Equals(identity, "transport.uniform-wasserstein@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 2, out var transportOrder))
         {
-            RequireDomain(inputCapacities[0] > 0 && transportOrder >= 1d, node, "transport order");
+            RequireDomain(inputCapacities[0] > 0 && transportOrder >= 1f, node, "transport order");
         }
         if (string.Equals(identity, "special.regularized-incomplete-beta@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 0, out var betaInput) &&
@@ -1023,7 +1191,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             TryGetExactScalar(inputExactValues, 2, out var betaRight))
         {
             RequireDomain(
-                betaInput is >= 0d and <= 1d && betaLeft > 0d && betaRight > 0d,
+                betaInput is >= 0f and <= 1f && betaLeft > 0f && betaRight > 0f,
                 node,
                 "beta inputs");
         }
@@ -1084,7 +1252,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     private static bool TryGetExactScalar(
         IReadOnlyList<MathBlockValue?> values,
         int index,
-        out double result)
+        out float result)
     {
         if ((uint)index < (uint)values.Count &&
             values[index] is { } value &&
@@ -1093,7 +1261,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             result = value.AsScalar();
             return true;
         }
-        result = 0d;
+        result = 0f;
         return false;
     }
 
@@ -1166,7 +1334,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         IReadOnlyList<int> inputShapeColumns,
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         IReadOnlyDictionary<string, int>? inputCapacityOverrides,
-        IReadOnlyList<MathBlockValue?> inputExactValues)
+        IReadOnlyList<MathBlockValue?> inputExactValues,
+        MathBlockDomainOptions domainOptions)
     {
         if (node.Type.Kind is MathBlockValueKind.Scalar or MathBlockValueKind.Boolean)
             return 0;
@@ -1247,7 +1416,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (string.Equals(identity, "matrix.principal-minors@1", StringComparison.Ordinal))
             {
                 var rows = RequireInputShapeRows(node, 0, inputShapeRows);
-                if (rows < 0 || rows > 20)
+                if (rows < 0 || rows > domainOptions.MaximumExplicitSubsetSize)
                     throw new StaticDomainException("CUDA principal-minor shape is outside the operation domain.");
                 return checked((1 << rows) - 1);
             }
@@ -1265,7 +1434,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (string.Equals(identity, "combinatorics.nonempty-subset-sums@1", StringComparison.Ordinal))
             {
                 var count = inputCapacities[0];
-                if (count < 0 || count > 20)
+                if (count < 0 || count > domainOptions.MaximumExplicitSubsetSize)
                     throw new StaticDomainException("CUDA subset-sum shape is outside the operation domain.");
                 return checked((1 << count) - 1);
             }
@@ -1710,7 +1879,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is unavailable.");
 
         var scalar = value.AsScalar();
-        if (scalar < 0d || scalar > int.MaxValue || scalar != Math.Truncate(scalar))
+        if (scalar < 0f || scalar > int.MaxValue || scalar != Math.Truncate(scalar))
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is not a nonnegative integer.");
         return (int)scalar;
     }
@@ -1723,13 +1892,22 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     internal static int ResolveScratchBytesOrMarkInvalid(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
-        MathBlockCudaPayloadLayout payloadLayout)
+        MathBlockCudaPayloadLayout payloadLayout) =>
+        ResolveScratchBytesOrMarkInvalid(node, nodes, payloadLayout, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
+
+    internal static int ResolveScratchBytesOrMarkInvalid(
+        MathBlockProgramNode node,
+        IReadOnlyList<MathBlockProgramNode> nodes,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget)
     {
         if (payloadLayout.AlwaysInvalid[node.Index])
             return 0;
         try
         {
-            return ResolveScratchBytes(node, nodes, payloadLayout);
+            return ResolveScratchBytes(node, nodes, payloadLayout, options, domainOptions, enforceWindowBudget);
         }
         catch (StaticDomainException)
         {
@@ -1741,12 +1919,21 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     internal static int ResolveScratchBytes(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
-        MathBlockCudaPayloadLayout payloadLayout)
+        MathBlockCudaPayloadLayout payloadLayout) =>
+        ResolveScratchBytes(node, nodes, payloadLayout, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
+
+    internal static int ResolveScratchBytes(
+        MathBlockProgramNode node,
+        IReadOnlyList<MathBlockProgramNode> nodes,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget)
     {
         if (node.Kind != MathBlockProgramNodeKind.Operation)
             return 0;
         if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout).ScratchBytes;
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget).Launch.ScratchBytes;
         var inputTypes = new MathBlockType[node.Inputs.Count];
         var inputCapacities = new int[node.Inputs.Count];
         var inputShapeRows = new int[node.Inputs.Count];
@@ -1765,7 +1952,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var width = widthValue.AsScalar();
-            if (width > 0d && width <= int.MaxValue && width == Math.Truncate(width))
+            if (width > 0f && width <= int.MaxValue && width == Math.Truncate(width))
             {
                 var inputCount = payloadLayout.Capacities[node.Inputs[0]];
                 if ((int)width == 1)
@@ -1774,7 +1961,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     node.Inputs.Count is >= 3 &&
                     payloadLayout.ExactValues[node.Inputs[2]] is { } probabilityValue &&
                     probabilityValue.Type.Kind == MathBlockValueKind.Scalar &&
-                    probabilityValue.AsScalar() is 0d or 1d)
+                    probabilityValue.AsScalar() is 0f or 1f)
                 {
                     return checked(inputCount * sizeof(int));
                 }
@@ -1787,7 +1974,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             inputTypes,
             inputCapacities,
             inputShapeRows,
-            inputShapeColumns);
+            inputShapeColumns,
+            domainOptions);
     }
 
     internal static int ResolveScratchBytes(
@@ -1796,7 +1984,17 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         Supprocom.MathBlocks.MathBlockType[] inputTypes,
         int[] inputCapacities,
         int[] inputShapeRows,
-        int[] inputShapeColumns)
+        int[] inputShapeColumns) =>
+        ResolveScratchBytes(identity, outputType, inputTypes, inputCapacities, inputShapeRows, inputShapeColumns, MathBlockDomainOptions.Default);
+
+    internal static int ResolveScratchBytes(
+        string identity,
+        MathBlockType outputType,
+        Supprocom.MathBlocks.MathBlockType[] inputTypes,
+        int[] inputCapacities,
+        int[] inputShapeRows,
+        int[] inputShapeColumns,
+        MathBlockDomainOptions domainOptions)
     {
         if (inputTypes.Length != inputCapacities.Length ||
             inputTypes.Length != inputShapeRows.Length ||
@@ -1821,7 +2019,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
             if (RequiresScratchColumns(identity) && columns <= 0)
                 throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-            var doubleCount = ResolveScratchDoubles(identity, firstCount, rows, columns, inputCapacities);
+            var doubleCount = ResolveScratchDoubles(identity, firstCount, rows, columns, inputCapacities, domainOptions);
             if (doubleCount != 0)
                 return ToScratchBytes(identity, doubleCount, firstCount);
         }
@@ -1830,7 +2028,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         var bytes = 0;
         for (var index = 0; index < inputTypes.Length; index++)
         {
-            var inputBytes = ResolvePayloadBytes(inputTypes[index].Kind, inputCapacities[index]);
+            // Twice the payload: a reduction's scratch holds one unit of ScratchUnitBytes per element (an order key of 64 bits, for one), not one value.
+            var inputBytes = checked(ResolvePayloadBytes(inputTypes[index].Kind, inputCapacities[index]) * 2);
             if (inputBytes > bytes)
                 bytes = inputBytes;
         }
@@ -1862,7 +2061,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (ScratchDoublesOfRows(identity, middle) is { } doubles && doubles <= int.MaxValue / sizeof(double))
+            if (ScratchDoublesOfRows(identity, middle) is { } doubles && doubles <= int.MaxValue / ScratchUnitBytes)
                 low = middle;
             else
                 high = middle - 1;
@@ -1871,9 +2070,13 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         return low;
     }
 
+    // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value: the kernels keep 64-bit order keys, edge and
+    // run descriptors, integers and values in it, and none of these is larger than the unit its count was written for.
+    private const int ScratchUnitBytes = 8;
+
     private static int ToScratchBytes(string identity, long doubleCount, long rows)
     {
-        var bytes = checked(doubleCount * sizeof(double));
+        var bytes = checked(doubleCount * ScratchUnitBytes);
         if (bytes <= int.MaxValue)
             return (int)bytes;
         throw MaximumScratchRows(identity) is { } maximum
@@ -1885,7 +2088,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
     }
 
-    private static long ResolveScratchDoubles(string identity, long firstCount, long rows, long columns, int[] inputCapacities)
+    private static long ResolveScratchDoubles(string identity, long firstCount, long rows, long columns, int[] inputCapacities, MathBlockDomainOptions domainOptions)
     {
         if (ScratchDoublesOfRows(identity, firstCount) is { } byRows)
             return byRows;
@@ -1936,7 +2139,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             "shape.greatest-convex-minorant@1" or
                 "shape.is-completely-monotone@1" or
                 "shape.least-concave-majorant@1" => firstCount,
-            "transport.minimum-assignment@1" => ResolveAssignmentScratch(checked((int)rows)),
+            "transport.minimum-assignment@1" => ResolveAssignmentScratch(checked((int)rows), domainOptions),
             "transport.sinkhorn-coupling@1" => checked(firstCount + rows + columns),
             "transport.weighted-wasserstein-1@1" => checked(
                 firstCount + inputCapacities[2]),
@@ -1960,21 +2163,98 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         return checked((int)result);
     }
 
-    private static int ResolveAssignmentScratch(int size)
+    private static int ResolveAssignmentScratch(int size, MathBlockDomainOptions domainOptions)
     {
-        if (size < 0 || size > 20)
+        if (size < 0 || size > domainOptions.MaximumExplicitSubsetSize)
             throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
         return checked(2 * (1 << size));
     }
 
-    // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of 128, with the
+    // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of the block size, with the
     // rows striped over at most MaximumGridX blocks and no scratch.
-    private static WindowLaunch ResolveRowStripedLaunch(
+    private static RowStripedPlan ResolveRowStripedLaunch(
         MathBlockProgramNode node,
-        MathBlockCudaPayloadLayout payloadLayout) =>
-        ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity)
-            ? new WindowLaunch(ElementwiseCudaBlockCatalog.GridX(payloadLayout.Capacities[node.Index]), 0, 0)
-            : ResolveWindowLaunch(node, payloadLayout);
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget)
+    {
+        if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget);
+        var gridX = ElementwiseCudaBlockCatalog.GridXFor(
+            payloadLayout.Capacities[node.Index], options.BlockSize, options.MaximumGridX, out var wanted);
+        return new RowStripedPlan(
+            new WindowLaunch(gridX, 0, 0),
+            wanted,
+            0L,
+            gridX < wanted ? ClampedByMaximumGridX : null);
+    }
+
+    // The rows of a split vector operation, or 0 when the operation stays one node: the row-independent vector
+    // operations (VectorCudaBlockCatalog.IsRowParallel) with more rows than one block. The rows are the planned
+    // capacities, so the grid depends on the plan and never on the data.
+    private static int ResolveSplitRows(
+        MathBlockProgramNode node,
+        MathBlocksCudaKernelModule.KernelBinding kernel,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options)
+    {
+        if (kernel.SplitFunction == IntPtr.Zero)
+            return 0;
+        return ResolveVectorRows(node, kernel.Opcode, payloadLayout, options.BlockSize);
+    }
+
+    private static int ResolveVectorRows(
+        MathBlockProgramNode node,
+        int opcode,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize)
+    {
+        var inputCapacities = new int[node.Inputs.Count];
+        for (var index = 0; index < inputCapacities.Length; index++)
+            inputCapacities[index] = payloadLayout.Capacities[node.Inputs[index]];
+        var rows = VectorCudaBlockCatalog.Rows(payloadLayout.Capacities[node.Index], inputCapacities);
+        return VectorCudaBlockCatalog.IsSplit(opcode, rows, blockSize) ? rows : 0;
+    }
+
+    // One kernel node of the program graph; its arguments are kept alive with the program. The fifth argument (the
+    // scratch doubles of a window kernel, the phase of a split vector kernel) is passed when it is not null.
+    private static IntPtr AddKernelNode(
+        IntPtr graph,
+        IntPtr function,
+        uint gridX,
+        uint blockX,
+        int opcode,
+        ulong inputPointers,
+        int inputCount,
+        ulong output,
+        int? fifthArgument,
+        IntPtr[] dependencies,
+        List<KernelArgumentStorage> arguments,
+        string? identity)
+    {
+        var storage = new KernelArgumentStorage(opcode, inputPointers, inputCount, output, fifthArgument);
+        arguments.Add(storage);
+        var parameters = new MathBlocksCudaNative.KernelNodeParameters
+        {
+            Function = function,
+            GridX = gridX,
+            GridY = 1,
+            GridZ = 1,
+            BlockX = blockX,
+            BlockY = 1,
+            BlockZ = 1,
+            KernelParameters = storage.PointerArray
+        };
+        MathBlocksCudaNative.ThrowIfFailed(
+            MathBlocksCudaNative.cuGraphAddKernelNode(
+                out var node,
+                graph,
+                dependencies.Length == 0 ? null : dependencies,
+                new UIntPtr((uint)dependencies.Length),
+                ref parameters),
+            $"cuGraphAddKernelNode({identity})");
+        return node;
+    }
 
     // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
     // contract opcode.
@@ -1991,14 +2271,17 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         return ElementwiseCudaBlockCatalog.DispatchOpcode(opcode, inputTypes);
     }
 
-    // A window kernel runs GridX blocks of 128 threads over the rows, one row or one block of rows per thread
+    // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread
     // (WindowCudaBlockCatalog.RowsPerThread). Each thread owns ScratchCapacity doubles for the planned width, so
     // ScratchBytes = ScratchCapacity * 8 * threads. The width is the exact width input (a constant or prototype);
     // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
-    // the rows need and the blocks whose slices fit the scratch budget, and at least one block.
-    internal static WindowLaunch ResolveWindowLaunch(
+    // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
+    // block. With enforceWindowBudget a budget below one block is an error.
+    internal static RowStripedPlan ResolveWindowLaunch(
         MathBlockProgramNode node,
-        MathBlockCudaPayloadLayout payloadLayout)
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget)
     {
         var identity = node.OperationIdentity!;
         var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
@@ -2009,7 +2292,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var exact = widthValue.AsScalar();
-            width = exact >= 1d && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            width = exact >= 1f && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
             plannedWidth = width;
         }
         else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
@@ -2020,26 +2303,141 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         {
             width = rows;
         }
-        var blockSize = (long)WindowCudaBlockCatalog.BlockSize;
+        var blockSize = (long)options.BlockSize;
         var rowsPerThread = WindowCudaBlockCatalog.RowsPerThread(source, plannedWidth);
         var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
-        var rowBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
-        if (rowBlocks > WindowCudaBlockCatalog.MaximumGridX)
-            rowBlocks = WindowCudaBlockCatalog.MaximumGridX;
+        var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
+        var rowBlocks = wantedBlocks;
+        if (rowBlocks > options.MaximumGridX)
+            rowBlocks = options.MaximumGridX;
         var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width);
         if (perThread == 0L)
-            return new WindowLaunch((int)rowBlocks, 0, 0);
-        if (perThread > int.MaxValue / (sizeof(double) * blockSize))
+            return new RowStripedPlan(
+                new WindowLaunch((int)rowBlocks, 0, 0),
+                wantedBlocks,
+                0L,
+                rowBlocks < wantedBlocks ? ClampedByMaximumGridX : null);
+        if (perThread > int.MaxValue / (sizeof(float) * blockSize))
         {
             throw new InvalidOperationException(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source):N0} for this operation (scratch byte count); got {width:N0}."));
+                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, options.BlockSize):N0} for this operation (scratch byte count); got {width:N0}."));
         }
-        var blockBytes = perThread * sizeof(double) * blockSize;
-        var budgetBlocks = WindowCudaBlockCatalog.ScratchBudgetBytes / blockBytes;
+        var blockBytes = perThread * sizeof(float) * blockSize;
+        if (enforceWindowBudget)
+            MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
+        var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
         var gridX = budgetBlocks < 1L ? 1L : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
         var bytes = blockBytes * gridX;
-        return new WindowLaunch((int)gridX, (int)perThread, (int)bytes);
+        var clampedBy = gridX >= wantedBlocks
+            ? null
+            : budgetBlocks < rowBlocks ? ClampedByWindowScratchBudgetBytes : ClampedByMaximumGridX;
+        return new RowStripedPlan(
+            new WindowLaunch((int)gridX, (int)perThread, (int)bytes),
+            wantedBlocks,
+            blockBytes,
+            clampedBy);
+    }
+
+    private const string ClampedByMaximumGridX = nameof(MathBlocksCudaOptions.MaximumGridX);
+    private const string ClampedByWindowScratchBudgetBytes = nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes);
+
+    // One row-striped launch with what the CompileWithOptions launch geometry reports: the blocks the rows call for before any
+    // clamp, the scratch bytes of one block, and the option that reduced the grid.
+    internal readonly record struct RowStripedPlan(WindowLaunch Launch, long WantedBlocks, long ScratchBytesPerBlock, string? ClampedBy);
+
+    // The launch geometry of every operation node that runs: one block of the block size for a family kernel (one thread for the
+    // scalar family), the row-striped plan for the window and elementwise kernels.
+    private static List<MathBlockCudaLaunch> ResolveLaunches(
+        MathBlockProgram program,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int[] scratchSizes,
+        MathBlocksCudaOptions options,
+        bool enforceWindowBudget)
+    {
+        var result = new List<MathBlockCudaLaunch>();
+        foreach (var node in program.PlanNodes)
+        {
+            if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
+                continue;
+            var identity = node.OperationIdentity!;
+            var family = MathBlockCudaFeatureIndex.Resolve(identity).Family;
+            if (family is MathBlockCudaFamily.Window or MathBlockCudaFamily.Elementwise)
+            {
+                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget);
+                result.Add(new MathBlockCudaLaunch(
+                    identity,
+                    node.Index,
+                    plan.Launch.GridX,
+                    options.BlockSize,
+                    plan.ScratchBytesPerBlock,
+                    plan.WantedBlocks,
+                    plan.ClampedBy));
+            }
+            else
+            {
+                // A split vector operation reports the grid of its rows node.
+                var splitRows = family == MathBlockCudaFamily.Vector
+                    ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
+                    : 0;
+                var wanted = 1L;
+                var blocks = 1;
+                string? clampedBy = null;
+                if (splitRows > 0)
+                {
+                    blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                    clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
+                }
+                result.Add(new MathBlockCudaLaunch(
+                    identity,
+                    node.Index,
+                    blocks,
+                    family == MathBlockCudaFamily.Scalar ? 1 : options.BlockSize,
+                    scratchSizes[node.Index],
+                    wanted,
+                    clampedBy));
+            }
+        }
+        return result;
+    }
+
+    // The kernel of every operation node that runs, for the block size, each checked against its own thread limit.
+    private static MathBlocksCudaKernelModule.KernelBinding[] ResolveKernels(
+        MathBlockProgram program,
+        MathBlockCudaPayloadLayout payloadLayout,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions)
+    {
+        var kernels = new MathBlocksCudaKernelModule.KernelBinding[program.PlanNodes.Count];
+        var maximums = new Dictionary<IntPtr, int>();
+        foreach (var node in program.PlanNodes)
+        {
+            if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
+                continue;
+            var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
+            kernels[node.Index] = kernel;
+            if (kernel.BlockX == 1u && options.BlockSize != 1)
+                continue;
+            foreach (var function in kernel.SplitFunction != IntPtr.Zero
+                ? new[] { kernel.Function, kernel.SplitFunction }
+                : kernel.HeadFunction != IntPtr.Zero
+                    ? new[] { kernel.Function, kernel.HeadFunction }
+                    : new[] { kernel.Function })
+            {
+                if (!maximums.TryGetValue(function, out var maximum))
+                {
+                    maximum = MathBlocksCudaNative.GetKernelMaximumThreadsPerBlock(function);
+                    maximums.Add(function, maximum);
+                }
+                MathBlocksCudaOptionsValidator.ValidateKernel(
+                    options.BlockSize,
+                    maximum,
+                    nameof(MathBlocksCudaOptions.BlockSize),
+                    MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
+                    node.OperationIdentity!);
+            }
+        }
+        return kernels;
     }
 
     // The width follows the source inputs: second to last for a form (fill is last), last for a sibling.
@@ -2078,7 +2476,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         var bytes = checked(
             checked((long)inputCount * 36) +
             checked((long)windowWidth * 8) +
-            checked((long)(int)SequencePathCudaBlockCatalog.BlockSize * sizeof(int) * 2));
+            checked((long)MathBlockCudaDeviceModule.VirtualLaneCount * sizeof(int) * 2));
         if (bytes > int.MaxValue)
         {
             throw new InvalidOperationException(

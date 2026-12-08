@@ -143,14 +143,14 @@ public static partial class MathBlockFormulaInterchange
         FormulaArtifactAuthority[] authority =
         [
             new("mathblocks_formula2.ocd", 867, "636193DEAE17ED7FE7E273F05DEDC2ADE8199BE43F927138B4C4B6E7215BFCD8", true),
-            new("mathblocks_formula_mappings2.xml", 147925, "7A90B818252A97208D8D8B2E219234891DF916FD7FD41CB5FF12E76A6612EAF8", true),
-            new("mathblocks_formula_mappings2.rnc", 807, "717D0B7E67D4DFF232173FD55323279ACA458281BE708905DF892B8EF6AD6FD8", true),
+            new("mathblocks_formula_mappings2.xml", 158309, "AC7CEB802A968BDD724A0248C5D12D4E76FD8C9C02DCE0DCD49F3A7D994E1DC8", true),
+            new("mathblocks_formula_mappings2.rnc", 807, "7C4957F13D85500CBD68947580B8E711B256BD0ABE3596DE3E69B1DE7FFA4C7B", true),
             new("mathblocks_formula_mathml2.rnc", 968, "BADF0F363AB72F719D49DC1FD98F29B5EDD9BAD58D26DE9B2CE8F043258FA514", true),
             new("mathblocks_formula_openmath2.rnc", 1325, "59F98994C52081453EA271697F4364A220EDD80FF58574606DDBB8C6A1EFC31A", true),
-            new("mathblocks_formula_operations2.ocd", 141779, "3BD98A9260C97F0DFE189BDC92CB15FA1737A272B0423245799803C23AE46503", true),
+            new("mathblocks_formula_operations2.ocd", 151479, "1A4F380E451E95F1CBDE794C8E03312EB39D3312A2364E5D3FBED0E0F1928FED", true),
             new("mathblocks_formula_profile2.cdg", 2144, "40CCDFDB3219C40F8020F88067276F1EA13406B73B3DF371C6CB27A9A5004037", true),
             new("mathblocks_formula_values2.ocd", 2891, "1B1EDF0AEF7872088D93C6867B8324AA2376D6B151DDF02EC2EB4CCCBDEDDDBD", true),
-            new("README.md", 4670, "F92CF76FA711CC5D4089C516D6D88D0D14512D6BF81C9B42A3251D029A9FC15B", false)
+            new("README.md", 4670, "790A40E64B8227BDD42947976448530C2C3D9BF6FC5722C3FB56268228980C85", false)
         ];
         var profile = CreateProfile(MathBlockOpenMath.Profile2, CreateArtifacts(2, authority));
         if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile2OperationCount)

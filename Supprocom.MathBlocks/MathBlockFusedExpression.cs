@@ -33,7 +33,6 @@ public sealed class MathBlockFusedExpression
     public const int MaximumOutputs = 4;
 
     private const string FingerprintFormat = "mathblocks-fused-expression-v1";
-    private const int RowBlock = 8192;
 
     private readonly MathBlockProgram program;
     private readonly Step[] steps;
@@ -231,24 +230,65 @@ public sealed class MathBlockFusedExpression
             nodeKinds);
     }
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under the default domain and launch options.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
-    /// <param name="validity">
-    /// Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.
-    /// </param>
-    /// <returns>The outputs, equal to the unfused program's outputs, with each output's row validity.</returns>
-    /// <exception cref="ArgumentException">Vector input lengths differ, or a validity input does not fit.</exception>
+    /// <param name="validity">Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.</param>
+    /// <returns>The outputs and each output's row validity.</returns>
+    // RS0027 wants the overload with optional parameters to have the most parameters. The 0.6.1 binary signature must keep its optional
+    // validity parameter, and the overload that adds the domain and launch options takes them as required parameters, so the rule is
+    // suppressed on this one method.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
+        Justification = "The 0.6.1 signature is binary-compatible API; the overload with the domain and launch options has required parameters so that it can not replace it.")]
     public MathBlockFusedResult EvaluateCoreCLR(
         IReadOnlyDictionary<string, MathBlockValue> inputs,
-        IReadOnlyDictionary<string, MathBlockValue>? validity = null)
+        IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
+        EvaluateCoreCLR(inputs, validity, null, null);
+
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options and a row block.</summary>
+    /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
+    /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
+    /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
+    /// <param name="options">The launch options (null for the defaults); <see cref="MathBlocksCudaOptions.FusedRowBlock"/> is the number of rows one CoreCLR task evaluates.</param>
+    /// <returns>The outputs and each output's row validity; <see cref="MathBlockFusedResult.NonConvergedEvaluations"/> counts the non-converged rows by operation identity.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
+    public MathBlockFusedResult EvaluateCoreCLR(
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        IReadOnlyDictionary<string, MathBlockValue>? validity,
+        MathBlockDomainOptions? domainOptions,
+        MathBlocksCudaOptions? options)
     {
+        domainOptions ??= MathBlockDomainOptions.Default;
+        options ??= MathBlocksCudaOptions.Default;
+        domainOptions.Validate();
+        MathBlockLimitSeam.ValidateCuda(options);
         var values = program.CreateValueBuffer(inputs);
         var rows = ResolveRows(values);
         var validityValues = ResolveValidity(validity, rows);
         var columns = new Array[outputNodes.Length];
         var validityColumns = new bool[outputNodes.Length][];
-        var mask = EvaluateRows(values, validityValues, rows, columns, validityColumns);
-        return CreateResult(values, validityValues, rows, columns, validityColumns, mask);
+        var contexts = new MathBlockDomainContext?[steps.Length];
+        for (var stepIndex = 0; stepIndex < steps.Length; stepIndex++)
+        {
+            if (steps[stepIndex].Lift is not null)
+                contexts[stepIndex] = new MathBlockDomainContext(domainOptions);
+        }
+
+        var mask = EvaluateRows(values, validityValues, rows, columns, validityColumns, contexts, MathBlockLimitSeam.FusedRowBlock(options));
+        var result = CreateResult(values, validityValues, rows, columns, validityColumns, mask);
+        var counts = new Dictionary<string, long>(StringComparer.Ordinal);
+        for (var stepIndex = 0; stepIndex < contexts.Length; stepIndex++)
+        {
+            if (contexts[stepIndex] is { NonConverged: > 0 } context)
+            {
+                var identity = program.Nodes[steps[stepIndex].Node].Operation!.Identity;
+                counts[identity] = counts.GetValueOrDefault(identity) + context.NonConverged;
+            }
+        }
+
+        result.NonConvergedEvaluations = counts.Count == 0 ? MathBlockFusedResult.NoNonConverged : counts;
+        return result;
     }
 
     /// <summary>Rebuilds the outputs of a CUDA launch of <see cref="CudaKernelName"/>.</summary>
@@ -282,9 +322,9 @@ public sealed class MathBlockFusedExpression
         {
             var name = OutputNames[index];
             columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number
-                ? outputs[index] is double[] numbers && numbers.Length == rows
+                ? outputs[index] is float[] numbers && numbers.Length == rows
                     ? MathBlockCollectionPrimitives.Copy(numbers)
-                    : throw new ArgumentException($"Output '{name}' requires {rows} double values.", nameof(outputs))
+                    : throw new ArgumentException($"Output '{name}' requires {rows} single-precision values.", nameof(outputs))
                 : outputs[index] is int[] flags && flags.Length == rows
                     ? MathBlockCollectionPrimitives.Map(flags, flag => flag != 0)
                     : throw new ArgumentException($"Output '{name}' requires {rows} int values.", nameof(outputs));
@@ -460,7 +500,9 @@ public sealed class MathBlockFusedExpression
         MathBlockValue?[] validity,
         int rows,
         Array[] columns,
-        bool[][] validityColumns)
+        bool[][] validityColumns,
+        MathBlockDomainContext?[] contexts,
+        int rowBlock)
     {
         // Invalid inputs and validity inputs carry no rows; their registers keep zero (false) and their row
         // validity true. Every node they reach is invalid in the rebuilt result, so those row values are unused.
@@ -478,18 +520,24 @@ public sealed class MathBlockFusedExpression
 
         for (var index = 0; index < outputNodes.Length; index++)
         {
-            columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number ? new double[rows] : new bool[rows];
+            columns[index] = kinds[outputNodes[index]] == MathBlockFusedKind.Number ? new float[rows] : new bool[rows];
             validityColumns[index] = new bool[rows];
         }
 
         // Rows are independent, so blocks of rows run in parallel; each row's arithmetic is the same in any order,
         // and the invalid mask is an OR over all rows.
         var mask = 0ul;
-        var blocks = (rows + RowBlock - 1) / RowBlock;
+        var blocks = (int)(((long)rows + rowBlock - 1) / rowBlock);
         Parallel.For(0, blocks, block =>
         {
             var blockMask = EvaluateBlock(
-                values, source, block * RowBlock, Math.Min(rows, (block + 1) * RowBlock), columns, validityColumns);
+                values,
+                source,
+                (int)((long)block * rowBlock),
+                (int)Math.Min(rows, ((long)block + 1) * rowBlock),
+                columns,
+                validityColumns,
+                contexts);
             if (blockMask != 0)
                 Interlocked.Or(ref mask, blockMask);
         });
@@ -502,10 +550,11 @@ public sealed class MathBlockFusedExpression
         int start,
         int end,
         Array[] columns,
-        bool[][] validityColumns)
+        bool[][] validityColumns,
+        MathBlockDomainContext?[] contexts)
     {
         var count = values.Length;
-        var number = new double[count];
+        var number = new float[count];
         var flag = new bool[count];
         var complex = new Complex[count];
         var rowValid = new bool[count];
@@ -515,7 +564,7 @@ public sealed class MathBlockFusedExpression
                 rowArguments[stepIndex] = new MathBlockValue[lift.Source.Arity];
         foreach (var node in scalarNodes)
         {
-            number[node] = values[node].IsValid ? values[node].AsScalar() : 0d;
+            number[node] = values[node].IsValid ? values[node].AsScalar() : 0f;
             rowValid[node] = true;
         }
         foreach (var node in vectorInputNodes)
@@ -539,7 +588,7 @@ public sealed class MathBlockFusedExpression
             {
                 var step = steps[stepIndex];
                 if (step.Lift is not null)
-                    EvaluateElementwiseStep(step, rowArguments[stepIndex], number, flag, rowValid);
+                    EvaluateElementwiseStep(step, rowArguments[stepIndex], number, flag, rowValid, contexts[stepIndex]!);
                 else if (!EvaluateStep(step, number, flag, complex, rowValid))
                     mask |= 1ul << stepIndex;
             }
@@ -547,7 +596,7 @@ public sealed class MathBlockFusedExpression
             for (var index = 0; index < outputNodes.Length; index++)
             {
                 var node = outputNodes[index];
-                if (columns[index] is double[] numbers)
+                if (columns[index] is float[] numbers)
                     numbers[row] = number[node];
                 else
                     ((bool[])columns[index])[row] = flag[node];
@@ -558,7 +607,7 @@ public sealed class MathBlockFusedExpression
     }
 
     // Evaluates one operation node for the current row and returns whether its value is finite.
-    private static bool EvaluateStep(Step step, double[] number, bool[] flag, Complex[] complex, bool[] rowValid)
+    private static bool EvaluateStep(Step step, float[] number, bool[] flag, Complex[] complex, bool[] rowValid)
     {
         var arguments = step.Arguments;
         var node = step.Node;
@@ -575,7 +624,7 @@ public sealed class MathBlockFusedExpression
                     number[node] = MathBlockFusedOperations.EvaluateNumber(
                         opcode,
                         number[arguments[0]],
-                        arguments.Length > 1 ? number[arguments[1]] : 0d);
+                        arguments.Length > 1 ? number[arguments[1]] : 0f);
                 finite = Math.IsFinite(number[node]);
                 break;
             case MathBlockFusedKind.Flag:
@@ -606,15 +655,16 @@ public sealed class MathBlockFusedExpression
     private static void EvaluateElementwiseStep(
         Step step,
         MathBlockValue[] rowArguments,
-        double[] number,
+        float[] number,
         bool[] flag,
-        bool[] rowValid)
+        bool[] rowValid,
+        MathBlockDomainContext domain)
     {
         var arguments = step.Arguments;
         var node = step.Node;
         for (var argument = 0; argument < rowArguments.Length; argument++)
             rowArguments[argument] = MathBlockValue.Scalar(number[arguments[argument]], step.ArgumentUnits![argument]);
-        var computed = step.Lift!.EvaluateRow(rowArguments, out var value);
+        var computed = step.Lift!.EvaluateRow(rowArguments, out var value, domain);
         var valid = true;
         foreach (var argument in arguments)
             valid &= rowValid[argument];
@@ -696,7 +746,7 @@ public sealed class MathBlockFusedExpression
                 output = values[node];
             else if (!valid[node])
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
-            else if (columns[index] is double[] numbers)
+            else if (columns[index] is float[] numbers)
                 output = MathBlockValue.Vector(numbers, types[node].Unit, true);
             else
                 output = MathBlockValue.BooleanVector((bool[])columns[index], true);

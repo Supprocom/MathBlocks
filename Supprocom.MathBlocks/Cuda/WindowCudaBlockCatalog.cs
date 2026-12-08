@@ -12,6 +12,7 @@ internal static class WindowCudaBlockCatalog
     internal const int MaximumGridX = 65_535;
 
     public static string KernelEntryPoint => "mathblocks_window";
+    public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
     internal static readonly MathBlockCudaFeature[] Features =
@@ -152,26 +153,32 @@ internal static class WindowCudaBlockCatalog
     // Scratch doubles one thread needs for one window: the sorted copy (interquartile range, median, quantile),
     // the logarithms (geometric mean), two rows of means (distance correlation), the sorted copy and deviations
     // (median absolute deviation), two rank vectors (Spearman), or the pair values and a merge buffer of equal
-    // size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact accumulator of 285
-    // 64-bit words for the sum and mean, two for the variances and deviations, whatever the width.
+    // size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact accumulator of 59
+    // 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations, whatever the width.
     internal static long ScratchDoubles(int source, long width) => source switch
     {
         44 or 47 or 48 => width,
         2 or 3 or 8 or 21 => width * 2,
         22 => width * (width - 1),
         15 => width * (width + 1),
-        53 or 54 => 285,
-        55 or 56 or 57 or 58 => 570,
+        53 or 54 => 118,
+        55 or 56 or 57 or 58 => 236,
         _ => 0
     };
 
     // The largest width whose scratch for one block of threads fits the int byte count of the plan (the plan needs at least
     // one block); a source whose scratch does not depend on the width has no limit.
-    internal static long MaximumWidth(int source)
+    internal static long MaximumWidth(int source) => MaximumWidth(source, (int)BlockSize);
+
+    // The same for a launch of blockSize threads per block: the one block's scratch grows with the block size, so the largest
+    // width shrinks with it (the results of the widths that fit do not depend on it).
+    internal static long MaximumWidth(int source, int blockSize)
     {
-        if (ScratchDoubles(source, 1) == 0)
+        long limit = int.MaxValue / (sizeof(float) * (long)blockSize);
+        // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
+        // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
+        if (ScratchDoubles(source, int.MaxValue) <= limit)
             return int.MaxValue;
-        long limit = int.MaxValue / (sizeof(double) * (long)BlockSize);
         long low = 1;
         long high = int.MaxValue;
         while (low < high)

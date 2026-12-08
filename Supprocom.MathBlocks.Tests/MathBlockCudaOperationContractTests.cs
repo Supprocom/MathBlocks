@@ -19,9 +19,9 @@ public sealed class MathBlockCudaOperationContractTests
             .ToArray();
         var contracts = MathBlockCudaDeviceModule.Operations;
 
-        Assert.Equal(537, contracts.Count);
+        Assert.Equal(573, contracts.Count);
         Assert.Equal(expectedIdentities, contracts.Select(contract => contract.Identity), StringComparer.Ordinal);
-        Assert.Equal(537, contracts.Select(contract => (contract.Family, contract.Opcode)).Distinct().Count());
+        Assert.Equal(573, contracts.Select(contract => (contract.Family, contract.Opcode)).Distinct().Count());
         Assert.Equal(
             Enum.GetValues<MathBlockCudaOperationFamily>().Order(),
             contracts.Select(contract => contract.Family).Distinct().Order());
@@ -157,7 +157,7 @@ public sealed class MathBlockCudaOperationContractTests
 
         var changedInputs = performance.Inputs.ToArray();
         var first = changedInputs[0];
-        changedInputs[0] = MathBlockValue.Scalar(first.AsScalar() + 0.125d, first.Type.Unit);
+        changedInputs[0] = MathBlockValue.Scalar(first.AsScalar() + 0.125f, first.Type.Unit);
         var inputChange = CreateContract(
             operation,
             contract,
@@ -172,9 +172,9 @@ public sealed class MathBlockCudaOperationContractTests
                 performance.Inputs,
                 checked(performance.Iterations + 1),
                 performance.MaximumWarmLatencyMicroseconds));
-        var changedLatency = performance.MaximumWarmLatencyMicroseconds == 1_000d
-            ? 999d
-            : performance.MaximumWarmLatencyMicroseconds + 0.125d;
+        var changedLatency = performance.MaximumWarmLatencyMicroseconds == 1_000f
+            ? 999f
+            : performance.MaximumWarmLatencyMicroseconds + 0.125f;
         var latencyChange = CreateContract(
             operation,
             contract,
@@ -219,6 +219,7 @@ public sealed class MathBlockCudaOperationContractTests
 
         Assert.Equal(MathBlockCudaDeviceModule.AbiFingerprint, abi.Fingerprint);
         Assert.Equal(MathBlockCudaDeviceModule.DispatchSignature, abi.DispatchSignature);
+        Assert.Equal(MathBlockCudaDeviceModule.ElementwiseRowSignature, abi.ElementwiseRowSignature);
         Assert.Equal(MathBlockCudaSlotLayout.Size, abi.Slot.Size);
         Assert.Equal(MathBlockCudaSlotLayout.CapacityOffset, abi.Slot.CapacityOffset);
         Assert.Equal(MathBlockCudaGraphEdgeLayout.Size, abi.GraphEdge.Size);
@@ -233,6 +234,7 @@ public sealed class MathBlockCudaOperationContractTests
         Assert.Equal(64, abi.OperationTableFingerprint.Length);
 
         AssertChanged(abi with { DispatchSignature = abi.DispatchSignature + " " });
+        AssertChanged(abi with { ElementwiseRowSignature = abi.ElementwiseRowSignature + " " });
         AssertChanged(abi with
         {
             GraphEdge = abi.GraphEdge with { WeightOffset = checked(abi.GraphEdge.WeightOffset + 1) }
@@ -307,7 +309,7 @@ public sealed class MathBlockCudaOperationContractTests
                     payloadBytes == 0 ? -1 : MathBlockCudaSlotLayout.Size,
                     value.Type);
                 Assert.True(
-                    value.ApproximatelyEquals(decoded, 0d),
+                    value.ApproximatelyEquals(decoded, 0f),
                     $"The CUDA value codec changed '{value.Type.Kind}'.");
             }
             finally
