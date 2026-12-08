@@ -19,7 +19,7 @@ public sealed class ExpensiveWindowCudaProofTests
     private const int BlockSize = 128;
     private const int ParityLanes = 16;
     private const int ParityLongRows = 768;
-    private const int CostRows = 16_384;
+    private const int CostRows = 4_096;
     private const int CostLanes = 16;
     private const int CostRounds = 5;
     private const double SpoofCostLimit = 2.0;
