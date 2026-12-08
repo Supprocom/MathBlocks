@@ -44,7 +44,7 @@ public sealed class MathBlockFusedExpressionSourceTests
                      "__fadd_rn(", "__fsub_rn(", "__fmul_rn(", "__fdiv_rn(", "mathblocks_exponential(",
                      "mathblocks_natural_logarithm(", "mathblocks_square_root(", "mathblocks_power(",
                      "mathblocks_maximum(", "mathblocks_complex_make(", "mathblocks_complex_magnitude(", "fabsf(",
-                     "atomicOr(invalid_mask, invalid)"
+                     "atomicOr(invalid_mask, invalid_bits)", "__shfl_xor_sync(0xffffffffu, invalid_bits, offset)"
                  })
             Assert.Contains(intrinsic, source, StringComparison.Ordinal);
         var body = source[source.IndexOf("__device__ void", StringComparison.Ordinal)..];

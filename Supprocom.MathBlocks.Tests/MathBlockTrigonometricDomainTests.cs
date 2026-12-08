@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// Verifies sine, cosine and tangent on the domain |x| &lt;= 2^24: the constants of the reduction by quarter turns, the accuracy against the
 /// double-precision library sine over every float from 2^20 to 2^24 and a million random floats, the NaN and invalid result beyond the bound, and
-/// the agreement with the sine and cosine of the previous implementation where that reduction was exact.
+/// the agreement with the sine and cosine of 0.8.0-local.2 where that reduction was exact.
 /// </summary>
 public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
 {
@@ -255,7 +255,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Compares the new sine and cosine with those of the previous implementation at every 7th positive float from 0 to 8192 (the sine is odd and the cosine even in
+    /// Compares the new sine and cosine with those of 0.8.0-local.2 at every 7th positive float from 0 to 8192 (the sine is odd and the cosine even in
     /// both versions, so the negative half repeats it; every float would take about four minutes at nice 19, over the two-minute limit). Below 8192 the
     /// old reduction was exact, so the results differ only by rounding. Reports how many results differ and the largest difference.
     /// </summary>

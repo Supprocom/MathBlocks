@@ -45,6 +45,10 @@ internal sealed class MathBlockWindowForm
 
     internal MathBlockOperation Source => source;
 
+    internal MathBlockWindowLift Lift => lift;
+
+    internal bool IsSeries(int index) => series[index];
+
     internal MathBlockWindowKernel? Kernel => kernel;
 
     // Whether the rows come from a kernel or from the direct total-variation rows, which write into a span.
@@ -224,7 +228,7 @@ internal sealed class MathBlockWindowForm
     private MathBlockType ResolveFormType(IReadOnlyList<MathBlockType> types)
     {
         var sourceType = ResolveSourceType(types, out var rows);
-        RequireWidthType(types[source.Arity]);
+        MathBlockGuard.RequireDimensionlessScalar(types[source.Arity]);
         var fill = types[source.Arity + 1];
         MathBlockTypeRules.RequireKind(fill, MathBlockValueKind.Scalar);
         if (fill.Unit != sourceType.Unit)
@@ -235,7 +239,7 @@ internal sealed class MathBlockWindowForm
     private MathBlockType ResolveValidityType(IReadOnlyList<MathBlockType> types)
     {
         _ = ResolveSourceType(types, out var rows);
-        RequireWidthType(types[source.Arity]);
+        MathBlockGuard.RequireDimensionlessScalar(types[source.Arity]);
         return MathBlockType.BooleanVector(rows);
     }
 
@@ -309,12 +313,6 @@ internal sealed class MathBlockWindowForm
             output,
             lift == MathBlockWindowLift.Scalar ? MathBlockValueKind.Scalar : MathBlockValueKind.Vector);
         return output;
-    }
-
-    private static void RequireWidthType(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);
-        MathBlockTypeRules.RequireDimensionless(type);
     }
 
     private bool TryResolveExtent(
@@ -439,8 +437,8 @@ internal sealed class MathBlockWindowForm
     //   3. width >= 1, so the path is not empty and the evaluator returns
     //      MathBlockValue.Scalar(MathBlockPath.TotalVariation(window), outputType.Unit). TotalVariation is
     //      result = 0; result += Math.Abs(window[i] - window[i - 1]) for i = 1 .. width - 1, in that order. No
-    //      exception can come out of it (it is double arithmetic). The loop below runs those very operations on the
-    //      same doubles in the same order for each window, with no running sum or reuse between windows, so every
+    //      exception can come out of it (it is float arithmetic). The loop below runs those very operations on the
+    //      same floats in the same order for each window, with no running sum or reuse between windows, so every
     //      sum has the same rounding. The scalar value is valid exactly when the sum is finite, and then holds the sum.
     //   4. outputType.Accepts(result.Type) is checked on a result of type Scalar(outputType.Unit), valid or not,
     //      so it has one outcome for the run. It is evaluated once; if it would throw, this method returns false and

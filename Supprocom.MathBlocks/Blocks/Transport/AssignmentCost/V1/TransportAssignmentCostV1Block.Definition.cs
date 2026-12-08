@@ -9,7 +9,7 @@ internal static partial class TransportMathBlocks
         internal static MathBlockOperation Create() => CreateAssignmentCost();
         private static MathBlockOperation CreateAssignmentCost() => MathBlockOperationFactory.Create("transport.assignment-cost", 2, types =>
         {
-            RequireSquareMatrix(types[0]);
+            MathBlockGuard.RequireSquareMatrix(types[0]);
             MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[1]);
             if (types[0].Rows != 0 && types[1].Rows != 0 && types[0].Rows != types[1].Rows)

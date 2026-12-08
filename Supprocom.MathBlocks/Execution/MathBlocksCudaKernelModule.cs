@@ -125,7 +125,7 @@ internal static class MathBlocksCudaKernelModule
     }
 
     // A row-striped kernel (the window and elementwise families) takes its grid from the plan; the window kernel
-    // also takes a fifth argument, the scratch doubles per thread. Every other kernel runs one block with four
+    // also takes a fifth argument, the scratch values per thread. Every other kernel runs one block with four
     // arguments. SplitFunction, when set (the row-independent vector operations), is the kernel of the head, rows
     // and tail nodes of an operation too long for one block: it takes the phase as a fifth argument. HeadFunction, when
     // set (the window family), is the kernel of the one-block head node that writes the header before the rows node.

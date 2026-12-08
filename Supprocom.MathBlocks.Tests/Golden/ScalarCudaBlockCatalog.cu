@@ -654,456 +654,459 @@ struct MathBlockSlot
     int capacity;
 };
 
-#line 439 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
 __device__ float mathblocks_arc_cosine(float value);
 
-#line 676 "ScalarModule.cs"
+#line 730 "ScalarModule.cs"
 __device__ float mathblocks_arc_sine(float value);
 
-#line 389 "ScalarModule.cs"
+#line 443 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent(float value);
 
-#line 421 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent_2(float y, float x);
 
-#line 211 "ScalarModule.cs"
+#line 265 "ScalarModule.cs"
 __device__ float mathblocks_binary_logarithm(float value);
 
-#line 354 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
 __device__ float mathblocks_cosine(float value);
 
-#line 257 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
 __device__ float mathblocks_cube_root(float value);
 
-#line 260 "ScalarModule.cs"
+#line 314 "ScalarModule.cs"
 __device__ float mathblocks_cube_root_steps(float value, int newton_steps);
 
-#line 460 "ScalarModule.cs"
+#line 514 "ScalarModule.cs"
 __device__ float mathblocks_error_function(float value);
 
 #line 143 "ScalarModule.cs"
 __device__ float mathblocks_exponential(float value);
 
-#line 222 "ScalarModule.cs"
+#line 276 "ScalarModule.cs"
 __device__ float mathblocks_integer_power(float value, long long exponent);
 
-#line 449 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
 __device__ float mathblocks_inverse_hyperbolic_sine(float value);
 
-#line 202 "ScalarModule.cs"
+#line 172 "ScalarModule.cs"
+__device__ int mathblocks_leading_zeros(unsigned int value);
+
+#line 256 "ScalarModule.cs"
 __device__ float mathblocks_log_one_plus(float value);
 
 #line 104 "ScalarModule.cs"
 __device__ float mathblocks_modulo(float value, float modulus);
 
-#line 165 "ScalarModule.cs"
+#line 207 "ScalarModule.cs"
 __device__ float mathblocks_natural_logarithm(float value);
 
 #line 42 "ScalarModule.cs"
 __device__ float mathblocks_positive_infinity();
 
-#line 244 "ScalarModule.cs"
+#line 298 "ScalarModule.cs"
 __device__ float mathblocks_power(float value, float exponent);
 
-#line 281 "ScalarModule.cs"
+#line 335 "ScalarModule.cs"
 __device__ int mathblocks_quarter_turns(float x);
 
 #line 48 "ScalarModule.cs"
 __device__ float mathblocks_quiet_nan();
 
-#line 292 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
 __device__ float mathblocks_reduce_by_quarter_turns(float x, int count);
 
-#line 605 "ScalarModule.cs"
+#line 659 "ScalarModule.cs"
 __device__ void mathblocks_scalar_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 483 "ScalarModule.cs"
+#line 537 "ScalarModule.cs"
 __device__ bool mathblocks_scalar_value(int opcode, float a, float b, float c, float* value);
 
 #line 68 "ScalarModule.cs"
 __device__ float mathblocks_scale_binary(float value, int exponent);
 
-#line 311 "ScalarModule.cs"
+#line 365 "ScalarModule.cs"
 __device__ float mathblocks_sine(float value);
 
 #line 54 "ScalarModule.cs"
 __device__ float mathblocks_square_root(float value);
 
-#line 273 "ScalarModule.cs"
+#line 327 "ScalarModule.cs"
 __device__ float mathblocks_trigonometric_argument_limit();
 
-#line 439 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
 __device__ float mathblocks_arc_cosine(float value)
-#line 441 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
 {
-#line 442 "ScalarModule.cs"
-#line 442 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 442 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
     if (!(((value) < ((-(1.0f))))))
     {
-#line 442 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((value) > (1.0f));
     }
     else
     {
-#line 442 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 443 "ScalarModule.cs"
+#line 497 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 444 "ScalarModule.cs"
+#line 498 "ScalarModule.cs"
     return mathblocks_arc_tangent_2(mathblocks_square_root(__fmul_rn(__fsub_rn(1.0f, value), __fadd_rn(1.0f, value))), value);
 }
 
-#line 676 "ScalarModule.cs"
+#line 730 "ScalarModule.cs"
 __device__ float mathblocks_arc_sine(float value)
-#line 678 "ScalarModule.cs"
+#line 732 "ScalarModule.cs"
 {
-#line 679 "ScalarModule.cs"
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
     if (!(((value) < ((-(1.0f))))))
     {
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((value) > (1.0f));
     }
     else
     {
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
         csharp2cuda_temp_0 = true;
     }
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
     bool csharp2cuda_temp_1;
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
     if (!(csharp2cuda_temp_0))
     {
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
         csharp2cuda_temp_1 = isnan(value);
     }
     else
     {
-#line 679 "ScalarModule.cs"
+#line 733 "ScalarModule.cs"
         csharp2cuda_temp_1 = true;
     }
     if (csharp2cuda_temp_1)
     {
-#line 680 "ScalarModule.cs"
+#line 734 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 681 "ScalarModule.cs"
+#line 735 "ScalarModule.cs"
     return mathblocks_arc_tangent_2(value, mathblocks_square_root(__fmul_rn(__fsub_rn(1.0f, value), __fadd_rn(1.0f, value))));
 }
 
-#line 389 "ScalarModule.cs"
+#line 443 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent(float value)
-#line 391 "ScalarModule.cs"
+#line 445 "ScalarModule.cs"
 {
-#line 393 "ScalarModule.cs"
+#line 447 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 394 "ScalarModule.cs"
+#line 448 "ScalarModule.cs"
         return value;
     }
-#line 395 "ScalarModule.cs"
+#line 449 "ScalarModule.cs"
     float csharp2cuda_temp_0;
-#line 395 "ScalarModule.cs"
+#line 449 "ScalarModule.cs"
     if (((value) < (0.0f)))
     {
-#line 395 "ScalarModule.cs"
+#line 449 "ScalarModule.cs"
         csharp2cuda_temp_0 = (-(1.0f));
     }
     else
     {
-#line 395 "ScalarModule.cs"
+#line 449 "ScalarModule.cs"
         csharp2cuda_temp_0 = 1.0f;
     }
-#line 395 "ScalarModule.cs"
+#line 449 "ScalarModule.cs"
     float sign = csharp2cuda_temp_0;
-#line 396 "ScalarModule.cs"
+#line 450 "ScalarModule.cs"
     float x = fabsf(value);
-#line 397 "ScalarModule.cs"
+#line 451 "ScalarModule.cs"
     float offset = 0.0f;
-#line 398 "ScalarModule.cs"
+#line 452 "ScalarModule.cs"
     if (((x) > (2.4142137f)))
-#line 399 "ScalarModule.cs"
+#line 453 "ScalarModule.cs"
     {
-#line 400 "ScalarModule.cs"
-#line 400 "ScalarModule.cs"
+#line 454 "ScalarModule.cs"
+#line 454 "ScalarModule.cs"
         float* csharp2cuda_temp_1 = &(offset);
-#line 400 "ScalarModule.cs"
+#line 454 "ScalarModule.cs"
         float csharp2cuda_temp_2 = __fdiv_rn(3.1415927f, 2.0f);
         (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 401 "ScalarModule.cs"
-#line 401 "ScalarModule.cs"
+#line 455 "ScalarModule.cs"
+#line 455 "ScalarModule.cs"
         float* csharp2cuda_temp_3 = &(x);
-#line 401 "ScalarModule.cs"
+#line 455 "ScalarModule.cs"
         float csharp2cuda_temp_4 = __fdiv_rn((-(1.0f)), x);
         (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
     }
     else
     {
-#line 403 "ScalarModule.cs"
+#line 457 "ScalarModule.cs"
         if (((x) > (0.41421357f)))
-#line 404 "ScalarModule.cs"
+#line 458 "ScalarModule.cs"
         {
-#line 405 "ScalarModule.cs"
-#line 405 "ScalarModule.cs"
+#line 459 "ScalarModule.cs"
+#line 459 "ScalarModule.cs"
             float* csharp2cuda_temp_5 = &(offset);
-#line 405 "ScalarModule.cs"
+#line 459 "ScalarModule.cs"
             float csharp2cuda_temp_6 = __fdiv_rn(3.1415927f, 4.0f);
             (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-#line 406 "ScalarModule.cs"
-#line 406 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
             float* csharp2cuda_temp_7 = &(x);
-#line 406 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
             float csharp2cuda_temp_8 = __fdiv_rn(__fsub_rn(x, 1.0f), __fadd_rn(x, 1.0f));
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
         }
     }
-#line 409 "ScalarModule.cs"
+#line 463 "ScalarModule.cs"
     float z = __fmul_rn(x, x);
-#line 410 "ScalarModule.cs"
+#line 464 "ScalarModule.cs"
     float numerator = __fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn((-(0.87506086f)), z), 16.157537f), z), 75.00856f), z), 122.886665f), z), 64.85022f);
-#line 414 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
     float denominator = __fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(z, 24.858465f), z), 165.02701f), z), 432.88107f), z), 485.3904f), z), 194.55066f);
-#line 418 "ScalarModule.cs"
-#line 418 "ScalarModule.cs"
+#line 472 "ScalarModule.cs"
+#line 472 "ScalarModule.cs"
     float csharp2cuda_temp_9 = __fdiv_rn(__fmul_rn(__fmul_rn(x, z), numerator), denominator);
     return __fmul_rn(sign, __fadd_rn(__fadd_rn(offset, x), csharp2cuda_temp_9));
 }
 
-#line 421 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent_2(float y, float x)
-#line 423 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
 {
-#line 424 "ScalarModule.cs"
+#line 478 "ScalarModule.cs"
     const float pi = 3.1415927f;
-#line 425 "ScalarModule.cs"
+#line 479 "ScalarModule.cs"
     if (((x) > (0.0f)))
     {
-#line 426 "ScalarModule.cs"
-#line 426 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
         float csharp2cuda_temp_0 = __fdiv_rn(y, x);
         return mathblocks_arc_tangent(csharp2cuda_temp_0);
     }
-#line 427 "ScalarModule.cs"
+#line 481 "ScalarModule.cs"
     if (((x) < (0.0f)))
     {
-#line 428 "ScalarModule.cs"
-#line 428 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
         float csharp2cuda_temp_1;
-#line 428 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
         if ((!(signbit(((double)(y))))))
         {
-#line 429 "ScalarModule.cs"
+#line 483 "ScalarModule.cs"
             float csharp2cuda_temp_2 = __fdiv_rn(y, x);
-#line 428 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
             csharp2cuda_temp_1 = __fadd_rn(mathblocks_arc_tangent(csharp2cuda_temp_2), pi);
         }
         else
         {
-#line 430 "ScalarModule.cs"
+#line 484 "ScalarModule.cs"
             float csharp2cuda_temp_3 = __fdiv_rn(y, x);
-#line 428 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
             csharp2cuda_temp_1 = __fsub_rn(mathblocks_arc_tangent(csharp2cuda_temp_3), pi);
         }
         return csharp2cuda_temp_1;
     }
-#line 431 "ScalarModule.cs"
+#line 485 "ScalarModule.cs"
     if (((y) > (0.0f)))
     {
-#line 432 "ScalarModule.cs"
+#line 486 "ScalarModule.cs"
         return __fdiv_rn(pi, 2.0f);
     }
-#line 433 "ScalarModule.cs"
+#line 487 "ScalarModule.cs"
     if (((y) < (0.0f)))
     {
-#line 434 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
         return __fdiv_rn((-(pi)), 2.0f);
     }
-#line 436 "ScalarModule.cs"
-#line 436 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
     float csharp2cuda_temp_4;
-#line 436 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
     if (signbit(((double)(x))))
     {
-#line 436 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
         csharp2cuda_temp_4 = copysignf(pi, y);
     }
     else
     {
-#line 436 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
         csharp2cuda_temp_4 = y;
     }
     return csharp2cuda_temp_4;
 }
 
-#line 211 "ScalarModule.cs"
+#line 265 "ScalarModule.cs"
 __device__ float mathblocks_binary_logarithm(float value)
-#line 213 "ScalarModule.cs"
+#line 267 "ScalarModule.cs"
 {
-#line 214 "ScalarModule.cs"
+#line 268 "ScalarModule.cs"
     unsigned int bits = ((unsigned int)(__float_as_int(value)));
-#line 215 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
     int exponent = csharp2cuda_i32_from_bits(((csharp2cuda_u32_shr(bits, 23)) & (255u)));
-#line 216 "ScalarModule.cs"
+#line 270 "ScalarModule.cs"
     unsigned int fraction = ((bits) & (8388607u));
-#line 217 "ScalarModule.cs"
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
     if (((exponent) > (0)))
     {
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((exponent) < (255));
     }
     else
     {
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
         csharp2cuda_temp_0 = false;
     }
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
     bool csharp2cuda_temp_1;
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
     if (csharp2cuda_temp_0)
     {
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
         csharp2cuda_temp_1 = ((fraction) == (0u));
     }
     else
     {
-#line 217 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
         csharp2cuda_temp_1 = false;
     }
     if (csharp2cuda_temp_1)
     {
-#line 218 "ScalarModule.cs"
+#line 272 "ScalarModule.cs"
         return ((float)(csharp2cuda_i32_sub(exponent, 127)));
     }
-#line 219 "ScalarModule.cs"
+#line 273 "ScalarModule.cs"
     return __fdiv_rn(mathblocks_natural_logarithm(value), 0.6931472f);
 }
 
-#line 354 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
 __device__ float mathblocks_cosine(float value)
-#line 356 "ScalarModule.cs"
+#line 410 "ScalarModule.cs"
 {
-#line 357 "ScalarModule.cs"
+#line 411 "ScalarModule.cs"
     float x = fabsf(value);
-#line 359 "ScalarModule.cs"
+#line 413 "ScalarModule.cs"
     if ((!(((x) <= (mathblocks_trigonometric_argument_limit())))))
     {
-#line 360 "ScalarModule.cs"
+#line 414 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 361 "ScalarModule.cs"
+#line 415 "ScalarModule.cs"
     int count = mathblocks_quarter_turns(x);
-#line 362 "ScalarModule.cs"
+#line 416 "ScalarModule.cs"
     float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-#line 363 "ScalarModule.cs"
+#line 417 "ScalarModule.cs"
     int quadrant = csharp2cuda_i32_and(count, 3);
-#line 364 "ScalarModule.cs"
+#line 418 "ScalarModule.cs"
     float sign = 1.0f;
-#line 365 "ScalarModule.cs"
+#line 419 "ScalarModule.cs"
     if (((csharp2cuda_i32_and(csharp2cuda_i32_add(quadrant, 1), 2)) != (0)))
     {
-#line 366 "ScalarModule.cs"
-#line 366 "ScalarModule.cs"
+#line 420 "ScalarModule.cs"
+#line 420 "ScalarModule.cs"
         float* csharp2cuda_temp_0 = &(sign);
         (*(csharp2cuda_temp_0) = (-(sign)));
     }
-#line 367 "ScalarModule.cs"
+#line 421 "ScalarModule.cs"
     float square = __fmul_rn(reduced, reduced);
-#line 368 "ScalarModule.cs"
+#line 422 "ScalarModule.cs"
     if (((csharp2cuda_i32_and(quadrant, 1)) != (0)))
-#line 369 "ScalarModule.cs"
+#line 423 "ScalarModule.cs"
     {
-#line 370 "ScalarModule.cs"
+#line 424 "ScalarModule.cs"
         float sine_polynomial = __fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(1.589623E-10f, square), 2.5050747E-08f), square), 2.7557314E-06f), square), 0.0001984127f), square), 0.008333334f), square), 0.16666667f);
-#line 377 "ScalarModule.cs"
+#line 431 "ScalarModule.cs"
         return __fmul_rn(sign, __fadd_rn(reduced, __fmul_rn(__fmul_rn(reduced, square), sine_polynomial)));
     }
-#line 379 "ScalarModule.cs"
+#line 433 "ScalarModule.cs"
     float polynomial = __fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn((-(1.13585365E-11f)), square), 2.0875701E-09f), square), 2.7557314E-07f), square), 2.4801588E-05f), square), 0.0013888889f), square), 0.041666668f);
-#line 386 "ScalarModule.cs"
+#line 440 "ScalarModule.cs"
     return __fmul_rn(sign, __fadd_rn(__fsub_rn(1.0f, __fmul_rn(0.5f, square)), __fmul_rn(__fmul_rn(square, square), polynomial)));
 }
 
-#line 257 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
 __device__ float mathblocks_cube_root(float value)
-#line 257 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
 {
-#line 258 "ScalarModule.cs"
+#line 312 "ScalarModule.cs"
     return mathblocks_cube_root_steps(value, 3);
 }
 
-#line 260 "ScalarModule.cs"
+#line 314 "ScalarModule.cs"
 __device__ float mathblocks_cube_root_steps(float value, int newton_steps)
-#line 262 "ScalarModule.cs"
+#line 316 "ScalarModule.cs"
 {
-#line 263 "ScalarModule.cs"
+#line 317 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 264 "ScalarModule.cs"
+#line 318 "ScalarModule.cs"
         return value;
     }
-#line 265 "ScalarModule.cs"
+#line 319 "ScalarModule.cs"
     float magnitude = fabsf(value);
-#line 266 "ScalarModule.cs"
+#line 320 "ScalarModule.cs"
     float csharp2cuda_temp_0 = __fdiv_rn(mathblocks_natural_logarithm(magnitude), 3.0f);
-#line 266 "ScalarModule.cs"
+#line 320 "ScalarModule.cs"
     float estimate = mathblocks_exponential(csharp2cuda_temp_0);
-#line 267 "ScalarModule.cs"
+#line 321 "ScalarModule.cs"
     {
-#line 267 "ScalarModule.cs"
+#line 321 "ScalarModule.cs"
         int iteration = 0;
         while (true)
         {
             if (!(((iteration) < (newton_steps))))
                 break;
-#line 268 "ScalarModule.cs"
-#line 268 "ScalarModule.cs"
+#line 322 "ScalarModule.cs"
+#line 322 "ScalarModule.cs"
             float* csharp2cuda_temp_2 = &(estimate);
-#line 268 "ScalarModule.cs"
+#line 322 "ScalarModule.cs"
             float csharp2cuda_temp_3 = __fdiv_rn(magnitude, __fmul_rn(estimate, estimate));
-#line 268 "ScalarModule.cs"
+#line 322 "ScalarModule.cs"
             float csharp2cuda_temp_4 = __fdiv_rn(__fadd_rn(__fmul_rn(2.0f, estimate), csharp2cuda_temp_3), 3.0f);
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_4);
-#line 267 "ScalarModule.cs"
+#line 321 "ScalarModule.cs"
             int* csharp2cuda_temp_1 = &(iteration);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
         }
     }
-#line 269 "ScalarModule.cs"
+#line 323 "ScalarModule.cs"
     return copysignf(estimate, value);
 }
 
-#line 460 "ScalarModule.cs"
+#line 514 "ScalarModule.cs"
 __device__ float mathblocks_error_function(float value)
-#line 462 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
 {
-#line 464 "ScalarModule.cs"
+#line 518 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 465 "ScalarModule.cs"
+#line 519 "ScalarModule.cs"
         return value;
     }
-#line 466 "ScalarModule.cs"
+#line 520 "ScalarModule.cs"
     float magnitude = fabsf(value);
-#line 467 "ScalarModule.cs"
+#line 521 "ScalarModule.cs"
     float t = __fdiv_rn(1.0f, __fadd_rn(1.0f, __fmul_rn(0.5f, magnitude)));
-#line 468 "ScalarModule.cs"
+#line 522 "ScalarModule.cs"
     float tau = __fmul_rn(t, mathblocks_exponential(__fadd_rn(__fsub_rn(__fmul_rn((-(magnitude)), magnitude), 1.2655122f), __fmul_rn(t, __fadd_rn(1.0000237f, __fmul_rn(t, __fadd_rn(0.37409195f, __fmul_rn(t, __fadd_rn(0.09678418f, __fmul_rn(t, __fadd_rn((-(0.18628806f)), __fmul_rn(t, __fadd_rn(0.27886808f, __fmul_rn(t, __fadd_rn((-(1.135204f)), __fmul_rn(t, __fadd_rn(1.4885159f, __fmul_rn(t, __fadd_rn((-(0.82215226f)), __fmul_rn(t, 0.17087276f))))))))))))))))))));
-#line 478 "ScalarModule.cs"
+#line 532 "ScalarModule.cs"
     return copysignf(__fsub_rn(1.0f, tau), value);
 }
 
@@ -1145,129 +1148,223 @@ __device__ float mathblocks_exponential(float value)
     float csharp2cuda_temp_2 = __fdiv_rn(__fmul_rn(2.0f, numerator), __fsub_rn(denominator, numerator));
 #line 161 "ScalarModule.cs"
     float result = __fadd_rn(1.0f, csharp2cuda_temp_2);
-#line 162 "ScalarModule.cs"
+#line 165 "ScalarModule.cs"
+    unsigned int bits = ((unsigned int)(__float_as_int(result)));
+#line 166 "ScalarModule.cs"
+    if (((((unsigned int)(csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_from_bits(((csharp2cuda_u32_shr(bits, 23)) & (255u))), exponent), 1)))) < (254u)))
+    {
+#line 167 "ScalarModule.cs"
+        return __int_as_float(csharp2cuda_i32_from_bits(((bits) + (csharp2cuda_u32_shl(((unsigned int)(exponent)), 23)))));
+    }
+#line 168 "ScalarModule.cs"
     return mathblocks_scale_binary(result, exponent);
 }
 
-#line 222 "ScalarModule.cs"
+#line 276 "ScalarModule.cs"
 __device__ float mathblocks_integer_power(float value, long long exponent)
-#line 224 "ScalarModule.cs"
+#line 278 "ScalarModule.cs"
 {
-#line 225 "ScalarModule.cs"
+#line 279 "ScalarModule.cs"
     if (((exponent) == (((long long)(0)))))
     {
-#line 226 "ScalarModule.cs"
+#line 280 "ScalarModule.cs"
         return 1.0f;
     }
-#line 227 "ScalarModule.cs"
+#line 281 "ScalarModule.cs"
     bool negative = ((exponent) < (((long long)(0))));
-#line 228 "ScalarModule.cs"
+#line 282 "ScalarModule.cs"
     unsigned long long csharp2cuda_temp_0;
-#line 228 "ScalarModule.cs"
+#line 282 "ScalarModule.cs"
     if (negative)
     {
-#line 228 "ScalarModule.cs"
+#line 282 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((((unsigned long long)(csharp2cuda_i64_neg(csharp2cuda_i64_add(exponent, ((long long)(1))))))) + (1ull));
     }
     else
     {
-#line 228 "ScalarModule.cs"
+#line 282 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((unsigned long long)(exponent));
     }
-#line 228 "ScalarModule.cs"
+#line 282 "ScalarModule.cs"
     unsigned long long remaining = csharp2cuda_temp_0;
-#line 231 "ScalarModule.cs"
+#line 285 "ScalarModule.cs"
     float power_base = value;
-#line 232 "ScalarModule.cs"
+#line 286 "ScalarModule.cs"
     float result = 1.0f;
-#line 233 "ScalarModule.cs"
+#line 287 "ScalarModule.cs"
     while (true)
     {
         if (!(((remaining) != (0ull))))
             break;
-#line 234 "ScalarModule.cs"
+#line 288 "ScalarModule.cs"
         {
-#line 235 "ScalarModule.cs"
+#line 289 "ScalarModule.cs"
             if (((((remaining) & (1ull))) != (0ull)))
             {
-#line 236 "ScalarModule.cs"
-#line 236 "ScalarModule.cs"
+#line 290 "ScalarModule.cs"
+#line 290 "ScalarModule.cs"
                 float* csharp2cuda_temp_1 = &(result);
-#line 236 "ScalarModule.cs"
+#line 290 "ScalarModule.cs"
                 float csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
                 (*(csharp2cuda_temp_1) = __fmul_rn(csharp2cuda_temp_2, power_base));
             }
-#line 237 "ScalarModule.cs"
-#line 237 "ScalarModule.cs"
+#line 291 "ScalarModule.cs"
+#line 291 "ScalarModule.cs"
             unsigned long long* csharp2cuda_temp_3 = &(remaining);
-#line 237 "ScalarModule.cs"
+#line 291 "ScalarModule.cs"
             unsigned long long csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
             (*(csharp2cuda_temp_3) = csharp2cuda_u64_shr(csharp2cuda_temp_4, 1));
-#line 238 "ScalarModule.cs"
+#line 292 "ScalarModule.cs"
             if (((remaining) != (0ull)))
             {
-#line 239 "ScalarModule.cs"
-#line 239 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
                 float* csharp2cuda_temp_5 = &(power_base);
-#line 239 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
                 float csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
                 (*(csharp2cuda_temp_5) = __fmul_rn(csharp2cuda_temp_6, power_base));
             }
         }
     }
-#line 241 "ScalarModule.cs"
-#line 241 "ScalarModule.cs"
+#line 295 "ScalarModule.cs"
+#line 295 "ScalarModule.cs"
     float csharp2cuda_temp_7;
-#line 241 "ScalarModule.cs"
+#line 295 "ScalarModule.cs"
     if (negative)
     {
-#line 241 "ScalarModule.cs"
+#line 295 "ScalarModule.cs"
         csharp2cuda_temp_7 = __fdiv_rn(1.0f, result);
     }
     else
     {
-#line 241 "ScalarModule.cs"
+#line 295 "ScalarModule.cs"
         csharp2cuda_temp_7 = result;
     }
     return csharp2cuda_temp_7;
 }
 
-#line 449 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
 __device__ float mathblocks_inverse_hyperbolic_sine(float value)
-#line 451 "ScalarModule.cs"
+#line 505 "ScalarModule.cs"
 {
-#line 452 "ScalarModule.cs"
+#line 506 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 453 "ScalarModule.cs"
+#line 507 "ScalarModule.cs"
         return value;
     }
-#line 454 "ScalarModule.cs"
+#line 508 "ScalarModule.cs"
     float magnitude = fabsf(value);
-#line 455 "ScalarModule.cs"
+#line 509 "ScalarModule.cs"
     return copysignf(mathblocks_natural_logarithm(__fadd_rn(magnitude, mathblocks_square_root(__fadd_rn(__fmul_rn(magnitude, magnitude), 1.0f)))), value);
 }
 
-#line 202 "ScalarModule.cs"
-__device__ float mathblocks_log_one_plus(float value)
-#line 204 "ScalarModule.cs"
+#line 172 "ScalarModule.cs"
+__device__ int mathblocks_leading_zeros(unsigned int value)
+#line 174 "ScalarModule.cs"
 {
-#line 205 "ScalarModule.cs"
+#line 175 "ScalarModule.cs"
+    if (((value) == (0u)))
+    {
+#line 176 "ScalarModule.cs"
+        return 32;
+    }
+#line 177 "ScalarModule.cs"
+    int count = 0;
+#line 178 "ScalarModule.cs"
+    if (((csharp2cuda_u32_shr(value, 16)) == (0u)))
+#line 179 "ScalarModule.cs"
+    {
+#line 180 "ScalarModule.cs"
+#line 180 "ScalarModule.cs"
+        int* csharp2cuda_temp_0 = &(count);
+#line 180 "ScalarModule.cs"
+        int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
+        (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, 16));
+#line 181 "ScalarModule.cs"
+#line 181 "ScalarModule.cs"
+        unsigned int* csharp2cuda_temp_2 = &(value);
+        (*(csharp2cuda_temp_2) = csharp2cuda_u32_shl(value, 16));
+    }
+#line 184 "ScalarModule.cs"
+    if (((csharp2cuda_u32_shr(value, 24)) == (0u)))
+#line 185 "ScalarModule.cs"
+    {
+#line 186 "ScalarModule.cs"
+#line 186 "ScalarModule.cs"
+        int* csharp2cuda_temp_3 = &(count);
+#line 186 "ScalarModule.cs"
+        int csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
+        (*(csharp2cuda_temp_3) = csharp2cuda_i32_add(csharp2cuda_temp_4, 8));
+#line 187 "ScalarModule.cs"
+#line 187 "ScalarModule.cs"
+        unsigned int* csharp2cuda_temp_5 = &(value);
+        (*(csharp2cuda_temp_5) = csharp2cuda_u32_shl(value, 8));
+    }
+#line 190 "ScalarModule.cs"
+    if (((csharp2cuda_u32_shr(value, 28)) == (0u)))
+#line 191 "ScalarModule.cs"
+    {
+#line 192 "ScalarModule.cs"
+#line 192 "ScalarModule.cs"
+        int* csharp2cuda_temp_6 = &(count);
+#line 192 "ScalarModule.cs"
+        int csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
+        (*(csharp2cuda_temp_6) = csharp2cuda_i32_add(csharp2cuda_temp_7, 4));
+#line 193 "ScalarModule.cs"
+#line 193 "ScalarModule.cs"
+        unsigned int* csharp2cuda_temp_8 = &(value);
+        (*(csharp2cuda_temp_8) = csharp2cuda_u32_shl(value, 4));
+    }
+#line 196 "ScalarModule.cs"
+    if (((csharp2cuda_u32_shr(value, 30)) == (0u)))
+#line 197 "ScalarModule.cs"
+    {
+#line 198 "ScalarModule.cs"
+#line 198 "ScalarModule.cs"
+        int* csharp2cuda_temp_9 = &(count);
+#line 198 "ScalarModule.cs"
+        int csharp2cuda_temp_10 = *(csharp2cuda_temp_9);
+        (*(csharp2cuda_temp_9) = csharp2cuda_i32_add(csharp2cuda_temp_10, 2));
+#line 199 "ScalarModule.cs"
+#line 199 "ScalarModule.cs"
+        unsigned int* csharp2cuda_temp_11 = &(value);
+        (*(csharp2cuda_temp_11) = csharp2cuda_u32_shl(value, 2));
+    }
+#line 202 "ScalarModule.cs"
+    if (((csharp2cuda_u32_shr(value, 31)) == (0u)))
+    {
+#line 203 "ScalarModule.cs"
+#line 203 "ScalarModule.cs"
+        int* csharp2cuda_temp_12 = &(count);
+#line 203 "ScalarModule.cs"
+        int csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
+        (*(csharp2cuda_temp_12) = csharp2cuda_i32_add(csharp2cuda_temp_13, 1));
+    }
+#line 204 "ScalarModule.cs"
+    return count;
+}
+
+#line 256 "ScalarModule.cs"
+__device__ float mathblocks_log_one_plus(float value)
+#line 258 "ScalarModule.cs"
+{
+#line 259 "ScalarModule.cs"
     float sum = __fadd_rn(1.0f, value);
-#line 206 "ScalarModule.cs"
-#line 206 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
     float csharp2cuda_temp_0;
-#line 206 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
     if (((sum) == (1.0f)))
     {
-#line 206 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
         csharp2cuda_temp_0 = value;
     }
     else
     {
-#line 208 "ScalarModule.cs"
+#line 262 "ScalarModule.cs"
         float csharp2cuda_temp_1 = __fdiv_rn(__fsub_rn(__fsub_rn(sum, 1.0f), value), sum);
-#line 206 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
         csharp2cuda_temp_0 = __fsub_rn(mathblocks_natural_logarithm(sum), csharp2cuda_temp_1);
     }
     return csharp2cuda_temp_0;
@@ -1417,91 +1514,112 @@ __device__ float mathblocks_modulo(float value, float modulus)
     return __int_as_float(csharp2cuda_i32_from_bits(((((unsigned int)(__float_as_int(scaled)))) | (sign))));
 }
 
-#line 165 "ScalarModule.cs"
+#line 207 "ScalarModule.cs"
 __device__ float mathblocks_natural_logarithm(float value)
-#line 167 "ScalarModule.cs"
+#line 209 "ScalarModule.cs"
 {
-#line 168 "ScalarModule.cs"
+#line 210 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 169 "ScalarModule.cs"
+#line 211 "ScalarModule.cs"
         return (-(mathblocks_positive_infinity()));
     }
-#line 170 "ScalarModule.cs"
-#line 170 "ScalarModule.cs"
+#line 212 "ScalarModule.cs"
+#line 212 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 170 "ScalarModule.cs"
+#line 212 "ScalarModule.cs"
     if (!(((value) < (0.0f))))
     {
-#line 170 "ScalarModule.cs"
+#line 212 "ScalarModule.cs"
         csharp2cuda_temp_0 = isnan(value);
     }
     else
     {
-#line 170 "ScalarModule.cs"
+#line 212 "ScalarModule.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 171 "ScalarModule.cs"
+#line 213 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 172 "ScalarModule.cs"
+#line 214 "ScalarModule.cs"
     if (isinf(value))
     {
-#line 173 "ScalarModule.cs"
+#line 215 "ScalarModule.cs"
         return mathblocks_positive_infinity();
     }
-#line 175 "ScalarModule.cs"
-    int exponent = csharp2cuda_i32_add(ilogbf(value), 1);
-#line 176 "ScalarModule.cs"
-    float reduced = mathblocks_scale_binary(value, csharp2cuda_i32_neg(exponent));
-#line 177 "ScalarModule.cs"
-    if (((reduced) < (0.70710677f)))
-#line 178 "ScalarModule.cs"
+#line 219 "ScalarModule.cs"
+    unsigned int bits = ((unsigned int)(__float_as_int(value)));
+#line 220 "ScalarModule.cs"
+    int field = csharp2cuda_i32_from_bits(csharp2cuda_u32_shr(bits, 23));
+#line 221 "ScalarModule.cs"
+    unsigned int significand = ((bits) & (8388607u));
+#line 222 "ScalarModule.cs"
+    if (((field) == (0)))
+#line 223 "ScalarModule.cs"
     {
-#line 179 "ScalarModule.cs"
-#line 179 "ScalarModule.cs"
-        int* csharp2cuda_temp_1 = &(exponent);
-        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_1));
-#line 180 "ScalarModule.cs"
-#line 180 "ScalarModule.cs"
-        float* csharp2cuda_temp_2 = &(reduced);
-        (*(csharp2cuda_temp_2) = __fsub_rn(__fmul_rn(2.0f, reduced), 1.0f));
+#line 224 "ScalarModule.cs"
+        int shift = csharp2cuda_i32_sub(mathblocks_leading_zeros(significand), 8);
+#line 225 "ScalarModule.cs"
+#line 225 "ScalarModule.cs"
+        unsigned int* csharp2cuda_temp_1 = &(significand);
+        (*(csharp2cuda_temp_1) = csharp2cuda_u32_shl(significand, shift));
+#line 226 "ScalarModule.cs"
+#line 226 "ScalarModule.cs"
+        int* csharp2cuda_temp_2 = &(field);
+        (*(csharp2cuda_temp_2) = csharp2cuda_i32_sub(1, shift));
+    }
+#line 229 "ScalarModule.cs"
+    int exponent = csharp2cuda_i32_sub(field, 126);
+#line 230 "ScalarModule.cs"
+    float reduced = __int_as_float(csharp2cuda_i32_from_bits(((1056964608u) | (((significand) & (8388607u))))));
+#line 231 "ScalarModule.cs"
+    if (((reduced) < (0.70710677f)))
+#line 232 "ScalarModule.cs"
+    {
+#line 233 "ScalarModule.cs"
+#line 233 "ScalarModule.cs"
+        int* csharp2cuda_temp_3 = &(exponent);
+        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_3));
+#line 234 "ScalarModule.cs"
+#line 234 "ScalarModule.cs"
+        float* csharp2cuda_temp_4 = &(reduced);
+        (*(csharp2cuda_temp_4) = __fsub_rn(__fmul_rn(2.0f, reduced), 1.0f));
     }
     else
-#line 183 "ScalarModule.cs"
+#line 237 "ScalarModule.cs"
     {
-#line 184 "ScalarModule.cs"
-#line 184 "ScalarModule.cs"
-        float* csharp2cuda_temp_3 = &(reduced);
-#line 184 "ScalarModule.cs"
-        float csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-        (*(csharp2cuda_temp_3) = __fsub_rn(csharp2cuda_temp_4, 1.0f));
+#line 238 "ScalarModule.cs"
+#line 238 "ScalarModule.cs"
+        float* csharp2cuda_temp_5 = &(reduced);
+#line 238 "ScalarModule.cs"
+        float csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
+        (*(csharp2cuda_temp_5) = __fsub_rn(csharp2cuda_temp_6, 1.0f));
     }
-#line 187 "ScalarModule.cs"
+#line 241 "ScalarModule.cs"
     float square = __fmul_rn(reduced, reduced);
-#line 188 "ScalarModule.cs"
+#line 242 "ScalarModule.cs"
     float numerator = __fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(0.00010187567f, reduced), 0.497495f), reduced), 4.705791f), reduced), 14.498922f), reduced), 17.936869f), reduced), 7.7083874f);
-#line 192 "ScalarModule.cs"
+#line 246 "ScalarModule.cs"
     float denominator = __fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(reduced, 11.287358f), reduced), 45.227913f), reduced), 82.987526f), reduced), 71.15447f), reduced), 23.125162f);
-#line 196 "ScalarModule.cs"
-    float csharp2cuda_temp_5 = __fdiv_rn(__fmul_rn(square, numerator), denominator);
-#line 196 "ScalarModule.cs"
-    float correction = __fmul_rn(reduced, csharp2cuda_temp_5);
-#line 197 "ScalarModule.cs"
-#line 197 "ScalarModule.cs"
-    float* csharp2cuda_temp_6 = &(correction);
-#line 197 "ScalarModule.cs"
-    float csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-    (*(csharp2cuda_temp_6) = __fsub_rn(csharp2cuda_temp_7, __fmul_rn(((float)(exponent)), 0.00021219444f)));
-#line 198 "ScalarModule.cs"
-#line 198 "ScalarModule.cs"
+#line 250 "ScalarModule.cs"
+    float csharp2cuda_temp_7 = __fdiv_rn(__fmul_rn(square, numerator), denominator);
+#line 250 "ScalarModule.cs"
+    float correction = __fmul_rn(reduced, csharp2cuda_temp_7);
+#line 251 "ScalarModule.cs"
+#line 251 "ScalarModule.cs"
     float* csharp2cuda_temp_8 = &(correction);
-#line 198 "ScalarModule.cs"
+#line 251 "ScalarModule.cs"
     float csharp2cuda_temp_9 = *(csharp2cuda_temp_8);
-    (*(csharp2cuda_temp_8) = __fsub_rn(csharp2cuda_temp_9, __fmul_rn(0.5f, square)));
-#line 199 "ScalarModule.cs"
+    (*(csharp2cuda_temp_8) = __fsub_rn(csharp2cuda_temp_9, __fmul_rn(((float)(exponent)), 0.00021219444f)));
+#line 252 "ScalarModule.cs"
+#line 252 "ScalarModule.cs"
+    float* csharp2cuda_temp_10 = &(correction);
+#line 252 "ScalarModule.cs"
+    float csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
+    (*(csharp2cuda_temp_10) = __fsub_rn(csharp2cuda_temp_11, __fmul_rn(0.5f, square)));
+#line 253 "ScalarModule.cs"
     return __fadd_rn(__fadd_rn(reduced, correction), __fmul_rn(((float)(exponent)), 0.6933594f));
 }
 
@@ -1513,99 +1631,99 @@ __device__ float mathblocks_positive_infinity()
     return __int_as_float(2139095040);
 }
 
-#line 244 "ScalarModule.cs"
+#line 298 "ScalarModule.cs"
 __device__ float mathblocks_power(float value, float exponent)
-#line 246 "ScalarModule.cs"
+#line 300 "ScalarModule.cs"
 {
-#line 247 "ScalarModule.cs"
-#line 247 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 247 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
     if (((exponent) == (truncf(exponent))))
     {
-#line 247 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((fabsf(exponent)) <= (9.223372E+18f));
     }
     else
     {
-#line 247 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
         csharp2cuda_temp_0 = false;
     }
     if (csharp2cuda_temp_0)
     {
-#line 248 "ScalarModule.cs"
+#line 302 "ScalarModule.cs"
         return mathblocks_integer_power(value, csharp2cuda_f64_to_i64(exponent));
     }
-#line 249 "ScalarModule.cs"
+#line 303 "ScalarModule.cs"
     if (((value) < (0.0f)))
     {
-#line 250 "ScalarModule.cs"
+#line 304 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 251 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 252 "ScalarModule.cs"
-#line 252 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
         float csharp2cuda_temp_1;
-#line 252 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
         if (((exponent) > (0.0f)))
         {
-#line 252 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
             csharp2cuda_temp_1 = 0.0f;
         }
         else
         {
-#line 252 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
             csharp2cuda_temp_1 = mathblocks_positive_infinity();
         }
         return csharp2cuda_temp_1;
     }
-#line 253 "ScalarModule.cs"
+#line 307 "ScalarModule.cs"
     return mathblocks_exponential(__fmul_rn(exponent, mathblocks_natural_logarithm(value)));
 }
 
-#line 281 "ScalarModule.cs"
+#line 335 "ScalarModule.cs"
 __device__ int mathblocks_quarter_turns(float x)
-#line 283 "ScalarModule.cs"
+#line 337 "ScalarModule.cs"
 {
-#line 284 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
     int count = csharp2cuda_f64_to_i32(__fadd_rn(__fmul_rn(x, 0.63661975f), 0.5f));
-#line 285 "ScalarModule.cs"
+#line 339 "ScalarModule.cs"
     float high = ((float)(csharp2cuda_i32_shl(csharp2cuda_i32_shr(count, 12), 12)));
-#line 286 "ScalarModule.cs"
+#line 340 "ScalarModule.cs"
     float low = ((float)(csharp2cuda_i32_and(count, 4095)));
-#line 287 "ScalarModule.cs"
+#line 341 "ScalarModule.cs"
     float leading = __fsub_rn(__fsub_rn(__fsub_rn(x, __fmul_rn(high, 1.5708008f)), __fmul_rn(low, 1.5708008f)), __fmul_rn(high, (-(4.4535846E-06f))));
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
     int csharp2cuda_temp_0;
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
     if (((leading) > (0.7853982f)))
     {
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
         csharp2cuda_temp_0 = 1;
     }
     else
     {
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
         csharp2cuda_temp_0 = 0;
     }
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
     int csharp2cuda_temp_1;
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
     if (((leading) < ((-(0.7853982f)))))
     {
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
         csharp2cuda_temp_1 = 1;
     }
     else
     {
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
         csharp2cuda_temp_1 = 0;
     }
-#line 288 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
     int correction = csharp2cuda_i32_sub(csharp2cuda_temp_0, csharp2cuda_temp_1);
-#line 289 "ScalarModule.cs"
+#line 343 "ScalarModule.cs"
     return csharp2cuda_i32_add(count, correction);
 }
 
@@ -1617,1035 +1735,1035 @@ __device__ float mathblocks_quiet_nan()
     return __int_as_float(2143289344);
 }
 
-#line 292 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
 __device__ float mathblocks_reduce_by_quarter_turns(float x, int count)
-#line 294 "ScalarModule.cs"
+#line 348 "ScalarModule.cs"
 {
-#line 295 "ScalarModule.cs"
+#line 349 "ScalarModule.cs"
     float high = ((float)(csharp2cuda_i32_shl(csharp2cuda_i32_shr(count, 12), 12)));
-#line 296 "ScalarModule.cs"
+#line 350 "ScalarModule.cs"
     float low = ((float)(csharp2cuda_i32_and(count, 4095)));
-#line 297 "ScalarModule.cs"
+#line 351 "ScalarModule.cs"
     float leading = __fsub_rn(__fsub_rn(__fsub_rn(x, __fmul_rn(high, 1.5708008f)), __fmul_rn(low, 1.5708008f)), __fmul_rn(high, (-(4.4535846E-06f))));
-#line 298 "ScalarModule.cs"
+#line 352 "ScalarModule.cs"
     float trailing = __fadd_rn(__fmul_rn(low, 1.6446172E-26f), __fmul_rn(high, 1.6446172E-26f));
-#line 299 "ScalarModule.cs"
-#line 299 "ScalarModule.cs"
+#line 353 "ScalarModule.cs"
+#line 353 "ScalarModule.cs"
     float* csharp2cuda_temp_0 = &(trailing);
     (*(csharp2cuda_temp_0) = __fadd_rn(trailing, __fmul_rn(low, 3.281839E-22f)));
-#line 300 "ScalarModule.cs"
-#line 300 "ScalarModule.cs"
+#line 354 "ScalarModule.cs"
+#line 354 "ScalarModule.cs"
     float* csharp2cuda_temp_1 = &(trailing);
     (*(csharp2cuda_temp_1) = __fadd_rn(trailing, __fmul_rn(high, 3.281839E-22f)));
-#line 301 "ScalarModule.cs"
-#line 301 "ScalarModule.cs"
+#line 355 "ScalarModule.cs"
+#line 355 "ScalarModule.cs"
     float* csharp2cuda_temp_2 = &(trailing);
     (*(csharp2cuda_temp_2) = __fadd_rn(trailing, __fmul_rn(low, 5.7208605E-18f)));
-#line 302 "ScalarModule.cs"
-#line 302 "ScalarModule.cs"
+#line 356 "ScalarModule.cs"
+#line 356 "ScalarModule.cs"
     float* csharp2cuda_temp_3 = &(trailing);
     (*(csharp2cuda_temp_3) = __fadd_rn(trailing, __fmul_rn(high, 5.7208605E-18f)));
-#line 303 "ScalarModule.cs"
-#line 303 "ScalarModule.cs"
+#line 357 "ScalarModule.cs"
+#line 357 "ScalarModule.cs"
     float* csharp2cuda_temp_4 = &(trailing);
     (*(csharp2cuda_temp_4) = __fadd_rn(trailing, __fmul_rn(low, 6.2228E-14f)));
-#line 304 "ScalarModule.cs"
-#line 304 "ScalarModule.cs"
+#line 358 "ScalarModule.cs"
+#line 358 "ScalarModule.cs"
     float* csharp2cuda_temp_5 = &(trailing);
     (*(csharp2cuda_temp_5) = __fadd_rn(trailing, __fmul_rn(high, 6.2228E-14f)));
-#line 305 "ScalarModule.cs"
-#line 305 "ScalarModule.cs"
+#line 359 "ScalarModule.cs"
+#line 359 "ScalarModule.cs"
     float* csharp2cuda_temp_6 = &(trailing);
     (*(csharp2cuda_temp_6) = __fadd_rn(trailing, __fmul_rn(low, (-(8.706138E-10f)))));
-#line 306 "ScalarModule.cs"
-#line 306 "ScalarModule.cs"
+#line 360 "ScalarModule.cs"
+#line 360 "ScalarModule.cs"
     float* csharp2cuda_temp_7 = &(trailing);
     (*(csharp2cuda_temp_7) = __fadd_rn(trailing, __fmul_rn(high, (-(8.706138E-10f)))));
-#line 307 "ScalarModule.cs"
-#line 307 "ScalarModule.cs"
+#line 361 "ScalarModule.cs"
+#line 361 "ScalarModule.cs"
     float* csharp2cuda_temp_8 = &(trailing);
     (*(csharp2cuda_temp_8) = __fadd_rn(trailing, __fmul_rn(low, (-(4.4535846E-06f)))));
-#line 308 "ScalarModule.cs"
+#line 362 "ScalarModule.cs"
     return __fsub_rn(leading, trailing);
 }
 
-#line 605 "ScalarModule.cs"
+#line 659 "ScalarModule.cs"
 __device__ void mathblocks_scalar_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 611 "ScalarModule.cs"
+#line 665 "ScalarModule.cs"
 {
-#line 612 "ScalarModule.cs"
+#line 666 "ScalarModule.cs"
     if (((threadIdx.x) != (0)))
     {
-#line 613 "ScalarModule.cs"
+#line 667 "ScalarModule.cs"
         return;
     }
-#line 615 "ScalarModule.cs"
+#line 669 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 615 "ScalarModule.cs"
+#line 669 "ScalarModule.cs"
     if (((input_count) > (0)))
     {
-#line 615 "ScalarModule.cs"
+#line 669 "ScalarModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 615 "ScalarModule.cs"
+#line 669 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 615 "ScalarModule.cs"
+#line 669 "ScalarModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 616 "ScalarModule.cs"
+#line 670 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 616 "ScalarModule.cs"
+#line 670 "ScalarModule.cs"
     if (((input_count) > (1)))
     {
-#line 616 "ScalarModule.cs"
+#line 670 "ScalarModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 616 "ScalarModule.cs"
+#line 670 "ScalarModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 616 "ScalarModule.cs"
+#line 670 "ScalarModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 617 "ScalarModule.cs"
+#line 671 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 617 "ScalarModule.cs"
+#line 671 "ScalarModule.cs"
     if (((input_count) > (2)))
     {
-#line 617 "ScalarModule.cs"
+#line 671 "ScalarModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 617 "ScalarModule.cs"
+#line 671 "ScalarModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 617 "ScalarModule.cs"
+#line 671 "ScalarModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 619 "ScalarModule.cs"
-#line 619 "ScalarModule.cs"
+#line 673 "ScalarModule.cs"
+#line 673 "ScalarModule.cs"
     float* csharp2cuda_temp_3 = &((output)->scalar_value);
     (*(csharp2cuda_temp_3) = 0.0f);
-#line 620 "ScalarModule.cs"
-#line 620 "ScalarModule.cs"
+#line 674 "ScalarModule.cs"
+#line 674 "ScalarModule.cs"
     int* csharp2cuda_temp_4 = &((output)->boolean_value);
     (*(csharp2cuda_temp_4) = 0);
-#line 621 "ScalarModule.cs"
-#line 621 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
     int* csharp2cuda_temp_5 = &((output)->valid);
-#line 621 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
     bool csharp2cuda_temp_6;
-#line 621 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
     if (!(((((void*)(first))) == (((void*)(nullptr))))))
     {
-#line 621 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
         csharp2cuda_temp_6 = (first)->valid;
     }
     else
     {
-#line 621 "ScalarModule.cs"
+#line 675 "ScalarModule.cs"
         csharp2cuda_temp_6 = true;
     }
     (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-#line 622 "ScalarModule.cs"
+#line 676 "ScalarModule.cs"
     if (((((void*)(second))) != (((void*)(nullptr)))))
     {
-#line 623 "ScalarModule.cs"
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
         int* csharp2cuda_temp_7 = &((output)->valid);
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
         bool csharp2cuda_temp_8 = (output)->valid;
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
         bool csharp2cuda_temp_9;
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
         if (csharp2cuda_temp_8)
         {
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
             csharp2cuda_temp_9 = (second)->valid;
         }
         else
         {
-#line 623 "ScalarModule.cs"
+#line 677 "ScalarModule.cs"
             csharp2cuda_temp_9 = false;
         }
         (*(csharp2cuda_temp_7) = csharp2cuda_temp_9);
     }
-#line 624 "ScalarModule.cs"
+#line 678 "ScalarModule.cs"
     if (((((void*)(third))) != (((void*)(nullptr)))))
     {
-#line 625 "ScalarModule.cs"
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
         int* csharp2cuda_temp_10 = &((output)->valid);
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
         bool csharp2cuda_temp_11 = (output)->valid;
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
         bool csharp2cuda_temp_12;
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
         if (csharp2cuda_temp_11)
         {
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
             csharp2cuda_temp_12 = (third)->valid;
         }
         else
         {
-#line 625 "ScalarModule.cs"
+#line 679 "ScalarModule.cs"
             csharp2cuda_temp_12 = false;
         }
         (*(csharp2cuda_temp_10) = csharp2cuda_temp_12);
     }
-#line 626 "ScalarModule.cs"
-#line 626 "ScalarModule.cs"
+#line 680 "ScalarModule.cs"
+#line 680 "ScalarModule.cs"
     bool csharp2cuda_temp_13 = (output)->valid;
     if ((!(csharp2cuda_temp_13)))
     {
-#line 627 "ScalarModule.cs"
+#line 681 "ScalarModule.cs"
         return;
     }
-#line 629 "ScalarModule.cs"
+#line 683 "ScalarModule.cs"
     float csharp2cuda_temp_14;
-#line 629 "ScalarModule.cs"
+#line 683 "ScalarModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 629 "ScalarModule.cs"
+#line 683 "ScalarModule.cs"
         csharp2cuda_temp_14 = 0.0f;
     }
     else
     {
-#line 629 "ScalarModule.cs"
+#line 683 "ScalarModule.cs"
         csharp2cuda_temp_14 = (first)->scalar_value;
     }
-#line 629 "ScalarModule.cs"
+#line 683 "ScalarModule.cs"
     float a = csharp2cuda_temp_14;
-#line 630 "ScalarModule.cs"
+#line 684 "ScalarModule.cs"
     float csharp2cuda_temp_15;
-#line 630 "ScalarModule.cs"
+#line 684 "ScalarModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 630 "ScalarModule.cs"
+#line 684 "ScalarModule.cs"
         csharp2cuda_temp_15 = 0.0f;
     }
     else
     {
-#line 630 "ScalarModule.cs"
+#line 684 "ScalarModule.cs"
         csharp2cuda_temp_15 = (second)->scalar_value;
     }
-#line 630 "ScalarModule.cs"
+#line 684 "ScalarModule.cs"
     float b = csharp2cuda_temp_15;
-#line 631 "ScalarModule.cs"
+#line 685 "ScalarModule.cs"
     float csharp2cuda_temp_16;
-#line 631 "ScalarModule.cs"
+#line 685 "ScalarModule.cs"
     if (((((void*)(third))) == (((void*)(nullptr)))))
     {
-#line 631 "ScalarModule.cs"
+#line 685 "ScalarModule.cs"
         csharp2cuda_temp_16 = 0.0f;
     }
     else
     {
-#line 631 "ScalarModule.cs"
+#line 685 "ScalarModule.cs"
         csharp2cuda_temp_16 = (third)->scalar_value;
     }
-#line 631 "ScalarModule.cs"
+#line 685 "ScalarModule.cs"
     float c = csharp2cuda_temp_16;
-#line 632 "ScalarModule.cs"
-#line 632 "ScalarModule.cs"
+#line 686 "ScalarModule.cs"
+#line 686 "ScalarModule.cs"
     bool csharp2cuda_temp_17;
-#line 632 "ScalarModule.cs"
+#line 686 "ScalarModule.cs"
     if (((opcode) >= (0)))
     {
-#line 632 "ScalarModule.cs"
+#line 686 "ScalarModule.cs"
         csharp2cuda_temp_17 = ((opcode) <= (43));
     }
     else
     {
-#line 632 "ScalarModule.cs"
+#line 686 "ScalarModule.cs"
         csharp2cuda_temp_17 = false;
     }
     if (csharp2cuda_temp_17)
-#line 633 "ScalarModule.cs"
+#line 687 "ScalarModule.cs"
     {
-#line 634 "ScalarModule.cs"
+#line 688 "ScalarModule.cs"
         float value = 0.0f;
-#line 635 "ScalarModule.cs"
-#line 635 "ScalarModule.cs"
+#line 689 "ScalarModule.cs"
+#line 689 "ScalarModule.cs"
         int* csharp2cuda_temp_18 = &((output)->valid);
-#line 635 "ScalarModule.cs"
+#line 689 "ScalarModule.cs"
         float* csharp2cuda_temp_19 = &(value);
-#line 635 "ScalarModule.cs"
+#line 689 "ScalarModule.cs"
         int csharp2cuda_temp_20 = mathblocks_scalar_value(opcode, a, b, c, csharp2cuda_temp_19);
         (*(csharp2cuda_temp_18) = csharp2cuda_temp_20);
-#line 636 "ScalarModule.cs"
-#line 636 "ScalarModule.cs"
+#line 690 "ScalarModule.cs"
+#line 690 "ScalarModule.cs"
         float* csharp2cuda_temp_21 = &((output)->scalar_value);
         (*(csharp2cuda_temp_21) = value);
-#line 637 "ScalarModule.cs"
+#line 691 "ScalarModule.cs"
         return;
     }
-#line 640 "ScalarModule.cs"
+#line 694 "ScalarModule.cs"
     bool scalar_output = true;
-#line 641 "ScalarModule.cs"
+#line 695 "ScalarModule.cs"
     switch (opcode)
     {
-#line 643 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
         case 44:
-#line 643 "ScalarModule.cs"
-#line 643 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
             int* csharp2cuda_temp_22 = &((output)->boolean_value);
             (*(csharp2cuda_temp_22) = ((a) == (b)));
-#line 643 "ScalarModule.cs"
-#line 643 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
             bool* csharp2cuda_temp_23 = &(scalar_output);
             (*(csharp2cuda_temp_23) = false);
-#line 643 "ScalarModule.cs"
+#line 697 "ScalarModule.cs"
             break;
-#line 644 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
         case 45:
-#line 644 "ScalarModule.cs"
-#line 644 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
             int* csharp2cuda_temp_24 = &((output)->boolean_value);
             (*(csharp2cuda_temp_24) = ((a) != (b)));
-#line 644 "ScalarModule.cs"
-#line 644 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
             bool* csharp2cuda_temp_25 = &(scalar_output);
             (*(csharp2cuda_temp_25) = false);
-#line 644 "ScalarModule.cs"
+#line 698 "ScalarModule.cs"
             break;
-#line 645 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
         case 46:
-#line 645 "ScalarModule.cs"
-#line 645 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
             int* csharp2cuda_temp_26 = &((output)->boolean_value);
             (*(csharp2cuda_temp_26) = ((a) < (b)));
-#line 645 "ScalarModule.cs"
-#line 645 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
             bool* csharp2cuda_temp_27 = &(scalar_output);
             (*(csharp2cuda_temp_27) = false);
-#line 645 "ScalarModule.cs"
+#line 699 "ScalarModule.cs"
             break;
-#line 646 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
         case 47:
-#line 646 "ScalarModule.cs"
-#line 646 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
             int* csharp2cuda_temp_28 = &((output)->boolean_value);
             (*(csharp2cuda_temp_28) = ((a) <= (b)));
-#line 646 "ScalarModule.cs"
-#line 646 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
             bool* csharp2cuda_temp_29 = &(scalar_output);
             (*(csharp2cuda_temp_29) = false);
-#line 646 "ScalarModule.cs"
+#line 700 "ScalarModule.cs"
             break;
-#line 647 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
         case 48:
-#line 647 "ScalarModule.cs"
-#line 647 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
             int* csharp2cuda_temp_30 = &((output)->boolean_value);
             (*(csharp2cuda_temp_30) = ((a) > (b)));
-#line 647 "ScalarModule.cs"
-#line 647 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
             bool* csharp2cuda_temp_31 = &(scalar_output);
             (*(csharp2cuda_temp_31) = false);
-#line 647 "ScalarModule.cs"
+#line 701 "ScalarModule.cs"
             break;
-#line 648 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
         case 49:
-#line 648 "ScalarModule.cs"
-#line 648 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
             int* csharp2cuda_temp_32 = &((output)->boolean_value);
             (*(csharp2cuda_temp_32) = ((a) >= (b)));
-#line 648 "ScalarModule.cs"
-#line 648 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
             bool* csharp2cuda_temp_33 = &(scalar_output);
             (*(csharp2cuda_temp_33) = false);
-#line 648 "ScalarModule.cs"
+#line 702 "ScalarModule.cs"
             break;
-#line 649 "ScalarModule.cs"
+#line 703 "ScalarModule.cs"
         case 50:
-#line 650 "ScalarModule.cs"
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
             int* csharp2cuda_temp_34 = &((output)->boolean_value);
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
             bool csharp2cuda_temp_35 = (first)->boolean_value;
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
             bool csharp2cuda_temp_36;
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
             if (csharp2cuda_temp_35)
             {
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
                 csharp2cuda_temp_36 = (second)->boolean_value;
             }
             else
             {
-#line 650 "ScalarModule.cs"
+#line 704 "ScalarModule.cs"
                 csharp2cuda_temp_36 = false;
             }
             (*(csharp2cuda_temp_34) = csharp2cuda_temp_36);
-#line 651 "ScalarModule.cs"
-#line 651 "ScalarModule.cs"
+#line 705 "ScalarModule.cs"
+#line 705 "ScalarModule.cs"
             bool* csharp2cuda_temp_37 = &(scalar_output);
             (*(csharp2cuda_temp_37) = false);
-#line 652 "ScalarModule.cs"
+#line 706 "ScalarModule.cs"
             break;
-#line 653 "ScalarModule.cs"
+#line 707 "ScalarModule.cs"
         case 51:
-#line 654 "ScalarModule.cs"
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
             int* csharp2cuda_temp_38 = &((output)->boolean_value);
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
             bool csharp2cuda_temp_39 = (first)->boolean_value;
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
             bool csharp2cuda_temp_40;
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
             if (!(csharp2cuda_temp_39))
             {
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
                 csharp2cuda_temp_40 = (second)->boolean_value;
             }
             else
             {
-#line 654 "ScalarModule.cs"
+#line 708 "ScalarModule.cs"
                 csharp2cuda_temp_40 = true;
             }
             (*(csharp2cuda_temp_38) = csharp2cuda_temp_40);
-#line 655 "ScalarModule.cs"
-#line 655 "ScalarModule.cs"
+#line 709 "ScalarModule.cs"
+#line 709 "ScalarModule.cs"
             bool* csharp2cuda_temp_41 = &(scalar_output);
             (*(csharp2cuda_temp_41) = false);
-#line 656 "ScalarModule.cs"
+#line 710 "ScalarModule.cs"
             break;
-#line 657 "ScalarModule.cs"
+#line 711 "ScalarModule.cs"
         case 52:
-#line 658 "ScalarModule.cs"
-#line 658 "ScalarModule.cs"
+#line 712 "ScalarModule.cs"
+#line 712 "ScalarModule.cs"
             int* csharp2cuda_temp_42 = &((output)->boolean_value);
-#line 658 "ScalarModule.cs"
+#line 712 "ScalarModule.cs"
             int csharp2cuda_temp_43 = (first)->boolean_value;
-#line 658 "ScalarModule.cs"
+#line 712 "ScalarModule.cs"
             int csharp2cuda_temp_44 = (second)->boolean_value;
             (*(csharp2cuda_temp_42) = ((csharp2cuda_temp_43) != (csharp2cuda_temp_44)));
-#line 659 "ScalarModule.cs"
-#line 659 "ScalarModule.cs"
+#line 713 "ScalarModule.cs"
+#line 713 "ScalarModule.cs"
             bool* csharp2cuda_temp_45 = &(scalar_output);
             (*(csharp2cuda_temp_45) = false);
-#line 660 "ScalarModule.cs"
+#line 714 "ScalarModule.cs"
             break;
-#line 661 "ScalarModule.cs"
+#line 715 "ScalarModule.cs"
         case 53:
-#line 662 "ScalarModule.cs"
-#line 662 "ScalarModule.cs"
+#line 716 "ScalarModule.cs"
+#line 716 "ScalarModule.cs"
             int* csharp2cuda_temp_46 = &((output)->boolean_value);
-#line 662 "ScalarModule.cs"
+#line 716 "ScalarModule.cs"
             bool csharp2cuda_temp_47 = (first)->boolean_value;
             (*(csharp2cuda_temp_46) = (!(csharp2cuda_temp_47)));
-#line 663 "ScalarModule.cs"
-#line 663 "ScalarModule.cs"
+#line 717 "ScalarModule.cs"
+#line 717 "ScalarModule.cs"
             bool* csharp2cuda_temp_48 = &(scalar_output);
             (*(csharp2cuda_temp_48) = false);
-#line 664 "ScalarModule.cs"
+#line 718 "ScalarModule.cs"
             break;
-#line 665 "ScalarModule.cs"
+#line 719 "ScalarModule.cs"
         case 54:
-#line 666 "ScalarModule.cs"
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
             float* csharp2cuda_temp_49 = &((output)->scalar_value);
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
             bool csharp2cuda_temp_50 = (first)->boolean_value;
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
             float csharp2cuda_temp_51;
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
             if (csharp2cuda_temp_50)
             {
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
                 csharp2cuda_temp_51 = (second)->scalar_value;
             }
             else
             {
-#line 666 "ScalarModule.cs"
+#line 720 "ScalarModule.cs"
                 csharp2cuda_temp_51 = (third)->scalar_value;
             }
             (*(csharp2cuda_temp_49) = csharp2cuda_temp_51);
-#line 667 "ScalarModule.cs"
+#line 721 "ScalarModule.cs"
             break;
-#line 668 "ScalarModule.cs"
+#line 722 "ScalarModule.cs"
         default:
-#line 668 "ScalarModule.cs"
-#line 668 "ScalarModule.cs"
+#line 722 "ScalarModule.cs"
+#line 722 "ScalarModule.cs"
             int* csharp2cuda_temp_52 = &((output)->valid);
             (*(csharp2cuda_temp_52) = 0);
-#line 668 "ScalarModule.cs"
+#line 722 "ScalarModule.cs"
             return;
     }
-#line 671 "ScalarModule.cs"
-#line 671 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
     bool csharp2cuda_temp_53;
-#line 671 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
     if (scalar_output)
     {
-#line 671 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
         float csharp2cuda_temp_54 = (output)->scalar_value;
-#line 671 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
         csharp2cuda_temp_53 = (!(isfinite(csharp2cuda_temp_54)));
     }
     else
     {
-#line 671 "ScalarModule.cs"
+#line 725 "ScalarModule.cs"
         csharp2cuda_temp_53 = false;
     }
     if (csharp2cuda_temp_53)
     {
-#line 672 "ScalarModule.cs"
-#line 672 "ScalarModule.cs"
+#line 726 "ScalarModule.cs"
+#line 726 "ScalarModule.cs"
         int* csharp2cuda_temp_55 = &((output)->valid);
         (*(csharp2cuda_temp_55) = 0);
     }
 }
 
-#line 483 "ScalarModule.cs"
+#line 537 "ScalarModule.cs"
 __device__ bool mathblocks_scalar_value(int opcode, float a, float b, float c, float* value)
-#line 485 "ScalarModule.cs"
+#line 539 "ScalarModule.cs"
 {
-#line 486 "ScalarModule.cs"
+#line 540 "ScalarModule.cs"
     float result = 0.0f;
-#line 487 "ScalarModule.cs"
+#line 541 "ScalarModule.cs"
     switch (opcode)
     {
-#line 489 "ScalarModule.cs"
+#line 543 "ScalarModule.cs"
         case 0:
-#line 489 "ScalarModule.cs"
-#line 489 "ScalarModule.cs"
+#line 543 "ScalarModule.cs"
+#line 543 "ScalarModule.cs"
             float* csharp2cuda_temp_0 = &(result);
             (*(csharp2cuda_temp_0) = mathblocks_row_value_add(a, b));
-#line 489 "ScalarModule.cs"
+#line 543 "ScalarModule.cs"
             break;
-#line 490 "ScalarModule.cs"
+#line 544 "ScalarModule.cs"
         case 1:
-#line 490 "ScalarModule.cs"
-#line 490 "ScalarModule.cs"
+#line 544 "ScalarModule.cs"
+#line 544 "ScalarModule.cs"
             float* csharp2cuda_temp_1 = &(result);
             (*(csharp2cuda_temp_1) = mathblocks_row_value_subtract(a, b));
-#line 490 "ScalarModule.cs"
+#line 544 "ScalarModule.cs"
             break;
-#line 491 "ScalarModule.cs"
+#line 545 "ScalarModule.cs"
         case 2:
-#line 491 "ScalarModule.cs"
-#line 491 "ScalarModule.cs"
+#line 545 "ScalarModule.cs"
+#line 545 "ScalarModule.cs"
             float* csharp2cuda_temp_2 = &(result);
             (*(csharp2cuda_temp_2) = mathblocks_row_value_multiply(a, b));
-#line 491 "ScalarModule.cs"
+#line 545 "ScalarModule.cs"
             break;
-#line 492 "ScalarModule.cs"
+#line 546 "ScalarModule.cs"
         case 3:
-#line 492 "ScalarModule.cs"
-#line 492 "ScalarModule.cs"
+#line 546 "ScalarModule.cs"
+#line 546 "ScalarModule.cs"
             float* csharp2cuda_temp_3 = &(result);
             (*(csharp2cuda_temp_3) = mathblocks_row_value_divide(a, b));
-#line 492 "ScalarModule.cs"
+#line 546 "ScalarModule.cs"
             break;
-#line 493 "ScalarModule.cs"
+#line 547 "ScalarModule.cs"
         case 4:
-#line 493 "ScalarModule.cs"
-#line 493 "ScalarModule.cs"
+#line 547 "ScalarModule.cs"
+#line 547 "ScalarModule.cs"
             float* csharp2cuda_temp_4 = &(result);
             (*(csharp2cuda_temp_4) = (-(a)));
-#line 493 "ScalarModule.cs"
+#line 547 "ScalarModule.cs"
             break;
-#line 494 "ScalarModule.cs"
+#line 548 "ScalarModule.cs"
         case 5:
-#line 494 "ScalarModule.cs"
-#line 494 "ScalarModule.cs"
+#line 548 "ScalarModule.cs"
+#line 548 "ScalarModule.cs"
             float* csharp2cuda_temp_5 = &(result);
             (*(csharp2cuda_temp_5) = mathblocks_row_value_absolute(a));
-#line 494 "ScalarModule.cs"
+#line 548 "ScalarModule.cs"
             break;
-#line 495 "ScalarModule.cs"
+#line 549 "ScalarModule.cs"
         case 6:
-#line 495 "ScalarModule.cs"
-#line 495 "ScalarModule.cs"
+#line 549 "ScalarModule.cs"
+#line 549 "ScalarModule.cs"
             float* csharp2cuda_temp_6 = &(result);
             (*(csharp2cuda_temp_6) = ((float)(csharp2cuda_i32_sub(((((a) > (0.0f))) ? 1 : 0), ((((a) < (0.0f))) ? 1 : 0)))));
-#line 495 "ScalarModule.cs"
+#line 549 "ScalarModule.cs"
             break;
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
         case 7:
-#line 496 "ScalarModule.cs"
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
             float* csharp2cuda_temp_7 = &(result);
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
             float csharp2cuda_temp_8;
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
             if (((a) > (0.0f)))
             {
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
                 csharp2cuda_temp_8 = a;
             }
             else
             {
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
                 csharp2cuda_temp_8 = 0.0f;
             }
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 496 "ScalarModule.cs"
+#line 550 "ScalarModule.cs"
             break;
-#line 497 "ScalarModule.cs"
+#line 551 "ScalarModule.cs"
         case 8:
-#line 497 "ScalarModule.cs"
-#line 497 "ScalarModule.cs"
+#line 551 "ScalarModule.cs"
+#line 551 "ScalarModule.cs"
             float* csharp2cuda_temp_9 = &(result);
             (*(csharp2cuda_temp_9) = csharp2cuda_f32_minimum(a, b));
-#line 497 "ScalarModule.cs"
+#line 551 "ScalarModule.cs"
             break;
-#line 498 "ScalarModule.cs"
+#line 552 "ScalarModule.cs"
         case 9:
-#line 498 "ScalarModule.cs"
-#line 498 "ScalarModule.cs"
+#line 552 "ScalarModule.cs"
+#line 552 "ScalarModule.cs"
             float* csharp2cuda_temp_10 = &(result);
             (*(csharp2cuda_temp_10) = csharp2cuda_f32_maximum(a, b));
-#line 498 "ScalarModule.cs"
+#line 552 "ScalarModule.cs"
             break;
-#line 499 "ScalarModule.cs"
+#line 553 "ScalarModule.cs"
         case 10:
-#line 502 "ScalarModule.cs"
+#line 556 "ScalarModule.cs"
             if (((b) > (c)))
-#line 503 "ScalarModule.cs"
+#line 557 "ScalarModule.cs"
             {
-#line 504 "ScalarModule.cs"
-#line 504 "ScalarModule.cs"
+#line 558 "ScalarModule.cs"
+#line 558 "ScalarModule.cs"
                 float* csharp2cuda_temp_11 = value;
                 (*(csharp2cuda_temp_11) = 0.0f);
-#line 505 "ScalarModule.cs"
+#line 559 "ScalarModule.cs"
                 return false;
             }
-#line 507 "ScalarModule.cs"
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
             float* csharp2cuda_temp_12 = &(result);
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
             float csharp2cuda_temp_13;
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
             if (((a) < (b)))
             {
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                 csharp2cuda_temp_13 = b;
             }
             else
             {
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                 float csharp2cuda_temp_14;
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                 if (((a) > (c)))
                 {
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                     csharp2cuda_temp_14 = c;
                 }
                 else
                 {
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                     csharp2cuda_temp_14 = a;
                 }
-#line 507 "ScalarModule.cs"
+#line 561 "ScalarModule.cs"
                 csharp2cuda_temp_13 = csharp2cuda_temp_14;
             }
             (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
-#line 508 "ScalarModule.cs"
+#line 562 "ScalarModule.cs"
             break;
-#line 509 "ScalarModule.cs"
+#line 563 "ScalarModule.cs"
         case 11:
-#line 509 "ScalarModule.cs"
-#line 509 "ScalarModule.cs"
+#line 563 "ScalarModule.cs"
+#line 563 "ScalarModule.cs"
             float* csharp2cuda_temp_15 = &(result);
-#line 509 "ScalarModule.cs"
+#line 563 "ScalarModule.cs"
             float csharp2cuda_temp_16 = __fdiv_rn(1.0f, a);
             (*(csharp2cuda_temp_15) = csharp2cuda_temp_16);
-#line 509 "ScalarModule.cs"
+#line 563 "ScalarModule.cs"
             break;
-#line 510 "ScalarModule.cs"
+#line 564 "ScalarModule.cs"
         case 12:
-#line 510 "ScalarModule.cs"
-#line 510 "ScalarModule.cs"
+#line 564 "ScalarModule.cs"
+#line 564 "ScalarModule.cs"
             float* csharp2cuda_temp_17 = &(result);
             (*(csharp2cuda_temp_17) = __fmul_rn(a, a));
-#line 510 "ScalarModule.cs"
+#line 564 "ScalarModule.cs"
             break;
-#line 511 "ScalarModule.cs"
+#line 565 "ScalarModule.cs"
         case 13:
-#line 511 "ScalarModule.cs"
-#line 511 "ScalarModule.cs"
+#line 565 "ScalarModule.cs"
+#line 565 "ScalarModule.cs"
             float* csharp2cuda_temp_18 = &(result);
             (*(csharp2cuda_temp_18) = __fmul_rn(__fmul_rn(a, a), a));
-#line 511 "ScalarModule.cs"
+#line 565 "ScalarModule.cs"
             break;
-#line 512 "ScalarModule.cs"
+#line 566 "ScalarModule.cs"
         case 14:
-#line 512 "ScalarModule.cs"
-#line 512 "ScalarModule.cs"
+#line 566 "ScalarModule.cs"
+#line 566 "ScalarModule.cs"
             float* csharp2cuda_temp_19 = &(result);
             (*(csharp2cuda_temp_19) = mathblocks_square_root(a));
-#line 512 "ScalarModule.cs"
+#line 566 "ScalarModule.cs"
             break;
-#line 513 "ScalarModule.cs"
+#line 567 "ScalarModule.cs"
         case 15:
-#line 513 "ScalarModule.cs"
-#line 513 "ScalarModule.cs"
+#line 567 "ScalarModule.cs"
+#line 567 "ScalarModule.cs"
             float* csharp2cuda_temp_20 = &(result);
             (*(csharp2cuda_temp_20) = mathblocks_cube_root_steps(a, mathblocks_limit_cube_root_newton_steps()));
-#line 513 "ScalarModule.cs"
+#line 567 "ScalarModule.cs"
             break;
-#line 514 "ScalarModule.cs"
+#line 568 "ScalarModule.cs"
         case 16:
-#line 514 "ScalarModule.cs"
-#line 514 "ScalarModule.cs"
+#line 568 "ScalarModule.cs"
+#line 568 "ScalarModule.cs"
             float* csharp2cuda_temp_21 = &(result);
             (*(csharp2cuda_temp_21) = mathblocks_power(a, b));
-#line 514 "ScalarModule.cs"
+#line 568 "ScalarModule.cs"
             break;
-#line 515 "ScalarModule.cs"
+#line 569 "ScalarModule.cs"
         case 17:
-#line 515 "ScalarModule.cs"
-#line 515 "ScalarModule.cs"
+#line 569 "ScalarModule.cs"
+#line 569 "ScalarModule.cs"
             float* csharp2cuda_temp_22 = &(result);
             (*(csharp2cuda_temp_22) = mathblocks_exponential(a));
-#line 515 "ScalarModule.cs"
+#line 569 "ScalarModule.cs"
             break;
-#line 516 "ScalarModule.cs"
+#line 570 "ScalarModule.cs"
         case 18:
-#line 516 "ScalarModule.cs"
-#line 516 "ScalarModule.cs"
+#line 570 "ScalarModule.cs"
+#line 570 "ScalarModule.cs"
             float* csharp2cuda_temp_23 = &(result);
             (*(csharp2cuda_temp_23) = mathblocks_natural_logarithm(a));
-#line 516 "ScalarModule.cs"
+#line 570 "ScalarModule.cs"
             break;
-#line 517 "ScalarModule.cs"
+#line 571 "ScalarModule.cs"
         case 19:
-#line 517 "ScalarModule.cs"
-#line 517 "ScalarModule.cs"
+#line 571 "ScalarModule.cs"
+#line 571 "ScalarModule.cs"
             float* csharp2cuda_temp_24 = &(result);
             (*(csharp2cuda_temp_24) = mathblocks_binary_logarithm(a));
-#line 517 "ScalarModule.cs"
+#line 571 "ScalarModule.cs"
             break;
-#line 518 "ScalarModule.cs"
+#line 572 "ScalarModule.cs"
         case 20:
-#line 519 "ScalarModule.cs"
-#line 519 "ScalarModule.cs"
+#line 573 "ScalarModule.cs"
+#line 573 "ScalarModule.cs"
             float* csharp2cuda_temp_25 = &(result);
-#line 519 "ScalarModule.cs"
+#line 573 "ScalarModule.cs"
             float csharp2cuda_temp_26 = __fdiv_rn(mathblocks_natural_logarithm(a), 2.3025851f);
             (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
-#line 520 "ScalarModule.cs"
+#line 574 "ScalarModule.cs"
             break;
-#line 521 "ScalarModule.cs"
+#line 575 "ScalarModule.cs"
         case 21:
-#line 521 "ScalarModule.cs"
-#line 521 "ScalarModule.cs"
+#line 575 "ScalarModule.cs"
+#line 575 "ScalarModule.cs"
             float* csharp2cuda_temp_27 = &(result);
             (*(csharp2cuda_temp_27) = mathblocks_sine(a));
-#line 521 "ScalarModule.cs"
+#line 575 "ScalarModule.cs"
             break;
-#line 522 "ScalarModule.cs"
+#line 576 "ScalarModule.cs"
         case 22:
-#line 522 "ScalarModule.cs"
-#line 522 "ScalarModule.cs"
+#line 576 "ScalarModule.cs"
+#line 576 "ScalarModule.cs"
             float* csharp2cuda_temp_28 = &(result);
             (*(csharp2cuda_temp_28) = mathblocks_cosine(a));
-#line 522 "ScalarModule.cs"
+#line 576 "ScalarModule.cs"
             break;
-#line 523 "ScalarModule.cs"
+#line 577 "ScalarModule.cs"
         case 23:
-#line 523 "ScalarModule.cs"
-#line 523 "ScalarModule.cs"
+#line 577 "ScalarModule.cs"
+#line 577 "ScalarModule.cs"
             float* csharp2cuda_temp_29 = &(result);
-#line 523 "ScalarModule.cs"
+#line 577 "ScalarModule.cs"
             float csharp2cuda_temp_30 = __fdiv_rn(mathblocks_sine(a), mathblocks_cosine(a));
             (*(csharp2cuda_temp_29) = csharp2cuda_temp_30);
-#line 523 "ScalarModule.cs"
+#line 577 "ScalarModule.cs"
             break;
-#line 524 "ScalarModule.cs"
+#line 578 "ScalarModule.cs"
         case 24:
-#line 524 "ScalarModule.cs"
-#line 524 "ScalarModule.cs"
+#line 578 "ScalarModule.cs"
+#line 578 "ScalarModule.cs"
             float* csharp2cuda_temp_31 = &(result);
             (*(csharp2cuda_temp_31) = mathblocks_arc_sine(a));
-#line 524 "ScalarModule.cs"
+#line 578 "ScalarModule.cs"
             break;
-#line 525 "ScalarModule.cs"
+#line 579 "ScalarModule.cs"
         case 25:
-#line 525 "ScalarModule.cs"
-#line 525 "ScalarModule.cs"
+#line 579 "ScalarModule.cs"
+#line 579 "ScalarModule.cs"
             float* csharp2cuda_temp_32 = &(result);
             (*(csharp2cuda_temp_32) = mathblocks_arc_cosine(a));
-#line 525 "ScalarModule.cs"
+#line 579 "ScalarModule.cs"
             break;
-#line 526 "ScalarModule.cs"
+#line 580 "ScalarModule.cs"
         case 26:
-#line 526 "ScalarModule.cs"
-#line 526 "ScalarModule.cs"
+#line 580 "ScalarModule.cs"
+#line 580 "ScalarModule.cs"
             float* csharp2cuda_temp_33 = &(result);
             (*(csharp2cuda_temp_33) = mathblocks_arc_tangent(a));
-#line 526 "ScalarModule.cs"
+#line 580 "ScalarModule.cs"
             break;
-#line 527 "ScalarModule.cs"
+#line 581 "ScalarModule.cs"
         case 27:
-#line 527 "ScalarModule.cs"
-#line 527 "ScalarModule.cs"
+#line 581 "ScalarModule.cs"
+#line 581 "ScalarModule.cs"
             float* csharp2cuda_temp_34 = &(result);
             (*(csharp2cuda_temp_34) = mathblocks_arc_tangent_2(a, b));
-#line 527 "ScalarModule.cs"
+#line 581 "ScalarModule.cs"
             break;
-#line 528 "ScalarModule.cs"
+#line 582 "ScalarModule.cs"
         case 28:
-#line 529 "ScalarModule.cs"
+#line 583 "ScalarModule.cs"
             {
-#line 530 "ScalarModule.cs"
+#line 584 "ScalarModule.cs"
                 if (((a) == (0.0f)))
-#line 531 "ScalarModule.cs"
+#line 585 "ScalarModule.cs"
                 {
-#line 532 "ScalarModule.cs"
-#line 532 "ScalarModule.cs"
+#line 586 "ScalarModule.cs"
+#line 586 "ScalarModule.cs"
                     float* csharp2cuda_temp_35 = &(result);
                     (*(csharp2cuda_temp_35) = a);
-#line 533 "ScalarModule.cs"
+#line 587 "ScalarModule.cs"
                     break;
                 }
-#line 535 "ScalarModule.cs"
+#line 589 "ScalarModule.cs"
                 float positive = mathblocks_exponential(a);
-#line 536 "ScalarModule.cs"
+#line 590 "ScalarModule.cs"
                 float negative = mathblocks_exponential((-(a)));
-#line 537 "ScalarModule.cs"
+#line 591 "ScalarModule.cs"
                 float quotient = __fdiv_rn(__fsub_rn(positive, negative), 2.0f);
-#line 539 "ScalarModule.cs"
+#line 593 "ScalarModule.cs"
                 float halfExponential = mathblocks_exponential(__fmul_rn(fabsf(a), 0.5f));
-#line 540 "ScalarModule.cs"
+#line 594 "ScalarModule.cs"
                 float alternative = __fmul_rn(__fmul_rn(halfExponential, 0.5f), halfExponential);
-#line 541 "ScalarModule.cs"
-#line 541 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
                 float* csharp2cuda_temp_36 = &(result);
-#line 541 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
                 float csharp2cuda_temp_37;
-#line 541 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
                 if (isinf(quotient))
                 {
-#line 541 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
                     csharp2cuda_temp_37 = copysignf(alternative, a);
                 }
                 else
                 {
-#line 541 "ScalarModule.cs"
+#line 595 "ScalarModule.cs"
                     csharp2cuda_temp_37 = quotient;
                 }
                 (*(csharp2cuda_temp_36) = csharp2cuda_temp_37);
-#line 542 "ScalarModule.cs"
+#line 596 "ScalarModule.cs"
                 break;
             }
-#line 544 "ScalarModule.cs"
+#line 598 "ScalarModule.cs"
         case 29:
-#line 545 "ScalarModule.cs"
+#line 599 "ScalarModule.cs"
             {
-#line 546 "ScalarModule.cs"
+#line 600 "ScalarModule.cs"
                 float positive = mathblocks_exponential(a);
-#line 547 "ScalarModule.cs"
+#line 601 "ScalarModule.cs"
                 float negative = mathblocks_exponential((-(a)));
-#line 548 "ScalarModule.cs"
+#line 602 "ScalarModule.cs"
                 float quotient = __fdiv_rn(__fadd_rn(positive, negative), 2.0f);
-#line 550 "ScalarModule.cs"
+#line 604 "ScalarModule.cs"
                 float halfExponential = mathblocks_exponential(__fmul_rn(fabsf(a), 0.5f));
-#line 551 "ScalarModule.cs"
+#line 605 "ScalarModule.cs"
                 float alternative = __fmul_rn(__fmul_rn(halfExponential, 0.5f), halfExponential);
-#line 552 "ScalarModule.cs"
-#line 552 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
                 float* csharp2cuda_temp_38 = &(result);
-#line 552 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
                 float csharp2cuda_temp_39;
-#line 552 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
                 if (isinf(quotient))
                 {
-#line 552 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
                     csharp2cuda_temp_39 = alternative;
                 }
                 else
                 {
-#line 552 "ScalarModule.cs"
+#line 606 "ScalarModule.cs"
                     csharp2cuda_temp_39 = quotient;
                 }
                 (*(csharp2cuda_temp_38) = csharp2cuda_temp_39);
-#line 553 "ScalarModule.cs"
+#line 607 "ScalarModule.cs"
                 break;
             }
-#line 555 "ScalarModule.cs"
+#line 609 "ScalarModule.cs"
         case 30:
-#line 556 "ScalarModule.cs"
+#line 610 "ScalarModule.cs"
             {
-#line 557 "ScalarModule.cs"
+#line 611 "ScalarModule.cs"
                 if (((a) == (0.0f)))
-#line 558 "ScalarModule.cs"
+#line 612 "ScalarModule.cs"
                 {
-#line 559 "ScalarModule.cs"
-#line 559 "ScalarModule.cs"
+#line 613 "ScalarModule.cs"
+#line 613 "ScalarModule.cs"
                     float* csharp2cuda_temp_40 = &(result);
                     (*(csharp2cuda_temp_40) = a);
-#line 560 "ScalarModule.cs"
+#line 614 "ScalarModule.cs"
                     break;
                 }
-#line 563 "ScalarModule.cs"
+#line 617 "ScalarModule.cs"
                 if (((fabsf(a)) > (20.0f)))
-#line 564 "ScalarModule.cs"
+#line 618 "ScalarModule.cs"
                 {
-#line 565 "ScalarModule.cs"
-#line 565 "ScalarModule.cs"
+#line 619 "ScalarModule.cs"
+#line 619 "ScalarModule.cs"
                     float* csharp2cuda_temp_41 = &(result);
                     (*(csharp2cuda_temp_41) = copysignf(1.0f, a));
-#line 566 "ScalarModule.cs"
+#line 620 "ScalarModule.cs"
                     break;
                 }
-#line 568 "ScalarModule.cs"
+#line 622 "ScalarModule.cs"
                 float positive = mathblocks_exponential(a);
-#line 569 "ScalarModule.cs"
+#line 623 "ScalarModule.cs"
                 float negative = mathblocks_exponential((-(a)));
-#line 570 "ScalarModule.cs"
-#line 570 "ScalarModule.cs"
+#line 624 "ScalarModule.cs"
+#line 624 "ScalarModule.cs"
                 float* csharp2cuda_temp_42 = &(result);
-#line 570 "ScalarModule.cs"
+#line 624 "ScalarModule.cs"
                 float csharp2cuda_temp_43 = __fdiv_rn(__fsub_rn(positive, negative), __fadd_rn(positive, negative));
                 (*(csharp2cuda_temp_42) = csharp2cuda_temp_43);
-#line 571 "ScalarModule.cs"
+#line 625 "ScalarModule.cs"
                 break;
             }
-#line 573 "ScalarModule.cs"
+#line 627 "ScalarModule.cs"
         case 31:
-#line 573 "ScalarModule.cs"
-#line 573 "ScalarModule.cs"
+#line 627 "ScalarModule.cs"
+#line 627 "ScalarModule.cs"
             float* csharp2cuda_temp_44 = &(result);
             (*(csharp2cuda_temp_44) = mathblocks_inverse_hyperbolic_sine(a));
-#line 573 "ScalarModule.cs"
+#line 627 "ScalarModule.cs"
             break;
-#line 574 "ScalarModule.cs"
+#line 628 "ScalarModule.cs"
         case 32:
-#line 575 "ScalarModule.cs"
-#line 575 "ScalarModule.cs"
+#line 629 "ScalarModule.cs"
+#line 629 "ScalarModule.cs"
             float* csharp2cuda_temp_45 = &(result);
             (*(csharp2cuda_temp_45) = mathblocks_natural_logarithm(__fadd_rn(a, mathblocks_square_root(__fsub_rn(__fmul_rn(a, a), 1.0f)))));
-#line 577 "ScalarModule.cs"
+#line 631 "ScalarModule.cs"
             break;
-#line 578 "ScalarModule.cs"
+#line 632 "ScalarModule.cs"
         case 33:
-#line 578 "ScalarModule.cs"
-#line 578 "ScalarModule.cs"
+#line 632 "ScalarModule.cs"
+#line 632 "ScalarModule.cs"
             float* csharp2cuda_temp_46 = &(result);
-#line 578 "ScalarModule.cs"
+#line 632 "ScalarModule.cs"
             float csharp2cuda_temp_47 = __fdiv_rn(__fmul_rn(2.0f, a), __fsub_rn(1.0f, a));
             (*(csharp2cuda_temp_46) = __fmul_rn(0.5f, mathblocks_log_one_plus(csharp2cuda_temp_47)));
-#line 578 "ScalarModule.cs"
+#line 632 "ScalarModule.cs"
             break;
-#line 579 "ScalarModule.cs"
+#line 633 "ScalarModule.cs"
         case 34:
-#line 579 "ScalarModule.cs"
-#line 579 "ScalarModule.cs"
+#line 633 "ScalarModule.cs"
+#line 633 "ScalarModule.cs"
             float* csharp2cuda_temp_48 = &(result);
             (*(csharp2cuda_temp_48) = floorf(a));
-#line 579 "ScalarModule.cs"
+#line 633 "ScalarModule.cs"
             break;
-#line 580 "ScalarModule.cs"
+#line 634 "ScalarModule.cs"
         case 35:
-#line 580 "ScalarModule.cs"
-#line 580 "ScalarModule.cs"
+#line 634 "ScalarModule.cs"
+#line 634 "ScalarModule.cs"
             float* csharp2cuda_temp_49 = &(result);
             (*(csharp2cuda_temp_49) = ceilf(a));
-#line 580 "ScalarModule.cs"
+#line 634 "ScalarModule.cs"
             break;
-#line 581 "ScalarModule.cs"
+#line 635 "ScalarModule.cs"
         case 36:
-#line 581 "ScalarModule.cs"
-#line 581 "ScalarModule.cs"
+#line 635 "ScalarModule.cs"
+#line 635 "ScalarModule.cs"
             float* csharp2cuda_temp_50 = &(result);
             (*(csharp2cuda_temp_50) = nearbyintf(a));
-#line 581 "ScalarModule.cs"
+#line 635 "ScalarModule.cs"
             break;
-#line 582 "ScalarModule.cs"
+#line 636 "ScalarModule.cs"
         case 37:
-#line 582 "ScalarModule.cs"
-#line 582 "ScalarModule.cs"
+#line 636 "ScalarModule.cs"
+#line 636 "ScalarModule.cs"
             float* csharp2cuda_temp_51 = &(result);
             (*(csharp2cuda_temp_51) = truncf(a));
-#line 582 "ScalarModule.cs"
+#line 636 "ScalarModule.cs"
             break;
-#line 583 "ScalarModule.cs"
+#line 637 "ScalarModule.cs"
         case 38:
-#line 583 "ScalarModule.cs"
-#line 583 "ScalarModule.cs"
+#line 637 "ScalarModule.cs"
+#line 637 "ScalarModule.cs"
             float* csharp2cuda_temp_52 = &(result);
             (*(csharp2cuda_temp_52) = mathblocks_modulo(a, b));
-#line 583 "ScalarModule.cs"
+#line 637 "ScalarModule.cs"
             break;
-#line 584 "ScalarModule.cs"
+#line 638 "ScalarModule.cs"
         case 39:
-#line 585 "ScalarModule.cs"
-#line 585 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
             float* csharp2cuda_temp_53 = &(result);
-#line 585 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
             float csharp2cuda_temp_54;
-#line 585 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
             if (((a) >= (0.0f)))
             {
-#line 585 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
                 csharp2cuda_temp_54 = __fdiv_rn(1.0f, __fadd_rn(1.0f, mathblocks_exponential((-(a)))));
             }
             else
             {
-#line 585 "ScalarModule.cs"
+#line 639 "ScalarModule.cs"
                 csharp2cuda_temp_54 = __fdiv_rn(mathblocks_exponential(a), __fadd_rn(1.0f, mathblocks_exponential(a)));
             }
             (*(csharp2cuda_temp_53) = csharp2cuda_temp_54);
-#line 588 "ScalarModule.cs"
+#line 642 "ScalarModule.cs"
             break;
-#line 589 "ScalarModule.cs"
+#line 643 "ScalarModule.cs"
         case 40:
-#line 590 "ScalarModule.cs"
-#line 590 "ScalarModule.cs"
+#line 644 "ScalarModule.cs"
+#line 644 "ScalarModule.cs"
             float* csharp2cuda_temp_55 = &(result);
-#line 590 "ScalarModule.cs"
+#line 644 "ScalarModule.cs"
             float csharp2cuda_temp_56 = __fdiv_rn(a, __fsub_rn(1.0f, a));
             (*(csharp2cuda_temp_55) = mathblocks_natural_logarithm(csharp2cuda_temp_56));
-#line 591 "ScalarModule.cs"
+#line 645 "ScalarModule.cs"
             break;
-#line 592 "ScalarModule.cs"
+#line 646 "ScalarModule.cs"
         case 41:
-#line 593 "ScalarModule.cs"
-#line 593 "ScalarModule.cs"
+#line 647 "ScalarModule.cs"
+#line 647 "ScalarModule.cs"
             float* csharp2cuda_temp_57 = &(result);
             (*(csharp2cuda_temp_57) = __fadd_rn(csharp2cuda_f32_maximum(a, 0.0f), mathblocks_log_one_plus(mathblocks_exponential((-(fabsf(a)))))));
-#line 595 "ScalarModule.cs"
+#line 649 "ScalarModule.cs"
             break;
-#line 596 "ScalarModule.cs"
+#line 650 "ScalarModule.cs"
         case 42:
-#line 596 "ScalarModule.cs"
-#line 596 "ScalarModule.cs"
+#line 650 "ScalarModule.cs"
+#line 650 "ScalarModule.cs"
             float* csharp2cuda_temp_58 = &(result);
             (*(csharp2cuda_temp_58) = mathblocks_log_one_plus(a));
-#line 596 "ScalarModule.cs"
+#line 650 "ScalarModule.cs"
             break;
-#line 597 "ScalarModule.cs"
+#line 651 "ScalarModule.cs"
         case 43:
-#line 597 "ScalarModule.cs"
-#line 597 "ScalarModule.cs"
+#line 651 "ScalarModule.cs"
+#line 651 "ScalarModule.cs"
             float* csharp2cuda_temp_59 = &(result);
             (*(csharp2cuda_temp_59) = mathblocks_error_function(a));
-#line 597 "ScalarModule.cs"
+#line 651 "ScalarModule.cs"
             break;
-#line 598 "ScalarModule.cs"
+#line 652 "ScalarModule.cs"
         default:
-#line 598 "ScalarModule.cs"
-#line 598 "ScalarModule.cs"
+#line 652 "ScalarModule.cs"
+#line 652 "ScalarModule.cs"
             float* csharp2cuda_temp_60 = value;
             (*(csharp2cuda_temp_60) = 0.0f);
-#line 598 "ScalarModule.cs"
+#line 652 "ScalarModule.cs"
             return false;
     }
-#line 601 "ScalarModule.cs"
-#line 601 "ScalarModule.cs"
+#line 655 "ScalarModule.cs"
+#line 655 "ScalarModule.cs"
     float* csharp2cuda_temp_61 = value;
     (*(csharp2cuda_temp_61) = result);
-#line 602 "ScalarModule.cs"
+#line 656 "ScalarModule.cs"
     return isfinite(result);
 }
 
@@ -2748,67 +2866,67 @@ __device__ float mathblocks_scale_binary(float value, int exponent)
     return __fmul_rn(scaled, __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(remaining, 127), 23)));
 }
 
-#line 311 "ScalarModule.cs"
+#line 365 "ScalarModule.cs"
 __device__ float mathblocks_sine(float value)
-#line 313 "ScalarModule.cs"
+#line 367 "ScalarModule.cs"
 {
-#line 315 "ScalarModule.cs"
+#line 369 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 316 "ScalarModule.cs"
+#line 370 "ScalarModule.cs"
         return value;
     }
-#line 317 "ScalarModule.cs"
+#line 371 "ScalarModule.cs"
     float sign = 1.0f;
-#line 318 "ScalarModule.cs"
+#line 372 "ScalarModule.cs"
     float x = value;
-#line 319 "ScalarModule.cs"
+#line 373 "ScalarModule.cs"
     if (((x) < (0.0f)))
-#line 320 "ScalarModule.cs"
+#line 374 "ScalarModule.cs"
     {
-#line 321 "ScalarModule.cs"
-#line 321 "ScalarModule.cs"
+#line 375 "ScalarModule.cs"
+#line 375 "ScalarModule.cs"
         float* csharp2cuda_temp_0 = &(sign);
         (*(csharp2cuda_temp_0) = (-(1.0f)));
-#line 322 "ScalarModule.cs"
-#line 322 "ScalarModule.cs"
+#line 376 "ScalarModule.cs"
+#line 376 "ScalarModule.cs"
         float* csharp2cuda_temp_1 = &(x);
         (*(csharp2cuda_temp_1) = (-(x)));
     }
-#line 325 "ScalarModule.cs"
+#line 379 "ScalarModule.cs"
     if ((!(((x) <= (mathblocks_trigonometric_argument_limit())))))
     {
-#line 326 "ScalarModule.cs"
+#line 380 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 327 "ScalarModule.cs"
+#line 381 "ScalarModule.cs"
     int count = mathblocks_quarter_turns(x);
-#line 328 "ScalarModule.cs"
+#line 382 "ScalarModule.cs"
     float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-#line 329 "ScalarModule.cs"
+#line 383 "ScalarModule.cs"
     int quadrant = csharp2cuda_i32_and(count, 3);
-#line 330 "ScalarModule.cs"
+#line 384 "ScalarModule.cs"
     if (((csharp2cuda_i32_and(quadrant, 2)) != (0)))
     {
-#line 331 "ScalarModule.cs"
-#line 331 "ScalarModule.cs"
+#line 385 "ScalarModule.cs"
+#line 385 "ScalarModule.cs"
         float* csharp2cuda_temp_2 = &(sign);
         (*(csharp2cuda_temp_2) = (-(sign)));
     }
-#line 332 "ScalarModule.cs"
+#line 386 "ScalarModule.cs"
     float square = __fmul_rn(reduced, reduced);
-#line 333 "ScalarModule.cs"
+#line 387 "ScalarModule.cs"
     if (((csharp2cuda_i32_and(quadrant, 1)) != (0)))
-#line 334 "ScalarModule.cs"
+#line 388 "ScalarModule.cs"
     {
-#line 335 "ScalarModule.cs"
+#line 389 "ScalarModule.cs"
         float polynomial = __fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn((-(1.13585365E-11f)), square), 2.0875701E-09f), square), 2.7557314E-07f), square), 2.4801588E-05f), square), 0.0013888889f), square), 0.041666668f);
-#line 342 "ScalarModule.cs"
+#line 396 "ScalarModule.cs"
         return __fmul_rn(sign, __fadd_rn(__fsub_rn(1.0f, __fmul_rn(0.5f, square)), __fmul_rn(__fmul_rn(square, square), polynomial)));
     }
-#line 344 "ScalarModule.cs"
+#line 398 "ScalarModule.cs"
     float sine_polynomial = __fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(1.589623E-10f, square), 2.5050747E-08f), square), 2.7557314E-06f), square), 0.0001984127f), square), 0.008333334f), square), 0.16666667f);
-#line 351 "ScalarModule.cs"
+#line 405 "ScalarModule.cs"
     return __fmul_rn(sign, __fadd_rn(reduced, __fmul_rn(__fmul_rn(reduced, square), sine_polynomial)));
 }
 
@@ -2871,10 +2989,10 @@ __device__ float mathblocks_square_root(float value)
     return sqrtf(value);
 }
 
-#line 273 "ScalarModule.cs"
+#line 327 "ScalarModule.cs"
 __device__ float mathblocks_trigonometric_argument_limit()
-#line 275 "ScalarModule.cs"
+#line 329 "ScalarModule.cs"
 {
-#line 276 "ScalarModule.cs"
+#line 330 "ScalarModule.cs"
     return 16777216.0f;
 }

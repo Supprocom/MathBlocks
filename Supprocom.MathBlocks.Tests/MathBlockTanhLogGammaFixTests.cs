@@ -3,7 +3,7 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies the two guards of this release: the hyperbolic tangent is +-1 beyond 20 where the quotient of the exponentials was infinity over infinity, and
+/// Verifies the two guards of 0.8.0: the hyperbolic tangent is +-1 beyond 20 where the quotient of the exponentials was infinity over infinity, and
 /// the reflection of the log-gamma takes the absolute value of the sine, so the negative non-integers have a value.
 /// </summary>
 public sealed class MathBlockTanhLogGammaFixTests(ITestOutputHelper output)

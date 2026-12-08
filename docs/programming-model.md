@@ -9,7 +9,7 @@ Each operation has a stable identifier and a positive version. The version
 binds operand rules, output rules, units, shapes, capacity, scratch
 requirements, validity behavior, and execution semantics.
 
-The standard catalog contains 573 operations. Every standard operation carries
+The standard catalog contains 537 operations. Every standard operation carries
 CoreCLR regression evidence, CUDA regression evidence, and a contract-shape
 performance target.
 

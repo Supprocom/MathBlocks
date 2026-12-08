@@ -3,7 +3,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Contains the CUDA device tests of the sine, cosine, tangent, hyperbolic sine, cosine and tangent and log-gamma that this release changes: the device gives the CoreCLR bits,
+/// Contains the CUDA device tests of the sine, cosine, tangent, hyperbolic sine, cosine and tangent and log-gamma that 0.8.0 changes: the device gives the CoreCLR bits,
 /// and the CoreCLR validity, over the class matrix (typical, huge, around the bound 2^24, edges, subnormal, the largest floats, a mixed warp) and
 /// a dense sample of the domain. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>

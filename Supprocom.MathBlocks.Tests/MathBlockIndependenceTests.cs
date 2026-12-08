@@ -163,7 +163,7 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("formula/v1/* text eol=lf", attributes, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies public release metadata declares the 0.7.1 contract.</summary>
+    /// <summary>Verifies public release metadata declares the 0.8.0 contract.</summary>
     [Fact]
     public void PublicReleaseMetadataDeclaresThe060Contract()
     {
@@ -181,7 +181,7 @@ public sealed partial class MathBlockIndependenceTests
         var developmentGuide = File.ReadAllText(
             Path.Combine(root, "docs", "development.md"));
 
-        Assert.Equal("0.7.1", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.8.0", document.Descendants("Version").Single().Value);
         Assert.Equal("PACKAGE-LICENSE.txt", document.Descendants("PackageLicenseFile").Single().Value);
         Assert.Equal("true", document.Descendants("PublishRepositoryUrl").Single().Value);
         Assert.Contains(
@@ -192,14 +192,18 @@ public sealed partial class MathBlockIndependenceTests
             "Dual-licensed: Commercial or AGPL-3.0.",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 7, 1, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Contains(
+            "Minor release with a breaking change: every value is single precision",
+            document.Descendants("PackageReleaseNotes").Single().Value,
+            StringComparison.Ordinal);
+        Assert.Equal(new Version(0, 8, 0, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Build a program", readme, StringComparison.Ordinal);
         Assert.Contains("## Exchange formulas", readme, StringComparison.Ordinal);
         Assert.Contains("## Choose an API", readme, StringComparison.Ordinal);
         Assert.Contains("## Documentation", readme, StringComparison.Ordinal);
         Assert.Contains("## Build from source", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.7.1",
+            "dotnet add package Supprocom.MathBlocks --version 0.8.0",
             readme,
             StringComparison.Ordinal);
         AssertReadmeUsesOneParagraphAndOneSupplementPerSection(readme);
@@ -423,7 +427,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
                 failures.Add($"{Path.GetFileName(file)}: {match.Value}");
             var isNativeInfrastructure = relative.StartsWith($"Cuda{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
 string.Equals(relative, Path.Combine("Execution", "MathBlocksCUDAWorker.cs"), StringComparison.Ordinal) ||
-string.Equals(relative, Path.Combine("Execution", "MathBlocksCUDAProgram.cs"), StringComparison.Ordinal);
+relative.StartsWith(Path.Combine("Execution", "MathBlocksCUDAProgram"), StringComparison.Ordinal);
             if (!isNativeInfrastructure)
                 foreach (Match match in ForbiddenEffectWord().Matches(text))
                 {
@@ -513,9 +517,12 @@ string.Equals(match.Value, "Task", StringComparison.Ordinal))
                 singleReferences.Add(metadata.GetString(member.Name));
         }
 
-        // Nothing of the double-precision Math class, and of MathF only the correctly rounded square root (IEEE 754), used by MathBlockPrimitives.Sqrt.
+        // Nothing of the double-precision Math class. Of MathF the correctly rounded square root (IEEE 754) used by MathBlockPrimitives.Sqrt, and the members that
+        // MathBlockPrimitives dispatches to when the implementation choice table names them. Each is exact: Min, Max, CopySign, Truncate, Floor, Ceiling and Round are
+        // the IEEE 754 operations on the hardware (their one difference, the quieting of a signalling NaN, is removed by the NaN test that precedes them), and ILogB
+        // is the exact binary exponent. MathBlockBitsProofTests proves each against the bit-level reference over every pattern or 10^8 stratified operands.
         Assert.Empty(references);
-        Assert.Equal(["Sqrt"], singleReferences);
+        Assert.Equal(["Ceiling", "CopySign", "Floor", "ILogB", "Max", "Min", "Round", "Sqrt", "Truncate"], singleReferences.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
     /// <summary>Verifies production binary has no system linq enumerable member reference.</summary>

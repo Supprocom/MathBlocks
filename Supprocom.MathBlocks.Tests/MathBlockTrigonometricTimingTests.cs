@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Times the CoreCLR sine, cosine and tangent per row over classes of arguments, against the implementation of the previous implementation.</summary>
+/// <summary>Times the CoreCLR sine, cosine and tangent per row over classes of arguments, against the implementation of 0.8.0-local.2.</summary>
 public sealed class MathBlockTrigonometricTimingTests(ITestOutputHelper output)
 {
     private const int Rows = 1 << 20;

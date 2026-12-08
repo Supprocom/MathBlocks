@@ -1,0 +1,1654 @@
+{
+  "schema": 1,
+  "note": "Implementation choice per function, route, precision and target; ns is nanoseconds per element over 2^20 elements (typical series values, and uniformly random bit patterns); the choice is the proven candidate with the lowest slower-dataset time, the reference unless another is faster by more than 50 percent (measurements on a shared machine vary by up to a factor of two between runs). Rows of route device-native: ps is picoseconds per evaluation of a dependent chain on the device (two passes); the choice is the reference unless a candidate equal to the reference over the sweep is faster in both passes by more than the pass-to-pass spread.",
+  "rows": [
+    {
+      "function": "abs",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.016,
+          "uniform": 1.869
+        },
+        "legacy": {
+          "typical": 2.687,
+          "uniform": 0.897
+        },
+        "hardware": {
+          "typical": 0.947,
+          "uniform": 1.257
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 2.139,
+          "uniform": 2.06
+        },
+        "hardware": {
+          "typical": 1.855,
+          "uniform": 1.343
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "sign",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 6.122,
+          "uniform": 2.526
+        },
+        "legacy": {
+          "typical": 5.199,
+          "uniform": 8.419
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 3.653,
+          "uniform": 1.406
+        },
+        "legacy": {
+          "typical": 1.444,
+          "uniform": 1.404
+        },
+        "hardware": {
+          "typical": 1.531,
+          "uniform": 1.519
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "min",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.147,
+          "uniform": 7.263
+        },
+        "legacy": {
+          "typical": 6.438,
+          "uniform": 6.612
+        },
+        "hardware": {
+          "typical": 3.328,
+          "uniform": 1.859
+        },
+        "hybrid": {
+          "typical": 2.085,
+          "uniform": 2.02
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 880495 mismatches, 880495 NaN-payload-only",
+        "hybrid": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "max",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 7.273,
+          "uniform": 12.968
+        },
+        "legacy": {
+          "typical": 6.668,
+          "uniform": 6.796
+        },
+        "hardware": {
+          "typical": 1.822,
+          "uniform": 1.829
+        },
+        "hybrid": {
+          "typical": 2.06,
+          "uniform": 2.013
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "116974400 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "116974400 tuples, 880495 mismatches, 880495 NaN-payload-only",
+        "hybrid": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 10.471,
+          "uniform": 6.512
+        },
+        "legacy": {
+          "typical": 5.536,
+          "uniform": 6.037
+        },
+        "hardware": {
+          "typical": 1.032,
+          "uniform": 1.031
+        },
+        "hybrid": {
+          "typical": 1.179,
+          "uniform": 1.141
+        },
+        "intrinsic": {
+          "typical": 1.022,
+          "uniform": 0.943
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.203,
+          "uniform": 7.016
+        },
+        "legacy": {
+          "typical": 9.358,
+          "uniform": 8.37
+        },
+        "hardware": {
+          "typical": 0.939,
+          "uniform": 1.018
+        },
+        "hybrid": {
+          "typical": 1.23,
+          "uniform": 1.238
+        },
+        "intrinsic": {
+          "typical": 1.032,
+          "uniform": 1.013
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.042,
+          "uniform": 6.445
+        },
+        "legacy": {
+          "typical": 9.774,
+          "uniform": 8.645
+        },
+        "hardware": {
+          "typical": 1.027,
+          "uniform": 1.042
+        },
+        "hybrid": {
+          "typical": 1.155,
+          "uniform": 1.15
+        },
+        "intrinsic": {
+          "typical": 0.943,
+          "uniform": 0.995
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "round",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.737,
+          "uniform": 6.759
+        },
+        "legacy": {
+          "typical": 10.07,
+          "uniform": 7.279
+        },
+        "hardware": {
+          "typical": 1.213,
+          "uniform": 1.603
+        },
+        "hybrid": {
+          "typical": 1.593,
+          "uniform": 1.622
+        },
+        "intrinsic": {
+          "typical": 1.119,
+          "uniform": 1.661
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only",
+        "hybrid": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "4294971416 tuples, 8388616 mismatches, 8388616 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 4.491,
+          "uniform": 2.915
+        },
+        "legacy": {
+          "typical": 3.962,
+          "uniform": 2.551
+        },
+        "hardware": {
+          "typical": 2.33,
+          "uniform": 1.939
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 4.194,
+          "uniform": 9.432
+        },
+        "legacy": {
+          "typical": 2.99,
+          "uniform": 7.779
+        },
+        "hardware": {
+          "typical": 2.186,
+          "uniform": 10.371
+        },
+        "hybrid": {
+          "typical": 2.192,
+          "uniform": 18.015
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "34478735688 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "34478735688 tuples, 67350264 mismatches, 67350264 NaN-payload-only",
+        "hybrid": "34478735688 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isfinite",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.999,
+          "uniform": 0.978
+        },
+        "legacy": {
+          "typical": 1.969,
+          "uniform": 2.042
+        },
+        "hardware": {
+          "typical": 1.05,
+          "uniform": 1.637
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnan",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 1.634,
+          "uniform": 1.094
+        },
+        "legacy": {
+          "typical": 1.149,
+          "uniform": 1.116
+        },
+        "hardware": {
+          "typical": 1.048,
+          "uniform": 1.064
+        },
+        "selfcompare": {
+          "typical": 1.044,
+          "uniform": 1.093
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "legacy": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only",
+        "selfcompare": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextup",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 2.718,
+          "uniform": 2.736
+        },
+        "hardware": {
+          "typical": 1.99,
+          "uniform": 2.005
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextdown",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 2.02,
+          "uniform": 1.965
+        },
+        "hardware": {
+          "typical": 2.561,
+          "uniform": 1.984
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isinfinity",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.937,
+          "uniform": 0.879
+        },
+        "hardware": {
+          "typical": 1.029,
+          "uniform": 1.428
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "issubnormal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.368,
+          "uniform": 1.324
+        },
+        "hardware": {
+          "typical": 1.148,
+          "uniform": 1.193
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "iszero",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 0.906,
+          "uniform": 0.941
+        },
+        "hardware": {
+          "typical": 1.179,
+          "uniform": 1.196
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnegative",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.082,
+          "uniform": 0.899
+        },
+        "hardware": {
+          "typical": 0.865,
+          "uniform": 0.977
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "4294971416 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "equal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 3.696,
+          "uniform": 3.712
+        },
+        "hardware": {
+          "typical": 1.567,
+          "uniform": 2.244
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "less",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 3.654,
+          "uniform": 3.749
+        },
+        "hardware": {
+          "typical": 1.265,
+          "uniform": 1.499
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "lessorequal",
+      "route": "coreclr",
+      "precision": "single",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 7.595,
+          "uniform": 3.662
+        },
+        "hardware": {
+          "typical": 2.822,
+          "uniform": 2.096
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "116974400 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.334,
+          "uniform": 1.42
+        },
+        "hardware": {
+          "typical": 1.199,
+          "uniform": 1.34
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 1.759,
+          "uniform": 1.152
+        },
+        "hardware": {
+          "typical": 1.409,
+          "uniform": 2.048
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "sign",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 6.008,
+          "uniform": 2.323
+        },
+        "arithmetic": {
+          "typical": 4.68,
+          "uniform": 4.689
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "arithmetic": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 2.106,
+          "uniform": 1.992
+        },
+        "hardware": {
+          "typical": 1.746,
+          "uniform": 2.121
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "min",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 6.175,
+          "uniform": 6.102
+        },
+        "hardware": {
+          "typical": 5.102,
+          "uniform": 4.164
+        },
+        "hybrid": {
+          "typical": 2.185,
+          "uniform": 3.036
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 13958890 mismatches, 13958890 NaN-payload-only",
+        "hybrid": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "max",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 11.731,
+          "uniform": 6.269
+        },
+        "hardware": {
+          "typical": 3.924,
+          "uniform": 2.59
+        },
+        "hybrid": {
+          "typical": 2.279,
+          "uniform": 2.372
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 13958890 mismatches, 13958890 NaN-payload-only",
+        "hybrid": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 5.544,
+          "uniform": 5.817
+        },
+        "hardware": {
+          "typical": 3.293,
+          "uniform": 2.433
+        },
+        "hybrid": {
+          "typical": 2.382,
+          "uniform": 1.463
+        },
+        "intrinsic": {
+          "typical": 1.781,
+          "uniform": 1.424
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.651,
+          "uniform": 6.739
+        },
+        "hardware": {
+          "typical": 1.31,
+          "uniform": 1.332
+        },
+        "hybrid": {
+          "typical": 1.642,
+          "uniform": 1.536
+        },
+        "intrinsic": {
+          "typical": 1.528,
+          "uniform": 1.305
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.478,
+          "uniform": 6.573
+        },
+        "hardware": {
+          "typical": 1.154,
+          "uniform": 1.319
+        },
+        "hybrid": {
+          "typical": 1.441,
+          "uniform": 1.296
+        },
+        "intrinsic": {
+          "typical": 1.417,
+          "uniform": 1.136
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "round",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 8.734,
+          "uniform": 6.183
+        },
+        "hardware": {
+          "typical": 1.253,
+          "uniform": 1.383
+        },
+        "hybrid": {
+          "typical": 1.39,
+          "uniform": 1.365
+        },
+        "intrinsic": {
+          "typical": 1.307,
+          "uniform": 1.278
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only",
+        "hybrid": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "intrinsic": "100032790 tuples, 7694384 mismatches, 7694384 NaN-payload-only"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 3.729,
+          "uniform": 2.096
+        },
+        "hardware": {
+          "typical": 2.026,
+          "uniform": 2.047
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hybrid",
+      "ns": {
+        "bits": {
+          "typical": 4.534,
+          "uniform": 6.151
+        },
+        "hardware": {
+          "typical": 2.098,
+          "uniform": 7.151
+        },
+        "hybrid": {
+          "typical": 2.626,
+          "uniform": 3.203
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "111633553 tuples, 7694374 mismatches, 7694374 NaN-payload-only",
+        "hybrid": "111633553 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isfinite",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.266,
+          "uniform": 2.263
+        },
+        "hardware": {
+          "typical": 1.145,
+          "uniform": 1.363
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnan",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Selfcompare",
+      "ns": {
+        "bits": {
+          "typical": 2.688,
+          "uniform": 5.928
+        },
+        "hardware": {
+          "typical": 3.174,
+          "uniform": 1.196
+        },
+        "selfcompare": {
+          "typical": 1.245,
+          "uniform": 1.41
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only",
+        "selfcompare": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextup",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 4.762,
+          "uniform": 2.805
+        },
+        "hardware": {
+          "typical": 2.678,
+          "uniform": 2.199
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "nextdown",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 4.756,
+          "uniform": 2.302
+        },
+        "hardware": {
+          "typical": 2.106,
+          "uniform": 2.11
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isinfinity",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.56,
+          "uniform": 2.521
+        },
+        "hardware": {
+          "typical": 1.47,
+          "uniform": 1.265
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "issubnormal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.795,
+          "uniform": 2.765
+        },
+        "hardware": {
+          "typical": 1.799,
+          "uniform": 1.781
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "iszero",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.562,
+          "uniform": 4.094
+        },
+        "hardware": {
+          "typical": 1.57,
+          "uniform": 1.525
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "isnegative",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Hardware",
+      "ns": {
+        "bits": {
+          "typical": 2.641,
+          "uniform": 2.498
+        },
+        "hardware": {
+          "typical": 1.35,
+          "uniform": 1.349
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "100032790 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "equal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 3.161,
+          "uniform": 3.145
+        },
+        "hardware": {
+          "typical": 1.86,
+          "uniform": 2.542
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "less",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 3.24,
+          "uniform": 3.188
+        },
+        "hardware": {
+          "typical": 2.99,
+          "uniform": 1.703
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "lessorequal",
+      "route": "coreclr",
+      "precision": "double",
+      "target": "Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz",
+      "choice": "Bits",
+      "ns": {
+        "bits": {
+          "typical": 3.099,
+          "uniform": 3.102
+        },
+        "hardware": {
+          "typical": 3.57,
+          "uniform": 1.659
+        }
+      },
+      "proof": {
+        "bits": "the reference",
+        "hardware": "101279161 tuples, 0 mismatches, 0 NaN-payload-only"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 1.823,
+          "pass2": 1.84
+        },
+        "hardware": {
+          "pass1": 1.744,
+          "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.066,
+          "pass2": 2.076
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch abs/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 1.831,
+          "pass2": 1.838
+        },
+        "hardware": {
+          "pass1": 1.759,
+          "pass2": 1.754
+        },
+        "hybrid": {
+          "pass1": 2.276,
+          "pass2": 2.277
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch neg/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference ff800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 3.902,
+          "pass2": 3.905
+        },
+        "hardware": {
+          "pass1": 1.825,
+          "pass2": 1.831
+        },
+        "hybrid": {
+          "pass1": 2.212,
+          "pass2": 2.227
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch trunc/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 5.755,
+          "pass2": 5.67
+        },
+        "hardware": {
+          "pass1": 1.834,
+          "pass2": 1.833
+        },
+        "hybrid": {
+          "pass1": 2.213,
+          "pass2": 2.223
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch floor/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 5.392,
+          "pass2": 5.396
+        },
+        "hardware": {
+          "pass1": 1.82,
+          "pass2": 1.838
+        },
+        "hybrid": {
+          "pass1": 2.281,
+          "pass2": 2.215
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ceil/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "round",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 6.516,
+          "pass2": 6.521
+        },
+        "hardware": {
+          "pass1": 1.852,
+          "pass2": 1.826
+        },
+        "hybrid": {
+          "pass1": 2.205,
+          "pass2": 2.218
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch round/32/hw [signalling NaN, positive]: input 7f800001 hw 7fffffff reference 7f800001",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 2.054,
+          "pass2": 2.057
+        },
+        "hardware": {
+          "pass1": 2.045,
+          "pass2": 2.059
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "min",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.538,
+          "pass2": 4.548
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "max",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.538,
+          "pass2": 4.551
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.591,
+          "pass2": 3.368
+        },
+        "hardware": {
+          "pass1": 3.345,
+          "pass2": 3.353
+        },
+        "hybrid": {
+          "pass1": 3.752,
+          "pass2": 3.748
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "all 2^32 patterns: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/32/hw [signalling NaN, positive]: input 7f800001 hw 80000000 reference 7fffffff",
+        "hybrid": "all 2^32 patterns: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "device-native",
+      "precision": "single",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 9.258,
+          "pass2": 9.432
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "abs",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.664,
+          "pass2": 3.673
+        },
+        "hardware": {
+          "pass1": 8.069,
+          "pass2": 7.907
+        },
+        "hybrid": {
+          "pass1": 7.898,
+          "pass2": 7.904
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch abs/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "neg",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 3.659,
+          "pass2": 3.664
+        },
+        "hardware": {
+          "pass1": 7.9,
+          "pass2": 7.909
+        },
+        "hybrid": {
+          "pass1": 7.902,
+          "pass2": 7.908
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch neg/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference fff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "trunc",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 5.165,
+          "pass2": 5.172
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.761,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch trunc/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "floor",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 7.272,
+          "pass2": 7.276
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch floor/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "ceil",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 7.277,
+          "pass2": 7.279
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.758
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.765
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ceil/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "round",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Hybrid",
+      "ps": {
+        "bits": {
+          "pass1": 8.259,
+          "pass2": 8.261
+        },
+        "hardware": {
+          "pass1": 6.756,
+          "pass2": 6.759
+        },
+        "hybrid": {
+          "pass1": 6.762,
+          "pass2": 6.764
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch round/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw 7ff8000000000001 reference 7ff0000000000001",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "copysign",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 6.272,
+          "pass2": 6.263
+        },
+        "hardware": {
+          "pass1": 6.482,
+          "pass2": 6.492
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "min",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 11.505,
+          "pass2": 11.462
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "max",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 11.477,
+          "pass2": 11.486
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    },
+    {
+      "function": "ilogb",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 4.73,
+          "pass2": 4.751
+        },
+        "hardware": {
+          "pass1": 23.713,
+          "pass2": 23.604
+        },
+        "hybrid": {
+          "pass1": 23.708,
+          "pass2": 23.599
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep",
+        "hardware": "2^28 patterns of Pattern64: checksum DIFFERENT from the reference; first mismatch mismatch ilogb/64/hw [signalling NaN, positive]: input 7ff0000000000001 hw ffffffff80000000 reference 000000007fffffff",
+        "hybrid": "2^28 patterns of Pattern64: checksum equal to the reference"
+      }
+    },
+    {
+      "function": "scaleb",
+      "route": "device-native",
+      "precision": "double",
+      "target": "RTX 3060 Ti sm_86",
+      "choice": "Bits",
+      "ps": {
+        "bits": {
+          "pass1": 14.257,
+          "pass2": 14.137
+        }
+      },
+      "proof": {
+        "bits": "the reference; the device checksum equals the CoreCLR reference over the sweep"
+      }
+    }
+  ]
+}

@@ -135,7 +135,7 @@ internal static partial class AdvancedMathBlocks
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[0]);
-            RequireDimensionlessScalar(types[1]);
+            MathBlockGuard.RequireDimensionlessScalar(types[1]);
             return MathBlockType.Scalar();
         },
         inputs => inputs[0].AsVector().Count > 0 && TryInteger(inputs[1].AsScalar(), out var order) && order >= 0
@@ -171,8 +171,8 @@ internal static partial class AdvancedMathBlocks
 
     private static MathBlockType ProductSquareMatrices(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquareMatrix(types[0]);
-        RequireSquareMatrix(types[1]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[1]);
         MathBlockTypeRules.RequireCompatibleShape(types[0], types[1]);
         return MathBlockType.Matrix(types[0].Unit.Multiply(types[1].Unit), types[0].Rows, types[0].Columns);
     }
@@ -190,15 +190,15 @@ internal static partial class AdvancedMathBlocks
 
     private static MathBlockType PerronVectorType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquareMatrix(types[0]);
-        RequireDimensionlessScalar(types[1]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
+        MathBlockGuard.RequireDimensionlessScalar(types[1]);
         return MathBlockType.Vector(length: types[0].Rows);
     }
 
     private static MathBlockType PerronValueType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquareMatrix(types[0]);
-        RequireDimensionlessScalar(types[1]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
+        MathBlockGuard.RequireDimensionlessScalar(types[1]);
         return MathBlockType.Scalar(types[0].Unit);
     }
 
@@ -217,23 +217,10 @@ internal static partial class AdvancedMathBlocks
 
     private static MathBlockType MarkovVectorType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquareMatrix(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireDimensionless(types[0]);
-        RequireDimensionlessScalar(types[1]);
+        MathBlockGuard.RequireDimensionlessScalar(types[1]);
         return MathBlockType.Vector(length: types[0].Rows);
-    }
-
-    private static void RequireSquareMatrix(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Matrix);
-        if (type.Rows != 0 && type.Columns != 0 && type.Rows != type.Columns)
-            throw new InvalidOperationException("The matrix must be square.");
-    }
-
-    private static void RequireDimensionlessScalar(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);
-        MathBlockTypeRules.RequireDimensionless(type);
     }
 
     private static bool TryInteger(float value, out int result)

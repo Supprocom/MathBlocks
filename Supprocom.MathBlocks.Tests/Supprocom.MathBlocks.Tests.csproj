@@ -7,10 +7,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.4.0" />
+    <PackageReference Include="Supprocom.CSharp2CUDA" Version="[0.3.1]" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1">
@@ -29,6 +31,15 @@
 
   <ItemGroup>
     <Compile Include="..\Supprocom.MathBlocks\Blocks\**\*.Tests.cs" LinkBase="Blocks" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\SoftDouble\MathBlockSoftDouble.cs" Link="SoftDouble\MathBlockSoftDouble.cs" />
+    <!-- The bit-level primitives are internal and the library grants no friend assembly, so the tests compile their own copy of the sources. -->
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits32.cs" Link="Bits\MathBlockBits32.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockBits64.cs" Link="Bits\MathBlockBits64.cs" />
+    <Compile Include="..\MathBlocks.CudaSourceGenerator\TranslationUnits\MathBlockBitsSweep.cs" Link="Bits\MathBlockBitsSweep.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementation.cs" Link="Bits\MathBlockImplementation.cs" />
+    <Compile Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementationChoices.cs" Link="Bits\MathBlockImplementationChoices.cs" />
+    <EmbeddedResource Include="..\Supprocom.MathBlocks\Core\Bits\MathBlockImplementationChoices.json"
+                      LogicalName="Supprocom.MathBlocks.MathBlockImplementationChoices.json" />
     <Compile Include="..\MathBlocks.OpenMathProfileGenerator\OpenMathProfileArtifacts.cs"
              Link="Generators\OpenMathProfileArtifacts.cs" />
     <Compile Include="..\MathBlocks.FormulaProfileGenerator\FormulaProfileArtifacts.cs"

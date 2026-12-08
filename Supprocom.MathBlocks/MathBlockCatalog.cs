@@ -6,6 +6,7 @@ public static class MathBlockCatalog
     private static readonly Lazy<MathBlockRegistry> standard = new(CreateStandard);
     private static readonly Lazy<MathBlockRegistry> windowed = new(CreateWindowed);
     private static readonly Lazy<MathBlockRegistry> elementwise = new(CreateElementwise);
+    private static readonly Lazy<MathBlockRegistry> windowedMasked = new(CreateWindowedMasked);
 
     /// <summary>Gets the standard value.</summary>
     public static MathBlockRegistry Standard => standard.Value;
@@ -84,21 +85,29 @@ public static class MathBlockCatalog
     // WindowMathBlocks and WindowAccurateMathBlocks tables. Standard registers these same instances.
     internal static MathBlockRegistry Windowed => windowed.Value;
 
+    // The window-masked.* and window-masked-valid.* forms, generated from the WindowMaskedMathBlocks source list. Standard
+    // registers these same instances.
+    internal static MathBlockRegistry WindowedMasked => windowedMasked.Value;
+
     // The elementwise.* and elementwise-valid.* forms, generated from the ElementwiseMathBlocks table. Standard
     // registers these same instances.
     internal static MathBlockRegistry Elementwise => elementwise.Value;
 
-    // The per-block operations, then the table-generated window and elementwise forms.
+    // The per-block operations, then the table-generated window, masked window and elementwise forms.
     private static MathBlockRegistry CreateStandard()
     {
         var operations = new List<MathBlockOperation>(MathBlockFeatureIndex.CreateOperations());
         operations.AddRange(Windowed.Operations);
+        operations.AddRange(WindowedMasked.Operations);
         operations.AddRange(Elementwise.Operations);
         return new MathBlockRegistry(operations);
     }
 
     private static MathBlockRegistry CreateWindowed()
         => new(WindowMathBlocks.CreateOperations());
+
+    private static MathBlockRegistry CreateWindowedMasked()
+        => new(WindowMaskedMathBlocks.Operations);
 
     private static MathBlockRegistry CreateElementwise()
         => new(ElementwiseMathBlocks.CreateOperations());

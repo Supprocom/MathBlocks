@@ -153,7 +153,7 @@ public sealed class MathBlockCudaOperationContract
 
     /// <summary>Evaluates a vector-to-vector operation on CoreCLR into a caller-owned span without allocating in the common case.</summary>
     /// <remarks>
-    /// Rows are written as doubles; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
+    /// Rows are written as single-precision values; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
     /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue})"/>
     /// bit for bit. Operations without a span kernel, and inputs outside the common case (an invalid input, a unit, an
     /// empty or unequal vector), take that allocating evaluation and copy its rows.
@@ -163,6 +163,9 @@ public sealed class MathBlockCudaOperationContract
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
+        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        if (domainOptions.Precision != MathBlockPrecision.Single)
+            MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
         if (SpanKernel is { } kernel && kernel(inputs, output, domainOptions, out var kernelRows, out var kernelValid))
             return new MathBlockEvaluation(kernelValid, kernelRows, 0);
 
@@ -184,6 +187,9 @@ public sealed class MathBlockCudaOperationContract
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
+        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        if (domainOptions.Precision != MathBlockPrecision.Single)
+            MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
         if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, domainOptions, out var kernelRows))
             return new MathBlockEvaluation(true, kernelRows, 0);
 
@@ -291,6 +297,9 @@ public sealed class MathBlockCudaOperationContract
         ArgumentNullException.ThrowIfNull(prototypeInputs);
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
+        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        if (domainOptions.Precision != MathBlockPrecision.Single)
+            MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
         ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, 1);
         var options = blockSize == MathBlockCudaDeviceModule.DispatcherBlockSize
             ? MathBlocksCudaOptions.Default

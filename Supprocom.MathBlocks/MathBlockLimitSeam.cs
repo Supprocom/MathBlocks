@@ -6,9 +6,6 @@ namespace Supprocom.MathBlocks;
 // The limit catalog reads CUDA option values through this seam, and validates the options the CUDA launch limits bound.
 internal static class MathBlockLimitSeam
 {
-    internal const int DefaultDeviceOrdinal = 0;
-    internal const int DefaultFusedRowBlock = 8192;
-
     // The largest threads-per-block value of every CUDA architecture the library targets.
     internal const int MaximumThreadsPerBlock = 1024;
 

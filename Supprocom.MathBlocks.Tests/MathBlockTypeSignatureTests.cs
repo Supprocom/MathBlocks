@@ -12,16 +12,18 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockTypeSignatureTests
 {
     // The pins move with the operation order of the standard catalog and with any signature; update them with the catalog.
-    private const string StandardTableFingerprint = "8482A64DD5CE6E6AEC30DA7FDBF212246CC0472FFF85B924065B7FCB4B12B5C8";
-    private const string TypeRuleSourceFingerprint = "8962F39B2728D87760C7CEA3B9FE2AB50B0AD8EFA9D2D96415CD797D0D4B33FE";
+    private const string StandardTableFingerprint = "1BB6319935002129F1142A7E52D0F8938F43F2E69D7BAC6885F240B12F6C1DC3";
+    private const string TypeRuleSourceFingerprint = "BACE98E6CB7CB279DC3F98ABA87D724C99104128180CF2A288D5CBA879CD318F";
 
     private static readonly MathBlockCausality[] RowCausal = [MathBlockCausality.Pointwise, MathBlockCausality.Trailing, MathBlockCausality.Expanding];
 
-    private static readonly PropertyInfo LegacyResolverProperty =
-        typeof(MathBlockOperation).GetProperty("LegacyTypeResolver", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    // The resolver delegate the operation was created with. It is the reference the signature is tested against, and it
+    // supplies the exception of a rejected input and the type of an operation without a signature.
+    private static readonly FieldInfo LegacyResolverField =
+        typeof(MathBlockOperation).GetField("typeResolver", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     internal static MathBlockTypeResolver Legacy(MathBlockOperation operation) =>
-        (MathBlockTypeResolver)LegacyResolverProperty.GetValue(operation)!;
+        (MathBlockTypeResolver)LegacyResolverField.GetValue(operation)!;
 
     /// <summary>
     /// Verifies the 329 operations of the scope list (every row-causal operation of the catalog the list was taken from, plus the scalar-kind

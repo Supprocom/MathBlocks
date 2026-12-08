@@ -127,15 +127,10 @@ internal static class WindowMathBlocks
     ];
 
     private static readonly Lazy<MathBlockWindowEntry[]> entries = new(CreateEntries);
-    private static readonly Lazy<MathBlockRegistry> directReference = new(CreateDirectReference);
 
     // Every window.*, window-valid.*, window-accurate.* and window-accurate-valid.* operation with its form. The
     // operations are the instances registered in MathBlockCatalog.Windowed and MathBlockCatalog.Standard.
     internal static IReadOnlyList<MathBlockWindowEntry> Entries => entries.Value;
-
-    // The window.* and window-valid.* forms evaluated by the direct lift on every row, including the forms that have
-    // a kernel. It is the reference the kernels are tested against.
-    internal static MathBlockRegistry DirectReference => directReference.Value;
 
     // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
     // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
@@ -213,7 +208,9 @@ internal static class WindowMathBlocks
         return result;
     }
 
-    private static MathBlockRegistry CreateDirectReference()
+    // The window.* and window-valid.* forms evaluated by the direct lift on every row, including the forms that have
+    // a kernel. It is the reference the kernels are tested against; the tests reach it by reflection.
+    internal static MathBlockRegistry CreateDirectReference()
     {
         var sources = Sources;
         var result = new MathBlockOperation[sources.Length * 2];
@@ -260,13 +257,8 @@ internal static class WindowMathBlocks
         "statistics.sample-standard-deviation" => new MathBlockWindowSampleStandardDeviationKernel(),
         "statistics.population-skewness" => new MathBlockWindowPopulationSkewnessKernel(),
         "statistics.population-excess-kurtosis" => new MathBlockWindowPopulationExcessKurtosisKernel(),
-        // window kernels: reductions and order statistics (WK-RED)
-        "vector.sum" => new MathBlockWindowSumKernel(),
-        "vector.mean" => new MathBlockWindowMeanKernel(),
-        "vector.l1-norm" => new MathBlockWindowL1NormKernel(),
-        "vector.geometric-mean" => new MathBlockWindowGeometricMeanKernel(),
-        "statistics.interquartile-range" => new MathBlockWindowInterquartileRangeKernel(),
-        "statistics.median-absolute-deviation" => new MathBlockWindowMedianAbsoluteDeviationKernel(),
+        // window kernels: standardize (WK-STD)
+        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
         // window kernels: path and information (WK-PI)
         "path.maximum-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumDecline),
         "path.maximum-relative-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumRelativeDecline),
@@ -275,8 +267,13 @@ internal static class WindowMathBlocks
         "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
         "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
         "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
-        // window kernels: standardize (WK-STD)
-        "vector.standardize" => new MathBlockWindowStandardizeKernel(),
+        // window kernels: reductions and order statistics (WK-RED)
+        "vector.sum" => new MathBlockWindowSumKernel(),
+        "vector.mean" => new MathBlockWindowMeanKernel(),
+        "vector.l1-norm" => new MathBlockWindowL1NormKernel(),
+        "vector.geometric-mean" => new MathBlockWindowGeometricMeanKernel(),
+        "statistics.interquartile-range" => new MathBlockWindowInterquartileRangeKernel(),
+        "statistics.median-absolute-deviation" => new MathBlockWindowMedianAbsoluteDeviationKernel(),
         // window kernels: rank, pseudomedian, and paired statistics (WK-EXP)
         "vector.rank" => new MathBlockWindowRankKernel(),
         "statistics.pseudomedian" => new MathBlockWindowPseudomedianKernel(),

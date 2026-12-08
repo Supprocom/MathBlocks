@@ -98,11 +98,11 @@ public static partial class MathBlockLinearAlgebra
             }
             if (iteration >= budget)
                 break;
-            var angle = 0.5f * Math.Atan2(
+            var angle = 0.5f * MathBlockScalar.ArcTangent2(
                 2f * values[pivotRow * size + pivotColumn],
                 values[pivotColumn * size + pivotColumn] - values[pivotRow * size + pivotRow]);
-            var cosine = Math.Cos(angle);
-            var sine = Math.Sin(angle);
+            var cosine = MathBlockScalar.Cosine(angle);
+            var sine = MathBlockScalar.Sine(angle);
             var aa = values[pivotRow * size + pivotRow];
             var bb = values[pivotColumn * size + pivotColumn];
             var ab = values[pivotRow * size + pivotColumn];
@@ -157,7 +157,7 @@ public static partial class MathBlockPolynomial
     private static Complex ComplexCubeRoot(Complex value) => value.Real == 0f && value.Imaginary == 0f
         ? new Complex(0f, 0f)
         : MathBlockComplex.FromPolar(
-            Math.Cbrt(MathBlockComplex.Magnitude(value)),
+            MathBlockScalar.CubeRoot(MathBlockComplex.Magnitude(value)),
             MathBlockComplex.Phase(value) / 3f);
 }
 
@@ -290,13 +290,13 @@ internal static partial class MatrixMathBlocks
 
     private static MathBlockType TraceType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquare(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         return MathBlockType.Scalar(types[0].Unit);
     }
 
     private static MathBlockType DeterminantType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquare(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         if (types[0].Rows == 0)
             throw new InvalidOperationException("The determinant requires a known matrix size.");
         return MathBlockType.Scalar(types[0].Unit.Pow(new MathRational(types[0].Rows)));
@@ -304,7 +304,7 @@ internal static partial class MatrixMathBlocks
 
     private static MathBlockType SolveType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquare(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);
         if (types[0].Rows != 0 && types[1].Rows != 0 && types[0].Rows != types[1].Rows)
             throw new InvalidOperationException("The matrix and vector dimensions must agree.");
@@ -313,13 +313,13 @@ internal static partial class MatrixMathBlocks
 
     private static MathBlockType InverseType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquare(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         return MathBlockType.Matrix(types[0].Unit.Pow(new MathRational(-1)), types[0].Rows, types[0].Columns);
     }
 
     private static MathBlockType EigenvaluesType(IReadOnlyList<MathBlockType> types)
     {
-        RequireSquare(types[0]);
+        MathBlockGuard.RequireSquareMatrix(types[0]);
         return MathBlockType.Vector(types[0].Unit, types[0].Rows);
     }
 
@@ -333,12 +333,5 @@ internal static partial class MatrixMathBlocks
     {
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
         return MathBlockType.Matrix(types[0].Unit.Pow(new MathRational(2)), types[0].Columns, types[0].Columns);
-    }
-
-    private static void RequireSquare(MathBlockType type)
-    {
-        MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Matrix);
-        if (type.Rows != 0 && type.Columns != 0 && type.Rows != type.Columns)
-            throw new InvalidOperationException("The matrix must be square.");
     }
 }

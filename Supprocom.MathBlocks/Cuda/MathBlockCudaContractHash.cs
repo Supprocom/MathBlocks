@@ -99,7 +99,8 @@ internal static class MathBlockCudaContractHash
         ulong dataPointer,
         ulong scratchPointer)
     {
-        var byteCount = checked(MathBlockCudaSlotLayout.Size + (payload.Length * sizeof(float)));
+        // The corpus payload is a float array, so its element is the Single element of the layout.
+        var byteCount = checked(MathBlockCudaSlotLayout.Size + (payload.Length * MathBlockElementLayout.Single.ElementBytes));
         var arena = Marshal.AllocHGlobal(byteCount);
         try
         {
@@ -216,6 +217,7 @@ internal static class MathBlockCudaContractHash
 
     private static void AppendBytes(IncrementalHash hash, byte[] bytes)
     {
+        // The length prefix is an int32 whatever the precision of the hashed bytes.
         var prefix = new byte[sizeof(int)];
         BinaryPrimitives.WriteInt32LittleEndian(prefix, bytes.Length);
         hash.AppendData(prefix);

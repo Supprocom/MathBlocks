@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// One call of PatternResearcher's device route (MathBlocks an earlier version): the identity, the route, the parameter, and the MathBlocks operations the route dispatches in
+/// One call of PatternResearcher's device route (main 37b0702c, MathBlocks 0.7.0-local.4): the identity, the route, the parameter, and the MathBlocks operations the route dispatches in
 /// order. The whole route dispatches the identity's own contract with the contract's family and opcode (the layered formula CUDA module's Dispatch and the layered general plan). The
 /// lifted route (vector.scale and vector.subtract only) dispatches the elementwise twin of the scalar operation with the fill appended, then its validity sibling without the fill
 /// (the generic scalar dispatch CUDA module's DispatchLifted). A window form dispatches the form with the width and the fill, and its validity sibling with the width.

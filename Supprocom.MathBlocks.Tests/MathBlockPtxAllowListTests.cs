@@ -89,7 +89,7 @@ public sealed partial class MathBlockPtxAllowListTests
         Assert.DoesNotContain(findings, f => f.Contains("exch.b32", StringComparison.Ordinal) || f.Contains("add.u32", StringComparison.Ordinal));
     }
 
-    private static List<string> Scan(string ptx)
+    internal static List<string> Scan(string ptx)
     {
         var findings = new List<string>();
         var seen = new HashSet<(string, string)>();

@@ -27,7 +27,7 @@ internal static class MathBlockLimitCatalog
         MathBlockLimitSeam.ValidateCuda(cuda);
         domain.Validate();
         var limits = new List<MathBlockLimit>(320);
-        AddCuda(limits, cuda);
+        AddCuda(limits, cuda, domain.Precision);
         AddWindowWidths(limits, cuda);
         AddFused(limits, cuda);
         AddElementwiseSources(limits);
@@ -55,7 +55,7 @@ internal static class MathBlockLimitCatalog
         return result;
     }
 
-    private static void AddCuda(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda)
+    private static void AddCuda(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda, MathBlockPrecision precision)
     {
         limits.Add(new MathBlockLimit(
             "cuda.block-size", null, MathBlockLimitKind.Option, MathBlockLimitDevice.Cuda,
@@ -77,7 +77,7 @@ internal static class MathBlockLimitCatalog
             "the CUDA device that runs the programs; its compute capability sets the architecture string; the valid maximum is the device count"));
         AddSlotLayout(limits);
         AddAccumulator(limits);
-        AddElementwiseLayout(limits);
+        AddElementwiseLayout(limits, precision);
     }
 
     private static void AddSlotLayout(List<MathBlockLimit> limits)
@@ -104,11 +104,16 @@ internal static class MathBlockLimitCatalog
             "each addition puts a piece below 2^32 into a 64-bit chunk, so a carry flush every 2^27 additions keeps every chunk below 2^59 < 2^63"));
     }
 
-    private static void AddElementwiseLayout(List<MathBlockLimit> limits)
+    // The value stride follows the precision of the domain options (4 for Single, which is the text of every earlier version; 8 for Double); the
+    // validity stride is an int32 in both.
+    private static void AddElementwiseLayout(List<MathBlockLimit> limits, MathBlockPrecision precision)
     {
-        limits.Add(Fixed("cuda.elementwise.value-element-bytes", MathBlockLimitDevice.Cuda, Cuda.MathBlockCudaDeviceModule.ElementwiseValueElementBytes, "bytes",
-            "the values form elementwise.<source> writes a single-precision value per row at a 4-byte stride in data_pointer; a row that is not computed holds the fill"));
-        limits.Add(Fixed("cuda.elementwise.validity-element-bytes", MathBlockLimitDevice.Cuda, Cuda.MathBlockCudaDeviceModule.ElementwiseValidityElementBytes, "bytes",
+        var layout = MathBlockElementLayout.For(precision);
+        limits.Add(Fixed("cuda.elementwise.value-element-bytes", MathBlockLimitDevice.Cuda, layout.ElementBytes, "bytes",
+            precision == MathBlockPrecision.Single
+                ? "the values form elementwise.<source> writes a single-precision value per row at a 4-byte stride in data_pointer; a row that is not computed holds the fill"
+                : "the values form elementwise.<source> writes a double-precision value per row at an 8-byte stride in data_pointer; a row that is not computed holds the fill"));
+        limits.Add(Fixed("cuda.elementwise.validity-element-bytes", MathBlockLimitDevice.Cuda, layout.ValidityBytes, "bytes",
             "the validity form elementwise-valid.<source> writes an int32 0 or 1 per row at a 4-byte stride in data_pointer"));
         limits.Add(Fixed("cuda.elementwise.invalid-result-rows", MathBlockLimitDevice.Cuda, 0, "rows",
             "both forms set rows and count of the output slot to the row count, and to 0 when the whole result is invalid"));
@@ -264,7 +269,7 @@ internal static class MathBlockLimitCatalog
             "units.exponent-component", null, MathBlockLimitKind.Fixed, MathBlockLimitDevice.All,
             int.MinValue, int.MaxValue, null, "integer", null, NoDrivers,
             "exponents are rationals whose numerator and denominator are int32; a power or product that leaves int32 throws OverflowException instead of giving Invalid"));
-        limits.Add(Fixed("cube-root.internal-newton-steps", "polynomial.cubic-roots@1", MathBlockLimitDevice.Cuda, 3, "steps",
+        limits.Add(Fixed("cube-root.internal-newton-steps", "polynomial.cubic-roots@1", MathBlockLimitDevice.Cuda, MathBlockDomainOptions.Default.CubeRootNewtonSteps, "steps",
             "the complex cube root inside the cubic solver on CUDA uses the default 3 Newton steps whatever CubeRootNewtonSteps is"));
         limits.Add(Fixed("cube-root.internal-system-cbrt", "polynomial.cubic-roots@1", MathBlockLimitDevice.CoreCLR, 0, "steps",
             "the complex cube root inside the cubic solver on CoreCLR is Math.Cbrt, with no Newton step count; CubeRootNewtonSteps does not reach it"));

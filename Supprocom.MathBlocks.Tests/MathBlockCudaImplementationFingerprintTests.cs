@@ -18,13 +18,13 @@ public sealed class MathBlockCudaImplementationFingerprintTests
     // The pins of this library. Both values are hashes of bytes the codec writes, so they are the same in a Debug and a
     // Release build, with any compiler and for any assembly version, and they move only when the codec or the corpus does.
     private const string CodecImplementationFingerprint =
-        "BACC81DBBF4009609E36F9EADA2D1B21C45F5846C244BEA13949ACD0B76FADE0";
+        "1051DA2BD52A5933E925B4ED89D967158A73CAE2143C8FF1BBEDBAC2AC4A9226";
     private const string DeviceAbiFingerprint =
-        "ECFC64ED9E39266A43CA8FCBB4E80720AB4EF3263736101F70A4A2ECEA61454F";
+        "379896B32B7602408BF96A6449CB9264D71197D586967D0136E292532188D755";
 
     // The SHA-256 of the full generated CUDA source (the generator checks the same value when it runs).
     private const string FullGeneratedSourceSha256 =
-        "FBE402B433D18573E3A083E7D2E93BFED08534CA8FAD2C11051BA1C3FE0B01EB";
+        "3C4619B239F085427D884C920CD31791F46FF9C01F0F07B7EA1D0D0E60E6554D";
 
     private const string CorpusVersion = "mathblocks-value-codec-corpus-v1";
 

@@ -83,6 +83,10 @@ public sealed class MathBlockOperation
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.Validate();
+        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        if (domainOptions.Precision != MathBlockPrecision.Single)
+            MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
+        MathBlockPrecisionSupport.RequireValues(inputs, domainOptions.Precision);
         return Evaluate(inputs, new MathBlockDomainContext(domainOptions));
     }
 
@@ -131,10 +135,6 @@ public sealed class MathBlockOperation
     // Builds the signature of an operation that is a lift of another operation, where the signature follows from the
     // source's. Other operations take theirs from MathBlockTypeSignatureCatalog.
     internal Func<MathBlockTypeSignature?>? TypeSignatureFactory { get; set; }
-
-    // The resolver delegate the operation was created with. It is the reference the signature is tested against, and it
-    // supplies the exception of a rejected input and the type of an operation without a signature.
-    internal MathBlockTypeResolver LegacyTypeResolver => typeResolver;
 
     // Refines the resolved output type from the inputs that are program constants (null for every other input), for
     // an operation whose output shape depends on an input value, such as a rolling window's width. The program

@@ -43,11 +43,11 @@ public sealed class MathBlockWindowCudaPlanTests
         }
 
         Assert.Equal(
-            118,
+            210,
             MathBlockCudaDeviceModule.Operations.Count(contract => contract.Family == MathBlockCudaOperationFamily.Window));
-        Assert.Equal(573, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
+        Assert.Equal(675, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
         Assert.Equal(
-            118,
+            210,
             MathBlockCatalog.Standard.Operations.Count(operation =>
                 operation.Identifier.StartsWith("window", StringComparison.Ordinal)));
     }

@@ -125,6 +125,15 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         // The macro makes the generated source skip its own default definitions of the same functions (MathBlocks.CudaSourceGenerator), so
         // each function is defined once, with this domain's value.
         text.Append("// MathBlocks domain limits and non-convergence counters.\n#define MATHBLOCKS_DOMAIN_PRELUDE 1\n");
+        // Single adds nothing, so its source and fingerprint are the text of earlier versions. Double names its precision and, when emulated, its route,
+        // so the fingerprint differs for each; the generated operations do not read these macros yet.
+        if (domain.Precision == MathBlockPrecision.Double)
+        {
+            text.Append("// MathBlocks precision: double.\n#define MATHBLOCKS_PRECISION_DOUBLE 1\n");
+            if (domain.DoubleRoute == MathBlockDoubleRoute.Emulated)
+                text.Append("// MathBlocks double route: emulated from 32-bit integer operations.\n#define MATHBLOCKS_DOUBLE_ROUTE_EMULATED 1\n");
+        }
+
         Limit(text, "explicit_subset_size", domain.MaximumExplicitSubsetSize);
         Limit(text, "state_count", domain.MaximumStateCount);
         Limit(text, "generated_vector_length", domain.MaximumGeneratedVectorLength);

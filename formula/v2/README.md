@@ -14,10 +14,10 @@ The profile supports two XML vocabularies:
 - Strict Content MathML 3.0.
 
 Both vocabularies carry the same content-dictionary symbols. The operation
-mapping manifest contains exactly 573 entries in standard-catalog order. An
+mapping manifest contains exactly 675 entries in standard-catalog order. An
 entry explicitly classifies its representation as `direct-mapping`,
 `canonical-pattern-mapping`, or `unsupported`, independently of symbol
-provenance. Profile 2 has 573 direct mappings and zero canonical-pattern or
+provenance. Profile 2 has 675 direct mappings and zero canonical-pattern or
 unsupported mappings. A direct mapping uses either a public OpenMath
 content-dictionary symbol with exact applicability or an exact symbol from
 `mathblocks_formula_operations2`. Every operation keeps the public symbol it

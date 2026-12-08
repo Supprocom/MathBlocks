@@ -52,9 +52,15 @@ public static class MathBlockCudaDeviceModule
     /// <item>The inputs are the source's arguments; the values form has one more input, the fill, at <c>inputs[arity]</c>. CUDA reads only the fill slot's <c>scalar_value</c>; the host gives the slot the unit of the source result. The validity form has no fill input.</item>
     /// </list>
     /// </remarks>
-    public const int ElementwiseValueElementBytes = 4;
+    public const int ElementwiseValueElementBytes = MathBlockElementLayout.SingleElementBytes;
     /// <summary>Gets the byte stride of one row of the validity form <c>elementwise-valid.&lt;source&gt;</c>: an int32, written at <c>data_pointer</c>; see <see cref="ElementwiseValueElementBytes"/>.</summary>
-    public const int ElementwiseValidityElementBytes = 4;
+    public const int ElementwiseValidityElementBytes = MathBlockElementLayout.ValidityElementBytes;
+
+    /// <summary>Gets the byte stride of one row of the values form <c>elementwise.&lt;source&gt;</c> in a precision: 4 for <see cref="MathBlockPrecision.Single"/> (<see cref="ElementwiseValueElementBytes"/>), 8 for <see cref="MathBlockPrecision.Double"/>.</summary>
+    public static int GetElementwiseValueElementBytes(MathBlockPrecision precision) => MathBlockElementLayout.For(precision).ElementBytes;
+
+    /// <summary>Gets the byte stride of one row of the validity form <c>elementwise-valid.&lt;source&gt;</c> in a precision: an int32, 4 bytes, in both.</summary>
+    public static int GetElementwiseValidityElementBytes(MathBlockPrecision precision) => MathBlockElementLayout.For(precision).ValidityBytes;
     /// <summary>Gets the signature of <c>mathblocks_row_add</c>: a + b; see <see cref="RowFunctionSignatures"/>.</summary>
     public const string RowAddSignature =
         "static __device__ __forceinline__ bool mathblocks_row_add(float a, float b, float fill, float* result)";

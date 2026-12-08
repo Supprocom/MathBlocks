@@ -19,9 +19,9 @@ public sealed class MathBlockCudaOperationContractTests
             .ToArray();
         var contracts = MathBlockCudaDeviceModule.Operations;
 
-        Assert.Equal(573, contracts.Count);
+        Assert.Equal(675, contracts.Count);
         Assert.Equal(expectedIdentities, contracts.Select(contract => contract.Identity), StringComparer.Ordinal);
-        Assert.Equal(573, contracts.Select(contract => (contract.Family, contract.Opcode)).Distinct().Count());
+        Assert.Equal(675, contracts.Select(contract => (contract.Family, contract.Opcode)).Distinct().Count());
         Assert.Equal(
             Enum.GetValues<MathBlockCudaOperationFamily>().Order(),
             contracts.Select(contract => contract.Family).Distinct().Order());
@@ -281,7 +281,7 @@ public sealed class MathBlockCudaOperationContractTests
             Enum.GetValues<MathBlockValueKind>().Order(),
             values.Keys.Order());
         Assert.Equal(
-            "C863E9903C081FEA2E50ED810A35A8A60FEB3A17EBEFE4BE1FD2A79F31B07EBC",
+            "34F16E2F7C4AF5C9AA35525037835398DD8EF402EE07FCB1CA09329B729AF6A3",
             MathBlockCudaValueCodec.SchemaFingerprint);
         Assert.DoesNotContain("\r", MathBlockCudaValueCodec.SchemaDefinition, StringComparison.Ordinal);
         Assert.Equal(64, MathBlockCudaValueCodec.SchemaFingerprint.Length);

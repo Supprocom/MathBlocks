@@ -10,7 +10,7 @@ public static partial class MathBlockProbability
             return ShannonEntropy(probabilities);
         var sum = 0f;
         for (var index = 0; index < probabilities.Count; index++)
-            sum += Math.Pow(probabilities[index], order);
+            sum += MathBlockScalar.Power(probabilities[index], order);
         return (1f - sum) / (order - 1f);
     }
 }

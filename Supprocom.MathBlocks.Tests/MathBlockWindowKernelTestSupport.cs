@@ -20,6 +20,8 @@ internal static class MathBlockWindowKernelTestSupport
     // The M1 sources that gain a CPU slice kernel, appended to by each kernel's commit. Empty until a kernel lands.
     internal static readonly List<string> NewKernelSources =
     [
+        // window kernels: standardize (WK-STD)
+        "vector.standardize",
         // window kernels: moments and norms (WK-MOM)
         "statistics.root-mean-square",
         "vector.l2-norm",
@@ -32,9 +34,7 @@ internal static class MathBlockWindowKernelTestSupport
         "statistics.median-absolute-deviation",
         // window kernels: path and information (WK-PI)
         "path.maximum-decline", "path.maximum-relative-decline", "path.turning-point-count", "path.zero-crossing-count",
-        "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy",
-        // window kernels: standardize (WK-STD)
-        "vector.standardize"
+        "information.shannon-entropy", "information.gini-impurity", "information.binary-shannon-entropy"
     ];
 
     // All kernel sources, old and new, for tests that cover every kernel.

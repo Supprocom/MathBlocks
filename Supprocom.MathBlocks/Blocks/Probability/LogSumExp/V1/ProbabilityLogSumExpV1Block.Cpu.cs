@@ -9,7 +9,7 @@ public static partial class MathBlockProbability
         var maximum = MathBlockVectorMath.Maximum(values);
         var sum = 0f;
         for (var index = 0; index < values.Count; index++)
-            sum += Math.Exp(values[index] - maximum);
-        return maximum + Math.Log(sum);
+            sum += MathBlockScalar.Exponential(values[index] - maximum);
+        return maximum + MathBlockScalar.NaturalLogarithm(sum);
     }
 }

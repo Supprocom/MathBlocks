@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockInterchangeProfiles
 {
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
-    internal const int Profile2OperationCount = 573;
+    internal const int Profile2OperationCount = 675;
 
     // The 337 operation identities of MathBlocks 0.5.2, in ordinal order. OpenMath Profile 1 and
     // Formula Interchange Profile 1 bind exactly these identities, whatever else the standard
@@ -349,9 +349,6 @@ internal static class MathBlockInterchangeProfiles
         "vector.sum@1",
         "vector.unique@1"
     ];
-
-    /// <summary>Gets the frozen Profile 1 operation identities in ordinal order.</summary>
-    internal static IReadOnlyList<string> Profile1 { get; } = Array.AsReadOnly(Profile1Identities);
 
     /// <summary>Resolves the frozen Profile 1 identities to exact registry instances.</summary>
     internal static MathBlockOperation[] ResolveProfile1(MathBlockRegistry registry)

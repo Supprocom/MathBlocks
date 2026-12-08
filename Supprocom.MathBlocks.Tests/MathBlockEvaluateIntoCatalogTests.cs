@@ -35,8 +35,16 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
 
     // Every option field that exists, away from its default (the values are small so the operations stay fast and the
     // iteration budgets run out sooner, which exercises the non-converged count).
-    private static readonly MathBlockDomainOptions NonDefault = new()
+    // The precision stays Single here, because an operation that does not support Double is refused at the gate of both
+    // routes; the Double option set below carries the same values with Double and is pinned by its own Fact.
+    private static readonly MathBlockDomainOptions NonDefault = CreateNonDefault(MathBlockPrecision.Single);
+
+    private static readonly MathBlockDomainOptions NonDefaultDouble = CreateNonDefault(MathBlockPrecision.Double);
+
+    private static MathBlockDomainOptions CreateNonDefault(MathBlockPrecision precision) => new()
     {
+        Precision = precision,
+        DoubleRoute = MathBlockDoubleRoute.Emulated,
         MaximumExplicitSubsetSize = 3,
         MaximumStateCount = 7,
         MaximumGeneratedVectorLength = 5,
@@ -66,7 +74,10 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
     {
         foreach (var property in typeof(MathBlockDomainOptions).GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            Assert.NotEqual(property.GetValue(MathBlockDomainOptions.Default), property.GetValue(NonDefault));
+            var defaultValue = property.GetValue(MathBlockDomainOptions.Default);
+            Assert.True(
+                !Equals(defaultValue, property.GetValue(NonDefault)) || !Equals(defaultValue, property.GetValue(NonDefaultDouble)),
+                property.Name + " has its default value in both non-default option sets.");
             output.WriteLine("non-default option field: " + property.Name);
         }
 
@@ -168,6 +179,49 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
         Assert.Equal(3, flagEvaluation.Rows);
         Assert.Equal([0f, 0f, 1f], flags);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// Under Double precision (with every other option away from its default) the span overload gives the outcome of
+    /// Evaluate on every registered operation: an operation without a Double implementation throws the same exception
+    /// from both, so no span kernel (they are Single code) ever runs in Double.
+    /// </summary>
+    [Fact]
+    public void DoublePrecisionOutcomeOfTheSpanOverloadEqualsEvaluate()
+    {
+        var failures = new List<string>();
+        var threw = 0;
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        {
+            var contract = MathBlockCudaDeviceModule.GetOperation(operation.Identity);
+            var inputs = operation.PerformanceCase.Inputs.ToArray();
+            Exception? expectedError = null;
+            try
+            {
+                _ = operation.Evaluate(inputs, NonDefaultDouble);
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException)
+            {
+                expectedError = exception;
+            }
+
+            var actual = Actual(contract, inputs, NonDefaultDouble, new float[InvalidBufferLength]);
+            if (expectedError is null)
+            {
+                if (actual.Error is not null)
+                    failures.Add($"{operation.Identity}: Evaluate ran in Double, the span overload threw {actual.Error.GetType().Name}: {actual.Error.Message}");
+                continue;
+            }
+
+            threw++;
+            if (actual.Error is null)
+                failures.Add($"{operation.Identity}: Evaluate threw {expectedError.GetType().Name}, the span overload returned {actual.Evaluation}");
+            else if (actual.Error.GetType() != expectedError.GetType() || !string.Equals(actual.Error.Message, expectedError.Message, StringComparison.Ordinal))
+                failures.Add($"{operation.Identity}: Evaluate threw {expectedError.GetType().Name}: {expectedError.Message}; the span overload threw {actual.Error.GetType().Name}: {actual.Error.Message}");
+        }
+
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"operations refused in Double by both routes: {threw}"));
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
     private static IEnumerable<(string Name, MathBlockValue[] Inputs)> Variants(MathBlockOperation operation)

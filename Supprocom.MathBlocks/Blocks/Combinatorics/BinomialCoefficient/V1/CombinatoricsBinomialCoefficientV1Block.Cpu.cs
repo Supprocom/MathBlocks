@@ -33,7 +33,7 @@ public static partial class MathBlockProbability
     /// <summary>Recomputes C(n, k) for <c>0 &lt;= k &lt;= n - k</c> when the product loop of <see cref="BinomialCoefficientWide(long, int)"/> overflowed.</summary>
     /// <remarks>
     /// Each step multiplies by the already divided quotient <c>(n - k + index) / index</c>, so the running value after step <c>i</c> is about
-    /// C(n - k + i, i) and never exceeds the final value. The result is positive infinity only when C(n, k) itself exceeds the largest double.
+    /// C(n - k + i, i) and never exceeds the final value. The result is positive infinity only when C(n, k) itself exceeds the largest float.
     /// </remarks>
     /// <param name="n">The set size.</param>
     /// <param name="k">The reduced choice count, at most <c>n - k</c>.</param>

@@ -34,7 +34,7 @@ public sealed class MathBlockElementwiseCudaPlanTests
         Assert.Equal(
             106,
             MathBlockCudaDeviceModule.Operations.Count(contract => contract.Family == MathBlockCudaOperationFamily.Elementwise));
-        Assert.Equal(573, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
+        Assert.Equal(675, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
         Assert.Equal(
             106,
             MathBlockCatalog.Standard.Operations.Count(operation =>

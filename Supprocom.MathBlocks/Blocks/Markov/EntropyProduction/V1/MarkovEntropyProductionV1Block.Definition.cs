@@ -9,7 +9,7 @@ internal static partial class AdvancedMathBlocks
         internal static MathBlockOperation Create() => CreateEntropyProduction();
         private static MathBlockOperation CreateEntropyProduction() => MathBlockOperationFactory.Create("markov.entropy-production", 2, types =>
         {
-            RequireSquareMatrix(types[0]);
+            MathBlockGuard.RequireSquareMatrix(types[0]);
             MathBlockTypeRules.RequireDimensionless(types[0]);
             MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[1]);

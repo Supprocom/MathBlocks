@@ -20,5 +20,10 @@ public enum MathBlockTypeRuleKind
     /// The trailing-window form of a series operation, or its validity sibling. The parameters are the validity flag, the
     /// last-row flag, the series operand mask and the embedded signature row of the lifted operation.
     /// </summary>
-    WindowForm = 3
+    WindowForm = 3,
+    /// <summary>
+    /// The masked trailing-window form of a series operation, or its validity sibling. The parameters are those of
+    /// <see cref="WindowForm"/>; the inputs add the presence after the series and the maximum missing before the fill.
+    /// </summary>
+    MaskedWindowForm = 4
 }

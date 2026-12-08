@@ -6,9 +6,11 @@ namespace Supprocom.MathBlocks;
 /// <remarks>Every default is the value earlier versions hard-coded. A value outside its range throws <see cref="ArgumentOutOfRangeException"/> when the options are loaded, naming the limit that bounds it.</remarks>
 public sealed class MathBlockDomainOptions
 {
+    // The three size limits below are bounded by the widest element, the 8 bytes of a Double value (MathBlockElementLayout.Double), so each holds for both
+    // precisions: a Single value is 4 bytes and would fit twice as many, but the limit does not depend on the precision, so a Single result is unchanged.
     // The largest int such that a count of 8-byte values fits int byte offsets: (2^31 - 1) / 8.
-    internal const int MaximumVectorLengthInIntBytes = 268_435_455;
-    // The largest square matrix whose n * n doubles fit int byte offsets: floor(sqrt((2^31 - 1) / 8)).
+    internal const int MaximumVectorLengthInIntBytes = int.MaxValue / MathBlockElementLayout.DoubleElementBytes;
+    // The largest square matrix whose n * n 8-byte values fit int byte offsets: floor(sqrt((2^31 - 1) / 8)); a test derives it from the layout.
     internal const int MaximumSquareMatrixSizeInIntBytes = 16_383;
     // The largest power of two that is a valid .NET array length (Array.MaxLength is 2,147,483,591).
     internal const int MaximumSetFunctionValuesInArray = 1 << 30;
@@ -19,6 +21,21 @@ public sealed class MathBlockDomainOptions
 
     /// <summary>Gets the option set with today's domain limits.</summary>
     public static MathBlockDomainOptions Default { get; } = new();
+
+    /// <summary>Gets the precision of the evaluation: <see cref="MathBlockPrecision.Single"/> (the default) or <see cref="MathBlockPrecision.Double"/>.</summary>
+    /// <remarks>
+    /// Double is IEEE binary64, with bits identical on every route. An operation that does not support the precision fails at plan or creation time
+    /// with an exception naming the operation and the precision; it never runs in another precision. Every value of one evaluation has this precision.
+    /// The precision is part of the device source and its fingerprint when it is Double; for Single the source is the text of earlier versions.
+    /// </remarks>
+    public MathBlockPrecision Precision { get; init; } = MathBlockPrecision.Single;
+
+    /// <summary>Gets how CUDA computes <see cref="MathBlockPrecision.Double"/>: <see cref="MathBlockDoubleRoute.Native"/> (the default) or <see cref="MathBlockDoubleRoute.Emulated"/>.</summary>
+    /// <remarks>
+    /// It applies to CUDA only. Native uses the device's fp64; Emulated computes the same bits from 32-bit integer operations, for hardware without usable fp64,
+    /// and is slower. CoreCLR always uses the hardware double. The route is ignored, and not part of the source or its fingerprint, when the precision is Single.
+    /// </remarks>
+    public MathBlockDoubleRoute DoubleRoute { get; init; } = MathBlockDoubleRoute.Native;
 
     /// <summary>Gets the largest size of an explicit subset enumeration: the matrix rows of <c>matrix.principal-minors</c>, the values of <c>combinatorics.nonempty-subset-sums</c> and the matrix rows of <c>transport.minimum-assignment</c>. The range is 1 to 26: the scratch holds 2^n values addressed with int byte offsets.</summary>
     public int MaximumExplicitSubsetSize { get; init; } = 20;
@@ -76,6 +93,10 @@ public sealed class MathBlockDomainOptions
     // Throws ArgumentOutOfRangeException naming the option and its real bound when a value is outside its range.
     internal void Validate()
     {
+        if (!Enum.IsDefined(Precision))
+            throw new ArgumentOutOfRangeException(nameof(Precision), Precision, "Precision is not a defined precision.");
+        if (!Enum.IsDefined(DoubleRoute))
+            throw new ArgumentOutOfRangeException(nameof(DoubleRoute), DoubleRoute, "DoubleRoute is not a defined route.");
         Require(MaximumExplicitSubsetSize, 1, MaximumExplicitSubsetSizeInScratch, nameof(MaximumExplicitSubsetSize), "the explicit-subset scratch holds 2^n values addressed with int byte offsets");
         Require(MaximumStateCount, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumStateCount), "the count matrix holds n * n doubles addressed with int byte offsets");
         Require(MaximumGeneratedVectorLength, 1, MaximumVectorLengthInIntBytes, nameof(MaximumGeneratedVectorLength), "the vector holds 8-byte values addressed with int byte offsets");

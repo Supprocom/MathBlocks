@@ -21,7 +21,7 @@ public static partial class MathBlockProbability
             return 0f;
         if (x == 1f)
             return 1f;
-        var front = Math.Exp(LogGamma(left + right) - LogGamma(left) - LogGamma(right) + left * Math.Log(x) + right * MathBlockScalar.LogOnePlus(-x));
+        var front = MathBlockScalar.Exponential(LogGamma(left + right) - LogGamma(left) - LogGamma(right) + left * MathBlockScalar.NaturalLogarithm(x) + right * MathBlockScalar.LogOnePlus(-x));
         return x < (left + 1f) / (left + right + 2f)
             ? front * BetaContinuedFraction(x, left, right, maximumIterations, tolerance, out converged) / left
             : 1f - front * BetaContinuedFraction(1f - x, right, left, maximumIterations, tolerance, out converged) / right;

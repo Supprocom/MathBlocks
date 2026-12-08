@@ -1,0 +1,27 @@
+operation	candidate	route	target	ns_per_op_typical	ns_per_op_class_mixed
+add	ulong	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	50.70	17.30
+sub	ulong	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	19.08	16.60
+mul	ulong	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	13.32	19.45
+mul	uint-words	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	13.44	19.41
+div	long-division	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	598.28	345.37
+div	newton	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	107.98	91.00
+sqrt	digit-pairs	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	262.32	96.78
+sqrt	newton	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	42.56	26.19
+fma	ulong	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	87.72	115.72
+fma	uint-words	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	25.44	36.36
+floor	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	2.20	18.23
+ceiling	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	2.67	16.00
+truncate	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	2.20	5.74
+round-half-even	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	6.78	6.74
+round-half-away	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	6.81	19.14
+scaleb	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	13.43	40.32
+to-single	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	12.08	28.26
+from-single	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	2.28	24.03
+from-int64	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	6.10	13.97
+to-int64	bits	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	11.43	23.43
+add	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	1.07	1.15
+mul	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	1.01	23.13
+div	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	1.31	34.01
+sqrt	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	12.45	17.02
+fma	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	1.70	40.84
+floor	hardware	coreclr	Intel(R) Core(TM) i5-7600K CPU @ 3.80GHz	2.17	2.15

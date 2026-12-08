@@ -9,7 +9,7 @@ public static partial class MathBlockProbability
         var maximum = MathBlockVectorMath.Maximum(values);
         var exponentials = new float[values.Count];
         for (var index = 0; index < values.Count; index++)
-            exponentials[index] = Math.Exp(values[index] - maximum);
+            exponentials[index] = MathBlockScalar.Exponential(values[index] - maximum);
         return Normalize(exponentials);
     }
 }

@@ -127,7 +127,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "FBE402B433D18573E3A083E7D2E93BFED08534CA8FAD2C11051BA1C3FE0B01EB";
+            "3C4619B239F085427D884C920CD31791F46FF9C01F0F07B7EA1D0D0E60E6554D";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
@@ -149,8 +149,18 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var generatedUnits = new List<string>(Units.Length);
         foreach (var unit in Units)
         {
-            var result = CudaTranspiler.TranspileFile(
-                Path.Combine(options.TranslationRoot, unit.SourceFile), options: transpilationOptions);
+            // The SequencePath unit calls the masked core, the one source that CoreCLR also runs. It is a plain file of Supprocom.MathBlocks,
+            // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are. Every other unit is one file, as before.
+            var unitPath = Path.Combine(options.TranslationRoot, unit.SourceFile);
+            // The Window unit does the same with the masked gather and the masked extreme (MathBlockMaskedGather.cs, MathBlockMaskedExtreme.cs).
+            string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["MathBlockMaskedWindow.cs"]
+                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["MathBlockMaskedGather.cs", "MathBlockMaskedExtreme.cs"]
+                : [];
+            var result = coreFiles.Length > 0
+                ? CudaTranspiler.TranspileFiles(
+                    [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile))],
+                    options: transpilationOptions)
+                : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
             if (!result.Succeeded)
                 throw new InvalidOperationException(
                     $"{unit.Name} CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");
