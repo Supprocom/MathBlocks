@@ -277,6 +277,13 @@ internal static class WindowMathBlocks
         "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
         // window kernels: standardize (WK-STD)
         "vector.standardize" => new MathBlockWindowStandardizeKernel(),
+        // window kernels: rank, pseudomedian, and paired statistics (WK-EXP)
+        "vector.rank" => new MathBlockWindowRankKernel(),
+        "statistics.pseudomedian" => new MathBlockWindowPseudomedianKernel(),
+        "statistics.kendall-tau-b" => new MathBlockWindowKendallTauBKernel(),
+        "statistics.spearman-correlation" => new MathBlockWindowSpearmanCorrelationKernel(),
+        "statistics.theil-sen-slope" => new MathBlockWindowTheilSenSlopeKernel(),
+        "statistics.distance-correlation" => new MathBlockWindowDistanceCorrelationKernel(),
         _ => null
     };
 

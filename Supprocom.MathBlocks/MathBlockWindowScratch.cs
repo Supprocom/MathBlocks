@@ -20,12 +20,38 @@ internal static class MathBlockWindowScratch
     [ThreadStatic]
     private static float[]? logarithms;
 
+    [ThreadStatic]
+    private static float[]? pairs;
+
+    [ThreadStatic]
+    private static float[]? pairWork;
+
+    [ThreadStatic]
+    private static float[]? leftScratch;
+
+    [ThreadStatic]
+    private static float[]? rightScratch;
+
     // The products buffer of Dot(p, p): at least length elements (it only grows); contents are unspecified.
-    internal static Span<float> Products(int length)
+    internal static Span<float> Products(int length) => Grow(ref products, length);
+
+    // Pairwise averages or slopes buffer: at least length elements.
+    internal static Span<float> Pairs(int length) => Grow(ref pairs, length);
+
+    // Merge-sort work buffer for pairwise values: at least length elements.
+    internal static Span<float> PairWork(int length) => Grow(ref pairWork, length);
+
+    // Left series work buffer (ranks or row distance means): at least length elements.
+    internal static Span<float> LeftScratch(int length) => Grow(ref leftScratch, length);
+
+    // Right series work buffer (ranks or row distance means): at least length elements.
+    internal static Span<float> RightScratch(int length) => Grow(ref rightScratch, length);
+
+    private static Span<float> Grow(ref float[]? slot, int length)
     {
-        if (products is null || products.Length < length)
-            products = new float[length];
-        return products;
+        if (slot is null || slot.Length < length)
+            slot = new float[length];
+        return slot;
     }
 
     // The sorted copy of a window: exactly length elements.

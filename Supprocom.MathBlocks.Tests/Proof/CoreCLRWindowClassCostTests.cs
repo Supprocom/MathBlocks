@@ -301,7 +301,7 @@ public sealed class CoreCLRWindowClassCostTests
             if (Array.IndexOf(identities, identities[index]) != index)
                 throw new InvalidOperationException(FormsVariable + " names \"" + identities[index] + "\" twice");
             _ = MathBlockCudaDeviceModule.GetOperation(identities[index]);
-            if (identities[index].StartsWith("window.", StringComparison.Ordinal) && !string.Equals(identities[index], "window.statistics.pseudomedian@1", StringComparison.Ordinal) && !string.Equals(identities[index], "window.vector.rank@1", StringComparison.Ordinal))
+            if (identities[index].StartsWith("window.", StringComparison.Ordinal))
             {
                 if (string.Equals(identities[index], QuantileIdentity, StringComparison.Ordinal))
                 {

@@ -53,8 +53,8 @@ public sealed class LaneWindowRouteTests
         "window.vector.mean@1", "window.vector.median@1", "window.vector.minimum@1", "window.vector.quantile@1", "window.vector.standardize@1", "window.vector.sum@1"
     ];
 
-    // PR's CpuExpensive forms: a request for one fails until IncludeExpensive has its proof.
-    private static readonly string[] Expensive = ["window.statistics.pseudomedian@1", "window.vector.rank@1"];
+    // PR's single-series CpuExpensive forms, admitted when explicitly requested through MATHBLOCKS_WINDOW_FORMS.
+    private static readonly string[] AllowedForms = [.. AllForms, "window.statistics.pseudomedian@1", "window.vector.rank@1"];
 
     // 36 is the widest any PR run has used; 90 and 168 are the owner's timeframe frames.
     private static readonly int[] DefaultWidths = [3, 12, 36, 90, 168];
@@ -1184,18 +1184,7 @@ public sealed class LaneWindowRouteTests
 
         internal static Matrix Load()
         {
-            var requested = Environment.GetEnvironmentVariable(FormsVariable);
-            if (requested is not null)
-            {
-                var named = requested.Split(',', StringSplitOptions.TrimEntries);
-                for (var item = 0; item < named.Length; item++)
-                {
-                    if (Array.IndexOf(Expensive, named[item]) >= 0)
-                        throw new InvalidOperationException(FormsVariable + " names " + named[item] + ", which is in PR's CpuExpensive set: IncludeExpensive needs the proof of pseudomedian and rank first");
-                }
-            }
-
-            var identities = EnvList(FormsVariable, AllForms, AllForms);
+            var identities = EnvList(FormsVariable, AllForms, AllowedForms);
             var shard = Environment.GetEnvironmentVariable(ShardVariable) ?? "1/1";
             var parts = shard.Split('/');
             if (parts.Length != 2 || !TryCount(parts[0], out var index) || !TryCount(parts[1], out var total) || index > total)
