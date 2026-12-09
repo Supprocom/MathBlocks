@@ -1067,7 +1067,7 @@ public sealed class LaneWindowRouteTests
         var doubles = source switch
         {
             44 or 47 or 48 => w,
-            2 or 3 or 8 or 21 => w * 2,
+            2 or 3 or 4 or 8 or 21 => w * 2,
             22 => w * (w - 1),
             15 => w * (w + 1),
             53 or 54 => 118,

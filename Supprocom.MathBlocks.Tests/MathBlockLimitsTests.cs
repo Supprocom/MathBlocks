@@ -124,10 +124,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
         Assert.Equal(5, byValue.Count);
         Assert.Equal(6, byValue[4_194_303]);
-        Assert.Equal(8, byValue[2_097_151]);
+        Assert.Equal(10, byValue[2_097_151]);
         Assert.Equal(2, byValue[2_048]);
         Assert.Equal(2, byValue[2_047]);
-        Assert.Equal(100, byValue[int.MaxValue]);
+        Assert.Equal(98, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));

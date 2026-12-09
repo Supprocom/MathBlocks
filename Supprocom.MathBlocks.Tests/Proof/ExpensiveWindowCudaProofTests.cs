@@ -28,7 +28,7 @@ public sealed class ExpensiveWindowCudaProofTests
     [
         ("window.vector.rank@1", 1, false),
         ("window.statistics.pseudomedian@1", 1, true),
-        ("window.statistics.kendall-tau-b@1", 2, false),
+        ("window.statistics.kendall-tau-b@1", 2, true),
         ("window.statistics.spearman-correlation@1", 2, true),
         ("window.statistics.theil-sen-slope@1", 2, true),
         ("window.statistics.distance-correlation@1", 2, true)

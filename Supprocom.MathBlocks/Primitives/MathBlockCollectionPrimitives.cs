@@ -207,4 +207,241 @@ internal static class MathBlockCollectionPrimitives
             width += width;
         }
     }
+
+    // Stably orders 0 .. values.Length - 1 into indices using scratch (both at least values.Length), with no delegate
+    // allocation or intermediate copy-back passes; equal values (-0 and +0 included) keep their input index order.
+    internal static void StableSortIndices(ReadOnlySpan<float> values, Span<int> indices, Span<int> scratch, bool descending = false)
+    {
+        var count = values.Length;
+        if (count == 0)
+            return;
+        const int runWidth = 8;
+        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        {
+            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            indices[chunkStart] = chunkStart;
+            for (var index = chunkStart + 1; index < chunkEnd; index++)
+            {
+                var current = values[index];
+                var position = index;
+                while (position > chunkStart)
+                {
+                    var previousIndex = indices[position - 1];
+                    var precedes = descending ? current > values[previousIndex] : current < values[previousIndex];
+                    if (!precedes)
+                        break;
+                    indices[position] = previousIndex;
+                    position--;
+                }
+
+                indices[position] = index;
+            }
+        }
+
+        if (count <= runWidth)
+            return;
+
+        var inScratch = false;
+        var width = runWidth;
+        while (true)
+        {
+            var source = inScratch ? scratch : indices;
+            var target = inScratch ? indices : scratch;
+            var start = 0;
+            while (start < count)
+            {
+                var remaining = count - start;
+                var middle = width < remaining ? start + width : count;
+                var pairWidth = width > int.MaxValue - width ? int.MaxValue : width + width;
+                var end = pairWidth < remaining ? start + pairWidth : count;
+                var left = start;
+                var right = middle;
+                var output = start;
+                while (left < middle && right < end)
+                {
+                    var leftIndex = source[left];
+                    var rightIndex = source[right];
+                    var takeRight = descending
+                        ? values[rightIndex] > values[leftIndex]
+                        : values[rightIndex] < values[leftIndex];
+                    target[output++] = takeRight ? source[right++] : source[left++];
+                }
+                while (left < middle)
+                    target[output++] = source[left++];
+                while (right < end)
+                    target[output++] = source[right++];
+                start = end;
+            }
+
+            inScratch = !inScratch;
+            if (width >= count - width)
+                break;
+            width += width;
+        }
+
+        if (inScratch)
+            scratch[..count].CopyTo(indices);
+    }
+
+    // Stably orders 0 .. leftValues.Length - 1 into indices ascending by (leftValues[i], rightValues[i]), breaking
+    // joint ties by input order.
+    internal static void StableSortPairIndicesAscending(
+        ReadOnlySpan<float> leftValues,
+        ReadOnlySpan<float> rightValues,
+        Span<int> indices,
+        Span<int> scratch)
+    {
+        var count = leftValues.Length;
+        if (count == 0)
+            return;
+        const int runWidth = 8;
+        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        {
+            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            indices[chunkStart] = chunkStart;
+            for (var index = chunkStart + 1; index < chunkEnd; index++)
+            {
+                var currentX = leftValues[index];
+                var currentY = rightValues[index];
+                var position = index;
+                while (position > chunkStart)
+                {
+                    var previousIndex = indices[position - 1];
+                    var previousX = leftValues[previousIndex];
+                    if (currentX < previousX || (currentX == previousX && currentY < rightValues[previousIndex]))
+                    {
+                        indices[position] = previousIndex;
+                        position--;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                indices[position] = index;
+            }
+        }
+
+        if (count <= runWidth)
+            return;
+
+        var inScratch = false;
+        var width = runWidth;
+        while (true)
+        {
+            var source = inScratch ? scratch : indices;
+            var target = inScratch ? indices : scratch;
+            var start = 0;
+            while (start < count)
+            {
+                var remaining = count - start;
+                var middle = width < remaining ? start + width : count;
+                var pairWidth = width > int.MaxValue - width ? int.MaxValue : width + width;
+                var end = pairWidth < remaining ? start + pairWidth : count;
+                var left = start;
+                var right = middle;
+                var output = start;
+                while (left < middle && right < end)
+                {
+                    var leftIndex = source[left];
+                    var rightIndex = source[right];
+                    var leftX = leftValues[leftIndex];
+                    var rightX = leftValues[rightIndex];
+                    var takeRight = rightX < leftX || (rightX == leftX && rightValues[rightIndex] < rightValues[leftIndex]);
+                    target[output++] = takeRight ? source[right++] : source[left++];
+                }
+                while (left < middle)
+                    target[output++] = source[left++];
+                while (right < end)
+                    target[output++] = source[right++];
+                start = end;
+            }
+
+            inScratch = !inScratch;
+            if (width >= count - width)
+                break;
+            width += width;
+        }
+
+        if (inScratch)
+            scratch[..count].CopyTo(indices);
+    }
+
+    // Stably sorts values ascending in place using scratch (at least values.Length) and returns the exact number of
+    // strict inversions (pairs a < b with values[a] > values[b]).
+    internal static long StableSortFloatsCountingInversions(Span<float> values, Span<float> scratch)
+    {
+        var count = values.Length;
+        if (count < 2)
+            return 0L;
+
+        long inversions = 0;
+        const int runWidth = 8;
+        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        {
+            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            for (var index = chunkStart + 1; index < chunkEnd; index++)
+            {
+                var current = values[index];
+                var position = index;
+                while (position > chunkStart && current < values[position - 1])
+                {
+                    values[position] = values[position - 1];
+                    position--;
+                }
+
+                values[position] = current;
+                inversions += index - position;
+            }
+        }
+
+        if (count <= runWidth)
+            return inversions;
+
+        var inScratch = false;
+        var width = runWidth;
+        while (true)
+        {
+            var source = inScratch ? scratch : values;
+            var target = inScratch ? values : scratch;
+            var start = 0;
+            while (start < count)
+            {
+                var remaining = count - start;
+                var middle = width < remaining ? start + width : count;
+                var pairWidth = width > int.MaxValue - width ? int.MaxValue : width + width;
+                var end = pairWidth < remaining ? start + pairWidth : count;
+                var left = start;
+                var right = middle;
+                var output = start;
+                while (left < middle && right < end)
+                {
+                    if (source[right] < source[left])
+                    {
+                        inversions += middle - left;
+                        target[output++] = source[right++];
+                    }
+                    else
+                    {
+                        target[output++] = source[left++];
+                    }
+                }
+                while (left < middle)
+                    target[output++] = source[left++];
+                while (right < end)
+                    target[output++] = source[right++];
+                start = end;
+            }
+
+            inScratch = !inScratch;
+            if (width >= count - width)
+                break;
+            width += width;
+        }
+
+        if (inScratch)
+            scratch[..count].CopyTo(values);
+        return inversions;
+    }
 }

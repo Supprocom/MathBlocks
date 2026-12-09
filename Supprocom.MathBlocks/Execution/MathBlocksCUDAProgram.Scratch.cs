@@ -161,7 +161,7 @@ public sealed partial class MathBlocksCUDAProgram
         "statistics.theil-sen-slope@1" => checked(n * (n - 1)),
         "statistics.interquartile-range@1" or "statistics.median-absolute-deviation@1" or "vector.median@1" or
             "vector.quantile@1" or "vector.sort@1" => checked(n * 2),
-        "inequality.lorenz-curve@1" => n,
+        "inequality.lorenz-curve@1" or "statistics.kendall-tau-b@1" => n,
         "order.majorizes@1" or "transport.uniform-wasserstein@1" => checked(n * 3),
         // A count of scratch units (ScratchUnitBytes each), not bytes: 8 units per row for the hull's keys and indices.
         "geometry.convex-hull@1" => checked(n * 8),

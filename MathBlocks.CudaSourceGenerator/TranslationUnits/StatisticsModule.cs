@@ -134,6 +134,9 @@ internal static unsafe class StatisticsModule
     [CudaExternal]
     private static void mathblocks_stable_sort_into([CudaReadOnly] float* values, int count, float* result, float* buffer, bool descending) => throw new NotSupportedException();
 
+    [CudaExternal]
+    private static int* mathblocks_stable_pair_index_sort([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, int* index_source, int* index_target, int stride) => throw new NotSupportedException();
+
     // The same with the buffer in the count doubles after result: result needs 2 * count doubles.
     [CudaDevice]
     private static void mathblocks_statistics_sort_copy(
@@ -245,40 +248,210 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaDevice]
+    private static long mathblocks_statistics_equal_run_pairs([CudaReadOnly] float* sorted, int count, int stride)
+    {
+        long pairs = 0;
+        int run_start = 0;
+        float run_value = sorted[0];
+        for (int index = 1; index < count; index++)
+        {
+            float current = sorted[index * stride];
+            if (current != run_value)
+            {
+                long run = index - run_start;
+                pairs += (run * (run - 1)) / 2;
+                run_start = index;
+                run_value = current;
+            }
+        }
+        long last_run = count - run_start;
+        return pairs + ((last_run * (last_run - 1)) / 2);
+    }
+
+    [CudaDevice]
+    private static float* mathblocks_statistics_sort_counting_inversions(
+        float* values,
+        float* buffer,
+        int count,
+        int stride,
+        long* inversions)
+    {
+        long count_inversions = 0;
+        const int run_width = 8;
+        for (int chunk_start = 0; chunk_start < count; chunk_start += run_width)
+        {
+            int chunk_end = count - chunk_start < run_width ? count : chunk_start + run_width;
+            for (int index = chunk_start + 1; index < chunk_end; index++)
+            {
+                float current = values[index * stride];
+                int position = index;
+                while (position > chunk_start && current < values[(position - 1) * stride])
+                {
+                    values[position * stride] = values[(position - 1) * stride];
+                    position--;
+                }
+                values[position * stride] = current;
+                count_inversions += index - position;
+            }
+        }
+        if (count <= run_width)
+        {
+            *inversions = count_inversions;
+            return values;
+        }
+        float* source = values;
+        float* target = buffer;
+        for (int width = run_width; ; width += width)
+        {
+            int start = 0;
+            while (start < count)
+            {
+                int remaining = count - start;
+                int middle = width < remaining ? start + width : count;
+                int pair_width = width > int.MaxValue - width ? int.MaxValue : width + width;
+                int end = pair_width < remaining ? start + pair_width : count;
+                int left = start;
+                int right = middle;
+                int position = start;
+                while (left < middle && right < end)
+                {
+                    float left_val = source[left * stride];
+                    float right_val = source[right * stride];
+                    if (right_val < left_val)
+                    {
+                        count_inversions += middle - left;
+                        target[(position++) * stride] = right_val;
+                        right++;
+                    }
+                    else
+                    {
+                        target[(position++) * stride] = left_val;
+                        left++;
+                    }
+                }
+                while (left < middle)
+                    target[(position++) * stride] = source[(left++) * stride];
+                while (right < end)
+                    target[(position++) * stride] = source[(right++) * stride];
+                start = end;
+            }
+            float* sorted = target;
+            target = source;
+            source = sorted;
+            if (width >= count - width)
+                break;
+        }
+        *inversions = count_inversions;
+        return source;
+    }
+
+    [CudaDevice]
     private static bool mathblocks_statistics_kendall_value(
         [CudaReadOnly] float* left_values,
         [CudaReadOnly] float* right_values,
         int count,
+        float* scratch,
+        int stride,
         float* value)
     {
-        long concordant = 0;
-        long discordant = 0;
-        long left_ties = 0;
-        long right_ties = 0;
-        for (int left = 0; left < count; left++)
+        if (count <= 1)
         {
-            for (int right = left + 1; right < count; right++)
+            *value = mathblocks_quiet_nan();
+            return false;
+        }
+        if (count <= 24)
+        {
+            long concordant_small = 0;
+            long discordant_small = 0;
+            long left_ties_small = 0;
+            long right_ties_small = 0;
+            for (int first = 0; first < count - 1; first++)
             {
-                float left_difference = left_values[left] - left_values[right];
-                float right_difference = right_values[left] - right_values[right];
-                int left_sign = left_difference > 0.0f ? 1 : left_difference < 0.0f ? -1 : 0;
-                int right_sign = right_difference > 0.0f ? 1 : right_difference < 0.0f ? -1 : 0;
-                if (left_sign == 0 && right_sign == 0)
-                    continue;
-                if (left_sign == 0)
-                    left_ties++;
-                else if (right_sign == 0)
-                    right_ties++;
-                else if (left_sign == right_sign)
-                    concordant++;
-                else
-                    discordant++;
+                float x_first = left_values[first];
+                float y_first = right_values[first];
+                for (int second = first + 1; second < count; second++)
+                {
+                    float x_second = left_values[second];
+                    float y_second = right_values[second];
+                    if (x_first == x_second)
+                    {
+                        if (y_first != y_second)
+                            left_ties_small++;
+                    }
+                    else if (y_first == y_second)
+                    {
+                        right_ties_small++;
+                    }
+                    else if ((x_first < x_second) == (y_first < y_second))
+                    {
+                        concordant_small++;
+                    }
+                    else
+                    {
+                        discordant_small++;
+                    }
+                }
+            }
+            *value = (float)(concordant_small - discordant_small) /
+                mathblocks_square_root(
+                    (float)(concordant_small + discordant_small + left_ties_small) *
+                    (float)(concordant_small + discordant_small + right_ties_small));
+            return float.IsFinite(*value);
+        }
+        int* first_half = (int*)scratch;
+        int* second_half = first_half + (count * stride);
+        int* ordered = mathblocks_stable_pair_index_sort(left_values, right_values, count, first_half, second_half, stride);
+        float* y_values = ordered == first_half ? (float*)second_half : (float*)first_half;
+        float* y_buffer = (float*)ordered;
+
+        long left_group_pairs = 0;
+        long joint_ties = 0;
+        int x_run_start = 0;
+        int joint_run_start = 0;
+        int first_item = ordered[0];
+        float x_run_value = left_values[first_item];
+        float y_joint_value = right_values[first_item];
+        y_values[0] = y_joint_value;
+        for (int index = 1; index < count; index++)
+        {
+            int item = ordered[index * stride];
+            float current_x = left_values[item];
+            float current_y = right_values[item];
+            y_values[index * stride] = current_y;
+            if (current_x != x_run_value)
+            {
+                long x_run = index - x_run_start;
+                left_group_pairs += (x_run * (x_run - 1)) / 2;
+                x_run_start = index;
+                x_run_value = current_x;
+                long joint_run = index - joint_run_start;
+                joint_ties += (joint_run * (joint_run - 1)) / 2;
+                joint_run_start = index;
+                y_joint_value = current_y;
+            }
+            else if (current_y != y_joint_value)
+            {
+                long joint_run = index - joint_run_start;
+                joint_ties += (joint_run * (joint_run - 1)) / 2;
+                joint_run_start = index;
+                y_joint_value = current_y;
             }
         }
+        long last_x_run = count - x_run_start;
+        left_group_pairs += (last_x_run * (last_x_run - 1)) / 2;
+        long last_joint_run = count - joint_run_start;
+        joint_ties += (last_joint_run * (last_joint_run - 1)) / 2;
+        long left_ties = left_group_pairs - joint_ties;
+
+        long discordant = 0;
+        float* sorted_y = mathblocks_statistics_sort_counting_inversions(y_values, y_buffer, count, stride, &discordant);
+        long right_ties = mathblocks_statistics_equal_run_pairs(sorted_y, count, stride) - joint_ties;
+        long total_pairs = ((long)count * (count - 1)) / 2;
+        long concordant = total_pairs - joint_ties - left_ties - right_ties - discordant;
         *value = (float)(concordant - discordant) /
             mathblocks_square_root(
                 (float)(concordant + discordant + left_ties) *
-                (concordant + discordant + right_ties));
+                (float)(concordant + discordant + right_ties));
         return float.IsFinite(*value);
     }
 
@@ -635,10 +808,20 @@ internal static unsafe class StatisticsModule
                     break;
                 }
                 case 6:
-                    if (first->count != second->count ||
-                        !mathblocks_statistics_kendall_value(a, b, first->count, &output->scalar_value))
+                {
+                    if (first->count != second->count || (first->count > 24 && scratch == null))
+                    {
+                        output->valid = 0;
+                        break;
+                    }
+                    bool finite_operands = true;
+                    for (int index = 0; index < first->count; index++)
+                        finite_operands = finite_operands && float.IsFinite(a[index]) && float.IsFinite(b[index]);
+                    if (!finite_operands ||
+                        !mathblocks_statistics_kendall_value(a, b, first->count, scratch, 1, &output->scalar_value))
                         output->valid = 0;
                     break;
+                }
                 case 7:
                 case 8:
                 case 9:

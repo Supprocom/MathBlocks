@@ -72,7 +72,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
-    [InlineData("statistics.kendall-tau-b", 302_893, 96, 0)]
+    [InlineData("statistics.kendall-tau-b", 302_893, 96, 232_685_568)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,

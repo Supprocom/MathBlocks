@@ -197,6 +197,166 @@ internal static unsafe class VectorModule
                 result[index] = sorted[index];
     }
 
+    // Stably orders 0 .. count - 1 by values[index], alternating between index_source and index_target (count ints each,
+    // laid out at stride elements apart), and returns whichever array holds the sorted permutation.
+    [CudaDevice]
+    private static int* mathblocks_stable_index_sort(
+        [CudaReadOnly] float* values,
+        int count,
+        int* index_source,
+        int* index_target,
+        int stride,
+        bool descending)
+    {
+        if (count <= 0)
+            return index_source;
+        const int run_width = 8;
+        for (int chunk_start = 0; chunk_start < count; chunk_start += run_width)
+        {
+            int chunk_end = count - chunk_start < run_width ? count : chunk_start + run_width;
+            index_source[chunk_start * stride] = chunk_start;
+            for (int index = chunk_start + 1; index < chunk_end; index++)
+            {
+                float current = values[index];
+                int position = index;
+                while (position > chunk_start)
+                {
+                    int previous_index = index_source[(position - 1) * stride];
+                    bool precedes = descending ? current > values[previous_index] : current < values[previous_index];
+                    if (!precedes)
+                        break;
+                    index_source[position * stride] = previous_index;
+                    position--;
+                }
+                index_source[position * stride] = index;
+            }
+        }
+        if (count <= run_width)
+            return index_source;
+        int* source = index_source;
+        int* target = index_target;
+        for (int width = run_width; ; width += width)
+        {
+            int start = 0;
+            while (start < count)
+            {
+                int remaining = count - start;
+                int middle = width < remaining ? start + width : count;
+                int pair_width = width > int.MaxValue - width ? int.MaxValue : width + width;
+                int end = pair_width < remaining ? start + pair_width : count;
+                int left = start;
+                int right = middle;
+                int position = start;
+                while (left < middle && right < end)
+                {
+                    int left_index = source[left * stride];
+                    int right_index = source[right * stride];
+                    bool take_right = descending
+                        ? values[right_index] > values[left_index]
+                        : values[right_index] < values[left_index];
+                    target[(position++) * stride] = take_right
+                        ? source[(right++) * stride]
+                        : source[(left++) * stride];
+                }
+                while (left < middle)
+                    target[(position++) * stride] = source[(left++) * stride];
+                while (right < end)
+                    target[(position++) * stride] = source[(right++) * stride];
+                start = end;
+            }
+            int* sorted = target;
+            target = source;
+            source = sorted;
+            if (width >= count - width)
+                break;
+        }
+        return source;
+    }
+
+    // Stably orders 0 .. count - 1 ascending by (left_values[index], right_values[index]), alternating between
+    // index_source and index_target (count ints each at stride elements apart), and returns whichever array holds the
+    // sorted permutation.
+    [CudaDevice]
+    private static int* mathblocks_stable_pair_index_sort(
+        [CudaReadOnly] float* left_values,
+        [CudaReadOnly] float* right_values,
+        int count,
+        int* index_source,
+        int* index_target,
+        int stride)
+    {
+        if (count <= 0)
+            return index_source;
+        const int run_width = 8;
+        for (int chunk_start = 0; chunk_start < count; chunk_start += run_width)
+        {
+            int chunk_end = count - chunk_start < run_width ? count : chunk_start + run_width;
+            index_source[chunk_start * stride] = chunk_start;
+            for (int index = chunk_start + 1; index < chunk_end; index++)
+            {
+                float current_x = left_values[index];
+                float current_y = right_values[index];
+                int position = index;
+                while (position > chunk_start)
+                {
+                    int previous_index = index_source[(position - 1) * stride];
+                    float previous_x = left_values[previous_index];
+                    if (current_x < previous_x || (current_x == previous_x && current_y < right_values[previous_index]))
+                    {
+                        index_source[position * stride] = previous_index;
+                        position--;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                index_source[position * stride] = index;
+            }
+        }
+        if (count <= run_width)
+            return index_source;
+        int* source = index_source;
+        int* target = index_target;
+        for (int width = run_width; ; width += width)
+        {
+            int start = 0;
+            while (start < count)
+            {
+                int remaining = count - start;
+                int middle = width < remaining ? start + width : count;
+                int pair_width = width > int.MaxValue - width ? int.MaxValue : width + width;
+                int end = pair_width < remaining ? start + pair_width : count;
+                int left = start;
+                int right = middle;
+                int position = start;
+                while (left < middle && right < end)
+                {
+                    int left_index = source[left * stride];
+                    int right_index = source[right * stride];
+                    float left_x = left_values[left_index];
+                    float right_x = left_values[right_index];
+                    bool take_right = right_x < left_x ||
+                        (right_x == left_x && right_values[right_index] < right_values[left_index]);
+                    target[(position++) * stride] = take_right
+                        ? source[(right++) * stride]
+                        : source[(left++) * stride];
+                }
+                while (left < middle)
+                    target[(position++) * stride] = source[(left++) * stride];
+                while (right < end)
+                    target[(position++) * stride] = source[(right++) * stride];
+                start = end;
+            }
+            int* sorted = target;
+            target = source;
+            source = sorted;
+            if (width >= count - width)
+                break;
+        }
+        return source;
+    }
+
     // Stable insertion sort of count values into sorted.
     [CudaDevice]
     private static void mathblocks_sort_copy_values(

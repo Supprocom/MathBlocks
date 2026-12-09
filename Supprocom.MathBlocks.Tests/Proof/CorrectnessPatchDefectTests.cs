@@ -206,6 +206,20 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         CheckWindowRawRowInvalid(device, "window-masked.vector.sum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
         CheckWindowRawRowInvalid(device, "window-masked.statistics.pearson-correlation@1", [x, y, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 1, 1, failures);
         CheckWindowRawRowInvalid(device, "window-masked.vector.maximum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
+        CheckWindowRawRowInvalid(device, "statistics.kendall-tau-b@1", [x, y], 0, 2, failures);
+        CheckWindowRawRowInvalid(device, "statistics.kendall-tau-b@1", [x, y], 1, 3, failures);
+        var x32 = MathBlockValue.Vector(Enumerable.Range(1, 32).Select(i => (float)i).ToArray());
+        var y32 = MathBlockValue.Vector(Enumerable.Range(1, 32).Select(i => (float)((i * 7) % 19)).ToArray());
+        using (var zeroScratchRun = new VectorBlockRun(
+            device,
+            new VectorBlockCall("statistics.kendall-tau-b@1", "plain", "-", 1f, 0f, ["statistics.kendall-tau-b@1"], 1),
+            [[x32, y32]],
+            [[x32, y32]],
+            [0]))
+        {
+            if (zeroScratchRun.Execute()[0].IsValid)
+                failures.Add("statistics.kendall-tau-b@1 zero scratch: device returned valid result.");
+        }
 
         FailD5("D5 0.8.0 window port validity checks", failures);
     }

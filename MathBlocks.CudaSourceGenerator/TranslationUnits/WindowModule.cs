@@ -88,7 +88,7 @@ internal static unsafe class WindowModule
     private static bool mathblocks_statistics_moment_value([CudaReadOnly] float* values, int count, float order_value, bool central, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static bool mathblocks_statistics_kendall_value([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, float* value) => throw new NotSupportedException();
+    private static bool mathblocks_statistics_kendall_value([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, float* scratch, int stride, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_statistics_shape_moment_value([CudaReadOnly] float* values, int count, bool kurtosis, float* value) => throw new NotSupportedException();
@@ -212,6 +212,7 @@ internal static unsafe class WindowModule
                 return count;
             case 2:
             case 3:
+            case 4:
             case 8:
             case 21:
                 return count * 2;
@@ -467,6 +468,8 @@ internal static unsafe class WindowModule
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
         float* scratch,
+        float* strided_scratch,
+        int scratch_stride,
         float* value)
     {
         switch (source)
@@ -493,7 +496,7 @@ internal static unsafe class WindowModule
                     mathblocks_statistics_sorted_quantile(scratch, count, 0.25f);
                 break;
             case 4:
-                return mathblocks_statistics_kendall_value(a, b, count, value);
+                return mathblocks_statistics_kendall_value(a, b, count, strided_scratch, scratch_stride, value);
             case 5:
             case 6:
             case 7:
@@ -1496,6 +1499,8 @@ internal static unsafe class WindowModule
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer + thread * (int)capacity;
+        float* strided_scratch = masked ? scratch : ((float*)output->scratch_pointer + thread);
+        int scratch_stride = masked ? 1 : threads;
         int base_count = masked ? (int)mathblocks_window_scratch_count(source, width) : 0;
         int float_series = source == 25 ? 0 : series;
         float* gathered_first = scratch + base_count;
@@ -1611,6 +1616,8 @@ internal static unsafe class WindowModule
                         first_parameter,
                         second_parameter,
                         scratch,
+                        strided_scratch,
+                        scratch_stride,
                         &value);
                     if (masked && row_valid)
                         value = Supprocom.MathBlocks.MathBlockMaskedGather.Result(maps_index, value, offsets, window_count);
