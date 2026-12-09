@@ -13,6 +13,7 @@ internal static class MathBlockPrimitives
     public static float NegativeInfinity => FromBits(0xff80_0000u);
     public static float NaN => FromBits(0x7fc0_0000u);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Abs(float value) => MathBlockBits32.Abs(value);
 
     public static int Abs(int value)
@@ -47,7 +48,7 @@ internal static class MathBlockPrimitives
     public static float Min(float left, float right)
     {
         if (MathBlockImplementationChoices.MinSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(left) || MathBlockBits32.IsNaN(right) ? NaN : MathF.Min(left, right);
+            return IsNaN(left) || IsNaN(right) ? NaN : MathF.Min(left, right);
         return MathBlockBits32.Min(left, right);
     }
 
@@ -57,7 +58,7 @@ internal static class MathBlockPrimitives
     public static float Max(float left, float right)
     {
         if (MathBlockImplementationChoices.MaxSingle == MathBlockImplementation.Hybrid)
-            return MathBlockBits32.IsNaN(left) || MathBlockBits32.IsNaN(right) ? NaN : MathF.Max(left, right);
+            return IsNaN(left) || IsNaN(right) ? NaN : MathF.Max(left, right);
         return MathBlockBits32.Max(left, right);
     }
 
@@ -131,6 +132,7 @@ internal static class MathBlockPrimitives
     // value * 2^exponent rounded once to nearest, ties to even (IEEE 754 scaleB, C ldexp), including subnormal results.
     public static float ScaleB(float value, int exponent) => MathBlockBits32.ScaleB(value, exponent);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsFinite(float value) => MathBlockBits32.IsFinite(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

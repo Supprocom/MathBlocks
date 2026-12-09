@@ -105,7 +105,11 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             ("vector.add@1", float.PositiveInfinity, float.NegativeInfinity),
             ("vector.multiply@1", float.PositiveInfinity, 0f),
             ("vector.scale@1", float.PositiveInfinity, 0f),
-            ("vector.add-scalar@1", float.NegativeInfinity, float.PositiveInfinity)
+            ("vector.add-scalar@1", float.NegativeInfinity, float.PositiveInfinity),
+            ("vector.divide@1", float.PositiveInfinity, 2f),
+            ("vector.divide@1", float.NaN, 2f),
+            ("vector.divide@1", 1f, float.PositiveInfinity),
+            ("vector.divide@1", 1f, float.NegativeInfinity)
         ];
         var failures = new List<string>();
         var tally = new Dictionary<string, Tally>(StringComparer.Ordinal);
@@ -134,6 +138,142 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             CheckEdgeCase(device, "vector.power@1", values[index], 0f, failures, tally);
         PrintTable(tally);
         FailD5("D5 power of a non-finite row to the power zero", failures);
+    }
+
+    /// <summary>
+    /// Verifies every validity check of the 0.8.0 window port (<c>WindowModule.cs</c>):
+    /// (a) <c>window.vector.standardize@1</c> overflowing variance (<c>[1e25f, -1e25f]</c>, where <c>variance = +inf</c> and <c>deviation = +inf</c>
+    /// would yield finite zero quotients without the variance finiteness check) writes the fill with <c>row_valid = false</c>;
+    /// (b) <c>window.vector.sum@1</c> overflowing window sum (<c>[3e38f, 3e38f]</c>) writes the fill with <c>row_valid = false</c>;
+    /// (c) non-finite scalar parameters/fills in raw valid slots make unmasked and masked window calls invalid;
+    /// (d) non-finite series rows in raw valid slots make unmasked and masked window calls invalid on both the general row loop
+    /// (<c>a[end]</c> and <c>b[end]</c>) and the sliding owned-range clear (<c>mathblocks_window_clear_owned</c>).
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void D5WindowPortValidityChecksMatchCoreCLR()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        using var device = new VectorBlockDevice();
+
+        // (a) Overflowing variance in window.vector.standardize@1
+        CheckWindowComputedFiniteParity(
+            device,
+            "window.vector.standardize@1",
+            "window-valid.vector.standardize@1",
+            [MathBlockValue.Vector([1f, 2f, 1e25f, -1e25f, 3f, 4f]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(-7f)],
+            [MathBlockValue.Vector([1f, 2f, 1e25f, -1e25f, 3f, 4f]), MathBlockValue.Scalar(2f)],
+            failures);
+
+        // (b) Overflowing window sum in window.vector.sum@1 and window-masked.vector.sum@1
+        CheckWindowComputedFiniteParity(
+            device,
+            "window.vector.sum@1",
+            "window-valid.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3e38f, 3e38f, 1f, 2f]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(-7f)],
+            [MathBlockValue.Vector([1f, 2f, 3e38f, 3e38f, 1f, 2f]), MathBlockValue.Scalar(2f)],
+            failures);
+        CheckWindowComputedFiniteParity(
+            device,
+            "window-masked.vector.sum@1",
+            "window-masked-valid.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3e38f, 3e38f, 1f, 2f]), MathBlockValue.BooleanVector([true, true, true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(-7f)],
+            [MathBlockValue.Vector([1f, 2f, 3e38f, 3e38f, 1f, 2f]), MathBlockValue.BooleanVector([true, true, true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)],
+            failures);
+
+        // (c) Non-finite scalar fill in raw valid slot (unmasked & masked)
+        CheckWindowRawScalarInvalid(
+            device,
+            "window.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 2,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window-masked.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.BooleanVector([true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 4,
+            failures);
+
+        // (d) Non-finite series row in raw valid slot across general a[end], b[end], and sliding clear_owned (unmasked & masked)
+        var x = MathBlockValue.Vector([1f, 2f, 3f, 4f, 5f, 6f]);
+        var y = MathBlockValue.Vector([2f, 3f, 5f, 4f, 6f, 8f]);
+        var mask = MathBlockValue.BooleanVector([true, false, true, true, true, true]);
+        CheckWindowRawRowInvalid(device, "window.vector.sum@1", [x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)], 0, 2, failures);
+        CheckWindowRawRowInvalid(device, "window.statistics.pearson-correlation@1", [x, y, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(0f)], 1, 3, failures);
+        CheckWindowRawRowInvalid(device, "window.vector.median@1", [x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)], 0, 2, failures);
+        CheckWindowRawRowInvalid(device, "window-masked.vector.sum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
+        CheckWindowRawRowInvalid(device, "window-masked.statistics.pearson-correlation@1", [x, y, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 1, 1, failures);
+        CheckWindowRawRowInvalid(device, "window-masked.vector.maximum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
+
+        FailD5("D5 0.8.0 window port validity checks", failures);
+    }
+
+    private static void CheckWindowComputedFiniteParity(
+        VectorBlockDevice device,
+        string formId,
+        string siblingId,
+        MathBlockValue[] formInputs,
+        MathBlockValue[] siblingInputs,
+        List<string> failures)
+    {
+        var formContract = MathBlockCudaDeviceModule.GetOperation(formId);
+        var siblingContract = MathBlockCudaDeviceModule.GetOperation(siblingId);
+        var expectedForm = formContract.EvaluateCoreCLR(formInputs);
+        var expectedSibling = siblingContract.EvaluateCoreCLR(siblingInputs);
+        var perBlock = formContract.PlanCUDA(formInputs, MathBlockDomainOptions.Default, 128).ScratchBytes;
+        var call = new VectorBlockCall(formId, "plain", "-", 1f, 0f, [formId, siblingId], 2);
+        using var run = new VectorBlockRun(device, call, [formInputs, siblingInputs], [formInputs, siblingInputs], [perBlock, perBlock]);
+        var actual = run.Execute();
+        AddDifference(failures, formId + " overflow row", expectedForm, actual[0]);
+        AddDifference(failures, siblingId + " overflow row", expectedSibling, actual[1]);
+    }
+
+    private static void CheckWindowRawScalarInvalid(
+        VectorBlockDevice device,
+        string identity,
+        MathBlockValue[] validInputs,
+        int scalarInputIndex,
+        List<string> failures)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var perBlock = contract.PlanCUDA(validInputs, MathBlockDomainOptions.Default, 128).ScratchBytes;
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        foreach (var bad in BadValues)
+        {
+            using var run = new VectorBlockRun(device, call, [validInputs], [validInputs], [perBlock]);
+            run.SetInputScalar(0, scalarInputIndex, bad);
+            var actual = run.Execute()[0];
+            if (actual.IsValid)
+                failures.Add($"{identity} raw scalar {FormatValue(bad)}: device returned valid result.");
+        }
+    }
+
+    private static void CheckWindowRawRowInvalid(
+        VectorBlockDevice device,
+        string identity,
+        MathBlockValue[] validInputs,
+        int seriesInputIndex,
+        int row,
+        List<string> failures)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var perBlock = contract.PlanCUDA(validInputs, MathBlockDomainOptions.Default, 128).ScratchBytes;
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        foreach (var bad in BadValues)
+        {
+            var thrown = Record.Exception(() =>
+            {
+                using var run = new VectorBlockRun(device, call, [validInputs], [validInputs], [perBlock]);
+                run.SetInputRow(0, seriesInputIndex, row, bad);
+                var actual = run.Execute()[0];
+                if (actual.IsValid)
+                    failures.Add($"{identity} raw series {seriesInputIndex} row {row} {FormatValue(bad)}: device returned valid result.");
+            });
+            if (thrown is not null)
+                failures.Add($"{identity} raw series {seriesInputIndex} row {row} {FormatValue(bad)}: threw {thrown.GetType().Name}: {thrown.Message}");
+        }
     }
 
     private static void CheckEdgeCase(VectorBlockDevice device, string identity, float first, float second, List<string> failures, Dictionary<string, Tally> tally)

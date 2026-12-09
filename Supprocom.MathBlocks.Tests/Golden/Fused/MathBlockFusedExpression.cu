@@ -57,7 +57,7 @@ __device__ void mathblocks_fused_<fused-fingerprint>(
     long long row,
     float* outputs,
     int* output_validity,
-    unsigned long long* invalid_mask)
+    unsigned long long* invalid_accumulator)
 {
     unsigned long long invalid = 0ULL;
     const float n3 = scalars[0];
@@ -217,8 +217,7 @@ __device__ void mathblocks_fused_<fused-fingerprint>(
     output_validity[2] = r1;
     outputs[3] = isfinite(n18) ? n18 : mathblocks_quiet_nan();
     output_validity[3] = r18;
-    if (invalid != 0ULL)
-        atomicOr(invalid_mask, invalid);
+    *invalid_accumulator |= invalid;
 }
 
 extern "C" __global__ void mathblocks_fused_<fused-fingerprint>_kernel(
@@ -230,12 +229,13 @@ extern "C" __global__ void mathblocks_fused_<fused-fingerprint>_kernel(
     int* const* output_validity,
     unsigned long long* invalid_mask)
 {
+    unsigned long long invalid_bits = 0ULL;
     for (long long row = (long long)blockIdx.x * blockDim.x + threadIdx.x; row < rows;
          row += (long long)gridDim.x * blockDim.x)
     {
         float values[4];
         int row_validity[4];
-        mathblocks_fused_<fused-fingerprint>(inputs, scalars, validity, row, values, row_validity, invalid_mask);
+        mathblocks_fused_<fused-fingerprint>(inputs, scalars, validity, row, values, row_validity, &invalid_bits);
         ((float*)outputs[0])[row] = values[0];
         output_validity[0][row] = row_validity[0];
         ((int*)outputs[1])[row] = values[1] != 0.0f;
@@ -245,4 +245,14 @@ extern "C" __global__ void mathblocks_fused_<fused-fingerprint>_kernel(
         ((float*)outputs[3])[row] = values[3];
         output_validity[3][row] = row_validity[3];
     }
+    const unsigned int warp_start = threadIdx.x & ~31u;
+    if (warp_start + 32u <= blockDim.x)
+    {
+        for (int offset = 16; offset > 0; offset >>= 1)
+            invalid_bits |= __shfl_xor_sync(0xffffffffu, invalid_bits, offset);
+        if ((threadIdx.x & 31u) == 0u && invalid_bits != 0ULL)
+            atomicOr(invalid_mask, invalid_bits);
+    }
+    else if (invalid_bits != 0ULL)
+        atomicOr(invalid_mask, invalid_bits);
 }

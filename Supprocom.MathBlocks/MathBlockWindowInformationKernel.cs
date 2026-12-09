@@ -22,7 +22,7 @@ internal sealed class MathBlockWindowInformationKernel(MathBlockWindowInformatio
             case Form.GiniImpurity:
                 return 1f - MathBlockVectorMath.DotSelfSpan(window, MathBlockWindowScratch.Products(window.Length));
             default:
-                return MathBlockProbability.ShannonEntropySpan(window) / MathBlockScalar.NaturalLogarithm(2f);
+                return MathBlockProbability.ShannonEntropySpan(window) / MathBlockProbability.NaturalLogTwo;
         }
     }
 }

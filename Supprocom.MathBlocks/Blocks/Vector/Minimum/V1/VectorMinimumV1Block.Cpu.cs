@@ -9,8 +9,23 @@ public static partial class MathBlockVectorMath
         if (MathBlockSpans.TryGet(values, out var span) && span.Length > 0)
         {
             var best = span[0];
+            if (float.IsNaN(best))
+                return Math.NaN;
             for (var index = 1; index < span.Length; index++)
-                best = Math.Min(best, span[index]);
+            {
+                var current = span[index];
+                if (current < best)
+                {
+                    best = current;
+                }
+                else if (!(current > best))
+                {
+                    if (float.IsNaN(current))
+                        return Math.NaN;
+                    if (MathBlockBits32.IsNegative(current))
+                        best = current;
+                }
+            }
             return best;
         }
 

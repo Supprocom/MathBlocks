@@ -2295,15 +2295,15 @@ __device__ void mathblocks_probability_dispatch(
             if (((opcode) == (5)))
 #line 660 "ProbabilityModule.cs"
             {
-#line 661 "ProbabilityModule.cs"
-#line 661 "ProbabilityModule.cs"
+#line 662 "ProbabilityModule.cs"
+#line 662 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_119 = &(value);
-#line 661 "ProbabilityModule.cs"
+#line 662 "ProbabilityModule.cs"
                 int csharp2cuda_temp_120 = (first)->count;
-#line 661 "ProbabilityModule.cs"
+#line 662 "ProbabilityModule.cs"
                 float csharp2cuda_temp_121 = mathblocks_probability_entropy(a, csharp2cuda_temp_120);
-#line 661 "ProbabilityModule.cs"
-                float csharp2cuda_temp_122 = __fdiv_rn(csharp2cuda_temp_121, mathblocks_natural_logarithm(2.0f));
+#line 662 "ProbabilityModule.cs"
+                float csharp2cuda_temp_122 = __fdiv_rn(csharp2cuda_temp_121, 0.6931472f);
                 (*(csharp2cuda_temp_119) = csharp2cuda_temp_122);
             }
             else

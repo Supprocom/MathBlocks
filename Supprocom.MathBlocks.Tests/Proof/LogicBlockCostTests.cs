@@ -29,12 +29,12 @@ public sealed class LogicBlockCostTests
             var identity = LogicBlocks.All[identityIndex];
             if (LogicBlocks.IsScalarKind(identity))
             {
-                Measure(device, identity, Dispatches, scalar: true, onlyTypical: false, cells, table);
+                Measure(device, identity, Dispatches, scalar: true, cells, table);
                 continue;
             }
 
             for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
-                Measure(device, identity, VectorBlockCalls.TimingRows[rowIndex], scalar: false, onlyTypical: false, cells, table);
+                Measure(device, identity, VectorBlockCalls.TimingRows[rowIndex], scalar: false, cells, table);
         }
 
         _ = ProofReport.WriteText("logic-blocks-cost.tsv", string.Join('\n', table) + "\n");
@@ -43,8 +43,8 @@ public sealed class LogicBlockCostTests
     }
 
     /// <summary>
-    /// Verifies bar (iii) for the vector blocks: the time at 1,048,576 rows is at most five times the time at 262,144 rows. The growth of vector.subtract@1 is measured in the same run on the same
-    /// class and is reported only (console and logic-blocks-growth.tsv); it is not part of the bar.
+    /// Verifies bar (iii) for the vector blocks at PatternResearcher's lane occupancy (MATHBLOCKS_LANE_GRID, default 114 = 38 SMs x 3 blocks): the time at 1,048,576 rows is at most five times
+    /// the time at 262,144 rows across Typical and Spoof. The growth of vector.subtract@1 is measured in the same run and is reported only (console and logic-blocks-growth.tsv).
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -52,29 +52,67 @@ public sealed class LogicBlockCostTests
     public void TheLogicBlocksGrowAtMostFiveTimesWithFourTimesTheRows()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cells = new List<ProofCell>();
-        var table = new List<string> { "identity\tclass\trows\tns_per_row" };
+        var lanes = EnvironmentInt("MATHBLOCKS_LANE_GRID", 114);
+        var table = new List<string> { "growth\tidentity\tclass\trows\tlanes\tratio" };
+        var failures = new List<string>();
         using var device = new VectorBlockDevice();
         string[] identities = [Reference, .. LogicBlocks.All.Where(identity => !LogicBlocks.IsScalarKind(identity))];
+        string[] classes = [nameof(ProofClass.Typical), ProductRouteBlocks.Spoof];
         for (var identityIndex = 0; identityIndex < identities.Length; identityIndex++)
         {
-            for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
-                Measure(device, identities[identityIndex], VectorBlockCalls.TimingRows[rowIndex], scalar: false, onlyTypical: true, cells, table);
+            var identity = identities[identityIndex];
+            for (var classIndex = 0; classIndex < classes.Length; classIndex++)
+                MeasureGridGrowth(device, identity, classes[classIndex], lanes, table, failures);
         }
 
-        var failures = Growth(cells, table);
         _ = ProofReport.WriteText("logic-blocks-growth.tsv", string.Join('\n', table) + "\n");
         ProofBar.Fail("Logic block growth with rows", failures);
     }
 
-    private static void Measure(VectorBlockDevice device, string identity, int rows, bool scalar, bool onlyTypical, List<ProofCell> cells, List<string> table)
+    private static void MeasureGridGrowth(VectorBlockDevice device, string identity, string className, int lanes, List<string> table, List<string> failures)
+    {
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        var times = new float[VectorBlockCalls.TimingRows.Length];
+        for (var rowIndex = 0; rowIndex < VectorBlockCalls.TimingRows.Length; rowIndex++)
+        {
+            var rows = VectorBlockCalls.TimingRows[rowIndex];
+            var set = ProofSets.ForRows(rows, includeSpoof: true).First(candidate => string.Equals(candidate.Name, className, StringComparison.Ordinal));
+            var operands = LogicBlocks.VectorInputs(identity, VectorBlockCalls.Clean(set.First), VectorBlockCalls.Clean(set.Second));
+            var runs = new VectorBlockRun[lanes];
+            try
+            {
+                for (var lane = 0; lane < lanes; lane++)
+                    runs[lane] = new VectorBlockRun(device, call, [operands], [operands]);
+                using var grid = new LaneGrid(device, runs, 1, 128);
+                times[rowIndex] = grid.Nanoseconds();
+            }
+            finally
+            {
+                for (var lane = 0; lane < lanes; lane++)
+                    runs[lane]?.Dispose();
+            }
+        }
+
+        var ratio = times[1] / times[0];
+        var line = string.Create(CultureInfo.InvariantCulture, $"growth\t{identity}\t{className}\t{VectorBlockCalls.TimingRows[0]}->{VectorBlockCalls.TimingRows[1]}\t{lanes}\t{ratio:F2}");
+        Console.WriteLine(line);
+        table.Add(line);
+        if (!string.Equals(identity, Reference, StringComparison.Ordinal) && ratio > 5f)
+            failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar (iii), growth with rows at {lanes} lanes: {identity} class {className}: {ratio:F2} times the time at {VectorBlockCalls.TimingRows[0]} rows (limit 5.00)"));
+    }
+
+    private static int EnvironmentInt(string name, int fallback)
+    {
+        var text = Environment.GetEnvironmentVariable(name);
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0 ? value : fallback;
+    }
+
+    private static void Measure(VectorBlockDevice device, string identity, int rows, bool scalar, List<ProofCell> cells, List<string> table)
     {
         var sets = ProofSets.ForRows(rows, includeSpoof: true);
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
             var set = sets[setIndex];
-            if (onlyTypical && !string.Equals(set.Name, nameof(ProofClass.Typical), StringComparison.Ordinal))
-                continue;
             var inputs = scalar ? ScalarSteps(identity, set, rows) : [LogicBlocks.VectorInputs(identity, VectorBlockCalls.Clean(set.First), VectorBlockCalls.Clean(set.Second))];
             var steps = inputs.Length;
             var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [.. Enumerable.Repeat(identity, steps)], steps);
@@ -93,46 +131,5 @@ public sealed class LogicBlockCostTests
         for (var step = 0; step < steps; step++)
             inputs[step] = LogicBlocks.ScalarInputs(identity, set.First[step], set.Second[step], set.Second[(step + 1) % steps]);
         return inputs;
-    }
-
-    // Bar (iii) for the vector blocks: four times the rows costs at most five times the launch time. The reference's growth is written to the report only.
-    private static List<string> Growth(List<ProofCell> cells, List<string> report)
-    {
-        var failures = new List<string>();
-        var small = new Dictionary<string, float>(StringComparer.Ordinal);
-        var suffixSmall = $"rows={VectorBlockCalls.TimingRows[0]}";
-        var suffixLarge = $"rows={VectorBlockCalls.TimingRows[1]}";
-        for (var index = 0; index < cells.Count; index++)
-        {
-            if (cells[index].Operation.EndsWith(suffixSmall, StringComparison.Ordinal))
-                small[cells[index].Operation[..^suffixSmall.Length] + "|" + cells[index].ClassName] = cells[index].NanosecondsPerRow * VectorBlockCalls.TimingRows[0];
-        }
-
-        var ratios = new Dictionary<string, float>(StringComparer.Ordinal);
-        var identities = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (var index = 0; index < cells.Count; index++)
-        {
-            var cell = cells[index];
-            if (!cell.Operation.EndsWith(suffixLarge, StringComparison.Ordinal))
-                continue;
-            var key = cell.Operation[..^suffixLarge.Length] + "|" + cell.ClassName;
-            if (small.TryGetValue(key, out var before))
-            {
-                ratios[key] = cell.NanosecondsPerRow * VectorBlockCalls.TimingRows[1] / before;
-                identities[key] = cell.Operation;
-            }
-        }
-
-        foreach (var (key, ratio) in ratios)
-        {
-            var isReference = key.StartsWith(Reference + " ", StringComparison.Ordinal);
-            var line = string.Create(CultureInfo.InvariantCulture, $"growth\t{key}\t{ratio:F2}");
-            Console.WriteLine(line);
-            report.Add(line);
-            if (!isReference && ratio > 5f)
-                failures.Add(string.Create(CultureInfo.InvariantCulture, $"Bar (iii), growth with rows: {identities[key]} class {key[(key.LastIndexOf('|') + 1)..]}: {ratio:F2} times the time at {VectorBlockCalls.TimingRows[0]} rows (limit 5.00)"));
-        }
-
-        return failures;
     }
 }

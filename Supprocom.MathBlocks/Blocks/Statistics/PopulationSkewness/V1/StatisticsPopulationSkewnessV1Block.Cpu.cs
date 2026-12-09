@@ -43,23 +43,4 @@ public static partial class MathBlockStatistics
         third /= span.Length;
         return third / MathBlockScalar.Power(second, 1.5f);
     }
-
-    // The span form of PopulationSkewness, shared with the window kernels: the same accumulation in the same order.
-    internal static float PopulationSkewnessSpan(ReadOnlySpan<float> span)
-    {
-        var mean = MathBlockVectorMath.SumSpan(span) / span.Length;
-        var second = 0f;
-        var third = 0f;
-        for (var index = 0; index < span.Length; index++)
-        {
-            var difference = span[index] - mean;
-            var square = difference * difference;
-            second += square;
-            third += square * difference;
-        }
-
-        second /= span.Length;
-        third /= span.Length;
-        return third / Math.Pow(second, 1.5f);
-    }
 }

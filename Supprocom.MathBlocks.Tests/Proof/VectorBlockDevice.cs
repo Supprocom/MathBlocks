@@ -67,7 +67,6 @@ internal sealed class VectorBlockDevice : IDisposable
         """;
 #pragma warning restore MA0136
 
-    private readonly IntPtr module;
     private readonly IntPtr function;
     private readonly IntPtr lanesFunction;
     private readonly IntPtr started;
@@ -82,14 +81,22 @@ internal sealed class VectorBlockDevice : IDisposable
     private static readonly Lazy<byte[]> CompiledPtx =
         new(() => MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu"));
 
+    private static readonly Lazy<(IntPtr Function, IntPtr LanesFunction)> LoadedModule =
+        new(() =>
+        {
+            VectorBlockDriver.Initialize();
+            var ptx = CompiledPtx.Value;
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var loadedModule, ptx), "cuModuleLoadData");
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");
+            return (dispatchFunction, laneFunction);
+        });
+
     /// <summary>Initializes the driver, compiles the dispatch kernel after the device module and loads it.</summary>
     internal VectorBlockDevice()
     {
         VectorBlockDriver.Initialize();
-        var ptx = CompiledPtx.Value;
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out function, module, KernelName), "cuModuleGetFunction");
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out lanesFunction, module, "proof_vector_lanes"), "cuModuleGetFunction");
+        (function, lanesFunction) = LoadedModule.Value;
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
     }
@@ -134,12 +141,10 @@ internal sealed class VectorBlockDevice : IDisposable
     /// <summary>Waits for every launched kernel.</summary>
     internal static void Synchronize() => VectorBlockDriver.Require(VectorBlockDriver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
 
-    /// <summary>Releases the events and the module.</summary>
+    /// <summary>Releases the events.</summary>
     public void Dispose()
     {
         _ = VectorBlockDriver.cuEventDestroy(started);
         _ = VectorBlockDriver.cuEventDestroy(finished);
-        if (module != IntPtr.Zero)
-            _ = VectorBlockDriver.cuModuleUnload(module);
     }
 }

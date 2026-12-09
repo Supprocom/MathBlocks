@@ -237,6 +237,8 @@ public readonly struct MathBlockValue
     /// <summary>Gets the scalar payload, requiring a valid scalar type of <see cref="MathBlockPrecision.Single"/>.</summary>
     public float AsScalar()
     {
+        if (IsValid && Type.Kind == MathBlockValueKind.Scalar && reference is null)
+            return scalar;
         RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleScalar));
         return Require<float>(MathBlockValueKind.Scalar, scalar);
     }
@@ -269,12 +271,16 @@ public readonly struct MathBlockValue
     /// <summary>Gets the vector payload, requiring a valid vector type.</summary>
     public MathBlockVector AsVector()
     {
+        if (IsValid && Type.Kind == MathBlockValueKind.Vector && reference is MathBlockVector vector)
+            return vector;
         RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleVector));
         return RequireReference<MathBlockVector>(MathBlockValueKind.Vector);
     }
     /// <summary>Gets the matrix payload, requiring a valid matrix type.</summary>
     public MathBlockMatrix AsMatrix()
     {
+        if (IsValid && Type.Kind == MathBlockValueKind.Matrix && reference is MathBlockMatrix matrix)
+            return matrix;
         RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleMatrix));
         return RequireReference<MathBlockMatrix>(MathBlockValueKind.Matrix);
     }

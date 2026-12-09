@@ -658,8 +658,8 @@ internal static unsafe class ProbabilityModule
             }
             else if (opcode == 5)
             {
-                value = mathblocks_probability_entropy(a, first->count) /
-                    mathblocks_natural_logarithm(2.0f);
+                // 0.693147182f (0x3f317218) equals mathblocks_natural_logarithm(2.0f) bit for bit.
+                value = mathblocks_probability_entropy(a, first->count) / 0.693147182f;
             }
             else if (opcode == 6)
             {

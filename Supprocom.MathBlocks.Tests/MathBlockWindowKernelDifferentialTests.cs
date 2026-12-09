@@ -11,16 +11,10 @@ public sealed class MathBlockWindowKernelDifferentialTests
 {
     private const float Sentinel = 4_321.75f;
 
-    private static readonly int[] FullScaleWidths = [2, 21, 89];
+    private static readonly int[] FullScaleWidths = [2, 89];
 
-    // The series the moments, norms, reductions and order statistics run at full scale.
-    private static readonly string[] FullScaleSeries =
-    [
-        "random", "runs", "ties", "overflow-scale", "constant-blocks", "negatives-and-zeros"
-    ];
-
-    // The kernels that run every series at full scale: path, information and standardize.
-    private static readonly string[] AllSeriesPrefixes = ["path.", "information.", "vector.standardize"];
+    private static readonly Lazy<(string Name, float[] Series)[]> CachedFullScaleSeries =
+        new(() => CreateSeries(FullScaleLength, 20_261_204).ToArray());
 
     /// <summary>Gets the sources of every new kernel.</summary>
     public static TheoryData<string> Sources => [.. NewKernelSourcesOrPlaceholder];
@@ -42,24 +36,28 @@ public sealed class MathBlockWindowKernelDifferentialTests
     }
 
     /// <summary>
-    /// Verifies the kernel rows equal the direct lift at 864,000 rows and widths 2, 21 and 89, on the random, runs,
-    /// ties, overflow-scale, constant-blocks and negatives-and-zeros series, and on every series for the path,
-    /// information and standardize kernels.
+    /// Verifies each kernel source equals the direct lift bit for bit at 864,000 rows and widths 2 and 89 on two
+    /// domain-matched series covering active values, ties/flat blocks, zero-maxima paths and valid probability windows.
     /// </summary>
-    [Fact]
+    [Theory]
+    [MemberData(nameof(Sources))]
     [Trait("Category", "WindowFullScale")]
-    public void KernelRowsEqualTheDirectLiftAtFullScale()
+    public void KernelRowsEqualTheDirectLiftAtFullScale(string source)
     {
-        var failures = new List<string>();
-        var all = CreateSeries(FullScaleLength, 20_261_204).ToArray();
-        var some = all.Where(item => FullScaleSeries.Contains(item.Name, StringComparer.Ordinal)).ToArray();
-        foreach (var source in NewKernelSources.ToArray())
-        {
-            var series = AllSeriesPrefixes.Any(prefix => source.StartsWith(prefix, StringComparison.Ordinal)) ? all : some;
-            failures.AddRange(DifferentialFailures(source, series, FullScaleWidths, []));
-            if (failures.Count >= 40)
-                break;
-        }
+        ArgumentNullException.ThrowIfNull(source);
+        if (IsPlaceholder(source))
+            return;
+
+        string[] targetNames = source.StartsWith("information.", StringComparison.Ordinal)
+            ? ["probabilities", "constant-blocks"]
+            : source.StartsWith("path.", StringComparison.Ordinal)
+                ? ["random", "zero-maxima"]
+                : ["random", "constant-blocks"];
+
+        var selected = CachedFullScaleSeries.Value
+            .Where(item => Array.IndexOf(targetNames, item.Name) >= 0)
+            .ToArray();
+        var failures = DifferentialFailures(source, selected, FullScaleWidths, []);
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }

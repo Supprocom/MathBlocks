@@ -39,8 +39,18 @@ public static partial class MathBlockVectorMath
 
     // The deviation Standardize divides by: the square root of the population variance around mean, or NaN when
     // the variance is not finite.
-    internal static float StandardizeDeviation(ReadOnlySpan<float> values, float mean) =>
-        StandardizeDeviation(values, mean, out _);
+    internal static float StandardizeDeviation(ReadOnlySpan<float> values, float mean)
+    {
+        var variance = 0f;
+        for (var index = 0; index < values.Length; index++)
+        {
+            var difference = values[index] - mean;
+            variance += difference * difference;
+        }
+
+        variance /= values.Length;
+        return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+    }
 
     // The same deviation, and the largest magnitude of the rounded numerators fl(values[i] - mean) that the
     // division uses. The maximum is Math.Max, which returns NaN when either operand is NaN, so one NaN numerator
@@ -53,10 +63,12 @@ public static partial class MathBlockVectorMath
         {
             var difference = values[index] - mean;
             variance += difference * difference;
-            largest = Math.Max(largest, Math.Abs(difference));
+            var magnitude = Math.Abs(difference);
+            if (magnitude > largest)
+                largest = magnitude;
         }
 
-        maxNumerator = largest;
+        maxNumerator = float.IsNaN(variance) ? Math.NaN : largest;
         variance /= values.Length;
         return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
     }
