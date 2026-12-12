@@ -50,78 +50,52 @@ internal sealed class MathBlockWindowForm
     // Whether the rows come from a kernel or from the direct total-variation rows, which write into a span.
     internal bool HasSpanRows => kernel is not null || totalVariation;
 
-    // The result of the type check of the span path, 0 before it ran, 1 when the resolvers accept dimensionless inputs of
-    // the form's kinds and -1 when they do not.
-    private int spanTypes;
+    // The call-local copy of the inputs that the kernels read as a list, kept per thread and cleared after each call, so
+    // the span path does not allocate an array of the inputs. One buffer per input count, which no more than a form has.
+    [ThreadStatic]
+    private static MathBlockValue[][]? listBuffers;
 
-    // Computes the rows of the form (or of its validity sibling) from valid, dimensionless inputs of the common case
-    // into caller-owned spans, with the kernel's own row code, so the rows are those of EvaluateForm and
-    // EvaluateValidity. The common case is: the arity of the form, every series a valid vector and every parameter, the
-    // width and the fill a valid scalar, all dimensionless, equal series lengths, and an integer width from 1 up to the
-    // length. Anything else returns false having written nothing, and the caller then takes the allocating evaluation,
-    // so every other outcome (an exception, an invalid result) stays that of Evaluate.
-    // The form writes its value into output (the fill where the row is not computed). The validity sibling writes 1 for
-    // a computed row and 0 for any other into output.
-    // Allocation does not depend on the row count: the inputs array, and the kernel's own width-sized scratch.
-    internal bool TryRunInto(
+    // Computes the rows of the form (or of its validity sibling) into a caller-owned span, with the kernel's own row code,
+    // so the rows are those of EvaluateForm and EvaluateValidity. The contract has resolved the form's types and found
+    // every input valid, so the inputs are the ones the allocating evaluation goes on to evaluate. What is left is what
+    // EvaluateForm does with them: series lengths that differ are an invalid result, a width that is not a positive integer
+    // throws ArgumentOutOfRangeException (the evaluation turns that into an invalid result), and a width beyond the series
+    // length is an invalid result. The kernel's rows follow, each row from the series values alone: a unit does not enter.
+    // The form writes its value into output (the fill where the row is not computed). The validity sibling writes 1 for a
+    // computed row and 0 for any other into output.
+    // Allocation does not depend on the row count: the kernel's own width-sized scratch.
+    internal MathBlockEvaluation RunInto(
         ReadOnlySpan<MathBlockValue> inputs,
         bool validityForm,
         Span<float> output,
-        out int rows)
+        MathBlockDomainContext context)
     {
-        rows = 0;
-        var arity = source.Arity;
-        if (inputs.Length != (validityForm ? arity + 1 : arity + 2) || !SpanTypesAccepted())
-            return false;
-        var count = -1;
-        for (var index = 0; index < arity; index++)
-        {
-            var input = inputs[index];
-            if (!input.IsValid || !input.Type.Unit.IsDimensionless)
-                return false;
-            if (!series[index])
-            {
-                if (input.Type.Kind != MathBlockValueKind.Scalar)
-                    return false;
-                continue;
-            }
-
-            if (input.Type.Kind != MathBlockValueKind.Vector)
-                return false;
-            var length = input.AsVector().Count;
-            if (count >= 0 && count != length)
-                return false;
-            count = length;
-        }
-
-        if (!TryDimensionlessScalar(inputs[arity], out var widthValue) || widthValue < 1f || widthValue > int.MaxValue ||
-            widthValue != Math.Truncate(widthValue))
-        {
-            return false;
-        }
-
-        var width = (int)widthValue;
-        var fill = 0f;
-        if (!validityForm && !TryDimensionlessScalar(inputs[arity + 1], out fill))
-            return false;
-        if (count < width)
-            return false;
-
+        if (!TryResolveExtent(inputs, out var count, out var width))
+            return new MathBlockEvaluation(false, 0, context.NonConverged);
+        var fill = validityForm ? 0f : inputs[source.Arity + 1].AsScalar();
         MathBlockSpanKernels.RequireLength(output, count);
-        var list = inputs.ToArray();
         // The sibling's flags are written into the first count bytes of the float span, then widened to 1 and 0 from the
         // last row down: float row r covers bytes 4r .. 4r + 3, which are above every flag byte below r still to be read.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var valid = flags;
-        if (kernel is not null)
+        var list = listBuffers ??= new MathBlockValue[8][];
+        var buffer = inputs.Length < list.Length ? list[inputs.Length] ??= new MathBlockValue[inputs.Length] : new MathBlockValue[inputs.Length];
+        inputs.CopyTo(buffer);
+        try
         {
-            var prepared = kernel.Prepare(list);
-            kernel.Run(prepared, list, count, width, fill, values, valid);
+            if (kernel is not null)
+            {
+                var prepared = kernel.Prepare(buffer);
+                kernel.Run(prepared, buffer, count, width, fill, values, flags);
+            }
+            else
+            {
+                RunTotalVariation(inputs[0].AsVector().Span, count, width, fill, values, flags);
+            }
         }
-        else if (!TryRunTotalVariation(list, count, width, fill, values, valid))
+        finally
         {
-            return false;
+            Array.Clear(buffer);
         }
 
         if (validityForm)
@@ -130,52 +104,30 @@ internal sealed class MathBlockWindowForm
                 output[row] = flags[row] ? 1f : 0f;
         }
 
-        rows = count;
-        return true;
+        return new MathBlockEvaluation(true, count, context.NonConverged);
     }
 
-    private bool SpanTypesAccepted()
+    // TryResolveExtent on a span of valid inputs: the common series length and the width, or false for the two invalid
+    // results of the form (lengths that differ, and a width beyond the length).
+    private bool TryResolveExtent(ReadOnlySpan<MathBlockValue> inputs, out int count, out int width)
     {
-        if (spanTypes == 0)
-            spanTypes = ResolveSpanTypes() ? 1 : -1;
-        return spanTypes > 0;
-    }
-
-    // Whether the form's and the sibling's type resolvers accept dimensionless inputs of the form's kinds, which is
-    // the type check Evaluate makes on every input set of the common case.
-    private bool ResolveSpanTypes()
-    {
-        var types = new MathBlockType[source.Arity + 2];
+        count = -1;
+        width = 0;
         for (var index = 0; index < source.Arity; index++)
-            types[index] = series[index] ? MathBlockType.Vector() : MathBlockType.Scalar();
-        types[source.Arity] = MathBlockType.Scalar();
-        types[source.Arity + 1] = MathBlockType.Scalar();
-        try
         {
-            _ = FormTypeResolver(types);
-            _ = ValidityTypeResolver(types[..(source.Arity + 1)]);
-            return true;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
-
-    private static bool TryDimensionlessScalar(MathBlockValue value, out float scalar)
-    {
-        if (value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar && value.Type.Unit.IsDimensionless)
-        {
-            scalar = value.AsScalar();
-            return true;
+            if (!series[index])
+                continue;
+            var length = inputs[index].Type.Kind == MathBlockValueKind.Vector
+                ? inputs[index].AsVector().Count
+                : inputs[index].AsBooleanVector().Count;
+            if (count < 0)
+                count = length;
+            else if (count != length)
+                return false;
         }
 
-        scalar = 0f;
-        return false;
+        width = VectorMathBlocks.RequirePositiveInteger(inputs[source.Arity].AsScalar());
+        return width <= count;
     }
 
     // The same form evaluated by the direct lift, kept as the reference for the kernels.
@@ -464,7 +416,21 @@ internal sealed class MathBlockWindowForm
         if (!outputType.Accepts(MathBlockType.Scalar(outputType.Unit)))
             return false;
 
-        var path = input.AsVector().Span;
+        RunTotalVariation(input.AsVector().Span, count, width, fill, values, valid);
+        return true;
+    }
+
+    // The rows of TryRunTotalVariation for a path of count rows, once the source's type rule has accepted
+    // the vector and the width is known to be from 1 up to count. The span path calls it directly, since the contract's
+    // type resolution has already rejected an input that is not a vector.
+    private static void RunTotalVariation(
+        ReadOnlySpan<float> path,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
         for (var row = 0; row < width - 1; row++)
         {
             if (!values.IsEmpty)
@@ -485,6 +451,5 @@ internal sealed class MathBlockWindowForm
             if (!values.IsEmpty)
                 values[end] = computed ? sum : fill;
         }
-        return true;
     }
 }

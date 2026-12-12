@@ -161,6 +161,14 @@ public sealed class MathBlockOperation
         throw new InvalidOperationException($"The type signature of '{Identity}' rejects inputs that its resolver accepts.");
     }
 
+    // The type rule of the span evaluation: the arity check and the very resolver delegate EvaluateWith calls, so a type
+    // or unit rejection is the exception the allocating evaluation throws.
+    internal MathBlockType ResolveOutputTypeForSpan(MathBlockType[] types)
+    {
+        RequireArity(types.Length);
+        return typeResolver(types);
+    }
+
     /// <summary>Evaluates the operation with positional input values.</summary>
     public MathBlockValue Evaluate(params MathBlockValue[] inputs) => Evaluate((IReadOnlyList<MathBlockValue>)inputs);
 

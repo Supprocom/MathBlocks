@@ -73,6 +73,18 @@ public sealed class MathBlockDomainOptions
     /// <summary>Gets what the Jacobi eigenvalue computation returns when the rotation budget ends before the off-diagonal part is zero.</summary>
     public MathBlockNonConvergencePolicy JacobiNonConvergence { get; init; } = MathBlockNonConvergencePolicy.Estimate;
 
+    // The options are init-only, so one successful validation holds for the life of the instance.
+    private volatile bool validated;
+
+    // Validate once per instance; the span evaluation calls it on every row batch.
+    internal void EnsureValid()
+    {
+        if (validated)
+            return;
+        Validate();
+        validated = true;
+    }
+
     // Throws ArgumentOutOfRangeException naming the option and its real bound when a value is outside its range.
     internal void Validate()
     {

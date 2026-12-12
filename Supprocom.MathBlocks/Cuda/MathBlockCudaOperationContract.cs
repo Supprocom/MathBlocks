@@ -8,8 +8,8 @@ public sealed class MathBlockCudaOperationContract
 {
     private readonly MathBlockOperation operation;
     private readonly IReadOnlyList<MathBlockCudaContractCase> contractCases;
-    private MathBlockSpanKernels.Kernel? spanKernel;
-    private MathBlockSpanKernels.RowKernel? spanRowKernel;
+    private MathBlockSpanKernels.SpanEvaluator? spanKernel;
+    private MathBlockSpanKernels.RowEvaluator? spanRowKernel;
     private bool spanKernelResolved;
     private bool spanRowKernelResolved;
 
@@ -155,21 +155,47 @@ public sealed class MathBlockCudaOperationContract
     /// <remarks>
     /// Rows are written as doubles; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
     /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue})"/>
-    /// bit for bit. Operations without a span kernel, and inputs outside the common case (an invalid input, a unit, an
-    /// empty or unequal vector), take that allocating evaluation and copy its rows.
+    /// bit for bit, and a type or unit rejection throws the exception that evaluation throws. An operation without a span
+    /// evaluator takes that allocating evaluation and copies its rows.
     /// </remarks>
     /// <exception cref="ArgumentException">The output span is shorter than the rows of the result; the message names the needed length.</exception>
     public MathBlockEvaluation EvaluateCoreCLR(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions)
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
-        domainOptions.Validate();
-        if (SpanKernel is { } kernel && kernel(inputs, output, domainOptions, out var kernelRows, out var kernelValid))
-            return new MathBlockEvaluation(kernelValid, kernelRows, 0);
+        domainOptions.EnsureValid();
+        var outputType = operation.ResolveOutputTypeForSpan(TypesOf(inputs));
+        if (AnyInvalid(inputs))
+            return new MathBlockEvaluation(false, outputType.Rows, 0);
+        if (SpanKernel is { } evaluate)
+        {
+            var context = new MathBlockDomainContext(domainOptions);
+            try
+            {
+                var result = evaluate(inputs, output, domainOptions, context);
+                if (!result.IsValid)
+                    return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+                RequireOutput(output, result.Rows);
+                return result;
+            }
+            catch (ArithmeticException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            catch (IndexOutOfRangeException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+        }
 
+        // TEMPORARY-FALLBACK (single span path, chunks B-G): an operation without a span evaluator keeps the allocating evaluation.
         var values = inputs.ToArray();
-        var context = new MathBlockDomainContext(domainOptions);
-        var result = operation.Evaluate(values, context);
-        return CopyResult(result, output, context.NonConverged);
+        var fallbackContext = new MathBlockDomainContext(domainOptions);
+        var evaluated = operation.Evaluate(values, fallbackContext);
+        return CopyResult(evaluated, output, fallbackContext.NonConverged);
     }
 
     /// <summary>Evaluates an elementwise form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
@@ -183,24 +209,50 @@ public sealed class MathBlockCudaOperationContract
     public MathBlockEvaluation EvaluateCoreCLR(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions)
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
-        domainOptions.Validate();
-        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, domainOptions, out var kernelRows))
-            return new MathBlockEvaluation(true, kernelRows, 0);
-
+        domainOptions.EnsureValid();
         const string formPrefix = "elementwise.";
+        if (SpanRowKernel is { } evaluate)
+        {
+            var outputType = operation.ResolveOutputTypeForSpan(TypesOf(inputs));
+            if (AnyInvalid(inputs))
+                return new MathBlockEvaluation(false, outputType.Rows, 0);
+            var context = new MathBlockDomainContext(domainOptions);
+            try
+            {
+                var result = evaluate(inputs, output, rowValid, domainOptions, context);
+                if (!result.IsValid)
+                    return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+                RequireOutput(output, result.Rows);
+                return result;
+            }
+            catch (ArithmeticException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            catch (IndexOutOfRangeException)
+            {
+                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+        }
+
         if (!Identity.StartsWith(formPrefix, StringComparison.Ordinal))
             throw new InvalidOperationException($"'{Identity}' is not an elementwise form.");
 
+        // TEMPORARY-FALLBACK (single span path, chunks B-G): a form without a row evaluator keeps the allocating evaluation.
         var values = inputs.ToArray();
-        var context = new MathBlockDomainContext(domainOptions);
-        var form = operation.Evaluate(values, context);
+        var fallbackContext = new MathBlockDomainContext(domainOptions);
+        var form = operation.Evaluate(values, fallbackContext);
         if (!form.IsValid)
-            return new MathBlockEvaluation(false, form.Type.Rows, context.NonConverged);
+            return new MathBlockEvaluation(false, form.Type.Rows, fallbackContext.NonConverged);
         var validityIdentity = "elementwise-valid." + Identity[formPrefix.Length..];
         var validityOperation = MathBlockCatalog.Standard.Get(validityIdentity[..^2], 1);
         var validity = validityOperation.Evaluate(values.AsSpan(0, values.Length - 1).ToArray(), new MathBlockDomainContext(domainOptions, counting: false));
         if (!validity.IsValid)
-            return new MathBlockEvaluation(false, validity.Type.Rows, context.NonConverged);
+            return new MathBlockEvaluation(false, validity.Type.Rows, fallbackContext.NonConverged);
         var vector = form.AsVector();
         var flags = validity.AsBooleanVector();
         RequireOutput(output, vector.Count);
@@ -214,26 +266,54 @@ public sealed class MathBlockCudaOperationContract
         vector.Span.CopyTo(output);
         for (var index = 0; index < flags.Count; index++)
             rowValid[index] = flags[index];
-        return new MathBlockEvaluation(true, vector.Count, context.NonConverged);
+        return new MathBlockEvaluation(true, vector.Count, fallbackContext.NonConverged);
     }
 
-    // The identity text is built on every Identity read, so the span kernels are resolved once and kept.
-    private MathBlockSpanKernels.Kernel? SpanKernel => spanKernelResolved ? spanKernel : ResolveSpanKernel();
+    // The span evaluators are resolved once and kept: the identity text is built on every Identity read.
+    private MathBlockSpanKernels.SpanEvaluator? SpanKernel => spanKernelResolved ? spanKernel : ResolveSpanKernel();
 
-    private MathBlockSpanKernels.RowKernel? SpanRowKernel => spanRowKernelResolved ? spanRowKernel : ResolveSpanRowKernel();
+    private MathBlockSpanKernels.RowEvaluator? SpanRowKernel => spanRowKernelResolved ? spanRowKernel : ResolveSpanRowKernel();
 
-    private MathBlockSpanKernels.Kernel? ResolveSpanKernel()
+    private MathBlockSpanKernels.SpanEvaluator? ResolveSpanKernel()
     {
         spanKernel = MathBlockSpanKernels.Find(Identity) ?? MathBlockSpanKernels.FindWindow(operation);
         spanKernelResolved = true;
         return spanKernel;
     }
 
-    private MathBlockSpanKernels.RowKernel? ResolveSpanRowKernel()
+    private MathBlockSpanKernels.RowEvaluator? ResolveSpanRowKernel()
     {
         spanRowKernel = MathBlockSpanKernels.FindRows(Identity);
         spanRowKernelResolved = true;
         return spanRowKernel;
+    }
+
+    // One type array per input count and thread, refilled on every call, so resolving the output type allocates nothing.
+    // Input counts beyond the table are rare enough to allocate.
+    [ThreadStatic]
+    private static MathBlockType[][]? typeBuffers;
+
+    private static MathBlockType[] TypesOf(ReadOnlySpan<MathBlockValue> inputs)
+    {
+        var buffers = typeBuffers ??= new MathBlockType[8][];
+        var types = inputs.Length < buffers.Length
+            ? buffers[inputs.Length] ??= new MathBlockType[inputs.Length]
+            : new MathBlockType[inputs.Length];
+        for (var index = 0; index < inputs.Length; index++)
+            types[index] = inputs[index].Type;
+        return types;
+    }
+
+    // The invalid-input rule of MathBlockOperation.EvaluateWith: any invalid input gives an invalid result.
+    private static bool AnyInvalid(ReadOnlySpan<MathBlockValue> inputs)
+    {
+        for (var index = 0; index < inputs.Length; index++)
+        {
+            if (!inputs[index].IsValid)
+                return true;
+        }
+
+        return false;
     }
 
     private static MathBlockEvaluation CopyResult(MathBlockValue result, Span<float> output, long nonConverged)
