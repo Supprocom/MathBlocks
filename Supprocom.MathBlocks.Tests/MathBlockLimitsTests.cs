@@ -122,9 +122,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(5, byValue.Count);
+        Assert.Equal(6, byValue.Count);
         Assert.Equal(6, byValue[4_194_303]);
-        Assert.Equal(10, byValue[2_097_151]);
+        Assert.Equal(8, byValue[2_097_151]);
+        Assert.Equal(2, byValue[1_398_101]);
         Assert.Equal(2, byValue[2_048]);
         Assert.Equal(2, byValue[2_047]);
         Assert.Equal(98, byValue[int.MaxValue]);

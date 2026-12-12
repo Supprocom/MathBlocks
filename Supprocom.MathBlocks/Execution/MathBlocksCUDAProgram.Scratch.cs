@@ -242,7 +242,12 @@ public sealed partial class MathBlocksCUDAProgram
             "path.signature-level-three@1" => checked(columns * columns + columns * 2),
             "statistics.covariance-matrix@1" => columns,
             "statistics.distance-correlation@1" => checked(firstCount * firstCount * 2 + firstCount),
-            "statistics.spearman-correlation@1" => checked(firstCount * 2),
+            "statistics.spearman-correlation@1" => firstCount < 64
+                ? checked(firstCount * 2)
+                : checked(firstCount * 3 + 1056),
+            "vector.rank@1" => firstCount < 64
+                ? 0
+                : checked(firstCount * 2 + 1056),
             "geometry.delaunay-graph@1" => checked(firstCount * firstCount + firstCount),
             "geometry.discrete-frechet-distance@1" => checked(
                 firstCount * inputCapacities[1]),

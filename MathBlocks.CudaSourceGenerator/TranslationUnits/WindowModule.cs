@@ -82,13 +82,13 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_sorted_quantile([CudaReadOnly] float* sorted, int count, float probability) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_statistics_rank([CudaReadOnly] float* values, int count, float* result) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static bool mathblocks_statistics_moment_value([CudaReadOnly] float* values, int count, float order_value, bool central, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_statistics_kendall_value([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, float* scratch, int stride, float* value) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static bool mathblocks_statistics_spearman_window_value([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, float* scratch, int stride, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_statistics_shape_moment_value([CudaReadOnly] float* values, int count, bool kurtosis, float* value) => throw new NotSupportedException();
@@ -214,8 +214,9 @@ internal static unsafe class WindowModule
             case 3:
             case 4:
             case 8:
-            case 21:
                 return count * 2;
+            case 21:
+                return count * 3;
             case 22:
                 return count * (count - 1);
             case 15:
@@ -296,123 +297,6 @@ internal static unsafe class WindowModule
         *value = mathblocks_statistics_distance_correlation_value(
             covariance_square, left_variance_square, right_variance_square);
         return float.IsFinite(*value);
-    }
-
-    // Sifts values[root] down in the max-heap of the first end values.
-    [CudaDevice]
-    private static void mathblocks_window_heap_sift(float* values, int root, int end)
-    {
-        int child = 2 * root + 1;
-        while (child < end)
-        {
-            if (child + 1 < end && values[child + 1] > values[child])
-                child++;
-            if (!(values[child] > values[root]))
-                break;
-            float moved = values[root];
-            values[root] = values[child];
-            values[child] = moved;
-            root = child;
-            child = 2 * root + 1;
-        }
-    }
-
-    // Sorts count values ascending in place. The order of equal values (-0.0 and +0.0 among them) is not defined, which
-    // the rank counts below do not need: they only compare. Not used with a NaN.
-    [CudaDevice]
-    private static void mathblocks_window_heap_sort(float* values, int count)
-    {
-        for (int start = count / 2 - 1; start >= 0; start--)
-            mathblocks_window_heap_sift(values, start, count);
-        for (int end = count - 1; end > 0; end--)
-        {
-            float top = values[0];
-            values[0] = values[end];
-            values[end] = top;
-            mathblocks_window_heap_sift(values, 0, end);
-        }
-    }
-
-    // The average rank of value among the count sorted values: the same exact counts as mathblocks_statistics_rank_at,
-    // found by binary search (the values below it, the values not above it), and the same expression.
-    [CudaDevice]
-    private static float mathblocks_window_sorted_rank([CudaReadOnly] float* sorted, int count, float value)
-    {
-        int low = 0;
-        int high = count;
-        while (low < high)
-        {
-            int middle = low + (high - low) / 2;
-            if (sorted[middle] < value)
-                low = middle + 1;
-            else
-                high = middle;
-        }
-        int lower = low;
-        high = count;
-        while (low < high)
-        {
-            int middle = low + (high - low) / 2;
-            if (sorted[middle] > value)
-                high = middle;
-            else
-                low = middle + 1;
-        }
-        int equal = low - lower;
-        return lower + (equal + 1.0f) / 2.0f;
-    }
-
-    // The average ranks of a into scratch[0, count) and of b into scratch[count, 2 * count), the values of
-    // mathblocks_statistics_rank. With no NaN a sorted copy and a binary search give the same counts; the
-    // two ranks of a row are kept as twice their value (an integer below 2^31, exact) in the two halves of one
-    // 64-bit word while the second sorted copy is in the second half of the scratch. A NaN, or a count above 2^28,
-    // takes the counting loop.
-    [CudaDevice]
-    private static void mathblocks_window_ranks(
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        int count,
-        float* scratch)
-    {
-        float* left = scratch;
-        float* right = scratch + count;
-        bool fast = count <= 4095;
-        for (int index = 0; fast && index < count; index++)
-            if (float.IsNaN(a[index]) || float.IsNaN(b[index]))
-                fast = false;
-        if (!fast)
-        {
-            mathblocks_statistics_rank(a, count, left);
-            mathblocks_statistics_rank(b, count, right);
-            return;
-        }
-        for (int index = 0; index < count; index++)
-            right[index] = a[index];
-        mathblocks_window_heap_sort(right, count);
-        // Why the packing is exact: a rank is lower + (equal + 1.0) / 2.0 with both counts at most count, so it is a
-        // multiple of 0.5 below 2^23 and every operation of the expression is exact. Twice the rank is an integer
-        // of at most 2 * count, below 2^13 for the count bound of 4095 (above it the counting loop runs), so it fits
-        // 16 bits, and (float)twice * 0.5 gives back the same value. The top three bits of a word stay zero, so the
-        // word is never a NaN or infinity, and it is only copied, never computed on, until unpacked.
-        for (int index = 0; index < count; index++)
-        {
-            int twice = (int)(mathblocks_window_sorted_rank(right, count, a[index]) * 2.0f);
-            left[index] = BitConverter.Int32BitsToSingle(twice << 16);
-        }
-        for (int index = 0; index < count; index++)
-            right[index] = b[index];
-        mathblocks_window_heap_sort(right, count);
-        for (int index = 0; index < count; index++)
-        {
-            int twice = (int)(mathblocks_window_sorted_rank(right, count, b[index]) * 2.0f);
-            left[index] = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(left[index]) | twice);
-        }
-        for (int index = 0; index < count; index++)
-        {
-            int packed = BitConverter.SingleToInt32Bits(left[index]);
-            right[index] = (float)(packed & 0xffff) * 0.5f;
-            left[index] = (float)((packed >> 16) & 0xffff) * 0.5f;
-        }
     }
 
     // The source's median of the first count scratch values, sorted with the merge sort into the buffer after them.
@@ -580,15 +464,7 @@ internal static unsafe class WindowModule
                     mathblocks_compensated_product_sum(a, a, count) / count);
                 break;
             case 21:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                float* left_ranks = scratch;
-                float* right_ranks = scratch + count;
-                mathblocks_window_ranks(a, b, count, scratch);
-                *value = mathblocks_statistics_pearson(left_ranks, right_ranks, count);
-                break;
-            }
+                return mathblocks_statistics_spearman_window_value(a, b, count, strided_scratch, scratch_stride, value);
             case 22:
             {
                 int slope_count = mathblocks_statistics_pair_slopes(a, b, count, scratch);

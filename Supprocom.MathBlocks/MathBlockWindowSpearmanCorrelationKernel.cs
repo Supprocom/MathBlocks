@@ -1,66 +1,23 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.spearman-correlation: average 1-based ranks of left and right via sorted binary search
-// into reused scratch, followed by the exact Pearson correlation accumulation of MathBlockStatistics.PearsonCorrelation.
+// The kernel of window.statistics.spearman-correlation: exact 1-based midranks via shared index sort and linear tie-run
+// assignment (with a register-only fast path for count <= 16), followed by fused single-pass Pearson correlation over
+// the rank vectors, matching MathBlockStatistics.SpearmanCorrelation bit for bit with zero allocations.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowPairSliceKernel
 {
     protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
-        var sorted = MathBlockWindowScratch.Pairs(count)[..count];
-        var work = MathBlockWindowScratch.PairWork(count)[..count];
+        if (count <= 16)
+            return MathBlockStatistics.SpearmanSmallFiniteSpan(left, right);
+
+        var indices = MathBlockWindowScratch.Indices(count)[..count];
+        var work = MathBlockWindowScratch.IndexWork(count)[..count];
         var leftRanks = MathBlockWindowScratch.LeftScratch(count)[..count];
         var rightRanks = MathBlockWindowScratch.RightScratch(count)[..count];
 
-        RankSpan(left, sorted, work, leftRanks);
-        RankSpan(right, sorted, work, rightRanks);
-
-        var leftVariance = MathBlockStatistics.PopulationVarianceSpan(leftRanks);
-        var rightVariance = MathBlockStatistics.PopulationVarianceSpan(rightRanks);
-        if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-            return Math.NaN;
-        var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        if (!Math.IsFinite(denominator))
-            return Math.NaN;
-        var leftMean = MathBlockVectorMath.SumSpan(leftRanks) / count;
-        var rightMean = MathBlockVectorMath.SumSpan(rightRanks) / count;
-        var covariance = 0f;
-        for (var index = 0; index < count; index++)
-            covariance += (leftRanks[index] - leftMean) * (rightRanks[index] - rightMean);
-        covariance /= count;
-        return covariance / denominator;
-    }
-
-    private static void RankSpan(ReadOnlySpan<float> values, Span<float> sorted, Span<float> work, Span<float> ranks)
-    {
-        values.CopyTo(sorted);
-        MathBlockCollectionPrimitives.StableMergeSort(sorted, work, MathBlockCollectionPrimitives.CompareDoubleAscending);
-        for (var index = 0; index < values.Length; index++)
-        {
-            var value = values[index];
-            var low = 0;
-            var high = sorted.Length;
-            while (low < high)
-            {
-                var middle = low + ((high - low) / 2);
-                if (sorted[middle] < value)
-                    low = middle + 1;
-                else
-                    high = middle;
-            }
-
-            var start = low;
-            high = sorted.Length;
-            while (low < high)
-            {
-                var middle = low + ((high - low) / 2);
-                if (sorted[middle] > value)
-                    high = middle;
-                else
-                    low = middle + 1;
-            }
-
-            ranks[index] = (start + 1f + low) / 2f;
-        }
+        MathBlockVectorMath.RankWithScratch(left, indices, work, leftRanks);
+        MathBlockVectorMath.RankWithScratch(right, indices, work, rightRanks);
+        return MathBlockStatistics.PearsonCorrelationOfRanksSpan(leftRanks, rightRanks);
     }
 }

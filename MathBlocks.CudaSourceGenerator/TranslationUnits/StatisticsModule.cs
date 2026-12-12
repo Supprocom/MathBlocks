@@ -135,7 +135,13 @@ internal static unsafe class StatisticsModule
     private static void mathblocks_stable_sort_into([CudaReadOnly] float* values, int count, float* result, float* buffer, bool descending) => throw new NotSupportedException();
 
     [CudaExternal]
+    private static int* mathblocks_stable_index_sort([CudaReadOnly] float* values, int count, int* index_source, int* index_target, int stride, bool descending) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static int* mathblocks_stable_pair_index_sort([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, int* index_source, int* index_target, int stride) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static void mathblocks_parallel_radix_ranks([CudaReadOnly] float* values, int count, float* ranks_out, uint* scratch_words, MathBlockSlot* output) => throw new NotSupportedException();
 
     // The same with the buffer in the count doubles after result: result needs 2 * count doubles.
     [CudaDevice]
@@ -178,26 +184,16 @@ internal static unsafe class StatisticsModule
         int count,
         int index)
     {
+        float target = values[index];
         int lower = 0;
         int equal = 0;
         for (int candidate = 0; candidate < count; candidate++)
         {
-            if (values[candidate] < values[index])
-                lower++;
-            else if (values[candidate] == values[index])
-                equal++;
+            float current = values[candidate];
+            lower += Cuda.Int(current < target);
+            equal += Cuda.Int(current == target);
         }
         return lower + (equal + 1.0f) / 2.0f;
-    }
-
-    [CudaDevice]
-    private static void mathblocks_statistics_rank(
-        [CudaReadOnly] float* values,
-        int count,
-        float* result)
-    {
-        for (int index = 0; index < count; index++)
-            result[index] = mathblocks_statistics_rank_at(values, count, index);
     }
 
     [CudaDevice]
@@ -244,6 +240,132 @@ internal static unsafe class StatisticsModule
         for (int index = 0; index < count; index++)
             sum += mathblocks_power(values[index] - mean, (float)order);
         *value = sum / count;
+        return float.IsFinite(*value);
+    }
+
+    [CudaDevice]
+    private static float mathblocks_compensated_sum_strided([CudaReadOnly] float* values, int count, int stride)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = values[index * stride];
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_statistics_pearson_ranks_strided(
+        [CudaReadOnly] float* left_ranks,
+        [CudaReadOnly] float* right_ranks,
+        int count,
+        int stride)
+    {
+        float left_mean;
+        float right_mean;
+        if (count <= 4095)
+        {
+            left_mean = (count + 1.0f) * 0.5f;
+            right_mean = left_mean;
+        }
+        else
+        {
+            left_mean = mathblocks_compensated_sum_strided(left_ranks, count, stride) / count;
+            right_mean = mathblocks_compensated_sum_strided(right_ranks, count, stride) / count;
+        }
+        float left_variance_sum = 0.0f;
+        float right_variance_sum = 0.0f;
+        float covariance_sum = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float left_diff = left_ranks[index * stride] - left_mean;
+            float right_diff = right_ranks[index * stride] - right_mean;
+            left_variance_sum += left_diff * left_diff;
+            right_variance_sum += right_diff * right_diff;
+            covariance_sum += left_diff * right_diff;
+        }
+        return mathblocks_statistics_correlation_value(
+            covariance_sum / count,
+            left_variance_sum / count,
+            right_variance_sum / count);
+    }
+
+    [CudaDevice]
+    private static void mathblocks_statistics_assign_ranks_strided(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* ordered,
+        int count,
+        int stride,
+        float* ranks_out)
+    {
+        int start = 0;
+        while (start < count)
+        {
+            float start_value = values[ordered[start * stride]];
+            int end = start + 1;
+            while (end < count && values[ordered[end * stride]] == start_value)
+                end++;
+            float mid_rank = start + ((end - start + 1.0f) / 2.0f);
+            for (int index = start; index < end; index++)
+                ranks_out[ordered[index * stride] * stride] = mid_rank;
+            start = end;
+        }
+    }
+
+    [CudaDevice]
+    private static bool mathblocks_statistics_spearman_window_value(
+        [CudaReadOnly] float* left_values,
+        [CudaReadOnly] float* right_values,
+        int count,
+        float* scratch,
+        int stride,
+        float* value)
+    {
+        if (count <= 0 || scratch == null)
+            return false;
+        float* left_ranks = scratch;
+        float* work_first = left_ranks + (count * stride);
+        if (count <= 16)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                float target_left = left_values[index];
+                float target_right = right_values[index];
+                int lower_left = 0;
+                int equal_left = 0;
+                int lower_right = 0;
+                int equal_right = 0;
+                for (int other = 0; other < count; other++)
+                {
+                    float cur_left = left_values[other];
+                    float cur_right = right_values[other];
+                    lower_left += Cuda.Int(cur_left < target_left);
+                    equal_left += Cuda.Int(cur_left == target_left);
+                    lower_right += Cuda.Int(cur_right < target_right);
+                    equal_right += Cuda.Int(cur_right == target_right);
+                }
+                left_ranks[index * stride] = lower_left + ((equal_left + 1.0f) / 2.0f);
+                work_first[index * stride] = lower_right + ((equal_right + 1.0f) / 2.0f);
+            }
+            *value = mathblocks_statistics_pearson_ranks_strided(left_ranks, work_first, count, stride);
+            return float.IsFinite(*value);
+        }
+
+        float* work_second = work_first + (count * stride);
+        int* ordered_left = mathblocks_stable_index_sort(left_values, count, (int*)work_first, (int*)work_second, stride, false);
+        mathblocks_statistics_assign_ranks_strided(left_values, ordered_left, count, stride, left_ranks);
+
+        int* ordered_right = mathblocks_stable_index_sort(right_values, count, (int*)work_first, (int*)work_second, stride, false);
+        float* right_ranks = ordered_right == (int*)work_first ? work_second : work_first;
+        mathblocks_statistics_assign_ranks_strided(right_values, ordered_right, count, stride, right_ranks);
+
+        *value = mathblocks_statistics_pearson_ranks_strided(left_ranks, right_ranks, count, stride);
         return float.IsFinite(*value);
     }
 
@@ -587,16 +709,28 @@ internal static unsafe class StatisticsModule
         float* result = (float*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer;
 
-        // Spearman: the threads of the block count the ranks by index; each rank is an exact integer count, so the
-        // values are those of one thread counting them all. The condition is the one of the case below.
+        // Spearman: for count >= 64 the block ranks both vectors in O(n) via 8-pass 4-bit parallel radix sort; below 64
+        // the threads count exact ranks in parallel. Non-finite rows clear output->valid in both paths.
         if (opcode == 23 && first->count > 0 && first->count == second->count && scratch != null)
         {
-            for (int index = thread; index < first->count; index += Cuda.BlockDim.X)
+            if (first->count >= 64)
             {
-                scratch[index] = mathblocks_statistics_rank_at(a, first->count, index);
-                scratch[first->count + index] = mathblocks_statistics_rank_at(b, first->count, index);
+                uint* radix_work = (uint*)(scratch + (2 * first->count));
+                mathblocks_parallel_radix_ranks(a, first->count, scratch, radix_work, output);
+                if (output->valid)
+                    mathblocks_parallel_radix_ranks(b, first->count, scratch + first->count, radix_work, output);
             }
-            Cuda.SyncThreads();
+            else
+            {
+                for (int index = thread; index < first->count; index += Cuda.BlockDim.X)
+                {
+                    if (!float.IsFinite(a[index]) || !float.IsFinite(b[index]))
+                        Cuda.AtomicExchange(ref output->valid, 0);
+                    scratch[index] = mathblocks_statistics_rank_at(a, first->count, index);
+                    scratch[first->count + index] = mathblocks_statistics_rank_at(b, first->count, index);
+                }
+                Cuda.SyncThreads();
+            }
         }
 
         // Distance correlation: the block builds both distance matrices by rows, then centres them. Every sum keeps the
@@ -929,13 +1063,16 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    // The ranks were counted by the whole block before this switch.
+                    if (!output->valid)
+                        break;
+                    // The ranks were computed by the whole block before this switch.
                     float* left_ranks = scratch;
                     float* right_ranks = scratch + first->count;
-                    output->scalar_value = mathblocks_statistics_pearson(
+                    output->scalar_value = mathblocks_statistics_pearson_ranks_strided(
                         left_ranks,
                         right_ranks,
-                        first->count);
+                        first->count,
+                        1);
                     break;
                 }
                 case 24:

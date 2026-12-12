@@ -64,7 +64,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.distance-correlation", 302_893, 96, 232_685_568)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 208_896)]
     [InlineData("vector.quantile", 1_000, 17, 8_704)]
     [InlineData("vector.median", 302_893, 96, 638_976)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]

@@ -70,6 +70,7 @@ internal static class MathBlockSpanKernels
         "boolean-vector.not@1" => BooleanNot(),
         "vector.select@1" => Select(),
         "vector.standardize@1" => Standardize(),
+        "vector.rank@1" => Rank(),
         "vector.repeat@1" => Repeat(),
         _ => CreateElementwise(identity)
     };
@@ -134,6 +135,26 @@ internal static class MathBlockSpanKernels
             RequireLength(output, rows);
             MathBlockVectorMath.StandardizeSpan(values, output[..rows]);
             valid = MathBlockSimd.AllFinite(output[..rows]);
+            return true;
+        };
+
+    private static Kernel Rank() =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, out int rows, out bool valid) =>
+        {
+            rows = 0;
+            valid = false;
+            if (domainOptions.Precision != MathBlockPrecision.Single ||
+                inputs.Length != 1 ||
+                !TryVector(in inputs[0], out var values) ||
+                values.Length == 0)
+            {
+                return false;
+            }
+
+            rows = values.Length;
+            RequireLength(output, rows);
+            MathBlockVectorMath.RankSpan(values, output[..rows]);
+            valid = true;
             return true;
         };
 

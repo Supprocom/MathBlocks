@@ -514,14 +514,147 @@ internal static unsafe class VectorModule
         int count,
         int position)
     {
+        float target = values[position];
         int less = 0;
         int equal = 0;
         for (int other = 0; other < count; other++)
         {
-            if (values[other] < values[position]) less++;
-            else if (values[other] == values[position]) equal++;
+            float current = values[other];
+            less += Cuda.Int(current < target);
+            equal += Cuda.Int(current == target);
         }
         return less + (equal + 1.0f) / 2.0f;
+    }
+
+    [CudaDevice]
+    private static uint mathblocks_float_radix_key(float value)
+    {
+        if (value == 0.0f)
+            return 2147483648u;
+        uint bits = (uint)BitConverter.SingleToInt32Bits(value);
+        return (bits & 2147483648u) != 0u ? ~bits : (bits | 2147483648u);
+    }
+
+    // Block-parallel O(count) 1-based midrank assignment via 8 passes of 4-bit stable radix sort over 128 virtual lanes.
+    // scratch_words holds (4 * count + 2,064) 32-bit words: two key arrays, two index arrays, 16 x 128 lane counts and
+    // 16 bucket bases. Clears output->valid if any input row is not finite.
+    [CudaDevice]
+    private static void mathblocks_parallel_radix_ranks(
+        [CudaReadOnly] float* values,
+        int count,
+        float* ranks_out,
+        uint* scratch_words,
+        MathBlockSlot* output)
+    {
+        int thread = (int)Cuda.ThreadIdx.X;
+        int block_threads = (int)Cuda.BlockDim.X;
+        const int virtual_lanes = 128;
+        const int radix_buckets = 16;
+
+        uint* first_keys = scratch_words;
+        uint* second_keys = first_keys + count;
+        int* first_indexes = (int*)(second_keys + count);
+        int* second_indexes = first_indexes + count;
+        int* bucket_counts = second_indexes + count;
+        int* bucket_bases = bucket_counts + (radix_buckets * virtual_lanes);
+
+        for (int index = thread; index < count; index += block_threads)
+        {
+            float current = values[index];
+            if (!float.IsFinite(current))
+                Cuda.AtomicExchange(ref output->valid, 0);
+            first_keys[index] = mathblocks_float_radix_key(current);
+            first_indexes[index] = index;
+        }
+        Cuda.SyncThreads();
+        if (!output->valid)
+            return;
+
+        uint* source_keys = first_keys;
+        uint* destination_keys = second_keys;
+        int* source_indexes = first_indexes;
+        int* destination_indexes = second_indexes;
+        for (int pass = 0; pass < 8; pass++)
+        {
+            int shift = pass * 4;
+            for (int lane = thread; lane < virtual_lanes; lane += block_threads)
+            {
+                int begin = (int)(((long)count * lane) / virtual_lanes);
+                int end = (int)(((long)count * (lane + 1)) / virtual_lanes);
+                for (int bucket = 0; bucket < radix_buckets; bucket++)
+                    bucket_counts[(bucket * virtual_lanes) + lane] = 0;
+                for (int index = begin; index < end; index++)
+                {
+                    int bucket = (int)((source_keys[index] >> shift) & 15u);
+                    bucket_counts[(bucket * virtual_lanes) + lane]++;
+                }
+            }
+            Cuda.SyncThreads();
+
+            for (int bucket = thread; bucket < radix_buckets; bucket += block_threads)
+            {
+                int prefix = 0;
+                int row_base = bucket * virtual_lanes;
+                for (int lane = 0; lane < virtual_lanes; lane++)
+                {
+                    int c = bucket_counts[row_base + lane];
+                    bucket_counts[row_base + lane] = prefix;
+                    prefix += c;
+                }
+                bucket_bases[bucket] = prefix;
+            }
+            Cuda.SyncThreads();
+
+            if (thread == 0)
+            {
+                int total = 0;
+                for (int bucket = 0; bucket < radix_buckets; bucket++)
+                {
+                    int bucket_total = bucket_bases[bucket];
+                    bucket_bases[bucket] = total;
+                    total += bucket_total;
+                }
+            }
+            Cuda.SyncThreads();
+
+            for (int lane = thread; lane < virtual_lanes; lane += block_threads)
+            {
+                int begin = (int)(((long)count * lane) / virtual_lanes);
+                int end = (int)(((long)count * (lane + 1)) / virtual_lanes);
+                for (int bucket = 0; bucket < radix_buckets; bucket++)
+                    bucket_counts[(bucket * virtual_lanes) + lane] += bucket_bases[bucket];
+                for (int index = begin; index < end; index++)
+                {
+                    uint key = source_keys[index];
+                    int bucket = (int)((key >> shift) & 15u);
+                    int destination = bucket_counts[(bucket * virtual_lanes) + lane]++;
+                    destination_keys[destination] = key;
+                    destination_indexes[destination] = source_indexes[index];
+                }
+            }
+            Cuda.SyncThreads();
+
+            uint* key_swap = source_keys;
+            source_keys = destination_keys;
+            destination_keys = key_swap;
+            int* index_swap = source_indexes;
+            source_indexes = destination_indexes;
+            destination_indexes = index_swap;
+        }
+
+        for (int pos = thread; pos < count; pos += block_threads)
+        {
+            uint key = source_keys[pos];
+            if (pos > 0 && source_keys[pos - 1] == key)
+                continue;
+            int end = pos + 1;
+            while (end < count && source_keys[end] == key)
+                end++;
+            float mid_rank = pos + ((end - pos + 1.0f) / 2.0f);
+            for (int k = pos; k < end; k++)
+                ranks_out[source_indexes[k]] = mid_rank;
+        }
+        Cuda.SyncThreads();
     }
 
     [CudaDevice]
@@ -961,6 +1094,12 @@ internal static unsafe class VectorModule
             case 36:
                 if (thread == 0) mathblocks_set_vector_shape(output, first->count);
                 mathblocks_vector_sync(phase);
+                if (first_count >= 64 && output->scratch_pointer != 0)
+                {
+                    if (phase == 0 || phase == 1)
+                        mathblocks_parallel_radix_ranks(a, first_count, result, (uint*)output->scratch_pointer, output);
+                    break;
+                }
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
                     // Every row of the input is read by the rank of each row; each thread checks its own row, and the rows

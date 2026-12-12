@@ -22,10 +22,6 @@ public sealed class ProductRouteParityTests
     // One count above 2^24 + 1 trues: the float of the count of true rows cannot be exact there.
     private const int HugeRows = (1 << 24) + 1;
 
-    // The device rank of a row compares it with every other row, so its cost is O(n^2) in the rows on the device (my reading of the kernel's cost; it is not measured). On CoreCLR the block
-    // sorts the indices once, then walks the sorted run (Supprocom.MathBlocks/Blocks/Vector/Rank/V1/VectorRankV1Block.Cpu.cs:9-23): O(n log n) (SortedIndices, Primitives/MathBlockCollectionPrimitives.cs:121).
-    private const int RankRowLimit = 65_537;
-
     // The compute-sanitizer switch, read as the other tests of the repo read it (batch/round4 MathBlockDeviceInvalidMaskTests.cs:57): a few counts, the classes Typical, Mixed and NonFinite,
     // and the chained divide at 129 rows only; every block is still compared.
     private static readonly int[] SmallCounts = [0, 1, 127, 128, 129, 4095];
@@ -144,9 +140,6 @@ public sealed class ProductRouteParityTests
             {
                 var rows = counts[countIndex];
                 if (SmallRun && Array.IndexOf(SmallCounts, rows) < 0)
-                    continue;
-                // vector.rank is O(n^2) on the device (every row counts the rows below it); a cell that takes minutes breaks the one-hour budget, so it stops at 65,537 rows.
-                if (string.Equals(identity, ProductRouteBlocks.Rank, StringComparison.Ordinal) && rows > RankRowLimit)
                     continue;
                 CompareCount(identity, rows, failures);
             }

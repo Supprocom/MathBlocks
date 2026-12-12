@@ -221,6 +221,14 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
                 failures.Add("statistics.kendall-tau-b@1 zero scratch: device returned valid result.");
         }
 
+        CheckWindowRawRowInvalid(device, "statistics.spearman-correlation@1", [x, y], 0, 2, failures);
+        CheckWindowRawRowInvalid(device, "statistics.spearman-correlation@1", [x, y], 1, 3, failures);
+        var x80 = MathBlockValue.Vector(Enumerable.Range(1, 80).Select(i => (float)((i * 13) % 37)).ToArray());
+        var y80 = MathBlockValue.Vector(Enumerable.Range(1, 80).Select(i => (float)((i * 29) % 41)).ToArray());
+        CheckWindowRawRowInvalid(device, "statistics.spearman-correlation@1", [x80, y80], 0, 17, failures);
+        CheckWindowRawRowInvalid(device, "statistics.spearman-correlation@1", [x80, y80], 1, 63, failures);
+        CheckWindowRawRowInvalid(device, "vector.rank@1", [x80], 0, 42, failures);
+
         FailD5("D5 0.8.0 window port validity checks", failures);
     }
 

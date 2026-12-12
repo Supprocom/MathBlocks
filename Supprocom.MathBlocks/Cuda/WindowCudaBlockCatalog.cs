@@ -172,7 +172,8 @@ internal static class WindowCudaBlockCatalog
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         44 or 47 or 48 => width,
-        2 or 3 or 4 or 8 or 21 => width * 2,
+        2 or 3 or 4 or 8 => width * 2,
+        21 => width * 3,
         22 => width * (width - 1),
         15 => width * (width + 1),
         53 or 54 => 118,
