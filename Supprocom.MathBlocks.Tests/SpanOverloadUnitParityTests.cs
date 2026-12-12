@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 
@@ -25,6 +27,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
     private const int MinimumRows = 128;
     private const int MinimumBuffer = 4_096;
     private const int ReportedFailures = 60;
+    private const string DigestVariable = "MATHBLOCKS_SPAN_PARITY_TSV";
     private const string RefusalMessage = "The operation does not return a vector or a Boolean vector.";
 
     private static readonly Type ContextType = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockDomainContext", throwOnError: true)!;
@@ -62,6 +65,8 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         var failures = new List<string>();
         var covered = new SortedSet<string>(StringComparer.Ordinal);
         var comparisons = 0;
+        var digestPath = Environment.GetEnvironmentVariable(DigestVariable);
+        var digest = string.IsNullOrEmpty(digestPath) ? null : new DigestLines();
         foreach (var (contract, operation) in SpanOperations(failures))
         {
             covered.Add(operation.Identity);
@@ -71,13 +76,14 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
                 {
                     comparisons++;
                     var label = $"{operation.Identity}/{baseName}/{patternName}";
-                    var failure = Check(contract, operation, label, inputs);
+                    var failure = Check(contract, operation, label, inputs, digest);
                     if (failure is not null)
                         failures.Add(failure);
                 }
             }
         }
 
+        digest?.Write(digestPath!);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"span-kernel operations: {covered.Count}, comparisons: {comparisons}"));
         foreach (var identity in covered)
             output.WriteLine("  " + identity);
@@ -224,7 +230,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         return result;
     }
 
-    private static string? Check(MathBlockCudaOperationContract contract, MathBlockOperation operation, string label, MathBlockValue[] inputs)
+    private static string? Check(MathBlockCudaOperationContract contract, MathBlockOperation operation, string label, MathBlockValue[] inputs, DigestLines? digest)
     {
         MathBlockValue expected = default;
         var expectedError = Record.Exception(() => { expected = contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs); });
@@ -232,6 +238,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         var buffer = new float[vectorKind ? expected.Type.Rows : Math.Max(MinimumBuffer, 2 * inputs.Max(static input => input.Type.Rows))];
         MathBlockEvaluation actual = default;
         var actualError = Record.Exception(() => { actual = contract.EvaluateCoreCLR(inputs, buffer, MathBlockDomainOptions.Default); });
+        digest?.Add(operation, label, inputs, (expectedError, expected), (actualError, actual, buffer));
         if (expectedError is not null)
             return SameException(label, expectedError, actualError);
         if (expected.IsValid && expected.Type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
@@ -280,5 +287,62 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         var context = Activator.CreateInstance(ContextType, BindingFlags.Instance | BindingFlags.NonPublic, null, [MathBlockDomainOptions.Default, true], CultureInfo.InvariantCulture)!;
         _ = EvaluateWithContext.Invoke(operation, [inputs, context]);
         return (long)NonConvergedProperty.GetValue(context)!;
+    }
+
+    // One TSV line per comparison for the span overload and for the allocating Evaluate, for diffing two builds of the library.
+    private sealed class DigestLines
+    {
+        private readonly List<string> span = [];
+        private readonly List<string> evaluate = [];
+
+        public void Add(
+            MathBlockOperation operation,
+            string label,
+            MathBlockValue[] inputs,
+            (Exception? Error, MathBlockValue Value) expected,
+            (Exception? Error, MathBlockEvaluation Result, float[] Buffer) actual)
+        {
+            var key = operation.Identity + "\t" + label + "\t";
+            if (expected.Error is not null)
+                evaluate.Add(key + Outcome(expected.Error) + "\t-\t-\t-\t-");
+            else
+            {
+                float[] rows = expected.Value.Type.Kind switch
+                {
+                    MathBlockValueKind.Vector => expected.Value.AsVector().ToArray(),
+                    MathBlockValueKind.BooleanVector => [.. expected.Value.AsBooleanVector().ToArray().Select(static flag => flag ? 1f : 0f)],
+                    _ => []
+                };
+                var isSeries = expected.Value.Type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector;
+                var bits = expected.Value.IsValid && isSeries ? Sha(rows) : "-";
+                evaluate.Add(key + Line("ok", expected.Value.Type.Rows, expected.Value.IsValid, NonConvergedOf(operation, inputs), bits));
+            }
+
+            if (actual.Error is not null)
+                span.Add(key + Outcome(actual.Error) + "\t-\t-\t-\t-");
+            else
+            {
+                var count = Math.Min(actual.Result.Rows, actual.Buffer.Length);
+                var bits = actual.Result.IsValid ? Sha(actual.Buffer.AsSpan(0, count)) : "-";
+                span.Add(key + Line("ok", actual.Result.Rows, actual.Result.IsValid, actual.Result.NonConvergedCount, bits));
+            }
+        }
+
+        public void Write(string path)
+        {
+            span.Sort(StringComparer.Ordinal);
+            evaluate.Sort(StringComparer.Ordinal);
+            File.WriteAllLines(path, span);
+            File.WriteAllLines(path + ".evaluate.tsv", evaluate);
+        }
+
+        private static string Outcome(Exception error) =>
+            "throw:" + error.GetType().FullName + ":" + error.Message.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+
+        private static string Line(string outcome, int rows, bool valid, long nonConverged, string bits) =>
+            string.Create(CultureInfo.InvariantCulture, $"{outcome}\t{rows}\t{(valid ? 1 : 0)}\t{nonConverged}\t{bits}");
+
+        private static string Sha(ReadOnlySpan<float> values) =>
+            Convert.ToHexStringLower(SHA256.HashData(MemoryMarshal.AsBytes(values)));
     }
 }
