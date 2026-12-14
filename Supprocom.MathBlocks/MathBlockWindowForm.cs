@@ -79,7 +79,17 @@ internal sealed class MathBlockWindowForm
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
         var list = listBuffers ??= new MathBlockValue[8][];
-        var buffer = inputs.Length < list.Length ? list[inputs.Length] ??= new MathBlockValue[inputs.Length] : new MathBlockValue[inputs.Length];
+        MathBlockValue[] buffer;
+        if (inputs.Length < list.Length && list[inputs.Length] is { } cached)
+        {
+            list[inputs.Length] = null!;
+            buffer = cached;
+        }
+        else
+        {
+            buffer = new MathBlockValue[inputs.Length];
+        }
+
         inputs.CopyTo(buffer);
         try
         {
@@ -95,7 +105,10 @@ internal sealed class MathBlockWindowForm
         }
         finally
         {
-            Array.Clear(buffer);
+            for (var index = 0; index < buffer.Length; index++)
+                buffer[index] = default;
+            if (inputs.Length < list.Length)
+                list[inputs.Length] = buffer;
         }
 
         if (validityForm)
@@ -228,39 +241,63 @@ internal sealed class MathBlockWindowForm
     internal MathBlockUnit ResolveResultUnit(IReadOnlyList<MathBlockType> sourceTypes) =>
         ResolveSourceType(sourceTypes, out _).Unit;
 
+    [ThreadStatic]
+    private static MathBlockType[][]? sourceTypeBuffers;
+
     // The source resolver sees shapeless series types, so equal-length checks happen per evaluation and unequal
     // lengths give an invalid result rather than a type error.
     private MathBlockType ResolveSourceType(IReadOnlyList<MathBlockType> types, out int rows)
     {
-        var sourceTypes = new MathBlockType[source.Arity];
+        var buffers = sourceTypeBuffers ??= new MathBlockType[8][];
+        MathBlockType[] sourceTypes;
+        if (source.Arity < buffers.Length && buffers[source.Arity] is { } cached)
+        {
+            buffers[source.Arity] = null!;
+            sourceTypes = cached;
+        }
+        else
+        {
+            sourceTypes = new MathBlockType[source.Arity];
+        }
+
         rows = 0;
         var consistent = true;
-        for (var index = 0; index < source.Arity; index++)
+        try
         {
-            var type = types[index];
-            if (!series[index])
+            for (var index = 0; index < source.Arity; index++)
             {
-                sourceTypes[index] = type;
-                continue;
+                var type = types[index];
+                if (!series[index])
+                {
+                    sourceTypes[index] = type;
+                    continue;
+                }
+                if (type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+                    throw new InvalidOperationException($"Expected a series input, but found '{type.Kind}'.");
+                if (type.Rows > 0)
+                {
+                    if (rows == 0)
+                        rows = type.Rows;
+                    else if (rows != type.Rows)
+                        consistent = false;
+                }
+                sourceTypes[index] = new MathBlockType(type.Kind, type.Unit);
             }
-            if (type.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
-                throw new InvalidOperationException($"Expected a series input, but found '{type.Kind}'.");
-            if (type.Rows > 0)
-            {
-                if (rows == 0)
-                    rows = type.Rows;
-                else if (rows != type.Rows)
-                    consistent = false;
-            }
-            sourceTypes[index] = new MathBlockType(type.Kind, type.Unit);
+            if (!consistent)
+                rows = 0;
+            var output = source.ResolveOutputType(sourceTypes);
+            MathBlockTypeRules.RequireKind(
+                output,
+                lift == MathBlockWindowLift.Scalar ? MathBlockValueKind.Scalar : MathBlockValueKind.Vector);
+            return output;
         }
-        if (!consistent)
-            rows = 0;
-        var output = source.ResolveOutputType(sourceTypes);
-        MathBlockTypeRules.RequireKind(
-            output,
-            lift == MathBlockWindowLift.Scalar ? MathBlockValueKind.Scalar : MathBlockValueKind.Vector);
-        return output;
+        finally
+        {
+            for (var index = 0; index < sourceTypes.Length; index++)
+                sourceTypes[index] = default;
+            if (source.Arity < buffers.Length)
+                buffers[source.Arity] = sourceTypes;
+        }
     }
 
     private static void RequireWidthType(MathBlockType type)

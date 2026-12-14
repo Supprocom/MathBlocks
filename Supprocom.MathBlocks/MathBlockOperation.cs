@@ -166,6 +166,12 @@ public sealed class MathBlockOperation
     internal MathBlockType ResolveOutputTypeForSpan(MathBlockType[] types)
     {
         RequireArity(types.Length);
+        if (TypeSignature is { } signature &&
+            MathBlockTypeSignatures.ResolveStatus(signature, types, out var resolved) == MathBlockTypeRuleStatus.Ok)
+        {
+            return resolved;
+        }
+
         return typeResolver(types);
     }
 

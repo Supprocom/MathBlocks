@@ -29,7 +29,7 @@ internal static class Program
         }
 
         var contracts = MathBlockCudaDeviceModule.Operations;
-        Require(contracts.Count == 537, "The external contract must contain 537 operations.");
+        Require(contracts.Count == 573, "The external contract must contain 573 operations.");
         Require(
             contracts.Select(contract => contract.Identity).SequenceEqual(
                 MathBlockCatalog.Standard.Operations.Select(operation => operation.Identity),

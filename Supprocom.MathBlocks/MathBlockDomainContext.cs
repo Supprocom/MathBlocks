@@ -16,9 +16,15 @@ internal sealed class MathBlockDomainContext
         this.counting = counting;
     }
 
-    internal MathBlockDomainOptions Options { get; }
+    internal MathBlockDomainOptions Options { get; private set; }
 
     internal long NonConverged => Interlocked.Read(ref nonConverged);
+
+    internal void Reset(MathBlockDomainOptions options)
+    {
+        Options = options;
+        nonConverged = 0;
+    }
 
     internal void RecordNonConvergence()
     {

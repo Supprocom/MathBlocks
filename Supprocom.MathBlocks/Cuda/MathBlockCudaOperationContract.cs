@@ -163,17 +163,18 @@ public sealed class MathBlockCudaOperationContract
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.EnsureValid();
-        var outputType = operation.ResolveOutputTypeForSpan(TypesOf(inputs));
+        var outputType = ResolveOutputType(inputs);
         if (AnyInvalid(inputs))
             return new MathBlockEvaluation(false, outputType.Rows, 0);
         if (SpanKernel is { } evaluate)
         {
-            var context = new MathBlockDomainContext(domainOptions);
+            var context = RentContext(domainOptions);
             try
             {
                 var result = evaluate(inputs, output, domainOptions, context);
                 if (!result.IsValid)
                     return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+                RequireDeclaredShape(outputType, result.Rows);
                 RequireOutput(output, result.Rows);
                 return result;
             }
@@ -188,6 +189,10 @@ public sealed class MathBlockCudaOperationContract
             catch (IndexOutOfRangeException)
             {
                 return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            finally
+            {
+                ReturnContext(context);
             }
         }
 
@@ -213,15 +218,16 @@ public sealed class MathBlockCudaOperationContract
         const string formPrefix = "elementwise.";
         if (SpanRowKernel is { } evaluate)
         {
-            var outputType = operation.ResolveOutputTypeForSpan(TypesOf(inputs));
+            var outputType = ResolveOutputType(inputs);
             if (AnyInvalid(inputs))
                 return new MathBlockEvaluation(false, outputType.Rows, 0);
-            var context = new MathBlockDomainContext(domainOptions);
+            var context = RentContext(domainOptions);
             try
             {
                 var result = evaluate(inputs, output, rowValid, domainOptions, context);
                 if (!result.IsValid)
                     return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+                RequireDeclaredShape(outputType, result.Rows);
                 RequireOutput(output, result.Rows);
                 return result;
             }
@@ -236,6 +242,10 @@ public sealed class MathBlockCudaOperationContract
             catch (IndexOutOfRangeException)
             {
                 return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+            }
+            finally
+            {
+                ReturnContext(context);
             }
         }
 
@@ -293,15 +303,75 @@ public sealed class MathBlockCudaOperationContract
     [ThreadStatic]
     private static MathBlockType[][]? typeBuffers;
 
-    private static MathBlockType[] TypesOf(ReadOnlySpan<MathBlockValue> inputs)
+    [ThreadStatic]
+    private static MathBlockDomainContext? spanContext;
+
+    private static MathBlockDomainContext RentContext(MathBlockDomainOptions domainOptions)
     {
+        if (spanContext is { } cached)
+        {
+            spanContext = null;
+            cached.Reset(domainOptions);
+            return cached;
+        }
+
+        return new MathBlockDomainContext(domainOptions);
+    }
+
+    private static void ReturnContext(MathBlockDomainContext context)
+    {
+        context.Reset(MathBlockDomainOptions.Default);
+        spanContext = context;
+    }
+
+    private MathBlockType ResolveOutputType(ReadOnlySpan<MathBlockValue> inputs)
+    {
+        if (inputs.Length == operation.Arity && inputs.Length <= 8 && operation.TypeSignature is { } signature)
+        {
+            Span<MathBlockType> stackTypes = stackalloc MathBlockType[8];
+            for (var index = 0; index < inputs.Length; index++)
+                stackTypes[index] = inputs[index].Type;
+            if (MathBlockTypeSignatures.ResolveStatus(signature, stackTypes[..inputs.Length], out var resolved) == MathBlockTypeRuleStatus.Ok)
+                return resolved;
+        }
+
         var buffers = typeBuffers ??= new MathBlockType[8][];
-        var types = inputs.Length < buffers.Length
-            ? buffers[inputs.Length] ??= new MathBlockType[inputs.Length]
-            : new MathBlockType[inputs.Length];
+        MathBlockType[] types;
+        if (inputs.Length < buffers.Length && buffers[inputs.Length] is { } cached)
+        {
+            buffers[inputs.Length] = null!;
+            types = cached;
+        }
+        else
+        {
+            types = new MathBlockType[inputs.Length];
+        }
+
         for (var index = 0; index < inputs.Length; index++)
             types[index] = inputs[index].Type;
-        return types;
+        try
+        {
+            return operation.ResolveOutputTypeForSpan(types);
+        }
+        finally
+        {
+            for (var index = 0; index < types.Length; index++)
+                types[index] = default;
+            if (inputs.Length < buffers.Length)
+                buffers[inputs.Length] = types;
+        }
+    }
+
+    private void RequireDeclaredShape(MathBlockType outputType, int actualRows)
+    {
+        if (outputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+            throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
+        if ((outputType.Rows != 0 && outputType.Rows != actualRows) || outputType.Columns != 0)
+        {
+            var actualType = new MathBlockType(outputType.Kind, outputType.Unit, actualRows);
+            throw new InvalidOperationException(
+                $"Operation '{operation.Identity}' returned '{actualType}', but its declared type is '{outputType}'.");
+        }
     }
 
     // The invalid-input rule of MathBlockOperation.EvaluateWith: any invalid input gives an invalid result.
