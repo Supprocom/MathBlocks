@@ -144,7 +144,7 @@ public sealed class MathBlockWindowMaskedPlanTests
     private static long EarlierScratch(int source, long width) => source switch
     {
         44 or 47 or 48 => width,
-        2 or 3 or 8 or 21 => width * 2,
+        2 or 3 or 4 or 8 or 21 => width * 2,
         22 => width * (width - 1),
         15 => width * (width + 1),
         53 or 54 => 118,

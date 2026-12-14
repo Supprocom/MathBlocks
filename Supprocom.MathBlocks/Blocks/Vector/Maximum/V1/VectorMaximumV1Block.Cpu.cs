@@ -10,7 +10,7 @@ public static partial class MathBlockVectorMath
         {
             var best = span[0];
             if (float.IsNaN(best))
-                return Math.NaN;
+                return span.Length == 1 ? best : Math.NaN;
             for (var index = 1; index < span.Length; index++)
             {
                 var current = span[index];
