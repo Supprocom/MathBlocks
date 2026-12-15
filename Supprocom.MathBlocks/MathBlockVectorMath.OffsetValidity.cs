@@ -91,7 +91,7 @@ public static partial class MathBlockVectorMath
         var chunkMaxRows = blocksPerChunk * width;
         var unavailChunk = GrowIntScratch(ref offsetLastUnavailableScratch, chunkMaxRows + width + 4);
         var prefix = GrowDoubleScratch(ref offsetChunkPrefixScratch, chunkMaxRows + width + 1);
-        var quadScratch = GrowDoubleScratch(ref offsetQuadScratch, 12 * width);
+        var quadScratch = GrowDoubleScratch(ref offsetQuadScratch, 8 * width);
 
         long decidedRows = 0;
         long bandRows = 0;
@@ -121,7 +121,7 @@ public static partial class MathBlockVectorMath
             if (FillChunkReachableValidity(counts, ref Unsafe.Add(ref unavailRef, width - 1), start, end, chunkRow, chunkRows, rowValid))
             {
                 var margin = baseMargin + prefixMarginScale * FastMax(maxPrevAbs, maxNewAbs);
-                SweepAndDecideChunk(x, ref prefRef, ref scratchRef, ref flags, chunkRow, start, chunkRows, width, margin, ref decidedRows, ref bandRows);
+                SweepAndDecideChunk(x, ref prefRef, ref scratchRef, ref flags, rowValid.Length, chunkRow, start, chunkRows, width, margin, ref decidedRows, ref bandRows);
             }
 
             if (hasNextChunk)
@@ -239,41 +239,35 @@ public static partial class MathBlockVectorMath
         var offset = 0;
         if (Sse2.IsSupported)
         {
-            var expMask = Vector128.Create(0x7f80_0000u);
+            var expMask = Vector128.Create(0x7f80_0000);
             var carryVec = Vector128.Create(carry);
+            var accVec = Vector128.Create(acc);
             for (; offset + 4 <= count; offset += 4)
             {
                 var idx = startIndex + offset;
                 var f4 = Vector128.LoadUnsafe(ref xRef, (nuint)idx);
-                if (!Vector128.EqualsAny(f4.AsUInt32() & expMask, expMask))
+                var rawFlags = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref xValidBytes, idx));
+                if (rawFlags == 0x0101_0101u && !Vector128.EqualsAny(f4.AsInt32() & expMask, expMask))
                 {
-                    var rawFlags = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref xValidBytes, idx));
-                    if (rawFlags == 0x0101_0101u)
-                    {
-                        carryVec.StoreUnsafe(ref unavailDest, (nuint)offset);
-                        var d01 = Vector128.WidenLower(f4);
-                        var d23 = Vector128.WidenUpper(f4);
-                        var out01 = Vector128.Create(acc) + d01 + Sse2.UnpackLow(Vector128<double>.Zero, d01);
-                        out01.StoreUnsafe(ref destOrigin, (nuint)(offset + 1));
-                        acc = out01.GetElement(1);
-                        var out23 = Vector128.Create(acc) + d23 + Sse2.UnpackLow(Vector128<double>.Zero, d23);
-                        out23.StoreUnsafe(ref destOrigin, (nuint)(offset + 3));
-                        acc = out23.GetElement(1);
-                        maxVec = VecMax(maxVec, VecMax(Vector128.Abs(out01), Vector128.Abs(out23)));
-                        continue;
-                    }
-
-                    AdvancePartialFlags4(f4, rawFlags, idx, offset, ref carryVec, ref acc, ref unavailDest, ref destOrigin, ref maxVec);
+                    carryVec.StoreUnsafe(ref unavailDest, (nuint)offset);
+                    var d01 = Vector128.WidenLower(f4);
+                    var d23 = Vector128.WidenUpper(f4);
+                    var loc01 = d01 + Sse2.UnpackLow(Vector128<double>.Zero, d01);
+                    var loc23 = Sse2.UnpackHigh(loc01, loc01) + (d23 + Sse2.UnpackLow(Vector128<double>.Zero, d23));
+                    var out01 = accVec + loc01;
+                    var out23 = accVec + loc23;
+                    out01.StoreUnsafe(ref destOrigin, (nuint)(offset + 1));
+                    out23.StoreUnsafe(ref destOrigin, (nuint)(offset + 3));
+                    accVec = Sse2.UnpackHigh(out23, out23);
+                    maxVec = VecMax(maxVec, VecMax(Vector128.Abs(out01), Vector128.Abs(out23)));
                     continue;
                 }
 
-                carry = carryVec.GetElement(0);
-                for (var sub = 0; sub < 4; sub++)
-                    StepSinglePrefixAndUnavailable(ref xRef, ref xValidBytes, idx + sub, offset + sub, ref carry, ref acc, ref unavailDest, ref destOrigin, ref maxVec);
-                carryVec = Vector128.Create(carry);
+                AdvanceMixedFlags4(f4, rawFlags, idx, offset, expMask, ref carryVec, ref accVec, ref unavailDest, ref destOrigin, ref maxVec);
             }
 
             carry = carryVec.GetElement(0);
+            acc = accVec.GetElement(0);
         }
 
         for (; offset < count; offset++)
@@ -285,41 +279,44 @@ public static partial class MathBlockVectorMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void AdvancePartialFlags4(
+    private static void AdvanceMixedFlags4(
         Vector128<float> f4,
         uint rawFlags,
         int idx,
         int offset,
+        Vector128<int> expMask,
         ref Vector128<int> carryVec,
-        ref double acc,
+        ref Vector128<double> accVec,
         ref int unavailDest,
         ref double destOrigin,
         ref Vector128<double> maxVec)
     {
         var none = Vector128.Create(int.MinValue);
         var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(rawFlags).AsByte())).AsInt32();
-        var zeroLane = Vector128.Equals(flagInts, Vector128<int>.Zero);
-        var tag = Vector128.ConditionalSelect(zeroLane, Vector128.Create(idx) + Vector128.Create(0, 1, 2, 3), none);
+        var goodLane = Vector128.LessThan(f4.AsInt32() & expMask, expMask) & ~Vector128.Equals(flagInts, Vector128<int>.Zero);
+
+        var tag = Vector128.ConditionalSelect(~goodLane, Vector128.Create(idx) + Vector128.Create(0, 1, 2, 3), none);
         tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)), tag);
         tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 0, 1)), tag);
         tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), carryVec, tag);
         tag.StoreUnsafe(ref unavailDest, (nuint)offset);
         carryVec = Vector128.Shuffle(tag, Vector128.Create(3, 3, 3, 3));
 
-        var validLane = ~zeroLane;
-        var m01 = Sse2.UnpackLow(validLane, validLane).AsDouble();
-        var m23 = Sse2.UnpackHigh(validLane, validLane).AsDouble();
-        var d01 = Vector128.WidenLower(f4) & m01;
-        var base01 = Vector128.Create(acc) & Sse2.UnpackLow(m01, m01 & Sse2.UnpackHigh(m01, m01));
-        var out01 = (base01 + Sse2.UnpackLow(Vector128<double>.Zero, d01) + d01) & m01;
+        var cleanF4 = (f4.AsInt32() & goodLane).AsSingle();
+        var m01 = Sse2.UnpackLow(goodLane, goodLane).AsDouble();
+        var m23 = Sse2.UnpackHigh(goodLane, goodLane).AsDouble();
+        var d01 = Vector128.WidenLower(cleanF4);
+        var d23 = Vector128.WidenUpper(cleanF4);
+        var prop01 = Sse2.UnpackLow(m01, m01 & Sse2.UnpackHigh(m01, m01));
+        var prop23Local = Sse2.UnpackLow(m23, m23 & Sse2.UnpackHigh(m23, m23));
+        var prop23 = Sse2.UnpackHigh(prop01, prop01) & prop23Local;
+        var loc01 = (d01 + Sse2.UnpackLow(Vector128<double>.Zero, d01)) & m01;
+        var loc23 = (Sse2.UnpackHigh(loc01, loc01) & prop23Local) + ((d23 + Sse2.UnpackLow(Vector128<double>.Zero, d23)) & m23);
+        var out01 = (accVec & prop01) + loc01;
+        var out23 = (accVec & prop23) + loc23;
         out01.StoreUnsafe(ref destOrigin, (nuint)(offset + 1));
-
-        var acc1 = Sse2.UnpackHigh(out01, out01);
-        var d23 = Vector128.WidenUpper(f4) & m23;
-        var base23 = acc1 & Sse2.UnpackLow(m23, m23 & Sse2.UnpackHigh(m23, m23));
-        var out23 = (base23 + Sse2.UnpackLow(Vector128<double>.Zero, d23) + d23) & m23;
         out23.StoreUnsafe(ref destOrigin, (nuint)(offset + 3));
-        acc = out23.GetElement(1);
+        accVec = Sse2.UnpackHigh(out23, out23);
         maxVec = VecMax(maxVec, VecMax(Vector128.Abs(out01), Vector128.Abs(out23)));
     }
 
@@ -369,6 +366,7 @@ public static partial class MathBlockVectorMath
         ref double prefRef,
         ref double scratchRef,
         ref byte flags,
+        int totalRows,
         int chunkRow,
         int start,
         int chunkRows,
@@ -380,11 +378,23 @@ public static partial class MathBlockVectorMath
         var relBlock = 0;
         if (Avx.IsSupported && chunkRows >= 4 * width)
         {
-            relBlock = SweepQuadBlocksAvx(
-                x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
-                chunkRows, width, margin, out var quadDecided, out var quadBand);
-            decidedRows += quadDecided;
-            bandRows += quadBand;
+            if (width <= 16)
+            {
+                relBlock = SweepQuadBlocksPacked16Avx(
+                    x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
+                    totalRows - chunkRow, chunkRows, width, margin, out var smallDecided, out var smallBand);
+                decidedRows += smallDecided;
+                bandRows += smallBand;
+            }
+
+            if (relBlock + 4 * width <= chunkRows)
+            {
+                relBlock = SweepQuadBlocksAvx(
+                    x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
+                    relBlock, chunkRows, width, margin, out var quadDecided, out var quadBand);
+                decidedRows += quadDecided;
+                bandRows += quadBand;
+            }
         }
 
         if (relBlock < chunkRows)
@@ -396,11 +406,12 @@ public static partial class MathBlockVectorMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static int SweepQuadBlocksAvx(
+    private static int SweepQuadBlocksPacked16Avx(
         ReadOnlySpan<float> chunkX,
         ref double prefRef,
         ref double scratchRef,
         ref byte chunkFlags,
+        int readableFlags,
         int chunkRows,
         int width,
         double margin,
@@ -411,7 +422,155 @@ public static partial class MathBlockVectorMath
         long localBand = 0;
         var limitVec = Vector256.Create(FloatOverflowThreshold);
         var marginVec = Vector256.Create(margin);
+        var widthMask = (1u << width) - 1u;
+        var readSpan = Math.Max(32, 3 * width + 16);
         var relBlock = 0;
+        for (; relBlock + 4 * width <= chunkRows && relBlock + readSpan <= readableFlags; relBlock += 4 * width)
+        {
+            var b0 = relBlock;
+            var b1 = b0 + width;
+            var b2 = b1 + width;
+            var b3 = b2 + width;
+            var validBits = LoadQuadValidBits16(ref chunkFlags, b0, b1, b2, b3, width, widthMask);
+            if (validBits == 0UL)
+                continue;
+
+            var cMax = Vector256<double>.Zero;
+            var cMin = Vector256<double>.Zero;
+            for (var k = width - 1; k >= 1; k--)
+            {
+                var p = LoadQuadPrefix(ref prefRef, b0 + k + 1, b1 + k + 1, b2 + k + 1, b3 + k + 1);
+                var slot = (nuint)(8 * k);
+                cMax = k == width - 1 ? p : Avx.Max(cMax, p);
+                cMin = k == width - 1 ? p : Avx.Min(cMin, p);
+                cMax.StoreUnsafe(ref scratchRef, slot);
+                cMin.StoreUnsafe(ref scratchRef, slot + 4);
+            }
+
+            var p0 = LoadQuadPrefix(ref prefRef, b0 + 1, b1 + 1, b2 + 1, b3 + 1);
+            var wMax0 = width == 1 ? p0 : Avx.Max(cMax, p0);
+            var wMin0 = width == 1 ? p0 : Avx.Min(cMin, p0);
+            var before0 = LoadQuadPrefix(ref prefRef, b0, b1, b2, b3);
+            ClassifyQuadStep16(before0, wMax0, wMin0, marginVec, limitVec, 0, out var overBits, out var bandBits);
+
+            var nMax = Vector256<double>.Zero;
+            var nMin = Vector256<double>.Zero;
+            for (var j = 1; j < width; j++)
+            {
+                var before = j == 1 ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
+                var inc = LoadQuadPrefix(ref prefRef, b1 + j, b2 + j, b3 + j, b3 + width + j);
+                nMax = j == 1 ? inc : Avx.Max(nMax, inc);
+                nMin = j == 1 ? inc : Avx.Min(nMin, inc);
+                var slot = (nuint)(8 * j);
+                var wMax = Avx.Max(Vector256.LoadUnsafe(ref scratchRef, slot), nMax);
+                var wMin = Avx.Min(Vector256.LoadUnsafe(ref scratchRef, slot + 4), nMin);
+                ClassifyQuadStep16(before, wMax, wMin, marginVec, limitVec, j, out var stepOver, out var stepBand);
+                overBits |= stepOver;
+                bandBits |= stepBand;
+            }
+
+            localDecided += System.Numerics.BitOperations.PopCount(validBits & ~bandBits);
+            var toClear = validBits & overBits;
+            if (toClear != 0UL)
+                ClearPackedQuadFlags16(ref chunkFlags, b0, width, toClear);
+
+            var activeBands = validBits & bandBits;
+            if (activeBands != 0UL)
+                localBand += ResolvePackedQuadBands16(chunkX, ref chunkFlags, b0, width, activeBands);
+        }
+
+        outDecided = localDecided;
+        outBand = localBand;
+        return relBlock;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong LoadQuadValidBits16(ref byte chunkFlags, int b0, int b1, int b2, int b3, int width, uint widthMask)
+    {
+        if (Avx2.IsSupported && width <= 8)
+        {
+            var m32 = (uint)~Avx2.MoveMask(Avx2.CompareEqual(Vector256.LoadUnsafe(ref chunkFlags, (nuint)b0), Vector256<byte>.Zero));
+            return (m32 & widthMask)
+                | ((ulong)((m32 >> width) & widthMask) << 16)
+                | ((ulong)((m32 >> (2 * width)) & widthMask) << 32)
+                | ((ulong)((m32 >> (3 * width)) & widthMask) << 48);
+        }
+
+        var zero = Vector128<byte>.Zero;
+        var m0 = (uint)~Sse2.MoveMask(Sse2.CompareEqual(Vector128.LoadUnsafe(ref chunkFlags, (nuint)b0), zero)) & widthMask;
+        var m1 = (uint)~Sse2.MoveMask(Sse2.CompareEqual(Vector128.LoadUnsafe(ref chunkFlags, (nuint)b1), zero)) & widthMask;
+        var m2 = (uint)~Sse2.MoveMask(Sse2.CompareEqual(Vector128.LoadUnsafe(ref chunkFlags, (nuint)b2), zero)) & widthMask;
+        var m3 = (uint)~Sse2.MoveMask(Sse2.CompareEqual(Vector128.LoadUnsafe(ref chunkFlags, (nuint)b3), zero)) & widthMask;
+        return m0 | ((ulong)m1 << 16) | ((ulong)m2 << 32) | ((ulong)m3 << 48);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void ClassifyQuadStep16(
+        Vector256<double> before,
+        Vector256<double> wMax,
+        Vector256<double> wMin,
+        Vector256<double> marginVec,
+        Vector256<double> limitVec,
+        int j,
+        out ulong overStep,
+        out ulong bandStep)
+    {
+        const ulong SpreadMul = 0x0000_2000_4000_8001UL;
+        const ulong SpreadMask = 0x0001_0001_0001_0001UL;
+        var largest = Avx.Max(wMax - before, before - wMin);
+        var underMask = Avx.MoveMask(Avx.CompareLessThan(largest + marginVec, limitVec));
+        var overMask = Avx.MoveMask(Avx.CompareGreaterThan(largest - marginVec, limitVec));
+        var bandMask = ~(underMask | overMask) & 0b1111;
+        overStep = (((ulong)(uint)overMask * SpreadMul) & SpreadMask) << j;
+        bandStep = (((ulong)(uint)bandMask * SpreadMul) & SpreadMask) << j;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void ClearPackedQuadFlags16(ref byte chunkFlags, int b0, int width, ulong toClear)
+    {
+        while (toClear != 0UL)
+        {
+            var bit = System.Numerics.BitOperations.TrailingZeroCount(toClear);
+            toClear &= toClear - 1;
+            Unsafe.Add(ref chunkFlags, b0 + (bit >> 4) * width + (bit & 15)) = 0;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static long ResolvePackedQuadBands16(ReadOnlySpan<float> chunkX, ref byte chunkFlags, int b0, int width, ulong activeBands)
+    {
+        long resolved = 0;
+        while (activeBands != 0UL)
+        {
+            var bit = System.Numerics.BitOperations.TrailingZeroCount(activeBands);
+            activeBands &= activeBands - 1;
+            resolved++;
+            var rel = b0 + (bit >> 4) * width + (bit & 15);
+            if (!SumSpanIsFinite(chunkX.Slice(rel, width)))
+                Unsafe.Add(ref chunkFlags, rel) = 0;
+        }
+
+        return resolved;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int SweepQuadBlocksAvx(
+        ReadOnlySpan<float> chunkX,
+        ref double prefRef,
+        ref double scratchRef,
+        ref byte chunkFlags,
+        int startRelBlock,
+        int chunkRows,
+        int width,
+        double margin,
+        out long outDecided,
+        out long outBand)
+    {
+        long localDecided = 0;
+        long localBand = 0;
+        var limitVec = Vector256.Create(FloatOverflowThreshold);
+        var marginVec = Vector256.Create(margin);
+        var relBlock = startRelBlock;
         for (; relBlock + 4 * width <= chunkRows; relBlock += 4 * width)
         {
             if (width >= 16 && !AnyValidRow(ref chunkFlags, relBlock, 4 * width))
@@ -426,12 +585,11 @@ public static partial class MathBlockVectorMath
             for (var k = width - 1; k >= 1; k--)
             {
                 var p = LoadQuadPrefix(ref prefRef, b0 + k + 1, b1 + k + 1, b2 + k + 1, b3 + k + 1);
-                var slot = (nuint)(12 * k);
+                var slot = (nuint)(8 * k);
                 cMax = k == width - 1 ? p : Avx.Max(cMax, p);
                 cMin = k == width - 1 ? p : Avx.Min(cMin, p);
                 cMax.StoreUnsafe(ref scratchRef, slot);
                 cMin.StoreUnsafe(ref scratchRef, slot + 4);
-                p.StoreUnsafe(ref scratchRef, slot + 8);
             }
 
             var p0 = LoadQuadPrefix(ref prefRef, b0 + 1, b1 + 1, b2 + 1, b3 + 1);
@@ -444,11 +602,11 @@ public static partial class MathBlockVectorMath
             var nMin = Vector256<double>.Zero;
             for (var j = 1; j < width; j++)
             {
-                var before = j == 1 ? p0 : Vector256.LoadUnsafe(ref scratchRef, (nuint)(12 * (j - 1) + 8));
-                var inc = ShiftAndAppendQuad(before, Unsafe.Add(ref prefRef, b3 + width + j));
+                var before = j == 1 ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
+                var inc = LoadQuadPrefix(ref prefRef, b1 + j, b2 + j, b3 + j, b3 + width + j);
                 nMax = j == 1 ? inc : Avx.Max(nMax, inc);
                 nMin = j == 1 ? inc : Avx.Min(nMin, inc);
-                var slot = (nuint)(12 * j);
+                var slot = (nuint)(8 * j);
                 var wMax = Avx.Max(Vector256.LoadUnsafe(ref scratchRef, slot), nMax);
                 var wMin = Avx.Min(Vector256.LoadUnsafe(ref scratchRef, slot + 4), nMin);
                 DecideQuadAvx(chunkX, ref chunkFlags, b0 + j, width, before, wMax, wMin, marginVec, limitVec, ref localDecided, ref localBand);
@@ -458,19 +616,6 @@ public static partial class MathBlockVectorMath
         outDecided = localDecided;
         outBand = localBand;
         return relBlock;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector256<double> ShiftAndAppendQuad(Vector256<double> before, double next)
-    {
-        if (Avx2.IsSupported && Sse2.IsSupported)
-        {
-            var shifted = Avx2.Permute4x64(before, 0b_11_11_10_01);
-            var hi = Sse2.UnpackLow(shifted.GetUpper(), Vector128.CreateScalarUnsafe(next));
-            return Avx.InsertVector128(shifted, hi, 1);
-        }
-
-        return Vector256.Create(before.GetElement(1), before.GetElement(2), before.GetElement(3), next);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

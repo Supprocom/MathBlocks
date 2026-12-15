@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 
 namespace Supprocom.MathBlocks;
 
@@ -265,35 +266,31 @@ public static partial class MathBlockVectorMath
         var scaledLimitVec = Vector128.Create(ScaledTinyLimit);
         while (row <= toRow - MathBlockSimd.BlockWidth)
         {
-            if (!Vector128.EqualsAny(Vector128.LoadUnsafe(ref rowCounts, (nuint)row), Vector128<float>.Zero))
+            var c4 = Vector128.LoadUnsafe(ref rowCounts, (nuint)row);
+            var zeroCounts = Vector128.Equals(c4, Vector128<float>.Zero).AsInt32();
+            var flagWord = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref flags, row));
+            var v4 = Vector128.LoadUnsafe(ref inputValues, (nuint)row);
+            var vMasked = MaskAvailableValues(v4, flagWord);
+            var vAbs = vMasked.AsInt32() & signMask;
+
+            if (!scaledMode && Vector128.LessThan(vAbs + maxInt, shiftedExpOne) == Vector128<int>.Zero)
             {
-                var flagWord = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref flags, row));
-                var v4 = Vector128.LoadUnsafe(ref inputValues, (nuint)row);
-                var vMasked = flagWord == 0x0101_0101u ? v4 : MaskAvailableValues(v4, flagWord);
-                var vAbs = vMasked.AsInt32() & signMask;
-                if (!scaledMode)
+                var sVec = ComputeUnscaledPrefix4(acc, vMasked, (~zeroCounts).AsSingle());
+                if (Vector128.LessThan((sVec.AsInt32() & signMask) + maxInt, shiftedTiny) == Vector128<int>.Zero)
                 {
-                    var vShifted = vAbs + maxInt;
-                    if (Vector128.LessThan(vShifted, shiftedTiny) == Vector128<int>.Zero
-                        || (acc != 0f && Vector128.LessThan(vShifted, shiftedExpOne) == Vector128<int>.Zero))
-                    {
-                        var s0 = acc + vMasked.GetElement(0);
-                        var s1 = s0 + vMasked.GetElement(1);
-                        var s2 = s1 + vMasked.GetElement(2);
-                        var s3 = s2 + vMasked.GetElement(3);
-                        var sVec = Vector128.Create(s0, s1, s2, s3);
-                        if (Vector128.LessThan((sVec.AsInt32() & signMask) + maxInt, shiftedTiny) == Vector128<int>.Zero)
-                        {
-                            sVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
-                            Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0u);
-                            acc = s3;
-                            StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, flagWord, ref gap);
-                            row += MathBlockSimd.BlockWidth;
-                            continue;
-                        }
-                    }
+                    sVec.StoreUnsafe(ref prefixRef, (nuint)(row + 1));
+                    Unsafe.WriteUnaligned(ref Unsafe.Add(ref scaledRef, row + 1), 0u);
+                    acc = sVec.GetElement(3);
+                    StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, flagWord, ref gap);
+                    row += MathBlockSimd.BlockWidth;
+                    continue;
                 }
-                else if (Vector128.Abs(Vector128.CreateScalarUnsafe(acc)).ToScalar() < HalfScaledTinyLimit
+            }
+
+            var resetMask = zeroCounts.AsSingle().ExtractMostSignificantBits();
+            if (scaledMode && resetMask == 0u)
+            {
+                if (Vector128.Abs(Vector128.CreateScalarUnsafe(acc)).ToScalar() < HalfScaledTinyLimit
                     && Vector128.LessThan(vAbs, eighthTinyVec) == Vector128<int>.AllBitsSet)
                 {
                     acc = StoreScaled4Direct(ref prefixRef, ref scaledRef, row, acc, MathBlockSimd.ScaleUp(vMasked));
@@ -301,7 +298,8 @@ public static partial class MathBlockVectorMath
                     row += MathBlockSimd.BlockWidth;
                     continue;
                 }
-                else if (Vector128.LessThan(vAbs, tinyVec) == Vector128<int>.AllBitsSet)
+
+                if (Vector128.LessThan(vAbs, tinyVec) == Vector128<int>.AllBitsSet)
                 {
                     var sv4 = MathBlockSimd.ScaleUp(vMasked);
                     var sc0 = acc + sv4.GetElement(0);
@@ -319,37 +317,47 @@ public static partial class MathBlockVectorMath
                         continue;
                     }
                 }
-
-                StepMaskedValues4(vMasked, ref prefixRef, ref scaledRef, row, ref acc, ref scaledMode);
-                StoreSegmentAndGap4(ref segmentRef, ref gapRef, row, number, flagWord, ref gap);
-                row += MathBlockSimd.BlockWidth;
-                continue;
             }
 
-            for (var sub = 0; sub < MathBlockSimd.BlockWidth; sub++)
-            {
-                StepPrefixRowScalar(
-                    ref inputValues, ref flags, ref rowCounts, ref prefixRef, ref scaledRef, ref segmentRef, ref gapRef,
-                    row + sub, ref acc, ref scaledMode, ref number, ref gap);
-            }
-
+            StepMaskedValuesWithResets4(vMasked, resetMask, ref prefixRef, ref scaledRef, row, ref acc, ref scaledMode);
+            StoreSegmentAndGapWithResets4(ref segmentRef, ref gapRef, row, zeroCounts, ref number, flagWord, ref gap);
             row += MathBlockSimd.BlockWidth;
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void StepMaskedValues4(
+    private static void StepMaskedValuesWithResets4(
         Vector128<float> vMasked,
+        uint resetMask,
         ref float prefixRef,
         ref byte scaledRef,
         int row,
         ref float acc,
         ref bool scaledMode)
     {
-        StepAvailableValueScalar(vMasked.GetElement(0), ref prefixRef, ref scaledRef, row + 1, ref acc, ref scaledMode);
-        StepAvailableValueScalar(vMasked.GetElement(1), ref prefixRef, ref scaledRef, row + 2, ref acc, ref scaledMode);
-        StepAvailableValueScalar(vMasked.GetElement(2), ref prefixRef, ref scaledRef, row + 3, ref acc, ref scaledMode);
-        StepAvailableValueScalar(vMasked.GetElement(3), ref prefixRef, ref scaledRef, row + 4, ref acc, ref scaledMode);
+        StepLaneWithOptionalReset(vMasked.GetElement(0), (resetMask & 1u) != 0u, ref prefixRef, ref scaledRef, row + 1, ref acc, ref scaledMode);
+        StepLaneWithOptionalReset(vMasked.GetElement(1), (resetMask & 2u) != 0u, ref prefixRef, ref scaledRef, row + 2, ref acc, ref scaledMode);
+        StepLaneWithOptionalReset(vMasked.GetElement(2), (resetMask & 4u) != 0u, ref prefixRef, ref scaledRef, row + 3, ref acc, ref scaledMode);
+        StepLaneWithOptionalReset(vMasked.GetElement(3), (resetMask & 8u) != 0u, ref prefixRef, ref scaledRef, row + 4, ref acc, ref scaledMode);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StepLaneWithOptionalReset(
+        float val,
+        bool reset,
+        ref float prefixRef,
+        ref byte scaledRef,
+        int destIndex,
+        ref float acc,
+        ref bool scaledMode)
+    {
+        if (reset)
+        {
+            acc = 0f;
+            scaledMode = false;
+        }
+
+        StepAvailableValueScalar(val, ref prefixRef, ref scaledRef, destIndex, ref acc, ref scaledMode);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -375,15 +383,54 @@ public static partial class MathBlockVectorMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector128<float> ComputeUnscaledPrefix4(float acc, Vector128<float> vMasked, Vector128<float> keepPrev)
+    {
+        if (Sse.IsSupported)
+        {
+            var r0 = Sse.AddScalar(Sse.And(Vector128.CreateScalarUnsafe(acc), keepPrev), vMasked);
+            var r1 = Sse.AddScalar(Sse.And(r0, Vector128.Shuffle(keepPrev, Vector128.Create(1, 1, 1, 1))), Vector128.Shuffle(vMasked, Vector128.Create(1, 1, 1, 1)));
+            var r2 = Sse.AddScalar(Sse.And(r1, Vector128.Shuffle(keepPrev, Vector128.Create(2, 2, 2, 2))), Vector128.Shuffle(vMasked, Vector128.Create(2, 2, 2, 2)));
+            var r3 = Sse.AddScalar(Sse.And(r2, Vector128.Shuffle(keepPrev, Vector128.Create(3, 3, 3, 3))), Vector128.Shuffle(vMasked, Vector128.Create(3, 3, 3, 3)));
+            return Vector128.Create(r0.ToScalar(), r1.ToScalar(), r2.ToScalar(), r3.ToScalar());
+        }
+
+        var k = keepPrev.AsInt32();
+        var s0 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(acc) & k.GetElement(0)) + vMasked.GetElement(0);
+        var s1 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s0) & k.GetElement(1)) + vMasked.GetElement(1);
+        var s2 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s1) & k.GetElement(2)) + vMasked.GetElement(2);
+        var s3 = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(s2) & k.GetElement(3)) + vMasked.GetElement(3);
+        return Vector128.Create(s0, s1, s2, s3);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreSegmentAndGapWithResets4(
+        ref int segmentRef,
+        ref int gapRef,
+        int row,
+        Vector128<int> zeroCounts,
+        ref int number,
+        uint flagWord,
+        ref int gap)
+    {
+        var segStep = -zeroCounts;
+        segStep += Vector128.Shuffle(segStep, Vector128.Create(0, 0, 1, 2)) & Vector128.Create(0, -1, -1, -1);
+        segStep += Vector128.Shuffle(segStep, Vector128.Create(0, 0, 0, 1)) & Vector128.Create(0, 0, -1, -1);
+        var segVec = Vector128.Create(number) + segStep;
+        segVec.StoreUnsafe(ref segmentRef, (nuint)(row + 1));
+        number = segVec.GetElement(3);
+        StoreGap4Branchless(ref gapRef, row, flagWord, ref gap);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void StoreSegmentAndGap4(ref int segmentRef, ref int gapRef, int row, int number, uint flagWord, ref int gap)
     {
         Vector128.Create(number).StoreUnsafe(ref segmentRef, (nuint)(row + 1));
-        if (flagWord == 0x0101_0101u)
-        {
-            Vector128.Create(gap).StoreUnsafe(ref gapRef, (nuint)row);
-            return;
-        }
+        StoreGap4Branchless(ref gapRef, row, flagWord, ref gap);
+    }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreGap4Branchless(ref int gapRef, int row, uint flagWord, ref int gap)
+    {
         var none = Vector128.Create(int.MinValue);
         var flagInts = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(flagWord).AsByte())).AsInt32();
         var tag = Vector128.ConditionalSelect(Vector128.Equals(flagInts, Vector128<int>.Zero), Vector128.Create(row) + Vector128.Create(0, 1, 2, 3), none);
@@ -443,26 +490,27 @@ public static partial class MathBlockVectorMath
         const uint SignMask = 0x8000_0000u;
         const uint TinyBits = (127u - 100u) << 23;
         const uint ExpOneBits = 1u << 23;
+        const float TwoToThe23 = 8388608f;
         var valAbs = BitConverter.SingleToUInt32Bits(val) & ~SignMask;
-        if (!scaledMode)
+        if (valAbs != 0u)
         {
-            if (valAbs >= TinyBits)
+            if (!scaledMode)
             {
-                var next = acc + val;
-                var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
-                if (nextAbs != 0u && nextAbs < TinyBits)
+                if (valAbs >= TinyBits)
                 {
-                    acc = MathBlockSimd.ScaleUp(next);
-                    scaledMode = true;
+                    var next = acc + val;
+                    var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
+                    if (nextAbs != 0u && nextAbs < TinyBits)
+                    {
+                        acc = MathBlockSimd.ScaleUp(next);
+                        scaledMode = true;
+                    }
+                    else
+                    {
+                        acc = next;
+                    }
                 }
-                else
-                {
-                    acc = next;
-                }
-            }
-            else if (valAbs != 0u)
-            {
-                if (acc == 0f)
+                else if (acc == 0f)
                 {
                     acc = MathBlockSimd.ScaleUp(val);
                     scaledMode = true;
@@ -482,38 +530,43 @@ public static partial class MathBlockVectorMath
                     }
                 }
             }
-        }
-        else if (valAbs < TinyBits)
-        {
-            var nextScaled = acc + MathBlockSimd.ScaleUp(val);
-            if (nextScaled == 0f)
+            else if (valAbs < TinyBits)
             {
-                acc = 0f;
-                scaledMode = false;
+                var nextScaled = acc + MathBlockSimd.ScaleUp(val);
+                if (nextScaled == 0f)
+                {
+                    acc = 0f;
+                    scaledMode = false;
+                }
+                else if (Math.Abs(nextScaled) >= ScaledTinyLimit)
+                {
+                    acc = MathBlockSimd.ScaleDown(nextScaled);
+                    scaledMode = false;
+                }
+                else
+                {
+                    acc = nextScaled;
+                }
             }
-            else if (Math.Abs(nextScaled) >= ScaledTinyLimit)
+            else if (Math.Abs(acc) < TwoToThe23)
             {
-                acc = MathBlockSimd.ScaleDown(nextScaled);
+                acc = val;
                 scaledMode = false;
             }
             else
             {
-                acc = nextScaled;
-            }
-        }
-        else
-        {
-            var next = MathBlockSimd.AddTinySafe(MathBlockSimd.ScaleDown(acc), val);
-            var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
-            if (nextAbs != 0u && nextAbs < TinyBits)
-            {
-                acc = MathBlockSimd.ScaleUp(next);
-                scaledMode = true;
-            }
-            else
-            {
-                acc = next;
-                scaledMode = false;
+                var next = MathBlockSimd.AddTinySafe(MathBlockSimd.ScaleDown(acc), val);
+                var nextAbs = BitConverter.SingleToUInt32Bits(next) & ~SignMask;
+                if (nextAbs != 0u && nextAbs < TinyBits)
+                {
+                    acc = MathBlockSimd.ScaleUp(next);
+                    scaledMode = true;
+                }
+                else
+                {
+                    acc = next;
+                    scaledMode = false;
+                }
             }
         }
 
