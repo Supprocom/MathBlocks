@@ -11,13 +11,8 @@ namespace Supprocom.MathBlocks;
 // evaluator, so the rows are bit-identical.
 internal static class MathBlockSpanKernels
 {
-    // Writes the rows of the operation into output and returns whether the result is valid, its rows and the non-converged
-    // count of the context. An invalid result carries no rows of its own: the contract reports the rows of the output type.
-    // It may throw ArithmeticException, ArgumentOutOfRangeException or IndexOutOfRangeException where the operation's
-    // evaluator throws them; the contract turns them into an invalid result.
     internal delegate MathBlockEvaluation SpanEvaluator(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions options, MathBlockDomainContext context);
 
-    // The same for an elementwise form with its per-row validity: rowValid[i] is the validity sibling's flag of row i.
     internal delegate MathBlockEvaluation RowEvaluator(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions options, MathBlockDomainContext context);
 
     private enum ElementwiseOutput
@@ -33,14 +28,9 @@ internal static class MathBlockSpanKernels
     internal static SpanEvaluator? Find(string identity) =>
         cache.TryGetValue(identity, out var kernel) ? kernel : cache.GetOrAdd(identity, Create);
 
-    // The elementwise form with its per-row validity: row i holds the form's value (the fill where the row is not
-    // computed) and rowValid[i] the validity sibling's flag.
     internal static RowEvaluator? FindRows(string identity) =>
         rowCache.TryGetValue(identity, out var kernel) ? kernel : rowCache.GetOrAdd(identity, CreateRows);
 
-    // The evaluator of a window form or its validity sibling, found by the operation instance and not by identity: the
-    // direct-lift instances of the tests carry the same identities and have none.
-    // The sibling writes 1 for a computed row and 0 for any other, as the Boolean-vector copy of the allocating path does.
     internal static SpanEvaluator? FindWindow(MathBlockOperation operation)
     {
         if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity) || !entry.Form.HasSpanRows)
@@ -53,19 +43,19 @@ internal static class MathBlockSpanKernels
 
     private static SpanEvaluator? Create(string identity) => identity switch
     {
-        "vector.absolute@1" => Unary(static x => Math.Abs(x)),
+        "vector.absolute@1" => UnaryBlock(MathBlockSimd.Absolute, alwaysFinite: true),
         "vector.sign@1" => Unary(static x => Math.Sign(x)),
-        "vector.positive-part@1" => Unary(static x => Math.Max(x, 0f)),
-        "vector.square@1" => Unary(static x => x * x),
-        "vector.square-root@1" => Unary(static x => Math.Sqrt(x)),
+        "vector.positive-part@1" => UnaryBlock(MathBlockSimd.PositivePart, alwaysFinite: true),
+        "vector.square@1" => UnaryBlock(MathBlockSimd.Square, alwaysFinite: false),
+        "vector.square-root@1" => UnaryBlock(MathBlockSimd.SquareRoot, alwaysFinite: false),
         "vector.exponential@1" => Unary(MathBlockScalar.Exponential),
         "vector.natural-logarithm@1" => Unary(MathBlockScalar.NaturalLogarithm),
         "vector.add@1" => Arithmetic(MathBlockSimd.Add),
         "vector.subtract@1" => Arithmetic(MathBlockSimd.Subtract),
         "vector.multiply@1" => Arithmetic(MathBlockSimd.Multiply),
         "vector.divide@1" => Arithmetic(MathBlockSimd.Divide),
-        "vector.scale@1" => WithScalar(static (x, s) => x * s),
-        "vector.add-scalar@1" => WithScalar(static (x, s) => x + s),
+        "vector.scale@1" => WithScalarBlock(MathBlockSimd.Scale),
+        "vector.add-scalar@1" => WithScalarBlock(MathBlockSimd.AddScalar),
         "vector.power@1" => WithScalar(MathBlockScalar.Power),
         "vector.greater-than@1" => Comparison(static (a, b) => a > b),
         "vector.less-than@1" => Comparison(static (a, b) => a < b),
@@ -83,7 +73,6 @@ internal static class MathBlockSpanKernels
     private static MathBlockEvaluation Result(bool valid, int rows, MathBlockDomainContext context) =>
         new(valid, rows, context.NonConverged);
 
-    // An invalid result: the contract reports the rows of the output type.
     private static MathBlockEvaluation Invalid(MathBlockDomainContext context) =>
         new(false, 0, context.NonConverged);
 
@@ -97,8 +86,6 @@ internal static class MathBlockSpanKernels
         }
     }
 
-    // vector.standardize: the mean, deviation and division of MathBlockVectorMath.Standardize, which calls this very
-    // span form for a vector input. An empty vector gives a valid empty result there too.
     private static SpanEvaluator Standardize() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -109,9 +96,6 @@ internal static class MathBlockSpanKernels
             return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
         };
 
-    // vector.repeat: the value of input 0 in count rows, count being input 1. The count goes through the same
-    // RequireNonnegativeInteger as the operation's evaluator (a bad count throws the exception it turns into an invalid
-    // result), and a count above the generated-length limit of the domain options is an invalid result there too.
     private static SpanEvaluator Repeat() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -123,19 +107,28 @@ internal static class MathBlockSpanKernels
             return Result(true, count, context);
         };
 
+    private static SpanEvaluator UnaryBlock(Action<ReadOnlySpan<float>, Span<float>> block, bool alwaysFinite) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+        {
+            var values = inputs[0].AsVector().Span;
+            var rows = values.Length;
+            RequireLength(output, rows);
+            var slice = output[..rows];
+            block(values, slice);
+            return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
+        };
+
     private static SpanEvaluator Unary(Func<float, float> function) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
             RequireLength(output, rows);
-            for (var index = 0; index < values.Length; index++)
+            for (var index = 0; index < rows; index++)
                 output[index] = function(values[index]);
             return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
         };
 
-    // Unequal lengths (one of them empty, since the type resolver rejects two known unequal lengths) are an invalid
-    // result in the operation's evaluator, before it computes anything.
     private static SpanEvaluator Arithmetic(Action<ReadOnlySpan<float>, ReadOnlySpan<float>, Span<float>> block) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -145,8 +138,21 @@ internal static class MathBlockSpanKernels
                 return Invalid(context);
             var rows = left.Length;
             RequireLength(output, rows);
-            block(left, right, output[..rows]);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+            var slice = output[..rows];
+            block(left, right, slice);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
+        };
+
+    private static SpanEvaluator WithScalarBlock(Action<ReadOnlySpan<float>, float, Span<float>> block) =>
+        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+        {
+            var values = inputs[0].AsVector().Span;
+            var scalar = inputs[1].AsScalar();
+            var rows = values.Length;
+            RequireLength(output, rows);
+            var slice = output[..rows];
+            block(values, scalar, slice);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator WithScalar(Func<float, float, float> function) =>
@@ -156,7 +162,7 @@ internal static class MathBlockSpanKernels
             var scalar = inputs[1].AsScalar();
             var rows = values.Length;
             RequireLength(output, rows);
-            for (var index = 0; index < values.Length; index++)
+            for (var index = 0; index < rows; index++)
                 output[index] = function(values[index], scalar);
             return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
         };
@@ -215,11 +221,6 @@ internal static class MathBlockSpanKernels
             return Result(true, rows, context);
         };
 
-    // elementwise.<source> and elementwise-valid.<source>: row i is the source's own kernel on row i, and the fill
-    // (the last argument of the form) where the result is not finite or the kernel raises one of the three exceptions
-    // Evaluate turns into an invalid row. The validity sibling writes 1 for a computed row and 0 otherwise. Vector
-    // arguments of different lengths are an invalid result, and a length of zero is a valid empty result, as in
-    // MathBlockElementwiseForm.EvaluateForm.
     private static SpanEvaluator? CreateElementwise(string identity)
     {
         const string formPrefix = "elementwise.";
@@ -227,9 +228,40 @@ internal static class MathBlockSpanKernels
         var validity = identity.StartsWith(validPrefix, StringComparison.Ordinal);
         if (!validity && !identity.StartsWith(formPrefix, StringComparison.Ordinal))
             return null;
-        var source = FindSource(identity[(validity ? validPrefix.Length : formPrefix.Length)..]);
+        var sourceIdentity = identity[(validity ? validPrefix.Length : formPrefix.Length)..];
+        var source = FindSource(sourceIdentity);
         if (source is null)
             return null;
+
+        if (MathBlockSimd.TryGetElementwiseUnary(sourceIdentity, out var simdUnary) && simdUnary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var values = inputs[0].AsVector().Span;
+                var count = values.Length;
+                RequireLength(output, count);
+                var fill = validity ? 0f : inputs[1].AsScalar();
+                simdUnary(values, fill, validity, output[..count], default);
+                return Result(true, count, context);
+            };
+        }
+
+        if (MathBlockSimd.TryGetElementwiseBinary(sourceIdentity, out var simdBinary) && simdBinary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var count = ElementwiseCount(2, inputs);
+                if (count < 0)
+                    return Invalid(context);
+                RequireLength(output, count);
+                var fill = validity ? 0f : inputs[2].AsScalar();
+                var leftIsVec = ReadArgument(in inputs[0], out var left, out var leftConst);
+                var rightIsVec = ReadArgument(in inputs[1], out var right, out var rightConst);
+                simdBinary(left, leftConst, leftIsVec, right, rightConst, rightIsVec, fill, validity, output[..count], default);
+                return Result(true, count, context);
+            };
+        }
+
         var arity = source.Arity;
         var mode = validity ? ElementwiseOutput.Validity : ElementwiseOutput.Values;
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
@@ -249,9 +281,42 @@ internal static class MathBlockSpanKernels
         const string formPrefix = "elementwise.";
         if (!identity.StartsWith(formPrefix, StringComparison.Ordinal))
             return null;
-        var source = FindSource(identity[formPrefix.Length..]);
+        var sourceIdentity = identity[formPrefix.Length..];
+        var source = FindSource(sourceIdentity);
         if (source is null)
             return null;
+
+        if (MathBlockSimd.TryGetElementwiseUnary(sourceIdentity, out var simdUnary) && simdUnary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var values = inputs[0].AsVector().Span;
+                var count = values.Length;
+                RequireLength(output, count);
+                RequireRowValidLength(rowValid, count);
+                var fill = inputs[1].AsScalar();
+                simdUnary(values, fill, false, output[..count], rowValid[..count]);
+                return Result(true, count, context);
+            };
+        }
+
+        if (MathBlockSimd.TryGetElementwiseBinary(sourceIdentity, out var simdBinary) && simdBinary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var count = ElementwiseCount(2, inputs);
+                if (count < 0)
+                    return Invalid(context);
+                RequireLength(output, count);
+                RequireRowValidLength(rowValid, count);
+                var fill = inputs[2].AsScalar();
+                var leftIsVec = ReadArgument(in inputs[0], out var left, out var leftConst);
+                var rightIsVec = ReadArgument(in inputs[1], out var right, out var rightConst);
+                simdBinary(left, leftConst, leftIsVec, right, rightConst, rightIsVec, fill, false, output[..count], rowValid[..count]);
+                return Result(true, count, context);
+            };
+        }
+
         var arity = source.Arity;
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -259,17 +324,21 @@ internal static class MathBlockSpanKernels
             if (count < 0)
                 return Invalid(context);
             RequireLength(output, count);
-            if (rowValid.Length < count)
-            {
-                throw new ArgumentException(
-                    string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {count} elements; it has {rowValid.Length}."),
-                    nameof(rowValid));
-            }
-
+            RequireRowValidLength(rowValid, count);
             var fill = inputs[arity].AsScalar();
             ElementwiseRows(source, inputs, domainOptions, context, fill, ElementwiseOutput.ValuesWithFlags, output[..count], rowValid[..count]);
             return Result(true, count, context);
         };
+    }
+
+    private static void RequireRowValidLength(Span<bool> rowValid, int count)
+    {
+        if (rowValid.Length < count)
+        {
+            throw new ArgumentException(
+                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {count} elements; it has {rowValid.Length}."),
+                nameof(rowValid));
+        }
     }
 
     private static MathBlockOperation? FindSource(string sourceIdentity)
@@ -287,8 +356,6 @@ internal static class MathBlockSpanKernels
         return null;
     }
 
-    // The row count of the elementwise form: the common length of its vector arguments, or -1 when they differ (the
-    // form's invalid result, as in MathBlockElementwiseForm.TryResolveCount). The form resolver requires at least one.
     private static int ElementwiseCount(int arity, ReadOnlySpan<MathBlockValue> inputs)
     {
         var count = -1;
@@ -306,7 +373,6 @@ internal static class MathBlockSpanKernels
         return count;
     }
 
-    // A vector argument gives its rows, any other (a scalar, by the source's type resolver) its one value.
     private static bool ReadArgument(in MathBlockValue value, out ReadOnlySpan<float> span, out float constant)
     {
         if (value.Type.Kind == MathBlockValueKind.Vector)
@@ -321,8 +387,6 @@ internal static class MathBlockSpanKernels
         return false;
     }
 
-    // The rows of an elementwise form or sibling. A source that reads domain options evaluates its rows under them, as
-    // the form's own per-row path does; otherwise the rows are the source's kernel on each row.
     private static void ElementwiseRows(
         MathBlockOperation source,
         ReadOnlySpan<MathBlockValue> inputs,
@@ -339,25 +403,53 @@ internal static class MathBlockSpanKernels
             return;
         }
 
-        var arity = source.Arity;
-        var unary = source.UnaryKernel;
-        var binary = source.BinaryKernel;
+        if (source.Arity == 1)
+        {
+            RunUnaryElementwiseRows(source.UnaryKernel!, inputs[0].AsVector().Span, fill, mode, output, rowValid);
+            return;
+        }
+
         var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
-        ReadOnlySpan<float> second = default;
-        var constantSecond = 0f;
-        var secondIsVector = arity == 2 && ReadArgument(in inputs[1], out second, out constantSecond);
+        var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
+        RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
+    }
+
+    private static void RunUnaryElementwiseRows(
+        Func<float, float> unary,
+        ReadOnlySpan<float> values,
+        float fill,
+        ElementwiseOutput mode,
+        Span<float> output,
+        Span<bool> rowValid)
+    {
         var count = output.Length;
         var row = 0;
         while (row < count)
         {
             try
             {
-                for (; row < count; row++)
+                if (mode == ElementwiseOutput.Values)
                 {
-                    var x = firstIsVector ? first[row] : constantFirst;
-                    var y = secondIsVector ? second[row] : constantSecond;
-                    var result = arity == 1 ? unary!(x) : binary!(x, y);
-                    StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                    for (; row < count; row++)
+                    {
+                        var result = unary(values[row]);
+                        output[row] = Math.IsFinite(result) ? result : fill;
+                    }
+                }
+                else if (mode == ElementwiseOutput.Validity)
+                {
+                    for (; row < count; row++)
+                        output[row] = Math.IsFinite(unary(values[row])) ? 1f : 0f;
+                }
+                else
+                {
+                    for (; row < count; row++)
+                    {
+                        var result = unary(values[row]);
+                        var finite = Math.IsFinite(result);
+                        output[row] = finite ? result : fill;
+                        rowValid[row] = finite;
+                    }
                 }
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
@@ -368,8 +460,58 @@ internal static class MathBlockSpanKernels
         }
     }
 
-    // The per-row evaluation of MathBlockElementwiseForm.Run: the source operation's own evaluation of each row's scalar
-    // arguments under the context's options, which count its non-converged evaluations.
+    private static void RunBinaryElementwiseRows(
+        Func<float, float, float> binary,
+        ReadOnlySpan<float> first,
+        float constantFirst,
+        bool firstIsVector,
+        ReadOnlySpan<float> second,
+        float constantSecond,
+        bool secondIsVector,
+        float fill,
+        ElementwiseOutput mode,
+        Span<float> output,
+        Span<bool> rowValid)
+    {
+        var count = output.Length;
+        var row = 0;
+        while (row < count)
+        {
+            try
+            {
+                if (firstIsVector && secondIsVector)
+                {
+                    for (; row < count; row++)
+                    {
+                        var result = binary(first[row], second[row]);
+                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                    }
+                }
+                else if (firstIsVector)
+                {
+                    for (; row < count; row++)
+                    {
+                        var result = binary(first[row], constantSecond);
+                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                    }
+                }
+                else
+                {
+                    for (; row < count; row++)
+                    {
+                        var result = binary(constantFirst, second[row]);
+                        StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                StoreRow(mode, output, rowValid, row, false, 0f, fill);
+                row++;
+            }
+        }
+    }
+
     private static void ElementwiseSourceRows(
         MathBlockOperation source,
         ReadOnlySpan<MathBlockValue> inputs,

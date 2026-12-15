@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // The base of a kernel for a scalar-output window form over one series: row end >= width - 1 evaluates the form's
@@ -24,23 +26,70 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
         Span<bool> valid)
     {
         var series = inputs[0].AsVector().Span;
-        var guarded = InvalidOnDomainException;
-        for (var row = 0; row < width - 1; row++)
+        FillPrefix(width - 1, fill, values, valid);
+        if (InvalidOnDomainException)
         {
-            if (!values.IsEmpty)
-                values[row] = fill;
-            if (!valid.IsEmpty)
-                valid[row] = false;
+            RunGuarded(series, count, width, fill, values, valid);
+            return;
         }
+
+        if (!values.IsEmpty && !valid.IsEmpty)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var result = Evaluate(series.Slice(end - width + 1, width));
+                var finite = Math.IsFinite(result);
+                values[end] = finite ? result : fill;
+                valid[end] = finite;
+            }
+
+            return;
+        }
+
+        if (!values.IsEmpty)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var result = Evaluate(series.Slice(end - width + 1, width));
+                values[end] = Math.IsFinite(result) ? result : fill;
+            }
+
+            return;
+        }
+
+        if (!valid.IsEmpty)
+        {
+            for (var end = width - 1; end < count; end++)
+                valid[end] = Math.IsFinite(Evaluate(series.Slice(end - width + 1, width)));
+        }
+    }
+
+    internal static void FillPrefix(int prefixCount, float fill, Span<float> values, Span<bool> valid)
+    {
+        if (prefixCount <= 0)
+            return;
+        if (!values.IsEmpty)
+            values[..prefixCount].Fill(fill);
+        if (!valid.IsEmpty)
+            valid[..prefixCount].Clear();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void StoreRow(int row, float result, float fill, Span<float> values, Span<bool> valid)
+    {
+        var finite = Math.IsFinite(result);
+        if (!values.IsEmpty)
+            values[row] = finite ? result : fill;
+        if (!valid.IsEmpty)
+            valid[row] = finite;
+    }
+
+    private void RunGuarded(ReadOnlySpan<float> series, int count, int width, float fill, Span<float> values, Span<bool> valid)
+    {
         for (var end = width - 1; end < count; end++)
         {
-            var window = series.Slice(end - width + 1, width);
-            var result = guarded ? EvaluateGuarded(window) : Evaluate(window);
-            var finite = Math.IsFinite(result);
-            if (!values.IsEmpty)
-                values[end] = finite ? result : fill;
-            if (!valid.IsEmpty)
-                valid[end] = finite;
+            var result = EvaluateGuarded(series.Slice(end - width + 1, width));
+            StoreRow(end, result, fill, values, valid);
         }
     }
 

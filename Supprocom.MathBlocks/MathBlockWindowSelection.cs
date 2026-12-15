@@ -3,18 +3,9 @@ namespace Supprocom.MathBlocks;
 // Sliding selection for the window.vector.minimum, maximum, arg-minimum, arg-maximum, median and quantile forms.
 // Selection does no arithmetic on the values, and each structure orders the window exactly as its source does, so
 // every row has the bits of the source evaluated on that window.
-// The code is plain loops over arrays and indexes, one series at a time, so a per-thread CUDA function can mirror it.
 internal static class MathBlockWindowSelection
 {
-    // Monotone deque (Lemire, "Streaming maximum-minimum filter using no more than three comparisons per element",
-    // 2006). The deque holds input indexes whose order keys are monotone from head to tail, so the head is the
-    // window's extreme.
-    // vector.minimum and vector.maximum fold Math.Min and Math.Max (MathBlockPrimitives), which return -0 (+0) for
-    // equal zeros of either sign. The value deques
-    // compare TotalOrderKey, which orders every finite double the same way, so the head is the folded result.
-    // vector.arg-minimum and vector.arg-maximum keep the first index whose value compares strictly lower (higher),
-    // with -0 equal to +0. The position deques pop only strictly worse values, so among equal values the earliest
-    // stays at the head.
+    // Monotone deque (Lemire, 2006) backed by thread-static scratch so warm calls allocate 0 bytes.
     internal static void RunExtreme(
         ReadOnlySpan<float> x,
         int count,
@@ -25,57 +16,70 @@ internal static class MathBlockWindowSelection
         Span<float> values,
         Span<bool> valid)
     {
-        var deque = new int[width];
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        if (count < width)
+            return;
+
+        if (!valid.IsEmpty)
+            valid[(width - 1)..count].Fill(true);
+        if (values.IsEmpty)
+            return;
+
+        var deque = MathBlockWindowScratch.SelectionDeque(width);
         var head = 0;
         var size = 0;
         for (var row = 0; row < count; row++)
         {
-            // The deque is a ring of capacity width: it never holds more than the indexes of one window.
             if (size > 0 && deque[head] <= row - width)
             {
                 head = head + 1 == width ? 0 : head + 1;
                 size--;
             }
+
             var value = x[row];
-            while (size > 0)
+            if (position)
             {
-                var tail = head + size - 1;
-                if (tail >= width)
-                    tail -= width;
-                var last = x[deque[tail]];
-                bool pop;
-                if (position)
-                    pop = maximum ? last < value : last > value;
-                else
-                    pop = maximum
-                        ? TotalOrderKey(last) <= TotalOrderKey(value)
-                        : TotalOrderKey(last) >= TotalOrderKey(value);
-                if (!pop)
-                    break;
-                size--;
+                while (size > 0)
+                {
+                    var tail = head + size - 1;
+                    if (tail >= width)
+                        tail -= width;
+                    var last = x[deque[tail]];
+                    if (!(maximum ? last < value : last > value))
+                        break;
+                    size--;
+                }
             }
+            else
+            {
+                var valueKey = TotalOrderKey(value);
+                while (size > 0)
+                {
+                    var tail = head + size - 1;
+                    if (tail >= width)
+                        tail -= width;
+                    var lastKey = TotalOrderKey(x[deque[tail]]);
+                    if (!(maximum ? lastKey <= valueKey : lastKey >= valueKey))
+                        break;
+                    size--;
+                }
+            }
+
             var slot = head + size;
             if (slot >= width)
                 slot -= width;
             deque[slot] = row;
             size++;
-            if (row < width - 1)
+            if (row >= width - 1)
             {
-                Store(values, valid, row, fill, 0f, false);
-                continue;
+                var extreme = deque[head];
+                values[row] = position ? extreme - (row - width + 1) : x[extreme];
             }
-            var extreme = deque[head];
-            Store(values, valid, row, fill, position ? extreme - (row - width + 1) : x[extreme], true);
         }
     }
 
-    // Sliding order statistics for vector.quantile: Quantile sorts the window with a stable merge sort under
-    // CompareDoubleAscending (-0 equal to +0), so its sorted position k holds the k-th smallest element under the
-    // order (value, index). Two indexed heaps keep that order over the sliding window, as sequence.rolling-quantile
-    // does: a max-heap with the lower + 1 smallest elements and a min-heap with the rest. Their heads are sorted
-    // positions lower and lower + 1. The interpolation is the source's expression on those two elements.
-    // Heap entries are input indexes; an index's heap position and side are stored at index % width, because the
-    // live indexes of one window are width consecutive integers.
+    // Sliding order statistics for vector.quantile backed by thread-static dual heaps indexed by ring slot 0 .. width - 1
+    // (eliminating per-call heap allocations and per-swap integer modulo instructions).
     internal static void RunQuantile(
         ReadOnlySpan<float> x,
         int count,
@@ -87,16 +91,20 @@ internal static class MathBlockWindowSelection
     {
         if (probability is not (>= 0f and <= 1f))
         {
-            for (var row = 0; row < count; row++)
-                Store(values, valid, row, fill, 0f, false);
+            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
             return;
         }
-        for (var row = 0; row < width - 1; row++)
-            Store(values, valid, row, fill, 0f, false);
+
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        if (count < width)
+            return;
+
         if (width == 1)
         {
-            for (var row = 0; row < count; row++)
-                Store(values, valid, row, fill, x[row], true);
+            if (!values.IsEmpty)
+                x[..count].CopyTo(values);
+            if (!valid.IsEmpty)
+                valid[..count].Fill(true);
             return;
         }
 
@@ -104,165 +112,224 @@ internal static class MathBlockWindowSelection
         var lowerIndex = (int)Math.Floor(position);
         var upperIndex = (int)Math.Ceiling(position);
         var weight = position - lowerIndex;
+        var oneMinusWeight = 1f - weight;
+        var sameIndex = lowerIndex == upperIndex;
         var target = lowerIndex + 1;
         var heaps = new OrderStatisticHeaps(width);
+        var slot = 0;
+        var writeValues = !values.IsEmpty;
+        var writeValid = !valid.IsEmpty;
+
         for (var row = 0; row < count; row++)
         {
             if (row >= width)
-                heaps.Remove(x, row - width);
-            heaps.Insert(x, row);
-            heaps.Rebalance(x, Math.Min(target, row + 1));
+                heaps.Remove(slot);
+            heaps.SetSlot(slot, x[row], row);
+            heaps.Insert(slot);
+            heaps.Rebalance(row + 1 < target ? row + 1 : target);
+            slot++;
+            if (slot == width)
+                slot = 0;
             if (row < width - 1)
                 continue;
-            var lower = x[heaps.Lower[0]];
-            var upper = lowerIndex == upperIndex ? lower : x[heaps.Upper[0]];
-            var result = lower * (1f - weight) + upper * weight;
-            Store(values, valid, row, fill, result, float.IsFinite(result));
+
+            var lower = heaps.LowerHeadValue;
+            var upper = sameIndex ? lower : heaps.UpperHeadValue;
+            var result = lower * oneMinusWeight + upper * weight;
+            var finite = Math.IsFinite(result);
+            if (writeValues)
+                values[row] = finite ? result : fill;
+            if (writeValid)
+                valid[row] = finite;
         }
     }
 
-    // Maps a finite single to an integer key whose signed order is the IEEE 754 total order, with -0 before +0.
-    internal static long TotalOrderKey(float value)
+    // Maps a finite single to a 32-bit signed integer key whose signed order is the IEEE 754 total order, with -0 before +0.
+    internal static int TotalOrderKey(float value)
     {
         var bits = BitConverter.SingleToInt32Bits(value);
         return bits >= 0 ? bits : bits ^ int.MaxValue;
     }
 
-    private static void Store(Span<float> values, Span<bool> valid, int row, float fill, float value, bool computed)
+    private ref struct OrderStatisticHeaps
     {
-        if (!values.IsEmpty)
-            values[row] = computed ? value : fill;
-        if (!valid.IsEmpty)
-            valid[row] = computed;
-    }
-
-    // Lower is a max-heap and Upper a min-heap under Compare. Positions[i % width] is index i's position in its
-    // heap and Sides[i % width] its heap: 0 for Lower, 1 for Upper.
-    private sealed class OrderStatisticHeaps
-    {
-        private readonly int width;
+        private readonly int[] lower;
+        private readonly int[] upper;
         private readonly int[] positions;
         private readonly int[] sides;
+        private readonly float[] ringValues;
+        private readonly int[] ringRows;
         private int lowerCount;
         private int upperCount;
 
         internal OrderStatisticHeaps(int width)
         {
-            this.width = width;
-            Lower = new int[width];
-            Upper = new int[width];
-            positions = new int[width];
-            sides = new int[width];
+            lower = MathBlockWindowScratch.HeapLower(width);
+            upper = MathBlockWindowScratch.HeapUpper(width);
+            positions = MathBlockWindowScratch.HeapPositions(width);
+            sides = MathBlockWindowScratch.HeapSides(width);
+            ringValues = MathBlockWindowScratch.HeapRingValues(width);
+            ringRows = MathBlockWindowScratch.HeapRingRows(width);
+            lowerCount = 0;
+            upperCount = 0;
         }
 
-        internal int[] Lower { get; }
+        internal readonly float LowerHeadValue => ringValues[lower[0]];
 
-        internal int[] Upper { get; }
+        internal readonly float UpperHeadValue => ringValues[upper[0]];
 
-        internal void Insert(ReadOnlySpan<float> x, int item)
+        internal readonly void SetSlot(int slot, float value, int row)
+        {
+            ringValues[slot] = value;
+            ringRows[slot] = row;
+        }
+
+        internal void Insert(int slot)
         {
             if (lowerCount == 0 && upperCount == 0)
-                Push(x, Lower, ref lowerCount, item, 0, true);
-            else if (lowerCount == 0)
-                Push(x, Upper, ref upperCount, item, 1, false);
-            else if (Compare(x, item, Lower[0]) <= 0)
-                Push(x, Lower, ref lowerCount, item, 0, true);
+            {
+                Push(lower, ref lowerCount, slot, 0, true);
+                return;
+            }
+
+            if (lowerCount == 0)
+            {
+                Push(upper, ref upperCount, slot, 1, false);
+                return;
+            }
+
+            var head = lower[0];
+            var value = ringValues[slot];
+            var headValue = ringValues[head];
+            var greaterThanLowerHead = value > headValue || (value == headValue && ringRows[slot] > ringRows[head]);
+            if (!greaterThanLowerHead)
+                Push(lower, ref lowerCount, slot, 0, true);
             else
-                Push(x, Upper, ref upperCount, item, 1, false);
+                Push(upper, ref upperCount, slot, 1, false);
         }
 
-        internal void Remove(ReadOnlySpan<float> x, int item)
+        internal void Remove(int slot)
         {
-            if (sides[item % width] == 0)
-                Remove(x, Lower, ref lowerCount, item, true);
+            if (sides[slot] == 0)
+                RemoveFrom(lower, ref lowerCount, slot, true);
             else
-                Remove(x, Upper, ref upperCount, item, false);
+                RemoveFrom(upper, ref upperCount, slot, false);
         }
 
-        internal void Rebalance(ReadOnlySpan<float> x, int lowerTarget)
+        internal void Rebalance(int lowerTarget)
         {
             while (lowerCount > lowerTarget)
             {
-                var item = Lower[0];
-                Remove(x, Lower, ref lowerCount, item, true);
-                Push(x, Upper, ref upperCount, item, 1, false);
+                var headSlot = lower[0];
+                RemoveFrom(lower, ref lowerCount, headSlot, true);
+                Push(upper, ref upperCount, headSlot, 1, false);
             }
+
             while (lowerCount < lowerTarget)
             {
-                var item = Upper[0];
-                Remove(x, Upper, ref upperCount, item, false);
-                Push(x, Lower, ref lowerCount, item, 0, true);
+                var headSlot = upper[0];
+                RemoveFrom(upper, ref upperCount, headSlot, false);
+                Push(lower, ref lowerCount, headSlot, 0, true);
             }
         }
 
-        private static int Compare(ReadOnlySpan<float> x, int left, int right)
-        {
-            var comparison = MathBlockCollectionPrimitives.CompareDoubleAscending(x[left], x[right]);
-            return comparison != 0 ? comparison : left.CompareTo(right);
-        }
-
-        private static bool Precedes(ReadOnlySpan<float> x, int left, int right, bool maximum)
-        {
-            var comparison = Compare(x, left, right);
-            return maximum ? comparison > 0 : comparison < 0;
-        }
-
-        private void Push(ReadOnlySpan<float> x, int[] heap, ref int heapCount, int item, int side, bool maximum)
+        private void Push(int[] heap, ref int heapCount, int slot, int side, bool maximum)
         {
             var position = heapCount++;
-            heap[position] = item;
-            positions[item % width] = position;
-            sides[item % width] = side;
-            SiftUp(x, heap, position, maximum);
+            sides[slot] = side;
+            SiftUp(heap, position, slot, maximum);
         }
 
-        private void Remove(ReadOnlySpan<float> x, int[] heap, ref int heapCount, int item, bool maximum)
+        private void RemoveFrom(int[] heap, ref int heapCount, int slot, bool maximum)
         {
-            var position = positions[item % width];
+            var position = positions[slot];
             var replacement = heap[--heapCount];
             if (position >= heapCount)
                 return;
-            heap[position] = replacement;
-            positions[replacement % width] = position;
-            if (position > 0 && Precedes(x, heap[position], heap[(position - 1) >> 1], maximum))
-                SiftUp(x, heap, position, maximum);
-            else
-                SiftDown(x, heap, heapCount, position, maximum);
+            if (position > 0)
+            {
+                var parentSlot = heap[(position - 1) >> 1];
+                var rv = ringValues[replacement];
+                var pv = ringValues[parentSlot];
+                var precedesParent = maximum
+                    ? (rv > pv || (rv == pv && ringRows[replacement] > ringRows[parentSlot]))
+                    : (rv < pv || (rv == pv && ringRows[replacement] < ringRows[parentSlot]));
+                if (precedesParent)
+                {
+                    SiftUp(heap, position, replacement, maximum);
+                    return;
+                }
+            }
+
+            SiftDown(heap, heapCount, position, replacement, maximum);
         }
 
-        private void SiftUp(ReadOnlySpan<float> x, int[] heap, int position, bool maximum)
+        private readonly void SiftUp(int[] heap, int position, int slot, bool maximum)
         {
+            var value = ringValues[slot];
+            var row = ringRows[slot];
             while (position > 0)
             {
                 var parent = (position - 1) >> 1;
-                if (!Precedes(x, heap[position], heap[parent], maximum))
-                    return;
-                Swap(heap, position, parent);
+                var parentSlot = heap[parent];
+                var pv = ringValues[parentSlot];
+                var precedes = maximum
+                    ? (value > pv || (value == pv && row > ringRows[parentSlot]))
+                    : (value < pv || (value == pv && row < ringRows[parentSlot]));
+                if (!precedes)
+                    break;
+                heap[position] = parentSlot;
+                positions[parentSlot] = position;
                 position = parent;
             }
+
+            heap[position] = slot;
+            positions[slot] = position;
         }
 
-        private void SiftDown(ReadOnlySpan<float> x, int[] heap, int heapCount, int position, bool maximum)
+        private readonly void SiftDown(int[] heap, int heapCount, int position, int slot, bool maximum)
         {
+            var value = ringValues[slot];
+            var row = ringRows[slot];
             while (true)
             {
-                var left = position * 2 + 1;
+                var left = (position << 1) + 1;
                 if (left >= heapCount)
-                    return;
+                    break;
+                var selected = left;
+                var selectedSlot = heap[left];
+                var selectedValue = ringValues[selectedSlot];
+                var selectedRow = ringRows[selectedSlot];
                 var right = left + 1;
-                var selected = right < heapCount && Precedes(x, heap[right], heap[left], maximum) ? right : left;
-                if (!Precedes(x, heap[selected], heap[position], maximum))
-                    return;
-                Swap(heap, position, selected);
+                if (right < heapCount)
+                {
+                    var rightSlot = heap[right];
+                    var rightValue = ringValues[rightSlot];
+                    var rightRow = ringRows[rightSlot];
+                    var rightPrecedes = maximum
+                        ? (rightValue > selectedValue || (rightValue == selectedValue && rightRow > selectedRow))
+                        : (rightValue < selectedValue || (rightValue == selectedValue && rightRow < selectedRow));
+                    if (rightPrecedes)
+                    {
+                        selected = right;
+                        selectedSlot = rightSlot;
+                        selectedValue = rightValue;
+                        selectedRow = rightRow;
+                    }
+                }
+
+                var childPrecedes = maximum
+                    ? (selectedValue > value || (selectedValue == value && selectedRow > row))
+                    : (selectedValue < value || (selectedValue == value && selectedRow < row));
+                if (!childPrecedes)
+                    break;
+                heap[position] = selectedSlot;
+                positions[selectedSlot] = position;
                 position = selected;
             }
-        }
 
-        private void Swap(int[] heap, int left, int right)
-        {
-            (heap[left], heap[right]) = (heap[right], heap[left]);
-            positions[heap[left] % width] = left;
-            positions[heap[right] % width] = right;
+            heap[position] = slot;
+            positions[slot] = position;
         }
     }
 }

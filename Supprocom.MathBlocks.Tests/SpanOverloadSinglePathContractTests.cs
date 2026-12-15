@@ -190,6 +190,182 @@ public sealed class SpanOverloadSinglePathContractTests
         Assert.All(listBuffers[3]!, static slot => Assert.Equal(default, slot));
     }
 
+    /// <summary>
+    /// Verifies that warm window and SIMD elementwise span kernels allocate 0 bytes even when alternating across
+    /// distinct window widths, and match the allocating contract bit for bit on signed-zero, subnormal, and extreme inputs.
+    /// </summary>
+    [Fact]
+    public void WindowAndSimdElementwiseKernelsAllocateZeroBytesAcrossWidthsAndMatchSignedZeroExtremes()
+    {
+        var unit = MathBlockUnit.Basis0;
+        var raw = new float[257];
+        float[] pattern = [-0.0f, +0.0f, -0.0f, float.Epsilon, -float.Epsilon, 1.25f, -3.5f, float.MaxValue, float.MinValue, +0.0f, -0.0f];
+        for (var index = 0; index < raw.Length; index++)
+            raw[index] = pattern[index % pattern.Length];
+
+        var series = MathBlockValue.Vector(raw, unit);
+        var positiveRaw = new float[257];
+        for (var index = 0; index < positiveRaw.Length; index++)
+            positiveRaw[index] = (index % 7 == 0) ? float.Epsilon : (index % 11 == 0 ? 0f : 0.25f + (index % 19) * 0.5f);
+        var positiveSeries = MathBlockValue.Vector(positiveRaw);
+
+        var output = new float[raw.Length];
+        var flags = new bool[raw.Length];
+        int[] widths = [89, 3, 55, 5, 34, 8, 21, 13, 1];
+        var maxOp = MathBlockCudaDeviceModule.GetOperation("window.vector.maximum@1");
+        var quantileOp = MathBlockCudaDeviceModule.GetOperation("window.vector.quantile@1");
+        var iqrOp = MathBlockCudaDeviceModule.GetOperation("window.statistics.interquartile-range@1");
+        var madOp = MathBlockCudaDeviceModule.GetOperation("window.statistics.median-absolute-deviation@1");
+        var geoOp = MathBlockCudaDeviceModule.GetOperation("window.vector.geometric-mean@1");
+
+        Span<MathBlockValue> args3 = new MathBlockValue[3];
+        Span<MathBlockValue> args4 = new MathBlockValue[4];
+        var fillUnit = MathBlockValue.Scalar(-7f, unit);
+        var fillDim = MathBlockValue.Scalar(-7f);
+        var prob = MathBlockValue.Scalar(0.37f);
+
+        foreach (var width in widths)
+        {
+            var widthVal = MathBlockValue.Scalar(width);
+            AssertExactSpanVsAllocating(maxOp, [series, widthVal, fillUnit], output);
+            AssertExactSpanVsAllocating(quantileOp, [series, prob, widthVal, fillUnit], output);
+            AssertExactSpanVsAllocating(iqrOp, [series, widthVal, fillUnit], output);
+            AssertExactSpanVsAllocating(madOp, [series, widthVal, fillUnit], output);
+            AssertExactSpanVsAllocating(geoOp, [positiveSeries, widthVal, fillDim], output);
+        }
+
+        // Pre-construct scalar width values so the allocation measurement covers EvaluateCoreCLR alone across changing widths.
+        var widthValues = widths.Select(static w => MathBlockValue.Scalar(w)).ToArray();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var index = 0; index < widthValues.Length; index++)
+        {
+            var w = widthValues[index];
+            args3[0] = series;
+            args3[1] = w;
+            args3[2] = fillUnit;
+            _ = maxOp.EvaluateCoreCLR(args3, output, MathBlockDomainOptions.Default);
+            _ = iqrOp.EvaluateCoreCLR(args3, output, MathBlockDomainOptions.Default);
+            _ = madOp.EvaluateCoreCLR(args3, output, MathBlockDomainOptions.Default);
+
+            args3[0] = positiveSeries;
+            args3[2] = fillDim;
+            _ = geoOp.EvaluateCoreCLR(args3, output, MathBlockDomainOptions.Default);
+
+            args4[0] = series;
+            args4[1] = prob;
+            args4[2] = w;
+            args4[3] = fillUnit;
+            _ = quantileOp.EvaluateCoreCLR(args4, output, MathBlockDomainOptions.Default);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0L, allocated);
+    }
+
+    /// <summary>
+    /// Verifies that the 12 Vector128 SIMD elementwise scalar twins match the allocating contract bit for bit across
+    /// vector-vector, vector-scalar, and scalar-vector inputs including signed zeros, subnormals, and extreme values.
+    /// </summary>
+    [Fact]
+    public void SimdElementwiseTwinsMatchAllocatingContractOnSignedZeroSubnormalAndExtremes()
+    {
+        var unit = MathBlockUnit.Basis0;
+        var raw = new float[257];
+        float[] pattern = [-0.0f, +0.0f, -0.0f, float.Epsilon, -float.Epsilon, 1.25f, -3.5f, float.MaxValue, float.MinValue, +0.0f, -0.0f];
+        for (var index = 0; index < raw.Length; index++)
+            raw[index] = pattern[index % pattern.Length];
+
+        var series = MathBlockValue.Vector(raw, unit);
+        var output = new float[raw.Length];
+        var flags = new bool[raw.Length];
+        var fillUnit = MathBlockValue.Scalar(-7f, unit);
+        var fillDim = MathBlockValue.Scalar(-7f);
+
+        string[] unaryTwins =
+        [
+            "elementwise.scalar.absolute@1",
+            "elementwise.scalar.negate@1",
+            "elementwise.scalar.positive-part@1",
+            "elementwise.scalar.reciprocal@1",
+            "elementwise.scalar.square@1",
+            "elementwise.scalar.square-root@1"
+        ];
+        foreach (var id in unaryTwins)
+        {
+            var contract = MathBlockCudaDeviceModule.GetOperation(id);
+            var outUnit = id switch
+            {
+                "elementwise.scalar.reciprocal@1" => MathBlockUnit.Dimensionless.Divide(unit),
+                "elementwise.scalar.square@1" => unit.Multiply(unit),
+                "elementwise.scalar.square-root@1" => default,
+                _ => unit
+            };
+            var inputVec = string.Equals(id, "elementwise.scalar.square-root@1", StringComparison.Ordinal)
+                ? MathBlockValue.Vector(raw)
+                : series;
+            var fill = MathBlockValue.Scalar(-9f, outUnit);
+            AssertExactElementwiseVsAllocating(contract, [inputVec, fill], output, flags);
+        }
+
+        var rhsRaw = raw.Reverse().ToArray();
+        var rhs = MathBlockValue.Vector(rhsRaw, unit);
+        string[] binarySameUnitTwins =
+        [
+            "elementwise.scalar.add@1",
+            "elementwise.scalar.subtract@1",
+            "elementwise.scalar.minimum@1",
+            "elementwise.scalar.maximum@1"
+        ];
+        foreach (var id in binarySameUnitTwins)
+        {
+            var contract = MathBlockCudaDeviceModule.GetOperation(id);
+            AssertExactElementwiseVsAllocating(contract, [series, rhs, fillUnit], output, flags);
+            AssertExactElementwiseVsAllocating(contract, [series, MathBlockValue.Scalar(-0.0f, unit), fillUnit], output, flags);
+            AssertExactElementwiseVsAllocating(contract, [MathBlockValue.Scalar(-0.0f, unit), rhs, fillUnit], output, flags);
+        }
+
+        var divideContract = MathBlockCudaDeviceModule.GetOperation("elementwise.scalar.divide@1");
+        AssertExactElementwiseVsAllocating(divideContract, [series, rhs, fillDim], output, flags);
+        AssertExactElementwiseVsAllocating(divideContract, [series, MathBlockValue.Scalar(float.Epsilon, unit), fillDim], output, flags);
+        AssertExactElementwiseVsAllocating(divideContract, [MathBlockValue.Scalar(float.Epsilon, unit), rhs, fillDim], output, flags);
+    }
+
+    private static void AssertExactSpanVsAllocating(
+        MathBlockCudaOperationContract contract,
+        MathBlockValue[] inputs,
+        Span<float> output)
+    {
+        var expected = contract.EvaluateCoreCLR(inputs);
+        var actual = contract.EvaluateCoreCLR(inputs, output, MathBlockDomainOptions.Default);
+        Assert.Equal(expected.IsValid, actual.IsValid);
+        if (!expected.IsValid)
+            return;
+        var vec = expected.AsVector();
+        Assert.Equal(vec.Count, actual.Rows);
+        for (var i = 0; i < vec.Count; i++)
+            Assert.Equal(BitConverter.SingleToInt32Bits(vec[i]), BitConverter.SingleToInt32Bits(output[i]));
+    }
+
+    private static void AssertExactElementwiseVsAllocating(
+        MathBlockCudaOperationContract contract,
+        MathBlockValue[] inputs,
+        Span<float> output,
+        Span<bool> flags)
+    {
+        AssertExactSpanVsAllocating(contract, inputs, output);
+        var expected = contract.EvaluateCoreCLR(inputs).AsVector();
+        var validityContract = MathBlockCudaDeviceModule.GetOperation("elementwise-valid." + contract.Identity["elementwise.".Length..]);
+        var expectedFlags = validityContract.EvaluateCoreCLR(inputs[..^1]).AsBooleanVector();
+        var rowEval = contract.EvaluateCoreCLR(inputs, output, flags, MathBlockDomainOptions.Default);
+        Assert.True(rowEval.IsValid);
+        Assert.Equal(expected.Count, rowEval.Rows);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Assert.Equal(BitConverter.SingleToInt32Bits(expected[i]), BitConverter.SingleToInt32Bits(output[i]));
+            Assert.Equal(expectedFlags[i], flags[i]);
+        }
+    }
+
     private static MathBlockCudaOperationContract CreatePlainContract(MathBlockOperation operation)
     {
         var template = MathBlockCudaDeviceModule.GetOperation("vector.scale@1");
