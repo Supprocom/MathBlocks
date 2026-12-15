@@ -15,9 +15,9 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockVectorMath
 {
     private const int TargetChunkRows = 512;
-    private static readonly double FloatOverflowThreshold = System.Math.ScaleB(2.0 - System.Math.ScaleB(1.0, -24), 127);
-    private static readonly double HalfFloatMaxUlp = System.Math.ScaleB(1.0, 103);
-    private static readonly double DoubleUnitRoundoff = System.Math.ScaleB(1.0, -53);
+    private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
+    private static readonly double FloatOverflowThreshold = (double)float.MaxValue + HalfFloatMaxUlp;
+    private static readonly double DoubleUnitRoundoff = BitConverter.Int64BitsToDouble((1023L - 53L) << 52);
 
     [ThreadStatic]
     private static int[]? offsetLastUnavailableScratch;
@@ -469,7 +469,7 @@ public static partial class MathBlockVectorMath
                 bandBits |= stepBand;
             }
 
-            localDecided += System.Numerics.BitOperations.PopCount(validBits & ~bandBits);
+            localDecided += PopCount64(validBits & ~bandBits);
             var toClear = validBits & overBits;
             if (toClear != 0UL)
                 ClearPackedQuadFlags16(ref chunkFlags, b0, width, toClear);
@@ -530,7 +530,7 @@ public static partial class MathBlockVectorMath
     {
         while (toClear != 0UL)
         {
-            var bit = System.Numerics.BitOperations.TrailingZeroCount(toClear);
+            var bit = TrailingZeroCount64(toClear);
             toClear &= toClear - 1;
             Unsafe.Add(ref chunkFlags, b0 + (bit >> 4) * width + (bit & 15)) = 0;
         }
@@ -542,7 +542,7 @@ public static partial class MathBlockVectorMath
         long resolved = 0;
         while (activeBands != 0UL)
         {
-            var bit = System.Numerics.BitOperations.TrailingZeroCount(activeBands);
+            var bit = TrailingZeroCount64(activeBands);
             activeBands &= activeBands - 1;
             resolved++;
             var rel = b0 + (bit >> 4) * width + (bit & 15);
@@ -649,7 +649,7 @@ public static partial class MathBlockVectorMath
         var underMask = Avx.MoveMask(Avx.CompareLessThan(largest + marginVec, limitVec));
         var overMask = Avx.MoveMask(Avx.CompareGreaterThan(largest - marginVec, limitVec));
         var bandMask = ~(underMask | overMask) & 0b1111;
-        localDecided += System.Numerics.BitOperations.PopCount((uint)(flagMask & ~bandMask));
+        localDecided += PopCount64((uint)(flagMask & ~bandMask));
 
         if ((flagMask & overMask) != 0)
         {
@@ -676,7 +676,7 @@ public static partial class MathBlockVectorMath
         long resolved = 0;
         while (activeBand != 0)
         {
-            var lane = System.Numerics.BitOperations.TrailingZeroCount((uint)activeBand);
+            var lane = TrailingZeroCount64((uint)activeBand);
             activeBand &= activeBand - 1;
             resolved++;
             var rel = rel0 + lane * width;
@@ -685,6 +685,33 @@ public static partial class MathBlockVectorMath
         }
 
         return resolved;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int PopCount64(ulong value)
+    {
+        if (Popcnt.X64.IsSupported)
+            return (int)Popcnt.X64.PopCount(value);
+        value -= (value >> 1) & 0x5555_5555_5555_5555UL;
+        value = (value & 0x3333_3333_3333_3333UL) + ((value >> 2) & 0x3333_3333_3333_3333UL);
+        value = (value + (value >> 4)) & 0x0F0F_0F0F_0F0F_0F0FUL;
+        return (int)((value * 0x0101_0101_0101_0101UL) >> 56);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int TrailingZeroCount64(ulong value)
+    {
+        if (Bmi1.X64.IsSupported)
+            return (int)Bmi1.X64.TrailingZeroCount(value);
+        if (value == 0UL)
+            return 64;
+        var count = 0;
+        while ((value & 1UL) == 0UL)
+        {
+            value >>= 1;
+            count++;
+        }
+        return count;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

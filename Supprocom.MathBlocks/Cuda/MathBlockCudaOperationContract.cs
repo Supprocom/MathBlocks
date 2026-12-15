@@ -210,7 +210,7 @@ public sealed class MathBlockCudaOperationContract
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.EnsureValid();
         const string formPrefix = "elementwise.";
-        if (!Identity.StartsWith(formPrefix, StringComparison.Ordinal))
+        if (!Identifier.StartsWith(formPrefix, StringComparison.Ordinal))
             throw new InvalidOperationException($"'{Identity}' is not an elementwise form.");
         var outputType = ResolveOutputType(inputs);
         if (AnyInvalid(inputs))
