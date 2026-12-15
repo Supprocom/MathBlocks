@@ -6,17 +6,12 @@ public static partial class MathBlockVectorMath
     public static float Minimum(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span) && span.Length > 0)
-        {
-            var best = span[0];
-            for (var index = 1; index < span.Length; index++)
-                best = Math.Min(best, span[index]);
-            return best;
-        }
-
-        var result = values[0];
-        for (var index = 1; index < values.Count; index++)
-            result = Math.Min(result, values[index]);
-        return result;
+        var span = MathBlockSpans.AsSpan(values);
+        if (span.Length == 0)
+            return values[0];
+        var best = span[0];
+        for (var index = 1; index < span.Length; index++)
+            best = Math.Min(best, span[index]);
+        return best;
     }
 }

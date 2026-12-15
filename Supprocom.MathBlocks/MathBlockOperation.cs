@@ -145,7 +145,9 @@ public sealed class MathBlockOperation
     // exactly the function that factory's evaluator applies to the scalar inputs. Every other operation has none.
     // The elementwise form reads it to run its rows without the per-row Evaluate overhead.
     internal Func<float, float>? UnaryKernel { get; set; }
+    internal Func<float, MathBlockDomainContext, float>? UnaryDomainKernel { get; set; }
     internal Func<float, float, float>? BinaryKernel { get; set; }
+    internal Func<float, float, float, MathBlockDomainContext, float>? TernaryDomainKernel { get; set; }
 
     /// <summary>Validates input types and resolves the operation output type.</summary>
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes)

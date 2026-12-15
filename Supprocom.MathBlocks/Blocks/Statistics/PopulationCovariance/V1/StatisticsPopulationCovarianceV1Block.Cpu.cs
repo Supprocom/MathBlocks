@@ -7,18 +7,20 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        var leftMean = MathBlockVectorMath.Mean(left);
-        var rightMean = MathBlockVectorMath.Mean(right);
-        var sum = 0f;
-        if (MathBlockSpans.TryGet(left, out var leftSpan) && MathBlockSpans.TryGet(right, out var rightSpan) && rightSpan.Length >= leftSpan.Length)
-        {
-            for (var index = 0; index < leftSpan.Length; index++)
-                sum += (leftSpan[index] - leftMean) * (rightSpan[index] - rightMean);
-            return sum / leftSpan.Length;
-        }
+        var leftSpan = MathBlockSpans.AsSpan(left);
+        var rightSpan = MathBlockSpans.AsSpanSecond(right);
+        if (rightSpan.Length < leftSpan.Length)
+            _ = right[leftSpan.Length - 1];
+        return PopulationCovarianceSpan(leftSpan, rightSpan);
+    }
 
-        for (var index = 0; index < left.Count; index++)
-            sum += (left[index] - leftMean) * (right[index] - rightMean);
-        return sum / left.Count;
+    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
+    {
+        var leftMean = MathBlockVectorMath.MeanSpan(leftSpan);
+        var rightMean = MathBlockVectorMath.MeanSpan(rightSpan);
+        var sum = 0f;
+        for (var index = 0; index < leftSpan.Length; index++)
+            sum += (leftSpan[index] - leftMean) * (rightSpan[index] - rightMean);
+        return sum / leftSpan.Length;
     }
 }

@@ -7,22 +7,7 @@ public static partial class MathBlockPath
     public static int ZeroCrossingCount(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return ZeroCrossingCountSpan(span);
-
-        var count = 0;
-        var previous = 0;
-        for (var index = 0; index < values.Count; index++)
-        {
-            var current = Math.Sign(values[index]);
-            if (current == 0)
-                continue;
-            if (previous != 0 && current != previous)
-                count++;
-            previous = current;
-        }
-
-        return count;
+        return ZeroCrossingCountSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of ZeroCrossingCount, shared with the window kernels: the same counts and the same ArithmeticException on NaN

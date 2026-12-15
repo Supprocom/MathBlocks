@@ -10,7 +10,7 @@ namespace Supprocom.MathBlocks;
 // does: a valid empty result, an invalid result, or the same exception. A unit never changes a float, so evaluators read
 // the rows without looking at units. Each evaluator applies the same function to the same floats as the operation's
 // evaluator, so the rows are bit-identical.
-internal static class MathBlockSpanKernels
+internal static partial class MathBlockSpanKernels
 {
     internal delegate MathBlockEvaluation SpanEvaluator(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions options, MathBlockDomainContext context);
 
@@ -34,7 +34,7 @@ internal static class MathBlockSpanKernels
 
     internal static SpanEvaluator? FindWindow(MathBlockOperation operation)
     {
-        if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity) || !entry.Form.HasSpanRows)
+        if (!WindowMathBlocks.TryGetEntry(operation, out var entry, out var validity))
             return null;
 
         var form = entry.Form;
@@ -68,7 +68,7 @@ internal static class MathBlockSpanKernels
         "vector.select@1" => Select(),
         "vector.standardize@1" => Standardize(),
         "vector.repeat@1" => Repeat(),
-        _ => CreateElementwise(identity)
+        _ => CreateElementwise(identity) ?? CreateSeries(identity)
     };
 
     private static MathBlockEvaluation Result(bool valid, int rows, MathBlockDomainContext context) =>
@@ -373,9 +373,11 @@ internal static class MathBlockSpanKernels
     {
         foreach (var candidate in MathBlockCatalog.Standard.Operations)
         {
-            if (string.Equals(candidate.Identity, sourceIdentity, StringComparison.Ordinal) &&
-                candidate.Arity is 1 or 2 &&
-                ((candidate.Arity == 1 && candidate.UnaryKernel is not null) || (candidate.Arity == 2 && candidate.BinaryKernel is not null)))
+            if (!string.Equals(candidate.Identity, sourceIdentity, StringComparison.Ordinal))
+                continue;
+            if ((candidate.Arity == 1 && (candidate.UnaryKernel is not null || candidate.UnaryDomainKernel is not null)) ||
+                (candidate.Arity == 2 && candidate.BinaryKernel is not null) ||
+                (candidate.Arity == 3 && candidate.TernaryDomainKernel is not null))
             {
                 return candidate;
             }
@@ -425,21 +427,27 @@ internal static class MathBlockSpanKernels
         Span<float> output,
         Span<bool> rowValid)
     {
-        if (source.DomainEvaluator is not null && !ReferenceEquals(options, MathBlockDomainOptions.Default))
-        {
-            ElementwiseSourceRows(source, inputs, context, fill, mode, output, rowValid);
-            return;
-        }
-
         if (source.Arity == 1)
         {
-            RunUnaryElementwiseRows(source.UnaryKernel!, inputs[0].AsVector().Span, fill, mode, output, rowValid);
+            if (source.UnaryDomainKernel is { } unaryDomain && !ReferenceEquals(options, MathBlockDomainOptions.Default))
+                RunUnaryDomainElementwiseRows(unaryDomain, inputs[0].AsVector().Span, context, fill, mode, output, rowValid);
+            else
+                RunUnaryElementwiseRows(source.UnaryKernel!, inputs[0].AsVector().Span, fill, mode, output, rowValid);
             return;
         }
 
-        var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
-        var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
-        RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
+        if (source.Arity == 2)
+        {
+            var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
+            var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
+            RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
+            return;
+        }
+
+        var v0IsVector = ReadArgument(in inputs[0], out var v0, out var c0);
+        var v1IsVector = ReadArgument(in inputs[1], out var v1, out var c1);
+        var v2IsVector = ReadArgument(in inputs[2], out var v2, out var c2);
+        RunTernaryDomainElementwiseRows(source.TernaryDomainKernel!, v0, c0, v0IsVector, v1, c1, v1IsVector, v2, c2, v2IsVector, context, fill, mode, output, rowValid);
     }
 
     private static bool TryGetDirectTranscendentalUnary(
@@ -613,41 +621,72 @@ internal static class MathBlockSpanKernels
         }
     }
 
-    private static void ElementwiseSourceRows(
-        MathBlockOperation source,
-        ReadOnlySpan<MathBlockValue> inputs,
+    private static void RunUnaryDomainElementwiseRows(
+        Func<float, MathBlockDomainContext, float> unaryDomain,
+        ReadOnlySpan<float> values,
         MathBlockDomainContext context,
         float fill,
         ElementwiseOutput mode,
         Span<float> output,
         Span<bool> rowValid)
     {
-        var rowInputs = new MathBlockValue[source.Arity];
-        var vectors = new MathBlockVector?[source.Arity];
-        var units = new MathBlockUnit[source.Arity];
-        for (var index = 0; index < source.Arity; index++)
+        var count = output.Length;
+        var row = 0;
+        while (row < count)
         {
-            if (inputs[index].Type.Kind == MathBlockValueKind.Vector)
+            try
             {
-                vectors[index] = inputs[index].AsVector();
-                units[index] = inputs[index].Type.Unit;
+                for (; row < count; row++)
+                {
+                    var result = unaryDomain(values[row], context);
+                    StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                }
             }
-            else
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                rowInputs[index] = inputs[index];
+                StoreRow(mode, output, rowValid, row, false, 0f, fill);
+                row++;
             }
         }
+    }
 
-        for (var row = 0; row < output.Length; row++)
+    private static void RunTernaryDomainElementwiseRows(
+        Func<float, float, float, MathBlockDomainContext, float> ternaryDomain,
+        ReadOnlySpan<float> first,
+        float c0,
+        bool firstIsVector,
+        ReadOnlySpan<float> second,
+        float c1,
+        bool secondIsVector,
+        ReadOnlySpan<float> third,
+        float c2,
+        bool thirdIsVector,
+        MathBlockDomainContext context,
+        float fill,
+        ElementwiseOutput mode,
+        Span<float> output,
+        Span<bool> rowValid)
+    {
+        var count = output.Length;
+        var row = 0;
+        while (row < count)
         {
-            for (var index = 0; index < vectors.Length; index++)
+            try
             {
-                if (vectors[index] is { } vector)
-                    rowInputs[index] = MathBlockValue.Scalar(vector[row], units[index]);
+                for (; row < count; row++)
+                {
+                    var x = firstIsVector ? first[row] : c0;
+                    var y = secondIsVector ? second[row] : c1;
+                    var z = thirdIsVector ? third[row] : c2;
+                    var result = ternaryDomain(x, y, z, context);
+                    StoreRow(mode, output, rowValid, row, Math.IsFinite(result), result, fill);
+                }
             }
-
-            var result = source.Evaluate(rowInputs, context);
-            StoreRow(mode, output, rowValid, row, result.IsValid, result.IsValid ? result.AsScalar() : 0f, fill);
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                StoreRow(mode, output, rowValid, row, false, 0f, fill);
+                row++;
+            }
         }
     }
 

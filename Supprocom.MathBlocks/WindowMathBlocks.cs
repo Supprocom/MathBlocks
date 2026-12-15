@@ -127,15 +127,10 @@ internal static class WindowMathBlocks
     ];
 
     private static readonly Lazy<MathBlockWindowEntry[]> entries = new(CreateEntries);
-    private static readonly Lazy<MathBlockRegistry> directReference = new(CreateDirectReference);
 
     // Every window.*, window-valid.*, window-accurate.* and window-accurate-valid.* operation with its form. The
     // operations are the instances registered in MathBlockCatalog.Windowed and MathBlockCatalog.Standard.
     internal static IReadOnlyList<MathBlockWindowEntry> Entries => entries.Value;
-
-    // The window.* and window-valid.* forms evaluated by the direct lift on every row, including the forms that have
-    // a kernel. It is the reference the kernels are tested against.
-    internal static MathBlockRegistry DirectReference => directReference.Value;
 
     // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
     // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
@@ -189,8 +184,7 @@ internal static class WindowMathBlocks
         for (var index = 0; index < all.Count; index++)
         {
             var kernel = all[index].Form.Kernel;
-            if (kernel is not null &&
-                (kernel is MathBlockWindowAccurateKernel || BatchLiftedSources.Contains(all[index].Form.Source.Identifier)) &&
+            if ((kernel is MathBlockWindowAccurateKernel || BatchLiftedSources.Contains(all[index].Form.Source.Identifier)) &&
                 string.Equals(all[index].FormOperation.Identity, formIdentity, StringComparison.Ordinal))
             {
                 entry = all[index];
@@ -207,30 +201,15 @@ internal static class WindowMathBlocks
         var accurate = WindowAccurateMathBlocks.CreateEntries();
         var result = new MathBlockWindowEntry[sources.Length + accurate.Length];
         for (var index = 0; index < sources.Length; index++)
-            result[index] = CreateEntry(sources[index], direct: false);
+            result[index] = CreateEntry(sources[index]);
         for (var index = 0; index < accurate.Length; index++)
             result[sources.Length + index] = accurate[index];
         return result;
     }
 
-    private static MathBlockRegistry CreateDirectReference()
-    {
-        var sources = Sources;
-        var result = new MathBlockOperation[sources.Length * 2];
-        for (var index = 0; index < sources.Length; index++)
-        {
-            var entry = CreateEntry(sources[index], direct: true);
-            result[index * 2] = entry.FormOperation;
-            result[index * 2 + 1] = entry.ValidityOperation;
-        }
-        return new MathBlockRegistry(result);
-    }
-
-    private static MathBlockWindowEntry CreateEntry(WindowSource definition, bool direct)
+    private static MathBlockWindowEntry CreateEntry(WindowSource definition)
     {
         var form = CreateLift(definition);
-        if (direct)
-            form = form.WithoutKernel();
         return new MathBlockWindowEntry(form, CreateForm(definition, form), CreateValidity(definition, form));
     }
 
@@ -244,8 +223,8 @@ internal static class WindowMathBlocks
         return new MathBlockWindowForm(source, definition.Lift, series, CreateKernel(source.Identifier));
     }
 
-    // The M2 fast paths behind M1 identities. Each kernel gives the bits of the direct lift on every row.
-    private static MathBlockWindowKernel? CreateKernel(string sourceIdentifier) => sourceIdentifier switch
+    // The fast paths behind every M1 identity. Each kernel gives the bits of the direct lift on every row.
+    private static MathBlockWindowKernel CreateKernel(string sourceIdentifier) => sourceIdentifier switch
     {
         "vector.minimum" => new MathBlockWindowExtremeKernel(maximum: false, position: false),
         "vector.maximum" => new MathBlockWindowExtremeKernel(maximum: true, position: false),
@@ -272,6 +251,7 @@ internal static class WindowMathBlocks
         "path.maximum-relative-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumRelativeDecline),
         "path.turning-point-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TurningPointCount),
         "path.zero-crossing-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.ZeroCrossingCount),
+        "path.total-variation" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TotalVariation),
         "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
         "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
         "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
@@ -284,7 +264,29 @@ internal static class WindowMathBlocks
         "statistics.spearman-correlation" => new MathBlockWindowSpearmanCorrelationKernel(),
         "statistics.theil-sen-slope" => new MathBlockWindowTheilSenSlopeKernel(),
         "statistics.distance-correlation" => new MathBlockWindowDistanceCorrelationKernel(),
-        _ => null
+        // 16 non-held-out window forms (15 sources)
+        "information.renyi-entropy" => new MathBlockWindowRemainingKernels.OrderedEntropy(tsallis: false),
+        "information.tsallis-entropy" => new MathBlockWindowRemainingKernels.OrderedEntropy(tsallis: true),
+        "path.first-passage-index" => new MathBlockWindowRemainingKernels.FirstPassageIndex(),
+        "path.power-variation" => new MathBlockWindowRemainingKernels.PowerVariation(),
+        "statistics.autocorrelation" => new MathBlockWindowRemainingKernels.Autocorrelation(),
+        "statistics.central-moment" => new MathBlockWindowRemainingKernels.Moment(central: true),
+        "statistics.raw-moment" => new MathBlockWindowRemainingKernels.Moment(central: false),
+        "statistics.population-covariance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.PopulationCovariance),
+        "statistics.sample-covariance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.SampleCovariance),
+        "statistics.pearson-correlation" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.PearsonCorrelation),
+        "statistics.linear-r-squared" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearRSquared),
+        "statistics.linear-slope" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearSlope),
+        "statistics.linear-intercept" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearIntercept),
+        "statistics.weighted-mean" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.WeightedMean),
+        "statistics.weighted-population-variance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.WeightedPopulationVariance),
+        // remaining 4 window sources
+        "statistics.population-variance" => new MathBlockWindowRemainingKernels.Variance(sample: false),
+        "statistics.sample-variance" => new MathBlockWindowRemainingKernels.Variance(sample: true),
+        "path.quadratic-variation" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.QuadraticVariation),
+        "path.recurrence-rate" => new MathBlockWindowRemainingKernels.RecurrenceRate(),
+        "path.longest-true-run" => new MathBlockWindowRemainingKernels.LongestTrueRun(),
+        _ => throw new InvalidOperationException($"Window source '{sourceIdentifier}' has no kernel.")
     };
 
     private static MathBlockOperation CreateForm(WindowSource definition, MathBlockWindowForm form)

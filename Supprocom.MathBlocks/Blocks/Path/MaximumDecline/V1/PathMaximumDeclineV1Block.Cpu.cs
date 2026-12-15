@@ -7,18 +7,7 @@ public static partial class MathBlockPath
     public static float MaximumDecline(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return MaximumDeclineSpan(span);
-
-        var maximum = values[0];
-        var decline = 0f;
-        for (var index = 1; index < values.Count; index++)
-        {
-            maximum = Math.Max(maximum, values[index]);
-            decline = Math.Max(decline, maximum - values[index]);
-        }
-
-        return decline;
+        return MaximumDeclineSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of MaximumDecline, shared with the window kernels: the same running maximum in the same order.

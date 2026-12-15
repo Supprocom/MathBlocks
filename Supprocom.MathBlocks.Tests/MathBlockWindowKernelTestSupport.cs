@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
@@ -138,19 +137,10 @@ internal static class MathBlockWindowKernelTestSupport
     internal static string? ContractDifference(string source, MathBlockValue series, int width, float fill, int rows)
     {
         var kernel = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1");
-        var constructor = Assert.Single(
-            typeof(MathBlockCudaOperationContract).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic));
-        var direct = Assert.IsType<MathBlockCudaOperationContract>(constructor.Invoke(
-            [
-                DirectForm(source),
-                kernel.Family,
-                kernel.Opcode,
-                kernel.NativeBlockSize,
-                MathBlockCudaDeviceModule.SourceFingerprint
-            ]));
+        var direct = DirectForm(source);
         MathBlockValue[] inputs = [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
         string[] names = ["params", "list", "options", "span"];
-        var expected = ContractOutcomes(direct, inputs, rows);
+        var expected = DirectOutcomes(direct, inputs, rows);
         var actual = ContractOutcomes(kernel, inputs, rows);
         for (var index = 0; index < names.Length; index++)
         {
@@ -160,6 +150,30 @@ internal static class MathBlockWindowKernelTestSupport
 
         return null;
     }
+
+    private static string[] DirectOutcomes(MathBlockOperation direct, MathBlockValue[] inputs, int rows) =>
+    [
+        Describe(() => Dump(direct.Evaluate(inputs))),
+        Describe(() => Dump(direct.Evaluate((IReadOnlyList<MathBlockValue>)inputs.ToList()))),
+        Describe(() => Dump(direct.Evaluate(inputs.ToList(), MathBlockDomainOptions.Default))),
+        Describe(() =>
+        {
+            var value = direct.Evaluate(inputs.ToList(), MathBlockDomainOptions.Default);
+            if (!value.IsValid)
+                return $"{new MathBlockEvaluation(false, value.Type.Rows, 0)}|";
+            var vector = value.AsVector().ToArray();
+            if (rows < vector.Length)
+            {
+#pragma warning disable CA2208
+                throw new ArgumentException(
+                    string.Create(CultureInfo.InvariantCulture, $"The output span needs {vector.Length} elements; it has {rows}."),
+                    "output");
+#pragma warning restore CA2208
+            }
+
+            return $"{new MathBlockEvaluation(true, vector.Length, 0)}|{Bits(vector)}";
+        })
+    ];
 
     private static string[] ContractOutcomes(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, int rows) =>
     [

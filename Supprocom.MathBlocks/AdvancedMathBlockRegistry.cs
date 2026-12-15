@@ -118,13 +118,18 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         Func<float, int, float> function,
         float expected,
-        int count = 0) => MathBlockOperationFactory.Create(
-        identifier, 2, MathBlockTypeRules.DimensionlessBinaryScalar,
-        inputs => TryInteger(inputs[1].AsScalar(), out var requested) && requested >= 0 && inputs[0].AsScalar() >= 0f
-            ? MathBlockValue.Scalar(function(inputs[0].AsScalar(), requested))
-            : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."),
-        [MathBlockValue.Scalar(2f), MathBlockValue.Scalar(count)], MathBlockValue.Scalar(expected),
-        3e-5f, 16);
+        int count = 0)
+    {
+        var operation = MathBlockOperationFactory.Create(
+            identifier, 2, MathBlockTypeRules.DimensionlessBinaryScalar,
+            inputs => TryInteger(inputs[1].AsScalar(), out var requested) && requested >= 0 && inputs[0].AsScalar() >= 0f
+                ? MathBlockValue.Scalar(function(inputs[0].AsScalar(), requested))
+                : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."),
+            [MathBlockValue.Scalar(2f), MathBlockValue.Scalar(count)], MathBlockValue.Scalar(expected),
+            3e-5f, 16);
+        operation.BinaryKernel = (rate, countValue) => TryInteger(countValue, out var requested) && requested >= 0 && rate >= 0f ? function(rate, requested) : float.NaN;
+        return operation;
+    }
 
     private static MathBlockOperation CreateMoment(
         string identifier,

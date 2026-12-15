@@ -149,10 +149,10 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         Assert.Equal(573, total);
         Assert.Equal(240, nonSeries);
         Assert.Equal(333, seriesTotal);
-        Assert.Equal(194, spanCovered);
-        Assert.Equal(139, spanFallback);
-        Assert.Equal(46, rowCovered);
-        Assert.Equal(7, rowFallback);
+        Assert.Equal(333, spanCovered);
+        Assert.Equal(0, spanFallback);
+        Assert.Equal(53, rowCovered);
+        Assert.Equal(0, rowFallback);
     }
 
     /// <summary>Verifies both span overloads equal the allocating evaluation on units, unit mismatches, invalid positions, unequal lengths and PR widths.</summary>
@@ -192,8 +192,8 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
 
         digest?.Write(digestPath!);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"span-kernel operations: {covered.Count}, row-valid operations: {rowCovered}, comparisons: {comparisons}"));
-        Assert.Equal(194, covered.Count);
-        Assert.Equal(46, rowCovered);
+        Assert.Equal(333, covered.Count);
+        Assert.Equal(53, rowCovered);
         Assert.True(failures.Count == 0, string.Create(CultureInfo.InvariantCulture, $"{failures.Count} failures:{Environment.NewLine}") + string.Join(Environment.NewLine, failures.Take(ReportedFailures)));
     }
 

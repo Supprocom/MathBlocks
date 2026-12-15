@@ -166,41 +166,35 @@ public sealed class MathBlockCudaOperationContract
         var outputType = ResolveOutputType(inputs);
         if (AnyInvalid(inputs))
             return new MathBlockEvaluation(false, outputType.Rows, 0);
-        if (SpanKernel is { } evaluate)
+        if (outputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+            throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
+        var evaluate = SpanKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no span evaluator.");
+        var context = RentContext(domainOptions);
+        try
         {
-            var context = RentContext(domainOptions);
-            try
-            {
-                var result = evaluate(inputs, output, domainOptions, context);
-                if (!result.IsValid)
-                    return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
-                RequireDeclaredShape(outputType, result.Rows);
-                RequireOutput(output, result.Rows);
-                return result;
-            }
-            catch (ArithmeticException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            catch (IndexOutOfRangeException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            finally
-            {
-                ReturnContext(context);
-            }
+            var result = evaluate(inputs, output, domainOptions, context);
+            if (!result.IsValid)
+                return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+            RequireDeclaredShape(outputType, result.Rows);
+            RequireOutput(output, result.Rows);
+            return result;
         }
-
-        // TEMPORARY-FALLBACK (single span path, chunks B-G): an operation without a span evaluator keeps the allocating evaluation.
-        var values = inputs.ToArray();
-        var fallbackContext = new MathBlockDomainContext(domainOptions);
-        var evaluated = operation.Evaluate(values, fallbackContext);
-        return CopyResult(evaluated, output, fallbackContext.NonConverged);
+        catch (ArithmeticException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        finally
+        {
+            ReturnContext(context);
+        }
     }
 
     /// <summary>Evaluates an elementwise form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
@@ -216,67 +210,38 @@ public sealed class MathBlockCudaOperationContract
         ArgumentNullException.ThrowIfNull(domainOptions);
         domainOptions.EnsureValid();
         const string formPrefix = "elementwise.";
-        if (SpanRowKernel is { } evaluate)
-        {
-            var outputType = ResolveOutputType(inputs);
-            if (AnyInvalid(inputs))
-                return new MathBlockEvaluation(false, outputType.Rows, 0);
-            var context = RentContext(domainOptions);
-            try
-            {
-                var result = evaluate(inputs, output, rowValid, domainOptions, context);
-                if (!result.IsValid)
-                    return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
-                RequireDeclaredShape(outputType, result.Rows);
-                RequireOutput(output, result.Rows);
-                return result;
-            }
-            catch (ArithmeticException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            catch (IndexOutOfRangeException)
-            {
-                return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-            }
-            finally
-            {
-                ReturnContext(context);
-            }
-        }
-
         if (!Identity.StartsWith(formPrefix, StringComparison.Ordinal))
             throw new InvalidOperationException($"'{Identity}' is not an elementwise form.");
-
-        // TEMPORARY-FALLBACK (single span path, chunks B-G): a form without a row evaluator keeps the allocating evaluation.
-        var values = inputs.ToArray();
-        var fallbackContext = new MathBlockDomainContext(domainOptions);
-        var form = operation.Evaluate(values, fallbackContext);
-        if (!form.IsValid)
-            return new MathBlockEvaluation(false, form.Type.Rows, fallbackContext.NonConverged);
-        var validityIdentity = "elementwise-valid." + Identity[formPrefix.Length..];
-        var validityOperation = MathBlockCatalog.Standard.Get(validityIdentity[..^2], 1);
-        var validity = validityOperation.Evaluate(values.AsSpan(0, values.Length - 1).ToArray(), new MathBlockDomainContext(domainOptions, counting: false));
-        if (!validity.IsValid)
-            return new MathBlockEvaluation(false, validity.Type.Rows, fallbackContext.NonConverged);
-        var vector = form.AsVector();
-        var flags = validity.AsBooleanVector();
-        RequireOutput(output, vector.Count);
-        if (rowValid.Length < flags.Count)
+        var outputType = ResolveOutputType(inputs);
+        if (AnyInvalid(inputs))
+            return new MathBlockEvaluation(false, outputType.Rows, 0);
+        var evaluate = SpanRowKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no row-validity span evaluator.");
+        var context = RentContext(domainOptions);
+        try
         {
-            throw new ArgumentException(
-                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {flags.Count} elements; it has {rowValid.Length}."),
-                nameof(rowValid));
+            var result = evaluate(inputs, output, rowValid, domainOptions, context);
+            if (!result.IsValid)
+                return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+            RequireDeclaredShape(outputType, result.Rows);
+            RequireOutput(output, result.Rows);
+            return result;
         }
-
-        vector.Span.CopyTo(output);
-        for (var index = 0; index < flags.Count; index++)
-            rowValid[index] = flags[index];
-        return new MathBlockEvaluation(true, vector.Count, fallbackContext.NonConverged);
+        catch (ArithmeticException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        finally
+        {
+            ReturnContext(context);
+        }
     }
 
     // The span evaluators are resolved once and kept: the identity text is built on every Identity read.
@@ -384,28 +349,6 @@ public sealed class MathBlockCudaOperationContract
         }
 
         return false;
-    }
-
-    private static MathBlockEvaluation CopyResult(MathBlockValue result, Span<float> output, long nonConverged)
-    {
-        if (!result.IsValid)
-            return new MathBlockEvaluation(false, result.Type.Rows, nonConverged);
-        switch (result.Type.Kind)
-        {
-            case MathBlockValueKind.Vector:
-                var vector = result.AsVector();
-                RequireOutput(output, vector.Count);
-                vector.Span.CopyTo(output);
-                return new MathBlockEvaluation(true, vector.Count, nonConverged);
-            case MathBlockValueKind.BooleanVector:
-                var flags = result.AsBooleanVector();
-                RequireOutput(output, flags.Count);
-                for (var index = 0; index < flags.Count; index++)
-                    output[index] = flags[index] ? 1f : 0f;
-                return new MathBlockEvaluation(true, flags.Count, nonConverged);
-            default:
-                throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
-        }
     }
 
     private static void RequireOutput(Span<float> output, int rows)

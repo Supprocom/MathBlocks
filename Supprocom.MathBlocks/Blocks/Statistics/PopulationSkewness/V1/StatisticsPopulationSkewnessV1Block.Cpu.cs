@@ -6,23 +6,7 @@ public static partial class MathBlockStatistics
     public static float PopulationSkewness(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return PopulationSkewnessSpan(span);
-
-        var mean = MathBlockVectorMath.Mean(values);
-        var second = 0f;
-        var third = 0f;
-        for (var index = 0; index < values.Count; index++)
-        {
-            var difference = values[index] - mean;
-            var square = difference * difference;
-            second += square;
-            third += square * difference;
-        }
-
-        second /= values.Count;
-        third /= values.Count;
-        return third / Math.Pow(second, 1.5f);
+        return PopulationSkewnessSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of PopulationSkewness, shared with the window kernels: the same accumulation in the same order.

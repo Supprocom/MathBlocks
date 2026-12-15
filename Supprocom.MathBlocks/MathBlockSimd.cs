@@ -441,6 +441,8 @@ internal static class MathBlockSimd
     // The scaled domain: a value x with |x| below TinyLimit is held as x * 2^149, which is an integer count of the smallest subnormal (2^-149).
     internal static readonly float TinyLimit = BitConverter.Int32BitsToSingle((127 - 100) << 23);
 
+    private const uint TinyLimitBits = (127u - 100u) << 23;
+    private const uint TinyLimitMinusOne = TinyLimitBits - 1u;
     private const uint SignBit = 0x8000_0000u;
     private const uint ExponentOne = 1u << 23;
     private const uint ScaleExponent = 149u << 23;
@@ -448,26 +450,74 @@ internal static class MathBlockSimd
     private const uint MantissaMask = 0x007F_FFFFu;
     private const float TwoToThe23 = 8388608f;
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static bool AllTiny(ReadOnlySpan<float> values)
+    // Adds value to a running prefix sum (never -0.0f) without hardware subnormal assists, preserving exact IEEE-754 binary32 bits.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static float AddTinySafe(float sum, float value)
     {
-        var index = 0;
-        var limit = TinyLimit;
-        if (UseBlocks && values.Length >= BlockWidth)
-        {
-            var below = Vector128<float>.AllBitsSet;
-            var bound = Vector128.Create(limit);
-            ref var start = ref MemoryMarshal.GetReference(values);
-            for (; index <= values.Length - BlockWidth; index += BlockWidth)
-                below &= Vector128.LessThan(Vector128.Abs(Vector128.LoadUnsafe(ref start, (nuint)index)), bound);
-            if (below.ExtractMostSignificantBits() != 0b1111u)
-                return false;
-        }
+        var sumAbs = BitConverter.SingleToUInt32Bits(sum) & ~SignBit;
+        var valAbs = BitConverter.SingleToUInt32Bits(value) & ~SignBit;
+        if (sumAbs - 1u >= TinyLimitMinusOne && valAbs - 1u >= TinyLimitMinusOne)
+            return sum + value;
+        if (sumAbs < TinyLimitBits && valAbs < TinyLimitBits)
+            return ScaleDown(ScaleUp(sum) + ScaleUp(value));
+        if (valAbs < ExponentOne)
+            return sum + 0f;
+        if (sumAbs < ExponentOne)
+            return 0f + value;
+        return sum + value;
+    }
 
-        for (; index < values.Length; index++)
-            if (!(Math.Abs(values[index]) < limit))
-                return false;
-        return true;
+    // Subtracts two prefix values (neither -0.0f) without hardware subnormal assists, preserving exact IEEE-754 binary32 bits.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static float SubtractTinySafe(float after, float before)
+    {
+        var afterAbs = BitConverter.SingleToUInt32Bits(after) & ~SignBit;
+        var beforeAbs = BitConverter.SingleToUInt32Bits(before) & ~SignBit;
+        if (afterAbs - 1u >= TinyLimitMinusOne && beforeAbs - 1u >= TinyLimitMinusOne)
+            return after - before;
+        if (afterAbs < TinyLimitBits && beforeAbs < TinyLimitBits)
+            return ScaleDown(ScaleUp(after) - ScaleUp(before));
+        if (beforeAbs < ExponentOne)
+            return after - 0f;
+        if (afterAbs < ExponentOne)
+            return 0f - before;
+        return after - before;
+    }
+
+    // Four-lane SIMD prefix subtraction without hardware subnormal assists across pure or mixed subnormal/normal lanes.
+    // Fully inlined so caller SIMD loops remain leaf functions without volatile XMM register spills across calls.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector128<float> SubtractTinySafe(Vector128<float> after, Vector128<float> before)
+    {
+        var signMask = Vector128.Create(0x7fff_ffff);
+        var maxInt = Vector128.Create(int.MaxValue);
+        var shiftedExpOne = Vector128.Create(int.MinValue + (int)ExponentOne - 1);
+        var shiftedTiny = Vector128.Create(int.MinValue + (int)TinyLimitBits - 1);
+        var afterAbs = after.AsInt32() & signMask;
+        var beforeAbs = before.AsInt32() & signMask;
+        var aShift = afterAbs + maxInt;
+        var bShift = beforeAbs + maxInt;
+        var assistMask = Vector128.LessThan(aShift, shiftedExpOne)
+            | Vector128.LessThan(bShift, shiftedExpOne)
+            | (Vector128.LessThan(aShift, shiftedTiny) & Vector128.LessThan(bShift, shiftedTiny));
+        if (assistMask == Vector128<int>.Zero)
+            return after - before;
+
+        var tinyVec = Vector128.Create((int)TinyLimitBits);
+        var bothTiny = Vector128.LessThan(afterAbs, tinyVec) & Vector128.LessThan(beforeAbs, tinyVec);
+        if (bothTiny == Vector128<int>.AllBitsSet)
+            return ScaleDown(ScaleUp(after) - ScaleUp(before));
+
+        var expOneVec = Vector128.Create((int)ExponentOne);
+        var flushAfter = ~bothTiny & Vector128.LessThan(afterAbs, expOneVec);
+        var flushBefore = ~bothTiny & Vector128.LessThan(beforeAbs, expOneVec);
+        var flushedAfter = (after.AsInt32() & ~flushAfter).AsSingle();
+        var flushedBefore = (before.AsInt32() & ~flushBefore).AsSingle();
+        var mask = bothTiny.AsSingle();
+        var safeAfter = Vector128.ConditionalSelect(mask, ScaleUp(after & mask), flushedAfter);
+        var safeBefore = Vector128.ConditionalSelect(mask, ScaleUp(before & mask), flushedBefore);
+        var rawDiff = safeAfter - safeBefore;
+        return Vector128.ConditionalSelect(mask, ScaleDown(rawDiff), rawDiff);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

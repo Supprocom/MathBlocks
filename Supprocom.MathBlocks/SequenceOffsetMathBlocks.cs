@@ -145,7 +145,7 @@ internal static partial class VectorMathBlocks
         var x = inputs[0].AsVector().Span;
         var flags = inputs[1].AsBooleanVector().Span;
         var counts = inputs[2].AsVector().Span;
-        var rowValid = new bool[x.Length];
+        var rowValid = GC.AllocateUninitializedArray<bool>(x.Length);
         if (kind == OffsetKind.FirstTrue)
             MathBlockVectorMath.FirstTrueOffsetValidity(x, flags, counts, start, end, rowValid);
         else if (kind == OffsetKind.Sum)

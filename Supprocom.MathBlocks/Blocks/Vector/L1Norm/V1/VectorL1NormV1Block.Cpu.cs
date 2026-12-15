@@ -6,12 +6,7 @@ public static partial class MathBlockVectorMath
     public static float L1Norm(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return L1NormSpan(span);
-        var absolute = new float[values.Count];
-        for (var index = 0; index < values.Count; index++)
-            absolute[index] = Math.Abs(values[index]);
-        return Sum(absolute);
+        return L1NormSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of L1Norm: Sum over the absolute values, accumulated in the same order, without the temporary array.
