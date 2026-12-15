@@ -176,7 +176,7 @@ public sealed class SpanOverloadSinglePathContractTests
             [new MathBlockRegressionCase("ok", outerSample, outerSample[0])],
             new MathBlockPerformanceCase(outerSample, 1, 1000f));
 
-        var contract = CreatePlainContract(reentrantOp);
+        var contract = CreateContractWithSpanEvaluator(reentrantOp, nameof(CopyFirstVectorEvaluator));
         var outerBuffer = new float[3];
         var eval = contract.EvaluateCoreCLR(outerSample, outerBuffer, MathBlockDomainOptions.Default);
 
@@ -330,6 +330,39 @@ public sealed class SpanOverloadSinglePathContractTests
         AssertExactElementwiseVsAllocating(divideContract, [MathBlockValue.Scalar(float.Epsilon, unit), rhs, fillDim], output, flags);
     }
 
+    /// <summary>
+    /// Pins that an unregistered Vector or BooleanVector contract without a span evaluator fails immediately with
+    /// <see cref="InvalidOperationException"/> and never falls back to the allocating evaluation path.
+    /// </summary>
+    [Fact]
+    public void MissingSpanEvaluatorThrowsAndNeverFallsBack()
+    {
+        var input = MathBlockValue.Vector([1f, 2f, 3f], MathBlockUnit.Basis0);
+        var width = MathBlockValue.Scalar(2f);
+        var fill = MathBlockValue.Scalar(0f, MathBlockUnit.Basis0);
+        var allocateCalled = false;
+        var unmapped = new MathBlockOperation(
+            "window.vector.maximum",
+            1,
+            3,
+            static types => MathBlockType.Vector(types[0].Unit, types[0].Rows),
+            inputs =>
+            {
+                allocateCalled = true;
+                return inputs[0];
+            },
+            [new MathBlockRegressionCase("ok", [input, width, fill], input)],
+            new MathBlockPerformanceCase([input, width, fill], 1, 1000f));
+
+        var contract = CreatePlainContract(unmapped);
+        var buffer = new float[3];
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            contract.EvaluateCoreCLR([input, width, fill], buffer, MathBlockDomainOptions.Default));
+
+        Assert.Equal("Operation 'window.vector.maximum@1' has no span evaluator.", error.Message);
+        Assert.False(allocateCalled);
+    }
+
     private static void AssertExactSpanVsAllocating(
         MathBlockCudaOperationContract contract,
         MathBlockValue[] inputs,
@@ -375,15 +408,32 @@ public sealed class SpanOverloadSinglePathContractTests
             [operation, template.Family, template.Opcode, template.NativeBlockSize, MathBlockCudaDeviceModule.SourceFingerprint]);
     }
 
-    private static MathBlockCudaOperationContract CreateContractWithWrongRowSpanEvaluator(MathBlockOperation operation)
+    private static MathBlockCudaOperationContract CreateContractWithWrongRowSpanEvaluator(MathBlockOperation operation) =>
+        CreateContractWithSpanEvaluator(operation, nameof(WrongRowEvaluator));
+
+    private static MathBlockCudaOperationContract CreateContractWithSpanEvaluator(MathBlockOperation operation, string evaluatorMethodName)
     {
         var contract = CreatePlainContract(operation);
         var method = typeof(SpanOverloadSinglePathContractTests)
-            .GetMethod(nameof(WrongRowEvaluator), BindingFlags.Static | BindingFlags.NonPublic)!;
+            .GetMethod(evaluatorMethodName, BindingFlags.Static | BindingFlags.NonPublic)!;
         var evaluator = Delegate.CreateDelegate(SpanEvaluatorType, method);
         SpanKernelField.SetValue(contract, evaluator);
         SpanKernelResolvedField.SetValue(contract, true);
         return contract;
+    }
+
+    private static MathBlockEvaluation CopyFirstVectorEvaluator(
+        ReadOnlySpan<MathBlockValue> inputs,
+        Span<float> output,
+        MathBlockDomainOptions options,
+        object context)
+    {
+        _ = options;
+        _ = context;
+        var vector = inputs[0].AsVector();
+        for (var i = 0; i < vector.Count; i++)
+            output[i] = vector[i];
+        return new MathBlockEvaluation(true, vector.Count, 0);
     }
 
     private static MathBlockEvaluation WrongRowEvaluator(
