@@ -16,6 +16,7 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
     // The result of the form's numeric code on one window of the series.
     protected abstract float Evaluate(ReadOnlySpan<float> window);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal sealed override void Run(
         object? prepared,
         IReadOnlyList<MathBlockValue> inputs,

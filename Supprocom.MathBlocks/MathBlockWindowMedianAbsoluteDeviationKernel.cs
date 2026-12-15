@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.statistics.median-absolute-deviation: maintains an index-stable sliding sorted copy of the
@@ -6,6 +8,7 @@ namespace Supprocom.MathBlocks;
 // |sorted[right] - median| (right ascending from split), matching the two-sort reference bit for bit.
 internal sealed class MathBlockWindowMedianAbsoluteDeviationKernel : MathBlockWindowKernel
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
         object? prepared,
         IReadOnlyList<MathBlockValue> inputs,
@@ -45,6 +48,7 @@ internal sealed class MathBlockWindowMedianAbsoluteDeviationKernel : MathBlockWi
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float EvaluateFromSorted(ReadOnlySpan<float> sorted)
     {
         var width = sorted.Length;

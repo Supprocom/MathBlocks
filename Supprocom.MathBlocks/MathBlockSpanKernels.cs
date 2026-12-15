@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks;
 
@@ -414,6 +415,7 @@ internal static class MathBlockSpanKernels
         RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunUnaryElementwiseRows(
         Func<float, float> unary,
         ReadOnlySpan<float> values,
@@ -460,6 +462,7 @@ internal static class MathBlockSpanKernels
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunBinaryElementwiseRows(
         Func<float, float, float> binary,
         ReadOnlySpan<float> first,

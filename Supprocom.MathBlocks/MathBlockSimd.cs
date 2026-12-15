@@ -18,6 +18,7 @@ internal static class MathBlockSimd
 
     internal static bool UseBlocks => Vector128.IsHardwareAccelerated;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static bool AllFinite(ReadOnlySpan<float> values)
     {
         var index = 0;
@@ -67,6 +68,7 @@ internal static class MathBlockSimd
             Vector128.ConditionalSelect(Vector128.LessThan(left, right), right, tie));
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Add(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
     {
         var index = 0;
@@ -76,6 +78,7 @@ internal static class MathBlockSimd
             result[index] = left[index] + right[index];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Subtract(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
     {
         var index = 0;
@@ -85,6 +88,7 @@ internal static class MathBlockSimd
             result[index] = left[index] - right[index];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Multiply(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
     {
         var index = 0;
@@ -94,6 +98,7 @@ internal static class MathBlockSimd
             result[index] = left[index] * right[index];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Divide(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result)
     {
         var index = 0;
@@ -104,6 +109,7 @@ internal static class MathBlockSimd
     }
 
     // value * scalar per element, in that operand order.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Scale(ReadOnlySpan<float> values, float scalar, Span<float> result)
     {
         var index = 0;
@@ -203,6 +209,7 @@ internal static class MathBlockSimd
         return kernel is not null;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunElementwiseUnary<TOp>(
         ReadOnlySpan<float> values,
         float fill,
@@ -280,6 +287,7 @@ internal static class MathBlockSimd
         RunBinaryScalarVector<TOp>(leftConstant, right, fill, validityOnly, output, rowValid);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunBinaryVectorVector<TOp>(
         ReadOnlySpan<float> left,
         ReadOnlySpan<float> right,
@@ -318,6 +326,7 @@ internal static class MathBlockSimd
             WriteScalarTail(output, rowValid, index, TOp.ApplyScalar(left[index], right[index]), fill, validityOnly);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunBinaryVectorScalar<TOp>(
         ReadOnlySpan<float> left,
         float rightConstant,
@@ -357,6 +366,7 @@ internal static class MathBlockSimd
             WriteScalarTail(output, rowValid, index, TOp.ApplyScalar(left[index], rightConstant), fill, validityOnly);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunBinaryScalarVector<TOp>(
         float leftConstant,
         ReadOnlySpan<float> right,

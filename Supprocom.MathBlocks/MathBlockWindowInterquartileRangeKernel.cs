@@ -1,9 +1,12 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.statistics.interquartile-range: Quantile(v, 0.75) - Quantile(v, 0.25) over an index-stable
 // sliding sorted window buffer, producing the exact bits of StableMergeSort on every window in O(width) per row.
 internal sealed class MathBlockWindowInterquartileRangeKernel : MathBlockWindowKernel
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
         object? prepared,
         IReadOnlyList<MathBlockValue> inputs,

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // Per-thread work arrays of the window kernels, reused across rows, widths and runs instead of allocating on each call.
@@ -98,6 +100,7 @@ internal static class MathBlockWindowScratch
     // Updates an index-stable ascending sorted window of length >= 1 by removing the oldest window element (lowest
     // series index among equal values, hence LowerBound) and inserting the newest window element (highest series index
     // among equal values, hence UpperBound), preserving exact StableMergeSort order including -0.0f and +0.0f ties.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void SlideSorted(Span<float> windowSorted, float outgoing, float incoming)
     {
         if (windowSorted.Length <= 1)

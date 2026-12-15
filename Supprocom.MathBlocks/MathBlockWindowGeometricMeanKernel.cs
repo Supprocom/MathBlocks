@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.vector.geometric-mean: evaluates MathBlockScalar.NaturalLogarithm once per series element into
@@ -5,6 +7,7 @@ namespace Supprocom.MathBlocks;
 // window order, then evaluates Exponential(MeanSpan(...)) with the exact bits of MathBlockVectorMath.GeometricMean.
 internal sealed class MathBlockWindowGeometricMeanKernel : MathBlockWindowKernel
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
         object? prepared,
         IReadOnlyList<MathBlockValue> inputs,

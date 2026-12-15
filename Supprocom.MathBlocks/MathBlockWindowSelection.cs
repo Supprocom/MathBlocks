@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 // Sliding selection for the window.vector.minimum, maximum, arg-minimum, arg-maximum, median and quantile forms.
@@ -6,6 +8,7 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockWindowSelection
 {
     // Monotone deque (Lemire, 2006) backed by thread-static scratch so warm calls allocate 0 bytes.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void RunExtreme(
         ReadOnlySpan<float> x,
         int count,
@@ -80,6 +83,7 @@ internal static class MathBlockWindowSelection
 
     // Sliding order statistics for vector.quantile backed by thread-static dual heaps indexed by ring slot 0 .. width - 1
     // (eliminating per-call heap allocations and per-swap integer modulo instructions).
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void RunQuantile(
         ReadOnlySpan<float> x,
         int count,

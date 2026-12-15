@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockScalar
 {
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicArcTangent(float value)
     {
         // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
@@ -71,6 +74,7 @@ public static partial class MathBlockScalar
         return leading - trailing;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicSine(float value)
     {
         // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
@@ -113,6 +117,7 @@ public static partial class MathBlockScalar
         return sign * (reduced + reduced * square * sinePolynomial);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicCosine(float value)
     {
         var x = Math.Abs(value);
@@ -147,6 +152,7 @@ public static partial class MathBlockScalar
         return sign * (1f - 0.5f * square + square * square * polynomial);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicExponential(float value)
     {
         // Above the logarithm of the largest single the result is infinite; below the logarithm of half the smallest subnormal it is zero.
@@ -176,6 +182,7 @@ public static partial class MathBlockScalar
         return 1f + 2f * numerator / (denominator - numerator);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicNaturalLogarithm(float value)
     {
         if (value == 0f)
