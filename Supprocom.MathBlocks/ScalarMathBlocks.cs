@@ -167,6 +167,7 @@ public static partial class MathBlockScalar
 
     // exp(value) = result * 2^exponent, with result near 1: the range reduction and rational approximation of
     // DeterministicExponential before the final scaling.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float ReduceExponential(float value, out int exponent)
     {
         var exponentValue = Math.Floor(1.44269504088896340736f * value + 0.5f);

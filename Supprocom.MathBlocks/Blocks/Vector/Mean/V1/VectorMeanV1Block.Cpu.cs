@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockVectorMath
@@ -10,5 +12,6 @@ public static partial class MathBlockVectorMath
     }
 
     // The span form of Mean: SumSpan divided by the length.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static float MeanSpan(ReadOnlySpan<float> values) => SumSpan(values) / values.Length;
 }

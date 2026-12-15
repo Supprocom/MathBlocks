@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 internal static class MathBlockPrimitives
@@ -11,6 +13,7 @@ internal static class MathBlockPrimitives
     public static float NegativeInfinity => FromBits(0xff80_0000u);
     public static float NaN => FromBits(0x7fc0_0000u);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Abs(float value) => FromBits(ToBits(value) & 0x7fff_ffffu);
 
     public static int Abs(int value)
@@ -74,6 +77,7 @@ internal static class MathBlockPrimitives
         return value < lower ? lower : value > upper ? upper : value;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float Truncate(float value)
     {
         var bits = ToBits(value);
@@ -86,12 +90,14 @@ internal static class MathBlockPrimitives
         return FromBits(bits & ~fractionMask);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Floor(float value)
     {
         var truncated = Truncate(value);
         return value < truncated ? truncated - 1f : truncated;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Ceiling(float value)
     {
         var truncated = Truncate(value);
@@ -129,6 +135,7 @@ internal static class MathBlockPrimitives
         return MathF.Sqrt(value);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static int ILogB(float value)
     {
         var bits = ToBits(Abs(value));
@@ -149,6 +156,7 @@ internal static class MathBlockPrimitives
 
     // value * 2^exponent rounded once to nearest, ties to even (IEEE 754 scaleB, C ldexp), including subnormal
     // results: the significand is shifted to the result's last bit and rounded there.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float ScaleB(float value, int exponent)
     {
         if (value == 0f || !IsFinite(value))
@@ -216,6 +224,7 @@ internal static class MathBlockPrimitives
         return Atan2(Sqrt((1f - value) * (1f + value)), value);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsFinite(float value) =>
         (ToBits(value) & 0x7f80_0000u) != 0x7f80_0000u;
 

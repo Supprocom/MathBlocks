@@ -247,6 +247,19 @@ internal static class MathBlockSpanKernels
             };
         }
 
+        if (TryGetDirectTranscendentalUnary(sourceIdentity, out var directUnary) && directUnary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var values = inputs[0].AsVector().Span;
+                var count = values.Length;
+                RequireLength(output, count);
+                var fill = validity ? 0f : inputs[1].AsScalar();
+                directUnary(values, fill, validity, output[..count], default);
+                return Result(true, count, context);
+            };
+        }
+
         if (MathBlockSimd.TryGetElementwiseBinary(sourceIdentity, out var simdBinary) && simdBinary is not null)
         {
             return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
@@ -297,6 +310,20 @@ internal static class MathBlockSpanKernels
                 RequireRowValidLength(rowValid, count);
                 var fill = inputs[1].AsScalar();
                 simdUnary(values, fill, false, output[..count], rowValid[..count]);
+                return Result(true, count, context);
+            };
+        }
+
+        if (TryGetDirectTranscendentalUnary(sourceIdentity, out var directUnary) && directUnary is not null)
+        {
+            return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
+            {
+                var values = inputs[0].AsVector().Span;
+                var count = values.Length;
+                RequireLength(output, count);
+                RequireRowValidLength(rowValid, count);
+                var fill = inputs[1].AsScalar();
+                directUnary(values, fill, false, output[..count], rowValid[..count]);
                 return Result(true, count, context);
             };
         }
@@ -415,7 +442,79 @@ internal static class MathBlockSpanKernels
         RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
     }
 
+    private static bool TryGetDirectTranscendentalUnary(
+        string sourceIdentity,
+        out Action<ReadOnlySpan<float>, float, bool, Span<float>, Span<bool>>? kernel)
+    {
+        kernel = sourceIdentity switch
+        {
+            "scalar.natural-logarithm@1" => RunNaturalLogarithmRows,
+            "scalar.exponential@1" => RunExponentialRows,
+            _ => null
+        };
+        return kernel is not null;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void RunNaturalLogarithmRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)
+    {
+        if (validityOnly)
+        {
+            for (var row = 0; row < output.Length; row++)
+                output[row] = Math.IsFinite(MathBlockScalar.NaturalLogarithm(values[row])) ? 1f : 0f;
+            return;
+        }
+
+        if (rowValid.IsEmpty)
+        {
+            for (var row = 0; row < output.Length; row++)
+            {
+                var result = MathBlockScalar.NaturalLogarithm(values[row]);
+                output[row] = Math.IsFinite(result) ? result : fill;
+            }
+
+            return;
+        }
+
+        for (var row = 0; row < output.Length; row++)
+        {
+            var result = MathBlockScalar.NaturalLogarithm(values[row]);
+            var finite = Math.IsFinite(result);
+            output[row] = finite ? result : fill;
+            rowValid[row] = finite;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void RunExponentialRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)
+    {
+        if (validityOnly)
+        {
+            for (var row = 0; row < output.Length; row++)
+                output[row] = Math.IsFinite(MathBlockScalar.Exponential(values[row])) ? 1f : 0f;
+            return;
+        }
+
+        if (rowValid.IsEmpty)
+        {
+            for (var row = 0; row < output.Length; row++)
+            {
+                var result = MathBlockScalar.Exponential(values[row]);
+                output[row] = Math.IsFinite(result) ? result : fill;
+            }
+
+            return;
+        }
+
+        for (var row = 0; row < output.Length; row++)
+        {
+            var result = MathBlockScalar.Exponential(values[row]);
+            var finite = Math.IsFinite(result);
+            output[row] = finite ? result : fill;
+            rowValid[row] = finite;
+        }
+    }
+
     private static void RunUnaryElementwiseRows(
         Func<float, float> unary,
         ReadOnlySpan<float> values,
@@ -462,7 +561,6 @@ internal static class MathBlockSpanKernels
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunBinaryElementwiseRows(
         Func<float, float, float> binary,
         ReadOnlySpan<float> first,

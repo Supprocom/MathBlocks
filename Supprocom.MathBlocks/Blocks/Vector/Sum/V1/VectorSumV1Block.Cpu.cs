@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockVectorMath
@@ -24,7 +22,6 @@ public static partial class MathBlockVectorMath
     }
 
     // The span form of Sum: the same compensated sequential accumulation, in the same order, over memory.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static float SumSpan(ReadOnlySpan<float> values)
     {
         var sum = 0f;
