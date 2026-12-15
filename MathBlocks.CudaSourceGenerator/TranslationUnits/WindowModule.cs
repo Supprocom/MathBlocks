@@ -1442,12 +1442,13 @@ internal static unsafe class WindowModule
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)
                 valid = false;
-        // Every input after the series (and after the integer presence slot on masked forms) is a scalar (parameters,
-        // width, missing count and fill): a valid scalar is finite on CoreCLR, so a non-finite one makes the call invalid.
-        int first_scalar = masked ? series + 1 : series;
-        for (int index = first_scalar; valid && index < input_count; index++)
-            if (!float.IsFinite(inputs[index]->scalar_value))
-                valid = false;
+        // A valid scalar parameter or fill is finite on CoreCLR (MathBlockValue.Scalar), so a non-finite one makes the call
+        // invalid; second_parameter of source 34 (first-passage-index) is a Boolean slot, and width and missing count are
+        // checked as finite integers below.
+        if (valid && arity > series && !float.IsFinite(inputs[masked ? series + 1 : series]->scalar_value))
+            valid = false;
+        if (valid && !sibling && !float.IsFinite(inputs[input_count - 1]->scalar_value))
+            valid = false;
         if (!valid)
         {
             if (phase != 2)

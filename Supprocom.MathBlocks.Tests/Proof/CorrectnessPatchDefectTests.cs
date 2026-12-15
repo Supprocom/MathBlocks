@@ -182,7 +182,13 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             [MathBlockValue.Vector([1f, 2f, 3e38f, 3e38f, 1f, 2f]), MathBlockValue.BooleanVector([true, true, true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)],
             failures);
 
-        // (c) Non-finite scalar fill in raw valid slot (unmasked & masked)
+        // (c) Non-finite scalar parameters, widths, missing counts, and fills in raw valid slots (unmasked & masked)
+        CheckWindowRawScalarInvalid(
+            device,
+            "window.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 1,
+            failures);
         CheckWindowRawScalarInvalid(
             device,
             "window.vector.sum@1",
@@ -193,19 +199,78 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             device,
             "window-masked.vector.sum@1",
             [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.BooleanVector([true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 2,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window-masked.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.BooleanVector([true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 3,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window-masked.vector.sum@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.BooleanVector([true, true, true, true]), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)],
             scalarInputIndex: 4,
             failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window.path.first-passage-index@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(2.5f), MathBlockValue.Boolean(true), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(-1f)],
+            scalarInputIndex: 1,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window-valid.path.first-passage-index@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(2.5f), MathBlockValue.Boolean(true), MathBlockValue.Scalar(2f)],
+            scalarInputIndex: 1,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window.statistics.autocorrelation@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(3f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 1,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window-masked.statistics.autocorrelation@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.BooleanVector([true, true, true, true]), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(3f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 2,
+            failures);
+        CheckWindowRawScalarInvalid(
+            device,
+            "window.vector.quantile@1",
+            [MathBlockValue.Vector([1f, 2f, 3f, 4f]), MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)],
+            scalarInputIndex: 1,
+            failures);
 
-        // (d) Non-finite series row in raw valid slot across general a[end], b[end], and sliding clear_owned (unmasked & masked)
+        // (c2) Valid raw Boolean parameter slot (second_parameter of first-passage-index) whose unused scalar_value field holds NaN/+-Inf stays VALID as on CoreCLR
+        CheckWindowRawBooleanSlotIgnoresUnusedScalarField(
+            device,
+            "window.path.first-passage-index@1",
+            [MathBlockValue.Vector([1f, 3f, 2f, 4f]), MathBlockValue.Scalar(2.5f), MathBlockValue.Boolean(true), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(-9f)],
+            booleanInputIndex: 2,
+            failures);
+        CheckWindowRawBooleanSlotIgnoresUnusedScalarField(
+            device,
+            "window-valid.path.first-passage-index@1",
+            [MathBlockValue.Vector([1f, 3f, 2f, 4f]), MathBlockValue.Scalar(2.5f), MathBlockValue.Boolean(true), MathBlockValue.Scalar(2f)],
+            booleanInputIndex: 2,
+            failures);
+
+        // (d) Non-finite series row in raw valid slot across general a[end], b[end], and sliding clear_owned (unmasked & masked), plus unindexed gather/slice rows
         var x = MathBlockValue.Vector([1f, 2f, 3f, 4f, 5f, 6f]);
         var y = MathBlockValue.Vector([2f, 3f, 5f, 4f, 6f, 8f]);
         var mask = MathBlockValue.BooleanVector([true, false, true, true, true, true]);
         CheckWindowRawRowInvalid(device, "window.vector.sum@1", [x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)], 0, 2, failures);
         CheckWindowRawRowInvalid(device, "window.statistics.pearson-correlation@1", [x, y, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(0f)], 1, 3, failures);
         CheckWindowRawRowInvalid(device, "window.vector.median@1", [x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)], 0, 2, failures);
+        CheckWindowRawRowInvalid(device, "window-accurate.sum@1", [x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(0f)], 0, 2, failures);
         CheckWindowRawRowInvalid(device, "window-masked.vector.sum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
         CheckWindowRawRowInvalid(device, "window-masked.statistics.pearson-correlation@1", [x, y, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 1, 1, failures);
         CheckWindowRawRowInvalid(device, "window-masked.vector.maximum@1", [x, mask, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(0f)], 0, 1, failures);
+        CheckWindowRawRowInvalid(device, "vector.gather@1", [x, MathBlockValue.Vector([0f, 2f])], 0, 5, failures);
+        CheckWindowRawRowInvalid(device, "vector.slice@1", [x, MathBlockValue.Scalar(0f), MathBlockValue.Scalar(2f)], 0, 5, failures);
         CheckWindowRawRowInvalid(device, "statistics.kendall-tau-b@1", [x, y], 0, 2, failures);
         CheckWindowRawRowInvalid(device, "statistics.kendall-tau-b@1", [x, y], 1, 3, failures);
         var x32 = MathBlockValue.Vector(Enumerable.Range(1, 32).Select(i => (float)i).ToArray());
@@ -260,7 +325,33 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
             run.SetInputScalar(0, scalarInputIndex, bad);
             var actual = run.Execute()[0];
             if (actual.IsValid)
-                failures.Add($"{identity} raw scalar {FormatValue(bad)}: device returned valid result.");
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{identity} raw scalar[{scalarInputIndex}] {FormatValue(bad)}: device returned valid result."));
+        }
+    }
+
+    private static void CheckWindowRawBooleanSlotIgnoresUnusedScalarField(
+        VectorBlockDevice device,
+        string identity,
+        MathBlockValue[] validInputs,
+        int booleanInputIndex,
+        List<string> failures)
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
+        var expected = contract.EvaluateCoreCLR(validInputs);
+        if (!expected.IsValid)
+        {
+            failures.Add($"{identity}: CoreCLR baseline expected valid.");
+            return;
+        }
+
+        var perBlock = contract.PlanCUDA(validInputs, MathBlockDomainOptions.Default, 128).ScratchBytes;
+        var call = new VectorBlockCall(identity, "plain", "-", 1f, 0f, [identity], 1);
+        foreach (var bad in BadValues)
+        {
+            using var run = new VectorBlockRun(device, call, [validInputs], [validInputs], [perBlock]);
+            run.SetInputScalar(0, booleanInputIndex, bad);
+            var actual = run.Execute()[0];
+            AddDifference(failures, string.Create(CultureInfo.InvariantCulture, $"{identity} raw Boolean[{booleanInputIndex}] unused scalar_value={FormatValue(bad)}"), expected, actual);
         }
     }
 
