@@ -15,8 +15,11 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
 {
     private const string TsvVariable = "MATHBLOCKS_SPAN_COST_TSV";
     private const string RowsVariable = "MATHBLOCKS_SPAN_COST_ROWS";
-    private const int WarmUps = 2;
-    private const int Timed = 9;
+    private const string WidthsVariable = "MATHBLOCKS_SPAN_COST_WIDTHS";
+    private const string WarmUpsVariable = "MATHBLOCKS_SPAN_COST_WARMUPS";
+    private const string TimedVariable = "MATHBLOCKS_SPAN_COST_TIMED";
+    private const int DefaultWarmUps = 2;
+    private const int DefaultTimed = 9;
     private const float Quantile = 0.25f;
     private const string RowValidSuffix = "[rowValid]";
 
@@ -56,7 +59,8 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
                 var rowValidMode = entry.EndsWith(RowValidSuffix, StringComparison.Ordinal);
                 var identity = rowValidMode ? entry[..^RowValidSuffix.Length] : entry;
                 var contract = MathBlockCudaDeviceModule.GetOperation(identity);
-                var widths = identity.StartsWith("window.", StringComparison.Ordinal) ? PrWidths : [0];
+                var isWindow = identity.StartsWith("window.", StringComparison.Ordinal);
+                var widths = ResolveWidths(isWindow);
                 foreach (var width in widths)
                 {
                     foreach (var (name, inputs) in Cases(identity, width, series))
@@ -78,6 +82,12 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
         Assert.Equal(expectedCells, text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1);
     }
 
+    private static int ResolvePositiveInt(string variable, int fallback)
+    {
+        var configured = Environment.GetEnvironmentVariable(variable);
+        return string.IsNullOrWhiteSpace(configured) ? fallback : int.Parse(configured, CultureInfo.InvariantCulture);
+    }
+
     private static int[] ResolveRowCounts()
     {
         var configured = Environment.GetEnvironmentVariable(RowsVariable);
@@ -85,6 +95,19 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
             return DefaultRowCounts;
         return [.. configured.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(static item => int.Parse(item, CultureInfo.InvariantCulture))];
+    }
+
+    private static int[] ResolveWidths(bool isWindow)
+    {
+        var configured = Environment.GetEnvironmentVariable(WidthsVariable);
+        if (string.IsNullOrWhiteSpace(configured))
+            return isWindow ? PrWidths : [0];
+        var parsed = configured.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(static item => int.Parse(item, CultureInfo.InvariantCulture))
+            .ToArray();
+        return isWindow
+            ? [.. parsed.Where(static width => width > 0)]
+            : parsed.Contains(0) ? [0] : [];
     }
 
     private static float[] Tile(float[] source, int rows)
@@ -172,16 +195,18 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
         float[] reusedBuffer,
         bool[] reusedValid)
     {
-        for (var warm = 0; warm < WarmUps; warm++)
+        var warmUps = ResolvePositiveInt(WarmUpsVariable, DefaultWarmUps);
+        var timed = ResolvePositiveInt(TimedVariable, DefaultTimed);
+        for (var warm = 0; warm < warmUps; warm++)
         {
             var outBuf = allocateOutput ? new float[rows] : reusedBuffer;
             var valBuf = !rowValidMode ? [] : allocateOutput ? new bool[rows] : reusedValid;
             Invoke(contract, inputs, outBuf, valBuf, rowValidMode);
         }
 
-        var ticks = new double[Timed];
-        var bytes = new long[Timed];
-        for (var run = 0; run < Timed; run++)
+        var ticks = new double[timed];
+        var bytes = new long[timed];
+        for (var run = 0; run < timed; run++)
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
             var start = Stopwatch.GetTimestamp();
@@ -195,7 +220,7 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
         Array.Sort(ticks);
         Array.Sort(bytes);
         var scale = 1e9 / Stopwatch.Frequency / rows;
-        return (ticks[Timed / 2] * scale, ticks[0] * scale, ticks[Timed - 1] * scale, bytes[Timed / 2]);
+        return (ticks[timed / 2] * scale, ticks[0] * scale, ticks[timed - 1] * scale, bytes[timed / 2]);
     }
 
     private static void Invoke(
