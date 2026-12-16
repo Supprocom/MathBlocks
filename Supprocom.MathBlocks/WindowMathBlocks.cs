@@ -264,6 +264,7 @@ internal static class WindowMathBlocks
         "path.maximum-relative-decline" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.MaximumRelativeDecline),
         "path.turning-point-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TurningPointCount),
         "path.zero-crossing-count" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.ZeroCrossingCount),
+        "path.total-variation" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.TotalVariation),
         "information.shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.ShannonEntropy),
         "information.gini-impurity" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.GiniImpurity),
         "information.binary-shannon-entropy" => new MathBlockWindowInformationKernel(MathBlockWindowInformationKernel.Form.BinaryShannonEntropy),
@@ -281,7 +282,29 @@ internal static class WindowMathBlocks
         "statistics.spearman-correlation" => new MathBlockWindowSpearmanCorrelationKernel(),
         "statistics.theil-sen-slope" => new MathBlockWindowTheilSenSlopeKernel(),
         "statistics.distance-correlation" => new MathBlockWindowDistanceCorrelationKernel(),
-        _ => null
+        // 16 non-held-out window forms (15 sources)
+        "information.renyi-entropy" => new MathBlockWindowRemainingKernels.OrderedEntropy(tsallis: false),
+        "information.tsallis-entropy" => new MathBlockWindowRemainingKernels.OrderedEntropy(tsallis: true),
+        "path.first-passage-index" => new MathBlockWindowRemainingKernels.FirstPassageIndex(),
+        "path.power-variation" => new MathBlockWindowRemainingKernels.PowerVariation(),
+        "statistics.autocorrelation" => new MathBlockWindowRemainingKernels.Autocorrelation(),
+        "statistics.central-moment" => new MathBlockWindowRemainingKernels.Moment(central: true),
+        "statistics.raw-moment" => new MathBlockWindowRemainingKernels.Moment(central: false),
+        "statistics.population-covariance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.PopulationCovariance),
+        "statistics.sample-covariance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.SampleCovariance),
+        "statistics.pearson-correlation" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.PearsonCorrelation),
+        "statistics.linear-r-squared" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearRSquared),
+        "statistics.linear-slope" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearSlope),
+        "statistics.linear-intercept" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.LinearIntercept),
+        "statistics.weighted-mean" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.WeightedMean),
+        "statistics.weighted-population-variance" => new MathBlockWindowRemainingKernels.PairedLinearStatistic(MathBlockWindowRemainingKernels.PairedLinearStatistic.Form.WeightedPopulationVariance),
+        // remaining window sources
+        "statistics.population-variance" => new MathBlockWindowRemainingKernels.Variance(sample: false),
+        "statistics.sample-variance" => new MathBlockWindowRemainingKernels.Variance(sample: true),
+        "path.quadratic-variation" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.QuadraticVariation),
+        "path.recurrence-rate" => new MathBlockWindowRemainingKernels.RecurrenceRate(),
+        "path.longest-true-run" => new MathBlockWindowRemainingKernels.LongestTrueRun(),
+        _ => throw new InvalidOperationException($"Window source '{sourceIdentifier}' has no kernel.")
     };
 
     private static MathBlockOperation CreateForm(WindowSource definition, MathBlockWindowForm form)

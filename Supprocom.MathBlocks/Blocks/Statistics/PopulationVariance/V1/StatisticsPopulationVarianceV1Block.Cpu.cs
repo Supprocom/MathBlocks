@@ -6,18 +6,7 @@ public static partial class MathBlockStatistics
     public static float PopulationVariance(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return PopulationVarianceSpan(span);
-
-        var mean = MathBlockVectorMath.Mean(values);
-        var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
-        {
-            var difference = values[index] - mean;
-            sum += difference * difference;
-        }
-
-        return sum / values.Count;
+        return PopulationVarianceSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of PopulationVariance, shared with the window kernels: the same accumulation in the same order.

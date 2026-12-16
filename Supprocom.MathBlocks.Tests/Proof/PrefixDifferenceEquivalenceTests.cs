@@ -153,6 +153,71 @@ public sealed class PrefixDifferenceEquivalenceTests
         ProofBar.Fail("Scaled domain", failures);
     }
 
+    /// <summary>
+    /// Verifies mixed subnormal and normal values within the same series and same four-lane SIMD block (including gradual-underflow
+    /// crossings around 2^-126 and 2^-100) against the reference algorithm, and verifies 0-byte allocation on both span forms.
+    /// </summary>
+    [Fact]
+    public void MixedSubnormalAndNormalLanesMatchTheOldAlgorithmAndAllocateZeroBytes()
+    {
+        const int Length = 4096;
+        var failures = new List<string>();
+        var available = new bool[Length];
+        Array.Fill(available, true);
+        var minNormal = BitConverter.Int32BitsToSingle(1 << 23);
+        var tinyLimit = MathBlockSimdLimit();
+        var subAfterOneNormal = ProofData.Series(ProofClass.Subnormal, Length, 304, 0, nonFinite: false);
+        subAfterOneNormal[0] = 1.0f;
+        var seg64 = new float[Length];
+        for (var i = 0; i < Length; i++)
+            seg64[i] = i % 64;
+
+        var mixedWarp = new float[Length];
+        var seg4 = new float[Length];
+        float[] edgeCycle =
+        [
+            minNormal, -minNormal + float.Epsilon, 1.0f, 2.5f,
+            tinyLimit, -float.Epsilon, tinyLimit - float.Epsilon, -tinyLimit,
+            1.5e-38f, -1.1e-38f, 1e-6f, -1e-6f,
+            -0.0f, +0.0f, float.Epsilon, -1.0f
+        ];
+        for (var i = 0; i < Length; i++)
+        {
+            seg4[i] = i % 4;
+            mixedWarp[i] = edgeCycle[i % edgeCycle.Length];
+        }
+
+        int[] widths = [1, 2, 3, 4, 16, 64, 65];
+        foreach (var width in widths)
+        {
+            Compare($"subAfterOneNormal/w{width}", subAfterOneNormal, available, seg64, 0f, width - 1f, SequenceOps.Fill, failures);
+            Compare($"mixedWarp/w{width}", mixedWarp, available, seg4, 0f, width - 1f, SequenceOps.Fill, failures);
+            Compare($"mixedWarpBack/w{width}", mixedWarp, available, seg64, -(width - 1f), 0f, SequenceOps.Fill, failures);
+        }
+
+        ProofBar.Fail("Mixed subnormal and normal lanes", failures);
+
+        var form = MathBlockCudaDeviceModule.GetOperation(Form);
+        var valid = MathBlockCudaDeviceModule.GetOperation(Valid);
+        MathBlockValue[] formArgs =
+        [
+            MathBlockValue.Vector(mixedWarp),
+            MathBlockValue.BooleanVector(available),
+            MathBlockValue.Vector(seg4),
+            MathBlockValue.Scalar(0f),
+            MathBlockValue.Scalar(1f),
+            MathBlockValue.Scalar(-1f)
+        ];
+        MathBlockValue[] validArgs = formArgs[..5];
+        var outBuf = new float[Length];
+        _ = form.EvaluateCoreCLR(formArgs, outBuf, MathBlockDomainOptions.Default);
+        _ = valid.EvaluateCoreCLR(validArgs, outBuf, MathBlockDomainOptions.Default);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        _ = form.EvaluateCoreCLR(formArgs, outBuf, MathBlockDomainOptions.Default);
+        _ = valid.EvaluateCoreCLR(validArgs, outBuf, MathBlockDomainOptions.Default);
+        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     /// <summary>Verifies the calls that are invalid as a whole (a fractional or infinite offset, start above end, a count that is negative or not an integer) and that inputs of unequal lengths are refused by the type rules, as for the other offset operations.</summary>
     [Fact]
     public void CallsInvalidAsAWholeStayInvalid()

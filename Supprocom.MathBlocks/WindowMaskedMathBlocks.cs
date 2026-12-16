@@ -29,20 +29,55 @@ internal static class WindowMaskedMathBlocks
         "path.power-variation", "path.longest-true-run", "information.renyi-entropy", "information.tsallis-entropy", "vector.rank"
     ];
 
+    private sealed record MaskedEntry(
+        MathBlockMaskedWindowForm Form,
+        MathBlockOperation FormOperation,
+        MathBlockOperation ValidityOperation);
+
+    private static readonly Lazy<MaskedEntry[]> entries = new(CreateEntries);
     private static readonly Lazy<MathBlockOperation[]> operations = new(CreateOperations);
 
     internal static MathBlockOperation[] Operations => operations.Value;
 
-    private static MathBlockOperation[] CreateOperations()
+    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockMaskedWindowForm form, out bool validity)
+    {
+        var all = entries.Value;
+        for (var index = 0; index < all.Length; index++)
+        {
+            var isForm = ReferenceEquals(all[index].FormOperation, operation);
+            if (!isForm && !ReferenceEquals(all[index].ValidityOperation, operation))
+                continue;
+            form = all[index].Form;
+            validity = !isForm;
+            return true;
+        }
+
+        form = null!;
+        validity = false;
+        return false;
+    }
+
+    private static MaskedEntry[] CreateEntries()
     {
         var all = WindowMathBlocks.Entries;
-        var result = new MathBlockOperation[Sources.Length * 2];
+        var result = new MaskedEntry[Sources.Length];
         for (var index = 0; index < Sources.Length; index++)
         {
             var entry = Find(all, Sources[index]);
             var form = new MathBlockMaskedWindowForm(entry.Form);
-            result[index * 2] = CreateForm(entry, form);
-            result[index * 2 + 1] = CreateValidity(entry, form);
+            result[index] = new MaskedEntry(form, CreateForm(entry, form), CreateValidity(entry, form));
+        }
+        return result;
+    }
+
+    private static MathBlockOperation[] CreateOperations()
+    {
+        var all = entries.Value;
+        var result = new MathBlockOperation[all.Length * 2];
+        for (var index = 0; index < all.Length; index++)
+        {
+            result[index * 2] = all[index].FormOperation;
+            result[index * 2 + 1] = all[index].ValidityOperation;
         }
         return result;
     }

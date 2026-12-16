@@ -281,7 +281,7 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
         var actual = Actual(contract, inputs, options, buffer);
         if (actual.Error is not null)
         {
-            if (value.IsValid && !vectorKind)
+            if (!vectorKind)
             {
                 if (actual.Error is InvalidOperationException && string.Equals(actual.Error.Message, RefusalMessage, StringComparison.Ordinal))
                 {

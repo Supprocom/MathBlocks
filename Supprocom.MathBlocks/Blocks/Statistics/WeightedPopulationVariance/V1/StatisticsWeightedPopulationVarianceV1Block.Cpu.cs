@@ -7,25 +7,24 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(weights);
-        var mean = WeightedMean(values, weights);
+        var valueSpan = MathBlockSpans.AsSpan(values);
+        var weightSpan = MathBlockSpans.AsSpanSecond(weights);
+        if (weightSpan.Length < valueSpan.Length)
+            _ = weights[valueSpan.Length - 1];
+        return WeightedPopulationVarianceSpan(valueSpan, weightSpan);
+    }
+
+    internal static float WeightedPopulationVarianceSpan(ReadOnlySpan<float> valueSpan, ReadOnlySpan<float> weightSpan)
+    {
+        var weightSum = MathBlockVectorMath.SumSpan(weightSpan);
+        var mean = MathBlockVectorMath.DotSpan(valueSpan, weightSpan, MathBlockWindowScratch.Products(valueSpan.Length)) / weightSum;
         var numerator = 0f;
-        if (MathBlockSpans.TryGet(values, out var valueSpan) && MathBlockSpans.TryGet(weights, out var weightSpan) && weightSpan.Length >= valueSpan.Length)
+        for (var index = 0; index < valueSpan.Length; index++)
         {
-            for (var index = 0; index < valueSpan.Length; index++)
-            {
-                var difference = valueSpan[index] - mean;
-                numerator += weightSpan[index] * difference * difference;
-            }
-
-            return numerator / MathBlockVectorMath.Sum(weights);
+            var difference = valueSpan[index] - mean;
+            numerator += weightSpan[index] * difference * difference;
         }
 
-        for (var index = 0; index < values.Count; index++)
-        {
-            var difference = values[index] - mean;
-            numerator += weights[index] * difference * difference;
-        }
-
-        return numerator / MathBlockVectorMath.Sum(weights);
+        return numerator / weightSum;
     }
 }

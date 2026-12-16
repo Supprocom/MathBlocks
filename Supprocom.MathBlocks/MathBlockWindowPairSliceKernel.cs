@@ -18,23 +18,41 @@ internal abstract class MathBlockWindowPairSliceKernel : MathBlockWindowKernel
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        for (var row = 0; row < width - 1; row++)
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+
+        if (!values.IsEmpty && !valid.IsEmpty)
         {
-            if (!values.IsEmpty)
-                values[row] = fill;
-            if (!valid.IsEmpty)
-                valid[row] = false;
+            for (var end = width - 1; end < count; end++)
+            {
+                var start = end - width + 1;
+                var result = Evaluate(first.Slice(start, width), second.Slice(start, width));
+                var finite = Math.IsFinite(result);
+                values[end] = finite ? result : fill;
+                valid[end] = finite;
+            }
+
+            return;
         }
 
-        for (var end = width - 1; end < count; end++)
+        if (!values.IsEmpty)
         {
-            var start = end - width + 1;
-            var result = Evaluate(first.Slice(start, width), second.Slice(start, width));
-            var finite = Math.IsFinite(result);
-            if (!values.IsEmpty)
-                values[end] = finite ? result : fill;
-            if (!valid.IsEmpty)
-                valid[end] = finite;
+            for (var end = width - 1; end < count; end++)
+            {
+                var start = end - width + 1;
+                var result = Evaluate(first.Slice(start, width), second.Slice(start, width));
+                values[end] = Math.IsFinite(result) ? result : fill;
+            }
+
+            return;
+        }
+
+        if (!valid.IsEmpty)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var start = end - width + 1;
+                valid[end] = Math.IsFinite(Evaluate(first.Slice(start, width), second.Slice(start, width)));
+            }
         }
     }
 }

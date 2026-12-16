@@ -147,6 +147,8 @@ public static class MathBlockTypeSignatures
         IReadOnlyList<MathBlockType> inputs,
         out MathBlockType output)
     {
+        if (inputs is MathBlockType[] array)
+            return ResolveStatus(signature, array, out output);
         var buffer = new MathBlockType[inputs.Count];
         for (var index = 0; index < buffer.Length; index++)
             buffer[index] = inputs[index];

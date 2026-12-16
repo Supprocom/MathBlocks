@@ -7,13 +7,11 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        if (MathBlockSpans.TryGet(left, out var leftSpan) && MathBlockSpans.TryGet(right, out var rightSpan) && rightSpan.Length >= leftSpan.Length)
-            return DotSpan(leftSpan, rightSpan, new float[leftSpan.Length]);
-
-        var products = new float[left.Count];
-        for (var index = 0; index < left.Count; index++)
-            products[index] = left[index] * right[index];
-        return Sum(products);
+        var leftSpan = MathBlockSpans.AsSpan(left);
+        var rightSpan = MathBlockSpans.AsSpanSecond(right);
+        if (rightSpan.Length < leftSpan.Length)
+            _ = right[leftSpan.Length - 1];
+        return DotSpan(leftSpan, rightSpan, MathBlockWindowScratch.Products(leftSpan.Length));
     }
 
     // The span form of Dot, shared with the window kernels: the products in the caller's scratch (at least

@@ -444,4 +444,42 @@ internal static class MathBlockCollectionPrimitives
             scratch[..count].CopyTo(values);
         return inversions;
     }
+
+    internal static void SortFloatsAscending(Span<float> values, Span<float> scratch)
+    {
+        if (values.Length < 2)
+            return;
+        var width = 1;
+        while (true)
+        {
+            var start = 0;
+            while (start < values.Length)
+            {
+                var remaining = values.Length - start;
+                var middle = width < remaining ? start + width : values.Length;
+                var pairWidth = width > int.MaxValue - width ? int.MaxValue : width + width;
+                var end = pairWidth < remaining ? start + pairWidth : values.Length;
+                var left = start;
+                var right = middle;
+                var output = start;
+                while (left < middle && right < end)
+                {
+                    var lv = values[left];
+                    var rv = values[right];
+                    var cmp = lv < rv ? -1 : lv > rv ? 1 : 0;
+                    scratch[output++] = cmp <= 0 ? values[left++] : values[right++];
+                }
+                while (left < middle)
+                    scratch[output++] = values[left++];
+                while (right < end)
+                    scratch[output++] = values[right++];
+                scratch.Slice(start, end - start).CopyTo(values[start..]);
+                start = end;
+            }
+
+            if (width >= values.Length - width)
+                return;
+            width += width;
+        }
+    }
 }

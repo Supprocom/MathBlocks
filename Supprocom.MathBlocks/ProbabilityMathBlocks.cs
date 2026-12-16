@@ -189,10 +189,7 @@ internal static partial class ProbabilityMathBlocks
     private static bool IsDistribution(float[] values) => IsDistributionCore(values);
 
     private static bool IsDistributionCore(IReadOnlyList<float> values) =>
-        MathBlockSpans.TryGet(values, out var span)
-            ? IsDistributionSpan(span)
-            : values.Count > 0 && MathBlockCollectionPrimitives.All(values, value => value >= 0f) &&
-                Math.Abs(MathBlockVectorMath.Sum(values) - 1f) <= 1e-5f;
+        IsDistributionSpan(MathBlockSpans.AsSpan(values));
 
     // The span form, shared with the window kernels: non-empty, every value >= 0 (NaN fails), and the compensated
     // sum within 1e-5 of 1.

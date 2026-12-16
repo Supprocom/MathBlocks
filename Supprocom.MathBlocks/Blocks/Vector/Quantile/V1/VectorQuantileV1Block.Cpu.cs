@@ -12,8 +12,8 @@ public static partial class MathBlockVectorMath
     }
 
     // The span form of Quantile's sort: copies values into sorted and stable-sorts it with the same comparer. Both
-    // arrays have the length of values; scratch is the merge sort's work array.
-    internal static void SortInto(ReadOnlySpan<float> values, float[] sorted, float[] scratch)
+    // spans have the length of values; scratch is the merge sort's work buffer.
+    internal static void SortInto(ReadOnlySpan<float> values, Span<float> sorted, Span<float> scratch)
     {
         values.CopyTo(sorted);
         MathBlockCollectionPrimitives.StableMergeSort(

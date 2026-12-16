@@ -412,7 +412,7 @@ internal static partial class VectorMathBlocks
         return integer > 0 ? integer : throw new ArgumentOutOfRangeException(nameof(value));
     }
 
-    private static int RequireNonnegativeInteger(float value)
+    internal static int RequireNonnegativeInteger(float value)
     {
         if (value < 0f || value > int.MaxValue || value != Math.Truncate(value))
             throw new ArgumentOutOfRangeException(nameof(value));

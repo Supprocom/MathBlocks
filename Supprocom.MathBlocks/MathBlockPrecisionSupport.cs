@@ -58,6 +58,13 @@ internal static class MathBlockPrecisionSupport
             RequireValue(values[index], precision);
     }
 
+    // The same for a span, without allocating.
+    internal static void RequireValues(ReadOnlySpan<MathBlockValue> values, MathBlockPrecision precision)
+    {
+        for (var index = 0; index < values.Length; index++)
+            RequireValue(values[index], precision);
+    }
+
     // A Boolean or a Boolean vector holds no numbers, so it belongs to an evaluation of either precision.
     internal static void RequireValue(MathBlockValue value, MathBlockPrecision precision)
     {

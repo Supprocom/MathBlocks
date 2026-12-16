@@ -16,6 +16,7 @@ internal static partial class ScalarMathBlocks
                 var outputType = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
                 return MathBlockValue.Scalar(MathBlockScalar.CubeRoot(inputs[0].AsScalar(), domain.Options.CubeRootNewtonSteps), outputType.Unit);
             };
+            operation.UnaryDomainKernel = static (value, domain) => MathBlockScalar.CubeRoot(value, domain.Options.CubeRootNewtonSteps);
             return operation;
         }
     }
