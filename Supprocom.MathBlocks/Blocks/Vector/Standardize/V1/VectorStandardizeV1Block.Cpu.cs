@@ -6,25 +6,10 @@ public static partial class MathBlockVectorMath
     public static float[] Standardize(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-        {
-            var standardized = new float[span.Length];
-            StandardizeSpan(span, standardized);
-            return standardized;
-        }
-
-        var mean = Mean(values);
-        var variance = 0f;
-        for (var index = 0; index < values.Count; index++)
-        {
-            var difference = values[index] - mean;
-            variance += difference * difference;
-        }
-
-        variance /= values.Count;
-        // A variance that overflows would divide every difference by an infinity and give zeros; every element is then NaN (invalid).
-        var deviation = Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
-        return Map(values, value => (value - mean) / deviation);
+        var span = MathBlockSpans.AsSpan(values);
+        var standardized = new float[span.Length];
+        StandardizeSpan(span, standardized);
+        return standardized;
     }
 
     // The span form of Standardize: the same mean, variance and division, in the same order, into destination,

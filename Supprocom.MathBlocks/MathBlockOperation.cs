@@ -145,7 +145,9 @@ public sealed class MathBlockOperation
     // exactly the function that factory's evaluator applies to the scalar inputs. Every other operation has none.
     // The elementwise form reads it to run its rows without the per-row Evaluate overhead.
     internal Func<float, float>? UnaryKernel { get; set; }
+    internal Func<float, MathBlockDomainContext, float>? UnaryDomainKernel { get; set; }
     internal Func<float, float, float>? BinaryKernel { get; set; }
+    internal Func<float, float, float, MathBlockDomainContext, float>? TernaryDomainKernel { get; set; }
 
     /// <summary>Validates input types and resolves the operation output type.</summary>
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes)
@@ -159,6 +161,20 @@ public sealed class MathBlockOperation
         // The inputs are rejected: the delegate raises the exception callers have always received for them.
         _ = typeResolver(inputTypes);
         throw new InvalidOperationException($"The type signature of '{Identity}' rejects inputs that its resolver accepts.");
+    }
+
+    // The type rule of the span evaluation: the arity check and the very resolver delegate EvaluateWith calls, so a type
+    // or unit rejection is the exception the allocating evaluation throws.
+    internal MathBlockType ResolveOutputTypeForSpan(MathBlockType[] types)
+    {
+        RequireArity(types.Length);
+        if (TypeSignature is { } signature &&
+            MathBlockTypeSignatures.ResolveStatus(signature, types, out var resolved) == MathBlockTypeRuleStatus.Ok)
+        {
+            return resolved;
+        }
+
+        return typeResolver(types);
     }
 
     /// <summary>Evaluates the operation with positional input values.</summary>

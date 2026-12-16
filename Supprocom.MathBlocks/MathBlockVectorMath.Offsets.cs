@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
@@ -13,13 +14,27 @@ public static partial class MathBlockVectorMath
     internal static bool CountsAreValid(ReadOnlySpan<float> counts)
     {
         var index = 0;
-        if (MathBlockSimd.UseBlocks)
+        ref var countsRef = ref MemoryMarshal.GetReference(counts);
+        if (Vector256.IsHardwareAccelerated && counts.Length >= Vector256<float>.Count)
+        {
+            var broken256 = Vector256<float>.Zero;
+            for (; index <= counts.Length - Vector256<float>.Count; index += Vector256<float>.Count)
+            {
+                var block = Vector256.LoadUnsafe(ref countsRef, (nuint)index);
+                broken256 |= Vector256.LessThan(block, Vector256<float>.Zero) | ~Vector256.Equals(block, Vector256.Truncate(block));
+            }
+
+            if (broken256.ExtractMostSignificantBits() != 0u)
+                return false;
+        }
+
+        if (MathBlockSimd.UseBlocks && index <= counts.Length - MathBlockSimd.BlockWidth)
         {
             // Four counts at a time, with the same test as the loop below: negative, or not equal to its own truncation (which a NaN is not).
             var broken = Vector128<float>.Zero;
             for (; index <= counts.Length - MathBlockSimd.BlockWidth; index += MathBlockSimd.BlockWidth)
             {
-                var block = Vector128.Create<float>(counts[index..]);
+                var block = Vector128.LoadUnsafe(ref countsRef, (nuint)index);
                 broken |= Vector128.LessThan(block, Vector128<float>.Zero) | ~Vector128.Equals(block, Vector128.Truncate(block));
             }
 

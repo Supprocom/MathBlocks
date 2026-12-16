@@ -6,32 +6,33 @@ public static partial class MathBlockVectorMath
     public static float Maximum(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span) && span.Length > 0)
+        var span = MathBlockSpans.AsSpan(values);
+        if (span.Length == 0)
+            return values[0];
+        return MaximumSpan(span);
+    }
+
+    internal static float MaximumSpan(ReadOnlySpan<float> span)
+    {
+        var best = span[0];
+        if (float.IsNaN(best))
+            return span.Length == 1 ? best : Math.NaN;
+        for (var index = 1; index < span.Length; index++)
         {
-            var best = span[0];
-            if (float.IsNaN(best))
-                return span.Length == 1 ? best : Math.NaN;
-            for (var index = 1; index < span.Length; index++)
+            var current = span[index];
+            if (current > best)
             {
-                var current = span[index];
-                if (current > best)
-                {
-                    best = current;
-                }
-                else if (!(current < best))
-                {
-                    if (float.IsNaN(current))
-                        return Math.NaN;
-                    if (MathBlockBits32.IsNegative(best))
-                        best = current;
-                }
+                best = current;
             }
-            return best;
+            else if (!(current < best))
+            {
+                if (float.IsNaN(current))
+                    return Math.NaN;
+                if (MathBlockBits32.IsNegative(best))
+                    best = current;
+            }
         }
 
-        var result = values[0];
-        for (var index = 1; index < values.Count; index++)
-            result = Math.Max(result, values[index]);
-        return result;
+        return best;
     }
 }

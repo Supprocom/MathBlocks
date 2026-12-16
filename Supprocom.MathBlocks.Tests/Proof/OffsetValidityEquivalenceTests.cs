@@ -176,6 +176,44 @@ public sealed class OffsetValidityEquivalenceTests
         ProofBar.Fail("Running sums at the largest double", failures);
     }
 
+    /// <summary>
+    /// Verifies that PE1's adversarial sum-over-offsets-valid classes (1e35, near-max valid 1.3e36, and near-max overflowing 1e38)
+    /// match SequenceOracle bit for bit across widths 1..256 (including the former 64/65 boundary) with zero rows falling into the band.
+    /// </summary>
+    [Fact]
+    public void AdversarialOverflowClassesDecideWithZeroBandRowsAcrossAllWidths()
+    {
+        const int Length = 20_000;
+        var failures = new List<string>();
+        var available = new bool[Length];
+        Array.Fill(available, true);
+        var counts = Contiguous(Length, 1);
+        int[] widths = [1, 16, 64, 65, 89, 256];
+        (string Name, float Value)[] classes =
+        [
+            ("Adversarial1e35", 1e35f),
+            ("AdversarialNearMaxValid", 1.3e36f),
+            ("AdversarialNearMaxOverflow", 1e38f)
+        ];
+
+        foreach (var (name, value) in classes)
+        {
+            var series = new float[Length];
+            Array.Fill(series, value);
+            var bandBefore = ReadCounter("OverflowBandRows");
+            var decidedBefore = ReadCounter("OverflowDecidedRows");
+            foreach (var width in widths)
+            {
+                Compare($"{name}/w{width}", "sum-over-offsets", series, available, counts, 0f, width - 1f, failures);
+            }
+
+            Assert.Equal(0L, ReadCounter("OverflowBandRows") - bandBefore);
+            Assert.True(ReadCounter("OverflowDecidedRows") > decidedBefore);
+        }
+
+        ProofBar.Fail("Adversarial overflow classes", failures);
+    }
+
     private static long ReadCounter(string name) =>
         (long)typeof(MathBlockVectorMath).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
 

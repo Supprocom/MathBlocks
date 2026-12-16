@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
+
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockScalar
 {
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicArcTangent(float value)
     {
         // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
@@ -71,6 +74,7 @@ public static partial class MathBlockScalar
         return leading - trailing;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicSine(float value)
     {
         // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
@@ -113,6 +117,7 @@ public static partial class MathBlockScalar
         return sign * (reduced + reduced * square * sinePolynomial);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicCosine(float value)
     {
         var x = Math.Abs(value);
@@ -147,6 +152,7 @@ public static partial class MathBlockScalar
         return sign * (1f - 0.5f * square + square * square * polynomial);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicExponential(float value)
     {
         // Above the logarithm of the largest single the result is infinite; below the logarithm of half the smallest subnormal it is zero.
@@ -166,6 +172,7 @@ public static partial class MathBlockScalar
 
     // exp(value) = result * 2^exponent, with result near 1: the range reduction and rational approximation of
     // DeterministicExponential before the final scaling.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float ReduceExponential(float value, out int exponent)
     {
         // The count is the floor of the scaled argument, read from its bits: the argument is in [-104, 89] or NaN, where the floor is an integer of
@@ -201,6 +208,7 @@ public static partial class MathBlockScalar
         return negative ? -whole - (inexact ? 1 : 0) : whole;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicNaturalLogarithm(float value)
     {
         if (value == 0f)

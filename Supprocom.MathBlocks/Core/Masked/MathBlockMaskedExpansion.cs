@@ -16,6 +16,132 @@ internal static unsafe class MathBlockMaskedExpansion
 
     private const float SampleFill = -1f;
 
+    [ThreadStatic]
+    private static int[]? flagsScratch;
+
+    [ThreadStatic]
+    private static int[]? validScratch;
+
+    [ThreadStatic]
+    private static float[]? decayScratch;
+
+    [ThreadStatic]
+    private static float[]? valuesScratch;
+
+    internal static MathBlockEvaluation RunInto(
+        ReadOnlySpan<MathBlockValue> inputs,
+        int kind,
+        bool validity,
+        Span<float> output)
+    {
+        var x = inputs[0].AsVector().Span;
+        var present = inputs[1].AsBooleanVector().Span;
+        var parameters = ParameterCount(kind);
+        var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
+        var second = parameters > 1 ? inputs[3].AsScalar() : 0f;
+        var widthValue = inputs[2 + parameters].AsScalar();
+        var missingValue = inputs[3 + parameters].AsScalar();
+        var count = x.Length;
+        if (!IsDomainValid(kind, count, present.Length, first, second, widthValue, missingValue))
+            return new MathBlockEvaluation(false, present.Length == count ? count : 0, 0);
+        if (count == 0)
+            return new MathBlockEvaluation(true, 0, 0);
+
+        var width = widthValue < count + 1f ? (int)widthValue : count + 1;
+        var missing = missingValue < count ? (int)missingValue : count;
+        var fill = validity ? 0f : inputs[4 + parameters].AsScalar();
+        return ExecuteExpandingInto(kind, validity, x, present, count, first, second, width, missing, fill, output);
+    }
+
+    private static bool IsDomainValid(
+        int kind,
+        int count,
+        int presentCount,
+        float first,
+        float second,
+        float widthValue,
+        float missingValue)
+    {
+        if (presentCount != count)
+            return false;
+        if (kind == ExponentialMovingAverage && !(first > 0f && first <= 1f))
+            return false;
+        if (kind == Hysteresis && !(first < second))
+            return false;
+        if (!float.IsFinite(widthValue) || !(widthValue >= 1f) || widthValue != Math.Truncate(widthValue))
+            return false;
+        return missingValue >= 0f && missingValue == Math.Truncate(missingValue) && missingValue < widthValue;
+    }
+
+    private static MathBlockEvaluation ExecuteExpandingInto(
+        int kind,
+        bool validity,
+        ReadOnlySpan<float> x,
+        ReadOnlySpan<bool> present,
+        int count,
+        float first,
+        float second,
+        int width,
+        int missing,
+        float fill,
+        Span<float> output)
+    {
+        var flags = flagsScratch;
+        if (flags is null || flags.Length < count)
+            flagsScratch = flags = new int[count];
+        for (var index = 0; index < count; index++)
+            flags[index] = present[index] ? 1 : 0;
+
+        var valid = validScratch;
+        var validLength = validity ? count : 1;
+        if (valid is null || valid.Length < validLength)
+            validScratch = valid = new int[validLength];
+
+        var decayTable = decayScratch;
+        var decayLength = missing + 2;
+        if (decayTable is null || decayTable.Length < decayLength)
+            decayScratch = decayTable = new float[decayLength];
+
+        var writeDirect = !validity && output.Length >= count;
+        float[]? scratchValues = null;
+        if (!writeDirect)
+        {
+            var needed = validity ? 1 : count;
+            scratchValues = valuesScratch;
+            if (scratchValues is null || scratchValues.Length < needed)
+                valuesScratch = scratchValues = new float[needed];
+        }
+
+        int finite;
+        fixed (float* seriesPointer = x)
+        fixed (int* flagsPointer = flags)
+        fixed (float* tablePointer = decayTable)
+        fixed (float* directPointer = output)
+        fixed (float* scratchPointer = scratchValues)
+        fixed (int* validPointer = valid)
+        {
+            var targetPointer = writeDirect ? directPointer : scratchPointer;
+            finite = MathBlockMaskedWindow.Expanding(
+                kind, validity ? 1 : 0, seriesPointer, flagsPointer, count, first, second, width, missing, fill, tablePointer, targetPointer, validPointer);
+        }
+
+        if (finite == 0)
+            return new MathBlockEvaluation(false, count, 0);
+
+        MathBlockSpanKernels.RequireLength(output, count);
+        if (validity)
+        {
+            for (var index = 0; index < count; index++)
+                output[index] = valid[index] != 0 ? 1f : 0f;
+        }
+        else if (!writeDirect)
+        {
+            scratchValues.AsSpan(0, count).CopyTo(output);
+        }
+
+        return new MathBlockEvaluation(true, count, 0);
+    }
+
     internal static MathBlockOperation Create(string identifier, int kind, bool validity, MathBlockCausalityInfo causality)
     {
         MathBlockTypeResolver resolver = types => ResolveType(types, kind, validity);

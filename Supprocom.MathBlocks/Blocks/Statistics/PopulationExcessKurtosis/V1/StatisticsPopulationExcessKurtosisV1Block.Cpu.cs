@@ -6,23 +6,7 @@ public static partial class MathBlockStatistics
     public static float PopulationExcessKurtosis(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (MathBlockSpans.TryGet(values, out var span))
-            return PopulationExcessKurtosisSpan(span);
-
-        var mean = MathBlockVectorMath.Mean(values);
-        var second = 0f;
-        var fourth = 0f;
-        for (var index = 0; index < values.Count; index++)
-        {
-            var difference = values[index] - mean;
-            var square = difference * difference;
-            second += square;
-            fourth += square * square;
-        }
-
-        second /= values.Count;
-        fourth /= values.Count;
-        return fourth / (second * second) - 3f;
+        return PopulationExcessKurtosisSpan(MathBlockSpans.AsSpan(values));
     }
 
     // The span form of PopulationExcessKurtosis, shared with the window kernels: the same accumulation in the same order.

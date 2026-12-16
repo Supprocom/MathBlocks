@@ -2,11 +2,10 @@ using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
-// One generic lift turns a scalar operation into its elementwise vector form. Each argument is a vector or a
-// scalar; scalars are broadcast to every row and at least one argument is a vector. Row i is the source
-// operation's own CoreCLR evaluation on row i of every vector argument and the scalar arguments unchanged. Rows
-// where the source result is invalid hold the fill value; the validity sibling marks exactly the rows that were
-// computed.
+// One lift turns a scalar operation into its elementwise vector form. Each argument is a vector or a scalar; scalars
+// are broadcast to every row and at least one argument is a vector. Every registered elementwise source executes
+// through one direct span path over its float kernel (arity 1, 2 or 3, default and non-default domain options, and
+// invalid scalar arguments alike) with no per-row MathBlockValue evaluation fallback.
 internal sealed class MathBlockElementwiseForm
 {
     private readonly MathBlockOperation source;
@@ -78,7 +77,7 @@ internal sealed class MathBlockElementwiseForm
         if (!TryResolveCount(inputs, type, out var count, out var invalid))
             return invalid;
         var values = new float[count];
-        Run(inputs, count, inputs[source.Arity].AsScalar(), values, null, domain);
+        Run(inputs, count, inputs[source.Arity].AsScalar(), values, default, domain);
         return MathBlockValue.Vector(values, type.Unit, true);
     }
 
@@ -90,7 +89,7 @@ internal sealed class MathBlockElementwiseForm
         if (!TryResolveCount(inputs, type, out var count, out var invalid))
             return invalid;
         var valid = new bool[count];
-        Run(inputs, count, 0f, null, valid, domain);
+        Run(inputs, count, 0f, default, valid, domain);
         return MathBlockValue.BooleanVector(valid, true);
     }
 
@@ -155,150 +154,152 @@ internal sealed class MathBlockElementwiseForm
         return true;
     }
 
-    // One reusable argument array holds the scalar arguments and, per row, the current row of each vector
-    // argument. Only this call sees it; the source evaluator reads it and returns a fresh scalar result. All state
-    // is local, so concurrent evaluations are independent.
+    // Single span-based elementwise row path covering arity 1, 2 and 3, invalid scalar arguments and non-default
+    // domain options alike without constructing per-row MathBlockValue arguments.
     private void Run(
         IReadOnlyList<MathBlockValue> inputs,
         int count,
         float fill,
-        float[]? values,
-        bool[]? valid,
+        Span<float> values,
+        Span<bool> valid,
         MathBlockDomainContext domain)
     {
-        // The kernel path runs the default evaluation, so a source that reads domain options takes it only under the defaults.
-        if (count > 0 && (source.DomainEvaluator is null || ReferenceEquals(domain.Options, MathBlockDomainOptions.Default)) && TryRunKernel(inputs, count, fill, values, valid))
-            return;
-
-        var rowInputs = new MathBlockValue[source.Arity];
-        var vectors = new MathBlockVector?[source.Arity];
-        var units = new MathBlockUnit[source.Arity];
-        for (var index = 0; index < source.Arity; index++)
-        {
-            if (inputs[index].Type.Kind == MathBlockValueKind.Vector)
-            {
-                vectors[index] = inputs[index].AsVector();
-                units[index] = inputs[index].Type.Unit;
-            }
-            else
-            {
-                rowInputs[index] = inputs[index];
-            }
-        }
-
-        for (var row = 0; row < count; row++)
-        {
-            for (var index = 0; index < vectors.Length; index++)
-            {
-                if (vectors[index] is { } vector)
-                    rowInputs[index] = MathBlockValue.Scalar(vector[row], units[index]);
-            }
-            var computed = EvaluateRow(rowInputs, out var value, domain);
-            if (valid is not null)
-                valid[row] = computed;
-            if (values is not null)
-                values[row] = computed ? value : fill;
-        }
-    }
-
-    // Fast path for a source built by MathBlockOperationFactory.ScalarUnary or ScalarBinary. It returns false, having
-    // written nothing, whenever it cannot show that it gives exactly the outcome of the per-row path below.
-    //
-    // Equivalence argument. For such a source, Evaluate(row) is, in order:
-    //   1. RequireArity: the arity is the source arity on every row.
-    //   2. outputType = resolver(row input types). A vector argument contributes Scalar(unit) on every row and a
-    //      scalar argument its own type, so the types, and therefore outputType, are the same on every row. They are
-    //      resolved once here, from the same types, so a resolver exception is the same exception.
-    //   3. Any invalid input gives an invalid row. A row input is MathBlockValue.Scalar(vector[row], unit), which is
-    //      invalid exactly when vector[row] is not finite: the loop below tests that per row. An invalid scalar
-    //      argument makes every row invalid, so that case is left to the per-row path.
-    //   4. The evaluator computes MathBlockValue.Scalar(kernel(inputs), outputType.Unit), where kernel is the very
-    //      function the factory stored in UnaryKernel or BinaryKernel. That value is valid exactly when the kernel
-    //      result is finite, and then holds the result. The loop applies the same kernel to the same doubles and
-    //      tests Math.IsFinite on the result. The three exceptions Evaluate converts to an invalid row
-    //      (ArithmeticException, ArgumentOutOfRangeException, IndexOutOfRangeException) are caught here the same way;
-    //      any other exception propagates as before.
-    //   5. outputType.Accepts(result.Type) is checked on a result whose type is Scalar(outputType.Unit) whether the
-    //      result is valid or not, so it has one outcome for the whole run. It is evaluated once; if it would throw,
-    //      this method returns false and the per-row path throws on row 0 as before.
-    //   6. The final type normalisation keeps IsValid, the only thing EvaluateRow reads.
-    // Arguments of any kind other than Scalar (after the vector-to-row mapping) are left to the per-row path.
-    private bool TryRunKernel(
-        IReadOnlyList<MathBlockValue> inputs,
-        int count,
-        float fill,
-        float[]? values,
-        bool[]? valid)
-    {
         var arity = source.Arity;
-        var unary = source.UnaryKernel;
-        var binary = source.BinaryKernel;
-        if ((arity == 1 && unary is null) || (arity == 2 && binary is null) || arity is not (1 or 2))
-            return false;
+        Span<MathBlockType> stackTypes = stackalloc MathBlockType[3];
+        var types = arity <= 3 ? stackTypes[..arity] : new MathBlockType[arity];
+        MathBlockVector? v0 = null;
+        MathBlockVector? v1 = null;
+        MathBlockVector? v2 = null;
+        var c0 = 0f;
+        var c1 = 0f;
+        var c2 = 0f;
+        var anyInvalidScalar = false;
 
-        var types = new MathBlockType[arity];
-        var vectors = new MathBlockVector?[arity];
-        var constants = new float[arity];
         for (var index = 0; index < arity; index++)
         {
             var input = inputs[index];
             if (input.Type.Kind == MathBlockValueKind.Vector)
             {
-                vectors[index] = input.AsVector();
+                if (!input.IsValid)
+                {
+                    anyInvalidScalar = true;
+                }
+                else
+                {
+                    var vec = input.AsVector();
+                    if (index == 0) v0 = vec;
+                    else if (index == 1) v1 = vec;
+                    else v2 = vec;
+                }
+
                 types[index] = MathBlockType.Scalar(input.Type.Unit);
-            }
-            else if (input.Type.Kind == MathBlockValueKind.Scalar && input.IsValid)
-            {
-                constants[index] = input.AsScalar();
-                types[index] = input.Type;
             }
             else
             {
-                return false;
+                types[index] = input.Type;
+                if (!input.IsValid || input.Type.Kind != MathBlockValueKind.Scalar)
+                {
+                    anyInvalidScalar = true;
+                }
+                else
+                {
+                    var scalar = input.AsScalar();
+                    if (index == 0) c0 = scalar;
+                    else if (index == 1) c1 = scalar;
+                    else c2 = scalar;
+                }
             }
         }
 
-        var outputType = source.ResolveOutputType(types);
+        MathBlockType[] resolvedTypes = [.. types];
+        var outputType = source.ResolveOutputType(resolvedTypes);
         if (!outputType.Accepts(MathBlockType.Scalar(outputType.Unit)))
-            return false;
-
-        var first = vectors[0] is { } firstVector ? firstVector.Span : default;
-        var second = arity == 2 && vectors[1] is { } secondVector ? secondVector.Span : default;
-        var firstIsVector = vectors[0] is not null;
-        var secondIsVector = arity == 2 && vectors[1] is not null;
-        // Block path for scalar.minimum and scalar.maximum, recognised by the kernel being that very function. It is a
-        // separate method so that the loop below, which every other kernel runs, stays small.
-        if (arity == 2 && MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)
         {
-            var kind = binary!.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? 1
-                : binary.Equals((Func<float, float, float>)MathBlockScalar.Maximum) ? 2
-                : 0;
-            if (kind != 0)
+            if (count > 0)
             {
-                RunBlocks(kind, first, second, firstIsVector, secondIsVector, constants, count, fill, values, valid);
-                return true;
+                throw new InvalidOperationException(
+                    $"Operation '{source.Identity}' returned '{MathBlockType.Scalar(outputType.Unit)}', but its declared type is '{outputType}'.");
             }
+
+            return;
         }
 
-        RunRows(unary, binary, first, second, firstIsVector, secondIsVector, constants, count, fill, values, valid);
-        return true;
+        if (count <= 0)
+            return;
+
+        if (anyInvalidScalar)
+        {
+            if (!values.IsEmpty)
+                values[..count].Fill(fill);
+            if (!valid.IsEmpty)
+                valid[..count].Clear();
+            return;
+        }
+
+        var first = v0 is not null ? v0.Span : default;
+        var second = v1 is not null ? v1.Span : default;
+        var third = v2 is not null ? v2.Span : default;
+        DispatchRows(arity, first, second, third, v0 is not null, v1 is not null, v2 is not null, c0, c1, c2, count, fill, values, valid, domain);
     }
 
-    // The per-row loop for every kernel that has no block path, one row per iteration.
-    private static void RunRows(
-        Func<float, float>? unary,
-        Func<float, float, float>? binary,
+    private void DispatchRows(
+        int arity,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
+        ReadOnlySpan<float> third,
         bool firstIsVector,
         bool secondIsVector,
-        float[] constants,
+        bool thirdIsVector,
+        float c0,
+        float c1,
+        float c2,
         int count,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid,
+        MathBlockDomainContext domain)
     {
-        var arity = binary is null ? 1 : 2;
+        if (arity == 1)
+        {
+            if (source.UnaryDomainKernel is { } unaryDomain)
+                RunUnaryDomainRows(unaryDomain, first, firstIsVector, c0, count, fill, values, valid, domain);
+            else
+                RunUnaryRows(source.UnaryKernel!, first, firstIsVector, c0, count, fill, values, valid);
+            return;
+        }
+
+        if (arity == 2)
+        {
+            var binary = source.BinaryKernel!;
+            if (MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)
+            {
+                var kind = binary.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? 1
+                    : binary.Equals((Func<float, float, float>)MathBlockScalar.Maximum) ? 2
+                    : 0;
+                if (kind != 0)
+                {
+                    RunBlocks(kind, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
+                    return;
+                }
+            }
+
+            RunBinaryRows(binary, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
+            return;
+        }
+
+        RunTernaryDomainRows(source.TernaryDomainKernel!, first, second, third, firstIsVector, secondIsVector, thirdIsVector, c0, c1, c2, count, fill, values, valid, domain);
+    }
+
+    private static void RunUnaryRows(
+        Func<float, float> unary,
+        ReadOnlySpan<float> first,
+        bool firstIsVector,
+        float c0,
+        int count,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
         var row = 0;
         while (row < count)
         {
@@ -306,45 +307,162 @@ internal sealed class MathBlockElementwiseForm
             {
                 for (; row < count; row++)
                 {
-                    var x = firstIsVector ? first[row] : constants[0];
-                    var y = secondIsVector ? second[row] : arity == 2 ? constants[1] : 0f;
-                    var computed = Math.IsFinite(x) && (arity == 1 || Math.IsFinite(y));
+                    var x = firstIsVector ? first[row] : c0;
+                    var computed = Math.IsFinite(x);
                     var result = 0f;
                     if (computed)
                     {
-                        result = arity == 1 ? unary!(x) : binary!(x, y);
+                        result = unary(x);
                         computed = Math.IsFinite(result);
                     }
-                    MathBlockRowStore.Store(values, valid, row, fill, result, computed);
+                    Store(row, computed, result, fill, values, valid);
                 }
             }
             catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
             {
-                MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
+                Store(row, false, 0f, fill, values, valid);
                 row++;
             }
         }
     }
 
-    // Minimum (kind 1) or maximum (kind 2) over blocks. A block takes the vector path only when all its inputs are
-    // finite (so none is NaN, which MinimumWithoutNaN and MaximumWithoutNaN require, and each row's input check
-    // passes). Their results are one of the two operands, so they are finite and every row of the block holds exactly
-    // Min or Max's value. Any other block, and the tail, run the per-row logic of TryRunKernel; neither Min nor Max
-    // throws, so there is no exception handling here.
+    private static void RunUnaryDomainRows(
+        Func<float, MathBlockDomainContext, float> unaryDomain,
+        ReadOnlySpan<float> first,
+        bool firstIsVector,
+        float c0,
+        int count,
+        float fill,
+        Span<float> values,
+        Span<bool> valid,
+        MathBlockDomainContext domain)
+    {
+        var row = 0;
+        while (row < count)
+        {
+            try
+            {
+                for (; row < count; row++)
+                {
+                    var x = firstIsVector ? first[row] : c0;
+                    var computed = Math.IsFinite(x);
+                    var result = 0f;
+                    if (computed)
+                    {
+                        result = unaryDomain(x, domain);
+                        computed = Math.IsFinite(result);
+                    }
+                    Store(row, computed, result, fill, values, valid);
+                }
+            }
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                Store(row, false, 0f, fill, values, valid);
+                row++;
+            }
+        }
+    }
+
+    private static void RunBinaryRows(
+        Func<float, float, float> binary,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        bool firstIsVector,
+        bool secondIsVector,
+        float c0,
+        float c1,
+        int count,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
+        var row = 0;
+        while (row < count)
+        {
+            try
+            {
+                for (; row < count; row++)
+                {
+                    var x = firstIsVector ? first[row] : c0;
+                    var y = secondIsVector ? second[row] : c1;
+                    var computed = Math.IsFinite(x) && Math.IsFinite(y);
+                    var result = 0f;
+                    if (computed)
+                    {
+                        result = binary(x, y);
+                        computed = Math.IsFinite(result);
+                    }
+                    Store(row, computed, result, fill, values, valid);
+                }
+            }
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                Store(row, false, 0f, fill, values, valid);
+                row++;
+            }
+        }
+    }
+
+    private static void RunTernaryDomainRows(
+        Func<float, float, float, MathBlockDomainContext, float> ternaryDomain,
+        ReadOnlySpan<float> first,
+        ReadOnlySpan<float> second,
+        ReadOnlySpan<float> third,
+        bool firstIsVector,
+        bool secondIsVector,
+        bool thirdIsVector,
+        float c0,
+        float c1,
+        float c2,
+        int count,
+        float fill,
+        Span<float> values,
+        Span<bool> valid,
+        MathBlockDomainContext domain)
+    {
+        var row = 0;
+        while (row < count)
+        {
+            try
+            {
+                for (; row < count; row++)
+                {
+                    var x = firstIsVector ? first[row] : c0;
+                    var y = secondIsVector ? second[row] : c1;
+                    var z = thirdIsVector ? third[row] : c2;
+                    var computed = Math.IsFinite(x) && Math.IsFinite(y) && Math.IsFinite(z);
+                    var result = 0f;
+                    if (computed)
+                    {
+                        result = ternaryDomain(x, y, z, domain);
+                        computed = Math.IsFinite(result);
+                    }
+                    Store(row, computed, result, fill, values, valid);
+                }
+            }
+            catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+            {
+                Store(row, false, 0f, fill, values, valid);
+                row++;
+            }
+        }
+    }
+
     private static void RunBlocks(
         int kind,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         bool firstIsVector,
         bool secondIsVector,
-        float[] constants,
+        float c0,
+        float c1,
         int count,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
-        var firstConstant = Vector128.Create(constants[0]);
-        var secondConstant = Vector128.Create(constants[1]);
+        var firstConstant = Vector128.Create(c0);
+        var secondConstant = Vector128.Create(c1);
         var row = 0;
         for (; row <= count - MathBlockSimd.BlockWidth; row += MathBlockSimd.BlockWidth)
         {
@@ -355,19 +473,19 @@ internal sealed class MathBlockElementwiseForm
                 var block = kind == 1
                     ? MathBlockSimd.MinimumWithoutNaN(left, right)
                     : MathBlockSimd.MaximumWithoutNaN(left, right);
-                if (values is not null)
-                    block.CopyTo(values.AsSpan(row));
-                if (valid is not null)
-                    valid.AsSpan(row, MathBlockSimd.BlockWidth).Fill(true);
+                if (!values.IsEmpty)
+                    block.CopyTo(values[row..]);
+                if (!valid.IsEmpty)
+                    valid.Slice(row, MathBlockSimd.BlockWidth).Fill(true);
             }
             else
             {
                 for (var offset = 0; offset < MathBlockSimd.BlockWidth; offset++)
-                    RunRow(kind, first, second, firstIsVector, secondIsVector, constants, row + offset, fill, values, valid);
+                    RunRow(kind, first, second, firstIsVector, secondIsVector, c0, c1, row + offset, fill, values, valid);
             }
         }
         for (; row < count; row++)
-            RunRow(kind, first, second, firstIsVector, secondIsVector, constants, row, fill, values, valid);
+            RunRow(kind, first, second, firstIsVector, secondIsVector, c0, c1, row, fill, values, valid);
     }
 
     private static void RunRow(
@@ -376,25 +494,32 @@ internal sealed class MathBlockElementwiseForm
         ReadOnlySpan<float> second,
         bool firstIsVector,
         bool secondIsVector,
-        float[] constants,
+        float c0,
+        float c1,
         int row,
         float fill,
-        float[]? values,
-        bool[]? valid)
+        Span<float> values,
+        Span<bool> valid)
     {
-        var x = firstIsVector ? first[row] : constants[0];
-        var y = secondIsVector ? second[row] : constants[1];
+        var x = firstIsVector ? first[row] : c0;
+        var y = secondIsVector ? second[row] : c1;
         var computed = Math.IsFinite(x) && Math.IsFinite(y);
         var result = computed ? (kind == 1 ? Math.Min(x, y) : Math.Max(x, y)) : 0f;
-        MathBlockRowStore.Store(values, valid, row, fill, result, computed);
+        Store(row, computed, result, fill, values, valid);
     }
 
-    // One row: the source operation's own CoreCLR evaluation on the row's scalar arguments. Returns whether the
-    // source result is valid (the row is computed) and its value, or 0 when it is not. The form, the sibling and the
-    // fused expression's elementwise rows all evaluate their rows here.
+    private static void Store(int row, bool computed, float result, float fill, Span<float> values, Span<bool> valid)
+    {
+        if (!valid.IsEmpty)
+            valid[row] = computed;
+        if (!values.IsEmpty)
+            values[row] = computed ? result : fill;
+    }
+
+    // One row: the source operation's own CoreCLR evaluation on the row's scalar arguments. Kept for fused-expression
+    // row evaluation and row-reference tests.
     internal bool EvaluateRow(MathBlockValue[] rowInputs, out float value) => EvaluateRow(rowInputs, out value, MathBlockDomainContext.Default);
 
-    // The row under the context's domain options, which count the source's non-converged evaluations.
     internal bool EvaluateRow(MathBlockValue[] rowInputs, out float value, MathBlockDomainContext domain)
     {
         var result = source.Evaluate(rowInputs, domain);

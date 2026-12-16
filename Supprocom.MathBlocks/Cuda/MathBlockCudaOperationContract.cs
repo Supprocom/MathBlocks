@@ -8,8 +8,8 @@ public sealed class MathBlockCudaOperationContract
 {
     private readonly MathBlockOperation operation;
     private readonly IReadOnlyList<MathBlockCudaContractCase> contractCases;
-    private MathBlockSpanKernels.Kernel? spanKernel;
-    private MathBlockSpanKernels.RowKernel? spanRowKernel;
+    private MathBlockSpanKernels.SpanEvaluator? spanKernel;
+    private MathBlockSpanKernels.RowEvaluator? spanRowKernel;
     private bool spanKernelResolved;
     private bool spanRowKernelResolved;
 
@@ -155,24 +155,49 @@ public sealed class MathBlockCudaOperationContract
     /// <remarks>
     /// Rows are written as single-precision values; a Boolean vector writes 1 and 0. The span holds the rows of a valid result; for an
     /// invalid result its contents are unspecified. The result equals the one of <see cref="EvaluateCoreCLR(IReadOnlyList{MathBlockValue})"/>
-    /// bit for bit. Operations without a span kernel, and inputs outside the common case (an invalid input, a unit, an
-    /// empty or unequal vector), take that allocating evaluation and copy its rows.
+    /// bit for bit, and a type or unit rejection throws the exception that evaluation throws.
     /// </remarks>
     /// <exception cref="ArgumentException">The output span is shorter than the rows of the result; the message names the needed length.</exception>
     public MathBlockEvaluation EvaluateCoreCLR(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions)
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
-        domainOptions.Validate();
+        domainOptions.EnsureValid();
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        if (SpanKernel is { } kernel && kernel(inputs, output, domainOptions, out var kernelRows, out var kernelValid))
-            return new MathBlockEvaluation(kernelValid, kernelRows, 0);
-
-        var values = inputs.ToArray();
-        var context = new MathBlockDomainContext(domainOptions);
-        var result = operation.Evaluate(values, context);
-        return CopyResult(result, output, context.NonConverged);
+        MathBlockPrecisionSupport.RequireValues(inputs, domainOptions.Precision);
+        var outputType = ResolveOutputType(inputs);
+        if (AnyInvalid(inputs))
+            return new MathBlockEvaluation(false, outputType.Rows, 0);
+        if (outputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+            throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
+        var evaluate = SpanKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no span evaluator.");
+        var context = RentContext(domainOptions);
+        try
+        {
+            var result = evaluate(inputs, output, domainOptions, context);
+            if (!result.IsValid)
+                return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+            RequireDeclaredShape(outputType, result.Rows);
+            RequireOutput(output, result.Rows);
+            return result;
+        }
+        catch (ArithmeticException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        finally
+        {
+            ReturnContext(context);
+        }
     }
 
     /// <summary>Evaluates an elementwise form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
@@ -186,82 +211,150 @@ public sealed class MathBlockCudaOperationContract
     public MathBlockEvaluation EvaluateCoreCLR(ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions)
     {
         ArgumentNullException.ThrowIfNull(domainOptions);
-        domainOptions.Validate();
-        // Identity is built on each read, so the Single path, which supports every operation, does not read it.
+        domainOptions.EnsureValid();
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        if (SpanRowKernel is { } kernel && kernel(inputs, output, rowValid, domainOptions, out var kernelRows))
-            return new MathBlockEvaluation(true, kernelRows, 0);
-
+        MathBlockPrecisionSupport.RequireValues(inputs, domainOptions.Precision);
         const string formPrefix = "elementwise.";
-        if (!Identity.StartsWith(formPrefix, StringComparison.Ordinal))
+        if (!Identifier.StartsWith(formPrefix, StringComparison.Ordinal))
             throw new InvalidOperationException($"'{Identity}' is not an elementwise form.");
-
-        var values = inputs.ToArray();
-        var context = new MathBlockDomainContext(domainOptions);
-        var form = operation.Evaluate(values, context);
-        if (!form.IsValid)
-            return new MathBlockEvaluation(false, form.Type.Rows, context.NonConverged);
-        var validityIdentity = "elementwise-valid." + Identity[formPrefix.Length..];
-        var validityOperation = MathBlockCatalog.Standard.Get(validityIdentity[..^2], 1);
-        var validity = validityOperation.Evaluate(values.AsSpan(0, values.Length - 1).ToArray(), new MathBlockDomainContext(domainOptions, counting: false));
-        if (!validity.IsValid)
-            return new MathBlockEvaluation(false, validity.Type.Rows, context.NonConverged);
-        var vector = form.AsVector();
-        var flags = validity.AsBooleanVector();
-        RequireOutput(output, vector.Count);
-        if (rowValid.Length < flags.Count)
+        var outputType = ResolveOutputType(inputs);
+        if (AnyInvalid(inputs))
+            return new MathBlockEvaluation(false, outputType.Rows, 0);
+        var evaluate = SpanRowKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no row-validity span evaluator.");
+        var context = RentContext(domainOptions);
+        try
         {
-            throw new ArgumentException(
-                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The row validity span needs {flags.Count} elements; it has {rowValid.Length}."),
-                nameof(rowValid));
+            var result = evaluate(inputs, output, rowValid, domainOptions, context);
+            if (!result.IsValid)
+                return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
+            RequireDeclaredShape(outputType, result.Rows);
+            RequireOutput(output, result.Rows);
+            return result;
         }
-
-        vector.Span.CopyTo(output);
-        for (var index = 0; index < flags.Count; index++)
-            rowValid[index] = flags[index];
-        return new MathBlockEvaluation(true, vector.Count, context.NonConverged);
+        catch (ArithmeticException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
+        }
+        finally
+        {
+            ReturnContext(context);
+        }
     }
 
-    // The identity text is built on every Identity read, so the span kernels are resolved once and kept.
-    private MathBlockSpanKernels.Kernel? SpanKernel => spanKernelResolved ? spanKernel : ResolveSpanKernel();
+    // The span evaluators are resolved once and kept: the identity text is built on every Identity read.
+    private MathBlockSpanKernels.SpanEvaluator? SpanKernel => spanKernelResolved ? spanKernel : ResolveSpanKernel();
 
-    private MathBlockSpanKernels.RowKernel? SpanRowKernel => spanRowKernelResolved ? spanRowKernel : ResolveSpanRowKernel();
+    private MathBlockSpanKernels.RowEvaluator? SpanRowKernel => spanRowKernelResolved ? spanRowKernel : ResolveSpanRowKernel();
 
-    private MathBlockSpanKernels.Kernel? ResolveSpanKernel()
+    private MathBlockSpanKernels.SpanEvaluator? ResolveSpanKernel()
     {
         spanKernel = MathBlockSpanKernels.Find(Identity) ?? MathBlockSpanKernels.FindWindow(operation);
         spanKernelResolved = true;
         return spanKernel;
     }
 
-    private MathBlockSpanKernels.RowKernel? ResolveSpanRowKernel()
+    private MathBlockSpanKernels.RowEvaluator? ResolveSpanRowKernel()
     {
         spanRowKernel = MathBlockSpanKernels.FindRows(Identity);
         spanRowKernelResolved = true;
         return spanRowKernel;
     }
 
-    private static MathBlockEvaluation CopyResult(MathBlockValue result, Span<float> output, long nonConverged)
+    // One type array per input count and thread, refilled on every call, so resolving the output type allocates nothing.
+    // Input counts beyond the table are rare enough to allocate.
+    [ThreadStatic]
+    private static MathBlockType[][]? typeBuffers;
+
+    [ThreadStatic]
+    private static MathBlockDomainContext? spanContext;
+
+    private static MathBlockDomainContext RentContext(MathBlockDomainOptions domainOptions)
     {
-        if (!result.IsValid)
-            return new MathBlockEvaluation(false, result.Type.Rows, nonConverged);
-        switch (result.Type.Kind)
+        if (spanContext is { } cached)
         {
-            case MathBlockValueKind.Vector:
-                var vector = result.AsVector();
-                RequireOutput(output, vector.Count);
-                vector.Span.CopyTo(output);
-                return new MathBlockEvaluation(true, vector.Count, nonConverged);
-            case MathBlockValueKind.BooleanVector:
-                var flags = result.AsBooleanVector();
-                RequireOutput(output, flags.Count);
-                for (var index = 0; index < flags.Count; index++)
-                    output[index] = flags[index] ? 1f : 0f;
-                return new MathBlockEvaluation(true, flags.Count, nonConverged);
-            default:
-                throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
+            spanContext = null;
+            cached.Reset(domainOptions);
+            return cached;
         }
+
+        return new MathBlockDomainContext(domainOptions);
+    }
+
+    private static void ReturnContext(MathBlockDomainContext context)
+    {
+        context.Reset(MathBlockDomainOptions.Default);
+        spanContext = context;
+    }
+
+    private MathBlockType ResolveOutputType(ReadOnlySpan<MathBlockValue> inputs)
+    {
+        if (inputs.Length == operation.Arity && inputs.Length <= 8 && operation.TypeSignature is { } signature)
+        {
+            Span<MathBlockType> stackTypes = stackalloc MathBlockType[8];
+            for (var index = 0; index < inputs.Length; index++)
+                stackTypes[index] = inputs[index].Type;
+            if (MathBlockTypeSignatures.ResolveStatus(signature, stackTypes[..inputs.Length], out var resolved) == MathBlockTypeRuleStatus.Ok)
+                return resolved;
+        }
+
+        var buffers = typeBuffers ??= new MathBlockType[8][];
+        MathBlockType[] types;
+        if (inputs.Length < buffers.Length && buffers[inputs.Length] is { } cached)
+        {
+            buffers[inputs.Length] = null!;
+            types = cached;
+        }
+        else
+        {
+            types = new MathBlockType[inputs.Length];
+        }
+
+        for (var index = 0; index < inputs.Length; index++)
+            types[index] = inputs[index].Type;
+        try
+        {
+            return operation.ResolveOutputTypeForSpan(types);
+        }
+        finally
+        {
+            for (var index = 0; index < types.Length; index++)
+                types[index] = default;
+            if (inputs.Length < buffers.Length)
+                buffers[inputs.Length] = types;
+        }
+    }
+
+    private void RequireDeclaredShape(MathBlockType outputType, int actualRows)
+    {
+        if (outputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+            throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
+        if ((outputType.Rows != 0 && outputType.Rows != actualRows) || outputType.Columns != 0)
+        {
+            var actualType = new MathBlockType(outputType.Kind, outputType.Unit, actualRows);
+            throw new InvalidOperationException(
+                $"Operation '{operation.Identity}' returned '{actualType}', but its declared type is '{outputType}'.");
+        }
+    }
+
+    // The invalid-input rule of MathBlockOperation.EvaluateWith: any invalid input gives an invalid result.
+    private static bool AnyInvalid(ReadOnlySpan<MathBlockValue> inputs)
+    {
+        for (var index = 0; index < inputs.Length; index++)
+        {
+            if (!inputs[index].IsValid)
+                return true;
+        }
+
+        return false;
     }
 
     private static void RequireOutput(Span<float> output, int rows)
@@ -269,11 +362,10 @@ public sealed class MathBlockCudaOperationContract
         if (output.Length < rows)
         {
             throw new ArgumentException(
-                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The output span needs {rows} elements; it has {output.Length}."),
+                string.Create(CultureInfo.InvariantCulture, $"The output span needs {rows} elements; it has {output.Length}."),
                 nameof(output));
         }
     }
-
 
     /// <summary>Plans CUDA shape, capacity, and scratch storage for inputs, for the default block size of <see cref="MathBlockCudaDeviceModule.DispatcherBlockSize"/> threads.</summary>
     public MathBlockCudaOperationPlan PlanCUDA(IReadOnlyList<MathBlockValue> prototypeInputs) =>

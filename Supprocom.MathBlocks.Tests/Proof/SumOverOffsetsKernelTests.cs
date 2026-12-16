@@ -154,7 +154,7 @@ public sealed class SumOverOffsetsKernelTests
 
                 var counts = Counts(random, length, kind);
                 for (var index = 0; index < Spans.Length; index++)
-                    Check(Label(string.Create(CultureInfo.InvariantCulture, $"special values n={length} counts {kind}"), Spans[index]), series, available, counts, Spans[index].Start, Spans[index].End, false, failures);
+                    Check(Label(string.Create(CultureInfo.InvariantCulture, $"special values n={length} counts {kind}"), Spans[index]), series, available, counts, Spans[index].Start, Spans[index].End, true, failures);
             }
         }
 

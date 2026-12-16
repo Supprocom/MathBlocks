@@ -82,26 +82,413 @@ internal sealed class MathBlockMaskedWindowForm
 
     private int WidthIndex => lifted.SourceArity + 1;
 
+    [ThreadStatic]
+    private static MathBlockType[][]? liftedTypeBuffers;
+
+    [ThreadStatic]
+    private static int[]? presenceScratch;
+
+    [ThreadStatic]
+    private static int[]? dequeScratch;
+
+    [ThreadStatic]
+    private static int[]? rowFlagsScratch;
+
+    [ThreadStatic]
+    private static int[]? offsetsScratch;
+
+    [ThreadStatic]
+    private static int[]? flagSourceScratch;
+
+    [ThreadStatic]
+    private static int[]? flagTargetScratch;
+
+    [ThreadStatic]
+    private static float[]? dummyFloatScratch;
+
+    [ThreadStatic]
+    private static float[]? rowOutValuesScratch;
+
+    [ThreadStatic]
+    private static bool[]? rowOutValidScratch;
+
+    [ThreadStatic]
+    private static MathBlockValue[][]? windowInputLists;
+
+    [ThreadStatic]
+    private static float[]?[][]? gatheredFloatBuffers;
+
+    [ThreadStatic]
+    private static MathBlockValue[][]? gatheredFloatValues;
+
+    [ThreadStatic]
+    private static bool[]?[]? gatheredBoolBuffers;
+
+    [ThreadStatic]
+    private static MathBlockValue[]? gatheredBoolValues;
+
+    internal MathBlockEvaluation RunInto(
+        ReadOnlySpan<MathBlockValue> inputs,
+        bool validityForm,
+        Span<float> output,
+        MathBlockDomainContext context)
+    {
+        var count = inputs[seriesCount].AsBooleanVector().Count;
+        for (var index = 0; index < seriesCount; index++)
+        {
+            var length = inputs[index].Type.Kind == MathBlockValueKind.Vector
+                ? inputs[index].AsVector().Count
+                : inputs[index].AsBooleanVector().Count;
+            if (length != count)
+                return new MathBlockEvaluation(false, 0, context.NonConverged);
+        }
+
+        var width = VectorMathBlocks.RequirePositiveInteger(inputs[WidthIndex].AsScalar());
+        var missing = inputs[WidthIndex + 1].AsScalar();
+        if (missing < 0f || missing >= width || missing != Math.Truncate(missing))
+            throw new ArgumentOutOfRangeException(nameof(inputs), "maxMissing must be an integer with 0 <= maxMissing < width.");
+        var maxMissing = (int)missing;
+        if (width > count)
+            return new MathBlockEvaluation(false, count, context.NonConverged);
+
+        var fill = validityForm ? 0f : inputs[WidthIndex + 2].AsScalar();
+        MathBlockSpanKernels.RequireLength(output, count);
+
+        var presenceSpan = inputs[seriesCount].AsBooleanVector().Span;
+        var presenceInts = GrowInt(ref presenceScratch, count);
+        for (var index = 0; index < count; index++)
+            presenceInts[index] = presenceSpan[index] ? 1 : 0;
+
+        if (slides)
+            RunSlidingInto(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, validityForm, output);
+        else
+            RunGatherInto(inputs, presenceInts, count, width, maxMissing, fill, validityForm, output);
+
+        return new MathBlockEvaluation(true, count, context.NonConverged);
+    }
+
+    private unsafe void RunSlidingInto(
+        ReadOnlySpan<float> series,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        bool validityForm,
+        Span<float> output)
+    {
+        var deque = GrowInt(ref dequeScratch, width);
+        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, 1) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : 1);
+        fixed (float* x = series)
+        fixed (int* mask = presenceInts)
+        fixed (int* ring = deque)
+        fixed (float* directTarget = output)
+        fixed (float* dummyTarget = dummyValues)
+        fixed (int* flags = rowFlags)
+        {
+            var target = validityForm ? dummyTarget : directTarget;
+            MathBlockMaskedExtreme.Rows(
+                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, validityForm, target, flags);
+        }
+
+        if (validityForm)
+        {
+            for (var row = 0; row < count; row++)
+                output[row] = rowFlags[row] != 0 ? 1f : 0f;
+        }
+    }
+
+    private void RunGatherInto(
+        ReadOnlySpan<MathBlockValue> inputs,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        bool validityForm,
+        Span<float> output)
+    {
+        var activeKernel = lifted.Kernel ?? throw new InvalidOperationException($"Window source '{lifted.Source.Identity}' has no span kernel.");
+        var sourceArity = lifted.SourceArity;
+        var offsets = GrowInt(ref offsetsScratch, width);
+        var rowValues = GrowFloat(ref rowOutValuesScratch, width);
+        var rowValid = GrowBool(ref rowOutValidScratch, width);
+
+        var lists = windowInputLists ??= new MathBlockValue[8][];
+        MathBlockValue[] windowInputs;
+        if (sourceArity < lists.Length && lists[sourceArity] is { } cachedInputs)
+        {
+            lists[sourceArity] = null!;
+            windowInputs = cachedInputs;
+        }
+        else
+        {
+            windowInputs = new MathBlockValue[sourceArity];
+        }
+
+        EnsureGatherTableCapacity(width);
+        var firstIsVector = inputs[0].Type.Kind == MathBlockValueKind.Vector;
+        var firstFloats = firstIsVector ? inputs[0].AsVector().Span : default;
+        int[]? firstFlags = null;
+        int[]? firstFlagTarget = null;
+        if (!firstIsVector)
+        {
+            var boolSpan = inputs[0].AsBooleanVector().Span;
+            firstFlags = GrowInt(ref flagSourceScratch, count);
+            for (var index = 0; index < count; index++)
+                firstFlags[index] = boolSpan[index] ? 1 : 0;
+            firstFlagTarget = GrowInt(ref flagTargetScratch, width);
+        }
+
+        var secondFloats = seriesCount > 1 ? inputs[1].AsVector().Span : default;
+
+        try
+        {
+            for (var index = seriesCount; index < sourceArity; index++)
+                windowInputs[index] = inputs[index + 1];
+
+            var warmupValue = validityForm ? 0f : fill;
+            if (width > 1)
+                output[..(width - 1)].Fill(warmupValue);
+
+            for (var end = width - 1; end < count; end++)
+            {
+                var start = end - width + 1;
+                var computed = false;
+                var value = fill;
+                var gathered = Row(presenceInts, end, width, maxMissing, offsets);
+                if (gathered >= 0)
+                {
+                    PopulateGatheredInputs(
+                        windowInputs,
+                        firstIsVector,
+                        firstFloats,
+                        firstFlags,
+                        firstFlagTarget,
+                        secondFloats,
+                        start,
+                        offsets,
+                        gathered);
+                    computed = EvaluateGatheredKernel(activeKernel, windowInputs, gathered, rowValues, rowValid, fill, out value);
+                }
+
+                output[end] = validityForm
+                    ? (computed ? 1f : 0f)
+                    : (computed ? value : fill);
+            }
+        }
+        finally
+        {
+            for (var index = 0; index < windowInputs.Length; index++)
+                windowInputs[index] = default;
+            if (sourceArity < lists.Length)
+                lists[sourceArity] = windowInputs;
+        }
+    }
+
+    private void PopulateGatheredInputs(
+        MathBlockValue[] windowInputs,
+        bool firstIsVector,
+        ReadOnlySpan<float> firstFloats,
+        int[]? firstFlags,
+        int[]? firstFlagTarget,
+        ReadOnlySpan<float> secondFloats,
+        int start,
+        int[] offsets,
+        int gathered)
+    {
+        if (firstIsVector)
+        {
+            var buf0 = GetOrCreateGatheredFloat(0, gathered, out var val0);
+            GatherValuesSpan(firstFloats, start, offsets, gathered, buf0);
+            windowInputs[0] = val0;
+        }
+        else
+        {
+            var buf0 = GetOrCreateGatheredBool(gathered, out var val0);
+            GatherFlags(firstFlags!, start, offsets, gathered, firstFlagTarget!);
+            for (var slot = 0; slot < gathered; slot++)
+                buf0[slot] = firstFlagTarget![slot] != 0;
+            windowInputs[0] = val0;
+        }
+
+        if (seriesCount > 1)
+        {
+            var buf1 = GetOrCreateGatheredFloat(1, gathered, out var val1);
+            GatherValuesSpan(secondFloats, start, offsets, gathered, buf1);
+            windowInputs[1] = val1;
+        }
+    }
+
+    private static bool EvaluateGatheredKernel(
+        MathBlockWindowKernel activeKernel,
+        MathBlockValue[] windowInputs,
+        int gathered,
+        float[] rowValues,
+        bool[] rowValid,
+        float fill,
+        out float value)
+    {
+        value = fill;
+        try
+        {
+            activeKernel.Run(
+                null,
+                windowInputs,
+                gathered,
+                gathered,
+                0f,
+                rowValues.AsSpan(0, gathered),
+                rowValid.AsSpan(0, gathered));
+            if (!rowValid[gathered - 1])
+                return false;
+            value = rowValues[gathered - 1];
+            return true;
+        }
+        catch (Exception ex) when (ex is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
+    private static void EnsureGatherTableCapacity(int width)
+    {
+        var needed = width + 1;
+        gatheredFloatBuffers ??= new float[]?[2][];
+        gatheredFloatValues ??= new MathBlockValue[2][];
+        for (var seriesIndex = 0; seriesIndex < 2; seriesIndex++)
+        {
+            if (gatheredFloatBuffers[seriesIndex] is null || gatheredFloatBuffers[seriesIndex].Length < needed)
+            {
+                var nextBuffers = new float[]?[needed];
+                var nextValues = new MathBlockValue[needed];
+                if (gatheredFloatBuffers[seriesIndex] is { } oldBuffers)
+                {
+                    oldBuffers.CopyTo(nextBuffers, 0);
+                    gatheredFloatValues[seriesIndex].CopyTo(nextValues, 0);
+                }
+                gatheredFloatBuffers[seriesIndex] = nextBuffers;
+                gatheredFloatValues[seriesIndex] = nextValues;
+            }
+        }
+
+        if (gatheredBoolBuffers is null || gatheredBoolBuffers.Length < needed)
+        {
+            var nextBoolBuffers = new bool[]?[needed];
+            var nextBoolValues = new MathBlockValue[needed];
+            if (gatheredBoolBuffers is { } oldBools)
+            {
+                oldBools.CopyTo(nextBoolBuffers, 0);
+                gatheredBoolValues!.CopyTo(nextBoolValues, 0);
+            }
+            gatheredBoolBuffers = nextBoolBuffers;
+            gatheredBoolValues = nextBoolValues;
+        }
+    }
+
+    private static float[] GetOrCreateGatheredFloat(int seriesIndex, int gathered, out MathBlockValue wrapped)
+    {
+        var buffers = gatheredFloatBuffers![seriesIndex];
+        var values = gatheredFloatValues![seriesIndex];
+        var buffer = buffers[gathered];
+        if (buffer is null)
+        {
+            buffer = new float[gathered];
+            buffers[gathered] = buffer;
+            values[gathered] = MathBlockValue.Vector(buffer, default, true);
+        }
+
+        wrapped = values[gathered];
+        return buffer;
+    }
+
+    private static bool[] GetOrCreateGatheredBool(int gathered, out MathBlockValue wrapped)
+    {
+        var buffer = gatheredBoolBuffers![gathered];
+        if (buffer is null)
+        {
+            buffer = new bool[gathered];
+            gatheredBoolBuffers[gathered] = buffer;
+            gatheredBoolValues![gathered] = MathBlockValue.BooleanVector(buffer, true);
+        }
+
+        wrapped = gatheredBoolValues![gathered];
+        return buffer;
+    }
+
+    private static unsafe void GatherValuesSpan(ReadOnlySpan<float> values, int start, int[] offsets, int count, float[] scratch)
+    {
+        fixed (float* source = values)
+        fixed (int* positions = offsets)
+        fixed (float* target = scratch)
+            MathBlockMaskedGather.GatherValues(source, start, positions, count, target);
+    }
+
+    private static int[] GrowInt(ref int[]? slot, int length)
+    {
+        if (slot is null || slot.Length < length)
+            slot = new int[length];
+        return slot;
+    }
+
+    private static float[] GrowFloat(ref float[]? slot, int length)
+    {
+        if (slot is null || slot.Length < length)
+            slot = new float[length];
+        return slot;
+    }
+
+    private static bool[] GrowBool(ref bool[]? slot, int length)
+    {
+        if (slot is null || slot.Length < length)
+            slot = new bool[length];
+        return slot;
+    }
+
     // The masked inputs in the lifted form's layout: the presence and maxMissing inputs removed.
-    private List<MathBlockType> ToLiftedTypes(IReadOnlyList<MathBlockType> types, bool withFill)
+    private MathBlockType ResolveWithLiftedTypes(IReadOnlyList<MathBlockType> types, bool withFill, MathBlockTypeResolver liftedResolver)
     {
         MathBlockTypeRules.RequireKind(types[seriesCount], MathBlockValueKind.BooleanVector);
         MathBlockTypeRules.RequireKind(types[WidthIndex + 1], MathBlockValueKind.Scalar);
         MathBlockTypeRules.RequireDimensionless(types[WidthIndex + 1]);
-        var result = new List<MathBlockType>(lifted.SourceArity + 2);
-        for (var index = 0; index < lifted.SourceArity; index++)
-            result.Add(types[index < seriesCount ? index : index + 1]);
-        result.Add(types[WidthIndex]);
-        if (withFill)
-            result.Add(types[WidthIndex + 2]);
-        return result;
+        var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
+        var buffers = liftedTypeBuffers ??= new MathBlockType[8][];
+        MathBlockType[] buffer;
+        if (targetCount < buffers.Length && buffers[targetCount] is { } cached)
+        {
+            buffers[targetCount] = null!;
+            buffer = cached;
+        }
+        else
+        {
+            buffer = new MathBlockType[targetCount];
+        }
+
+        try
+        {
+            var write = 0;
+            for (var index = 0; index < lifted.SourceArity; index++)
+                buffer[write++] = types[index < seriesCount ? index : index + 1];
+            buffer[write++] = types[WidthIndex];
+            if (withFill)
+                buffer[write] = types[WidthIndex + 2];
+            return liftedResolver(buffer);
+        }
+        finally
+        {
+            for (var index = 0; index < buffer.Length; index++)
+                buffer[index] = default;
+            if (targetCount < buffers.Length)
+                buffers[targetCount] = buffer;
+        }
     }
 
     private MathBlockType ResolveFormType(IReadOnlyList<MathBlockType> types) =>
-        lifted.FormTypeResolver(ToLiftedTypes(types, withFill: true));
+        ResolveWithLiftedTypes(types, withFill: true, lifted.FormTypeResolver);
 
     private MathBlockType ResolveValidityType(IReadOnlyList<MathBlockType> types) =>
-        lifted.ValidityTypeResolver(ToLiftedTypes(types, withFill: false));
+        ResolveWithLiftedTypes(types, withFill: false, lifted.ValidityTypeResolver);
 
     internal MathBlockValue EvaluateForm(IReadOnlyList<MathBlockValue> inputs) => EvaluateFormMode(inputs, slide: true);
 
