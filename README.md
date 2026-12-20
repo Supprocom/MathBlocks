@@ -10,7 +10,7 @@ through both OpenMath 2.0 and Strict Content MathML 3.0.
 Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: MathBlocks compiles its device module with the toolkit's NVRTC and does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/docs/development.md).
 
 ```text
-dotnet add package Supprocom.MathBlocks --version 0.7.2
+dotnet add package Supprocom.MathBlocks --version 0.7.3
 ```
 
 ## Build a program
@@ -95,6 +95,6 @@ dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --confi
 
 ## License
 
-MathBlocks is available under your choice of the Supprocom Commercial License 2.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/NOTICE)
+MathBlocks is available under your choice of the Supprocom Commercial License 3.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/NOTICE)
 file contains the project notice and source offer. Dependency notices and
 separate license terms are in [THIRD-PARTY-NOTICES.md](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/THIRD-PARTY-NOTICES.md).
