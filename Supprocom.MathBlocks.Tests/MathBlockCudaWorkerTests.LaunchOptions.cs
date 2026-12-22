@@ -15,6 +15,74 @@ public sealed partial class MathBlockCudaWorkerTests
 
     private static readonly string[] LaunchElementwiseSources = ["scalar.negate", "scalar.maximum", "scalar.logit", "scalar.clamp", "probability.poisson-pmf"];
 
+    // The cases and their CoreCLR results do not depend on the option set, so they are built once for all of them.
+    private static readonly Lazy<(WindowCase[] Cases, MathBlockValue[] Expected)> LaunchWindowData = new(CreateLaunchWindowData);
+
+    private static readonly Lazy<(ElementwiseCase[] Cases, MathBlockValue[] Expected)> LaunchElementwiseData = new(CreateLaunchElementwiseData);
+
+    private static readonly Lazy<(string Label, MathBlockOperation Operation, MathBlockValue[] Inputs, MathBlockValue Expected)[]> LaunchRollingData =
+        new(CreateLaunchRollingData);
+
+    private static readonly Lazy<(int Count, MathBlockValue[] Inputs, MathBlockValue Expected)[]> LaunchDistanceData = new(CreateLaunchDistanceData);
+
+    private static (WindowCase[] Cases, MathBlockValue[] Expected) CreateLaunchWindowData()
+    {
+        var cases = LaunchWindowSources.SelectMany(CreateWindowCases).Concat(AccurateCases.Value.Where(item =>
+            (item.Operation.Identity.Contains("sample-variance", StringComparison.Ordinal) ||
+             item.Operation.Identity.Contains("accurate.mean", StringComparison.Ordinal) ||
+             item.Operation.Identity.Contains("vector.median", StringComparison.Ordinal) ||
+             item.Operation.Identity.Contains("vector.quantile", StringComparison.Ordinal)) &&
+            (item.Name.StartsWith("random", StringComparison.Ordinal) || item.Name.StartsWith("equal-runs", StringComparison.Ordinal) ||
+             item.Name.StartsWith("out-of-range", StringComparison.Ordinal) || item.Name.StartsWith("regression", StringComparison.Ordinal)))).ToArray();
+        return (cases, cases.Select(item => item.Operation.Evaluate(item.Inputs)).ToArray());
+    }
+
+    private static (ElementwiseCase[] Cases, MathBlockValue[] Expected) CreateLaunchElementwiseData()
+    {
+        var cases = LaunchElementwiseSources.SelectMany(CreateElementwiseCases).ToArray();
+        return (cases, cases.Select(item => item.Operation.Evaluate(item.Inputs)).ToArray());
+    }
+
+    private static (string Label, MathBlockOperation Operation, MathBlockValue[] Inputs, MathBlockValue Expected)[] CreateLaunchRollingData()
+    {
+        var data = new List<(string, MathBlockOperation, MathBlockValue[], MathBlockValue)>();
+        foreach (var count in new[] { 5, 127, 129, 300, 1_031 })
+        {
+            var x = MathBlockValue.Vector(CreateRadixSeries(count));
+            foreach (var width in new[] { 2, 3, 17, 100 }.Where(width => width <= count))
+            {
+                foreach (var (identity, extra) in new (string, float[])[]
+                         {
+                             ("sequence.rolling-median", []),
+                             ("sequence.rolling-quantile", [0.25f]),
+                             ("sequence.rolling-quantile", [0.9f]),
+                             ("sequence.rolling-quantile", [0f]),
+                             ("sequence.rolling-quantile", [1f]),
+                         })
+                {
+                    MathBlockValue[] inputs = [x, MathBlockValue.Scalar(width), .. extra.Select(value => MathBlockValue.Scalar(value))];
+                    var operation = MathBlockCatalog.Standard.Get(identity);
+                    data.Add(($"{identity} n={count} w={width} {string.Join(',', extra)}", operation, inputs, operation.Evaluate(inputs)));
+                }
+            }
+        }
+
+        return [.. data];
+    }
+
+    private static (int Count, MathBlockValue[] Inputs, MathBlockValue Expected)[] CreateLaunchDistanceData()
+    {
+        var operation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
+        return new[] { 1, 2, 3, 4, 31, 129, 200 }.Select(count =>
+        {
+            var random = new Random(5_000 + count);
+            var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => MathF.Round(random.NextSingle() * 20f - 10f, 2, MidpointRounding.ToEven)).ToArray());
+            var y = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => random.NextSingle() * 4f).ToArray());
+            MathBlockValue[] inputs = [x, y];
+            return (count, inputs, operation.Evaluate(inputs));
+        }).ToArray();
+    }
+
     /// <summary>Gets the names of the launch option sets: block sizes 1, 7, 32, 100, 129, 256 and the device maximum, grids of 1 and 7 blocks, both together, and the smallest scratch budget.</summary>
     public static TheoryData<string> LaunchOptionSets =>
     [
@@ -30,17 +98,7 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var list = new List<WindowCase>();
-        foreach (var source in LaunchWindowSources)
-            list.AddRange(CreateWindowCases(source));
-        list.AddRange(CreateAccurateCases().Where(item =>
-            (item.Operation.Identity.Contains("sample-variance", StringComparison.Ordinal) ||
-             item.Operation.Identity.Contains("accurate.mean", StringComparison.Ordinal) ||
-             item.Operation.Identity.Contains("vector.median", StringComparison.Ordinal) ||
-             item.Operation.Identity.Contains("vector.quantile", StringComparison.Ordinal)) &&
-            (item.Name.StartsWith("random", StringComparison.Ordinal) || item.Name.StartsWith("equal-runs", StringComparison.Ordinal) ||
-             item.Name.StartsWith("out-of-range", StringComparison.Ordinal) || item.Name.StartsWith("regression", StringComparison.Ordinal))));
-        var cases = list.ToArray();
+        var (cases, expected) = LaunchWindowData.Value;
         var results = ExecuteSharingPrograms(
             cases.Select(item => (item.Operation, item.Prototype, item.Inputs)).ToArray(),
             (operation, prototype) => CompileCheckedForOptionSet(MathBlockWindowTestSupport.Windowed, operation, prototype, optionSet));
@@ -48,7 +106,7 @@ public sealed partial class MathBlockCudaWorkerTests
         for (var index = 0; index < cases.Length; index++)
         {
             var windowCase = cases[index];
-            var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
+            var coreclr = expected[index];
             var cuda = results[index];
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
@@ -66,7 +124,7 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = LaunchElementwiseSources.SelectMany(CreateElementwiseCases).ToArray();
+        var (cases, expected) = LaunchElementwiseData.Value;
         var results = ExecuteSharingPrograms(
             cases.Select(item => (item.Operation, item.Prototype ?? item.Inputs, item.Inputs)).ToArray(),
             (operation, prototype) => CompileCheckedForOptionSet(MathBlockCatalog.Standard, operation, prototype, optionSet));
@@ -76,7 +134,7 @@ public sealed partial class MathBlockCudaWorkerTests
         {
             var elementwiseCase = cases[index];
             caseCount++;
-            var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
+            var coreclr = expected[index];
             var cuda = results[index];
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
@@ -96,29 +154,12 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
         var caseCount = 0;
-        foreach (var count in new[] { 5, 127, 129, 300, 1_031 })
+        foreach (var (label, operation, inputs, coreclr) in LaunchRollingData.Value)
         {
-            var x = MathBlockValue.Vector(CreateRadixSeries(count));
-            foreach (var width in new[] { 2, 3, 17, 100 }.Where(width => width <= count))
-            {
-                foreach (var (identity, extra) in new (string, float[])[]
-                         {
-                             ("sequence.rolling-median", []),
-                             ("sequence.rolling-quantile", [0.25f]),
-                             ("sequence.rolling-quantile", [0.9f]),
-                             ("sequence.rolling-quantile", [0f]),
-                             ("sequence.rolling-quantile", [1f]),
-                         })
-                {
-                    MathBlockValue[] inputs = [x, MathBlockValue.Scalar(width), .. extra.Select(value => MathBlockValue.Scalar(value))];
-                    var operation = MathBlockCatalog.Standard.Get(identity);
-                    caseCount++;
-                    var coreclr = operation.Evaluate(inputs);
-                    var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
-                    if (!IsExact(coreclr, cuda))
-                        failures.Add($"{identity} n={count} w={width} {string.Join(',', extra)}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
-                }
-            }
+            caseCount++;
+            var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
+            if (!IsExact(coreclr, cuda))
+                failures.Add($"{label}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
 
         Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {caseCount} cases differ. {string.Join(Environment.NewLine, failures.Take(20))}");
@@ -134,13 +175,8 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var operation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
         var failures = new List<string>();
-        foreach (var count in new[] { 1, 2, 3, 4, 31, 129, 200 })
+        foreach (var (count, inputs, coreclr) in LaunchDistanceData.Value)
         {
-            var random = new Random(5_000 + count);
-            var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => MathF.Round(random.NextSingle() * 20f - 10f, 2, MidpointRounding.ToEven)).ToArray());
-            var y = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => random.NextSingle() * 4f).ToArray());
-            MathBlockValue[] inputs = [x, y];
-            var coreclr = operation.Evaluate(inputs);
             var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
             if (!IsExact(coreclr, cuda))
                 failures.Add($"n={count}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");

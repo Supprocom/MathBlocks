@@ -9,6 +9,9 @@ namespace Supprocom.MathBlocks.Tests;
 // equal the CoreCLR result on the same inputs.
 public sealed partial class MathBlockCudaWorkerTests
 {
+    // The accurate cases, built once for the sample test and the launch-option runs.
+    private static readonly Lazy<WindowCase[]> AccurateCases = new(() => CreateAccurateCases().ToArray());
+
     /// <summary>Gets the input families of the window-accurate parity tests.</summary>
     public static TheoryData<string> WindowAccurateFamilies =>
         ["random", "offset-1e9", "near-constant", "alternating", "random-walk", "spike", "equal-runs", "out-of-range"];
@@ -27,7 +30,7 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
-        var cases = CreateAccurateCases().ToArray();
+        var cases = AccurateCases.Value;
         var results = ExecuteWindowCases(worker, cases);
         var caseCount = 0;
         var computedFamilies = new HashSet<string>(StringComparer.Ordinal);
