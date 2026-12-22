@@ -66,7 +66,7 @@ public sealed class MathBlockConsumerDispatchTests
         Assert.All(outcomes, outcome => Assert.Equal(0, outcome.ReservedAfterLaunch));
     }
 
-    // Built once for both tests, which only read the cases.
+    // Built once for both tests; each run sets the offsets and slots of every case again.
     private static readonly Lazy<List<DispatchCase>> AllCases = new(BuildCases);
 
     private static List<DispatchCase> BuildCases()
