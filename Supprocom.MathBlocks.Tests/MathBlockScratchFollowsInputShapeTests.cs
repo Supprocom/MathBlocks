@@ -12,6 +12,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
 
     /// <summary>Verifies graph.triangle-count planned for 4 vertices is invalid for 1000 and valid again for 4.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void TriangleCountPlannedForFourVerticesIsInvalidForAThousandAndValidAgain()
     {
         var small = MathBlockValue.Graph(new MathBlockGraph(4, [new MathBlockGraphEdge(0, 1, 1f), new MathBlockGraphEdge(1, 2, 1f), new MathBlockGraphEdge(2, 0, 1f)]));
@@ -23,6 +24,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
 
     /// <summary>Verifies matrix.spectral-norm planned for 16 x 1 is invalid for 1 x 16 and valid again for 16 x 1.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void SpectralNormPlannedForSixteenByOneIsInvalidForOneBySixteenAndValidAgain()
     {
         var tall = MathBlockValue.Matrix(new MathBlockMatrix(16, 1, Enumerable.Range(1, 16).Select(index => (float)index)));
@@ -32,6 +34,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
 
     /// <summary>Verifies an upload that fails partway leaves nothing to execute.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void AFailedUploadLeavesNothingToExecute()
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
@@ -59,6 +62,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
     /// definiteness test of their own small inputs stay valid and exact to the bit.
     /// </summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void AnOperationThatCannotBePlannedLeavesTheOthersValid()
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
@@ -101,6 +105,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
 
     /// <summary>Verifies an invalid input after a good compile is accepted by the upload, and only what depends on it is invalid.</summary>
     [Fact]
+    [Trait("Category", "CudaDevice")]
     public void AnInvalidInputIsAcceptedAndOnlyItsConsumersAreInvalid()
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
