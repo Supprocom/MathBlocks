@@ -401,7 +401,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
                 var storage = new KernelArgumentStorage(
-                    ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout),
+                    kernel.Opcode,
                     inputPointers,
                     node.Inputs.Count,
                     output,
@@ -2174,21 +2174,6 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             wanted,
             0L,
             gridX < wanted ? ClampedByMaximumGridX : null);
-    }
-
-    // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
-    // contract opcode.
-    private static int ResolveDispatchOpcode(
-        MathBlockProgramNode node,
-        int opcode,
-        MathBlockCudaPayloadLayout payloadLayout)
-    {
-        if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
-            return opcode;
-        var inputTypes = new MathBlockType[node.Inputs.Count];
-        for (var index = 0; index < inputTypes.Length; index++)
-            inputTypes[index] = payloadLayout.ResolvedTypes[node.Inputs[index]];
-        return ElementwiseCudaBlockCatalog.DispatchOpcode(opcode, inputTypes);
     }
 
     // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread

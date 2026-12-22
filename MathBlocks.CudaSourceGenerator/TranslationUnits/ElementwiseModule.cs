@@ -20,10 +20,11 @@ internal static unsafe class ElementwiseModule
     public struct MathBlockSlot
     {
         public float scalar_value;
+        public CudaInt32 valid;
         public ulong data_pointer;
         public ulong scratch_pointer;
         public CudaInt32 boolean_value;
-        public CudaInt32 valid;
+        public int reserved;
         public int rows;
         public int columns;
         public int count;
@@ -156,27 +157,23 @@ internal static unsafe class ElementwiseModule
             return;
         output->scalar_value = 0.0f;
         output->boolean_value = 0;
-        output->columns = 0;
         output->rows = valid ? count : 0;
         output->count = valid ? count : 0;
         output->valid = valid;
     }
 
     // Opcodes below 1024 are 2 * source + sibling + 128 * mask for sources below 64; larger sources are 1024 + (2 * source + sibling) + 65536 * mask
-    // (MathBlockCudaElementwiseOpcode on the host). Returns the form, 2 * source + sibling, and gives the passed mask, the source and
-    // whether the form is the sibling (validity) one.
+    // (MathBlockCudaElementwiseOpcode on the host). The mask bits that earlier versions added are ignored: whether an argument is a vector comes from its
+    // slot. Returns the form, 2 * source + sibling, and gives the source and whether the form is the sibling (validity) one.
     [CudaDevice]
-    private static int mathblocks_elementwise_decode(int opcode, int* passed_mask, int* source, bool* sibling)
+    private static int mathblocks_elementwise_decode(int opcode, int* source, bool* sibling)
     {
-        int mask = opcode / 128;
         int form = opcode % 128;
         if (opcode >= 1024)
         {
             int relative = opcode - 1024;
-            mask = relative / 65536;
             form = relative % 65536;
         }
-        *passed_mask = mask;
         *source = form / 2;
         *sibling = form % 2 != 0;
         return form;
@@ -224,25 +221,25 @@ internal static unsafe class ElementwiseModule
         int thread,
         int threads)
     {
-        int passed_mask = 0;
         int source = 0;
         bool sibling = false;
-        int form = mathblocks_elementwise_decode(opcode, &passed_mask, &source, &sibling);
+        int form = mathblocks_elementwise_decode(opcode, &source, &sibling);
         int arity = mathblocks_elementwise_source_arity(source);
-        // The argument kinds come from the input slots: a slot with elements (count > 0) is a vector, and a scalar has count 0 in the value
-        // ABI. So the base opcode (mask bits 0) is enough; a consumer need not pass the mask. An empty vector has count 0 as a scalar does, so
-        // a passed mask may still mark a slot with count 0 as a vector (the worker path does), and then the passed mask decides for that
-        // slot. A slot with elements whose bit the passed mask leaves clear contradicts the inputs: the result is invalid.
-        int derived_mask = 0;
-        for (int index = 0; index < arity && index < input_count; index++)
-            if (inputs[index] != null && inputs[index]->count > 0)
-                derived_mask |= 1 << index;
-        int mask = passed_mask == 0 ? derived_mask : passed_mask;
-        bool valid = opcode >= 0 && source < mathblocks_limit_elementwise_source_count() && mask > 0 && mask < (1 << arity) &&
-            (derived_mask & ~mask) == 0 && input_count == arity + (sibling ? 0 : 1);
+        // The argument kinds come from the input slots: a slot with columns == 1 is a vector, empty or not, and a scalar has columns == 0 and count 0 in the
+        // value ABI. The count never decides: a slot with elements and columns == 0 is not a vector the dispatcher can read, so the result is invalid.
+        int mask = 0;
+        bool valid = opcode >= 0 && source < mathblocks_limit_elementwise_source_count() && input_count == arity + (sibling ? 0 : 1);
         for (int index = 0; valid && index < input_count; index++)
             if (inputs[index] == null || !inputs[index]->valid)
                 valid = false;
+        for (int index = 0; valid && index < arity; index++)
+        {
+            if (inputs[index]->columns == 1)
+                mask |= 1 << index;
+            else if (inputs[index]->columns != 0 || inputs[index]->count > 0)
+                valid = false;
+        }
+        valid = valid && mask > 0;
         int count = -1;
         for (int index = 0; valid && index < arity; index++)
         {
@@ -299,10 +296,9 @@ internal static unsafe class ElementwiseModule
     [CudaDevice(Name = "mathblocks_elementwise_row")]
     private static bool mathblocks_elementwise_row_entry(int opcode, float a, float b, float c, float fill, float* result)
     {
-        int passed_mask = 0;
         int source = 0;
         bool sibling = false;
-        int form = mathblocks_elementwise_decode(opcode, &passed_mask, &source, &sibling);
+        int form = mathblocks_elementwise_decode(opcode, &source, &sibling);
         if (opcode < 0 || source >= mathblocks_limit_elementwise_source_count())
         {
             *result = fill;

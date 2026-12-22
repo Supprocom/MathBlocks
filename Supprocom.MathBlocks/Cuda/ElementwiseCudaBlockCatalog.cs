@@ -2,9 +2,9 @@ namespace Supprocom.MathBlocks.Cuda;
 
 // The elementwise.* forms and elementwise-valid.* siblings run in one kernel that stripes rows across the grid.
 // Contract opcode 2 * source + sibling, with source the index in the elementwise source list
-// (ElementwiseMathBlocks). The dispatched opcode adds the mask, where bit k of mask is set when argument k is a
-// vector, because a Scalar slot and an empty Vector slot carry the same header; MathBlockCudaElementwiseOpcode
-// has the encoding.
+// (ElementwiseMathBlocks). The kernel takes the kinds of its arguments from the input slots (columns == 1 is a vector), so the
+// dispatched opcode is the contract opcode; MathBlockCudaElementwiseOpcode has the encoding, whose mask bits earlier versions
+// added and the kernel ignores.
 internal static class ElementwiseCudaBlockCatalog
 {
     internal const int MaximumGridX = 65_535;
@@ -132,17 +132,6 @@ internal static class ElementwiseCudaBlockCatalog
 
     internal static bool TryResolve(string identity, out MathBlockCudaFeature feature) =>
         featuresByIdentity.TryGetValue(identity, out feature);
-
-    // The opcode the kernel receives: the contract opcode plus 128 times the mask of vector arguments. The fill
-    // (last input of a form) is never a vector, so it adds nothing.
-    internal static int DispatchOpcode(int opcode, MathBlockType[] inputTypes)
-    {
-        var mask = 0;
-        for (var index = 0; index < inputTypes.Length; index++)
-            if (inputTypes[index].Kind == MathBlockValueKind.Vector)
-                mask |= 1 << index;
-        return MathBlockCudaElementwiseOpcode.AddMask(opcode, mask);
-    }
 
     // Two non-empty vector arguments of different lengths give the result no row authority, as the CoreCLR type
     // resolver does; an empty vector next to a non-empty one keeps the non-empty length.

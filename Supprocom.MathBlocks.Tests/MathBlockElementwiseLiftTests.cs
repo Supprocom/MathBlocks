@@ -119,7 +119,6 @@ public sealed class MathBlockElementwiseLiftTests
                     Assert.Equal(1024 + 2 * source + sibling + 65_536 * mask, opcode);
                     Assert.True(opcode >= 1024);
                     Assert.Equal((source, sibling == 1, mask), Opcode.Decode(opcode));
-                    Assert.Equal(opcode, Opcode.AddMask(Opcode.Encode(source, sibling == 1, 0), mask));
                 }
             }
         }
@@ -154,8 +153,6 @@ public sealed class MathBlockElementwiseLiftTests
         internal static int MaximumSourceCount => (int)Type.GetField(nameof(MaximumSourceCount), BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
 
         internal static int Encode(int source, bool sibling, int mask) => Call(nameof(Encode), source, sibling, mask);
-
-        internal static int AddMask(int contractOpcode, int mask) => Call(nameof(AddMask), contractOpcode, mask);
 
         internal static (int Source, bool Sibling, int Mask) Decode(int opcode) => Call<(int, bool, int)>(nameof(Decode), opcode);
 

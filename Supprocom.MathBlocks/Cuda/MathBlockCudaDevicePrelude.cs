@@ -148,6 +148,8 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             .Append(domain.JacobiRotationMultiplier.ToString(CultureInfo.InvariantCulture))
             .Append(" * size * size; }\n");
         Limit(text, "elementwise_source_count", ElementwiseMathBlocks.SourceCount);
+        text.Append("extern \"C\" __constant__ int ").Append(MathBlockCudaDeviceModule.AbiVersionSymbol).Append(" = ")
+            .Append(MathBlockCudaDeviceModule.AbiVersion.ToString(CultureInfo.InvariantCulture)).Append(";\n");
         text.Append("__device__ unsigned long long ").Append(MathBlockCudaDeviceModule.NonConvergenceCountsSymbol).Append('[')
             .Append(Math.Max(1, operations.Count).ToString(CultureInfo.InvariantCulture)).Append("];\n");
         text.Append("static __device__ __forceinline__ void mathblocks_nonconvergence_add(int slot) { atomicAdd(&")

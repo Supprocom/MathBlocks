@@ -872,58 +872,58 @@ csharp2cuda_copy_array(
 }
 #endif
 
-#line 270 "ProbabilityModule.cs"
+#line 271 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_beta_fraction(float x, float left, float right, bool* converged);
 
-#line 137 "ProbabilityModule.cs"
+#line 138 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial(long long n, int k);
 
-#line 177 "ProbabilityModule.cs"
+#line 178 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial_memo(long long n, int k);
 
-#line 163 "ProbabilityModule.cs"
+#line 164 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial_ordered(long long n, int k);
 
-#line 335 "ProbabilityModule.cs"
+#line 336 "ProbabilityModule.cs"
 __device__ MathBlockComplexValue mathblocks_probability_complex_cube_root(
     MathBlockComplexValue value);
 
-#line 506 "ProbabilityModule.cs"
+#line 507 "ProbabilityModule.cs"
 __device__ void mathblocks_probability_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 193 "ProbabilityModule.cs"
+#line 194 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_distribution(const float* values, int count);
 
-#line 203 "ProbabilityModule.cs"
+#line 204 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_entropy(const float* values, int count);
 
-#line 314 "ProbabilityModule.cs"
+#line 315 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_incomplete_beta(
     float x,
     float left,
     float right,
     bool* converged);
 
-#line 124 "ProbabilityModule.cs"
+#line 125 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_integer(float value, int* result);
 
-#line 213 "ProbabilityModule.cs"
+#line 214 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_kl(
     const float* probabilities,
     const float* reference,
     int count);
 
-#line 254 "ProbabilityModule.cs"
+#line 255 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_log_gamma(float value);
 
-#line 227 "ProbabilityModule.cs"
+#line 228 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_log_gamma_core(float value);
 
-#line 348 "ProbabilityModule.cs"
+#line 349 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_ordered_entropy_value(
     const float* values,
     int count,
@@ -931,485 +931,481 @@ __device__ bool mathblocks_probability_ordered_entropy_value(
     bool renyi,
     float* value);
 
-#line 378 "ProbabilityModule.cs"
+#line 379 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_scalar_value(int opcode, float a, float b, float c, float* value, bool* converged);
 
-#line 270 "ProbabilityModule.cs"
+#line 271 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_beta_fraction(float x, float left, float right, bool* converged)
-#line 272 "ProbabilityModule.cs"
-{
 #line 273 "ProbabilityModule.cs"
-    int maximum_iterations = mathblocks_limit_incomplete_beta_maximum_iterations();
+{
 #line 274 "ProbabilityModule.cs"
-    float tolerance = mathblocks_limit_incomplete_beta_tolerance();
+    int maximum_iterations = mathblocks_limit_incomplete_beta_maximum_iterations();
 #line 275 "ProbabilityModule.cs"
+    float tolerance = mathblocks_limit_incomplete_beta_tolerance();
+#line 276 "ProbabilityModule.cs"
     const float minimum = 1E-30f;
-#line 276 "ProbabilityModule.cs"
-#line 276 "ProbabilityModule.cs"
+#line 277 "ProbabilityModule.cs"
+#line 277 "ProbabilityModule.cs"
     bool* csharp2cuda_temp_0 = converged;
     (*(csharp2cuda_temp_0) = false);
-#line 277 "ProbabilityModule.cs"
-    float qab = __fadd_rn(left, right);
 #line 278 "ProbabilityModule.cs"
-    float qap = __fadd_rn(left, 1.0f);
+    float qab = __fadd_rn(left, right);
 #line 279 "ProbabilityModule.cs"
-    float qam = __fsub_rn(left, 1.0f);
+    float qap = __fadd_rn(left, 1.0f);
 #line 280 "ProbabilityModule.cs"
+    float qam = __fsub_rn(left, 1.0f);
+#line 281 "ProbabilityModule.cs"
     float c = 1.0f;
-#line 281 "ProbabilityModule.cs"
-    float csharp2cuda_temp_1 = __fdiv_rn(__fmul_rn(qab, x), qap);
-#line 281 "ProbabilityModule.cs"
-    float d = __fsub_rn(1.0f, csharp2cuda_temp_1);
 #line 282 "ProbabilityModule.cs"
+    float csharp2cuda_temp_1 = __fdiv_rn(__fmul_rn(qab, x), qap);
+#line 282 "ProbabilityModule.cs"
+    float d = __fsub_rn(1.0f, csharp2cuda_temp_1);
+#line 283 "ProbabilityModule.cs"
     if (((fabsf(d)) < (minimum)))
     {
-#line 282 "ProbabilityModule.cs"
-#line 282 "ProbabilityModule.cs"
+#line 283 "ProbabilityModule.cs"
+#line 283 "ProbabilityModule.cs"
         float* csharp2cuda_temp_2 = &(d);
         (*(csharp2cuda_temp_2) = minimum);
     }
-#line 283 "ProbabilityModule.cs"
-#line 283 "ProbabilityModule.cs"
+#line 284 "ProbabilityModule.cs"
+#line 284 "ProbabilityModule.cs"
     float* csharp2cuda_temp_3 = &(d);
-#line 283 "ProbabilityModule.cs"
+#line 284 "ProbabilityModule.cs"
     float csharp2cuda_temp_4 = __fdiv_rn(1.0f, d);
     (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
-#line 284 "ProbabilityModule.cs"
+#line 285 "ProbabilityModule.cs"
     float result = d;
-#line 285 "ProbabilityModule.cs"
+#line 286 "ProbabilityModule.cs"
     {
-#line 285 "ProbabilityModule.cs"
+#line 286 "ProbabilityModule.cs"
         int iteration = 1;
         while (true)
         {
             if (!(((iteration) <= (maximum_iterations))))
                 break;
-#line 286 "ProbabilityModule.cs"
-            {
 #line 287 "ProbabilityModule.cs"
-                float doubled = __fmul_rn(2.0f, ((float)(iteration)));
+            {
 #line 288 "ProbabilityModule.cs"
+                float doubled = __fmul_rn(2.0f, ((float)(iteration)));
+#line 289 "ProbabilityModule.cs"
                 float coefficient = __fdiv_rn(__fmul_rn(__fmul_rn(((float)(iteration)), __fsub_rn(right, ((float)(iteration)))), x), __fmul_rn(__fadd_rn(qam, doubled), __fadd_rn(left, doubled)));
-#line 290 "ProbabilityModule.cs"
-#line 290 "ProbabilityModule.cs"
+#line 291 "ProbabilityModule.cs"
+#line 291 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_6 = &(d);
                 (*(csharp2cuda_temp_6) = __fadd_rn(1.0f, __fmul_rn(coefficient, d)));
-#line 291 "ProbabilityModule.cs"
+#line 292 "ProbabilityModule.cs"
                 if (((fabsf(d)) < (minimum)))
                 {
-#line 291 "ProbabilityModule.cs"
-#line 291 "ProbabilityModule.cs"
+#line 292 "ProbabilityModule.cs"
+#line 292 "ProbabilityModule.cs"
                     float* csharp2cuda_temp_7 = &(d);
                     (*(csharp2cuda_temp_7) = minimum);
                 }
-#line 292 "ProbabilityModule.cs"
-#line 292 "ProbabilityModule.cs"
+#line 293 "ProbabilityModule.cs"
+#line 293 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_8 = &(c);
-#line 292 "ProbabilityModule.cs"
+#line 293 "ProbabilityModule.cs"
                 float csharp2cuda_temp_9 = __fdiv_rn(coefficient, c);
                 (*(csharp2cuda_temp_8) = __fadd_rn(1.0f, csharp2cuda_temp_9));
-#line 293 "ProbabilityModule.cs"
+#line 294 "ProbabilityModule.cs"
                 if (((fabsf(c)) < (minimum)))
                 {
-#line 293 "ProbabilityModule.cs"
-#line 293 "ProbabilityModule.cs"
+#line 294 "ProbabilityModule.cs"
+#line 294 "ProbabilityModule.cs"
                     float* csharp2cuda_temp_10 = &(c);
                     (*(csharp2cuda_temp_10) = minimum);
                 }
-#line 294 "ProbabilityModule.cs"
-#line 294 "ProbabilityModule.cs"
+#line 295 "ProbabilityModule.cs"
+#line 295 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_11 = &(d);
-#line 294 "ProbabilityModule.cs"
+#line 295 "ProbabilityModule.cs"
                 float csharp2cuda_temp_12 = __fdiv_rn(1.0f, d);
                 (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
-#line 295 "ProbabilityModule.cs"
-#line 295 "ProbabilityModule.cs"
+#line 296 "ProbabilityModule.cs"
+#line 296 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_13 = &(result);
-#line 295 "ProbabilityModule.cs"
+#line 296 "ProbabilityModule.cs"
                 float csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
                 (*(csharp2cuda_temp_13) = __fmul_rn(csharp2cuda_temp_14, __fmul_rn(d, c)));
-#line 296 "ProbabilityModule.cs"
-#line 296 "ProbabilityModule.cs"
+#line 297 "ProbabilityModule.cs"
+#line 297 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_15 = &(coefficient);
-#line 296 "ProbabilityModule.cs"
+#line 297 "ProbabilityModule.cs"
                 float csharp2cuda_temp_16 = __fdiv_rn(__fmul_rn(__fmul_rn((-(__fadd_rn(left, ((float)(iteration))))), __fadd_rn(qab, ((float)(iteration)))), x), __fmul_rn(__fadd_rn(left, doubled), __fadd_rn(qap, doubled)));
                 (*(csharp2cuda_temp_15) = csharp2cuda_temp_16);
-#line 298 "ProbabilityModule.cs"
-#line 298 "ProbabilityModule.cs"
+#line 299 "ProbabilityModule.cs"
+#line 299 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_17 = &(d);
                 (*(csharp2cuda_temp_17) = __fadd_rn(1.0f, __fmul_rn(coefficient, d)));
-#line 299 "ProbabilityModule.cs"
+#line 300 "ProbabilityModule.cs"
                 if (((fabsf(d)) < (minimum)))
                 {
-#line 299 "ProbabilityModule.cs"
-#line 299 "ProbabilityModule.cs"
+#line 300 "ProbabilityModule.cs"
+#line 300 "ProbabilityModule.cs"
                     float* csharp2cuda_temp_18 = &(d);
                     (*(csharp2cuda_temp_18) = minimum);
                 }
-#line 300 "ProbabilityModule.cs"
-#line 300 "ProbabilityModule.cs"
+#line 301 "ProbabilityModule.cs"
+#line 301 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_19 = &(c);
-#line 300 "ProbabilityModule.cs"
+#line 301 "ProbabilityModule.cs"
                 float csharp2cuda_temp_20 = __fdiv_rn(coefficient, c);
                 (*(csharp2cuda_temp_19) = __fadd_rn(1.0f, csharp2cuda_temp_20));
-#line 301 "ProbabilityModule.cs"
+#line 302 "ProbabilityModule.cs"
                 if (((fabsf(c)) < (minimum)))
                 {
-#line 301 "ProbabilityModule.cs"
-#line 301 "ProbabilityModule.cs"
+#line 302 "ProbabilityModule.cs"
+#line 302 "ProbabilityModule.cs"
                     float* csharp2cuda_temp_21 = &(c);
                     (*(csharp2cuda_temp_21) = minimum);
                 }
-#line 302 "ProbabilityModule.cs"
-#line 302 "ProbabilityModule.cs"
+#line 303 "ProbabilityModule.cs"
+#line 303 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_22 = &(d);
-#line 302 "ProbabilityModule.cs"
+#line 303 "ProbabilityModule.cs"
                 float csharp2cuda_temp_23 = __fdiv_rn(1.0f, d);
                 (*(csharp2cuda_temp_22) = csharp2cuda_temp_23);
-#line 303 "ProbabilityModule.cs"
+#line 304 "ProbabilityModule.cs"
                 float delta = __fmul_rn(d, c);
-#line 304 "ProbabilityModule.cs"
-#line 304 "ProbabilityModule.cs"
+#line 305 "ProbabilityModule.cs"
+#line 305 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_24 = &(result);
-#line 304 "ProbabilityModule.cs"
+#line 305 "ProbabilityModule.cs"
                 float csharp2cuda_temp_25 = *(csharp2cuda_temp_24);
                 (*(csharp2cuda_temp_24) = __fmul_rn(csharp2cuda_temp_25, delta));
-#line 305 "ProbabilityModule.cs"
-                if (((fabsf(__fsub_rn(delta, 1.0f))) <= (tolerance)))
 #line 306 "ProbabilityModule.cs"
+                if (((fabsf(__fsub_rn(delta, 1.0f))) <= (tolerance)))
+#line 307 "ProbabilityModule.cs"
                 {
-#line 307 "ProbabilityModule.cs"
-#line 307 "ProbabilityModule.cs"
+#line 308 "ProbabilityModule.cs"
+#line 308 "ProbabilityModule.cs"
                     bool* csharp2cuda_temp_26 = converged;
                     (*(csharp2cuda_temp_26) = true);
-#line 308 "ProbabilityModule.cs"
+#line 309 "ProbabilityModule.cs"
                     break;
                 }
             }
-#line 285 "ProbabilityModule.cs"
+#line 286 "ProbabilityModule.cs"
             int* csharp2cuda_temp_5 = &(iteration);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
         }
     }
-#line 311 "ProbabilityModule.cs"
+#line 312 "ProbabilityModule.cs"
     return result;
 }
 
-#line 137 "ProbabilityModule.cs"
+#line 138 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial(long long n, int k)
-#line 139 "ProbabilityModule.cs"
+#line 140 "ProbabilityModule.cs"
 {
-#line 140 "ProbabilityModule.cs"
-#line 140 "ProbabilityModule.cs"
+#line 141 "ProbabilityModule.cs"
+#line 141 "ProbabilityModule.cs"
     bool csharp2cuda_temp_0;
-#line 140 "ProbabilityModule.cs"
+#line 141 "ProbabilityModule.cs"
     if (!(((k) < (0))))
     {
-#line 140 "ProbabilityModule.cs"
+#line 141 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = ((((long long)(k))) > (n));
     }
     else
     {
-#line 140 "ProbabilityModule.cs"
+#line 141 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 141 "ProbabilityModule.cs"
+#line 142 "ProbabilityModule.cs"
         return 0.0f;
     }
-#line 142 "ProbabilityModule.cs"
+#line 143 "ProbabilityModule.cs"
     if (((((long long)(k))) > (csharp2cuda_i64_sub(n, ((long long)(k))))))
     {
-#line 143 "ProbabilityModule.cs"
-#line 143 "ProbabilityModule.cs"
+#line 144 "ProbabilityModule.cs"
+#line 144 "ProbabilityModule.cs"
         int* csharp2cuda_temp_1 = &(k);
         (*(csharp2cuda_temp_1) = csharp2cuda_i32_from_bits(csharp2cuda_i64_sub(n, ((long long)(k)))));
     }
-#line 144 "ProbabilityModule.cs"
+#line 145 "ProbabilityModule.cs"
     if (((k) >= (600)))
     {
-#line 145 "ProbabilityModule.cs"
+#line 146 "ProbabilityModule.cs"
         return __int_as_float(2139095040);
     }
-#line 146 "ProbabilityModule.cs"
+#line 147 "ProbabilityModule.cs"
     float result = 1.0f;
-#line 147 "ProbabilityModule.cs"
+#line 148 "ProbabilityModule.cs"
     {
-#line 147 "ProbabilityModule.cs"
+#line 148 "ProbabilityModule.cs"
         int index = 1;
         while (true)
         {
             if (!(((index) <= (k))))
                 break;
-#line 148 "ProbabilityModule.cs"
+#line 149 "ProbabilityModule.cs"
             {
-#line 149 "ProbabilityModule.cs"
-#line 149 "ProbabilityModule.cs"
+#line 150 "ProbabilityModule.cs"
+#line 150 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_3 = &(result);
-#line 149 "ProbabilityModule.cs"
+#line 150 "ProbabilityModule.cs"
                 float csharp2cuda_temp_4 = __fdiv_rn(__fmul_rn(result, ((float)(csharp2cuda_i64_add(csharp2cuda_i64_sub(n, ((long long)(k))), ((long long)(index)))))), ((float)(index)));
                 (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
-#line 151 "ProbabilityModule.cs"
+#line 152 "ProbabilityModule.cs"
                 if (isinf(result))
                 {
-#line 152 "ProbabilityModule.cs"
+#line 153 "ProbabilityModule.cs"
                     break;
                 }
             }
-#line 147 "ProbabilityModule.cs"
+#line 148 "ProbabilityModule.cs"
             int* csharp2cuda_temp_2 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
         }
     }
-#line 155 "ProbabilityModule.cs"
+#line 156 "ProbabilityModule.cs"
     if (isinf(result))
     {
-#line 156 "ProbabilityModule.cs"
+#line 157 "ProbabilityModule.cs"
         return mathblocks_probability_binomial_ordered(n, k);
     }
-#line 157 "ProbabilityModule.cs"
+#line 158 "ProbabilityModule.cs"
     return result;
 }
 
-#line 177 "ProbabilityModule.cs"
+#line 178 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial_memo(long long n, int k)
-#line 179 "ProbabilityModule.cs"
+#line 180 "ProbabilityModule.cs"
 {
-#line 180 "ProbabilityModule.cs"
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
     bool csharp2cuda_temp_0;
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
     if (!(((k) < (0))))
     {
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = ((((long long)(k))) > (n));
     }
     else
     {
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = true;
     }
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
     bool csharp2cuda_temp_1;
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
     if (!(csharp2cuda_temp_0))
     {
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = ((n) > (((long long)(1023))));
     }
     else
     {
-#line 180 "ProbabilityModule.cs"
+#line 181 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = true;
     }
     if (csharp2cuda_temp_1)
     {
-#line 181 "ProbabilityModule.cs"
+#line 182 "ProbabilityModule.cs"
         return mathblocks_probability_binomial(n, k);
     }
-#line 182 "ProbabilityModule.cs"
+#line 183 "ProbabilityModule.cs"
     int row = csharp2cuda_i32_from_bits(n);
-#line 183 "ProbabilityModule.cs"
+#line 184 "ProbabilityModule.cs"
     int csharp2cuda_temp_2;
-#line 183 "ProbabilityModule.cs"
+#line 184 "ProbabilityModule.cs"
     if (((k) > (csharp2cuda_i32_sub(row, k))))
     {
-#line 183 "ProbabilityModule.cs"
+#line 184 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = csharp2cuda_i32_sub(row, k);
     }
     else
     {
-#line 183 "ProbabilityModule.cs"
+#line 184 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = k;
     }
-#line 183 "ProbabilityModule.cs"
+#line 184 "ProbabilityModule.cs"
     int half = csharp2cuda_temp_2;
-#line 184 "ProbabilityModule.cs"
-    int csharp2cuda_temp_3 = csharp2cuda_i32_div(row, 2);
-#line 184 "ProbabilityModule.cs"
-    int csharp2cuda_temp_4 = csharp2cuda_i32_div(csharp2cuda_i32_sub(row, 1), 2);
-#line 184 "ProbabilityModule.cs"
-    int index = csharp2cuda_i32_add(csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_temp_3, csharp2cuda_temp_4), row), half);
 #line 185 "ProbabilityModule.cs"
-    float entry = mathblocks_binomial_table_load(index);
+    int csharp2cuda_temp_3 = csharp2cuda_i32_div(row, 2);
+#line 185 "ProbabilityModule.cs"
+    int csharp2cuda_temp_4 = csharp2cuda_i32_div(csharp2cuda_i32_sub(row, 1), 2);
+#line 185 "ProbabilityModule.cs"
+    int index = csharp2cuda_i32_add(csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_temp_3, csharp2cuda_temp_4), row), half);
 #line 186 "ProbabilityModule.cs"
+    float entry = mathblocks_binomial_table_load(index);
+#line 187 "ProbabilityModule.cs"
     if (((entry) != (0.0f)))
     {
-#line 187 "ProbabilityModule.cs"
+#line 188 "ProbabilityModule.cs"
         return entry;
     }
-#line 188 "ProbabilityModule.cs"
-#line 188 "ProbabilityModule.cs"
+#line 189 "ProbabilityModule.cs"
+#line 189 "ProbabilityModule.cs"
     float* csharp2cuda_temp_5 = &(entry);
     (*(csharp2cuda_temp_5) = mathblocks_probability_binomial(n, k));
-#line 189 "ProbabilityModule.cs"
-    mathblocks_binomial_table_store(index, entry);
 #line 190 "ProbabilityModule.cs"
+    mathblocks_binomial_table_store(index, entry);
+#line 191 "ProbabilityModule.cs"
     return entry;
 }
 
-#line 163 "ProbabilityModule.cs"
+#line 164 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_binomial_ordered(long long n, int k)
-#line 165 "ProbabilityModule.cs"
-{
 #line 166 "ProbabilityModule.cs"
+{
+#line 167 "ProbabilityModule.cs"
     float result = 1.0f;
-#line 167 "ProbabilityModule.cs"
+#line 168 "ProbabilityModule.cs"
     {
-#line 167 "ProbabilityModule.cs"
+#line 168 "ProbabilityModule.cs"
         int index = 1;
         while (true)
         {
             if (!(((index) <= (k))))
                 break;
-#line 168 "ProbabilityModule.cs"
-#line 168 "ProbabilityModule.cs"
+#line 169 "ProbabilityModule.cs"
+#line 169 "ProbabilityModule.cs"
             float* csharp2cuda_temp_1 = &(result);
-#line 168 "ProbabilityModule.cs"
+#line 169 "ProbabilityModule.cs"
             float csharp2cuda_temp_2 = __fdiv_rn(((float)(csharp2cuda_i64_add(csharp2cuda_i64_sub(n, ((long long)(k))), ((long long)(index))))), ((float)(index)));
             (*(csharp2cuda_temp_1) = __fmul_rn(result, csharp2cuda_temp_2));
-#line 167 "ProbabilityModule.cs"
+#line 168 "ProbabilityModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 169 "ProbabilityModule.cs"
+#line 170 "ProbabilityModule.cs"
     return result;
 }
 
-#line 335 "ProbabilityModule.cs"
+#line 336 "ProbabilityModule.cs"
 __device__ MathBlockComplexValue mathblocks_probability_complex_cube_root(
     MathBlockComplexValue value)
-#line 338 "ProbabilityModule.cs"
+#line 339 "ProbabilityModule.cs"
 {
-#line 339 "ProbabilityModule.cs"
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
     float csharp2cuda_temp_0 = (value).real;
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
     bool csharp2cuda_temp_1;
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
     if (((csharp2cuda_temp_0) == (0.0f)))
     {
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
         float csharp2cuda_temp_2 = (value).imaginary;
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) == (0.0f));
     }
     else
     {
-#line 339 "ProbabilityModule.cs"
+#line 340 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = false;
     }
     if (csharp2cuda_temp_1)
     {
-#line 340 "ProbabilityModule.cs"
+#line 341 "ProbabilityModule.cs"
         return mathblocks_complex_make(0.0f, 0.0f);
     }
-#line 341 "ProbabilityModule.cs"
-#line 343 "ProbabilityModule.cs"
+#line 342 "ProbabilityModule.cs"
+#line 344 "ProbabilityModule.cs"
     float csharp2cuda_temp_3 = __fdiv_rn(mathblocks_complex_phase(value), 3.0f);
     return mathblocks_complex_from_polar(mathblocks_cube_root(mathblocks_complex_magnitude(value)), csharp2cuda_temp_3);
 }
 
-#line 506 "ProbabilityModule.cs"
+#line 507 "ProbabilityModule.cs"
 __device__ void mathblocks_probability_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 512 "ProbabilityModule.cs"
-{
 #line 513 "ProbabilityModule.cs"
+{
+#line 514 "ProbabilityModule.cs"
     int thread = threadIdx.x;
-#line 514 "ProbabilityModule.cs"
+#line 515 "ProbabilityModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 514 "ProbabilityModule.cs"
+#line 515 "ProbabilityModule.cs"
     if (((input_count) > (0)))
     {
-#line 514 "ProbabilityModule.cs"
+#line 515 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 514 "ProbabilityModule.cs"
+#line 515 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 514 "ProbabilityModule.cs"
+#line 515 "ProbabilityModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 515 "ProbabilityModule.cs"
+#line 516 "ProbabilityModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 515 "ProbabilityModule.cs"
+#line 516 "ProbabilityModule.cs"
     if (((input_count) > (1)))
     {
-#line 515 "ProbabilityModule.cs"
+#line 516 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 515 "ProbabilityModule.cs"
+#line 516 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 515 "ProbabilityModule.cs"
+#line 516 "ProbabilityModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 516 "ProbabilityModule.cs"
+#line 517 "ProbabilityModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 516 "ProbabilityModule.cs"
+#line 517 "ProbabilityModule.cs"
     if (((input_count) > (2)))
     {
-#line 516 "ProbabilityModule.cs"
+#line 517 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 516 "ProbabilityModule.cs"
+#line 517 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 516 "ProbabilityModule.cs"
+#line 517 "ProbabilityModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 517 "ProbabilityModule.cs"
+#line 518 "ProbabilityModule.cs"
     MathBlockSlot* csharp2cuda_temp_3;
-#line 517 "ProbabilityModule.cs"
+#line 518 "ProbabilityModule.cs"
     if (((input_count) > (3)))
     {
-#line 517 "ProbabilityModule.cs"
+#line 518 "ProbabilityModule.cs"
         csharp2cuda_temp_3 = (inputs)[3];
     }
     else
     {
-#line 517 "ProbabilityModule.cs"
+#line 518 "ProbabilityModule.cs"
         csharp2cuda_temp_3 = ((MathBlockSlot*)(nullptr));
     }
-#line 517 "ProbabilityModule.cs"
-    const MathBlockSlot* fourth = csharp2cuda_temp_3;
 #line 518 "ProbabilityModule.cs"
-    if (((thread) == (0)))
+    const MathBlockSlot* fourth = csharp2cuda_temp_3;
 #line 519 "ProbabilityModule.cs"
+    if (((thread) == (0)))
+#line 520 "ProbabilityModule.cs"
     {
-#line 520 "ProbabilityModule.cs"
-#line 520 "ProbabilityModule.cs"
+#line 521 "ProbabilityModule.cs"
+#line 521 "ProbabilityModule.cs"
         float* csharp2cuda_temp_4 = &((output)->scalar_value);
         (*(csharp2cuda_temp_4) = 0.0f);
-#line 521 "ProbabilityModule.cs"
-#line 521 "ProbabilityModule.cs"
+#line 522 "ProbabilityModule.cs"
+#line 522 "ProbabilityModule.cs"
         int* csharp2cuda_temp_5 = &((output)->boolean_value);
         (*(csharp2cuda_temp_5) = 0);
-#line 522 "ProbabilityModule.cs"
-#line 522 "ProbabilityModule.cs"
+#line 523 "ProbabilityModule.cs"
+#line 523 "ProbabilityModule.cs"
         int* csharp2cuda_temp_6 = &((output)->rows);
         (*(csharp2cuda_temp_6) = 0);
-#line 523 "ProbabilityModule.cs"
-#line 523 "ProbabilityModule.cs"
-        int* csharp2cuda_temp_7 = &((output)->columns);
+#line 524 "ProbabilityModule.cs"
+#line 524 "ProbabilityModule.cs"
+        int* csharp2cuda_temp_7 = &((output)->count);
         (*(csharp2cuda_temp_7) = 0);
-#line 524 "ProbabilityModule.cs"
-#line 524 "ProbabilityModule.cs"
-        int* csharp2cuda_temp_8 = &((output)->count);
-        (*(csharp2cuda_temp_8) = 0);
 #line 525 "ProbabilityModule.cs"
 #line 525 "ProbabilityModule.cs"
-        int* csharp2cuda_temp_9 = &((output)->valid);
-        (*(csharp2cuda_temp_9) = 1);
+        int* csharp2cuda_temp_8 = &((output)->valid);
+        (*(csharp2cuda_temp_8) = 1);
 #line 526 "ProbabilityModule.cs"
         {
 #line 526 "ProbabilityModule.cs"
@@ -1420,34 +1416,34 @@ __device__ void mathblocks_probability_dispatch(
                     break;
 #line 527 "ProbabilityModule.cs"
 #line 527 "ProbabilityModule.cs"
-                MathBlockSlot* csharp2cuda_temp_11 = (inputs)[index];
+                MathBlockSlot* csharp2cuda_temp_10 = (inputs)[index];
 #line 527 "ProbabilityModule.cs"
-                bool csharp2cuda_temp_12;
+                bool csharp2cuda_temp_11;
 #line 527 "ProbabilityModule.cs"
-                if (!(((((void*)(csharp2cuda_temp_11))) == (((void*)(nullptr))))))
+                if (!(((((void*)(csharp2cuda_temp_10))) == (((void*)(nullptr))))))
                 {
 #line 527 "ProbabilityModule.cs"
-                    MathBlockSlot* csharp2cuda_temp_13 = (inputs)[index];
+                    MathBlockSlot* csharp2cuda_temp_12 = (inputs)[index];
 #line 527 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_14 = (csharp2cuda_temp_13)->valid;
+                    bool csharp2cuda_temp_13 = (csharp2cuda_temp_12)->valid;
 #line 527 "ProbabilityModule.cs"
-                    csharp2cuda_temp_12 = (!(csharp2cuda_temp_14));
+                    csharp2cuda_temp_11 = (!(csharp2cuda_temp_13));
                 }
                 else
                 {
 #line 527 "ProbabilityModule.cs"
-                    csharp2cuda_temp_12 = true;
+                    csharp2cuda_temp_11 = true;
                 }
-                if (csharp2cuda_temp_12)
+                if (csharp2cuda_temp_11)
                 {
 #line 527 "ProbabilityModule.cs"
 #line 527 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_15 = &((output)->valid);
-                    (*(csharp2cuda_temp_15) = 0);
+                    int* csharp2cuda_temp_14 = &((output)->valid);
+                    (*(csharp2cuda_temp_14) = 0);
                 }
 #line 526 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_10 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_10));
+                int* csharp2cuda_temp_9 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
             }
         }
     }
@@ -1455,62 +1451,62 @@ __device__ void mathblocks_probability_dispatch(
     __syncthreads();
 #line 530 "ProbabilityModule.cs"
 #line 530 "ProbabilityModule.cs"
-    bool csharp2cuda_temp_16 = (output)->valid;
-    if ((!(csharp2cuda_temp_16)))
+    bool csharp2cuda_temp_15 = (output)->valid;
+    if ((!(csharp2cuda_temp_15)))
     {
 #line 531 "ProbabilityModule.cs"
         return;
     }
 #line 533 "ProbabilityModule.cs"
-    float* csharp2cuda_temp_17;
+    float* csharp2cuda_temp_16;
 #line 533 "ProbabilityModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
 #line 533 "ProbabilityModule.cs"
-        csharp2cuda_temp_17 = ((float*)(nullptr));
+        csharp2cuda_temp_16 = ((float*)(nullptr));
     }
     else
     {
 #line 533 "ProbabilityModule.cs"
-        unsigned long long csharp2cuda_temp_18 = (first)->data_pointer;
+        unsigned long long csharp2cuda_temp_17 = (first)->data_pointer;
 #line 533 "ProbabilityModule.cs"
-        csharp2cuda_temp_17 = ((float*)(csharp2cuda_temp_18));
+        csharp2cuda_temp_16 = ((float*)(csharp2cuda_temp_17));
     }
 #line 533 "ProbabilityModule.cs"
-    const float* a = csharp2cuda_temp_17;
+    const float* a = csharp2cuda_temp_16;
 #line 534 "ProbabilityModule.cs"
-    float* csharp2cuda_temp_19;
+    float* csharp2cuda_temp_18;
 #line 534 "ProbabilityModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
 #line 534 "ProbabilityModule.cs"
-        csharp2cuda_temp_19 = ((float*)(nullptr));
+        csharp2cuda_temp_18 = ((float*)(nullptr));
     }
     else
     {
 #line 534 "ProbabilityModule.cs"
-        unsigned long long csharp2cuda_temp_20 = (second)->data_pointer;
+        unsigned long long csharp2cuda_temp_19 = (second)->data_pointer;
 #line 534 "ProbabilityModule.cs"
-        csharp2cuda_temp_19 = ((float*)(csharp2cuda_temp_20));
+        csharp2cuda_temp_18 = ((float*)(csharp2cuda_temp_19));
     }
 #line 534 "ProbabilityModule.cs"
-    const float* b = csharp2cuda_temp_19;
+    const float* b = csharp2cuda_temp_18;
 #line 535 "ProbabilityModule.cs"
-    unsigned long long csharp2cuda_temp_21 = (output)->data_pointer;
+    unsigned long long csharp2cuda_temp_20 = (output)->data_pointer;
 #line 535 "ProbabilityModule.cs"
-    float* result = ((float*)(csharp2cuda_temp_21));
+    float* result = ((float*)(csharp2cuda_temp_20));
 #line 536 "ProbabilityModule.cs"
-    unsigned long long csharp2cuda_temp_22 = (output)->scratch_pointer;
+    unsigned long long csharp2cuda_temp_21 = (output)->scratch_pointer;
 #line 536 "ProbabilityModule.cs"
-    float* scratch = ((float*)(csharp2cuda_temp_22));
+    float* scratch = ((float*)(csharp2cuda_temp_21));
 #line 538 "ProbabilityModule.cs"
     if (((opcode) == (3)))
 #line 539 "ProbabilityModule.cs"
     {
 #line 541 "ProbabilityModule.cs"
 #line 541 "ProbabilityModule.cs"
-        int csharp2cuda_temp_23 = (first)->count;
-        if (((csharp2cuda_temp_23) > (mathblocks_limit_explicit_subset_size())))
+        int csharp2cuda_temp_22 = (first)->count;
+        if (((csharp2cuda_temp_22) > (mathblocks_limit_explicit_subset_size())))
 #line 542 "ProbabilityModule.cs"
         {
 #line 543 "ProbabilityModule.cs"
@@ -1518,8 +1514,8 @@ __device__ void mathblocks_probability_dispatch(
             {
 #line 544 "ProbabilityModule.cs"
 #line 544 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_24 = &((output)->valid);
-                (*(csharp2cuda_temp_24) = 0);
+                int* csharp2cuda_temp_23 = &((output)->valid);
+                (*(csharp2cuda_temp_23) = 0);
             }
 #line 545 "ProbabilityModule.cs"
             return;
@@ -1529,8 +1525,8 @@ __device__ void mathblocks_probability_dispatch(
         {
 #line 548 "ProbabilityModule.cs"
 #line 548 "ProbabilityModule.cs"
-            int csharp2cuda_temp_25 = (first)->count;
-            mathblocks_set_vector_shape(output, csharp2cuda_i32_sub(csharp2cuda_i32_shl(1, csharp2cuda_temp_25), 1));
+            int csharp2cuda_temp_24 = (first)->count;
+            mathblocks_set_vector_shape(output, csharp2cuda_i32_sub(csharp2cuda_i32_shl(1, csharp2cuda_temp_24), 1));
         }
 #line 549 "ProbabilityModule.cs"
         __syncthreads();
@@ -1541,23 +1537,23 @@ __device__ void mathblocks_probability_dispatch(
             while (true)
             {
 #line 550 "ProbabilityModule.cs"
-                bool csharp2cuda_temp_28 = (output)->valid;
+                bool csharp2cuda_temp_27 = (output)->valid;
 #line 550 "ProbabilityModule.cs"
-                bool csharp2cuda_temp_29;
+                bool csharp2cuda_temp_28;
 #line 550 "ProbabilityModule.cs"
-                if (csharp2cuda_temp_28)
+                if (csharp2cuda_temp_27)
                 {
 #line 550 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_30 = (output)->count;
+                    int csharp2cuda_temp_29 = (output)->count;
 #line 550 "ProbabilityModule.cs"
-                    csharp2cuda_temp_29 = ((mask) <= (csharp2cuda_temp_30));
+                    csharp2cuda_temp_28 = ((mask) <= (csharp2cuda_temp_29));
                 }
                 else
                 {
 #line 550 "ProbabilityModule.cs"
-                    csharp2cuda_temp_29 = false;
+                    csharp2cuda_temp_28 = false;
                 }
-                if (!(csharp2cuda_temp_29))
+                if (!(csharp2cuda_temp_28))
                     break;
 #line 551 "ProbabilityModule.cs"
                 {
@@ -1570,30 +1566,30 @@ __device__ void mathblocks_probability_dispatch(
                         while (true)
                         {
 #line 553 "ProbabilityModule.cs"
-                            int csharp2cuda_temp_32 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_32))))
+                            int csharp2cuda_temp_31 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_31))))
                                 break;
 #line 554 "ProbabilityModule.cs"
                             if (((csharp2cuda_i32_and(mask, csharp2cuda_i32_shl(1, index))) != (0)))
                             {
 #line 554 "ProbabilityModule.cs"
 #line 554 "ProbabilityModule.cs"
-                                float* csharp2cuda_temp_33 = &(sum);
+                                float* csharp2cuda_temp_32 = &(sum);
 #line 554 "ProbabilityModule.cs"
-                                float csharp2cuda_temp_34 = *(csharp2cuda_temp_33);
+                                float csharp2cuda_temp_33 = *(csharp2cuda_temp_32);
 #line 554 "ProbabilityModule.cs"
-                                float csharp2cuda_temp_35 = (a)[index];
-                                (*(csharp2cuda_temp_33) = __fadd_rn(csharp2cuda_temp_34, csharp2cuda_temp_35));
+                                float csharp2cuda_temp_34 = (a)[index];
+                                (*(csharp2cuda_temp_32) = __fadd_rn(csharp2cuda_temp_33, csharp2cuda_temp_34));
                             }
 #line 553 "ProbabilityModule.cs"
-                            int* csharp2cuda_temp_31 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_31));
+                            int* csharp2cuda_temp_30 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_30));
                         }
                     }
 #line 555 "ProbabilityModule.cs"
 #line 555 "ProbabilityModule.cs"
-                    float* csharp2cuda_temp_36 = &((result)[csharp2cuda_i32_sub(mask, 1)]);
-                    (*(csharp2cuda_temp_36) = sum);
+                    float* csharp2cuda_temp_35 = &((result)[csharp2cuda_i32_sub(mask, 1)]);
+                    (*(csharp2cuda_temp_35) = sum);
 #line 556 "ProbabilityModule.cs"
                     if ((!(isfinite(sum))))
                     {
@@ -1602,10 +1598,10 @@ __device__ void mathblocks_probability_dispatch(
                     }
                 }
 #line 550 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_26 = &(mask);
+                int* csharp2cuda_temp_25 = &(mask);
 #line 550 "ProbabilityModule.cs"
-                int csharp2cuda_temp_27 = *(csharp2cuda_temp_26);
-                (*(csharp2cuda_temp_26) = csharp2cuda_i32_add(csharp2cuda_temp_27, blockDim.x));
+                int csharp2cuda_temp_26 = *(csharp2cuda_temp_25);
+                (*(csharp2cuda_temp_25) = csharp2cuda_i32_add(csharp2cuda_temp_26, blockDim.x));
             }
         }
 #line 558 "ProbabilityModule.cs"
@@ -1616,24 +1612,24 @@ __device__ void mathblocks_probability_dispatch(
 #line 562 "ProbabilityModule.cs"
     {
 #line 563 "ProbabilityModule.cs"
-        int csharp2cuda_temp_37 = (first)->count;
+        int csharp2cuda_temp_36 = (first)->count;
 #line 563 "ProbabilityModule.cs"
-        int csharp2cuda_temp_38;
+        int csharp2cuda_temp_37;
 #line 563 "ProbabilityModule.cs"
-        if (((csharp2cuda_temp_37) <= (1)))
+        if (((csharp2cuda_temp_36) <= (1)))
         {
 #line 563 "ProbabilityModule.cs"
-            csharp2cuda_temp_38 = 1;
+            csharp2cuda_temp_37 = 1;
         }
         else
         {
 #line 563 "ProbabilityModule.cs"
-            int csharp2cuda_temp_39 = (first)->count;
+            int csharp2cuda_temp_38 = (first)->count;
 #line 563 "ProbabilityModule.cs"
-            csharp2cuda_temp_38 = csharp2cuda_i32_sub(csharp2cuda_temp_39, 1);
+            csharp2cuda_temp_37 = csharp2cuda_i32_sub(csharp2cuda_temp_38, 1);
         }
 #line 563 "ProbabilityModule.cs"
-        int count = csharp2cuda_temp_38;
+        int count = csharp2cuda_temp_37;
 #line 564 "ProbabilityModule.cs"
         if (((thread) == (0)))
         {
@@ -1644,8 +1640,8 @@ __device__ void mathblocks_probability_dispatch(
         __syncthreads();
 #line 566 "ProbabilityModule.cs"
 #line 566 "ProbabilityModule.cs"
-        int csharp2cuda_temp_40 = (first)->count;
-        if (((csharp2cuda_temp_40) <= (1)))
+        int csharp2cuda_temp_39 = (first)->count;
+        if (((csharp2cuda_temp_39) <= (1)))
 #line 567 "ProbabilityModule.cs"
         {
 #line 568 "ProbabilityModule.cs"
@@ -1653,8 +1649,8 @@ __device__ void mathblocks_probability_dispatch(
             {
 #line 568 "ProbabilityModule.cs"
 #line 568 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_41 = &((result)[0]);
-                (*(csharp2cuda_temp_41) = 0.0f);
+                float* csharp2cuda_temp_40 = &((result)[0]);
+                (*(csharp2cuda_temp_40) = 0.0f);
             }
         }
         else
@@ -1667,31 +1663,31 @@ __device__ void mathblocks_probability_dispatch(
                 while (true)
                 {
 #line 572 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_44 = (first)->count;
-                    if (!(((index) < (csharp2cuda_temp_44))))
+                    int csharp2cuda_temp_43 = (first)->count;
+                    if (!(((index) < (csharp2cuda_temp_43))))
                         break;
 #line 573 "ProbabilityModule.cs"
                     {
 #line 574 "ProbabilityModule.cs"
 #line 574 "ProbabilityModule.cs"
-                        float* csharp2cuda_temp_45 = &((result)[csharp2cuda_i32_sub(index, 1)]);
+                        float* csharp2cuda_temp_44 = &((result)[csharp2cuda_i32_sub(index, 1)]);
 #line 574 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_46 = (a)[index];
-                        (*(csharp2cuda_temp_45) = __fmul_rn(((float)(index)), csharp2cuda_temp_46));
+                        float csharp2cuda_temp_45 = (a)[index];
+                        (*(csharp2cuda_temp_44) = __fmul_rn(((float)(index)), csharp2cuda_temp_45));
 #line 575 "ProbabilityModule.cs"
 #line 575 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_47 = (result)[csharp2cuda_i32_sub(index, 1)];
-                        if ((!(isfinite(csharp2cuda_temp_47))))
+                        float csharp2cuda_temp_46 = (result)[csharp2cuda_i32_sub(index, 1)];
+                        if ((!(isfinite(csharp2cuda_temp_46))))
                         {
 #line 575 "ProbabilityModule.cs"
                             atomicExch(&((output)->valid), 0);
                         }
                     }
 #line 572 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_42 = &(index);
+                    int* csharp2cuda_temp_41 = &(index);
 #line 572 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_43 = *(csharp2cuda_temp_42);
-                    (*(csharp2cuda_temp_42) = csharp2cuda_i32_add(csharp2cuda_temp_43, blockDim.x));
+                    int csharp2cuda_temp_42 = *(csharp2cuda_temp_41);
+                    (*(csharp2cuda_temp_41) = csharp2cuda_i32_add(csharp2cuda_temp_42, blockDim.x));
                 }
             }
         }
@@ -1700,19 +1696,19 @@ __device__ void mathblocks_probability_dispatch(
     }
 #line 581 "ProbabilityModule.cs"
 #line 581 "ProbabilityModule.cs"
-    bool csharp2cuda_temp_48;
+    bool csharp2cuda_temp_47;
 #line 581 "ProbabilityModule.cs"
     if (!(((opcode) == (24))))
     {
 #line 581 "ProbabilityModule.cs"
-        csharp2cuda_temp_48 = ((opcode) == (27));
+        csharp2cuda_temp_47 = ((opcode) == (27));
     }
     else
     {
 #line 581 "ProbabilityModule.cs"
-        csharp2cuda_temp_48 = true;
+        csharp2cuda_temp_47 = true;
     }
-    if (csharp2cuda_temp_48)
+    if (csharp2cuda_temp_47)
 #line 582 "ProbabilityModule.cs"
     {
 #line 583 "ProbabilityModule.cs"
@@ -1721,14 +1717,14 @@ __device__ void mathblocks_probability_dispatch(
         {
 #line 585 "ProbabilityModule.cs"
 #line 585 "ProbabilityModule.cs"
-            int csharp2cuda_temp_49 = (first)->count;
-            if (((csharp2cuda_temp_49) <= (0)))
+            int csharp2cuda_temp_48 = (first)->count;
+            if (((csharp2cuda_temp_48) <= (0)))
 #line 586 "ProbabilityModule.cs"
             {
 #line 587 "ProbabilityModule.cs"
 #line 587 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_50 = &((output)->valid);
-                (*(csharp2cuda_temp_50) = 0);
+                int* csharp2cuda_temp_49 = &((output)->valid);
+                (*(csharp2cuda_temp_49) = 0);
 #line 588 "ProbabilityModule.cs"
                 return;
             }
@@ -1739,36 +1735,36 @@ __device__ void mathblocks_probability_dispatch(
                 while (true)
                 {
 #line 590 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_52 = (first)->count;
-                    if (!(((index) < (csharp2cuda_temp_52))))
+                    int csharp2cuda_temp_51 = (first)->count;
+                    if (!(((index) < (csharp2cuda_temp_51))))
                         break;
 #line 591 "ProbabilityModule.cs"
 #line 591 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_53 = (a)[index];
-                    if (((csharp2cuda_temp_53) < (0.0f)))
+                    float csharp2cuda_temp_52 = (a)[index];
+                    if (((csharp2cuda_temp_52) < (0.0f)))
                     {
 #line 591 "ProbabilityModule.cs"
 #line 591 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_54 = &((output)->valid);
-                        (*(csharp2cuda_temp_54) = 0);
+                        int* csharp2cuda_temp_53 = &((output)->valid);
+                        (*(csharp2cuda_temp_53) = 0);
                     }
 #line 590 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_51 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_51));
+                    int* csharp2cuda_temp_50 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_50));
                 }
             }
 #line 592 "ProbabilityModule.cs"
 #line 592 "ProbabilityModule.cs"
-            int csharp2cuda_temp_55 = (first)->count;
-            mathblocks_set_vector_shape(output, csharp2cuda_temp_55);
+            int csharp2cuda_temp_54 = (first)->count;
+            mathblocks_set_vector_shape(output, csharp2cuda_temp_54);
 #line 593 "ProbabilityModule.cs"
             if (((opcode) == (24)))
 #line 594 "ProbabilityModule.cs"
             {
 #line 595 "ProbabilityModule.cs"
-                int csharp2cuda_temp_56 = (first)->count;
+                int csharp2cuda_temp_55 = (first)->count;
 #line 595 "ProbabilityModule.cs"
-                float total = mathblocks_compensated_sum(a, csharp2cuda_temp_56);
+                float total = mathblocks_compensated_sum(a, csharp2cuda_temp_55);
 #line 596 "ProbabilityModule.cs"
                 {
 #line 596 "ProbabilityModule.cs"
@@ -1776,35 +1772,35 @@ __device__ void mathblocks_probability_dispatch(
                     while (true)
                     {
 #line 596 "ProbabilityModule.cs"
-                        bool csharp2cuda_temp_58 = (output)->valid;
+                        bool csharp2cuda_temp_57 = (output)->valid;
 #line 596 "ProbabilityModule.cs"
-                        bool csharp2cuda_temp_59;
+                        bool csharp2cuda_temp_58;
 #line 596 "ProbabilityModule.cs"
-                        if (csharp2cuda_temp_58)
+                        if (csharp2cuda_temp_57)
                         {
 #line 596 "ProbabilityModule.cs"
-                            int csharp2cuda_temp_60 = (first)->count;
+                            int csharp2cuda_temp_59 = (first)->count;
 #line 596 "ProbabilityModule.cs"
-                            csharp2cuda_temp_59 = ((index) < (csharp2cuda_temp_60));
+                            csharp2cuda_temp_58 = ((index) < (csharp2cuda_temp_59));
                         }
                         else
                         {
 #line 596 "ProbabilityModule.cs"
-                            csharp2cuda_temp_59 = false;
+                            csharp2cuda_temp_58 = false;
                         }
-                        if (!(csharp2cuda_temp_59))
+                        if (!(csharp2cuda_temp_58))
                             break;
 #line 597 "ProbabilityModule.cs"
 #line 597 "ProbabilityModule.cs"
-                        float* csharp2cuda_temp_61 = &((result)[index]);
+                        float* csharp2cuda_temp_60 = &((result)[index]);
 #line 597 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_62 = (a)[index];
+                        float csharp2cuda_temp_61 = (a)[index];
 #line 597 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_63 = __fdiv_rn(1.0f, total);
-                        (*(csharp2cuda_temp_61) = __fmul_rn(csharp2cuda_temp_62, csharp2cuda_temp_63));
+                        float csharp2cuda_temp_62 = __fdiv_rn(1.0f, total);
+                        (*(csharp2cuda_temp_60) = __fmul_rn(csharp2cuda_temp_61, csharp2cuda_temp_62));
 #line 596 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_57 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_57));
+                        int* csharp2cuda_temp_56 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_56));
                     }
                 }
             }
@@ -1820,18 +1816,18 @@ __device__ void mathblocks_probability_dispatch(
                     while (true)
                     {
 #line 602 "ProbabilityModule.cs"
-                        int csharp2cuda_temp_65 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_65))))
+                        int csharp2cuda_temp_64 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_64))))
                             break;
 #line 603 "ProbabilityModule.cs"
 #line 603 "ProbabilityModule.cs"
-                        float* csharp2cuda_temp_66 = &(maximum);
+                        float* csharp2cuda_temp_65 = &(maximum);
 #line 603 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_67 = (a)[index];
-                        (*(csharp2cuda_temp_66) = mathblocks_maximum(maximum, csharp2cuda_temp_67));
+                        float csharp2cuda_temp_66 = (a)[index];
+                        (*(csharp2cuda_temp_65) = mathblocks_maximum(maximum, csharp2cuda_temp_66));
 #line 602 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_64 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_64));
+                        int* csharp2cuda_temp_63 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_63));
                     }
                 }
 #line 604 "ProbabilityModule.cs"
@@ -1841,24 +1837,24 @@ __device__ void mathblocks_probability_dispatch(
                     while (true)
                     {
 #line 604 "ProbabilityModule.cs"
-                        int csharp2cuda_temp_69 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_69))))
+                        int csharp2cuda_temp_68 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_68))))
                             break;
 #line 605 "ProbabilityModule.cs"
 #line 605 "ProbabilityModule.cs"
-                        float* csharp2cuda_temp_70 = &((result)[index]);
+                        float* csharp2cuda_temp_69 = &((result)[index]);
 #line 605 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_71 = (a)[index];
-                        (*(csharp2cuda_temp_70) = mathblocks_exponential(__fsub_rn(csharp2cuda_temp_71, maximum)));
+                        float csharp2cuda_temp_70 = (a)[index];
+                        (*(csharp2cuda_temp_69) = mathblocks_exponential(__fsub_rn(csharp2cuda_temp_70, maximum)));
 #line 604 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_68 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_68));
+                        int* csharp2cuda_temp_67 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_67));
                     }
                 }
 #line 606 "ProbabilityModule.cs"
-                int csharp2cuda_temp_72 = (first)->count;
+                int csharp2cuda_temp_71 = (first)->count;
 #line 606 "ProbabilityModule.cs"
-                float total = mathblocks_compensated_sum(result, csharp2cuda_temp_72);
+                float total = mathblocks_compensated_sum(result, csharp2cuda_temp_71);
 #line 607 "ProbabilityModule.cs"
                 float scale = __fdiv_rn(1.0f, total);
 #line 608 "ProbabilityModule.cs"
@@ -1868,18 +1864,18 @@ __device__ void mathblocks_probability_dispatch(
                     while (true)
                     {
 #line 608 "ProbabilityModule.cs"
-                        int csharp2cuda_temp_74 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_74))))
+                        int csharp2cuda_temp_73 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_73))))
                             break;
 #line 609 "ProbabilityModule.cs"
 #line 609 "ProbabilityModule.cs"
-                        float* csharp2cuda_temp_75 = &((result)[index]);
+                        float* csharp2cuda_temp_74 = &((result)[index]);
 #line 609 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_76 = *(csharp2cuda_temp_75);
-                        (*(csharp2cuda_temp_75) = __fmul_rn(csharp2cuda_temp_76, scale));
+                        float csharp2cuda_temp_75 = *(csharp2cuda_temp_74);
+                        (*(csharp2cuda_temp_74) = __fmul_rn(csharp2cuda_temp_75, scale));
 #line 608 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_73 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_73));
+                        int* csharp2cuda_temp_72 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_72));
                     }
                 }
             }
@@ -1890,22 +1886,22 @@ __device__ void mathblocks_probability_dispatch(
                 while (true)
                 {
 #line 611 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_78 = (first)->count;
-                    if (!(((index) < (csharp2cuda_temp_78))))
+                    int csharp2cuda_temp_77 = (first)->count;
+                    if (!(((index) < (csharp2cuda_temp_77))))
                         break;
 #line 612 "ProbabilityModule.cs"
 #line 612 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_79 = (result)[index];
-                    if ((!(isfinite(csharp2cuda_temp_79))))
+                    float csharp2cuda_temp_78 = (result)[index];
+                    if ((!(isfinite(csharp2cuda_temp_78))))
                     {
 #line 612 "ProbabilityModule.cs"
 #line 612 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_80 = &((output)->valid);
-                        (*(csharp2cuda_temp_80) = 0);
+                        int* csharp2cuda_temp_79 = &((output)->valid);
+                        (*(csharp2cuda_temp_79) = 0);
                     }
 #line 611 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_77 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_77));
+                    int* csharp2cuda_temp_76 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_76));
                 }
             }
         }
@@ -1920,12 +1916,25 @@ __device__ void mathblocks_probability_dispatch(
     }
 #line 620 "ProbabilityModule.cs"
 #line 620 "ProbabilityModule.cs"
-    bool csharp2cuda_temp_81;
+    bool csharp2cuda_temp_80;
 #line 620 "ProbabilityModule.cs"
     if (!(((opcode) == (0))))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_81 = ((opcode) == (1));
+        csharp2cuda_temp_80 = ((opcode) == (1));
+    }
+    else
+    {
+#line 620 "ProbabilityModule.cs"
+        csharp2cuda_temp_80 = true;
+    }
+#line 620 "ProbabilityModule.cs"
+    bool csharp2cuda_temp_81;
+#line 620 "ProbabilityModule.cs"
+    if (!(csharp2cuda_temp_80))
+    {
+#line 620 "ProbabilityModule.cs"
+        csharp2cuda_temp_81 = ((opcode) == (2));
     }
     else
     {
@@ -1938,7 +1947,7 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_81))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_82 = ((opcode) == (2));
+        csharp2cuda_temp_82 = ((opcode) == (23));
     }
     else
     {
@@ -1951,7 +1960,7 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_82))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_83 = ((opcode) == (23));
+        csharp2cuda_temp_83 = ((opcode) == (25));
     }
     else
     {
@@ -1964,7 +1973,7 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_83))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_84 = ((opcode) == (25));
+        csharp2cuda_temp_84 = ((opcode) == (26));
     }
     else
     {
@@ -1977,7 +1986,7 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_84))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_85 = ((opcode) == (26));
+        csharp2cuda_temp_85 = ((opcode) == (28));
     }
     else
     {
@@ -1990,7 +1999,7 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_85))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_86 = ((opcode) == (28));
+        csharp2cuda_temp_86 = ((opcode) == (29));
     }
     else
     {
@@ -2003,27 +2012,14 @@ __device__ void mathblocks_probability_dispatch(
     if (!(csharp2cuda_temp_86))
     {
 #line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_87 = ((opcode) == (29));
+        csharp2cuda_temp_87 = ((opcode) == (30));
     }
     else
     {
 #line 620 "ProbabilityModule.cs"
         csharp2cuda_temp_87 = true;
     }
-#line 620 "ProbabilityModule.cs"
-    bool csharp2cuda_temp_88;
-#line 620 "ProbabilityModule.cs"
-    if (!(csharp2cuda_temp_87))
-    {
-#line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_88 = ((opcode) == (30));
-    }
-    else
-    {
-#line 620 "ProbabilityModule.cs"
-        csharp2cuda_temp_88 = true;
-    }
-    if (csharp2cuda_temp_88)
+    if (csharp2cuda_temp_87)
 #line 622 "ProbabilityModule.cs"
     {
 #line 623 "ProbabilityModule.cs"
@@ -2031,50 +2027,50 @@ __device__ void mathblocks_probability_dispatch(
 #line 624 "ProbabilityModule.cs"
         bool converged = true;
 #line 627 "ProbabilityModule.cs"
-        float csharp2cuda_temp_89;
+        float csharp2cuda_temp_88;
 #line 627 "ProbabilityModule.cs"
         if (((((void*)(first))) == (((void*)(nullptr)))))
         {
 #line 627 "ProbabilityModule.cs"
-            csharp2cuda_temp_89 = 0.0f;
+            csharp2cuda_temp_88 = 0.0f;
         }
         else
         {
 #line 627 "ProbabilityModule.cs"
-            csharp2cuda_temp_89 = (first)->scalar_value;
+            csharp2cuda_temp_88 = (first)->scalar_value;
         }
 #line 628 "ProbabilityModule.cs"
-        float csharp2cuda_temp_90;
+        float csharp2cuda_temp_89;
 #line 628 "ProbabilityModule.cs"
         if (((((void*)(second))) == (((void*)(nullptr)))))
         {
 #line 628 "ProbabilityModule.cs"
-            csharp2cuda_temp_90 = 0.0f;
+            csharp2cuda_temp_89 = 0.0f;
         }
         else
         {
 #line 628 "ProbabilityModule.cs"
-            csharp2cuda_temp_90 = (second)->scalar_value;
+            csharp2cuda_temp_89 = (second)->scalar_value;
         }
 #line 629 "ProbabilityModule.cs"
-        float csharp2cuda_temp_91;
+        float csharp2cuda_temp_90;
 #line 629 "ProbabilityModule.cs"
         if (((((void*)(third))) == (((void*)(nullptr)))))
         {
 #line 629 "ProbabilityModule.cs"
-            csharp2cuda_temp_91 = 0.0f;
+            csharp2cuda_temp_90 = 0.0f;
         }
         else
         {
 #line 629 "ProbabilityModule.cs"
-            csharp2cuda_temp_91 = (third)->scalar_value;
+            csharp2cuda_temp_90 = (third)->scalar_value;
         }
 #line 630 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_92 = &(value);
+        float* csharp2cuda_temp_91 = &(value);
 #line 631 "ProbabilityModule.cs"
-        bool* csharp2cuda_temp_93 = &(converged);
+        bool* csharp2cuda_temp_92 = &(converged);
 #line 625 "ProbabilityModule.cs"
-        bool valid = mathblocks_probability_scalar_value(opcode, csharp2cuda_temp_89, csharp2cuda_temp_90, csharp2cuda_temp_91, csharp2cuda_temp_92, csharp2cuda_temp_93);
+        bool valid = mathblocks_probability_scalar_value(opcode, csharp2cuda_temp_88, csharp2cuda_temp_89, csharp2cuda_temp_90, csharp2cuda_temp_91, csharp2cuda_temp_92);
 #line 632 "ProbabilityModule.cs"
         if ((!(converged)))
         {
@@ -2083,62 +2079,75 @@ __device__ void mathblocks_probability_dispatch(
         }
 #line 633 "ProbabilityModule.cs"
 #line 633 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_94 = &((output)->scalar_value);
-        (*(csharp2cuda_temp_94) = value);
+        float* csharp2cuda_temp_93 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_93) = value);
 #line 634 "ProbabilityModule.cs"
         if ((!(valid)))
         {
 #line 634 "ProbabilityModule.cs"
 #line 634 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_95 = &((output)->valid);
-            (*(csharp2cuda_temp_95) = 0);
+            int* csharp2cuda_temp_94 = &((output)->valid);
+            (*(csharp2cuda_temp_94) = 0);
         }
 #line 635 "ProbabilityModule.cs"
         return;
     }
 #line 638 "ProbabilityModule.cs"
 #line 638 "ProbabilityModule.cs"
-    bool csharp2cuda_temp_96;
+    bool csharp2cuda_temp_95;
 #line 638 "ProbabilityModule.cs"
     if (((opcode) >= (4)))
     {
 #line 638 "ProbabilityModule.cs"
-        csharp2cuda_temp_96 = ((opcode) <= (16));
+        csharp2cuda_temp_95 = ((opcode) <= (16));
     }
     else
     {
 #line 638 "ProbabilityModule.cs"
-        csharp2cuda_temp_96 = false;
+        csharp2cuda_temp_95 = false;
     }
-    if (csharp2cuda_temp_96)
+    if (csharp2cuda_temp_95)
 #line 639 "ProbabilityModule.cs"
     {
 #line 640 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_97;
+        bool csharp2cuda_temp_96;
 #line 640 "ProbabilityModule.cs"
         if (((opcode) == (12)))
         {
 #line 641 "ProbabilityModule.cs"
-            int csharp2cuda_temp_98 = (first)->count;
+            int csharp2cuda_temp_97 = (first)->count;
 #line 640 "ProbabilityModule.cs"
-            csharp2cuda_temp_97 = mathblocks_probability_distribution(a, csharp2cuda_temp_98);
+            csharp2cuda_temp_96 = mathblocks_probability_distribution(a, csharp2cuda_temp_97);
         }
         else
         {
 #line 642 "ProbabilityModule.cs"
-            int csharp2cuda_temp_99 = (first)->count;
+            int csharp2cuda_temp_98 = (first)->count;
 #line 640 "ProbabilityModule.cs"
-            csharp2cuda_temp_97 = mathblocks_probability_distribution(a, csharp2cuda_temp_99);
+            csharp2cuda_temp_96 = mathblocks_probability_distribution(a, csharp2cuda_temp_98);
         }
 #line 640 "ProbabilityModule.cs"
-        bool first_distribution = csharp2cuda_temp_97;
+        bool first_distribution = csharp2cuda_temp_96;
 #line 643 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_100;
+        bool csharp2cuda_temp_99;
 #line 643 "ProbabilityModule.cs"
         if (!(((opcode) == (4))))
         {
 #line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_100 = ((opcode) == (7));
+            csharp2cuda_temp_99 = ((opcode) == (7));
+        }
+        else
+        {
+#line 643 "ProbabilityModule.cs"
+            csharp2cuda_temp_99 = true;
+        }
+#line 643 "ProbabilityModule.cs"
+        bool csharp2cuda_temp_100;
+#line 643 "ProbabilityModule.cs"
+        if (!(csharp2cuda_temp_99))
+        {
+#line 643 "ProbabilityModule.cs"
+            csharp2cuda_temp_100 = ((opcode) == (9));
         }
         else
         {
@@ -2151,7 +2160,7 @@ __device__ void mathblocks_probability_dispatch(
         if (!(csharp2cuda_temp_100))
         {
 #line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_101 = ((opcode) == (9));
+            csharp2cuda_temp_101 = ((opcode) == (10));
         }
         else
         {
@@ -2164,7 +2173,7 @@ __device__ void mathblocks_probability_dispatch(
         if (!(csharp2cuda_temp_101))
         {
 #line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_102 = ((opcode) == (10));
+            csharp2cuda_temp_102 = ((opcode) == (11));
         }
         else
         {
@@ -2177,7 +2186,7 @@ __device__ void mathblocks_probability_dispatch(
         if (!(csharp2cuda_temp_102))
         {
 #line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_103 = ((opcode) == (11));
+            csharp2cuda_temp_103 = ((opcode) == (15));
         }
         else
         {
@@ -2185,75 +2194,62 @@ __device__ void mathblocks_probability_dispatch(
             csharp2cuda_temp_103 = true;
         }
 #line 643 "ProbabilityModule.cs"
+        bool pair = csharp2cuda_temp_103;
+#line 645 "ProbabilityModule.cs"
+#line 645 "ProbabilityModule.cs"
         bool csharp2cuda_temp_104;
-#line 643 "ProbabilityModule.cs"
-        if (!(csharp2cuda_temp_103))
-        {
-#line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_104 = ((opcode) == (15));
-        }
-        else
-        {
-#line 643 "ProbabilityModule.cs"
-            csharp2cuda_temp_104 = true;
-        }
-#line 643 "ProbabilityModule.cs"
-        bool pair = csharp2cuda_temp_104;
-#line 645 "ProbabilityModule.cs"
-#line 645 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_105;
 #line 645 "ProbabilityModule.cs"
         if (!((!(first_distribution))))
         {
 #line 645 "ProbabilityModule.cs"
-            bool csharp2cuda_temp_106;
+            bool csharp2cuda_temp_105;
 #line 645 "ProbabilityModule.cs"
             if (pair)
             {
 #line 646 "ProbabilityModule.cs"
-                int csharp2cuda_temp_107 = (first)->count;
+                int csharp2cuda_temp_106 = (first)->count;
 #line 646 "ProbabilityModule.cs"
-                int csharp2cuda_temp_108 = (second)->count;
+                int csharp2cuda_temp_107 = (second)->count;
 #line 646 "ProbabilityModule.cs"
-                bool csharp2cuda_temp_109;
+                bool csharp2cuda_temp_108;
 #line 646 "ProbabilityModule.cs"
-                if (!(((csharp2cuda_temp_107) != (csharp2cuda_temp_108))))
+                if (!(((csharp2cuda_temp_106) != (csharp2cuda_temp_107))))
                 {
 #line 646 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_110 = (second)->count;
+                    int csharp2cuda_temp_109 = (second)->count;
 #line 646 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_111 = mathblocks_probability_distribution(b, csharp2cuda_temp_110);
+                    bool csharp2cuda_temp_110 = mathblocks_probability_distribution(b, csharp2cuda_temp_109);
 #line 646 "ProbabilityModule.cs"
-                    csharp2cuda_temp_109 = (!(csharp2cuda_temp_111));
+                    csharp2cuda_temp_108 = (!(csharp2cuda_temp_110));
                 }
                 else
                 {
 #line 646 "ProbabilityModule.cs"
-                    csharp2cuda_temp_109 = true;
+                    csharp2cuda_temp_108 = true;
                 }
 #line 645 "ProbabilityModule.cs"
-                csharp2cuda_temp_106 = csharp2cuda_temp_109;
+                csharp2cuda_temp_105 = csharp2cuda_temp_108;
             }
             else
             {
 #line 645 "ProbabilityModule.cs"
-                csharp2cuda_temp_106 = false;
+                csharp2cuda_temp_105 = false;
             }
 #line 645 "ProbabilityModule.cs"
-            csharp2cuda_temp_105 = csharp2cuda_temp_106;
+            csharp2cuda_temp_104 = csharp2cuda_temp_105;
         }
         else
         {
 #line 645 "ProbabilityModule.cs"
-            csharp2cuda_temp_105 = true;
+            csharp2cuda_temp_104 = true;
         }
-        if (csharp2cuda_temp_105)
+        if (csharp2cuda_temp_104)
 #line 647 "ProbabilityModule.cs"
         {
 #line 648 "ProbabilityModule.cs"
 #line 648 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_112 = &((output)->valid);
-            (*(csharp2cuda_temp_112) = 0);
+            int* csharp2cuda_temp_111 = &((output)->valid);
+            (*(csharp2cuda_temp_111) = 0);
 #line 649 "ProbabilityModule.cs"
             return;
         }
@@ -2270,22 +2266,22 @@ __device__ void mathblocks_probability_dispatch(
                 while (true)
                 {
 #line 654 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_114 = (first)->count;
-                    if (!(((index) < (csharp2cuda_temp_114))))
+                    int csharp2cuda_temp_113 = (first)->count;
+                    if (!(((index) < (csharp2cuda_temp_113))))
                         break;
 #line 655 "ProbabilityModule.cs"
 #line 655 "ProbabilityModule.cs"
-                    float* csharp2cuda_temp_115 = &(value);
+                    float* csharp2cuda_temp_114 = &(value);
 #line 655 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_116 = *(csharp2cuda_temp_115);
+                    float csharp2cuda_temp_115 = *(csharp2cuda_temp_114);
 #line 655 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_117 = (a)[index];
+                    float csharp2cuda_temp_116 = (a)[index];
 #line 655 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_118 = (b)[index];
-                    (*(csharp2cuda_temp_115) = __fadd_rn(csharp2cuda_temp_116, mathblocks_square_root(__fmul_rn(csharp2cuda_temp_117, csharp2cuda_temp_118))));
+                    float csharp2cuda_temp_117 = (b)[index];
+                    (*(csharp2cuda_temp_114) = __fadd_rn(csharp2cuda_temp_115, mathblocks_square_root(__fmul_rn(csharp2cuda_temp_116, csharp2cuda_temp_117))));
 #line 654 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_113 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_113));
+                    int* csharp2cuda_temp_112 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_112));
                 }
             }
         }
@@ -2297,14 +2293,14 @@ __device__ void mathblocks_probability_dispatch(
             {
 #line 659 "ProbabilityModule.cs"
 #line 659 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_119 = &(value);
+                float* csharp2cuda_temp_118 = &(value);
 #line 659 "ProbabilityModule.cs"
-                int csharp2cuda_temp_120 = (first)->count;
+                int csharp2cuda_temp_119 = (first)->count;
 #line 659 "ProbabilityModule.cs"
-                float csharp2cuda_temp_121 = mathblocks_probability_entropy(a, csharp2cuda_temp_120);
+                float csharp2cuda_temp_120 = mathblocks_probability_entropy(a, csharp2cuda_temp_119);
 #line 659 "ProbabilityModule.cs"
-                float csharp2cuda_temp_122 = __fdiv_rn(csharp2cuda_temp_121, mathblocks_natural_logarithm(2.0f));
-                (*(csharp2cuda_temp_119) = csharp2cuda_temp_122);
+                float csharp2cuda_temp_121 = __fdiv_rn(csharp2cuda_temp_120, mathblocks_natural_logarithm(2.0f));
+                (*(csharp2cuda_temp_118) = csharp2cuda_temp_121);
             }
             else
             {
@@ -2320,18 +2316,37 @@ __device__ void mathblocks_probability_dispatch(
                     int condition_count = 0;
 #line 667 "ProbabilityModule.cs"
 #line 667 "ProbabilityModule.cs"
-                    float csharp2cuda_temp_123 = (second)->scalar_value;
+                    float csharp2cuda_temp_122 = (second)->scalar_value;
 #line 667 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_124 = &(first_count);
+                    int* csharp2cuda_temp_123 = &(first_count);
 #line 667 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_125 = mathblocks_probability_integer(csharp2cuda_temp_123, csharp2cuda_temp_124);
+                    bool csharp2cuda_temp_124 = mathblocks_probability_integer(csharp2cuda_temp_122, csharp2cuda_temp_123);
+#line 667 "ProbabilityModule.cs"
+                    bool csharp2cuda_temp_125;
+#line 667 "ProbabilityModule.cs"
+                    if (!((!(csharp2cuda_temp_124))))
+                    {
+#line 667 "ProbabilityModule.cs"
+                        csharp2cuda_temp_125 = ((first_count) <= (0));
+                    }
+                    else
+                    {
+#line 667 "ProbabilityModule.cs"
+                        csharp2cuda_temp_125 = true;
+                    }
 #line 667 "ProbabilityModule.cs"
                     bool csharp2cuda_temp_126;
 #line 667 "ProbabilityModule.cs"
-                    if (!((!(csharp2cuda_temp_125))))
+                    if (!(csharp2cuda_temp_125))
                     {
+#line 668 "ProbabilityModule.cs"
+                        float csharp2cuda_temp_127 = (third)->scalar_value;
+#line 668 "ProbabilityModule.cs"
+                        int* csharp2cuda_temp_128 = &(second_count);
+#line 668 "ProbabilityModule.cs"
+                        bool csharp2cuda_temp_129 = mathblocks_probability_integer(csharp2cuda_temp_127, csharp2cuda_temp_128);
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_126 = ((first_count) <= (0));
+                        csharp2cuda_temp_126 = (!(csharp2cuda_temp_129));
                     }
                     else
                     {
@@ -2339,31 +2354,31 @@ __device__ void mathblocks_probability_dispatch(
                         csharp2cuda_temp_126 = true;
                     }
 #line 667 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_127;
+                    bool csharp2cuda_temp_130;
 #line 667 "ProbabilityModule.cs"
                     if (!(csharp2cuda_temp_126))
                     {
-#line 668 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_128 = (third)->scalar_value;
-#line 668 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_129 = &(second_count);
-#line 668 "ProbabilityModule.cs"
-                        bool csharp2cuda_temp_130 = mathblocks_probability_integer(csharp2cuda_temp_128, csharp2cuda_temp_129);
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_127 = (!(csharp2cuda_temp_130));
+                        csharp2cuda_temp_130 = ((second_count) <= (0));
                     }
                     else
                     {
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_127 = true;
+                        csharp2cuda_temp_130 = true;
                     }
 #line 667 "ProbabilityModule.cs"
                     bool csharp2cuda_temp_131;
 #line 667 "ProbabilityModule.cs"
-                    if (!(csharp2cuda_temp_127))
+                    if (!(csharp2cuda_temp_130))
                     {
+#line 669 "ProbabilityModule.cs"
+                        float csharp2cuda_temp_132 = (fourth)->scalar_value;
+#line 669 "ProbabilityModule.cs"
+                        int* csharp2cuda_temp_133 = &(condition_count);
+#line 669 "ProbabilityModule.cs"
+                        bool csharp2cuda_temp_134 = mathblocks_probability_integer(csharp2cuda_temp_132, csharp2cuda_temp_133);
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_131 = ((second_count) <= (0));
+                        csharp2cuda_temp_131 = (!(csharp2cuda_temp_134));
                     }
                     else
                     {
@@ -2371,31 +2386,27 @@ __device__ void mathblocks_probability_dispatch(
                         csharp2cuda_temp_131 = true;
                     }
 #line 667 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_132;
+                    bool csharp2cuda_temp_135;
 #line 667 "ProbabilityModule.cs"
                     if (!(csharp2cuda_temp_131))
                     {
-#line 669 "ProbabilityModule.cs"
-                        float csharp2cuda_temp_133 = (fourth)->scalar_value;
-#line 669 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_134 = &(condition_count);
-#line 669 "ProbabilityModule.cs"
-                        bool csharp2cuda_temp_135 = mathblocks_probability_integer(csharp2cuda_temp_133, csharp2cuda_temp_134);
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_132 = (!(csharp2cuda_temp_135));
+                        csharp2cuda_temp_135 = ((condition_count) <= (0));
                     }
                     else
                     {
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_132 = true;
+                        csharp2cuda_temp_135 = true;
                     }
 #line 667 "ProbabilityModule.cs"
                     bool csharp2cuda_temp_136;
 #line 667 "ProbabilityModule.cs"
-                    if (!(csharp2cuda_temp_132))
+                    if (!(csharp2cuda_temp_135))
                     {
+#line 670 "ProbabilityModule.cs"
+                        int csharp2cuda_temp_137 = (first)->count;
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_136 = ((condition_count) <= (0));
+                        csharp2cuda_temp_136 = ((csharp2cuda_i64_mul(csharp2cuda_i64_mul(((long long)(first_count)), ((long long)(second_count))), ((long long)(condition_count)))) != (((long long)(csharp2cuda_temp_137))));
                     }
                     else
                     {
@@ -2403,40 +2414,25 @@ __device__ void mathblocks_probability_dispatch(
                         csharp2cuda_temp_136 = true;
                     }
 #line 667 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_137;
+                    bool csharp2cuda_temp_138;
 #line 667 "ProbabilityModule.cs"
                     if (!(csharp2cuda_temp_136))
                     {
-#line 670 "ProbabilityModule.cs"
-                        int csharp2cuda_temp_138 = (first)->count;
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_137 = ((csharp2cuda_i64_mul(csharp2cuda_i64_mul(((long long)(first_count)), ((long long)(second_count))), ((long long)(condition_count)))) != (((long long)(csharp2cuda_temp_138))));
+                        csharp2cuda_temp_138 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
 #line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_137 = true;
+                        csharp2cuda_temp_138 = true;
                     }
-#line 667 "ProbabilityModule.cs"
-                    bool csharp2cuda_temp_139;
-#line 667 "ProbabilityModule.cs"
-                    if (!(csharp2cuda_temp_137))
-                    {
-#line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_139 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                    }
-                    else
-                    {
-#line 667 "ProbabilityModule.cs"
-                        csharp2cuda_temp_139 = true;
-                    }
-                    if (csharp2cuda_temp_139)
+                    if (csharp2cuda_temp_138)
 #line 671 "ProbabilityModule.cs"
                     {
 #line 672 "ProbabilityModule.cs"
 #line 672 "ProbabilityModule.cs"
-                        int* csharp2cuda_temp_140 = &((output)->valid);
-                        (*(csharp2cuda_temp_140) = 0);
+                        int* csharp2cuda_temp_139 = &((output)->valid);
+                        (*(csharp2cuda_temp_139) = 0);
 #line 673 "ProbabilityModule.cs"
                         return;
                     }
@@ -2460,11 +2456,11 @@ __device__ void mathblocks_probability_dispatch(
                                 break;
 #line 681 "ProbabilityModule.cs"
 #line 681 "ProbabilityModule.cs"
-                            float* csharp2cuda_temp_142 = &((scratch)[index]);
-                            (*(csharp2cuda_temp_142) = 0.0f);
+                            float* csharp2cuda_temp_141 = &((scratch)[index]);
+                            (*(csharp2cuda_temp_141) = 0.0f);
 #line 680 "ProbabilityModule.cs"
-                            int* csharp2cuda_temp_141 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_141));
+                            int* csharp2cuda_temp_140 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_140));
                         }
                     }
 #line 682 "ProbabilityModule.cs"
@@ -2497,36 +2493,36 @@ __device__ void mathblocks_probability_dispatch(
                                                 float probability = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, second_count), second_index), condition_count), state)];
 #line 688 "ProbabilityModule.cs"
 #line 688 "ProbabilityModule.cs"
-                                                float* csharp2cuda_temp_146 = &((first_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, condition_count), state)]);
+                                                float* csharp2cuda_temp_145 = &((first_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, condition_count), state)]);
 #line 688 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_147 = *(csharp2cuda_temp_146);
-                                                (*(csharp2cuda_temp_146) = __fadd_rn(csharp2cuda_temp_147, probability));
+                                                float csharp2cuda_temp_146 = *(csharp2cuda_temp_145);
+                                                (*(csharp2cuda_temp_145) = __fadd_rn(csharp2cuda_temp_146, probability));
 #line 689 "ProbabilityModule.cs"
 #line 689 "ProbabilityModule.cs"
-                                                float* csharp2cuda_temp_148 = &((second_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, condition_count), state)]);
+                                                float* csharp2cuda_temp_147 = &((second_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, condition_count), state)]);
 #line 689 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_149 = *(csharp2cuda_temp_148);
-                                                (*(csharp2cuda_temp_148) = __fadd_rn(csharp2cuda_temp_149, probability));
+                                                float csharp2cuda_temp_148 = *(csharp2cuda_temp_147);
+                                                (*(csharp2cuda_temp_147) = __fadd_rn(csharp2cuda_temp_148, probability));
 #line 690 "ProbabilityModule.cs"
 #line 690 "ProbabilityModule.cs"
-                                                float* csharp2cuda_temp_150 = &((condition)[state]);
+                                                float* csharp2cuda_temp_149 = &((condition)[state]);
 #line 690 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_151 = *(csharp2cuda_temp_150);
-                                                (*(csharp2cuda_temp_150) = __fadd_rn(csharp2cuda_temp_151, probability));
+                                                float csharp2cuda_temp_150 = *(csharp2cuda_temp_149);
+                                                (*(csharp2cuda_temp_149) = __fadd_rn(csharp2cuda_temp_150, probability));
                                             }
 #line 684 "ProbabilityModule.cs"
-                                            int* csharp2cuda_temp_145 = &(state);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_145));
+                                            int* csharp2cuda_temp_144 = &(state);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_144));
                                         }
                                     }
 #line 683 "ProbabilityModule.cs"
-                                    int* csharp2cuda_temp_144 = &(second_index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_144));
+                                    int* csharp2cuda_temp_143 = &(second_index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_143));
                                 }
                             }
 #line 682 "ProbabilityModule.cs"
-                            int* csharp2cuda_temp_143 = &(first_index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_143));
+                            int* csharp2cuda_temp_142 = &(first_index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_142));
                         }
                     }
 #line 692 "ProbabilityModule.cs"
@@ -2565,33 +2561,33 @@ __device__ void mathblocks_probability_dispatch(
                                                 }
 #line 699 "ProbabilityModule.cs"
 #line 699 "ProbabilityModule.cs"
-                                                float* csharp2cuda_temp_155 = &(value);
+                                                float* csharp2cuda_temp_154 = &(value);
 #line 699 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_156 = *(csharp2cuda_temp_155);
+                                                float csharp2cuda_temp_155 = *(csharp2cuda_temp_154);
 #line 700 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_157 = (condition)[state];
+                                                float csharp2cuda_temp_156 = (condition)[state];
 #line 701 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_158 = (first_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, condition_count), state)];
+                                                float csharp2cuda_temp_157 = (first_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, condition_count), state)];
 #line 702 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_159 = (second_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, condition_count), state)];
+                                                float csharp2cuda_temp_158 = (second_condition)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, condition_count), state)];
 #line 700 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_160 = __fdiv_rn(__fmul_rn(probability, csharp2cuda_temp_157), __fmul_rn(csharp2cuda_temp_158, csharp2cuda_temp_159));
-                                                (*(csharp2cuda_temp_155) = __fadd_rn(csharp2cuda_temp_156, __fmul_rn(probability, mathblocks_natural_logarithm(csharp2cuda_temp_160))));
+                                                float csharp2cuda_temp_159 = __fdiv_rn(__fmul_rn(probability, csharp2cuda_temp_156), __fmul_rn(csharp2cuda_temp_157, csharp2cuda_temp_158));
+                                                (*(csharp2cuda_temp_154) = __fadd_rn(csharp2cuda_temp_155, __fmul_rn(probability, mathblocks_natural_logarithm(csharp2cuda_temp_159))));
                                             }
                                             csharp2cuda_for_continue_15:
 #line 694 "ProbabilityModule.cs"
-                                            int* csharp2cuda_temp_154 = &(state);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_154));
+                                            int* csharp2cuda_temp_153 = &(state);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_153));
                                         }
                                     }
 #line 693 "ProbabilityModule.cs"
-                                    int* csharp2cuda_temp_153 = &(second_index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_153));
+                                    int* csharp2cuda_temp_152 = &(second_index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_152));
                                 }
                             }
 #line 692 "ProbabilityModule.cs"
-                            int* csharp2cuda_temp_152 = &(first_index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_152));
+                            int* csharp2cuda_temp_151 = &(first_index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_151));
                         }
                     }
                 }
@@ -2608,59 +2604,59 @@ __device__ void mathblocks_probability_dispatch(
                             while (true)
                             {
 #line 707 "ProbabilityModule.cs"
-                                int csharp2cuda_temp_162 = (first)->count;
-                                if (!(((index) < (csharp2cuda_temp_162))))
+                                int csharp2cuda_temp_161 = (first)->count;
+                                if (!(((index) < (csharp2cuda_temp_161))))
                                     break;
 #line 708 "ProbabilityModule.cs"
                                 {
 #line 709 "ProbabilityModule.cs"
 #line 709 "ProbabilityModule.cs"
-                                    float csharp2cuda_temp_163 = (a)[index];
+                                    float csharp2cuda_temp_162 = (a)[index];
 #line 709 "ProbabilityModule.cs"
-                                    bool csharp2cuda_temp_164;
+                                    bool csharp2cuda_temp_163;
 #line 709 "ProbabilityModule.cs"
-                                    if (((csharp2cuda_temp_163) > (0.0f)))
+                                    if (((csharp2cuda_temp_162) > (0.0f)))
                                     {
 #line 709 "ProbabilityModule.cs"
-                                        float csharp2cuda_temp_165 = (b)[index];
+                                        float csharp2cuda_temp_164 = (b)[index];
 #line 709 "ProbabilityModule.cs"
-                                        csharp2cuda_temp_164 = ((csharp2cuda_temp_165) == (0.0f));
+                                        csharp2cuda_temp_163 = ((csharp2cuda_temp_164) == (0.0f));
                                     }
                                     else
                                     {
 #line 709 "ProbabilityModule.cs"
-                                        csharp2cuda_temp_164 = false;
+                                        csharp2cuda_temp_163 = false;
                                     }
-                                    if (csharp2cuda_temp_164)
+                                    if (csharp2cuda_temp_163)
 #line 710 "ProbabilityModule.cs"
                                     {
 #line 711 "ProbabilityModule.cs"
 #line 711 "ProbabilityModule.cs"
-                                        int* csharp2cuda_temp_166 = &((output)->valid);
-                                        (*(csharp2cuda_temp_166) = 0);
+                                        int* csharp2cuda_temp_165 = &((output)->valid);
+                                        (*(csharp2cuda_temp_165) = 0);
 #line 712 "ProbabilityModule.cs"
                                         return;
                                     }
 #line 714 "ProbabilityModule.cs"
 #line 714 "ProbabilityModule.cs"
-                                    float csharp2cuda_temp_167 = (a)[index];
-                                    if (((csharp2cuda_temp_167) > (0.0f)))
+                                    float csharp2cuda_temp_166 = (a)[index];
+                                    if (((csharp2cuda_temp_166) > (0.0f)))
                                     {
 #line 715 "ProbabilityModule.cs"
 #line 715 "ProbabilityModule.cs"
-                                        float* csharp2cuda_temp_168 = &(value);
+                                        float* csharp2cuda_temp_167 = &(value);
 #line 715 "ProbabilityModule.cs"
-                                        float csharp2cuda_temp_169 = *(csharp2cuda_temp_168);
+                                        float csharp2cuda_temp_168 = *(csharp2cuda_temp_167);
 #line 715 "ProbabilityModule.cs"
-                                        float csharp2cuda_temp_170 = (a)[index];
+                                        float csharp2cuda_temp_169 = (a)[index];
 #line 715 "ProbabilityModule.cs"
-                                        float csharp2cuda_temp_171 = (b)[index];
-                                        (*(csharp2cuda_temp_168) = __fsub_rn(csharp2cuda_temp_169, __fmul_rn(csharp2cuda_temp_170, mathblocks_natural_logarithm(csharp2cuda_temp_171))));
+                                        float csharp2cuda_temp_170 = (b)[index];
+                                        (*(csharp2cuda_temp_167) = __fsub_rn(csharp2cuda_temp_168, __fmul_rn(csharp2cuda_temp_169, mathblocks_natural_logarithm(csharp2cuda_temp_170))));
                                     }
                                 }
 #line 707 "ProbabilityModule.cs"
-                                int* csharp2cuda_temp_161 = &(index);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_161));
+                                int* csharp2cuda_temp_160 = &(index);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_160));
                             }
                         }
                     }
@@ -2672,10 +2668,10 @@ __device__ void mathblocks_probability_dispatch(
                         {
 #line 720 "ProbabilityModule.cs"
 #line 720 "ProbabilityModule.cs"
-                            float* csharp2cuda_temp_172 = &(value);
+                            float* csharp2cuda_temp_171 = &(value);
 #line 720 "ProbabilityModule.cs"
-                            int csharp2cuda_temp_173 = (first)->count;
-                            (*(csharp2cuda_temp_172) = __fsub_rn(1.0f, mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_173)));
+                            int csharp2cuda_temp_172 = (first)->count;
+                            (*(csharp2cuda_temp_171) = __fsub_rn(1.0f, mathblocks_compensated_product_sum(a, a, csharp2cuda_temp_172)));
                         }
                         else
                         {
@@ -2690,35 +2686,35 @@ __device__ void mathblocks_probability_dispatch(
                                     while (true)
                                     {
 #line 724 "ProbabilityModule.cs"
-                                        int csharp2cuda_temp_175 = (first)->count;
-                                        if (!(((index) < (csharp2cuda_temp_175))))
+                                        int csharp2cuda_temp_174 = (first)->count;
+                                        if (!(((index) < (csharp2cuda_temp_174))))
                                             break;
 #line 725 "ProbabilityModule.cs"
                                         {
 #line 726 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_176 = (a)[index];
+                                            float csharp2cuda_temp_175 = (a)[index];
 #line 726 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_177 = (b)[index];
+                                            float csharp2cuda_temp_176 = (b)[index];
 #line 726 "ProbabilityModule.cs"
-                                            float difference = __fsub_rn(mathblocks_square_root(csharp2cuda_temp_176), mathblocks_square_root(csharp2cuda_temp_177));
+                                            float difference = __fsub_rn(mathblocks_square_root(csharp2cuda_temp_175), mathblocks_square_root(csharp2cuda_temp_176));
 #line 727 "ProbabilityModule.cs"
 #line 727 "ProbabilityModule.cs"
-                                            float* csharp2cuda_temp_178 = &(value);
+                                            float* csharp2cuda_temp_177 = &(value);
 #line 727 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_179 = *(csharp2cuda_temp_178);
-                                            (*(csharp2cuda_temp_178) = __fadd_rn(csharp2cuda_temp_179, __fmul_rn(difference, difference)));
+                                            float csharp2cuda_temp_178 = *(csharp2cuda_temp_177);
+                                            (*(csharp2cuda_temp_177) = __fadd_rn(csharp2cuda_temp_178, __fmul_rn(difference, difference)));
                                         }
 #line 724 "ProbabilityModule.cs"
-                                        int* csharp2cuda_temp_174 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_174));
+                                        int* csharp2cuda_temp_173 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_173));
                                     }
                                 }
 #line 729 "ProbabilityModule.cs"
 #line 729 "ProbabilityModule.cs"
-                                float* csharp2cuda_temp_180 = &(value);
+                                float* csharp2cuda_temp_179 = &(value);
 #line 729 "ProbabilityModule.cs"
-                                float csharp2cuda_temp_181 = __fdiv_rn(value, 2.0f);
-                                (*(csharp2cuda_temp_180) = mathblocks_square_root(csharp2cuda_temp_181));
+                                float csharp2cuda_temp_180 = __fdiv_rn(value, 2.0f);
+                                (*(csharp2cuda_temp_179) = mathblocks_square_root(csharp2cuda_temp_180));
                             }
                             else
                             {
@@ -2732,8 +2728,8 @@ __device__ void mathblocks_probability_dispatch(
                                     {
 #line 735 "ProbabilityModule.cs"
 #line 735 "ProbabilityModule.cs"
-                                        int* csharp2cuda_temp_182 = &((output)->valid);
-                                        (*(csharp2cuda_temp_182) = 0);
+                                        int* csharp2cuda_temp_181 = &((output)->valid);
+                                        (*(csharp2cuda_temp_181) = 0);
 #line 736 "ProbabilityModule.cs"
                                         return;
                                     }
@@ -2744,36 +2740,36 @@ __device__ void mathblocks_probability_dispatch(
                                         while (true)
                                         {
 #line 738 "ProbabilityModule.cs"
-                                            int csharp2cuda_temp_184 = (first)->count;
-                                            if (!(((index) < (csharp2cuda_temp_184))))
+                                            int csharp2cuda_temp_183 = (first)->count;
+                                            if (!(((index) < (csharp2cuda_temp_183))))
                                                 break;
 #line 739 "ProbabilityModule.cs"
 #line 739 "ProbabilityModule.cs"
-                                            float* csharp2cuda_temp_185 = &((scratch)[index]);
+                                            float* csharp2cuda_temp_184 = &((scratch)[index]);
 #line 739 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_186 = (a)[index];
+                                            float csharp2cuda_temp_185 = (a)[index];
 #line 739 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_187 = (b)[index];
+                                            float csharp2cuda_temp_186 = (b)[index];
 #line 739 "ProbabilityModule.cs"
-                                            float csharp2cuda_temp_188 = __fdiv_rn(__fadd_rn(csharp2cuda_temp_186, csharp2cuda_temp_187), 2.0f);
-                                            (*(csharp2cuda_temp_185) = csharp2cuda_temp_188);
+                                            float csharp2cuda_temp_187 = __fdiv_rn(__fadd_rn(csharp2cuda_temp_185, csharp2cuda_temp_186), 2.0f);
+                                            (*(csharp2cuda_temp_184) = csharp2cuda_temp_187);
 #line 738 "ProbabilityModule.cs"
-                                            int* csharp2cuda_temp_183 = &(index);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_183));
+                                            int* csharp2cuda_temp_182 = &(index);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_182));
                                         }
                                     }
 #line 740 "ProbabilityModule.cs"
 #line 740 "ProbabilityModule.cs"
-                                    float* csharp2cuda_temp_189 = &(value);
+                                    float* csharp2cuda_temp_188 = &(value);
 #line 740 "ProbabilityModule.cs"
-                                    int csharp2cuda_temp_190 = (first)->count;
+                                    int csharp2cuda_temp_189 = (first)->count;
 #line 740 "ProbabilityModule.cs"
-                                    float csharp2cuda_temp_191 = mathblocks_probability_kl(a, scratch, csharp2cuda_temp_190);
+                                    float csharp2cuda_temp_190 = mathblocks_probability_kl(a, scratch, csharp2cuda_temp_189);
 #line 741 "ProbabilityModule.cs"
-                                    int csharp2cuda_temp_192 = (first)->count;
+                                    int csharp2cuda_temp_191 = (first)->count;
 #line 741 "ProbabilityModule.cs"
-                                    float csharp2cuda_temp_193 = mathblocks_probability_kl(b, scratch, csharp2cuda_temp_192);
-                                    (*(csharp2cuda_temp_189) = __fmul_rn(0.5f, __fadd_rn(csharp2cuda_temp_191, csharp2cuda_temp_193)));
+                                    float csharp2cuda_temp_192 = mathblocks_probability_kl(b, scratch, csharp2cuda_temp_191);
+                                    (*(csharp2cuda_temp_188) = __fmul_rn(0.5f, __fadd_rn(csharp2cuda_temp_190, csharp2cuda_temp_192)));
                                 }
                                 else
                                 {
@@ -2788,50 +2784,50 @@ __device__ void mathblocks_probability_dispatch(
                                             while (true)
                                             {
 #line 745 "ProbabilityModule.cs"
-                                                int csharp2cuda_temp_195 = (first)->count;
-                                                if (!(((index) < (csharp2cuda_temp_195))))
+                                                int csharp2cuda_temp_194 = (first)->count;
+                                                if (!(((index) < (csharp2cuda_temp_194))))
                                                     break;
 #line 746 "ProbabilityModule.cs"
 #line 746 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_196 = (a)[index];
+                                                float csharp2cuda_temp_195 = (a)[index];
 #line 746 "ProbabilityModule.cs"
-                                                bool csharp2cuda_temp_197;
+                                                bool csharp2cuda_temp_196;
 #line 746 "ProbabilityModule.cs"
-                                                if (((csharp2cuda_temp_196) > (0.0f)))
+                                                if (((csharp2cuda_temp_195) > (0.0f)))
                                                 {
 #line 746 "ProbabilityModule.cs"
-                                                    float csharp2cuda_temp_198 = (b)[index];
+                                                    float csharp2cuda_temp_197 = (b)[index];
 #line 746 "ProbabilityModule.cs"
-                                                    csharp2cuda_temp_197 = ((csharp2cuda_temp_198) == (0.0f));
+                                                    csharp2cuda_temp_196 = ((csharp2cuda_temp_197) == (0.0f));
                                                 }
                                                 else
                                                 {
 #line 746 "ProbabilityModule.cs"
-                                                    csharp2cuda_temp_197 = false;
+                                                    csharp2cuda_temp_196 = false;
                                                 }
-                                                if (csharp2cuda_temp_197)
+                                                if (csharp2cuda_temp_196)
 #line 747 "ProbabilityModule.cs"
                                                 {
 #line 748 "ProbabilityModule.cs"
 #line 748 "ProbabilityModule.cs"
-                                                    int* csharp2cuda_temp_199 = &((output)->valid);
-                                                    (*(csharp2cuda_temp_199) = 0);
+                                                    int* csharp2cuda_temp_198 = &((output)->valid);
+                                                    (*(csharp2cuda_temp_198) = 0);
 #line 749 "ProbabilityModule.cs"
                                                     return;
                                                 }
 #line 745 "ProbabilityModule.cs"
-                                                int* csharp2cuda_temp_194 = &(index);
-                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_194));
+                                                int* csharp2cuda_temp_193 = &(index);
+                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_193));
                                             }
                                         }
 #line 751 "ProbabilityModule.cs"
 #line 751 "ProbabilityModule.cs"
-                                        float* csharp2cuda_temp_200 = &(value);
+                                        float* csharp2cuda_temp_199 = &(value);
 #line 751 "ProbabilityModule.cs"
-                                        int csharp2cuda_temp_201 = (first)->count;
+                                        int csharp2cuda_temp_200 = (first)->count;
 #line 751 "ProbabilityModule.cs"
-                                        float csharp2cuda_temp_202 = mathblocks_probability_kl(a, b, csharp2cuda_temp_201);
-                                        (*(csharp2cuda_temp_200) = csharp2cuda_temp_202);
+                                        float csharp2cuda_temp_201 = mathblocks_probability_kl(a, b, csharp2cuda_temp_200);
+                                        (*(csharp2cuda_temp_199) = csharp2cuda_temp_201);
                                     }
                                     else
                                     {
@@ -2849,8 +2845,8 @@ __device__ void mathblocks_probability_dispatch(
                                             {
 #line 759 "ProbabilityModule.cs"
 #line 759 "ProbabilityModule.cs"
-                                                int* csharp2cuda_temp_203 = &((output)->valid);
-                                                (*(csharp2cuda_temp_203) = 0);
+                                                int* csharp2cuda_temp_202 = &((output)->valid);
+                                                (*(csharp2cuda_temp_202) = 0);
 #line 760 "ProbabilityModule.cs"
                                                 return;
                                             }
@@ -2868,11 +2864,11 @@ __device__ void mathblocks_probability_dispatch(
                                                         break;
 #line 764 "ProbabilityModule.cs"
 #line 764 "ProbabilityModule.cs"
-                                                    float* csharp2cuda_temp_205 = &((scratch)[index]);
-                                                    (*(csharp2cuda_temp_205) = 0.0f);
+                                                    float* csharp2cuda_temp_204 = &((scratch)[index]);
+                                                    (*(csharp2cuda_temp_204) = 0.0f);
 #line 764 "ProbabilityModule.cs"
-                                                    int* csharp2cuda_temp_204 = &(index);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_204));
+                                                    int* csharp2cuda_temp_203 = &(index);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_203));
                                                 }
                                             }
 #line 765 "ProbabilityModule.cs"
@@ -2897,25 +2893,25 @@ __device__ void mathblocks_probability_dispatch(
                                                                 float probability = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), column)];
 #line 769 "ProbabilityModule.cs"
 #line 769 "ProbabilityModule.cs"
-                                                                float* csharp2cuda_temp_208 = &((row_totals)[row]);
+                                                                float* csharp2cuda_temp_207 = &((row_totals)[row]);
 #line 769 "ProbabilityModule.cs"
-                                                                float csharp2cuda_temp_209 = *(csharp2cuda_temp_208);
-                                                                (*(csharp2cuda_temp_208) = __fadd_rn(csharp2cuda_temp_209, probability));
+                                                                float csharp2cuda_temp_208 = *(csharp2cuda_temp_207);
+                                                                (*(csharp2cuda_temp_207) = __fadd_rn(csharp2cuda_temp_208, probability));
 #line 770 "ProbabilityModule.cs"
 #line 770 "ProbabilityModule.cs"
-                                                                float* csharp2cuda_temp_210 = &((column_totals)[column]);
+                                                                float* csharp2cuda_temp_209 = &((column_totals)[column]);
 #line 770 "ProbabilityModule.cs"
-                                                                float csharp2cuda_temp_211 = *(csharp2cuda_temp_210);
-                                                                (*(csharp2cuda_temp_210) = __fadd_rn(csharp2cuda_temp_211, probability));
+                                                                float csharp2cuda_temp_210 = *(csharp2cuda_temp_209);
+                                                                (*(csharp2cuda_temp_209) = __fadd_rn(csharp2cuda_temp_210, probability));
                                                             }
 #line 766 "ProbabilityModule.cs"
-                                                            int* csharp2cuda_temp_207 = &(column);
-                                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_207));
+                                                            int* csharp2cuda_temp_206 = &(column);
+                                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_206));
                                                         }
                                                     }
 #line 765 "ProbabilityModule.cs"
-                                                    int* csharp2cuda_temp_206 = &(row);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_206));
+                                                    int* csharp2cuda_temp_205 = &(row);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_205));
                                                 }
                                             }
 #line 772 "ProbabilityModule.cs"
@@ -2943,26 +2939,26 @@ __device__ void mathblocks_probability_dispatch(
                                                                 {
 #line 777 "ProbabilityModule.cs"
 #line 777 "ProbabilityModule.cs"
-                                                                    float* csharp2cuda_temp_214 = &(value);
+                                                                    float* csharp2cuda_temp_213 = &(value);
 #line 777 "ProbabilityModule.cs"
-                                                                    float csharp2cuda_temp_215 = *(csharp2cuda_temp_214);
+                                                                    float csharp2cuda_temp_214 = *(csharp2cuda_temp_213);
 #line 778 "ProbabilityModule.cs"
-                                                                    float csharp2cuda_temp_216 = (row_totals)[row];
+                                                                    float csharp2cuda_temp_215 = (row_totals)[row];
 #line 778 "ProbabilityModule.cs"
-                                                                    float csharp2cuda_temp_217 = (column_totals)[column];
+                                                                    float csharp2cuda_temp_216 = (column_totals)[column];
 #line 778 "ProbabilityModule.cs"
-                                                                    float csharp2cuda_temp_218 = __fdiv_rn(probability, __fmul_rn(csharp2cuda_temp_216, csharp2cuda_temp_217));
-                                                                    (*(csharp2cuda_temp_214) = __fadd_rn(csharp2cuda_temp_215, __fmul_rn(probability, mathblocks_natural_logarithm(csharp2cuda_temp_218))));
+                                                                    float csharp2cuda_temp_217 = __fdiv_rn(probability, __fmul_rn(csharp2cuda_temp_215, csharp2cuda_temp_216));
+                                                                    (*(csharp2cuda_temp_213) = __fadd_rn(csharp2cuda_temp_214, __fmul_rn(probability, mathblocks_natural_logarithm(csharp2cuda_temp_217))));
                                                                 }
                                                             }
 #line 773 "ProbabilityModule.cs"
-                                                            int* csharp2cuda_temp_213 = &(column);
-                                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_213));
+                                                            int* csharp2cuda_temp_212 = &(column);
+                                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_212));
                                                         }
                                                     }
 #line 772 "ProbabilityModule.cs"
-                                                    int* csharp2cuda_temp_212 = &(row);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_212));
+                                                    int* csharp2cuda_temp_211 = &(row);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_211));
                                                 }
                                             }
                                         }
@@ -2970,37 +2966,37 @@ __device__ void mathblocks_probability_dispatch(
                                         {
 #line 781 "ProbabilityModule.cs"
 #line 781 "ProbabilityModule.cs"
-                                            bool csharp2cuda_temp_219;
+                                            bool csharp2cuda_temp_218;
 #line 781 "ProbabilityModule.cs"
                                             if (!(((opcode) == (13))))
                                             {
 #line 781 "ProbabilityModule.cs"
-                                                csharp2cuda_temp_219 = ((opcode) == (16));
+                                                csharp2cuda_temp_218 = ((opcode) == (16));
                                             }
                                             else
                                             {
 #line 781 "ProbabilityModule.cs"
-                                                csharp2cuda_temp_219 = true;
+                                                csharp2cuda_temp_218 = true;
                                             }
-                                            if (csharp2cuda_temp_219)
+                                            if (csharp2cuda_temp_218)
 #line 782 "ProbabilityModule.cs"
                                             {
 #line 783 "ProbabilityModule.cs"
 #line 785 "ProbabilityModule.cs"
-                                                int csharp2cuda_temp_220 = (first)->count;
+                                                int csharp2cuda_temp_219 = (first)->count;
 #line 786 "ProbabilityModule.cs"
-                                                float csharp2cuda_temp_221 = (second)->scalar_value;
+                                                float csharp2cuda_temp_220 = (second)->scalar_value;
 #line 788 "ProbabilityModule.cs"
-                                                float* csharp2cuda_temp_222 = &(value);
+                                                float* csharp2cuda_temp_221 = &(value);
 #line 783 "ProbabilityModule.cs"
-                                                bool csharp2cuda_temp_223 = mathblocks_probability_ordered_entropy_value(a, csharp2cuda_temp_220, csharp2cuda_temp_221, ((opcode) == (13)), csharp2cuda_temp_222);
-                                                if ((!(csharp2cuda_temp_223)))
+                                                bool csharp2cuda_temp_222 = mathblocks_probability_ordered_entropy_value(a, csharp2cuda_temp_219, csharp2cuda_temp_220, ((opcode) == (13)), csharp2cuda_temp_221);
+                                                if ((!(csharp2cuda_temp_222)))
 #line 789 "ProbabilityModule.cs"
                                                 {
 #line 790 "ProbabilityModule.cs"
 #line 790 "ProbabilityModule.cs"
-                                                    int* csharp2cuda_temp_224 = &((output)->valid);
-                                                    (*(csharp2cuda_temp_224) = 0);
+                                                    int* csharp2cuda_temp_223 = &((output)->valid);
+                                                    (*(csharp2cuda_temp_223) = 0);
 #line 791 "ProbabilityModule.cs"
                                                     return;
                                                 }
@@ -3013,12 +3009,12 @@ __device__ void mathblocks_probability_dispatch(
                                                 {
 #line 796 "ProbabilityModule.cs"
 #line 796 "ProbabilityModule.cs"
-                                                    float* csharp2cuda_temp_225 = &(value);
+                                                    float* csharp2cuda_temp_224 = &(value);
 #line 796 "ProbabilityModule.cs"
-                                                    int csharp2cuda_temp_226 = (first)->count;
+                                                    int csharp2cuda_temp_225 = (first)->count;
 #line 796 "ProbabilityModule.cs"
-                                                    float csharp2cuda_temp_227 = mathblocks_probability_entropy(a, csharp2cuda_temp_226);
-                                                    (*(csharp2cuda_temp_225) = csharp2cuda_temp_227);
+                                                    float csharp2cuda_temp_226 = mathblocks_probability_entropy(a, csharp2cuda_temp_225);
+                                                    (*(csharp2cuda_temp_224) = csharp2cuda_temp_226);
                                                 }
                                                 else
                                                 {
@@ -3033,30 +3029,30 @@ __device__ void mathblocks_probability_dispatch(
                                                             while (true)
                                                             {
 #line 800 "ProbabilityModule.cs"
-                                                                int csharp2cuda_temp_229 = (first)->count;
-                                                                if (!(((index) < (csharp2cuda_temp_229))))
+                                                                int csharp2cuda_temp_228 = (first)->count;
+                                                                if (!(((index) < (csharp2cuda_temp_228))))
                                                                     break;
 #line 801 "ProbabilityModule.cs"
 #line 801 "ProbabilityModule.cs"
-                                                                float* csharp2cuda_temp_230 = &(value);
+                                                                float* csharp2cuda_temp_229 = &(value);
 #line 801 "ProbabilityModule.cs"
-                                                                float csharp2cuda_temp_231 = *(csharp2cuda_temp_230);
+                                                                float csharp2cuda_temp_230 = *(csharp2cuda_temp_229);
 #line 801 "ProbabilityModule.cs"
-                                                                float csharp2cuda_temp_232 = (a)[index];
+                                                                float csharp2cuda_temp_231 = (a)[index];
 #line 801 "ProbabilityModule.cs"
-                                                                float csharp2cuda_temp_233 = (b)[index];
-                                                                (*(csharp2cuda_temp_230) = __fadd_rn(csharp2cuda_temp_231, fabsf(__fsub_rn(csharp2cuda_temp_232, csharp2cuda_temp_233))));
+                                                                float csharp2cuda_temp_232 = (b)[index];
+                                                                (*(csharp2cuda_temp_229) = __fadd_rn(csharp2cuda_temp_230, fabsf(__fsub_rn(csharp2cuda_temp_231, csharp2cuda_temp_232))));
 #line 800 "ProbabilityModule.cs"
-                                                                int* csharp2cuda_temp_228 = &(index);
-                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_228));
+                                                                int* csharp2cuda_temp_227 = &(index);
+                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_227));
                                                             }
                                                         }
 #line 802 "ProbabilityModule.cs"
 #line 802 "ProbabilityModule.cs"
-                                                        float* csharp2cuda_temp_234 = &(value);
+                                                        float* csharp2cuda_temp_233 = &(value);
 #line 802 "ProbabilityModule.cs"
-                                                        float csharp2cuda_temp_235 = *(csharp2cuda_temp_234);
-                                                        (*(csharp2cuda_temp_234) = __fdiv_rn(csharp2cuda_temp_235, 2.0f));
+                                                        float csharp2cuda_temp_234 = *(csharp2cuda_temp_233);
+                                                        (*(csharp2cuda_temp_233) = __fdiv_rn(csharp2cuda_temp_234, 2.0f));
                                                     }
                                                 }
                                             }
@@ -3071,15 +3067,15 @@ __device__ void mathblocks_probability_dispatch(
         }
 #line 804 "ProbabilityModule.cs"
 #line 804 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_236 = &((output)->scalar_value);
-        (*(csharp2cuda_temp_236) = value);
+        float* csharp2cuda_temp_235 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_235) = value);
 #line 805 "ProbabilityModule.cs"
         if ((!(isfinite(value))))
         {
 #line 805 "ProbabilityModule.cs"
 #line 805 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_237 = &((output)->valid);
-            (*(csharp2cuda_temp_237) = 0);
+            int* csharp2cuda_temp_236 = &((output)->valid);
+            (*(csharp2cuda_temp_236) = 0);
         }
 #line 806 "ProbabilityModule.cs"
         return;
@@ -3092,47 +3088,47 @@ __device__ void mathblocks_probability_dispatch(
         float parameter = (second)->scalar_value;
 #line 812 "ProbabilityModule.cs"
 #line 812 "ProbabilityModule.cs"
-        int csharp2cuda_temp_238 = (first)->count;
+        int csharp2cuda_temp_237 = (first)->count;
+#line 812 "ProbabilityModule.cs"
+        bool csharp2cuda_temp_238;
+#line 812 "ProbabilityModule.cs"
+        if (!(((csharp2cuda_temp_237) <= (0))))
+        {
+#line 812 "ProbabilityModule.cs"
+            csharp2cuda_temp_238 = ((parameter) < (0.0f));
+        }
+        else
+        {
+#line 812 "ProbabilityModule.cs"
+            csharp2cuda_temp_238 = true;
+        }
 #line 812 "ProbabilityModule.cs"
         bool csharp2cuda_temp_239;
 #line 812 "ProbabilityModule.cs"
-        if (!(((csharp2cuda_temp_238) <= (0))))
+        if (!(csharp2cuda_temp_238))
         {
 #line 812 "ProbabilityModule.cs"
-            csharp2cuda_temp_239 = ((parameter) < (0.0f));
+            csharp2cuda_temp_239 = ((parameter) > (1.0f));
         }
         else
         {
 #line 812 "ProbabilityModule.cs"
             csharp2cuda_temp_239 = true;
         }
-#line 812 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_240;
-#line 812 "ProbabilityModule.cs"
-        if (!(csharp2cuda_temp_239))
-        {
-#line 812 "ProbabilityModule.cs"
-            csharp2cuda_temp_240 = ((parameter) > (1.0f));
-        }
-        else
-        {
-#line 812 "ProbabilityModule.cs"
-            csharp2cuda_temp_240 = true;
-        }
-        if (csharp2cuda_temp_240)
+        if (csharp2cuda_temp_239)
 #line 813 "ProbabilityModule.cs"
         {
 #line 814 "ProbabilityModule.cs"
 #line 814 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_241 = &((output)->valid);
-            (*(csharp2cuda_temp_241) = 0);
+            int* csharp2cuda_temp_240 = &((output)->valid);
+            (*(csharp2cuda_temp_240) = 0);
 #line 815 "ProbabilityModule.cs"
             return;
         }
 #line 817 "ProbabilityModule.cs"
-        int csharp2cuda_temp_242 = (first)->count;
+        int csharp2cuda_temp_241 = (first)->count;
 #line 817 "ProbabilityModule.cs"
-        int degree = csharp2cuda_i32_sub(csharp2cuda_temp_242, 1);
+        int degree = csharp2cuda_i32_sub(csharp2cuda_temp_241, 1);
 #line 818 "ProbabilityModule.cs"
         float value = 0.0f;
 #line 819 "ProbabilityModule.cs"
@@ -3145,28 +3141,28 @@ __device__ void mathblocks_probability_dispatch(
                     break;
 #line 820 "ProbabilityModule.cs"
 #line 820 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_244 = &(value);
+                float* csharp2cuda_temp_243 = &(value);
 #line 820 "ProbabilityModule.cs"
-                float csharp2cuda_temp_245 = *(csharp2cuda_temp_244);
+                float csharp2cuda_temp_244 = *(csharp2cuda_temp_243);
 #line 820 "ProbabilityModule.cs"
-                float csharp2cuda_temp_246 = (a)[index];
-                (*(csharp2cuda_temp_244) = __fadd_rn(csharp2cuda_temp_245, __fmul_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_246, mathblocks_probability_binomial(((long long)(degree)), index)), mathblocks_power(parameter, ((float)(index)))), mathblocks_power(__fsub_rn(1.0f, parameter), ((float)(csharp2cuda_i32_sub(degree, index)))))));
+                float csharp2cuda_temp_245 = (a)[index];
+                (*(csharp2cuda_temp_243) = __fadd_rn(csharp2cuda_temp_244, __fmul_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_245, mathblocks_probability_binomial(((long long)(degree)), index)), mathblocks_power(parameter, ((float)(index)))), mathblocks_power(__fsub_rn(1.0f, parameter), ((float)(csharp2cuda_i32_sub(degree, index)))))));
 #line 819 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_243 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_243));
+                int* csharp2cuda_temp_242 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_242));
             }
         }
 #line 823 "ProbabilityModule.cs"
 #line 823 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_247 = &((output)->scalar_value);
-        (*(csharp2cuda_temp_247) = value);
+        float* csharp2cuda_temp_246 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_246) = value);
 #line 824 "ProbabilityModule.cs"
         if ((!(isfinite(value))))
         {
 #line 824 "ProbabilityModule.cs"
 #line 824 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_248 = &((output)->valid);
-            (*(csharp2cuda_temp_248) = 0);
+            int* csharp2cuda_temp_247 = &((output)->valid);
+            (*(csharp2cuda_temp_247) = 0);
         }
 #line 825 "ProbabilityModule.cs"
         return;
@@ -3177,21 +3173,21 @@ __device__ void mathblocks_probability_dispatch(
     {
 #line 830 "ProbabilityModule.cs"
 #line 830 "ProbabilityModule.cs"
-        int csharp2cuda_temp_249 = (first)->count;
-        if (((csharp2cuda_temp_249) != (4)))
+        int csharp2cuda_temp_248 = (first)->count;
+        if (((csharp2cuda_temp_248) != (4)))
 #line 831 "ProbabilityModule.cs"
         {
 #line 832 "ProbabilityModule.cs"
 #line 832 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_250 = &((output)->valid);
-            (*(csharp2cuda_temp_250) = 0);
+            int* csharp2cuda_temp_249 = &((output)->valid);
+            (*(csharp2cuda_temp_249) = 0);
 #line 833 "ProbabilityModule.cs"
             return;
         }
 #line 835 "ProbabilityModule.cs"
-        unsigned long long csharp2cuda_temp_251 = (output)->data_pointer;
+        unsigned long long csharp2cuda_temp_250 = (output)->data_pointer;
 #line 835 "ProbabilityModule.cs"
-        MathBlockComplexValue* roots = ((MathBlockComplexValue*)(csharp2cuda_temp_251));
+        MathBlockComplexValue* roots = ((MathBlockComplexValue*)(csharp2cuda_temp_250));
 #line 836 "ProbabilityModule.cs"
         mathblocks_complex_shape(output, 3);
 #line 837 "ProbabilityModule.cs"
@@ -3208,8 +3204,8 @@ __device__ void mathblocks_probability_dispatch(
         {
 #line 843 "ProbabilityModule.cs"
 #line 843 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_252 = &((output)->valid);
-            (*(csharp2cuda_temp_252) = 0);
+            int* csharp2cuda_temp_251 = &((output)->valid);
+            (*(csharp2cuda_temp_251) = 0);
 #line 844 "ProbabilityModule.cs"
             return;
         }
@@ -3220,81 +3216,81 @@ __device__ void mathblocks_probability_dispatch(
 #line 848 "ProbabilityModule.cs"
         float normalized_c = __fdiv_rn(constant, leading);
 #line 849 "ProbabilityModule.cs"
-        float csharp2cuda_temp_253 = __fdiv_rn(__fmul_rn(normalized_a, normalized_a), 3.0f);
+        float csharp2cuda_temp_252 = __fdiv_rn(__fmul_rn(normalized_a, normalized_a), 3.0f);
 #line 849 "ProbabilityModule.cs"
-        float p = __fsub_rn(normalized_b, csharp2cuda_temp_253);
+        float p = __fsub_rn(normalized_b, csharp2cuda_temp_252);
 #line 850 "ProbabilityModule.cs"
-        float csharp2cuda_temp_254 = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn(2.0f, normalized_a), normalized_a), normalized_a), 27.0f);
+        float csharp2cuda_temp_253 = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn(2.0f, normalized_a), normalized_a), normalized_a), 27.0f);
 #line 851 "ProbabilityModule.cs"
-        float csharp2cuda_temp_255 = __fdiv_rn(__fmul_rn(normalized_a, normalized_b), 3.0f);
+        float csharp2cuda_temp_254 = __fdiv_rn(__fmul_rn(normalized_a, normalized_b), 3.0f);
 #line 850 "ProbabilityModule.cs"
-        float q = __fadd_rn(__fsub_rn(csharp2cuda_temp_254, csharp2cuda_temp_255), normalized_c);
+        float q = __fadd_rn(__fsub_rn(csharp2cuda_temp_253, csharp2cuda_temp_254), normalized_c);
 #line 853 "ProbabilityModule.cs"
-        float csharp2cuda_temp_256 = __fdiv_rn(__fmul_rn(q, q), 4.0f);
+        float csharp2cuda_temp_255 = __fdiv_rn(__fmul_rn(q, q), 4.0f);
 #line 853 "ProbabilityModule.cs"
-        float csharp2cuda_temp_257 = __fdiv_rn(__fmul_rn(__fmul_rn(p, p), p), 27.0f);
+        float csharp2cuda_temp_256 = __fdiv_rn(__fmul_rn(__fmul_rn(p, p), p), 27.0f);
 #line 852 "ProbabilityModule.cs"
-        MathBlockComplexValue square_root = mathblocks_complex_square_root(mathblocks_complex_make(__fadd_rn(csharp2cuda_temp_256, csharp2cuda_temp_257), 0.0f));
+        MathBlockComplexValue square_root = mathblocks_complex_square_root(mathblocks_complex_make(__fadd_rn(csharp2cuda_temp_255, csharp2cuda_temp_256), 0.0f));
 #line 855 "ProbabilityModule.cs"
-        float csharp2cuda_temp_258 = __fdiv_rn((-(q)), 2.0f);
+        float csharp2cuda_temp_257 = __fdiv_rn((-(q)), 2.0f);
 #line 854 "ProbabilityModule.cs"
-        MathBlockComplexValue u = mathblocks_probability_complex_cube_root(mathblocks_complex_add(mathblocks_complex_make(csharp2cuda_temp_258, 0.0f), square_root));
+        MathBlockComplexValue u = mathblocks_probability_complex_cube_root(mathblocks_complex_add(mathblocks_complex_make(csharp2cuda_temp_257, 0.0f), square_root));
 #line 856 "ProbabilityModule.cs"
-        float csharp2cuda_temp_259 = (u).real;
+        float csharp2cuda_temp_258 = (u).real;
 #line 856 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_260;
+        bool csharp2cuda_temp_259;
 #line 856 "ProbabilityModule.cs"
-        if (((csharp2cuda_temp_259) == (0.0f)))
+        if (((csharp2cuda_temp_258) == (0.0f)))
         {
 #line 856 "ProbabilityModule.cs"
-            float csharp2cuda_temp_261 = (u).imaginary;
+            float csharp2cuda_temp_260 = (u).imaginary;
 #line 856 "ProbabilityModule.cs"
-            csharp2cuda_temp_260 = ((csharp2cuda_temp_261) == (0.0f));
+            csharp2cuda_temp_259 = ((csharp2cuda_temp_260) == (0.0f));
         }
         else
         {
 #line 856 "ProbabilityModule.cs"
-            csharp2cuda_temp_260 = false;
+            csharp2cuda_temp_259 = false;
         }
 #line 856 "ProbabilityModule.cs"
-        MathBlockComplexValue csharp2cuda_temp_262;
+        MathBlockComplexValue csharp2cuda_temp_261;
 #line 856 "ProbabilityModule.cs"
-        if (csharp2cuda_temp_260)
+        if (csharp2cuda_temp_259)
         {
 #line 858 "ProbabilityModule.cs"
-            float csharp2cuda_temp_263 = __fdiv_rn((-(q)), 2.0f);
+            float csharp2cuda_temp_262 = __fdiv_rn((-(q)), 2.0f);
 #line 856 "ProbabilityModule.cs"
-            csharp2cuda_temp_262 = mathblocks_probability_complex_cube_root(mathblocks_complex_subtract(mathblocks_complex_make(csharp2cuda_temp_263, 0.0f), square_root));
+            csharp2cuda_temp_261 = mathblocks_probability_complex_cube_root(mathblocks_complex_subtract(mathblocks_complex_make(csharp2cuda_temp_262, 0.0f), square_root));
         }
         else
         {
 #line 856 "ProbabilityModule.cs"
-            csharp2cuda_temp_262 = mathblocks_complex_divide(mathblocks_complex_make((-(p)), 0.0f), mathblocks_complex_multiply(mathblocks_complex_make(3.0f, 0.0f), u));
+            csharp2cuda_temp_261 = mathblocks_complex_divide(mathblocks_complex_make((-(p)), 0.0f), mathblocks_complex_multiply(mathblocks_complex_make(3.0f, 0.0f), u));
         }
 #line 856 "ProbabilityModule.cs"
-        MathBlockComplexValue v = csharp2cuda_temp_262;
+        MathBlockComplexValue v = csharp2cuda_temp_261;
 #line 864 "ProbabilityModule.cs"
-        float csharp2cuda_temp_264 = __fdiv_rn(mathblocks_square_root(3.0f), 2.0f);
+        float csharp2cuda_temp_263 = __fdiv_rn(mathblocks_square_root(3.0f), 2.0f);
 #line 862 "ProbabilityModule.cs"
-        MathBlockComplexValue omega = mathblocks_complex_make((-(0.5f)), csharp2cuda_temp_264);
+        MathBlockComplexValue omega = mathblocks_complex_make((-(0.5f)), csharp2cuda_temp_263);
 #line 865 "ProbabilityModule.cs"
 #line 865 "ProbabilityModule.cs"
-        MathBlockComplexValue* csharp2cuda_temp_265 = &((roots)[0]);
+        MathBlockComplexValue* csharp2cuda_temp_264 = &((roots)[0]);
 #line 867 "ProbabilityModule.cs"
-        float csharp2cuda_temp_266 = __fdiv_rn(normalized_a, 3.0f);
-        (*(csharp2cuda_temp_265) = mathblocks_complex_subtract(mathblocks_complex_add(u, v), mathblocks_complex_make(csharp2cuda_temp_266, 0.0f)));
+        float csharp2cuda_temp_265 = __fdiv_rn(normalized_a, 3.0f);
+        (*(csharp2cuda_temp_264) = mathblocks_complex_subtract(mathblocks_complex_add(u, v), mathblocks_complex_make(csharp2cuda_temp_265, 0.0f)));
 #line 868 "ProbabilityModule.cs"
 #line 868 "ProbabilityModule.cs"
-        MathBlockComplexValue* csharp2cuda_temp_267 = &((roots)[1]);
+        MathBlockComplexValue* csharp2cuda_temp_266 = &((roots)[1]);
 #line 872 "ProbabilityModule.cs"
-        float csharp2cuda_temp_268 = __fdiv_rn(normalized_a, 3.0f);
-        (*(csharp2cuda_temp_267) = mathblocks_complex_subtract(mathblocks_complex_add(mathblocks_complex_multiply(omega, u), mathblocks_complex_multiply(mathblocks_complex_conjugate(omega), v)), mathblocks_complex_make(csharp2cuda_temp_268, 0.0f)));
+        float csharp2cuda_temp_267 = __fdiv_rn(normalized_a, 3.0f);
+        (*(csharp2cuda_temp_266) = mathblocks_complex_subtract(mathblocks_complex_add(mathblocks_complex_multiply(omega, u), mathblocks_complex_multiply(mathblocks_complex_conjugate(omega), v)), mathblocks_complex_make(csharp2cuda_temp_267, 0.0f)));
 #line 873 "ProbabilityModule.cs"
 #line 873 "ProbabilityModule.cs"
-        MathBlockComplexValue* csharp2cuda_temp_269 = &((roots)[2]);
+        MathBlockComplexValue* csharp2cuda_temp_268 = &((roots)[2]);
 #line 877 "ProbabilityModule.cs"
-        float csharp2cuda_temp_270 = __fdiv_rn(normalized_a, 3.0f);
-        (*(csharp2cuda_temp_269) = mathblocks_complex_subtract(mathblocks_complex_add(mathblocks_complex_multiply(mathblocks_complex_conjugate(omega), u), mathblocks_complex_multiply(omega, v)), mathblocks_complex_make(csharp2cuda_temp_270, 0.0f)));
+        float csharp2cuda_temp_269 = __fdiv_rn(normalized_a, 3.0f);
+        (*(csharp2cuda_temp_268) = mathblocks_complex_subtract(mathblocks_complex_add(mathblocks_complex_multiply(mathblocks_complex_conjugate(omega), u), mathblocks_complex_multiply(omega, v)), mathblocks_complex_make(csharp2cuda_temp_269, 0.0f)));
 #line 878 "ProbabilityModule.cs"
         {
 #line 878 "ProbabilityModule.cs"
@@ -3305,17 +3301,17 @@ __device__ void mathblocks_probability_dispatch(
                     break;
 #line 879 "ProbabilityModule.cs"
 #line 879 "ProbabilityModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_272 = (roots)[index];
-                if ((!(mathblocks_complex_finite(csharp2cuda_temp_272))))
+                MathBlockComplexValue csharp2cuda_temp_271 = (roots)[index];
+                if ((!(mathblocks_complex_finite(csharp2cuda_temp_271))))
                 {
 #line 879 "ProbabilityModule.cs"
 #line 879 "ProbabilityModule.cs"
-                    int* csharp2cuda_temp_273 = &((output)->valid);
-                    (*(csharp2cuda_temp_273) = 0);
+                    int* csharp2cuda_temp_272 = &((output)->valid);
+                    (*(csharp2cuda_temp_272) = 0);
                 }
 #line 878 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_271 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_271));
+                int* csharp2cuda_temp_270 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_270));
             }
         }
 #line 880 "ProbabilityModule.cs"
@@ -3329,18 +3325,33 @@ __device__ void mathblocks_probability_dispatch(
         int order = 0;
 #line 886 "ProbabilityModule.cs"
 #line 886 "ProbabilityModule.cs"
-        float csharp2cuda_temp_274 = (second)->scalar_value;
+        float csharp2cuda_temp_273 = (second)->scalar_value;
 #line 886 "ProbabilityModule.cs"
-        int* csharp2cuda_temp_275 = &(order);
+        int* csharp2cuda_temp_274 = &(order);
 #line 886 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_276 = mathblocks_probability_integer(csharp2cuda_temp_274, csharp2cuda_temp_275);
+        bool csharp2cuda_temp_275 = mathblocks_probability_integer(csharp2cuda_temp_273, csharp2cuda_temp_274);
+#line 886 "ProbabilityModule.cs"
+        bool csharp2cuda_temp_276;
+#line 886 "ProbabilityModule.cs"
+        if (!((!(csharp2cuda_temp_275))))
+        {
+#line 886 "ProbabilityModule.cs"
+            csharp2cuda_temp_276 = ((order) < (0));
+        }
+        else
+        {
+#line 886 "ProbabilityModule.cs"
+            csharp2cuda_temp_276 = true;
+        }
 #line 886 "ProbabilityModule.cs"
         bool csharp2cuda_temp_277;
 #line 886 "ProbabilityModule.cs"
-        if (!((!(csharp2cuda_temp_276))))
+        if (!(csharp2cuda_temp_276))
         {
+#line 887 "ProbabilityModule.cs"
+            int csharp2cuda_temp_278 = (first)->count;
 #line 886 "ProbabilityModule.cs"
-            csharp2cuda_temp_277 = ((order) < (0));
+            csharp2cuda_temp_277 = ((order) > (csharp2cuda_temp_278));
         }
         else
         {
@@ -3348,40 +3359,25 @@ __device__ void mathblocks_probability_dispatch(
             csharp2cuda_temp_277 = true;
         }
 #line 886 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_278;
+        bool csharp2cuda_temp_279;
 #line 886 "ProbabilityModule.cs"
         if (!(csharp2cuda_temp_277))
         {
-#line 887 "ProbabilityModule.cs"
-            int csharp2cuda_temp_279 = (first)->count;
 #line 886 "ProbabilityModule.cs"
-            csharp2cuda_temp_278 = ((order) > (csharp2cuda_temp_279));
+            csharp2cuda_temp_279 = ((((void*)(scratch))) == (((void*)(nullptr))));
         }
         else
         {
 #line 886 "ProbabilityModule.cs"
-            csharp2cuda_temp_278 = true;
+            csharp2cuda_temp_279 = true;
         }
-#line 886 "ProbabilityModule.cs"
-        bool csharp2cuda_temp_280;
-#line 886 "ProbabilityModule.cs"
-        if (!(csharp2cuda_temp_278))
-        {
-#line 886 "ProbabilityModule.cs"
-            csharp2cuda_temp_280 = ((((void*)(scratch))) == (((void*)(nullptr))));
-        }
-        else
-        {
-#line 886 "ProbabilityModule.cs"
-            csharp2cuda_temp_280 = true;
-        }
-        if (csharp2cuda_temp_280)
+        if (csharp2cuda_temp_279)
 #line 888 "ProbabilityModule.cs"
         {
 #line 889 "ProbabilityModule.cs"
 #line 889 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_281 = &((output)->valid);
-            (*(csharp2cuda_temp_281) = 0);
+            int* csharp2cuda_temp_280 = &((output)->valid);
+            (*(csharp2cuda_temp_280) = 0);
 #line 890 "ProbabilityModule.cs"
             return;
         }
@@ -3395,17 +3391,17 @@ __device__ void mathblocks_probability_dispatch(
                     break;
 #line 892 "ProbabilityModule.cs"
 #line 892 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_283 = &((scratch)[index]);
-                (*(csharp2cuda_temp_283) = 0.0f);
+                float* csharp2cuda_temp_282 = &((scratch)[index]);
+                (*(csharp2cuda_temp_282) = 0.0f);
 #line 892 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_282 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_282));
+                int* csharp2cuda_temp_281 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_281));
             }
         }
 #line 893 "ProbabilityModule.cs"
 #line 893 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_284 = &((scratch)[0]);
-        (*(csharp2cuda_temp_284) = 1.0f);
+        float* csharp2cuda_temp_283 = &((scratch)[0]);
+        (*(csharp2cuda_temp_283) = 1.0f);
 #line 894 "ProbabilityModule.cs"
         {
 #line 894 "ProbabilityModule.cs"
@@ -3413,26 +3409,26 @@ __device__ void mathblocks_probability_dispatch(
             while (true)
             {
 #line 894 "ProbabilityModule.cs"
-                int csharp2cuda_temp_286 = (first)->count;
-                if (!(((value_index) < (csharp2cuda_temp_286))))
+                int csharp2cuda_temp_285 = (first)->count;
+                if (!(((value_index) < (csharp2cuda_temp_285))))
                     break;
 #line 895 "ProbabilityModule.cs"
                 {
 #line 896 "ProbabilityModule.cs"
-                    int csharp2cuda_temp_287;
+                    int csharp2cuda_temp_286;
 #line 896 "ProbabilityModule.cs"
                     if (((order) < (csharp2cuda_i32_add(value_index, 1))))
                     {
 #line 896 "ProbabilityModule.cs"
-                        csharp2cuda_temp_287 = order;
+                        csharp2cuda_temp_286 = order;
                     }
                     else
                     {
 #line 896 "ProbabilityModule.cs"
-                        csharp2cuda_temp_287 = csharp2cuda_i32_add(value_index, 1);
+                        csharp2cuda_temp_286 = csharp2cuda_i32_add(value_index, 1);
                     }
 #line 896 "ProbabilityModule.cs"
-                    int maximum = csharp2cuda_temp_287;
+                    int maximum = csharp2cuda_temp_286;
 #line 897 "ProbabilityModule.cs"
                     {
 #line 897 "ProbabilityModule.cs"
@@ -3443,40 +3439,40 @@ __device__ void mathblocks_probability_dispatch(
                                 break;
 #line 898 "ProbabilityModule.cs"
 #line 898 "ProbabilityModule.cs"
-                            float* csharp2cuda_temp_289 = &((scratch)[degree]);
+                            float* csharp2cuda_temp_288 = &((scratch)[degree]);
 #line 898 "ProbabilityModule.cs"
-                            float csharp2cuda_temp_290 = *(csharp2cuda_temp_289);
+                            float csharp2cuda_temp_289 = *(csharp2cuda_temp_288);
 #line 898 "ProbabilityModule.cs"
-                            float csharp2cuda_temp_291 = (a)[value_index];
+                            float csharp2cuda_temp_290 = (a)[value_index];
 #line 898 "ProbabilityModule.cs"
-                            float csharp2cuda_temp_292 = (scratch)[csharp2cuda_i32_sub(degree, 1)];
-                            (*(csharp2cuda_temp_289) = __fadd_rn(csharp2cuda_temp_290, __fmul_rn(csharp2cuda_temp_291, csharp2cuda_temp_292)));
+                            float csharp2cuda_temp_291 = (scratch)[csharp2cuda_i32_sub(degree, 1)];
+                            (*(csharp2cuda_temp_288) = __fadd_rn(csharp2cuda_temp_289, __fmul_rn(csharp2cuda_temp_290, csharp2cuda_temp_291)));
 #line 897 "ProbabilityModule.cs"
-                            int* csharp2cuda_temp_288 = &(degree);
-                            csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_288));
+                            int* csharp2cuda_temp_287 = &(degree);
+                            csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_287));
                         }
                     }
                 }
 #line 894 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_285 = &(value_index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_285));
+                int* csharp2cuda_temp_284 = &(value_index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_284));
             }
         }
 #line 900 "ProbabilityModule.cs"
 #line 900 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_293 = &((output)->scalar_value);
+        float* csharp2cuda_temp_292 = &((output)->scalar_value);
 #line 900 "ProbabilityModule.cs"
-        float csharp2cuda_temp_294 = (scratch)[order];
-        (*(csharp2cuda_temp_293) = csharp2cuda_temp_294);
+        float csharp2cuda_temp_293 = (scratch)[order];
+        (*(csharp2cuda_temp_292) = csharp2cuda_temp_293);
 #line 901 "ProbabilityModule.cs"
 #line 901 "ProbabilityModule.cs"
-        float csharp2cuda_temp_295 = (output)->scalar_value;
-        if ((!(isfinite(csharp2cuda_temp_295))))
+        float csharp2cuda_temp_294 = (output)->scalar_value;
+        if ((!(isfinite(csharp2cuda_temp_294))))
         {
 #line 901 "ProbabilityModule.cs"
 #line 901 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_296 = &((output)->valid);
-            (*(csharp2cuda_temp_296) = 0);
+            int* csharp2cuda_temp_295 = &((output)->valid);
+            (*(csharp2cuda_temp_295) = 0);
         }
 #line 902 "ProbabilityModule.cs"
         return;
@@ -3490,37 +3486,37 @@ __device__ void mathblocks_probability_dispatch(
 #line 908 "ProbabilityModule.cs"
         {
 #line 908 "ProbabilityModule.cs"
-            int csharp2cuda_temp_297 = (first)->count;
+            int csharp2cuda_temp_296 = (first)->count;
 #line 908 "ProbabilityModule.cs"
-            int index = csharp2cuda_i32_sub(csharp2cuda_temp_297, 1);
+            int index = csharp2cuda_i32_sub(csharp2cuda_temp_296, 1);
             while (true)
             {
                 if (!(((index) >= (0))))
                     break;
 #line 909 "ProbabilityModule.cs"
 #line 909 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_299 = &(value);
+                float* csharp2cuda_temp_298 = &(value);
 #line 909 "ProbabilityModule.cs"
-                float csharp2cuda_temp_300 = (second)->scalar_value;
+                float csharp2cuda_temp_299 = (second)->scalar_value;
 #line 909 "ProbabilityModule.cs"
-                float csharp2cuda_temp_301 = (a)[index];
-                (*(csharp2cuda_temp_299) = __fadd_rn(__fmul_rn(value, csharp2cuda_temp_300), csharp2cuda_temp_301));
+                float csharp2cuda_temp_300 = (a)[index];
+                (*(csharp2cuda_temp_298) = __fadd_rn(__fmul_rn(value, csharp2cuda_temp_299), csharp2cuda_temp_300));
 #line 908 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_298 = &(index);
-                csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_298));
+                int* csharp2cuda_temp_297 = &(index);
+                csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_297));
             }
         }
 #line 910 "ProbabilityModule.cs"
 #line 910 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_302 = &((output)->scalar_value);
-        (*(csharp2cuda_temp_302) = value);
+        float* csharp2cuda_temp_301 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_301) = value);
 #line 911 "ProbabilityModule.cs"
         if ((!(isfinite(value))))
         {
 #line 911 "ProbabilityModule.cs"
 #line 911 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_303 = &((output)->valid);
-            (*(csharp2cuda_temp_303) = 0);
+            int* csharp2cuda_temp_302 = &((output)->valid);
+            (*(csharp2cuda_temp_302) = 0);
         }
 #line 912 "ProbabilityModule.cs"
         return;
@@ -3531,14 +3527,14 @@ __device__ void mathblocks_probability_dispatch(
     {
 #line 917 "ProbabilityModule.cs"
 #line 917 "ProbabilityModule.cs"
-        int csharp2cuda_temp_304 = (first)->count;
-        if (((csharp2cuda_temp_304) <= (0)))
+        int csharp2cuda_temp_303 = (first)->count;
+        if (((csharp2cuda_temp_303) <= (0)))
 #line 918 "ProbabilityModule.cs"
         {
 #line 919 "ProbabilityModule.cs"
 #line 919 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_305 = &((output)->valid);
-            (*(csharp2cuda_temp_305) = 0);
+            int* csharp2cuda_temp_304 = &((output)->valid);
+            (*(csharp2cuda_temp_304) = 0);
 #line 920 "ProbabilityModule.cs"
             return;
         }
@@ -3551,18 +3547,18 @@ __device__ void mathblocks_probability_dispatch(
             while (true)
             {
 #line 923 "ProbabilityModule.cs"
-                int csharp2cuda_temp_307 = (first)->count;
-                if (!(((index) < (csharp2cuda_temp_307))))
+                int csharp2cuda_temp_306 = (first)->count;
+                if (!(((index) < (csharp2cuda_temp_306))))
                     break;
 #line 924 "ProbabilityModule.cs"
 #line 924 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_308 = &(maximum);
+                float* csharp2cuda_temp_307 = &(maximum);
 #line 924 "ProbabilityModule.cs"
-                float csharp2cuda_temp_309 = (a)[index];
-                (*(csharp2cuda_temp_308) = mathblocks_maximum(maximum, csharp2cuda_temp_309));
+                float csharp2cuda_temp_308 = (a)[index];
+                (*(csharp2cuda_temp_307) = mathblocks_maximum(maximum, csharp2cuda_temp_308));
 #line 923 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_306 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_306));
+                int* csharp2cuda_temp_305 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_305));
             }
         }
 #line 925 "ProbabilityModule.cs"
@@ -3574,857 +3570,857 @@ __device__ void mathblocks_probability_dispatch(
             while (true)
             {
 #line 926 "ProbabilityModule.cs"
-                int csharp2cuda_temp_311 = (first)->count;
-                if (!(((index) < (csharp2cuda_temp_311))))
+                int csharp2cuda_temp_310 = (first)->count;
+                if (!(((index) < (csharp2cuda_temp_310))))
                     break;
 #line 927 "ProbabilityModule.cs"
 #line 927 "ProbabilityModule.cs"
-                float* csharp2cuda_temp_312 = &(sum);
+                float* csharp2cuda_temp_311 = &(sum);
 #line 927 "ProbabilityModule.cs"
-                float csharp2cuda_temp_313 = *(csharp2cuda_temp_312);
+                float csharp2cuda_temp_312 = *(csharp2cuda_temp_311);
 #line 927 "ProbabilityModule.cs"
-                float csharp2cuda_temp_314 = (a)[index];
-                (*(csharp2cuda_temp_312) = __fadd_rn(csharp2cuda_temp_313, mathblocks_exponential(__fsub_rn(csharp2cuda_temp_314, maximum))));
+                float csharp2cuda_temp_313 = (a)[index];
+                (*(csharp2cuda_temp_311) = __fadd_rn(csharp2cuda_temp_312, mathblocks_exponential(__fsub_rn(csharp2cuda_temp_313, maximum))));
 #line 926 "ProbabilityModule.cs"
-                int* csharp2cuda_temp_310 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_310));
+                int* csharp2cuda_temp_309 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_309));
             }
         }
 #line 928 "ProbabilityModule.cs"
 #line 928 "ProbabilityModule.cs"
-        float* csharp2cuda_temp_315 = &((output)->scalar_value);
-        (*(csharp2cuda_temp_315) = __fadd_rn(maximum, mathblocks_natural_logarithm(sum)));
+        float* csharp2cuda_temp_314 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_314) = __fadd_rn(maximum, mathblocks_natural_logarithm(sum)));
 #line 929 "ProbabilityModule.cs"
 #line 929 "ProbabilityModule.cs"
-        float csharp2cuda_temp_316 = (output)->scalar_value;
-        if ((!(isfinite(csharp2cuda_temp_316))))
+        float csharp2cuda_temp_315 = (output)->scalar_value;
+        if ((!(isfinite(csharp2cuda_temp_315))))
         {
 #line 929 "ProbabilityModule.cs"
 #line 929 "ProbabilityModule.cs"
-            int* csharp2cuda_temp_317 = &((output)->valid);
-            (*(csharp2cuda_temp_317) = 0);
+            int* csharp2cuda_temp_316 = &((output)->valid);
+            (*(csharp2cuda_temp_316) = 0);
         }
 #line 930 "ProbabilityModule.cs"
         return;
     }
 #line 933 "ProbabilityModule.cs"
 #line 933 "ProbabilityModule.cs"
-    int* csharp2cuda_temp_318 = &((output)->valid);
-    (*(csharp2cuda_temp_318) = 0);
+    int* csharp2cuda_temp_317 = &((output)->valid);
+    (*(csharp2cuda_temp_317) = 0);
 }
 
-#line 193 "ProbabilityModule.cs"
+#line 194 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_distribution(const float* values, int count)
-#line 195 "ProbabilityModule.cs"
-{
 #line 196 "ProbabilityModule.cs"
+{
+#line 197 "ProbabilityModule.cs"
     if (((count) <= (0)))
     {
-#line 197 "ProbabilityModule.cs"
+#line 198 "ProbabilityModule.cs"
         return false;
     }
-#line 198 "ProbabilityModule.cs"
+#line 199 "ProbabilityModule.cs"
     {
-#line 198 "ProbabilityModule.cs"
+#line 199 "ProbabilityModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 199 "ProbabilityModule.cs"
-#line 199 "ProbabilityModule.cs"
+#line 200 "ProbabilityModule.cs"
+#line 200 "ProbabilityModule.cs"
             float csharp2cuda_temp_1 = (values)[index];
             if (((csharp2cuda_temp_1) < (0.0f)))
             {
-#line 199 "ProbabilityModule.cs"
+#line 200 "ProbabilityModule.cs"
                 return false;
             }
-#line 198 "ProbabilityModule.cs"
+#line 199 "ProbabilityModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 200 "ProbabilityModule.cs"
+#line 201 "ProbabilityModule.cs"
     return ((fabsf(__fsub_rn(mathblocks_compensated_sum(values, count), 1.0f))) <= (1E-05f));
 }
 
-#line 203 "ProbabilityModule.cs"
+#line 204 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_entropy(const float* values, int count)
-#line 205 "ProbabilityModule.cs"
-{
 #line 206 "ProbabilityModule.cs"
+{
+#line 207 "ProbabilityModule.cs"
     float entropy = 0.0f;
-#line 207 "ProbabilityModule.cs"
+#line 208 "ProbabilityModule.cs"
     {
-#line 207 "ProbabilityModule.cs"
+#line 208 "ProbabilityModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 208 "ProbabilityModule.cs"
-#line 208 "ProbabilityModule.cs"
+#line 209 "ProbabilityModule.cs"
+#line 209 "ProbabilityModule.cs"
             float csharp2cuda_temp_1 = (values)[index];
             if (((csharp2cuda_temp_1) > (0.0f)))
             {
-#line 209 "ProbabilityModule.cs"
-#line 209 "ProbabilityModule.cs"
+#line 210 "ProbabilityModule.cs"
+#line 210 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_2 = &(entropy);
-#line 209 "ProbabilityModule.cs"
+#line 210 "ProbabilityModule.cs"
                 float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 209 "ProbabilityModule.cs"
+#line 210 "ProbabilityModule.cs"
                 float csharp2cuda_temp_4 = (values)[index];
-#line 209 "ProbabilityModule.cs"
+#line 210 "ProbabilityModule.cs"
                 float csharp2cuda_temp_5 = (values)[index];
                 (*(csharp2cuda_temp_2) = __fsub_rn(csharp2cuda_temp_3, __fmul_rn(csharp2cuda_temp_4, mathblocks_natural_logarithm(csharp2cuda_temp_5))));
             }
-#line 207 "ProbabilityModule.cs"
+#line 208 "ProbabilityModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 210 "ProbabilityModule.cs"
+#line 211 "ProbabilityModule.cs"
     return entropy;
 }
 
-#line 314 "ProbabilityModule.cs"
+#line 315 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_incomplete_beta(
     float x,
     float left,
     float right,
     bool* converged)
-#line 320 "ProbabilityModule.cs"
+#line 321 "ProbabilityModule.cs"
 {
-#line 321 "ProbabilityModule.cs"
-#line 321 "ProbabilityModule.cs"
+#line 322 "ProbabilityModule.cs"
+#line 322 "ProbabilityModule.cs"
     bool* csharp2cuda_temp_0 = converged;
     (*(csharp2cuda_temp_0) = true);
-#line 322 "ProbabilityModule.cs"
+#line 323 "ProbabilityModule.cs"
     if (((x) == (0.0f)))
     {
-#line 322 "ProbabilityModule.cs"
+#line 323 "ProbabilityModule.cs"
         return 0.0f;
     }
-#line 323 "ProbabilityModule.cs"
+#line 324 "ProbabilityModule.cs"
     if (((x) == (1.0f)))
     {
-#line 323 "ProbabilityModule.cs"
+#line 324 "ProbabilityModule.cs"
         return 1.0f;
     }
-#line 324 "ProbabilityModule.cs"
+#line 325 "ProbabilityModule.cs"
     float front = mathblocks_exponential(__fadd_rn(__fadd_rn(__fsub_rn(__fsub_rn(mathblocks_probability_log_gamma(__fadd_rn(left, right)), mathblocks_probability_log_gamma(left)), mathblocks_probability_log_gamma(right)), __fmul_rn(left, mathblocks_natural_logarithm(x))), __fmul_rn(right, mathblocks_log_one_plus((-(x))))));
-#line 330 "ProbabilityModule.cs"
-#line 330 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
     float csharp2cuda_temp_1 = __fdiv_rn(__fadd_rn(left, 1.0f), __fadd_rn(__fadd_rn(left, right), 2.0f));
-#line 330 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
     float csharp2cuda_temp_2;
-#line 330 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
     if (((x) < (csharp2cuda_temp_1)))
     {
-#line 331 "ProbabilityModule.cs"
+#line 332 "ProbabilityModule.cs"
         float csharp2cuda_temp_3 = mathblocks_probability_beta_fraction(x, left, right, converged);
-#line 330 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = __fdiv_rn(__fmul_rn(front, csharp2cuda_temp_3), left);
     }
     else
     {
-#line 332 "ProbabilityModule.cs"
+#line 333 "ProbabilityModule.cs"
         float csharp2cuda_temp_4 = mathblocks_probability_beta_fraction(__fsub_rn(1.0f, x), right, left, converged);
-#line 332 "ProbabilityModule.cs"
+#line 333 "ProbabilityModule.cs"
         float csharp2cuda_temp_5 = __fdiv_rn(__fmul_rn(front, csharp2cuda_temp_4), right);
-#line 330 "ProbabilityModule.cs"
+#line 331 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = __fsub_rn(1.0f, csharp2cuda_temp_5);
     }
     return csharp2cuda_temp_2;
 }
 
-#line 124 "ProbabilityModule.cs"
+#line 125 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_integer(float value, int* result)
-#line 126 "ProbabilityModule.cs"
+#line 127 "ProbabilityModule.cs"
 {
-#line 127 "ProbabilityModule.cs"
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
     bool csharp2cuda_temp_0;
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
     if (!(((value) < ((-(2.1474836E+09f))))))
     {
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = ((value) > (2.1474836E+09f));
     }
     else
     {
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = true;
     }
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
     bool csharp2cuda_temp_1;
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
     if (!(csharp2cuda_temp_0))
     {
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = ((value) != (truncf(value)));
     }
     else
     {
-#line 127 "ProbabilityModule.cs"
+#line 128 "ProbabilityModule.cs"
         csharp2cuda_temp_1 = true;
     }
     if (csharp2cuda_temp_1)
     {
-#line 128 "ProbabilityModule.cs"
+#line 129 "ProbabilityModule.cs"
         return false;
     }
-#line 129 "ProbabilityModule.cs"
-#line 129 "ProbabilityModule.cs"
+#line 130 "ProbabilityModule.cs"
+#line 130 "ProbabilityModule.cs"
     int* csharp2cuda_temp_2 = result;
     (*(csharp2cuda_temp_2) = csharp2cuda_f64_to_i32(value));
-#line 130 "ProbabilityModule.cs"
+#line 131 "ProbabilityModule.cs"
     return true;
 }
 
-#line 213 "ProbabilityModule.cs"
+#line 214 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_kl(
     const float* probabilities,
     const float* reference,
     int count)
-#line 218 "ProbabilityModule.cs"
-{
 #line 219 "ProbabilityModule.cs"
+{
+#line 220 "ProbabilityModule.cs"
     float result = 0.0f;
-#line 220 "ProbabilityModule.cs"
+#line 221 "ProbabilityModule.cs"
     {
-#line 220 "ProbabilityModule.cs"
+#line 221 "ProbabilityModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 221 "ProbabilityModule.cs"
-#line 221 "ProbabilityModule.cs"
+#line 222 "ProbabilityModule.cs"
+#line 222 "ProbabilityModule.cs"
             float csharp2cuda_temp_1 = (probabilities)[index];
             if (((csharp2cuda_temp_1) > (0.0f)))
             {
-#line 222 "ProbabilityModule.cs"
-#line 222 "ProbabilityModule.cs"
+#line 223 "ProbabilityModule.cs"
+#line 223 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_2 = &(result);
-#line 222 "ProbabilityModule.cs"
+#line 223 "ProbabilityModule.cs"
                 float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 222 "ProbabilityModule.cs"
+#line 223 "ProbabilityModule.cs"
                 float csharp2cuda_temp_4 = (probabilities)[index];
-#line 223 "ProbabilityModule.cs"
+#line 224 "ProbabilityModule.cs"
                 float csharp2cuda_temp_5 = (probabilities)[index];
-#line 223 "ProbabilityModule.cs"
+#line 224 "ProbabilityModule.cs"
                 float csharp2cuda_temp_6 = (reference)[index];
-#line 223 "ProbabilityModule.cs"
+#line 224 "ProbabilityModule.cs"
                 float csharp2cuda_temp_7 = __fdiv_rn(csharp2cuda_temp_5, csharp2cuda_temp_6);
                 (*(csharp2cuda_temp_2) = __fadd_rn(csharp2cuda_temp_3, __fmul_rn(csharp2cuda_temp_4, mathblocks_natural_logarithm(csharp2cuda_temp_7))));
             }
-#line 220 "ProbabilityModule.cs"
+#line 221 "ProbabilityModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 224 "ProbabilityModule.cs"
+#line 225 "ProbabilityModule.cs"
     return result;
 }
 
-#line 254 "ProbabilityModule.cs"
+#line 255 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_log_gamma(float value)
-#line 256 "ProbabilityModule.cs"
+#line 257 "ProbabilityModule.cs"
 {
-#line 258 "ProbabilityModule.cs"
-#line 258 "ProbabilityModule.cs"
+#line 259 "ProbabilityModule.cs"
+#line 259 "ProbabilityModule.cs"
     bool csharp2cuda_temp_0;
-#line 258 "ProbabilityModule.cs"
+#line 259 "ProbabilityModule.cs"
     if (((value) <= (0.0f)))
     {
-#line 258 "ProbabilityModule.cs"
+#line 259 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = ((value) == (floorf(value)));
     }
     else
     {
-#line 258 "ProbabilityModule.cs"
+#line 259 "ProbabilityModule.cs"
         csharp2cuda_temp_0 = false;
     }
     if (csharp2cuda_temp_0)
     {
-#line 259 "ProbabilityModule.cs"
+#line 260 "ProbabilityModule.cs"
         return __int_as_float(2143289344);
     }
-#line 260 "ProbabilityModule.cs"
-    if (((value) < (0.5f)))
 #line 261 "ProbabilityModule.cs"
-    {
+    if (((value) < (0.5f)))
 #line 262 "ProbabilityModule.cs"
+    {
+#line 263 "ProbabilityModule.cs"
         return __fsub_rn(__fsub_rn(mathblocks_natural_logarithm(3.1415927f), mathblocks_natural_logarithm(fabsf(mathblocks_sine(__fmul_rn(3.1415927f, value))))), mathblocks_probability_log_gamma_core(__fsub_rn(1.0f, value)));
     }
-#line 267 "ProbabilityModule.cs"
+#line 268 "ProbabilityModule.cs"
     return mathblocks_probability_log_gamma_core(value);
 }
 
-#line 227 "ProbabilityModule.cs"
+#line 228 "ProbabilityModule.cs"
 __device__ float mathblocks_probability_log_gamma_core(float value)
-#line 229 "ProbabilityModule.cs"
-{
 #line 230 "ProbabilityModule.cs"
+{
+#line 231 "ProbabilityModule.cs"
     const float csharp2cuda_temp_0_storage[8] = { 676.5204f, -1259.1392f, 771.3234f, -176.61504f, 12.507343f, -0.1385711f, 9.984369E-06f, 1.5056327E-07f };
     csharp2cuda_readonly_array_view<float> coefficients(csharp2cuda_temp_0_storage, 8, false);
-#line 241 "ProbabilityModule.cs"
-#line 241 "ProbabilityModule.cs"
+#line 242 "ProbabilityModule.cs"
+#line 242 "ProbabilityModule.cs"
     float* csharp2cuda_temp_1 = &(value);
-#line 241 "ProbabilityModule.cs"
+#line 242 "ProbabilityModule.cs"
     float csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
     (*(csharp2cuda_temp_1) = __fsub_rn(csharp2cuda_temp_2, 1.0f));
-#line 242 "ProbabilityModule.cs"
+#line 243 "ProbabilityModule.cs"
     float sum = 1.0f;
-#line 243 "ProbabilityModule.cs"
+#line 244 "ProbabilityModule.cs"
     {
-#line 243 "ProbabilityModule.cs"
+#line 244 "ProbabilityModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (8))))
                 break;
-#line 244 "ProbabilityModule.cs"
-#line 244 "ProbabilityModule.cs"
+#line 245 "ProbabilityModule.cs"
+#line 245 "ProbabilityModule.cs"
             float* csharp2cuda_temp_4 = &(sum);
-#line 244 "ProbabilityModule.cs"
+#line 245 "ProbabilityModule.cs"
             float csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
-#line 244 "ProbabilityModule.cs"
+#line 245 "ProbabilityModule.cs"
             float csharp2cuda_temp_6 = (coefficients)[index];
-#line 244 "ProbabilityModule.cs"
+#line 245 "ProbabilityModule.cs"
             float csharp2cuda_temp_7 = __fdiv_rn(csharp2cuda_temp_6, __fadd_rn(__fadd_rn(value, ((float)(index))), 1.0f));
             (*(csharp2cuda_temp_4) = __fadd_rn(csharp2cuda_temp_5, csharp2cuda_temp_7));
-#line 243 "ProbabilityModule.cs"
+#line 244 "ProbabilityModule.cs"
             int* csharp2cuda_temp_3 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
         }
     }
-#line 246 "ProbabilityModule.cs"
-    float shifted = __fadd_rn(value, 8.0f);
 #line 247 "ProbabilityModule.cs"
-    float t = __fsub_rn(shifted, 0.5f);
+    float shifted = __fadd_rn(value, 8.0f);
 #line 248 "ProbabilityModule.cs"
+    float t = __fsub_rn(shifted, 0.5f);
+#line 249 "ProbabilityModule.cs"
     return __fadd_rn(__fsub_rn(__fadd_rn(__fmul_rn(0.5f, mathblocks_natural_logarithm(__fmul_rn(2.0f, 3.1415927f))), __fmul_rn(__fadd_rn(value, 0.5f), mathblocks_natural_logarithm(t))), t), mathblocks_natural_logarithm(sum));
 }
 
-#line 348 "ProbabilityModule.cs"
+#line 349 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_ordered_entropy_value(
     const float* values,
     int count,
     float order,
     bool renyi,
     float* value)
-#line 355 "ProbabilityModule.cs"
-{
 #line 356 "ProbabilityModule.cs"
+{
+#line 357 "ProbabilityModule.cs"
     if (((order) <= (0.0f)))
     {
-#line 357 "ProbabilityModule.cs"
+#line 358 "ProbabilityModule.cs"
         return false;
     }
-#line 358 "ProbabilityModule.cs"
-    if (((order) == (1.0f)))
 #line 359 "ProbabilityModule.cs"
+    if (((order) == (1.0f)))
+#line 360 "ProbabilityModule.cs"
     {
-#line 360 "ProbabilityModule.cs"
-#line 360 "ProbabilityModule.cs"
+#line 361 "ProbabilityModule.cs"
+#line 361 "ProbabilityModule.cs"
         float* csharp2cuda_temp_0 = value;
-#line 360 "ProbabilityModule.cs"
+#line 361 "ProbabilityModule.cs"
         float csharp2cuda_temp_1 = mathblocks_probability_entropy(values, count);
         (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
     }
     else
-#line 363 "ProbabilityModule.cs"
-    {
 #line 364 "ProbabilityModule.cs"
+    {
+#line 365 "ProbabilityModule.cs"
         float sum = 0.0f;
-#line 365 "ProbabilityModule.cs"
+#line 366 "ProbabilityModule.cs"
         {
-#line 365 "ProbabilityModule.cs"
+#line 366 "ProbabilityModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 366 "ProbabilityModule.cs"
-#line 366 "ProbabilityModule.cs"
+#line 367 "ProbabilityModule.cs"
+#line 367 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_3 = &(sum);
-#line 366 "ProbabilityModule.cs"
+#line 367 "ProbabilityModule.cs"
                 float csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-#line 366 "ProbabilityModule.cs"
+#line 367 "ProbabilityModule.cs"
                 float csharp2cuda_temp_5 = (values)[index];
                 (*(csharp2cuda_temp_3) = __fadd_rn(csharp2cuda_temp_4, mathblocks_power(csharp2cuda_temp_5, order)));
-#line 365 "ProbabilityModule.cs"
+#line 366 "ProbabilityModule.cs"
                 int* csharp2cuda_temp_2 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
             }
         }
-#line 367 "ProbabilityModule.cs"
-#line 367 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
         float* csharp2cuda_temp_6 = value;
-#line 367 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
         float csharp2cuda_temp_7;
-#line 367 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
         if (renyi)
         {
-#line 367 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
             csharp2cuda_temp_7 = __fdiv_rn(mathblocks_natural_logarithm(sum), __fsub_rn(1.0f, order));
         }
         else
         {
-#line 367 "ProbabilityModule.cs"
+#line 368 "ProbabilityModule.cs"
             csharp2cuda_temp_7 = __fdiv_rn(__fsub_rn(1.0f, sum), __fsub_rn(order, 1.0f));
         }
         (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
     }
-#line 371 "ProbabilityModule.cs"
+#line 372 "ProbabilityModule.cs"
     return true;
 }
 
-#line 378 "ProbabilityModule.cs"
+#line 379 "ProbabilityModule.cs"
 __device__ bool mathblocks_probability_scalar_value(int opcode, float a, float b, float c, float* value, bool* converged)
-#line 380 "ProbabilityModule.cs"
+#line 381 "ProbabilityModule.cs"
 {
-#line 381 "ProbabilityModule.cs"
-#line 381 "ProbabilityModule.cs"
+#line 382 "ProbabilityModule.cs"
+#line 382 "ProbabilityModule.cs"
     float* csharp2cuda_temp_0 = value;
     (*(csharp2cuda_temp_0) = 0.0f);
-#line 382 "ProbabilityModule.cs"
-#line 382 "ProbabilityModule.cs"
+#line 383 "ProbabilityModule.cs"
+#line 383 "ProbabilityModule.cs"
     bool* csharp2cuda_temp_1 = converged;
     (*(csharp2cuda_temp_1) = true);
-#line 383 "ProbabilityModule.cs"
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
     bool csharp2cuda_temp_2;
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
     if (!(((opcode) == (0))))
     {
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = ((opcode) == (1));
     }
     else
     {
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
         csharp2cuda_temp_2 = true;
     }
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
     bool csharp2cuda_temp_3;
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
     if (!(csharp2cuda_temp_2))
     {
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
         csharp2cuda_temp_3 = ((opcode) == (2));
     }
     else
     {
-#line 383 "ProbabilityModule.cs"
+#line 384 "ProbabilityModule.cs"
         csharp2cuda_temp_3 = true;
     }
     if (csharp2cuda_temp_3)
-#line 384 "ProbabilityModule.cs"
-    {
 #line 385 "ProbabilityModule.cs"
-        int first_integer = 0;
+    {
 #line 386 "ProbabilityModule.cs"
+        int first_integer = 0;
+#line 387 "ProbabilityModule.cs"
         int second_integer = 0;
-#line 387 "ProbabilityModule.cs"
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         int* csharp2cuda_temp_4 = &(first_integer);
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         bool csharp2cuda_temp_5 = mathblocks_probability_integer(a, csharp2cuda_temp_4);
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         bool csharp2cuda_temp_6;
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         if (!((!(csharp2cuda_temp_5))))
         {
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_6 = ((first_integer) < (0));
         }
         else
         {
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_6 = true;
         }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         bool csharp2cuda_temp_7;
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         if (!(csharp2cuda_temp_6))
         {
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
             bool csharp2cuda_temp_8;
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
             if (((opcode) != (2)))
             {
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
                 int* csharp2cuda_temp_9 = &(second_integer);
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_10 = mathblocks_probability_integer(b, csharp2cuda_temp_9);
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
                 csharp2cuda_temp_8 = (!(csharp2cuda_temp_10));
             }
             else
             {
-#line 388 "ProbabilityModule.cs"
+#line 389 "ProbabilityModule.cs"
                 csharp2cuda_temp_8 = false;
             }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_7 = csharp2cuda_temp_8;
         }
         else
         {
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_7 = true;
         }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         bool csharp2cuda_temp_11;
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         if (!(csharp2cuda_temp_7))
         {
-#line 389 "ProbabilityModule.cs"
+#line 390 "ProbabilityModule.cs"
             bool csharp2cuda_temp_12;
-#line 389 "ProbabilityModule.cs"
+#line 390 "ProbabilityModule.cs"
             if (((opcode) == (2)))
             {
-#line 389 "ProbabilityModule.cs"
+#line 390 "ProbabilityModule.cs"
                 csharp2cuda_temp_12 = ((first_integer) > (170));
             }
             else
             {
-#line 389 "ProbabilityModule.cs"
+#line 390 "ProbabilityModule.cs"
                 csharp2cuda_temp_12 = false;
             }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_11 = csharp2cuda_temp_12;
         }
         else
         {
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_11 = true;
         }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         bool csharp2cuda_temp_13;
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
         if (!(csharp2cuda_temp_11))
         {
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
             bool csharp2cuda_temp_14;
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
             if (((opcode) == (0)))
             {
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_15;
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                 if (!(((first_integer) <= (second_integer))))
                 {
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                     csharp2cuda_temp_15 = ((second_integer) < (0));
                 }
                 else
                 {
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                     csharp2cuda_temp_15 = true;
                 }
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                 csharp2cuda_temp_14 = csharp2cuda_temp_15;
             }
             else
             {
-#line 390 "ProbabilityModule.cs"
+#line 391 "ProbabilityModule.cs"
                 csharp2cuda_temp_14 = false;
             }
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_13 = csharp2cuda_temp_14;
         }
         else
         {
-#line 387 "ProbabilityModule.cs"
+#line 388 "ProbabilityModule.cs"
             csharp2cuda_temp_13 = true;
         }
         if (csharp2cuda_temp_13)
-#line 391 "ProbabilityModule.cs"
-        {
 #line 392 "ProbabilityModule.cs"
+        {
+#line 393 "ProbabilityModule.cs"
             return false;
         }
-#line 394 "ProbabilityModule.cs"
-        if (((opcode) == (0)))
 #line 395 "ProbabilityModule.cs"
-        {
+        if (((opcode) == (0)))
 #line 396 "ProbabilityModule.cs"
+        {
+#line 397 "ProbabilityModule.cs"
             long long total = csharp2cuda_i64_add(((long long)(first_integer)), ((long long)(second_integer)));
-#line 397 "ProbabilityModule.cs"
-#line 397 "ProbabilityModule.cs"
+#line 398 "ProbabilityModule.cs"
+#line 398 "ProbabilityModule.cs"
             float* csharp2cuda_temp_16 = value;
-#line 397 "ProbabilityModule.cs"
+#line 398 "ProbabilityModule.cs"
             float csharp2cuda_temp_17 = __fdiv_rn(((float)(csharp2cuda_i32_sub(first_integer, second_integer))), ((float)(total)));
-#line 399 "ProbabilityModule.cs"
+#line 400 "ProbabilityModule.cs"
             float csharp2cuda_temp_18 = mathblocks_probability_binomial_memo(total, second_integer);
             (*(csharp2cuda_temp_16) = __fmul_rn(csharp2cuda_temp_17, csharp2cuda_temp_18));
         }
         else
         {
-#line 401 "ProbabilityModule.cs"
-            if (((opcode) == (1)))
 #line 402 "ProbabilityModule.cs"
+            if (((opcode) == (1)))
+#line 403 "ProbabilityModule.cs"
             {
-#line 403 "ProbabilityModule.cs"
-#line 403 "ProbabilityModule.cs"
+#line 404 "ProbabilityModule.cs"
+#line 404 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_19 = value;
-#line 403 "ProbabilityModule.cs"
+#line 404 "ProbabilityModule.cs"
                 float csharp2cuda_temp_20 = mathblocks_probability_binomial_memo(((long long)(first_integer)), second_integer);
                 (*(csharp2cuda_temp_19) = csharp2cuda_temp_20);
             }
             else
-#line 406 "ProbabilityModule.cs"
-            {
 #line 407 "ProbabilityModule.cs"
+            {
+#line 408 "ProbabilityModule.cs"
                 float factorial = 1.0f;
-#line 408 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
                 {
-#line 408 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
                     int index = 2;
                     while (true)
                     {
                         if (!(((index) <= (first_integer))))
                             break;
-#line 408 "ProbabilityModule.cs"
-#line 408 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
                         float* csharp2cuda_temp_22 = &(factorial);
-#line 408 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
                         float csharp2cuda_temp_23 = *(csharp2cuda_temp_22);
                         (*(csharp2cuda_temp_22) = __fmul_rn(csharp2cuda_temp_23, ((float)(index))));
-#line 408 "ProbabilityModule.cs"
+#line 409 "ProbabilityModule.cs"
                         int* csharp2cuda_temp_21 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_21));
                     }
                 }
-#line 409 "ProbabilityModule.cs"
-#line 409 "ProbabilityModule.cs"
+#line 410 "ProbabilityModule.cs"
+#line 410 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_24 = value;
                 (*(csharp2cuda_temp_24) = factorial);
             }
         }
-#line 411 "ProbabilityModule.cs"
-#line 411 "ProbabilityModule.cs"
+#line 412 "ProbabilityModule.cs"
+#line 412 "ProbabilityModule.cs"
         float csharp2cuda_temp_25 = *(value);
         return isfinite(csharp2cuda_temp_25);
     }
-#line 414 "ProbabilityModule.cs"
-    if (((opcode) == (23)))
 #line 415 "ProbabilityModule.cs"
+    if (((opcode) == (23)))
+#line 416 "ProbabilityModule.cs"
     {
-#line 416 "ProbabilityModule.cs"
-#line 416 "ProbabilityModule.cs"
+#line 417 "ProbabilityModule.cs"
+#line 417 "ProbabilityModule.cs"
         float* csharp2cuda_temp_26 = value;
-#line 416 "ProbabilityModule.cs"
+#line 417 "ProbabilityModule.cs"
         float csharp2cuda_temp_27 = __fdiv_rn(a, mathblocks_square_root(2.0f));
         (*(csharp2cuda_temp_26) = __fmul_rn(0.5f, __fadd_rn(1.0f, mathblocks_error_function(csharp2cuda_temp_27))));
-#line 417 "ProbabilityModule.cs"
-#line 417 "ProbabilityModule.cs"
+#line 418 "ProbabilityModule.cs"
+#line 418 "ProbabilityModule.cs"
         float csharp2cuda_temp_28 = *(value);
         return isfinite(csharp2cuda_temp_28);
     }
-#line 420 "ProbabilityModule.cs"
-#line 420 "ProbabilityModule.cs"
+#line 421 "ProbabilityModule.cs"
+#line 421 "ProbabilityModule.cs"
     bool csharp2cuda_temp_29;
-#line 420 "ProbabilityModule.cs"
+#line 421 "ProbabilityModule.cs"
     if (!(((opcode) == (25))))
     {
-#line 420 "ProbabilityModule.cs"
+#line 421 "ProbabilityModule.cs"
         csharp2cuda_temp_29 = ((opcode) == (26));
     }
     else
     {
-#line 420 "ProbabilityModule.cs"
+#line 421 "ProbabilityModule.cs"
         csharp2cuda_temp_29 = true;
     }
     if (csharp2cuda_temp_29)
-#line 421 "ProbabilityModule.cs"
-    {
 #line 422 "ProbabilityModule.cs"
-        int count = 0;
+    {
 #line 423 "ProbabilityModule.cs"
+        int count = 0;
+#line 424 "ProbabilityModule.cs"
         float rate = a;
-#line 424 "ProbabilityModule.cs"
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         int* csharp2cuda_temp_30 = &(count);
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         bool csharp2cuda_temp_31 = mathblocks_probability_integer(b, csharp2cuda_temp_30);
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         bool csharp2cuda_temp_32;
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         if (!((!(csharp2cuda_temp_31))))
         {
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
             csharp2cuda_temp_32 = ((count) < (0));
         }
         else
         {
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
             csharp2cuda_temp_32 = true;
         }
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         bool csharp2cuda_temp_33;
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
         if (!(csharp2cuda_temp_32))
         {
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
             csharp2cuda_temp_33 = ((rate) < (0.0f));
         }
         else
         {
-#line 424 "ProbabilityModule.cs"
+#line 425 "ProbabilityModule.cs"
             csharp2cuda_temp_33 = true;
         }
         if (csharp2cuda_temp_33)
         {
-#line 425 "ProbabilityModule.cs"
+#line 426 "ProbabilityModule.cs"
             return false;
         }
-#line 426 "ProbabilityModule.cs"
+#line 427 "ProbabilityModule.cs"
         float sum = 0.0f;
-#line 427 "ProbabilityModule.cs"
-#line 427 "ProbabilityModule.cs"
+#line 428 "ProbabilityModule.cs"
+#line 428 "ProbabilityModule.cs"
         bool csharp2cuda_temp_34;
-#line 427 "ProbabilityModule.cs"
+#line 428 "ProbabilityModule.cs"
         if (((opcode) == (25)))
         {
-#line 427 "ProbabilityModule.cs"
+#line 428 "ProbabilityModule.cs"
             csharp2cuda_temp_34 = ((rate) == (0.0f));
         }
         else
         {
-#line 427 "ProbabilityModule.cs"
+#line 428 "ProbabilityModule.cs"
             csharp2cuda_temp_34 = false;
         }
         if (csharp2cuda_temp_34)
-#line 428 "ProbabilityModule.cs"
+#line 429 "ProbabilityModule.cs"
         {
-#line 430 "ProbabilityModule.cs"
-#line 430 "ProbabilityModule.cs"
+#line 431 "ProbabilityModule.cs"
+#line 431 "ProbabilityModule.cs"
             float* csharp2cuda_temp_35 = &(sum);
             (*(csharp2cuda_temp_35) = 1.0f);
         }
         else
         {
-#line 432 "ProbabilityModule.cs"
-            if (((opcode) == (25)))
 #line 433 "ProbabilityModule.cs"
+            if (((opcode) == (25)))
+#line 434 "ProbabilityModule.cs"
             {
-#line 437 "ProbabilityModule.cs"
+#line 438 "ProbabilityModule.cs"
                 float log_rate = mathblocks_natural_logarithm(rate);
-#line 438 "ProbabilityModule.cs"
+#line 439 "ProbabilityModule.cs"
                 int csharp2cuda_temp_36;
-#line 438 "ProbabilityModule.cs"
+#line 439 "ProbabilityModule.cs"
                 if (((rate) < (((float)(count)))))
                 {
-#line 438 "ProbabilityModule.cs"
+#line 439 "ProbabilityModule.cs"
                     csharp2cuda_temp_36 = csharp2cuda_f64_to_i32(rate);
                 }
                 else
                 {
-#line 438 "ProbabilityModule.cs"
+#line 439 "ProbabilityModule.cs"
                     csharp2cuda_temp_36 = count;
                 }
-#line 438 "ProbabilityModule.cs"
-                int peak = csharp2cuda_temp_36;
 #line 439 "ProbabilityModule.cs"
-                int first = 0;
+                int peak = csharp2cuda_temp_36;
 #line 440 "ProbabilityModule.cs"
-                bool reached = ((__fsub_rn(__fadd_rn((-(rate)), __fmul_rn(((float)(peak)), log_rate)), mathblocks_probability_log_gamma(__fadd_rn(((float)(peak)), 1.0f)))) >= ((-(104.0f))));
+                int first = 0;
 #line 441 "ProbabilityModule.cs"
-                if (reached)
+                bool reached = ((__fsub_rn(__fadd_rn((-(rate)), __fmul_rn(((float)(peak)), log_rate)), mathblocks_probability_log_gamma(__fadd_rn(((float)(peak)), 1.0f)))) >= ((-(104.0f))));
 #line 442 "ProbabilityModule.cs"
-                {
+                if (reached)
 #line 443 "ProbabilityModule.cs"
-                    int high = peak;
+                {
 #line 444 "ProbabilityModule.cs"
+                    int high = peak;
+#line 445 "ProbabilityModule.cs"
                     while (true)
                     {
                         if (!(((first) < (high))))
                             break;
-#line 445 "ProbabilityModule.cs"
+#line 446 "ProbabilityModule.cs"
                         {
-#line 446 "ProbabilityModule.cs"
-                            int csharp2cuda_temp_37 = csharp2cuda_i32_div(csharp2cuda_i32_sub(high, first), 2);
-#line 446 "ProbabilityModule.cs"
-                            int middle = csharp2cuda_i32_add(first, csharp2cuda_temp_37);
 #line 447 "ProbabilityModule.cs"
+                            int csharp2cuda_temp_37 = csharp2cuda_i32_div(csharp2cuda_i32_sub(high, first), 2);
+#line 447 "ProbabilityModule.cs"
+                            int middle = csharp2cuda_i32_add(first, csharp2cuda_temp_37);
+#line 448 "ProbabilityModule.cs"
                             if (((__fsub_rn(__fadd_rn((-(rate)), __fmul_rn(((float)(middle)), log_rate)), mathblocks_probability_log_gamma(__fadd_rn(((float)(middle)), 1.0f)))) >= ((-(104.0f)))))
                             {
-#line 448 "ProbabilityModule.cs"
-#line 448 "ProbabilityModule.cs"
+#line 449 "ProbabilityModule.cs"
+#line 449 "ProbabilityModule.cs"
                                 int* csharp2cuda_temp_38 = &(high);
                                 (*(csharp2cuda_temp_38) = middle);
                             }
                             else
                             {
-#line 450 "ProbabilityModule.cs"
-#line 450 "ProbabilityModule.cs"
+#line 451 "ProbabilityModule.cs"
+#line 451 "ProbabilityModule.cs"
                                 int* csharp2cuda_temp_39 = &(first);
                                 (*(csharp2cuda_temp_39) = csharp2cuda_i32_add(middle, 1));
                             }
                         }
                     }
-#line 452 "ProbabilityModule.cs"
+#line 453 "ProbabilityModule.cs"
                     {
-#line 452 "ProbabilityModule.cs"
+#line 453 "ProbabilityModule.cs"
                         long long index = ((long long)(first));
                         while (true)
                         {
                             if (!(((index) <= (((long long)(count))))))
                                 break;
-#line 453 "ProbabilityModule.cs"
-                            {
 #line 454 "ProbabilityModule.cs"
+                            {
+#line 455 "ProbabilityModule.cs"
                                 float exponent = __fsub_rn(__fadd_rn((-(rate)), __fmul_rn(((float)(index)), log_rate)), mathblocks_probability_log_gamma(__fadd_rn(((float)(index)), 1.0f)));
-#line 455 "ProbabilityModule.cs"
-#line 455 "ProbabilityModule.cs"
+#line 456 "ProbabilityModule.cs"
+#line 456 "ProbabilityModule.cs"
                                 bool csharp2cuda_temp_41;
-#line 455 "ProbabilityModule.cs"
+#line 456 "ProbabilityModule.cs"
                                 if (((((float)(index))) > (rate)))
                                 {
-#line 455 "ProbabilityModule.cs"
+#line 456 "ProbabilityModule.cs"
                                     csharp2cuda_temp_41 = ((exponent) < ((-(104.0f))));
                                 }
                                 else
                                 {
-#line 455 "ProbabilityModule.cs"
+#line 456 "ProbabilityModule.cs"
                                     csharp2cuda_temp_41 = false;
                                 }
                                 if (csharp2cuda_temp_41)
                                 {
-#line 456 "ProbabilityModule.cs"
+#line 457 "ProbabilityModule.cs"
                                     break;
                                 }
-#line 458 "ProbabilityModule.cs"
+#line 459 "ProbabilityModule.cs"
                                 float next_sum = __fadd_rn(sum, mathblocks_exponential(exponent));
-#line 459 "ProbabilityModule.cs"
-#line 459 "ProbabilityModule.cs"
+#line 460 "ProbabilityModule.cs"
+#line 460 "ProbabilityModule.cs"
                                 bool csharp2cuda_temp_42;
-#line 459 "ProbabilityModule.cs"
+#line 460 "ProbabilityModule.cs"
                                 if (((((float)(index))) > (rate)))
                                 {
-#line 459 "ProbabilityModule.cs"
+#line 460 "ProbabilityModule.cs"
                                     csharp2cuda_temp_42 = ((next_sum) == (sum));
                                 }
                                 else
                                 {
-#line 459 "ProbabilityModule.cs"
+#line 460 "ProbabilityModule.cs"
                                     csharp2cuda_temp_42 = false;
                                 }
                                 if (csharp2cuda_temp_42)
                                 {
-#line 460 "ProbabilityModule.cs"
+#line 461 "ProbabilityModule.cs"
                                     break;
                                 }
-#line 461 "ProbabilityModule.cs"
-#line 461 "ProbabilityModule.cs"
+#line 462 "ProbabilityModule.cs"
+#line 462 "ProbabilityModule.cs"
                                 float* csharp2cuda_temp_43 = &(sum);
                                 (*(csharp2cuda_temp_43) = next_sum);
                             }
-#line 452 "ProbabilityModule.cs"
+#line 453 "ProbabilityModule.cs"
                             long long* csharp2cuda_temp_40 = &(index);
                             csharp2cuda_i64_post_increment(*(csharp2cuda_temp_40));
                         }
@@ -4432,160 +4428,160 @@ __device__ bool mathblocks_probability_scalar_value(int opcode, float a, float b
                 }
             }
             else
-#line 466 "ProbabilityModule.cs"
+#line 467 "ProbabilityModule.cs"
             {
-#line 468 "ProbabilityModule.cs"
+#line 469 "ProbabilityModule.cs"
                 float csharp2cuda_temp_44;
-#line 468 "ProbabilityModule.cs"
+#line 469 "ProbabilityModule.cs"
                 if (((rate) == (0.0f)))
                 {
-#line 469 "ProbabilityModule.cs"
+#line 470 "ProbabilityModule.cs"
                     float csharp2cuda_temp_45;
-#line 469 "ProbabilityModule.cs"
+#line 470 "ProbabilityModule.cs"
                     if (((count) == (0)))
                     {
-#line 469 "ProbabilityModule.cs"
+#line 470 "ProbabilityModule.cs"
                         csharp2cuda_temp_45 = 1.0f;
                     }
                     else
                     {
-#line 469 "ProbabilityModule.cs"
+#line 470 "ProbabilityModule.cs"
                         csharp2cuda_temp_45 = 0.0f;
                     }
-#line 468 "ProbabilityModule.cs"
+#line 469 "ProbabilityModule.cs"
                     csharp2cuda_temp_44 = csharp2cuda_temp_45;
                 }
                 else
                 {
-#line 468 "ProbabilityModule.cs"
+#line 469 "ProbabilityModule.cs"
                     csharp2cuda_temp_44 = mathblocks_exponential(__fsub_rn(__fadd_rn((-(rate)), __fmul_rn(((float)(count)), mathblocks_natural_logarithm(rate))), mathblocks_probability_log_gamma(__fadd_rn(((float)(count)), 1.0f))));
                 }
-#line 468 "ProbabilityModule.cs"
+#line 469 "ProbabilityModule.cs"
                 float probability = csharp2cuda_temp_44;
-#line 473 "ProbabilityModule.cs"
-#line 473 "ProbabilityModule.cs"
+#line 474 "ProbabilityModule.cs"
+#line 474 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_46 = &(sum);
-#line 473 "ProbabilityModule.cs"
+#line 474 "ProbabilityModule.cs"
                 float csharp2cuda_temp_47 = *(csharp2cuda_temp_46);
                 (*(csharp2cuda_temp_46) = __fadd_rn(csharp2cuda_temp_47, probability));
             }
         }
-#line 475 "ProbabilityModule.cs"
-#line 475 "ProbabilityModule.cs"
+#line 476 "ProbabilityModule.cs"
+#line 476 "ProbabilityModule.cs"
         float* csharp2cuda_temp_48 = value;
         (*(csharp2cuda_temp_48) = sum);
-#line 476 "ProbabilityModule.cs"
+#line 477 "ProbabilityModule.cs"
         return isfinite(sum);
     }
-#line 479 "ProbabilityModule.cs"
-    if (((opcode) == (28)))
 #line 480 "ProbabilityModule.cs"
+    if (((opcode) == (28)))
+#line 481 "ProbabilityModule.cs"
     {
-#line 481 "ProbabilityModule.cs"
-#line 481 "ProbabilityModule.cs"
+#line 482 "ProbabilityModule.cs"
+#line 482 "ProbabilityModule.cs"
         float* csharp2cuda_temp_49 = value;
         (*(csharp2cuda_temp_49) = mathblocks_exponential(__fsub_rn(__fadd_rn(mathblocks_probability_log_gamma(a), mathblocks_probability_log_gamma(b)), mathblocks_probability_log_gamma(__fadd_rn(a, b)))));
     }
     else
     {
-#line 486 "ProbabilityModule.cs"
-        if (((opcode) == (29)))
 #line 487 "ProbabilityModule.cs"
+        if (((opcode) == (29)))
+#line 488 "ProbabilityModule.cs"
         {
-#line 488 "ProbabilityModule.cs"
-#line 488 "ProbabilityModule.cs"
+#line 489 "ProbabilityModule.cs"
+#line 489 "ProbabilityModule.cs"
             float* csharp2cuda_temp_50 = value;
             (*(csharp2cuda_temp_50) = mathblocks_probability_log_gamma(a));
         }
         else
         {
-#line 490 "ProbabilityModule.cs"
-            if (((opcode) == (30)))
 #line 491 "ProbabilityModule.cs"
+            if (((opcode) == (30)))
+#line 492 "ProbabilityModule.cs"
             {
-#line 492 "ProbabilityModule.cs"
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_51;
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 if (!(((a) < (0.0f))))
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_51 = ((a) > (1.0f));
                 }
                 else
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_51 = true;
                 }
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_52;
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 if (!(csharp2cuda_temp_51))
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_52 = ((b) <= (0.0f));
                 }
                 else
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_52 = true;
                 }
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_53;
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                 if (!(csharp2cuda_temp_52))
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_53 = ((c) <= (0.0f));
                 }
                 else
                 {
-#line 492 "ProbabilityModule.cs"
+#line 493 "ProbabilityModule.cs"
                     csharp2cuda_temp_53 = true;
                 }
                 if (csharp2cuda_temp_53)
                 {
-#line 493 "ProbabilityModule.cs"
+#line 494 "ProbabilityModule.cs"
                     return false;
                 }
-#line 494 "ProbabilityModule.cs"
-#line 494 "ProbabilityModule.cs"
+#line 495 "ProbabilityModule.cs"
+#line 495 "ProbabilityModule.cs"
                 float* csharp2cuda_temp_54 = value;
-#line 494 "ProbabilityModule.cs"
+#line 495 "ProbabilityModule.cs"
                 float csharp2cuda_temp_55 = mathblocks_probability_incomplete_beta(a, b, c, converged);
                 (*(csharp2cuda_temp_54) = csharp2cuda_temp_55);
-#line 496 "ProbabilityModule.cs"
-#line 496 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_56 = *(converged);
-#line 496 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
                 bool csharp2cuda_temp_57;
-#line 496 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
                 if ((!(csharp2cuda_temp_56)))
                 {
-#line 496 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
                     csharp2cuda_temp_57 = ((mathblocks_limit_incomplete_beta_policy()) == (1));
                 }
                 else
                 {
-#line 496 "ProbabilityModule.cs"
+#line 497 "ProbabilityModule.cs"
                     csharp2cuda_temp_57 = false;
                 }
                 if (csharp2cuda_temp_57)
                 {
-#line 497 "ProbabilityModule.cs"
+#line 498 "ProbabilityModule.cs"
                     return false;
                 }
             }
             else
-#line 500 "ProbabilityModule.cs"
-            {
 #line 501 "ProbabilityModule.cs"
+            {
+#line 502 "ProbabilityModule.cs"
                 return false;
             }
         }
     }
-#line 503 "ProbabilityModule.cs"
-#line 503 "ProbabilityModule.cs"
+#line 504 "ProbabilityModule.cs"
+#line 504 "ProbabilityModule.cs"
     float csharp2cuda_temp_58 = *(value);
     return isfinite(csharp2cuda_temp_58);
 }

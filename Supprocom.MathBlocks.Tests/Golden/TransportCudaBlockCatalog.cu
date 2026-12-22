@@ -638,133 +638,129 @@ static __device__ __forceinline__ short csharp2cuda_i16_pre_decrement(short& tar
 static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& target) { short result = target; target = csharp2cuda_i16_from_bits((unsigned int)(int)target - 1u); return result; }
 #endif
 
-#line 84 "TransportModule.cs"
+#line 85 "TransportModule.cs"
 __device__ void mathblocks_transport_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 70 "TransportModule.cs"
+#line 71 "TransportModule.cs"
 __device__ float mathblocks_transport_mean_pairwise(
     const float* left,
     int left_count,
     const float* right,
     int right_count);
 
-#line 84 "TransportModule.cs"
+#line 85 "TransportModule.cs"
 __device__ void mathblocks_transport_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 90 "TransportModule.cs"
-{
 #line 91 "TransportModule.cs"
+{
+#line 92 "TransportModule.cs"
     int thread = threadIdx.x;
-#line 92 "TransportModule.cs"
+#line 93 "TransportModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 92 "TransportModule.cs"
+#line 93 "TransportModule.cs"
     if (((input_count) > (0)))
     {
-#line 92 "TransportModule.cs"
+#line 93 "TransportModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 92 "TransportModule.cs"
+#line 93 "TransportModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 92 "TransportModule.cs"
+#line 93 "TransportModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 93 "TransportModule.cs"
+#line 94 "TransportModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 93 "TransportModule.cs"
+#line 94 "TransportModule.cs"
     if (((input_count) > (1)))
     {
-#line 93 "TransportModule.cs"
+#line 94 "TransportModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 93 "TransportModule.cs"
+#line 94 "TransportModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 93 "TransportModule.cs"
+#line 94 "TransportModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 94 "TransportModule.cs"
+#line 95 "TransportModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 94 "TransportModule.cs"
+#line 95 "TransportModule.cs"
     if (((input_count) > (2)))
     {
-#line 94 "TransportModule.cs"
+#line 95 "TransportModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 94 "TransportModule.cs"
+#line 95 "TransportModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 94 "TransportModule.cs"
+#line 95 "TransportModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 95 "TransportModule.cs"
+#line 96 "TransportModule.cs"
     MathBlockSlot* csharp2cuda_temp_3;
-#line 95 "TransportModule.cs"
+#line 96 "TransportModule.cs"
     if (((input_count) > (3)))
     {
-#line 95 "TransportModule.cs"
+#line 96 "TransportModule.cs"
         csharp2cuda_temp_3 = (inputs)[3];
     }
     else
     {
-#line 95 "TransportModule.cs"
+#line 96 "TransportModule.cs"
         csharp2cuda_temp_3 = ((MathBlockSlot*)(nullptr));
     }
-#line 95 "TransportModule.cs"
+#line 96 "TransportModule.cs"
     const MathBlockSlot* fourth = csharp2cuda_temp_3;
-#line 96 "TransportModule.cs"
+#line 97 "TransportModule.cs"
     MathBlockSlot* csharp2cuda_temp_4;
-#line 96 "TransportModule.cs"
+#line 97 "TransportModule.cs"
     if (((input_count) > (4)))
     {
-#line 96 "TransportModule.cs"
+#line 97 "TransportModule.cs"
         csharp2cuda_temp_4 = (inputs)[4];
     }
     else
     {
-#line 96 "TransportModule.cs"
+#line 97 "TransportModule.cs"
         csharp2cuda_temp_4 = ((MathBlockSlot*)(nullptr));
     }
-#line 96 "TransportModule.cs"
-    const MathBlockSlot* fifth = csharp2cuda_temp_4;
 #line 97 "TransportModule.cs"
-    if (((thread) == (0)))
+    const MathBlockSlot* fifth = csharp2cuda_temp_4;
 #line 98 "TransportModule.cs"
+    if (((thread) == (0)))
+#line 99 "TransportModule.cs"
     {
-#line 99 "TransportModule.cs"
-#line 99 "TransportModule.cs"
+#line 100 "TransportModule.cs"
+#line 100 "TransportModule.cs"
         float* csharp2cuda_temp_5 = &((output)->scalar_value);
         (*(csharp2cuda_temp_5) = 0.0f);
-#line 100 "TransportModule.cs"
-#line 100 "TransportModule.cs"
+#line 101 "TransportModule.cs"
+#line 101 "TransportModule.cs"
         int* csharp2cuda_temp_6 = &((output)->boolean_value);
         (*(csharp2cuda_temp_6) = 0);
-#line 101 "TransportModule.cs"
-#line 101 "TransportModule.cs"
+#line 102 "TransportModule.cs"
+#line 102 "TransportModule.cs"
         int* csharp2cuda_temp_7 = &((output)->rows);
         (*(csharp2cuda_temp_7) = 0);
-#line 102 "TransportModule.cs"
-#line 102 "TransportModule.cs"
-        int* csharp2cuda_temp_8 = &((output)->columns);
+#line 103 "TransportModule.cs"
+#line 103 "TransportModule.cs"
+        int* csharp2cuda_temp_8 = &((output)->count);
         (*(csharp2cuda_temp_8) = 0);
-#line 103 "TransportModule.cs"
-#line 103 "TransportModule.cs"
-        int* csharp2cuda_temp_9 = &((output)->count);
-        (*(csharp2cuda_temp_9) = 0);
 #line 104 "TransportModule.cs"
 #line 104 "TransportModule.cs"
-        int* csharp2cuda_temp_10 = &((output)->valid);
-        (*(csharp2cuda_temp_10) = 1);
+        int* csharp2cuda_temp_9 = &((output)->valid);
+        (*(csharp2cuda_temp_9) = 1);
 #line 105 "TransportModule.cs"
         {
 #line 105 "TransportModule.cs"
@@ -775,34 +771,34 @@ __device__ void mathblocks_transport_dispatch(
                     break;
 #line 106 "TransportModule.cs"
 #line 106 "TransportModule.cs"
-                MathBlockSlot* csharp2cuda_temp_12 = (inputs)[index];
+                MathBlockSlot* csharp2cuda_temp_11 = (inputs)[index];
 #line 106 "TransportModule.cs"
-                bool csharp2cuda_temp_13;
+                bool csharp2cuda_temp_12;
 #line 106 "TransportModule.cs"
-                if (!(((((void*)(csharp2cuda_temp_12))) == (((void*)(nullptr))))))
+                if (!(((((void*)(csharp2cuda_temp_11))) == (((void*)(nullptr))))))
                 {
 #line 106 "TransportModule.cs"
-                    MathBlockSlot* csharp2cuda_temp_14 = (inputs)[index];
+                    MathBlockSlot* csharp2cuda_temp_13 = (inputs)[index];
 #line 106 "TransportModule.cs"
-                    bool csharp2cuda_temp_15 = (csharp2cuda_temp_14)->valid;
+                    bool csharp2cuda_temp_14 = (csharp2cuda_temp_13)->valid;
 #line 106 "TransportModule.cs"
-                    csharp2cuda_temp_13 = (!(csharp2cuda_temp_15));
+                    csharp2cuda_temp_12 = (!(csharp2cuda_temp_14));
                 }
                 else
                 {
 #line 106 "TransportModule.cs"
-                    csharp2cuda_temp_13 = true;
+                    csharp2cuda_temp_12 = true;
                 }
-                if (csharp2cuda_temp_13)
+                if (csharp2cuda_temp_12)
                 {
 #line 106 "TransportModule.cs"
 #line 106 "TransportModule.cs"
-                    int* csharp2cuda_temp_16 = &((output)->valid);
-                    (*(csharp2cuda_temp_16) = 0);
+                    int* csharp2cuda_temp_15 = &((output)->valid);
+                    (*(csharp2cuda_temp_15) = 0);
                 }
 #line 105 "TransportModule.cs"
-                int* csharp2cuda_temp_11 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_11));
+                int* csharp2cuda_temp_10 = &(index);
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_10));
             }
         }
     }
@@ -810,88 +806,88 @@ __device__ void mathblocks_transport_dispatch(
     __syncthreads();
 #line 109 "TransportModule.cs"
 #line 109 "TransportModule.cs"
-    bool csharp2cuda_temp_17 = (output)->valid;
-    if ((!(csharp2cuda_temp_17)))
+    bool csharp2cuda_temp_16 = (output)->valid;
+    if ((!(csharp2cuda_temp_16)))
     {
 #line 110 "TransportModule.cs"
         return;
     }
 #line 112 "TransportModule.cs"
-    float* csharp2cuda_temp_18;
+    float* csharp2cuda_temp_17;
 #line 112 "TransportModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
 #line 112 "TransportModule.cs"
-        csharp2cuda_temp_18 = ((float*)(nullptr));
+        csharp2cuda_temp_17 = ((float*)(nullptr));
     }
     else
     {
 #line 112 "TransportModule.cs"
-        unsigned long long csharp2cuda_temp_19 = (first)->data_pointer;
+        unsigned long long csharp2cuda_temp_18 = (first)->data_pointer;
 #line 112 "TransportModule.cs"
-        csharp2cuda_temp_18 = ((float*)(csharp2cuda_temp_19));
+        csharp2cuda_temp_17 = ((float*)(csharp2cuda_temp_18));
     }
 #line 112 "TransportModule.cs"
-    const float* a = csharp2cuda_temp_18;
+    const float* a = csharp2cuda_temp_17;
 #line 113 "TransportModule.cs"
-    float* csharp2cuda_temp_20;
+    float* csharp2cuda_temp_19;
 #line 113 "TransportModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
 #line 113 "TransportModule.cs"
-        csharp2cuda_temp_20 = ((float*)(nullptr));
+        csharp2cuda_temp_19 = ((float*)(nullptr));
     }
     else
     {
 #line 113 "TransportModule.cs"
-        unsigned long long csharp2cuda_temp_21 = (second)->data_pointer;
+        unsigned long long csharp2cuda_temp_20 = (second)->data_pointer;
 #line 113 "TransportModule.cs"
-        csharp2cuda_temp_20 = ((float*)(csharp2cuda_temp_21));
+        csharp2cuda_temp_19 = ((float*)(csharp2cuda_temp_20));
     }
 #line 113 "TransportModule.cs"
-    const float* b = csharp2cuda_temp_20;
+    const float* b = csharp2cuda_temp_19;
 #line 114 "TransportModule.cs"
-    float* csharp2cuda_temp_22;
+    float* csharp2cuda_temp_21;
 #line 114 "TransportModule.cs"
     if (((((void*)(third))) == (((void*)(nullptr)))))
     {
 #line 114 "TransportModule.cs"
-        csharp2cuda_temp_22 = ((float*)(nullptr));
+        csharp2cuda_temp_21 = ((float*)(nullptr));
     }
     else
     {
 #line 114 "TransportModule.cs"
-        unsigned long long csharp2cuda_temp_23 = (third)->data_pointer;
+        unsigned long long csharp2cuda_temp_22 = (third)->data_pointer;
 #line 114 "TransportModule.cs"
-        csharp2cuda_temp_22 = ((float*)(csharp2cuda_temp_23));
+        csharp2cuda_temp_21 = ((float*)(csharp2cuda_temp_22));
     }
 #line 114 "TransportModule.cs"
-    const float* c = csharp2cuda_temp_22;
+    const float* c = csharp2cuda_temp_21;
 #line 115 "TransportModule.cs"
-    float* csharp2cuda_temp_24;
+    float* csharp2cuda_temp_23;
 #line 115 "TransportModule.cs"
     if (((((void*)(fourth))) == (((void*)(nullptr)))))
     {
 #line 115 "TransportModule.cs"
-        csharp2cuda_temp_24 = ((float*)(nullptr));
+        csharp2cuda_temp_23 = ((float*)(nullptr));
     }
     else
     {
 #line 115 "TransportModule.cs"
-        unsigned long long csharp2cuda_temp_25 = (fourth)->data_pointer;
+        unsigned long long csharp2cuda_temp_24 = (fourth)->data_pointer;
 #line 115 "TransportModule.cs"
-        csharp2cuda_temp_24 = ((float*)(csharp2cuda_temp_25));
+        csharp2cuda_temp_23 = ((float*)(csharp2cuda_temp_24));
     }
 #line 115 "TransportModule.cs"
-    const float* d = csharp2cuda_temp_24;
+    const float* d = csharp2cuda_temp_23;
 #line 116 "TransportModule.cs"
-    unsigned long long csharp2cuda_temp_26 = (output)->data_pointer;
+    unsigned long long csharp2cuda_temp_25 = (output)->data_pointer;
 #line 116 "TransportModule.cs"
-    float* result = ((float*)(csharp2cuda_temp_26));
+    float* result = ((float*)(csharp2cuda_temp_25));
 #line 117 "TransportModule.cs"
-    unsigned long long csharp2cuda_temp_27 = (output)->scratch_pointer;
+    unsigned long long csharp2cuda_temp_26 = (output)->scratch_pointer;
 #line 117 "TransportModule.cs"
-    float* scratch = ((float*)(csharp2cuda_temp_27));
+    float* scratch = ((float*)(csharp2cuda_temp_26));
 #line 119 "TransportModule.cs"
     if (((thread) == (0)))
 #line 120 "TransportModule.cs"
@@ -903,33 +899,33 @@ __device__ void mathblocks_transport_dispatch(
             case 0:
 #line 124 "TransportModule.cs"
 #line 124 "TransportModule.cs"
-                int csharp2cuda_temp_28 = (first)->rows;
+                int csharp2cuda_temp_27 = (first)->rows;
 #line 124 "TransportModule.cs"
-                int csharp2cuda_temp_29 = (first)->columns;
+                int csharp2cuda_temp_28 = (first)->columns;
 #line 124 "TransportModule.cs"
-                bool csharp2cuda_temp_30;
+                bool csharp2cuda_temp_29;
 #line 124 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_28) != (csharp2cuda_temp_29))))
+                if (!(((csharp2cuda_temp_27) != (csharp2cuda_temp_28))))
                 {
 #line 124 "TransportModule.cs"
-                    int csharp2cuda_temp_31 = (second)->count;
+                    int csharp2cuda_temp_30 = (second)->count;
 #line 124 "TransportModule.cs"
-                    int csharp2cuda_temp_32 = (first)->rows;
+                    int csharp2cuda_temp_31 = (first)->rows;
 #line 124 "TransportModule.cs"
-                    csharp2cuda_temp_30 = ((csharp2cuda_temp_31) != (csharp2cuda_temp_32));
+                    csharp2cuda_temp_29 = ((csharp2cuda_temp_30) != (csharp2cuda_temp_31));
                 }
                 else
                 {
 #line 124 "TransportModule.cs"
-                    csharp2cuda_temp_30 = true;
+                    csharp2cuda_temp_29 = true;
                 }
-                if (csharp2cuda_temp_30)
+                if (csharp2cuda_temp_29)
 #line 125 "TransportModule.cs"
                 {
 #line 126 "TransportModule.cs"
 #line 126 "TransportModule.cs"
-                    int* csharp2cuda_temp_33 = &((output)->valid);
-                    (*(csharp2cuda_temp_33) = 0);
+                    int* csharp2cuda_temp_32 = &((output)->valid);
+                    (*(csharp2cuda_temp_32) = 0);
 #line 127 "TransportModule.cs"
                     break;
                 }
@@ -944,8 +940,8 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 131 "TransportModule.cs"
-                            int csharp2cuda_temp_35 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_35))))
+                            int csharp2cuda_temp_34 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_34))))
                                 break;
 #line 132 "TransportModule.cs"
                             {
@@ -953,56 +949,56 @@ __device__ void mathblocks_transport_dispatch(
                                 int column = 0;
 #line 134 "TransportModule.cs"
 #line 134 "TransportModule.cs"
-                                float csharp2cuda_temp_36 = (b)[row];
+                                float csharp2cuda_temp_35 = (b)[row];
 #line 134 "TransportModule.cs"
-                                int* csharp2cuda_temp_37 = &(column);
+                                int* csharp2cuda_temp_36 = &(column);
 #line 134 "TransportModule.cs"
-                                bool csharp2cuda_temp_38 = mathblocks_nonnegative_integer(csharp2cuda_temp_36, csharp2cuda_temp_37);
+                                bool csharp2cuda_temp_37 = mathblocks_nonnegative_integer(csharp2cuda_temp_35, csharp2cuda_temp_36);
 #line 134 "TransportModule.cs"
-                                bool csharp2cuda_temp_39;
+                                bool csharp2cuda_temp_38;
 #line 134 "TransportModule.cs"
-                                if (!((!(csharp2cuda_temp_38))))
+                                if (!((!(csharp2cuda_temp_37))))
                                 {
 #line 134 "TransportModule.cs"
-                                    int csharp2cuda_temp_40 = (first)->columns;
+                                    int csharp2cuda_temp_39 = (first)->columns;
 #line 134 "TransportModule.cs"
-                                    csharp2cuda_temp_39 = ((column) >= (csharp2cuda_temp_40));
+                                    csharp2cuda_temp_38 = ((column) >= (csharp2cuda_temp_39));
                                 }
                                 else
                                 {
 #line 134 "TransportModule.cs"
-                                    csharp2cuda_temp_39 = true;
+                                    csharp2cuda_temp_38 = true;
                                 }
-                                if (csharp2cuda_temp_39)
+                                if (csharp2cuda_temp_38)
 #line 135 "TransportModule.cs"
                                 {
 #line 136 "TransportModule.cs"
 #line 136 "TransportModule.cs"
-                                    int* csharp2cuda_temp_41 = &((output)->valid);
-                                    (*(csharp2cuda_temp_41) = 0);
+                                    int* csharp2cuda_temp_40 = &((output)->valid);
+                                    (*(csharp2cuda_temp_40) = 0);
 #line 137 "TransportModule.cs"
                                     break;
                                 }
 #line 139 "TransportModule.cs"
 #line 139 "TransportModule.cs"
-                                float* csharp2cuda_temp_42 = &(total);
+                                float* csharp2cuda_temp_41 = &(total);
 #line 139 "TransportModule.cs"
-                                float csharp2cuda_temp_43 = *(csharp2cuda_temp_42);
+                                float csharp2cuda_temp_42 = *(csharp2cuda_temp_41);
 #line 139 "TransportModule.cs"
-                                int csharp2cuda_temp_44 = (first)->columns;
+                                int csharp2cuda_temp_43 = (first)->columns;
 #line 139 "TransportModule.cs"
-                                float csharp2cuda_temp_45 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_44), column)];
-                                (*(csharp2cuda_temp_42) = __fadd_rn(csharp2cuda_temp_43, csharp2cuda_temp_45));
+                                float csharp2cuda_temp_44 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_43), column)];
+                                (*(csharp2cuda_temp_41) = __fadd_rn(csharp2cuda_temp_42, csharp2cuda_temp_44));
                             }
 #line 131 "TransportModule.cs"
-                            int* csharp2cuda_temp_34 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_34));
+                            int* csharp2cuda_temp_33 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_33));
                         }
                     }
 #line 141 "TransportModule.cs"
 #line 141 "TransportModule.cs"
-                    float* csharp2cuda_temp_46 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_46) = total);
+                    float* csharp2cuda_temp_45 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_45) = total);
 #line 142 "TransportModule.cs"
                     break;
                 }
@@ -1010,33 +1006,33 @@ __device__ void mathblocks_transport_dispatch(
             case 1:
 #line 145 "TransportModule.cs"
 #line 145 "TransportModule.cs"
-                int csharp2cuda_temp_47 = (first)->rows;
+                int csharp2cuda_temp_46 = (first)->rows;
 #line 145 "TransportModule.cs"
-                int csharp2cuda_temp_48 = (second)->rows;
+                int csharp2cuda_temp_47 = (second)->rows;
 #line 145 "TransportModule.cs"
-                bool csharp2cuda_temp_49;
+                bool csharp2cuda_temp_48;
 #line 145 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_47) != (csharp2cuda_temp_48))))
+                if (!(((csharp2cuda_temp_46) != (csharp2cuda_temp_47))))
                 {
 #line 145 "TransportModule.cs"
-                    int csharp2cuda_temp_50 = (first)->columns;
+                    int csharp2cuda_temp_49 = (first)->columns;
 #line 145 "TransportModule.cs"
-                    int csharp2cuda_temp_51 = (second)->columns;
+                    int csharp2cuda_temp_50 = (second)->columns;
 #line 145 "TransportModule.cs"
-                    csharp2cuda_temp_49 = ((csharp2cuda_temp_50) != (csharp2cuda_temp_51));
+                    csharp2cuda_temp_48 = ((csharp2cuda_temp_49) != (csharp2cuda_temp_50));
                 }
                 else
                 {
 #line 145 "TransportModule.cs"
-                    csharp2cuda_temp_49 = true;
+                    csharp2cuda_temp_48 = true;
                 }
-                if (csharp2cuda_temp_49)
+                if (csharp2cuda_temp_48)
 #line 146 "TransportModule.cs"
                 {
 #line 147 "TransportModule.cs"
 #line 147 "TransportModule.cs"
-                    int* csharp2cuda_temp_52 = &((output)->valid);
-                    (*(csharp2cuda_temp_52) = 0);
+                    int* csharp2cuda_temp_51 = &((output)->valid);
+                    (*(csharp2cuda_temp_51) = 0);
 #line 148 "TransportModule.cs"
                     break;
                 }
@@ -1051,8 +1047,8 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 152 "TransportModule.cs"
-                            int csharp2cuda_temp_54 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_54))))
+                            int csharp2cuda_temp_53 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_53))))
                                 break;
 #line 153 "TransportModule.cs"
                             {
@@ -1061,37 +1057,37 @@ __device__ void mathblocks_transport_dispatch(
                                 while (true)
                                 {
 #line 153 "TransportModule.cs"
-                                    int csharp2cuda_temp_56 = (first)->columns;
-                                    if (!(((column) < (csharp2cuda_temp_56))))
+                                    int csharp2cuda_temp_55 = (first)->columns;
+                                    if (!(((column) < (csharp2cuda_temp_55))))
                                         break;
 #line 154 "TransportModule.cs"
 #line 154 "TransportModule.cs"
-                                    float* csharp2cuda_temp_57 = &(total);
+                                    float* csharp2cuda_temp_56 = &(total);
 #line 154 "TransportModule.cs"
-                                    float csharp2cuda_temp_58 = *(csharp2cuda_temp_57);
+                                    float csharp2cuda_temp_57 = *(csharp2cuda_temp_56);
 #line 154 "TransportModule.cs"
-                                    int csharp2cuda_temp_59 = (first)->columns;
+                                    int csharp2cuda_temp_58 = (first)->columns;
 #line 154 "TransportModule.cs"
-                                    float csharp2cuda_temp_60 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_59), column)];
+                                    float csharp2cuda_temp_59 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_58), column)];
 #line 155 "TransportModule.cs"
-                                    int csharp2cuda_temp_61 = (first)->columns;
+                                    int csharp2cuda_temp_60 = (first)->columns;
 #line 155 "TransportModule.cs"
-                                    float csharp2cuda_temp_62 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_61), column)];
-                                    (*(csharp2cuda_temp_57) = __fadd_rn(csharp2cuda_temp_58, __fmul_rn(csharp2cuda_temp_60, csharp2cuda_temp_62)));
+                                    float csharp2cuda_temp_61 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_60), column)];
+                                    (*(csharp2cuda_temp_56) = __fadd_rn(csharp2cuda_temp_57, __fmul_rn(csharp2cuda_temp_59, csharp2cuda_temp_61)));
 #line 153 "TransportModule.cs"
-                                    int* csharp2cuda_temp_55 = &(column);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_55));
+                                    int* csharp2cuda_temp_54 = &(column);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_54));
                                 }
                             }
 #line 152 "TransportModule.cs"
-                            int* csharp2cuda_temp_53 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_53));
+                            int* csharp2cuda_temp_52 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_52));
                         }
                     }
 #line 156 "TransportModule.cs"
 #line 156 "TransportModule.cs"
-                    float* csharp2cuda_temp_63 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_63) = total);
+                    float* csharp2cuda_temp_62 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_62) = total);
 #line 157 "TransportModule.cs"
                     break;
                 }
@@ -1099,58 +1095,58 @@ __device__ void mathblocks_transport_dispatch(
             case 2:
 #line 160 "TransportModule.cs"
 #line 160 "TransportModule.cs"
-                int csharp2cuda_temp_64 = (first)->count;
+                int csharp2cuda_temp_63 = (first)->count;
 #line 160 "TransportModule.cs"
-                bool csharp2cuda_temp_65;
+                bool csharp2cuda_temp_64;
 #line 160 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_64) <= (0))))
+                if (!(((csharp2cuda_temp_63) <= (0))))
                 {
 #line 160 "TransportModule.cs"
-                    int csharp2cuda_temp_66 = (second)->count;
+                    int csharp2cuda_temp_65 = (second)->count;
 #line 160 "TransportModule.cs"
-                    csharp2cuda_temp_65 = ((csharp2cuda_temp_66) <= (0));
+                    csharp2cuda_temp_64 = ((csharp2cuda_temp_65) <= (0));
                 }
                 else
                 {
 #line 160 "TransportModule.cs"
-                    csharp2cuda_temp_65 = true;
+                    csharp2cuda_temp_64 = true;
                 }
-                if (csharp2cuda_temp_65)
+                if (csharp2cuda_temp_64)
 #line 161 "TransportModule.cs"
                 {
 #line 162 "TransportModule.cs"
 #line 162 "TransportModule.cs"
-                    int* csharp2cuda_temp_67 = &((output)->valid);
-                    (*(csharp2cuda_temp_67) = 0);
+                    int* csharp2cuda_temp_66 = &((output)->valid);
+                    (*(csharp2cuda_temp_66) = 0);
 #line 163 "TransportModule.cs"
                     break;
                 }
 #line 165 "TransportModule.cs"
                 {
 #line 167 "TransportModule.cs"
-                    int csharp2cuda_temp_68 = (first)->count;
+                    int csharp2cuda_temp_67 = (first)->count;
 #line 167 "TransportModule.cs"
-                    int csharp2cuda_temp_69 = (second)->count;
+                    int csharp2cuda_temp_68 = (second)->count;
 #line 166 "TransportModule.cs"
-                    float cross = mathblocks_transport_mean_pairwise(a, csharp2cuda_temp_68, b, csharp2cuda_temp_69);
+                    float cross = mathblocks_transport_mean_pairwise(a, csharp2cuda_temp_67, b, csharp2cuda_temp_68);
+#line 169 "TransportModule.cs"
+                    int csharp2cuda_temp_69 = (first)->count;
 #line 169 "TransportModule.cs"
                     int csharp2cuda_temp_70 = (first)->count;
-#line 169 "TransportModule.cs"
-                    int csharp2cuda_temp_71 = (first)->count;
 #line 168 "TransportModule.cs"
-                    float left_within = mathblocks_transport_mean_pairwise(a, csharp2cuda_temp_70, a, csharp2cuda_temp_71);
+                    float left_within = mathblocks_transport_mean_pairwise(a, csharp2cuda_temp_69, a, csharp2cuda_temp_70);
+#line 171 "TransportModule.cs"
+                    int csharp2cuda_temp_71 = (second)->count;
 #line 171 "TransportModule.cs"
                     int csharp2cuda_temp_72 = (second)->count;
-#line 171 "TransportModule.cs"
-                    int csharp2cuda_temp_73 = (second)->count;
 #line 170 "TransportModule.cs"
-                    float right_within = mathblocks_transport_mean_pairwise(b, csharp2cuda_temp_72, b, csharp2cuda_temp_73);
+                    float right_within = mathblocks_transport_mean_pairwise(b, csharp2cuda_temp_71, b, csharp2cuda_temp_72);
 #line 172 "TransportModule.cs"
                     float squared = __fsub_rn(__fsub_rn(__fmul_rn(2.0f, cross), left_within), right_within);
 #line 174 "TransportModule.cs"
 #line 174 "TransportModule.cs"
-                    float* csharp2cuda_temp_74 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_74) = mathblocks_square_root(mathblocks_maximum(squared, 0.0f)));
+                    float* csharp2cuda_temp_73 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_73) = mathblocks_square_root(mathblocks_maximum(squared, 0.0f)));
 #line 175 "TransportModule.cs"
                     break;
                 }
@@ -1158,44 +1154,44 @@ __device__ void mathblocks_transport_dispatch(
             case 3:
 #line 178 "TransportModule.cs"
 #line 178 "TransportModule.cs"
-                int csharp2cuda_temp_75 = (first)->rows;
+                int csharp2cuda_temp_74 = (first)->rows;
 #line 178 "TransportModule.cs"
-                int csharp2cuda_temp_76 = (first)->columns;
+                int csharp2cuda_temp_75 = (first)->columns;
 #line 178 "TransportModule.cs"
-                bool csharp2cuda_temp_77;
+                bool csharp2cuda_temp_76;
 #line 178 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_75) != (csharp2cuda_temp_76))))
+                if (!(((csharp2cuda_temp_74) != (csharp2cuda_temp_75))))
                 {
 #line 178 "TransportModule.cs"
-                    int csharp2cuda_temp_78 = (first)->rows;
+                    int csharp2cuda_temp_77 = (first)->rows;
 #line 178 "TransportModule.cs"
-                    csharp2cuda_temp_77 = ((csharp2cuda_temp_78) > (mathblocks_limit_explicit_subset_size()));
+                    csharp2cuda_temp_76 = ((csharp2cuda_temp_77) > (mathblocks_limit_explicit_subset_size()));
                 }
                 else
                 {
 #line 178 "TransportModule.cs"
-                    csharp2cuda_temp_77 = true;
+                    csharp2cuda_temp_76 = true;
                 }
 #line 178 "TransportModule.cs"
-                bool csharp2cuda_temp_79;
+                bool csharp2cuda_temp_78;
 #line 178 "TransportModule.cs"
-                if (!(csharp2cuda_temp_77))
+                if (!(csharp2cuda_temp_76))
                 {
 #line 178 "TransportModule.cs"
-                    csharp2cuda_temp_79 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    csharp2cuda_temp_78 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
 #line 178 "TransportModule.cs"
-                    csharp2cuda_temp_79 = true;
+                    csharp2cuda_temp_78 = true;
                 }
-                if (csharp2cuda_temp_79)
+                if (csharp2cuda_temp_78)
 #line 179 "TransportModule.cs"
                 {
 #line 180 "TransportModule.cs"
 #line 180 "TransportModule.cs"
-                    int* csharp2cuda_temp_80 = &((output)->valid);
-                    (*(csharp2cuda_temp_80) = 0);
+                    int* csharp2cuda_temp_79 = &((output)->valid);
+                    (*(csharp2cuda_temp_79) = 0);
 #line 181 "TransportModule.cs"
                     break;
                 }
@@ -1225,26 +1221,26 @@ __device__ void mathblocks_transport_dispatch(
                             {
 #line 192 "TransportModule.cs"
 #line 192 "TransportModule.cs"
-                                float* csharp2cuda_temp_82 = &((values)[index]);
-                                (*(csharp2cuda_temp_82) = mathblocks_positive_infinity());
+                                float* csharp2cuda_temp_81 = &((values)[index]);
+                                (*(csharp2cuda_temp_81) = mathblocks_positive_infinity());
 #line 193 "TransportModule.cs"
 #line 193 "TransportModule.cs"
-                                int* csharp2cuda_temp_83 = &((previous_mask)[index]);
+                                int* csharp2cuda_temp_82 = &((previous_mask)[index]);
+                                (*(csharp2cuda_temp_82) = 0);
+#line 194 "TransportModule.cs"
+#line 194 "TransportModule.cs"
+                                int* csharp2cuda_temp_83 = &((chosen_column)[index]);
                                 (*(csharp2cuda_temp_83) = 0);
-#line 194 "TransportModule.cs"
-#line 194 "TransportModule.cs"
-                                int* csharp2cuda_temp_84 = &((chosen_column)[index]);
-                                (*(csharp2cuda_temp_84) = 0);
                             }
 #line 190 "TransportModule.cs"
-                            int* csharp2cuda_temp_81 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_81));
+                            int* csharp2cuda_temp_80 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_80));
                         }
                     }
 #line 196 "TransportModule.cs"
 #line 196 "TransportModule.cs"
-                    float* csharp2cuda_temp_85 = &((values)[0]);
-                    (*(csharp2cuda_temp_85) = 0.0f);
+                    float* csharp2cuda_temp_84 = &((values)[0]);
+                    (*(csharp2cuda_temp_84) = 0.0f);
 #line 197 "TransportModule.cs"
                     {
 #line 197 "TransportModule.cs"
@@ -1259,21 +1255,21 @@ __device__ void mathblocks_transport_dispatch(
                                 int row = mathblocks_advanced_popcount(mask);
 #line 200 "TransportModule.cs"
 #line 200 "TransportModule.cs"
-                                bool csharp2cuda_temp_87;
+                                bool csharp2cuda_temp_86;
 #line 200 "TransportModule.cs"
                                 if (!(((row) >= (size))))
                                 {
 #line 200 "TransportModule.cs"
-                                    float csharp2cuda_temp_88 = (values)[mask];
+                                    float csharp2cuda_temp_87 = (values)[mask];
 #line 200 "TransportModule.cs"
-                                    csharp2cuda_temp_87 = (!(isfinite(csharp2cuda_temp_88)));
+                                    csharp2cuda_temp_86 = (!(isfinite(csharp2cuda_temp_87)));
                                 }
                                 else
                                 {
 #line 200 "TransportModule.cs"
-                                    csharp2cuda_temp_87 = true;
+                                    csharp2cuda_temp_86 = true;
                                 }
-                                if (csharp2cuda_temp_87)
+                                if (csharp2cuda_temp_86)
                                 {
 #line 201 "TransportModule.cs"
                                     goto csharp2cuda_for_continue_6;
@@ -1297,43 +1293,43 @@ __device__ void mathblocks_transport_dispatch(
 #line 206 "TransportModule.cs"
                                             int next = csharp2cuda_i32_or(mask, csharp2cuda_i32_shl(1, column));
 #line 207 "TransportModule.cs"
-                                            float csharp2cuda_temp_90 = (values)[mask];
+                                            float csharp2cuda_temp_89 = (values)[mask];
 #line 207 "TransportModule.cs"
-                                            float csharp2cuda_temp_91 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
+                                            float csharp2cuda_temp_90 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
 #line 207 "TransportModule.cs"
-                                            float candidate = __fadd_rn(csharp2cuda_temp_90, csharp2cuda_temp_91);
+                                            float candidate = __fadd_rn(csharp2cuda_temp_89, csharp2cuda_temp_90);
 #line 208 "TransportModule.cs"
 #line 208 "TransportModule.cs"
-                                            float csharp2cuda_temp_92 = (values)[next];
-                                            if (((candidate) >= (csharp2cuda_temp_92)))
+                                            float csharp2cuda_temp_91 = (values)[next];
+                                            if (((candidate) >= (csharp2cuda_temp_91)))
                                             {
 #line 209 "TransportModule.cs"
                                                 goto csharp2cuda_for_continue_5;
                                             }
 #line 210 "TransportModule.cs"
 #line 210 "TransportModule.cs"
-                                            float* csharp2cuda_temp_93 = &((values)[next]);
-                                            (*(csharp2cuda_temp_93) = candidate);
+                                            float* csharp2cuda_temp_92 = &((values)[next]);
+                                            (*(csharp2cuda_temp_92) = candidate);
 #line 211 "TransportModule.cs"
 #line 211 "TransportModule.cs"
-                                            int* csharp2cuda_temp_94 = &((previous_mask)[next]);
-                                            (*(csharp2cuda_temp_94) = mask);
+                                            int* csharp2cuda_temp_93 = &((previous_mask)[next]);
+                                            (*(csharp2cuda_temp_93) = mask);
 #line 212 "TransportModule.cs"
 #line 212 "TransportModule.cs"
-                                            int* csharp2cuda_temp_95 = &((chosen_column)[next]);
-                                            (*(csharp2cuda_temp_95) = column);
+                                            int* csharp2cuda_temp_94 = &((chosen_column)[next]);
+                                            (*(csharp2cuda_temp_94) = column);
                                         }
                                         csharp2cuda_for_continue_5:
 #line 202 "TransportModule.cs"
-                                        int* csharp2cuda_temp_89 = &(column);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_89));
+                                        int* csharp2cuda_temp_88 = &(column);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_88));
                                     }
                                 }
                             }
                             csharp2cuda_for_continue_6:
 #line 197 "TransportModule.cs"
-                            int* csharp2cuda_temp_86 = &(mask);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_86));
+                            int* csharp2cuda_temp_85 = &(mask);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_85));
                         }
                     }
 #line 215 "TransportModule.cs"
@@ -1350,20 +1346,20 @@ __device__ void mathblocks_transport_dispatch(
                             {
 #line 218 "TransportModule.cs"
 #line 218 "TransportModule.cs"
-                                float* csharp2cuda_temp_97 = &((result)[row]);
+                                float* csharp2cuda_temp_96 = &((result)[row]);
 #line 218 "TransportModule.cs"
-                                int csharp2cuda_temp_98 = (chosen_column)[current];
-                                (*(csharp2cuda_temp_97) = ((float)(csharp2cuda_temp_98)));
+                                int csharp2cuda_temp_97 = (chosen_column)[current];
+                                (*(csharp2cuda_temp_96) = ((float)(csharp2cuda_temp_97)));
 #line 219 "TransportModule.cs"
 #line 219 "TransportModule.cs"
-                                int* csharp2cuda_temp_99 = &(current);
+                                int* csharp2cuda_temp_98 = &(current);
 #line 219 "TransportModule.cs"
-                                int csharp2cuda_temp_100 = (previous_mask)[current];
-                                (*(csharp2cuda_temp_99) = csharp2cuda_temp_100);
+                                int csharp2cuda_temp_99 = (previous_mask)[current];
+                                (*(csharp2cuda_temp_98) = csharp2cuda_temp_99);
                             }
 #line 216 "TransportModule.cs"
-                            int* csharp2cuda_temp_96 = &(row);
-                            csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_96));
+                            int* csharp2cuda_temp_95 = &(row);
+                            csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_95));
                         }
                     }
 #line 221 "TransportModule.cs"
@@ -1373,35 +1369,35 @@ __device__ void mathblocks_transport_dispatch(
             case 4:
 #line 224 "TransportModule.cs"
 #line 224 "TransportModule.cs"
-                int csharp2cuda_temp_101 = (first)->count;
+                int csharp2cuda_temp_100 = (first)->count;
 #line 224 "TransportModule.cs"
-                int csharp2cuda_temp_102 = (second)->count;
-                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_101, csharp2cuda_temp_102);
+                int csharp2cuda_temp_101 = (second)->count;
+                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_100, csharp2cuda_temp_101);
 #line 225 "TransportModule.cs"
 #line 225 "TransportModule.cs"
-                int csharp2cuda_temp_103 = (first)->count;
+                int csharp2cuda_temp_102 = (first)->count;
 #line 225 "TransportModule.cs"
-                bool csharp2cuda_temp_104;
+                bool csharp2cuda_temp_103;
 #line 225 "TransportModule.cs"
-                if (!((!(mathblocks_advanced_distribution(a, csharp2cuda_temp_103)))))
+                if (!((!(mathblocks_advanced_distribution(a, csharp2cuda_temp_102)))))
                 {
 #line 226 "TransportModule.cs"
-                    int csharp2cuda_temp_105 = (second)->count;
+                    int csharp2cuda_temp_104 = (second)->count;
 #line 225 "TransportModule.cs"
-                    csharp2cuda_temp_104 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_105)));
+                    csharp2cuda_temp_103 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_104)));
                 }
                 else
                 {
 #line 225 "TransportModule.cs"
-                    csharp2cuda_temp_104 = true;
+                    csharp2cuda_temp_103 = true;
                 }
-                if (csharp2cuda_temp_104)
+                if (csharp2cuda_temp_103)
 #line 227 "TransportModule.cs"
                 {
 #line 228 "TransportModule.cs"
 #line 228 "TransportModule.cs"
-                    int* csharp2cuda_temp_106 = &((output)->valid);
-                    (*(csharp2cuda_temp_106) = 0);
+                    int* csharp2cuda_temp_105 = &((output)->valid);
+                    (*(csharp2cuda_temp_105) = 0);
 #line 229 "TransportModule.cs"
                     break;
                 }
@@ -1412,16 +1408,16 @@ __device__ void mathblocks_transport_dispatch(
                     while (true)
                     {
 #line 231 "TransportModule.cs"
-                        int csharp2cuda_temp_108 = (output)->count;
-                        if (!(((index) < (csharp2cuda_temp_108))))
+                        int csharp2cuda_temp_107 = (output)->count;
+                        if (!(((index) < (csharp2cuda_temp_107))))
                             break;
 #line 232 "TransportModule.cs"
 #line 232 "TransportModule.cs"
-                        float* csharp2cuda_temp_109 = &((result)[index]);
-                        (*(csharp2cuda_temp_109) = 0.0f);
+                        float* csharp2cuda_temp_108 = &((result)[index]);
+                        (*(csharp2cuda_temp_108) = 0.0f);
 #line 231 "TransportModule.cs"
-                        int* csharp2cuda_temp_107 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_107));
+                        int* csharp2cuda_temp_106 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_106));
                     }
                 }
 #line 233 "TransportModule.cs"
@@ -1438,118 +1434,118 @@ __device__ void mathblocks_transport_dispatch(
                     while (true)
                     {
 #line 238 "TransportModule.cs"
-                        int csharp2cuda_temp_110 = (first)->count;
+                        int csharp2cuda_temp_109 = (first)->count;
 #line 238 "TransportModule.cs"
-                        bool csharp2cuda_temp_111;
+                        bool csharp2cuda_temp_110;
 #line 238 "TransportModule.cs"
-                        if (((left_index) < (csharp2cuda_temp_110)))
+                        if (((left_index) < (csharp2cuda_temp_109)))
                         {
 #line 238 "TransportModule.cs"
-                            int csharp2cuda_temp_112 = (second)->count;
+                            int csharp2cuda_temp_111 = (second)->count;
 #line 238 "TransportModule.cs"
-                            csharp2cuda_temp_111 = ((right_index) < (csharp2cuda_temp_112));
+                            csharp2cuda_temp_110 = ((right_index) < (csharp2cuda_temp_111));
                         }
                         else
                         {
 #line 238 "TransportModule.cs"
-                            csharp2cuda_temp_111 = false;
+                            csharp2cuda_temp_110 = false;
                         }
-                        if (!(csharp2cuda_temp_111))
+                        if (!(csharp2cuda_temp_110))
                             break;
 #line 239 "TransportModule.cs"
                         {
 #line 240 "TransportModule.cs"
-                            float csharp2cuda_temp_113;
+                            float csharp2cuda_temp_112;
 #line 240 "TransportModule.cs"
                             if (((left_remaining) < (right_remaining)))
                             {
 #line 240 "TransportModule.cs"
-                                csharp2cuda_temp_113 = left_remaining;
+                                csharp2cuda_temp_112 = left_remaining;
                             }
                             else
                             {
 #line 240 "TransportModule.cs"
-                                csharp2cuda_temp_113 = right_remaining;
+                                csharp2cuda_temp_112 = right_remaining;
                             }
 #line 240 "TransportModule.cs"
-                            float amount = csharp2cuda_temp_113;
+                            float amount = csharp2cuda_temp_112;
 #line 243 "TransportModule.cs"
 #line 243 "TransportModule.cs"
-                            int csharp2cuda_temp_114 = (second)->count;
+                            int csharp2cuda_temp_113 = (second)->count;
 #line 243 "TransportModule.cs"
-                            float* csharp2cuda_temp_115 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left_index, csharp2cuda_temp_114), right_index)]);
+                            float* csharp2cuda_temp_114 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left_index, csharp2cuda_temp_113), right_index)]);
 #line 243 "TransportModule.cs"
-                            float csharp2cuda_temp_116 = *(csharp2cuda_temp_115);
-                            (*(csharp2cuda_temp_115) = __fadd_rn(csharp2cuda_temp_116, amount));
+                            float csharp2cuda_temp_115 = *(csharp2cuda_temp_114);
+                            (*(csharp2cuda_temp_114) = __fadd_rn(csharp2cuda_temp_115, amount));
 #line 244 "TransportModule.cs"
 #line 244 "TransportModule.cs"
-                            float* csharp2cuda_temp_117 = &(left_remaining);
+                            float* csharp2cuda_temp_116 = &(left_remaining);
 #line 244 "TransportModule.cs"
-                            float csharp2cuda_temp_118 = *(csharp2cuda_temp_117);
-                            (*(csharp2cuda_temp_117) = __fsub_rn(csharp2cuda_temp_118, amount));
+                            float csharp2cuda_temp_117 = *(csharp2cuda_temp_116);
+                            (*(csharp2cuda_temp_116) = __fsub_rn(csharp2cuda_temp_117, amount));
 #line 245 "TransportModule.cs"
 #line 245 "TransportModule.cs"
-                            float* csharp2cuda_temp_119 = &(right_remaining);
+                            float* csharp2cuda_temp_118 = &(right_remaining);
 #line 245 "TransportModule.cs"
-                            float csharp2cuda_temp_120 = *(csharp2cuda_temp_119);
-                            (*(csharp2cuda_temp_119) = __fsub_rn(csharp2cuda_temp_120, amount));
+                            float csharp2cuda_temp_119 = *(csharp2cuda_temp_118);
+                            (*(csharp2cuda_temp_118) = __fsub_rn(csharp2cuda_temp_119, amount));
 #line 246 "TransportModule.cs"
 #line 246 "TransportModule.cs"
-                            bool csharp2cuda_temp_121;
+                            bool csharp2cuda_temp_120;
 #line 246 "TransportModule.cs"
                             if (((left_remaining) == (0.0f)))
                             {
 #line 246 "TransportModule.cs"
-                                int* csharp2cuda_temp_122 = &(left_index);
+                                int* csharp2cuda_temp_121 = &(left_index);
 #line 246 "TransportModule.cs"
-                                int csharp2cuda_temp_123 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_122));
+                                int csharp2cuda_temp_122 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_121));
 #line 246 "TransportModule.cs"
-                                int csharp2cuda_temp_124 = (first)->count;
+                                int csharp2cuda_temp_123 = (first)->count;
 #line 246 "TransportModule.cs"
-                                csharp2cuda_temp_121 = ((csharp2cuda_temp_123) < (csharp2cuda_temp_124));
+                                csharp2cuda_temp_120 = ((csharp2cuda_temp_122) < (csharp2cuda_temp_123));
                             }
                             else
                             {
 #line 246 "TransportModule.cs"
-                                csharp2cuda_temp_121 = false;
+                                csharp2cuda_temp_120 = false;
                             }
-                            if (csharp2cuda_temp_121)
+                            if (csharp2cuda_temp_120)
                             {
 #line 247 "TransportModule.cs"
 #line 247 "TransportModule.cs"
-                                float* csharp2cuda_temp_125 = &(left_remaining);
+                                float* csharp2cuda_temp_124 = &(left_remaining);
 #line 247 "TransportModule.cs"
-                                float csharp2cuda_temp_126 = (a)[left_index];
-                                (*(csharp2cuda_temp_125) = csharp2cuda_temp_126);
+                                float csharp2cuda_temp_125 = (a)[left_index];
+                                (*(csharp2cuda_temp_124) = csharp2cuda_temp_125);
                             }
 #line 248 "TransportModule.cs"
 #line 248 "TransportModule.cs"
-                            bool csharp2cuda_temp_127;
+                            bool csharp2cuda_temp_126;
 #line 248 "TransportModule.cs"
                             if (((right_remaining) == (0.0f)))
                             {
 #line 248 "TransportModule.cs"
-                                int* csharp2cuda_temp_128 = &(right_index);
+                                int* csharp2cuda_temp_127 = &(right_index);
 #line 248 "TransportModule.cs"
-                                int csharp2cuda_temp_129 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_128));
+                                int csharp2cuda_temp_128 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_127));
 #line 248 "TransportModule.cs"
-                                int csharp2cuda_temp_130 = (second)->count;
+                                int csharp2cuda_temp_129 = (second)->count;
 #line 248 "TransportModule.cs"
-                                csharp2cuda_temp_127 = ((csharp2cuda_temp_129) < (csharp2cuda_temp_130));
+                                csharp2cuda_temp_126 = ((csharp2cuda_temp_128) < (csharp2cuda_temp_129));
                             }
                             else
                             {
 #line 248 "TransportModule.cs"
-                                csharp2cuda_temp_127 = false;
+                                csharp2cuda_temp_126 = false;
                             }
-                            if (csharp2cuda_temp_127)
+                            if (csharp2cuda_temp_126)
                             {
 #line 249 "TransportModule.cs"
 #line 249 "TransportModule.cs"
-                                float* csharp2cuda_temp_131 = &(right_remaining);
+                                float* csharp2cuda_temp_130 = &(right_remaining);
 #line 249 "TransportModule.cs"
-                                float csharp2cuda_temp_132 = (b)[right_index];
-                                (*(csharp2cuda_temp_131) = csharp2cuda_temp_132);
+                                float csharp2cuda_temp_131 = (b)[right_index];
+                                (*(csharp2cuda_temp_130) = csharp2cuda_temp_131);
                             }
                         }
                     }
@@ -1560,46 +1556,46 @@ __device__ void mathblocks_transport_dispatch(
             case 5:
 #line 254 "TransportModule.cs"
 #line 254 "TransportModule.cs"
-                int csharp2cuda_temp_133 = (first)->count;
+                int csharp2cuda_temp_132 = (first)->count;
 #line 254 "TransportModule.cs"
-                int csharp2cuda_temp_134 = (second)->count;
+                int csharp2cuda_temp_133 = (second)->count;
 #line 254 "TransportModule.cs"
-                bool csharp2cuda_temp_135;
+                bool csharp2cuda_temp_134;
 #line 254 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_133) != (csharp2cuda_temp_134))))
+                if (!(((csharp2cuda_temp_132) != (csharp2cuda_temp_133))))
                 {
 #line 255 "TransportModule.cs"
-                    int csharp2cuda_temp_136 = (first)->count;
+                    int csharp2cuda_temp_135 = (first)->count;
 #line 254 "TransportModule.cs"
-                    csharp2cuda_temp_135 = (!(mathblocks_advanced_distribution(a, csharp2cuda_temp_136)));
+                    csharp2cuda_temp_134 = (!(mathblocks_advanced_distribution(a, csharp2cuda_temp_135)));
                 }
                 else
                 {
 #line 254 "TransportModule.cs"
-                    csharp2cuda_temp_135 = true;
+                    csharp2cuda_temp_134 = true;
                 }
 #line 254 "TransportModule.cs"
-                bool csharp2cuda_temp_137;
+                bool csharp2cuda_temp_136;
 #line 254 "TransportModule.cs"
-                if (!(csharp2cuda_temp_135))
+                if (!(csharp2cuda_temp_134))
                 {
 #line 256 "TransportModule.cs"
-                    int csharp2cuda_temp_138 = (second)->count;
+                    int csharp2cuda_temp_137 = (second)->count;
 #line 254 "TransportModule.cs"
-                    csharp2cuda_temp_137 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_138)));
+                    csharp2cuda_temp_136 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_137)));
                 }
                 else
                 {
 #line 254 "TransportModule.cs"
-                    csharp2cuda_temp_137 = true;
+                    csharp2cuda_temp_136 = true;
                 }
-                if (csharp2cuda_temp_137)
+                if (csharp2cuda_temp_136)
 #line 257 "TransportModule.cs"
                 {
 #line 258 "TransportModule.cs"
 #line 258 "TransportModule.cs"
-                    int* csharp2cuda_temp_139 = &((output)->valid);
-                    (*(csharp2cuda_temp_139) = 0);
+                    int* csharp2cuda_temp_138 = &((output)->valid);
+                    (*(csharp2cuda_temp_138) = 0);
 #line 259 "TransportModule.cs"
                     break;
                 }
@@ -1616,37 +1612,37 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 264 "TransportModule.cs"
-                            int csharp2cuda_temp_141 = (first)->count;
-                            if (!(((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_141, 1)))))
+                            int csharp2cuda_temp_140 = (first)->count;
+                            if (!(((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_140, 1)))))
                                 break;
 #line 265 "TransportModule.cs"
                             {
 #line 266 "TransportModule.cs"
 #line 266 "TransportModule.cs"
-                                float* csharp2cuda_temp_142 = &(cumulative);
+                                float* csharp2cuda_temp_141 = &(cumulative);
 #line 266 "TransportModule.cs"
-                                float csharp2cuda_temp_143 = *(csharp2cuda_temp_142);
+                                float csharp2cuda_temp_142 = *(csharp2cuda_temp_141);
 #line 266 "TransportModule.cs"
-                                float csharp2cuda_temp_144 = (a)[index];
+                                float csharp2cuda_temp_143 = (a)[index];
 #line 266 "TransportModule.cs"
-                                float csharp2cuda_temp_145 = (b)[index];
-                                (*(csharp2cuda_temp_142) = __fadd_rn(csharp2cuda_temp_143, __fsub_rn(csharp2cuda_temp_144, csharp2cuda_temp_145)));
+                                float csharp2cuda_temp_144 = (b)[index];
+                                (*(csharp2cuda_temp_141) = __fadd_rn(csharp2cuda_temp_142, __fsub_rn(csharp2cuda_temp_143, csharp2cuda_temp_144)));
 #line 267 "TransportModule.cs"
 #line 267 "TransportModule.cs"
-                                float* csharp2cuda_temp_146 = &(total);
+                                float* csharp2cuda_temp_145 = &(total);
 #line 267 "TransportModule.cs"
-                                float csharp2cuda_temp_147 = *(csharp2cuda_temp_146);
-                                (*(csharp2cuda_temp_146) = __fadd_rn(csharp2cuda_temp_147, fabsf(cumulative)));
+                                float csharp2cuda_temp_146 = *(csharp2cuda_temp_145);
+                                (*(csharp2cuda_temp_145) = __fadd_rn(csharp2cuda_temp_146, fabsf(cumulative)));
                             }
 #line 264 "TransportModule.cs"
-                            int* csharp2cuda_temp_140 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_140));
+                            int* csharp2cuda_temp_139 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_139));
                         }
                     }
 #line 269 "TransportModule.cs"
 #line 269 "TransportModule.cs"
-                    float* csharp2cuda_temp_148 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_148) = total);
+                    float* csharp2cuda_temp_147 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_147) = total);
 #line 270 "TransportModule.cs"
                     break;
                 }
@@ -1654,97 +1650,97 @@ __device__ void mathblocks_transport_dispatch(
             case 6:
 #line 273 "TransportModule.cs"
 #line 273 "TransportModule.cs"
-                int csharp2cuda_temp_149 = (first)->rows;
+                int csharp2cuda_temp_148 = (first)->rows;
 #line 273 "TransportModule.cs"
-                int csharp2cuda_temp_150 = (first)->columns;
-                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_149, csharp2cuda_temp_150);
+                int csharp2cuda_temp_149 = (first)->columns;
+                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_148, csharp2cuda_temp_149);
 #line 274 "TransportModule.cs"
 #line 274 "TransportModule.cs"
-                int csharp2cuda_temp_151 = (first)->rows;
+                int csharp2cuda_temp_150 = (first)->rows;
 #line 274 "TransportModule.cs"
-                int csharp2cuda_temp_152 = (second)->count;
+                int csharp2cuda_temp_151 = (second)->count;
 #line 274 "TransportModule.cs"
-                bool csharp2cuda_temp_153;
+                bool csharp2cuda_temp_152;
 #line 274 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_151) != (csharp2cuda_temp_152))))
+                if (!(((csharp2cuda_temp_150) != (csharp2cuda_temp_151))))
                 {
 #line 274 "TransportModule.cs"
-                    int csharp2cuda_temp_154 = (first)->columns;
+                    int csharp2cuda_temp_153 = (first)->columns;
 #line 274 "TransportModule.cs"
-                    int csharp2cuda_temp_155 = (third)->count;
+                    int csharp2cuda_temp_154 = (third)->count;
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_153 = ((csharp2cuda_temp_154) != (csharp2cuda_temp_155));
+                    csharp2cuda_temp_152 = ((csharp2cuda_temp_153) != (csharp2cuda_temp_154));
                 }
                 else
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_153 = true;
+                    csharp2cuda_temp_152 = true;
                 }
 #line 274 "TransportModule.cs"
-                bool csharp2cuda_temp_156;
+                bool csharp2cuda_temp_155;
 #line 274 "TransportModule.cs"
-                if (!(csharp2cuda_temp_153))
+                if (!(csharp2cuda_temp_152))
                 {
 #line 275 "TransportModule.cs"
-                    int csharp2cuda_temp_157 = (second)->count;
+                    int csharp2cuda_temp_156 = (second)->count;
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_156 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_157)));
+                    csharp2cuda_temp_155 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_156)));
                 }
                 else
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_156 = true;
+                    csharp2cuda_temp_155 = true;
                 }
 #line 274 "TransportModule.cs"
-                bool csharp2cuda_temp_158;
+                bool csharp2cuda_temp_157;
 #line 274 "TransportModule.cs"
-                if (!(csharp2cuda_temp_156))
+                if (!(csharp2cuda_temp_155))
                 {
 #line 276 "TransportModule.cs"
-                    int csharp2cuda_temp_159 = (third)->count;
+                    int csharp2cuda_temp_158 = (third)->count;
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_158 = (!(mathblocks_advanced_distribution(c, csharp2cuda_temp_159)));
+                    csharp2cuda_temp_157 = (!(mathblocks_advanced_distribution(c, csharp2cuda_temp_158)));
                 }
                 else
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_158 = true;
+                    csharp2cuda_temp_157 = true;
                 }
 #line 274 "TransportModule.cs"
-                bool csharp2cuda_temp_160;
+                bool csharp2cuda_temp_159;
 #line 274 "TransportModule.cs"
-                if (!(csharp2cuda_temp_158))
+                if (!(csharp2cuda_temp_157))
                 {
 #line 277 "TransportModule.cs"
-                    float csharp2cuda_temp_161 = (fourth)->scalar_value;
+                    float csharp2cuda_temp_160 = (fourth)->scalar_value;
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_160 = ((csharp2cuda_temp_161) <= (0.0f));
+                    csharp2cuda_temp_159 = ((csharp2cuda_temp_160) <= (0.0f));
                 }
                 else
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_160 = true;
+                    csharp2cuda_temp_159 = true;
                 }
 #line 274 "TransportModule.cs"
-                bool csharp2cuda_temp_162;
+                bool csharp2cuda_temp_161;
 #line 274 "TransportModule.cs"
-                if (!(csharp2cuda_temp_160))
+                if (!(csharp2cuda_temp_159))
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_162 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    csharp2cuda_temp_161 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
 #line 274 "TransportModule.cs"
-                    csharp2cuda_temp_162 = true;
+                    csharp2cuda_temp_161 = true;
                 }
-                if (csharp2cuda_temp_162)
+                if (csharp2cuda_temp_161)
 #line 278 "TransportModule.cs"
                 {
 #line 279 "TransportModule.cs"
 #line 279 "TransportModule.cs"
-                    int* csharp2cuda_temp_163 = &((output)->valid);
-                    (*(csharp2cuda_temp_163) = 0);
+                    int* csharp2cuda_temp_162 = &((output)->valid);
+                    (*(csharp2cuda_temp_162) = 0);
 #line 280 "TransportModule.cs"
                     break;
                 }
@@ -1754,44 +1750,44 @@ __device__ void mathblocks_transport_dispatch(
                     int iterations = 0;
 #line 284 "TransportModule.cs"
 #line 284 "TransportModule.cs"
-                    float csharp2cuda_temp_164 = (fifth)->scalar_value;
+                    float csharp2cuda_temp_163 = (fifth)->scalar_value;
 #line 284 "TransportModule.cs"
-                    int* csharp2cuda_temp_165 = &(iterations);
+                    int* csharp2cuda_temp_164 = &(iterations);
 #line 284 "TransportModule.cs"
-                    bool csharp2cuda_temp_166 = mathblocks_sequence_positive_integer(csharp2cuda_temp_164, csharp2cuda_temp_165);
+                    bool csharp2cuda_temp_165 = mathblocks_sequence_positive_integer(csharp2cuda_temp_163, csharp2cuda_temp_164);
 #line 284 "TransportModule.cs"
-                    bool csharp2cuda_temp_167;
+                    bool csharp2cuda_temp_166;
 #line 284 "TransportModule.cs"
-                    if (!((!(csharp2cuda_temp_166))))
+                    if (!((!(csharp2cuda_temp_165))))
                     {
 #line 284 "TransportModule.cs"
-                        csharp2cuda_temp_167 = ((iterations) > (mathblocks_limit_iteration_count()));
+                        csharp2cuda_temp_166 = ((iterations) > (mathblocks_limit_iteration_count()));
                     }
                     else
                     {
 #line 284 "TransportModule.cs"
-                        csharp2cuda_temp_167 = true;
+                        csharp2cuda_temp_166 = true;
                     }
-                    if (csharp2cuda_temp_167)
+                    if (csharp2cuda_temp_166)
 #line 285 "TransportModule.cs"
                     {
 #line 286 "TransportModule.cs"
 #line 286 "TransportModule.cs"
-                        int* csharp2cuda_temp_168 = &((output)->valid);
-                        (*(csharp2cuda_temp_168) = 0);
+                        int* csharp2cuda_temp_167 = &((output)->valid);
+                        (*(csharp2cuda_temp_167) = 0);
 #line 287 "TransportModule.cs"
                         break;
                     }
 #line 289 "TransportModule.cs"
                     float* kernel = scratch;
 #line 290 "TransportModule.cs"
-                    int csharp2cuda_temp_169 = (first)->count;
+                    int csharp2cuda_temp_168 = (first)->count;
 #line 290 "TransportModule.cs"
-                    float* left_scale = csharp2cuda_pointer_add(kernel, csharp2cuda_temp_169);
+                    float* left_scale = csharp2cuda_pointer_add(kernel, csharp2cuda_temp_168);
 #line 291 "TransportModule.cs"
-                    int csharp2cuda_temp_170 = (first)->rows;
+                    int csharp2cuda_temp_169 = (first)->rows;
 #line 291 "TransportModule.cs"
-                    float* right_scale = csharp2cuda_pointer_add(left_scale, csharp2cuda_temp_170);
+                    float* right_scale = csharp2cuda_pointer_add(left_scale, csharp2cuda_temp_169);
 #line 292 "TransportModule.cs"
                     {
 #line 292 "TransportModule.cs"
@@ -1799,8 +1795,8 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 292 "TransportModule.cs"
-                            int csharp2cuda_temp_172 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_172))))
+                            int csharp2cuda_temp_171 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_171))))
                                 break;
 #line 293 "TransportModule.cs"
                             {
@@ -1809,31 +1805,31 @@ __device__ void mathblocks_transport_dispatch(
                                 while (true)
                                 {
 #line 293 "TransportModule.cs"
-                                    int csharp2cuda_temp_174 = (first)->columns;
-                                    if (!(((column) < (csharp2cuda_temp_174))))
+                                    int csharp2cuda_temp_173 = (first)->columns;
+                                    if (!(((column) < (csharp2cuda_temp_173))))
                                         break;
 #line 294 "TransportModule.cs"
 #line 294 "TransportModule.cs"
-                                    int csharp2cuda_temp_175 = (first)->columns;
+                                    int csharp2cuda_temp_174 = (first)->columns;
 #line 294 "TransportModule.cs"
-                                    float* csharp2cuda_temp_176 = &((kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_175), column)]);
+                                    float* csharp2cuda_temp_175 = &((kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_174), column)]);
 #line 295 "TransportModule.cs"
-                                    int csharp2cuda_temp_177 = (first)->columns;
+                                    int csharp2cuda_temp_176 = (first)->columns;
 #line 295 "TransportModule.cs"
-                                    float csharp2cuda_temp_178 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_177), column)];
+                                    float csharp2cuda_temp_177 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_176), column)];
 #line 296 "TransportModule.cs"
-                                    float csharp2cuda_temp_179 = (fourth)->scalar_value;
+                                    float csharp2cuda_temp_178 = (fourth)->scalar_value;
 #line 295 "TransportModule.cs"
-                                    float csharp2cuda_temp_180 = __fdiv_rn((-(csharp2cuda_temp_178)), csharp2cuda_temp_179);
-                                    (*(csharp2cuda_temp_176) = mathblocks_exponential(csharp2cuda_temp_180));
+                                    float csharp2cuda_temp_179 = __fdiv_rn((-(csharp2cuda_temp_177)), csharp2cuda_temp_178);
+                                    (*(csharp2cuda_temp_175) = mathblocks_exponential(csharp2cuda_temp_179));
 #line 293 "TransportModule.cs"
-                                    int* csharp2cuda_temp_173 = &(column);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_173));
+                                    int* csharp2cuda_temp_172 = &(column);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_172));
                                 }
                             }
 #line 292 "TransportModule.cs"
-                            int* csharp2cuda_temp_171 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_171));
+                            int* csharp2cuda_temp_170 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_170));
                         }
                     }
 #line 297 "TransportModule.cs"
@@ -1843,16 +1839,16 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 297 "TransportModule.cs"
-                            int csharp2cuda_temp_182 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_182))))
+                            int csharp2cuda_temp_181 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_181))))
                                 break;
 #line 298 "TransportModule.cs"
 #line 298 "TransportModule.cs"
-                            float* csharp2cuda_temp_183 = &((left_scale)[row]);
-                            (*(csharp2cuda_temp_183) = 1.0f);
+                            float* csharp2cuda_temp_182 = &((left_scale)[row]);
+                            (*(csharp2cuda_temp_182) = 1.0f);
 #line 297 "TransportModule.cs"
-                            int* csharp2cuda_temp_181 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_181));
+                            int* csharp2cuda_temp_180 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_180));
                         }
                     }
 #line 299 "TransportModule.cs"
@@ -1862,16 +1858,16 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 299 "TransportModule.cs"
-                            int csharp2cuda_temp_185 = (first)->columns;
-                            if (!(((column) < (csharp2cuda_temp_185))))
+                            int csharp2cuda_temp_184 = (first)->columns;
+                            if (!(((column) < (csharp2cuda_temp_184))))
                                 break;
 #line 300 "TransportModule.cs"
 #line 300 "TransportModule.cs"
-                            float* csharp2cuda_temp_186 = &((right_scale)[column]);
-                            (*(csharp2cuda_temp_186) = 1.0f);
+                            float* csharp2cuda_temp_185 = &((right_scale)[column]);
+                            (*(csharp2cuda_temp_185) = 1.0f);
 #line 299 "TransportModule.cs"
-                            int* csharp2cuda_temp_184 = &(column);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_184));
+                            int* csharp2cuda_temp_183 = &(column);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_183));
                         }
                     }
 #line 301 "TransportModule.cs"
@@ -1891,8 +1887,8 @@ __device__ void mathblocks_transport_dispatch(
                                     while (true)
                                     {
 #line 303 "TransportModule.cs"
-                                        int csharp2cuda_temp_189 = (first)->rows;
-                                        if (!(((row) < (csharp2cuda_temp_189))))
+                                        int csharp2cuda_temp_188 = (first)->rows;
+                                        if (!(((row) < (csharp2cuda_temp_188))))
                                             break;
 #line 304 "TransportModule.cs"
                                         {
@@ -1905,38 +1901,38 @@ __device__ void mathblocks_transport_dispatch(
                                                 while (true)
                                                 {
 #line 306 "TransportModule.cs"
-                                                    int csharp2cuda_temp_191 = (first)->columns;
-                                                    if (!(((column) < (csharp2cuda_temp_191))))
+                                                    int csharp2cuda_temp_190 = (first)->columns;
+                                                    if (!(((column) < (csharp2cuda_temp_190))))
                                                         break;
 #line 307 "TransportModule.cs"
 #line 307 "TransportModule.cs"
-                                                    float* csharp2cuda_temp_192 = &(sum);
+                                                    float* csharp2cuda_temp_191 = &(sum);
 #line 307 "TransportModule.cs"
-                                                    float csharp2cuda_temp_193 = *(csharp2cuda_temp_192);
+                                                    float csharp2cuda_temp_192 = *(csharp2cuda_temp_191);
 #line 307 "TransportModule.cs"
-                                                    int csharp2cuda_temp_194 = (first)->columns;
+                                                    int csharp2cuda_temp_193 = (first)->columns;
 #line 307 "TransportModule.cs"
-                                                    float csharp2cuda_temp_195 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_194), column)];
+                                                    float csharp2cuda_temp_194 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_193), column)];
 #line 307 "TransportModule.cs"
-                                                    float csharp2cuda_temp_196 = (right_scale)[column];
-                                                    (*(csharp2cuda_temp_192) = __fadd_rn(csharp2cuda_temp_193, __fmul_rn(csharp2cuda_temp_195, csharp2cuda_temp_196)));
+                                                    float csharp2cuda_temp_195 = (right_scale)[column];
+                                                    (*(csharp2cuda_temp_191) = __fadd_rn(csharp2cuda_temp_192, __fmul_rn(csharp2cuda_temp_194, csharp2cuda_temp_195)));
 #line 306 "TransportModule.cs"
-                                                    int* csharp2cuda_temp_190 = &(column);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_190));
+                                                    int* csharp2cuda_temp_189 = &(column);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_189));
                                                 }
                                             }
 #line 308 "TransportModule.cs"
 #line 308 "TransportModule.cs"
-                                            float* csharp2cuda_temp_197 = &((left_scale)[row]);
+                                            float* csharp2cuda_temp_196 = &((left_scale)[row]);
 #line 308 "TransportModule.cs"
-                                            float csharp2cuda_temp_198 = (b)[row];
+                                            float csharp2cuda_temp_197 = (b)[row];
 #line 308 "TransportModule.cs"
-                                            float csharp2cuda_temp_199 = __fdiv_rn(csharp2cuda_temp_198, sum);
-                                            (*(csharp2cuda_temp_197) = csharp2cuda_temp_199);
+                                            float csharp2cuda_temp_198 = __fdiv_rn(csharp2cuda_temp_197, sum);
+                                            (*(csharp2cuda_temp_196) = csharp2cuda_temp_198);
                                         }
 #line 303 "TransportModule.cs"
-                                        int* csharp2cuda_temp_188 = &(row);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_188));
+                                        int* csharp2cuda_temp_187 = &(row);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_187));
                                     }
                                 }
 #line 310 "TransportModule.cs"
@@ -1946,8 +1942,8 @@ __device__ void mathblocks_transport_dispatch(
                                     while (true)
                                     {
 #line 310 "TransportModule.cs"
-                                        int csharp2cuda_temp_201 = (first)->columns;
-                                        if (!(((column) < (csharp2cuda_temp_201))))
+                                        int csharp2cuda_temp_200 = (first)->columns;
+                                        if (!(((column) < (csharp2cuda_temp_200))))
                                             break;
 #line 311 "TransportModule.cs"
                                         {
@@ -1960,44 +1956,44 @@ __device__ void mathblocks_transport_dispatch(
                                                 while (true)
                                                 {
 #line 313 "TransportModule.cs"
-                                                    int csharp2cuda_temp_203 = (first)->rows;
-                                                    if (!(((row) < (csharp2cuda_temp_203))))
+                                                    int csharp2cuda_temp_202 = (first)->rows;
+                                                    if (!(((row) < (csharp2cuda_temp_202))))
                                                         break;
 #line 314 "TransportModule.cs"
 #line 314 "TransportModule.cs"
-                                                    float* csharp2cuda_temp_204 = &(sum);
+                                                    float* csharp2cuda_temp_203 = &(sum);
 #line 314 "TransportModule.cs"
-                                                    float csharp2cuda_temp_205 = *(csharp2cuda_temp_204);
+                                                    float csharp2cuda_temp_204 = *(csharp2cuda_temp_203);
 #line 314 "TransportModule.cs"
-                                                    int csharp2cuda_temp_206 = (first)->columns;
+                                                    int csharp2cuda_temp_205 = (first)->columns;
 #line 314 "TransportModule.cs"
-                                                    float csharp2cuda_temp_207 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_206), column)];
+                                                    float csharp2cuda_temp_206 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_205), column)];
 #line 314 "TransportModule.cs"
-                                                    float csharp2cuda_temp_208 = (left_scale)[row];
-                                                    (*(csharp2cuda_temp_204) = __fadd_rn(csharp2cuda_temp_205, __fmul_rn(csharp2cuda_temp_207, csharp2cuda_temp_208)));
+                                                    float csharp2cuda_temp_207 = (left_scale)[row];
+                                                    (*(csharp2cuda_temp_203) = __fadd_rn(csharp2cuda_temp_204, __fmul_rn(csharp2cuda_temp_206, csharp2cuda_temp_207)));
 #line 313 "TransportModule.cs"
-                                                    int* csharp2cuda_temp_202 = &(row);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_202));
+                                                    int* csharp2cuda_temp_201 = &(row);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_201));
                                                 }
                                             }
 #line 315 "TransportModule.cs"
 #line 315 "TransportModule.cs"
-                                            float* csharp2cuda_temp_209 = &((right_scale)[column]);
+                                            float* csharp2cuda_temp_208 = &((right_scale)[column]);
 #line 315 "TransportModule.cs"
-                                            float csharp2cuda_temp_210 = (c)[column];
+                                            float csharp2cuda_temp_209 = (c)[column];
 #line 315 "TransportModule.cs"
-                                            float csharp2cuda_temp_211 = __fdiv_rn(csharp2cuda_temp_210, sum);
-                                            (*(csharp2cuda_temp_209) = csharp2cuda_temp_211);
+                                            float csharp2cuda_temp_210 = __fdiv_rn(csharp2cuda_temp_209, sum);
+                                            (*(csharp2cuda_temp_208) = csharp2cuda_temp_210);
                                         }
 #line 310 "TransportModule.cs"
-                                        int* csharp2cuda_temp_200 = &(column);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_200));
+                                        int* csharp2cuda_temp_199 = &(column);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_199));
                                     }
                                 }
                             }
 #line 301 "TransportModule.cs"
-                            int* csharp2cuda_temp_187 = &(iteration);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_187));
+                            int* csharp2cuda_temp_186 = &(iteration);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_186));
                         }
                     }
 #line 318 "TransportModule.cs"
@@ -2007,8 +2003,8 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 318 "TransportModule.cs"
-                            int csharp2cuda_temp_213 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_213))))
+                            int csharp2cuda_temp_212 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_212))))
                                 break;
 #line 319 "TransportModule.cs"
                             {
@@ -2017,31 +2013,31 @@ __device__ void mathblocks_transport_dispatch(
                                 while (true)
                                 {
 #line 319 "TransportModule.cs"
-                                    int csharp2cuda_temp_215 = (first)->columns;
-                                    if (!(((column) < (csharp2cuda_temp_215))))
+                                    int csharp2cuda_temp_214 = (first)->columns;
+                                    if (!(((column) < (csharp2cuda_temp_214))))
                                         break;
 #line 320 "TransportModule.cs"
 #line 320 "TransportModule.cs"
-                                    int csharp2cuda_temp_216 = (first)->columns;
+                                    int csharp2cuda_temp_215 = (first)->columns;
 #line 320 "TransportModule.cs"
-                                    float* csharp2cuda_temp_217 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_216), column)]);
+                                    float* csharp2cuda_temp_216 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_215), column)]);
 #line 321 "TransportModule.cs"
-                                    float csharp2cuda_temp_218 = (left_scale)[row];
+                                    float csharp2cuda_temp_217 = (left_scale)[row];
 #line 321 "TransportModule.cs"
-                                    int csharp2cuda_temp_219 = (first)->columns;
+                                    int csharp2cuda_temp_218 = (first)->columns;
 #line 321 "TransportModule.cs"
-                                    float csharp2cuda_temp_220 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_219), column)];
+                                    float csharp2cuda_temp_219 = (kernel)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_218), column)];
 #line 322 "TransportModule.cs"
-                                    float csharp2cuda_temp_221 = (right_scale)[column];
-                                    (*(csharp2cuda_temp_217) = __fmul_rn(__fmul_rn(csharp2cuda_temp_218, csharp2cuda_temp_220), csharp2cuda_temp_221));
+                                    float csharp2cuda_temp_220 = (right_scale)[column];
+                                    (*(csharp2cuda_temp_216) = __fmul_rn(__fmul_rn(csharp2cuda_temp_217, csharp2cuda_temp_219), csharp2cuda_temp_220));
 #line 319 "TransportModule.cs"
-                                    int* csharp2cuda_temp_214 = &(column);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_214));
+                                    int* csharp2cuda_temp_213 = &(column);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_213));
                                 }
                             }
 #line 318 "TransportModule.cs"
-                            int* csharp2cuda_temp_212 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_212));
+                            int* csharp2cuda_temp_211 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_211));
                         }
                     }
 #line 323 "TransportModule.cs"
@@ -2051,59 +2047,59 @@ __device__ void mathblocks_transport_dispatch(
             case 7:
 #line 326 "TransportModule.cs"
 #line 326 "TransportModule.cs"
-                int csharp2cuda_temp_222 = (first)->count;
+                int csharp2cuda_temp_221 = (first)->count;
 #line 326 "TransportModule.cs"
-                bool csharp2cuda_temp_223;
+                bool csharp2cuda_temp_222;
 #line 326 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_222) <= (0))))
+                if (!(((csharp2cuda_temp_221) <= (0))))
                 {
 #line 326 "TransportModule.cs"
-                    int csharp2cuda_temp_224 = (first)->count;
+                    int csharp2cuda_temp_223 = (first)->count;
 #line 326 "TransportModule.cs"
-                    int csharp2cuda_temp_225 = (second)->count;
+                    int csharp2cuda_temp_224 = (second)->count;
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_223 = ((csharp2cuda_temp_224) != (csharp2cuda_temp_225));
+                    csharp2cuda_temp_222 = ((csharp2cuda_temp_223) != (csharp2cuda_temp_224));
                 }
                 else
                 {
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_223 = true;
+                    csharp2cuda_temp_222 = true;
                 }
 #line 326 "TransportModule.cs"
-                bool csharp2cuda_temp_226;
+                bool csharp2cuda_temp_225;
 #line 326 "TransportModule.cs"
-                if (!(csharp2cuda_temp_223))
+                if (!(csharp2cuda_temp_222))
                 {
 #line 327 "TransportModule.cs"
-                    float csharp2cuda_temp_227 = (third)->scalar_value;
+                    float csharp2cuda_temp_226 = (third)->scalar_value;
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_226 = ((csharp2cuda_temp_227) < (1.0f));
+                    csharp2cuda_temp_225 = ((csharp2cuda_temp_226) < (1.0f));
                 }
                 else
                 {
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_226 = true;
+                    csharp2cuda_temp_225 = true;
                 }
 #line 326 "TransportModule.cs"
-                bool csharp2cuda_temp_228;
+                bool csharp2cuda_temp_227;
 #line 326 "TransportModule.cs"
-                if (!(csharp2cuda_temp_226))
+                if (!(csharp2cuda_temp_225))
                 {
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_228 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    csharp2cuda_temp_227 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
 #line 326 "TransportModule.cs"
-                    csharp2cuda_temp_228 = true;
+                    csharp2cuda_temp_227 = true;
                 }
-                if (csharp2cuda_temp_228)
+                if (csharp2cuda_temp_227)
 #line 328 "TransportModule.cs"
                 {
 #line 329 "TransportModule.cs"
 #line 329 "TransportModule.cs"
-                    int* csharp2cuda_temp_229 = &((output)->valid);
-                    (*(csharp2cuda_temp_229) = 0);
+                    int* csharp2cuda_temp_228 = &((output)->valid);
+                    (*(csharp2cuda_temp_228) = 0);
 #line 330 "TransportModule.cs"
                     break;
                 }
@@ -2112,17 +2108,17 @@ __device__ void mathblocks_transport_dispatch(
 #line 333 "TransportModule.cs"
                     float* left_sorted = scratch;
 #line 334 "TransportModule.cs"
-                    int csharp2cuda_temp_230 = (first)->count;
+                    int csharp2cuda_temp_229 = (first)->count;
 #line 334 "TransportModule.cs"
-                    float* right_sorted = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_230);
+                    float* right_sorted = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_229);
 #line 335 "TransportModule.cs"
 #line 335 "TransportModule.cs"
-                    int csharp2cuda_temp_231 = (first)->count;
-                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_231, left_sorted, false);
+                    int csharp2cuda_temp_230 = (first)->count;
+                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_230, left_sorted, false);
 #line 336 "TransportModule.cs"
 #line 336 "TransportModule.cs"
-                    int csharp2cuda_temp_232 = (second)->count;
-                    mathblocks_statistics_sort_copy(b, csharp2cuda_temp_232, right_sorted, false);
+                    int csharp2cuda_temp_231 = (second)->count;
+                    mathblocks_statistics_sort_copy(b, csharp2cuda_temp_231, right_sorted, false);
 #line 337 "TransportModule.cs"
                     float sum = 0.0f;
 #line 338 "TransportModule.cs"
@@ -2132,38 +2128,38 @@ __device__ void mathblocks_transport_dispatch(
                         while (true)
                         {
 #line 338 "TransportModule.cs"
-                            int csharp2cuda_temp_234 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_234))))
+                            int csharp2cuda_temp_233 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_233))))
                                 break;
 #line 339 "TransportModule.cs"
 #line 339 "TransportModule.cs"
-                            float* csharp2cuda_temp_235 = &(sum);
+                            float* csharp2cuda_temp_234 = &(sum);
 #line 339 "TransportModule.cs"
-                            float csharp2cuda_temp_236 = *(csharp2cuda_temp_235);
+                            float csharp2cuda_temp_235 = *(csharp2cuda_temp_234);
 #line 340 "TransportModule.cs"
-                            float csharp2cuda_temp_237 = (left_sorted)[index];
+                            float csharp2cuda_temp_236 = (left_sorted)[index];
 #line 340 "TransportModule.cs"
-                            float csharp2cuda_temp_238 = (right_sorted)[index];
+                            float csharp2cuda_temp_237 = (right_sorted)[index];
 #line 341 "TransportModule.cs"
-                            float csharp2cuda_temp_239 = (third)->scalar_value;
-                            (*(csharp2cuda_temp_235) = __fadd_rn(csharp2cuda_temp_236, mathblocks_power(fabsf(__fsub_rn(csharp2cuda_temp_237, csharp2cuda_temp_238)), csharp2cuda_temp_239)));
+                            float csharp2cuda_temp_238 = (third)->scalar_value;
+                            (*(csharp2cuda_temp_234) = __fadd_rn(csharp2cuda_temp_235, mathblocks_power(fabsf(__fsub_rn(csharp2cuda_temp_236, csharp2cuda_temp_237)), csharp2cuda_temp_238)));
 #line 338 "TransportModule.cs"
-                            int* csharp2cuda_temp_233 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_233));
+                            int* csharp2cuda_temp_232 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_232));
                         }
                     }
 #line 342 "TransportModule.cs"
 #line 342 "TransportModule.cs"
-                    float* csharp2cuda_temp_240 = &((output)->scalar_value);
+                    float* csharp2cuda_temp_239 = &((output)->scalar_value);
 #line 343 "TransportModule.cs"
-                    int csharp2cuda_temp_241 = (first)->count;
+                    int csharp2cuda_temp_240 = (first)->count;
 #line 343 "TransportModule.cs"
-                    float csharp2cuda_temp_242 = __fdiv_rn(sum, ((float)(csharp2cuda_temp_241)));
+                    float csharp2cuda_temp_241 = __fdiv_rn(sum, ((float)(csharp2cuda_temp_240)));
 #line 344 "TransportModule.cs"
-                    float csharp2cuda_temp_243 = (third)->scalar_value;
+                    float csharp2cuda_temp_242 = (third)->scalar_value;
 #line 344 "TransportModule.cs"
-                    float csharp2cuda_temp_244 = __fdiv_rn(1.0f, csharp2cuda_temp_243);
-                    (*(csharp2cuda_temp_240) = mathblocks_power(csharp2cuda_temp_242, csharp2cuda_temp_244));
+                    float csharp2cuda_temp_243 = __fdiv_rn(1.0f, csharp2cuda_temp_242);
+                    (*(csharp2cuda_temp_239) = mathblocks_power(csharp2cuda_temp_241, csharp2cuda_temp_243));
 #line 345 "TransportModule.cs"
                     break;
                 }
@@ -2171,63 +2167,78 @@ __device__ void mathblocks_transport_dispatch(
             case 8:
 #line 348 "TransportModule.cs"
 #line 348 "TransportModule.cs"
-                int csharp2cuda_temp_245 = (first)->count;
+                int csharp2cuda_temp_244 = (first)->count;
 #line 348 "TransportModule.cs"
-                bool csharp2cuda_temp_246;
+                bool csharp2cuda_temp_245;
 #line 348 "TransportModule.cs"
-                if (!(((csharp2cuda_temp_245) <= (0))))
+                if (!(((csharp2cuda_temp_244) <= (0))))
                 {
 #line 348 "TransportModule.cs"
-                    int csharp2cuda_temp_247 = (first)->count;
+                    int csharp2cuda_temp_246 = (first)->count;
 #line 348 "TransportModule.cs"
-                    int csharp2cuda_temp_248 = (second)->count;
+                    int csharp2cuda_temp_247 = (second)->count;
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_246 = ((csharp2cuda_temp_247) != (csharp2cuda_temp_248));
+                    csharp2cuda_temp_245 = ((csharp2cuda_temp_246) != (csharp2cuda_temp_247));
                 }
                 else
                 {
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_246 = true;
+                    csharp2cuda_temp_245 = true;
                 }
 #line 348 "TransportModule.cs"
-                bool csharp2cuda_temp_249;
+                bool csharp2cuda_temp_248;
 #line 348 "TransportModule.cs"
-                if (!(csharp2cuda_temp_246))
+                if (!(csharp2cuda_temp_245))
                 {
 #line 349 "TransportModule.cs"
-                    int csharp2cuda_temp_250 = (third)->count;
+                    int csharp2cuda_temp_249 = (third)->count;
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_249 = ((csharp2cuda_temp_250) <= (0));
+                    csharp2cuda_temp_248 = ((csharp2cuda_temp_249) <= (0));
                 }
                 else
                 {
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_249 = true;
+                    csharp2cuda_temp_248 = true;
                 }
 #line 348 "TransportModule.cs"
-                bool csharp2cuda_temp_251;
+                bool csharp2cuda_temp_250;
 #line 348 "TransportModule.cs"
-                if (!(csharp2cuda_temp_249))
+                if (!(csharp2cuda_temp_248))
                 {
 #line 349 "TransportModule.cs"
-                    int csharp2cuda_temp_252 = (third)->count;
+                    int csharp2cuda_temp_251 = (third)->count;
 #line 349 "TransportModule.cs"
-                    int csharp2cuda_temp_253 = (fourth)->count;
+                    int csharp2cuda_temp_252 = (fourth)->count;
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_251 = ((csharp2cuda_temp_252) != (csharp2cuda_temp_253));
+                    csharp2cuda_temp_250 = ((csharp2cuda_temp_251) != (csharp2cuda_temp_252));
                 }
                 else
                 {
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_251 = true;
+                    csharp2cuda_temp_250 = true;
+                }
+#line 348 "TransportModule.cs"
+                bool csharp2cuda_temp_253;
+#line 348 "TransportModule.cs"
+                if (!(csharp2cuda_temp_250))
+                {
+#line 348 "TransportModule.cs"
+                    csharp2cuda_temp_253 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 348 "TransportModule.cs"
+                    csharp2cuda_temp_253 = true;
                 }
 #line 348 "TransportModule.cs"
                 bool csharp2cuda_temp_254;
 #line 348 "TransportModule.cs"
-                if (!(csharp2cuda_temp_251))
+                if (!(csharp2cuda_temp_253))
                 {
+#line 350 "TransportModule.cs"
+                    int csharp2cuda_temp_255 = (second)->count;
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_254 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    csharp2cuda_temp_254 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_255)));
                 }
                 else
                 {
@@ -2235,42 +2246,27 @@ __device__ void mathblocks_transport_dispatch(
                     csharp2cuda_temp_254 = true;
                 }
 #line 348 "TransportModule.cs"
-                bool csharp2cuda_temp_255;
+                bool csharp2cuda_temp_256;
 #line 348 "TransportModule.cs"
                 if (!(csharp2cuda_temp_254))
                 {
-#line 350 "TransportModule.cs"
-                    int csharp2cuda_temp_256 = (second)->count;
-#line 348 "TransportModule.cs"
-                    csharp2cuda_temp_255 = (!(mathblocks_advanced_distribution(b, csharp2cuda_temp_256)));
-                }
-                else
-                {
-#line 348 "TransportModule.cs"
-                    csharp2cuda_temp_255 = true;
-                }
-#line 348 "TransportModule.cs"
-                bool csharp2cuda_temp_257;
-#line 348 "TransportModule.cs"
-                if (!(csharp2cuda_temp_255))
-                {
 #line 351 "TransportModule.cs"
-                    int csharp2cuda_temp_258 = (fourth)->count;
+                    int csharp2cuda_temp_257 = (fourth)->count;
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_257 = (!(mathblocks_advanced_distribution(d, csharp2cuda_temp_258)));
+                    csharp2cuda_temp_256 = (!(mathblocks_advanced_distribution(d, csharp2cuda_temp_257)));
                 }
                 else
                 {
 #line 348 "TransportModule.cs"
-                    csharp2cuda_temp_257 = true;
+                    csharp2cuda_temp_256 = true;
                 }
-                if (csharp2cuda_temp_257)
+                if (csharp2cuda_temp_256)
 #line 352 "TransportModule.cs"
                 {
 #line 353 "TransportModule.cs"
 #line 353 "TransportModule.cs"
-                    int* csharp2cuda_temp_259 = &((output)->valid);
-                    (*(csharp2cuda_temp_259) = 0);
+                    int* csharp2cuda_temp_258 = &((output)->valid);
+                    (*(csharp2cuda_temp_258) = 0);
 #line 354 "TransportModule.cs"
                     break;
                 }
@@ -2279,172 +2275,172 @@ __device__ void mathblocks_transport_dispatch(
 #line 357 "TransportModule.cs"
                     int* left_order = ((int*)(scratch));
 #line 358 "TransportModule.cs"
-                    int csharp2cuda_temp_260 = (first)->count;
+                    int csharp2cuda_temp_259 = (first)->count;
 #line 358 "TransportModule.cs"
-                    int* right_order = csharp2cuda_pointer_add(left_order, csharp2cuda_temp_260);
+                    int* right_order = csharp2cuda_pointer_add(left_order, csharp2cuda_temp_259);
 #line 359 "TransportModule.cs"
-                    int csharp2cuda_temp_261 = (third)->count;
+                    int csharp2cuda_temp_260 = (third)->count;
 #line 359 "TransportModule.cs"
-                    int* left_buffer = csharp2cuda_pointer_add(right_order, csharp2cuda_temp_261);
+                    int* left_buffer = csharp2cuda_pointer_add(right_order, csharp2cuda_temp_260);
 #line 360 "TransportModule.cs"
+                    int csharp2cuda_temp_261 = (first)->count;
+#line 360 "TransportModule.cs"
+                    int* right_buffer = csharp2cuda_pointer_add(left_buffer, csharp2cuda_temp_261);
+#line 361 "TransportModule.cs"
+#line 361 "TransportModule.cs"
                     int csharp2cuda_temp_262 = (first)->count;
-#line 360 "TransportModule.cs"
-                    int* right_buffer = csharp2cuda_pointer_add(left_buffer, csharp2cuda_temp_262);
-#line 361 "TransportModule.cs"
-#line 361 "TransportModule.cs"
-                    int csharp2cuda_temp_263 = (first)->count;
-                    mathblocks_stable_index_order(a, csharp2cuda_temp_263, left_order, left_buffer);
+                    mathblocks_stable_index_order(a, csharp2cuda_temp_262, left_order, left_buffer);
 #line 362 "TransportModule.cs"
 #line 362 "TransportModule.cs"
-                    int csharp2cuda_temp_264 = (third)->count;
-                    mathblocks_stable_index_order(c, csharp2cuda_temp_264, right_order, right_buffer);
+                    int csharp2cuda_temp_263 = (third)->count;
+                    mathblocks_stable_index_order(c, csharp2cuda_temp_263, right_order, right_buffer);
 #line 363 "TransportModule.cs"
                     int left_index = 0;
 #line 364 "TransportModule.cs"
                     int right_index = 0;
 #line 365 "TransportModule.cs"
-                    int csharp2cuda_temp_265 = (left_order)[0];
+                    int csharp2cuda_temp_264 = (left_order)[0];
 #line 365 "TransportModule.cs"
-                    float left_remaining = (b)[csharp2cuda_temp_265];
+                    float left_remaining = (b)[csharp2cuda_temp_264];
 #line 366 "TransportModule.cs"
-                    int csharp2cuda_temp_266 = (right_order)[0];
+                    int csharp2cuda_temp_265 = (right_order)[0];
 #line 366 "TransportModule.cs"
-                    float right_remaining = (d)[csharp2cuda_temp_266];
+                    float right_remaining = (d)[csharp2cuda_temp_265];
 #line 367 "TransportModule.cs"
                     float total = 0.0f;
 #line 368 "TransportModule.cs"
                     while (true)
                     {
 #line 368 "TransportModule.cs"
-                        int csharp2cuda_temp_267 = (first)->count;
+                        int csharp2cuda_temp_266 = (first)->count;
 #line 368 "TransportModule.cs"
-                        bool csharp2cuda_temp_268;
+                        bool csharp2cuda_temp_267;
 #line 368 "TransportModule.cs"
-                        if (((left_index) < (csharp2cuda_temp_267)))
+                        if (((left_index) < (csharp2cuda_temp_266)))
                         {
 #line 368 "TransportModule.cs"
-                            int csharp2cuda_temp_269 = (third)->count;
+                            int csharp2cuda_temp_268 = (third)->count;
 #line 368 "TransportModule.cs"
-                            csharp2cuda_temp_268 = ((right_index) < (csharp2cuda_temp_269));
+                            csharp2cuda_temp_267 = ((right_index) < (csharp2cuda_temp_268));
                         }
                         else
                         {
 #line 368 "TransportModule.cs"
-                            csharp2cuda_temp_268 = false;
+                            csharp2cuda_temp_267 = false;
                         }
-                        if (!(csharp2cuda_temp_268))
+                        if (!(csharp2cuda_temp_267))
                             break;
 #line 369 "TransportModule.cs"
                         {
 #line 370 "TransportModule.cs"
-                            float csharp2cuda_temp_270;
+                            float csharp2cuda_temp_269;
 #line 370 "TransportModule.cs"
                             if (((left_remaining) < (right_remaining)))
                             {
 #line 370 "TransportModule.cs"
-                                csharp2cuda_temp_270 = left_remaining;
+                                csharp2cuda_temp_269 = left_remaining;
                             }
                             else
                             {
 #line 370 "TransportModule.cs"
-                                csharp2cuda_temp_270 = right_remaining;
+                                csharp2cuda_temp_269 = right_remaining;
                             }
 #line 370 "TransportModule.cs"
-                            float amount = csharp2cuda_temp_270;
+                            float amount = csharp2cuda_temp_269;
 #line 373 "TransportModule.cs"
 #line 373 "TransportModule.cs"
-                            float* csharp2cuda_temp_271 = &(total);
+                            float* csharp2cuda_temp_270 = &(total);
 #line 373 "TransportModule.cs"
-                            float csharp2cuda_temp_272 = *(csharp2cuda_temp_271);
+                            float csharp2cuda_temp_271 = *(csharp2cuda_temp_270);
 #line 374 "TransportModule.cs"
-                            int csharp2cuda_temp_273 = (left_order)[left_index];
+                            int csharp2cuda_temp_272 = (left_order)[left_index];
 #line 374 "TransportModule.cs"
-                            float csharp2cuda_temp_274 = (a)[csharp2cuda_temp_273];
+                            float csharp2cuda_temp_273 = (a)[csharp2cuda_temp_272];
 #line 374 "TransportModule.cs"
-                            int csharp2cuda_temp_275 = (right_order)[right_index];
+                            int csharp2cuda_temp_274 = (right_order)[right_index];
 #line 374 "TransportModule.cs"
-                            float csharp2cuda_temp_276 = (c)[csharp2cuda_temp_275];
-                            (*(csharp2cuda_temp_271) = __fadd_rn(csharp2cuda_temp_272, __fmul_rn(amount, fabsf(__fsub_rn(csharp2cuda_temp_274, csharp2cuda_temp_276)))));
+                            float csharp2cuda_temp_275 = (c)[csharp2cuda_temp_274];
+                            (*(csharp2cuda_temp_270) = __fadd_rn(csharp2cuda_temp_271, __fmul_rn(amount, fabsf(__fsub_rn(csharp2cuda_temp_273, csharp2cuda_temp_275)))));
 #line 375 "TransportModule.cs"
 #line 375 "TransportModule.cs"
-                            float* csharp2cuda_temp_277 = &(left_remaining);
+                            float* csharp2cuda_temp_276 = &(left_remaining);
 #line 375 "TransportModule.cs"
-                            float csharp2cuda_temp_278 = *(csharp2cuda_temp_277);
-                            (*(csharp2cuda_temp_277) = __fsub_rn(csharp2cuda_temp_278, amount));
+                            float csharp2cuda_temp_277 = *(csharp2cuda_temp_276);
+                            (*(csharp2cuda_temp_276) = __fsub_rn(csharp2cuda_temp_277, amount));
 #line 376 "TransportModule.cs"
 #line 376 "TransportModule.cs"
-                            float* csharp2cuda_temp_279 = &(right_remaining);
+                            float* csharp2cuda_temp_278 = &(right_remaining);
 #line 376 "TransportModule.cs"
-                            float csharp2cuda_temp_280 = *(csharp2cuda_temp_279);
-                            (*(csharp2cuda_temp_279) = __fsub_rn(csharp2cuda_temp_280, amount));
+                            float csharp2cuda_temp_279 = *(csharp2cuda_temp_278);
+                            (*(csharp2cuda_temp_278) = __fsub_rn(csharp2cuda_temp_279, amount));
 #line 377 "TransportModule.cs"
 #line 377 "TransportModule.cs"
-                            bool csharp2cuda_temp_281;
+                            bool csharp2cuda_temp_280;
 #line 377 "TransportModule.cs"
                             if (((left_remaining) == (0.0f)))
                             {
 #line 377 "TransportModule.cs"
-                                int* csharp2cuda_temp_282 = &(left_index);
+                                int* csharp2cuda_temp_281 = &(left_index);
 #line 377 "TransportModule.cs"
-                                int csharp2cuda_temp_283 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_282));
+                                int csharp2cuda_temp_282 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_281));
 #line 377 "TransportModule.cs"
-                                int csharp2cuda_temp_284 = (first)->count;
+                                int csharp2cuda_temp_283 = (first)->count;
 #line 377 "TransportModule.cs"
-                                csharp2cuda_temp_281 = ((csharp2cuda_temp_283) < (csharp2cuda_temp_284));
+                                csharp2cuda_temp_280 = ((csharp2cuda_temp_282) < (csharp2cuda_temp_283));
                             }
                             else
                             {
 #line 377 "TransportModule.cs"
-                                csharp2cuda_temp_281 = false;
+                                csharp2cuda_temp_280 = false;
                             }
-                            if (csharp2cuda_temp_281)
+                            if (csharp2cuda_temp_280)
                             {
 #line 378 "TransportModule.cs"
 #line 378 "TransportModule.cs"
-                                float* csharp2cuda_temp_285 = &(left_remaining);
+                                float* csharp2cuda_temp_284 = &(left_remaining);
 #line 378 "TransportModule.cs"
-                                int csharp2cuda_temp_286 = (left_order)[left_index];
+                                int csharp2cuda_temp_285 = (left_order)[left_index];
 #line 378 "TransportModule.cs"
-                                float csharp2cuda_temp_287 = (b)[csharp2cuda_temp_286];
-                                (*(csharp2cuda_temp_285) = csharp2cuda_temp_287);
+                                float csharp2cuda_temp_286 = (b)[csharp2cuda_temp_285];
+                                (*(csharp2cuda_temp_284) = csharp2cuda_temp_286);
                             }
 #line 379 "TransportModule.cs"
 #line 379 "TransportModule.cs"
-                            bool csharp2cuda_temp_288;
+                            bool csharp2cuda_temp_287;
 #line 379 "TransportModule.cs"
                             if (((right_remaining) == (0.0f)))
                             {
 #line 379 "TransportModule.cs"
-                                int* csharp2cuda_temp_289 = &(right_index);
+                                int* csharp2cuda_temp_288 = &(right_index);
 #line 379 "TransportModule.cs"
-                                int csharp2cuda_temp_290 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_289));
+                                int csharp2cuda_temp_289 = csharp2cuda_i32_pre_increment(*(csharp2cuda_temp_288));
 #line 379 "TransportModule.cs"
-                                int csharp2cuda_temp_291 = (third)->count;
+                                int csharp2cuda_temp_290 = (third)->count;
 #line 379 "TransportModule.cs"
-                                csharp2cuda_temp_288 = ((csharp2cuda_temp_290) < (csharp2cuda_temp_291));
+                                csharp2cuda_temp_287 = ((csharp2cuda_temp_289) < (csharp2cuda_temp_290));
                             }
                             else
                             {
 #line 379 "TransportModule.cs"
-                                csharp2cuda_temp_288 = false;
+                                csharp2cuda_temp_287 = false;
                             }
-                            if (csharp2cuda_temp_288)
+                            if (csharp2cuda_temp_287)
                             {
 #line 380 "TransportModule.cs"
 #line 380 "TransportModule.cs"
-                                float* csharp2cuda_temp_292 = &(right_remaining);
+                                float* csharp2cuda_temp_291 = &(right_remaining);
 #line 380 "TransportModule.cs"
-                                int csharp2cuda_temp_293 = (right_order)[right_index];
+                                int csharp2cuda_temp_292 = (right_order)[right_index];
 #line 380 "TransportModule.cs"
-                                float csharp2cuda_temp_294 = (d)[csharp2cuda_temp_293];
-                                (*(csharp2cuda_temp_292) = csharp2cuda_temp_294);
+                                float csharp2cuda_temp_293 = (d)[csharp2cuda_temp_292];
+                                (*(csharp2cuda_temp_291) = csharp2cuda_temp_293);
                             }
                         }
                     }
 #line 382 "TransportModule.cs"
 #line 382 "TransportModule.cs"
-                    float* csharp2cuda_temp_295 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_295) = total);
+                    float* csharp2cuda_temp_294 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_294) = total);
 #line 383 "TransportModule.cs"
                     break;
                 }
@@ -2453,22 +2449,22 @@ __device__ void mathblocks_transport_dispatch(
             case 10:
 #line 387 "TransportModule.cs"
 #line 387 "TransportModule.cs"
-                int csharp2cuda_temp_296 = (first)->rows;
+                int csharp2cuda_temp_295 = (first)->rows;
 #line 387 "TransportModule.cs"
-                int csharp2cuda_temp_297 = (second)->columns;
-                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_296, csharp2cuda_temp_297);
+                int csharp2cuda_temp_296 = (second)->columns;
+                mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_295, csharp2cuda_temp_296);
 #line 388 "TransportModule.cs"
 #line 388 "TransportModule.cs"
-                int csharp2cuda_temp_298 = (first)->columns;
+                int csharp2cuda_temp_297 = (first)->columns;
 #line 388 "TransportModule.cs"
-                int csharp2cuda_temp_299 = (second)->rows;
-                if (((csharp2cuda_temp_298) != (csharp2cuda_temp_299)))
+                int csharp2cuda_temp_298 = (second)->rows;
+                if (((csharp2cuda_temp_297) != (csharp2cuda_temp_298)))
 #line 389 "TransportModule.cs"
                 {
 #line 390 "TransportModule.cs"
 #line 390 "TransportModule.cs"
-                    int* csharp2cuda_temp_300 = &((output)->valid);
-                    (*(csharp2cuda_temp_300) = 0);
+                    int* csharp2cuda_temp_299 = &((output)->valid);
+                    (*(csharp2cuda_temp_299) = 0);
 #line 391 "TransportModule.cs"
                     break;
                 }
@@ -2479,8 +2475,8 @@ __device__ void mathblocks_transport_dispatch(
                     while (true)
                     {
 #line 393 "TransportModule.cs"
-                        int csharp2cuda_temp_302 = (first)->rows;
-                        if (!(((row) < (csharp2cuda_temp_302))))
+                        int csharp2cuda_temp_301 = (first)->rows;
+                        if (!(((row) < (csharp2cuda_temp_301))))
                             break;
 #line 394 "TransportModule.cs"
                         {
@@ -2489,26 +2485,26 @@ __device__ void mathblocks_transport_dispatch(
                             while (true)
                             {
 #line 394 "TransportModule.cs"
-                                int csharp2cuda_temp_304 = (second)->columns;
-                                if (!(((column) < (csharp2cuda_temp_304))))
+                                int csharp2cuda_temp_303 = (second)->columns;
+                                if (!(((column) < (csharp2cuda_temp_303))))
                                     break;
 #line 395 "TransportModule.cs"
                                 {
 #line 396 "TransportModule.cs"
-                                    float csharp2cuda_temp_305;
+                                    float csharp2cuda_temp_304;
 #line 396 "TransportModule.cs"
                                     if (((opcode) == (9)))
                                     {
 #line 396 "TransportModule.cs"
-                                        csharp2cuda_temp_305 = (-(mathblocks_positive_infinity()));
+                                        csharp2cuda_temp_304 = (-(mathblocks_positive_infinity()));
                                     }
                                     else
                                     {
 #line 396 "TransportModule.cs"
-                                        csharp2cuda_temp_305 = mathblocks_positive_infinity();
+                                        csharp2cuda_temp_304 = mathblocks_positive_infinity();
                                     }
 #line 396 "TransportModule.cs"
-                                    float selected = csharp2cuda_temp_305;
+                                    float selected = csharp2cuda_temp_304;
 #line 399 "TransportModule.cs"
                                     {
 #line 399 "TransportModule.cs"
@@ -2516,59 +2512,59 @@ __device__ void mathblocks_transport_dispatch(
                                         while (true)
                                         {
 #line 399 "TransportModule.cs"
-                                            int csharp2cuda_temp_307 = (first)->columns;
-                                            if (!(((inner) < (csharp2cuda_temp_307))))
+                                            int csharp2cuda_temp_306 = (first)->columns;
+                                            if (!(((inner) < (csharp2cuda_temp_306))))
                                                 break;
 #line 400 "TransportModule.cs"
                                             {
 #line 401 "TransportModule.cs"
-                                                int csharp2cuda_temp_308 = (first)->columns;
+                                                int csharp2cuda_temp_307 = (first)->columns;
 #line 401 "TransportModule.cs"
-                                                float csharp2cuda_temp_309 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_308), inner)];
+                                                float csharp2cuda_temp_308 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_307), inner)];
 #line 402 "TransportModule.cs"
-                                                int csharp2cuda_temp_310 = (second)->columns;
+                                                int csharp2cuda_temp_309 = (second)->columns;
 #line 402 "TransportModule.cs"
-                                                float csharp2cuda_temp_311 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_310), column)];
+                                                float csharp2cuda_temp_310 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_309), column)];
 #line 401 "TransportModule.cs"
-                                                float candidate = __fadd_rn(csharp2cuda_temp_309, csharp2cuda_temp_311);
+                                                float candidate = __fadd_rn(csharp2cuda_temp_308, csharp2cuda_temp_310);
 #line 404 "TransportModule.cs"
 #line 404 "TransportModule.cs"
-                                                float* csharp2cuda_temp_312 = &(selected);
+                                                float* csharp2cuda_temp_311 = &(selected);
 #line 404 "TransportModule.cs"
-                                                float csharp2cuda_temp_313;
+                                                float csharp2cuda_temp_312;
 #line 404 "TransportModule.cs"
                                                 if (((opcode) == (9)))
                                                 {
 #line 404 "TransportModule.cs"
-                                                    csharp2cuda_temp_313 = mathblocks_maximum(selected, candidate);
+                                                    csharp2cuda_temp_312 = mathblocks_maximum(selected, candidate);
                                                 }
                                                 else
                                                 {
 #line 404 "TransportModule.cs"
-                                                    csharp2cuda_temp_313 = mathblocks_minimum(selected, candidate);
+                                                    csharp2cuda_temp_312 = mathblocks_minimum(selected, candidate);
                                                 }
-                                                (*(csharp2cuda_temp_312) = csharp2cuda_temp_313);
+                                                (*(csharp2cuda_temp_311) = csharp2cuda_temp_312);
                                             }
 #line 399 "TransportModule.cs"
-                                            int* csharp2cuda_temp_306 = &(inner);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_306));
+                                            int* csharp2cuda_temp_305 = &(inner);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_305));
                                         }
                                     }
 #line 408 "TransportModule.cs"
 #line 408 "TransportModule.cs"
-                                    int csharp2cuda_temp_314 = (second)->columns;
+                                    int csharp2cuda_temp_313 = (second)->columns;
 #line 408 "TransportModule.cs"
-                                    float* csharp2cuda_temp_315 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_314), column)]);
-                                    (*(csharp2cuda_temp_315) = selected);
+                                    float* csharp2cuda_temp_314 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_313), column)]);
+                                    (*(csharp2cuda_temp_314) = selected);
                                 }
 #line 394 "TransportModule.cs"
-                                int* csharp2cuda_temp_303 = &(column);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_303));
+                                int* csharp2cuda_temp_302 = &(column);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_302));
                             }
                         }
 #line 393 "TransportModule.cs"
-                        int* csharp2cuda_temp_301 = &(row);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_301));
+                        int* csharp2cuda_temp_300 = &(row);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_300));
                     }
                 }
 #line 410 "TransportModule.cs"
@@ -2576,14 +2572,27 @@ __device__ void mathblocks_transport_dispatch(
         }
 #line 413 "TransportModule.cs"
 #line 413 "TransportModule.cs"
-        bool csharp2cuda_temp_316 = (output)->valid;
+        bool csharp2cuda_temp_315 = (output)->valid;
+#line 413 "TransportModule.cs"
+        bool csharp2cuda_temp_316;
+#line 413 "TransportModule.cs"
+        if (csharp2cuda_temp_315)
+        {
+#line 413 "TransportModule.cs"
+            csharp2cuda_temp_316 = ((opcode) != (3));
+        }
+        else
+        {
+#line 413 "TransportModule.cs"
+            csharp2cuda_temp_316 = false;
+        }
 #line 413 "TransportModule.cs"
         bool csharp2cuda_temp_317;
 #line 413 "TransportModule.cs"
         if (csharp2cuda_temp_316)
         {
 #line 413 "TransportModule.cs"
-            csharp2cuda_temp_317 = ((opcode) != (3));
+            csharp2cuda_temp_317 = ((opcode) != (4));
         }
         else
         {
@@ -2596,7 +2605,7 @@ __device__ void mathblocks_transport_dispatch(
         if (csharp2cuda_temp_317)
         {
 #line 413 "TransportModule.cs"
-            csharp2cuda_temp_318 = ((opcode) != (4));
+            csharp2cuda_temp_318 = ((opcode) != (6));
         }
         else
         {
@@ -2609,7 +2618,7 @@ __device__ void mathblocks_transport_dispatch(
         if (csharp2cuda_temp_318)
         {
 #line 413 "TransportModule.cs"
-            csharp2cuda_temp_319 = ((opcode) != (6));
+            csharp2cuda_temp_319 = ((opcode) != (9));
         }
         else
         {
@@ -2622,7 +2631,7 @@ __device__ void mathblocks_transport_dispatch(
         if (csharp2cuda_temp_319)
         {
 #line 413 "TransportModule.cs"
-            csharp2cuda_temp_320 = ((opcode) != (9));
+            csharp2cuda_temp_320 = ((opcode) != (10));
         }
         else
         {
@@ -2634,52 +2643,52 @@ __device__ void mathblocks_transport_dispatch(
 #line 413 "TransportModule.cs"
         if (csharp2cuda_temp_320)
         {
+#line 415 "TransportModule.cs"
+            float csharp2cuda_temp_322 = (output)->scalar_value;
 #line 413 "TransportModule.cs"
-            csharp2cuda_temp_321 = ((opcode) != (10));
+            csharp2cuda_temp_321 = (!(isfinite(csharp2cuda_temp_322)));
         }
         else
         {
 #line 413 "TransportModule.cs"
             csharp2cuda_temp_321 = false;
         }
-#line 413 "TransportModule.cs"
-        bool csharp2cuda_temp_322;
-#line 413 "TransportModule.cs"
         if (csharp2cuda_temp_321)
-        {
-#line 415 "TransportModule.cs"
-            float csharp2cuda_temp_323 = (output)->scalar_value;
-#line 413 "TransportModule.cs"
-            csharp2cuda_temp_322 = (!(isfinite(csharp2cuda_temp_323)));
-        }
-        else
-        {
-#line 413 "TransportModule.cs"
-            csharp2cuda_temp_322 = false;
-        }
-        if (csharp2cuda_temp_322)
 #line 416 "TransportModule.cs"
         {
 #line 417 "TransportModule.cs"
 #line 417 "TransportModule.cs"
-            int* csharp2cuda_temp_324 = &((output)->valid);
-            (*(csharp2cuda_temp_324) = 0);
+            int* csharp2cuda_temp_323 = &((output)->valid);
+            (*(csharp2cuda_temp_323) = 0);
         }
 #line 419 "TransportModule.cs"
 #line 419 "TransportModule.cs"
-        bool csharp2cuda_temp_325 = (output)->valid;
+        bool csharp2cuda_temp_324 = (output)->valid;
 #line 419 "TransportModule.cs"
-        bool csharp2cuda_temp_326;
+        bool csharp2cuda_temp_325;
 #line 419 "TransportModule.cs"
-        if (csharp2cuda_temp_325)
+        if (csharp2cuda_temp_324)
         {
 #line 419 "TransportModule.cs"
-            bool csharp2cuda_temp_327;
+            bool csharp2cuda_temp_326;
 #line 419 "TransportModule.cs"
             if (!(((opcode) == (3))))
             {
 #line 419 "TransportModule.cs"
-                csharp2cuda_temp_327 = ((opcode) == (4));
+                csharp2cuda_temp_326 = ((opcode) == (4));
+            }
+            else
+            {
+#line 419 "TransportModule.cs"
+                csharp2cuda_temp_326 = true;
+            }
+#line 419 "TransportModule.cs"
+            bool csharp2cuda_temp_327;
+#line 419 "TransportModule.cs"
+            if (!(csharp2cuda_temp_326))
+            {
+#line 419 "TransportModule.cs"
+                csharp2cuda_temp_327 = ((opcode) == (6));
             }
             else
             {
@@ -2692,7 +2701,7 @@ __device__ void mathblocks_transport_dispatch(
             if (!(csharp2cuda_temp_327))
             {
 #line 419 "TransportModule.cs"
-                csharp2cuda_temp_328 = ((opcode) == (6));
+                csharp2cuda_temp_328 = ((opcode) == (9));
             }
             else
             {
@@ -2705,7 +2714,7 @@ __device__ void mathblocks_transport_dispatch(
             if (!(csharp2cuda_temp_328))
             {
 #line 419 "TransportModule.cs"
-                csharp2cuda_temp_329 = ((opcode) == (9));
+                csharp2cuda_temp_329 = ((opcode) == (10));
             }
             else
             {
@@ -2713,27 +2722,14 @@ __device__ void mathblocks_transport_dispatch(
                 csharp2cuda_temp_329 = true;
             }
 #line 419 "TransportModule.cs"
-            bool csharp2cuda_temp_330;
-#line 419 "TransportModule.cs"
-            if (!(csharp2cuda_temp_329))
-            {
-#line 419 "TransportModule.cs"
-                csharp2cuda_temp_330 = ((opcode) == (10));
-            }
-            else
-            {
-#line 419 "TransportModule.cs"
-                csharp2cuda_temp_330 = true;
-            }
-#line 419 "TransportModule.cs"
-            csharp2cuda_temp_326 = csharp2cuda_temp_330;
+            csharp2cuda_temp_325 = csharp2cuda_temp_329;
         }
         else
         {
 #line 419 "TransportModule.cs"
-            csharp2cuda_temp_326 = false;
+            csharp2cuda_temp_325 = false;
         }
-        if (csharp2cuda_temp_326)
+        if (csharp2cuda_temp_325)
         {
 #line 420 "TransportModule.cs"
             {
@@ -2742,74 +2738,74 @@ __device__ void mathblocks_transport_dispatch(
                 while (true)
                 {
 #line 420 "TransportModule.cs"
-                    int csharp2cuda_temp_332 = (output)->count;
-                    if (!(((index) < (csharp2cuda_temp_332))))
+                    int csharp2cuda_temp_331 = (output)->count;
+                    if (!(((index) < (csharp2cuda_temp_331))))
                         break;
 #line 421 "TransportModule.cs"
 #line 421 "TransportModule.cs"
-                    float csharp2cuda_temp_333 = (result)[index];
-                    if ((!(isfinite(csharp2cuda_temp_333))))
+                    float csharp2cuda_temp_332 = (result)[index];
+                    if ((!(isfinite(csharp2cuda_temp_332))))
                     {
 #line 421 "TransportModule.cs"
 #line 421 "TransportModule.cs"
-                        int* csharp2cuda_temp_334 = &((output)->valid);
-                        (*(csharp2cuda_temp_334) = 0);
+                        int* csharp2cuda_temp_333 = &((output)->valid);
+                        (*(csharp2cuda_temp_333) = 0);
                     }
 #line 420 "TransportModule.cs"
-                    int* csharp2cuda_temp_331 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_331));
+                    int* csharp2cuda_temp_330 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_330));
                 }
             }
         }
     }
 }
 
-#line 70 "TransportModule.cs"
+#line 71 "TransportModule.cs"
 __device__ float mathblocks_transport_mean_pairwise(
     const float* left,
     int left_count,
     const float* right,
     int right_count)
-#line 76 "TransportModule.cs"
-{
 #line 77 "TransportModule.cs"
+{
+#line 78 "TransportModule.cs"
     float sum = 0.0f;
-#line 78 "TransportModule.cs"
+#line 79 "TransportModule.cs"
     {
-#line 78 "TransportModule.cs"
+#line 79 "TransportModule.cs"
         int left_index = 0;
         while (true)
         {
             if (!(((left_index) < (left_count))))
                 break;
-#line 79 "TransportModule.cs"
+#line 80 "TransportModule.cs"
             {
-#line 79 "TransportModule.cs"
+#line 80 "TransportModule.cs"
                 int right_index = 0;
                 while (true)
                 {
                     if (!(((right_index) < (right_count))))
                         break;
-#line 80 "TransportModule.cs"
-#line 80 "TransportModule.cs"
+#line 81 "TransportModule.cs"
+#line 81 "TransportModule.cs"
                     float* csharp2cuda_temp_2 = &(sum);
-#line 80 "TransportModule.cs"
+#line 81 "TransportModule.cs"
                     float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-#line 80 "TransportModule.cs"
+#line 81 "TransportModule.cs"
                     float csharp2cuda_temp_4 = (left)[left_index];
-#line 80 "TransportModule.cs"
+#line 81 "TransportModule.cs"
                     float csharp2cuda_temp_5 = (right)[right_index];
                     (*(csharp2cuda_temp_2) = __fadd_rn(csharp2cuda_temp_3, fabsf(__fsub_rn(csharp2cuda_temp_4, csharp2cuda_temp_5))));
-#line 79 "TransportModule.cs"
+#line 80 "TransportModule.cs"
                     int* csharp2cuda_temp_1 = &(right_index);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
                 }
             }
-#line 78 "TransportModule.cs"
+#line 79 "TransportModule.cs"
             int* csharp2cuda_temp_0 = &(left_index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 81 "TransportModule.cs"
+#line 82 "TransportModule.cs"
     return __fdiv_rn(sum, ((float)(csharp2cuda_i32_mul(left_count, right_count))));
 }

@@ -91,7 +91,7 @@ internal sealed class VectorBlockRun : IDisposable
             var layoutType = new MathBlockType(plans[step].OutputType.Kind, plans[step].OutputType.Unit, plans[step].OutputRows, plans[step].OutputColumns);
             var outputPointer = outputPayloadOffsets[step] < 0 ? 0UL : deviceArena + (ulong)outputPayloadOffsets[step];
             var scratchPointer = scratchOffsets[step] < 0 ? 0UL : deviceArena + (ulong)scratchOffsets[step];
-            MathBlockCudaValueCodec.WriteHeader(hostArena, outputSlotOffsets[step], outputPointer, scratchPointer, plans[step].OutputCapacity, layoutType, valid: true);
+            MathBlockCudaValueCodec.WriteHeader(hostArena, outputSlotOffsets[step], outputPointer, scratchPointer, plans[step].OutputCapacity, layoutType, valid: false);
             var descriptor = hostArena + step * StepBytes;
             Marshal.WriteInt32(descriptor, 0, (int)contracts[step].Family);
             Marshal.WriteInt32(descriptor, 4, contracts[step].Opcode);

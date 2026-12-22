@@ -13,10 +13,11 @@ internal static unsafe class VectorModule
     public struct MathBlockSlot
     {
         public float scalar_value;
+        public CudaInt32 valid;
         public ulong data_pointer;
         public ulong scratch_pointer;
         public CudaInt32 boolean_value;
-        public CudaInt32 valid;
+        public int reserved;
         public int rows;
         public int columns;
         public int count;
@@ -134,7 +135,6 @@ internal static unsafe class VectorModule
     private static void mathblocks_set_vector_shape(MathBlockSlot* output, int count)
     {
         output->rows = count;
-        output->columns = 0;
         output->count = count;
         if (count < 0 || count > output->capacity)
         {
@@ -401,7 +401,6 @@ internal static unsafe class VectorModule
             output->scalar_value = 0.0f;
             output->boolean_value = 0;
             output->rows = 0;
-            output->columns = 0;
             output->count = 0;
             output->valid = first == null || first->valid;
             if (second != null)

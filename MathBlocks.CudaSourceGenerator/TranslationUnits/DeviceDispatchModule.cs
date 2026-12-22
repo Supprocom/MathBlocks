@@ -10,10 +10,11 @@ internal static unsafe class DeviceDispatchModule
     public struct MathBlockSlot
     {
         public float scalar_value;
+        public CudaInt32 valid;
         public ulong data_pointer;
         public ulong scratch_pointer;
         public CudaInt32 boolean_value;
-        public CudaInt32 valid;
+        public int reserved;
         public int rows;
         public int columns;
         public int count;
@@ -65,6 +66,15 @@ internal static unsafe class DeviceDispatchModule
     [CudaExternal]
     private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity) => throw new NotSupportedException();
 
+    // The 4 bytes after the boolean value are reserved: every dispatch writes 0 there in its output, so a host that still keeps its valid flag there
+    // (a slot of an earlier version) reads an invalid result, and one that keeps a stale flag there does not read it as valid.
+    [CudaDevice]
+    private static void mathblocks_clear_reserved(MathBlockSlot* output)
+    {
+        if (Cuda.ThreadIdx.X == 0)
+            output->reserved = 0;
+    }
+
     [CudaDevice]
     private static MathBlockSlot** mathblocks_dispatch_inputs(
         [CudaReadOnly] MathBlockSlot** inputs)
@@ -83,6 +93,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         MathBlockSlot** dispatchInputs = mathblocks_dispatch_inputs(inputs);
         switch (family)
         {
@@ -117,6 +128,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_scalar_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -127,6 +139,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_vector_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -137,6 +150,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_complex_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -147,6 +161,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_matrix_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -157,6 +172,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_probability_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -167,6 +183,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_sequence_path_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -177,6 +194,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_statistics_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -187,6 +205,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_geometry_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -197,6 +216,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_graph_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -207,6 +227,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_advanced_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -217,6 +238,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_transport_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
@@ -230,6 +252,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output,
         int scratch_capacity)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_window_run(
             opcode,
             mathblocks_dispatch_inputs(inputs),
@@ -248,6 +271,7 @@ internal static unsafe class DeviceDispatchModule
         int input_count,
         MathBlockSlot* output)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_elementwise_run(
             opcode,
             mathblocks_dispatch_inputs(inputs),
