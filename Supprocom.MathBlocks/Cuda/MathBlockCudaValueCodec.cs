@@ -12,7 +12,7 @@ public static class MathBlockCudaValueCodec
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
-        complex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0
+        complex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0,capacity:at-least-1
         vector=payload:f32[count],rows:count,columns:1
         boolean-vector=payload:i32[count],rows:count,columns:1
         matrix=payload:f32[rows*columns],count:rows*columns

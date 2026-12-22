@@ -1640,8 +1640,10 @@ internal static unsafe class SequencePathModule
                 if (thread == 0)
                 {
                     int dimension = first->columns;
-                    // A cube past int.MaxValue fits no output: a wrapped int could pass the test and the writes go past it.
-                    long cells = (long)dimension * dimension * dimension;
+                    // The cube is formed in two steps. A square past int.MaxValue already exceeds every capacity; up to there the cube stays inside
+                    // 64 bits. The 32-bit products below run only after the size fits.
+                    long square = (long)dimension * dimension;
+                    long cells = square > 2147483647L ? -1L : square * dimension;
                     int count = cells > 2147483647L ? -1 : (int)cells;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;
