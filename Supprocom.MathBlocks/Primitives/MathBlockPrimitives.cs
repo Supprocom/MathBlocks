@@ -6,8 +6,12 @@ internal static class MathBlockPrimitives
 {
     public const float PI = 3.141592653589793238462643383279502884f;
     /// <summary>2^24: the largest range in which float holds every integer.</summary>
+    // UGG override: UGG7001
+    // Why: 2^24, up to which every integer is a single.
     public const float LargestExactIntegerRange = 16777216f;
     /// <summary>The largest magnitude for which sine, cosine and tangent have a value (2^24); beyond it, and for NaN and the infinities, the row is invalid.</summary>
+    // UGG override: UGG7001
+    // Why: the single trigonometric domain is every argument that is still an exact integer range value, 2^24.
     public const float TrigonometricArgumentLimit = LargestExactIntegerRange;
     /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
     public const float DistributionSumTolerance = 1e-5f;

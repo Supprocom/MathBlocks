@@ -258,6 +258,8 @@ public static partial class MathBlockVectorMath
         const uint EighthTinyBits = (124u - 100u) << 23;
         const uint TinyBits = (127u - 100u) << 23;
         const uint ScaleExp = 149u << 23;
+        // UGG override: UGG7001
+        // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
         var signMask = Vector128.Create(0x7fff_ffff);
         var maxInt = Vector128.Create(int.MaxValue);
@@ -519,6 +521,8 @@ public static partial class MathBlockVectorMath
         const uint SignMask = 0x8000_0000u;
         const uint TinyBits = (127u - 100u) << 23;
         const uint ExpOneBits = 1u << 23;
+        // UGG override: UGG7001
+        // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
         var valAbs = BitConverter.SingleToUInt32Bits(val) & ~SignMask;
         if (valAbs != 0u)
@@ -643,6 +647,8 @@ public static partial class MathBlockVectorMath
         uint beforeScWord)
     {
         const uint ScaleExp = 149u << 23;
+        // UGG override: UGG7001
+        // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
         var beforeMasked = (beforeRaw.AsInt32() & continues).AsSingle();
         if ((afterScWord | beforeScWord) == 0u)

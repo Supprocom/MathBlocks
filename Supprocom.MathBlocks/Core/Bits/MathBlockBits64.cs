@@ -16,9 +16,13 @@ internal static class MathBlockBits64
     public const int ExponentFieldMax = 0x7ff;
     public const ulong HalfBits = 0x3fe0_0000_0000_0000ul;
     public const ulong OneBits = 0x3ff0_0000_0000_0000ul;
+    // UGG override: UGG7001
+    // Why: the exponent field of IEEE double; C# has no constant expression that takes it from the type.
     public const ulong ExponentMask = 0x7ff0_0000_0000_0000ul;
     public const ulong MantissaMask = 0x000f_ffff_ffff_fffful;
     public const ulong QuietNaNBit = 0x0008_0000_0000_0000ul;
+    // UGG override: UGG7001
+    // Why: the implicit leading bit of the IEEE double significand, one above its fraction field.
     public const ulong ImplicitBit = 0x0010_0000_0000_0000ul;
     public const ulong MagnitudeMask = 0x7fff_ffff_ffff_fffful;
     public const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;

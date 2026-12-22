@@ -18,6 +18,8 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockDoubleTrigonometric
 {
     /// <summary>The trigonometric domain of double: |x| up to this value is computed, beyond it (and for NaN and the infinities) the result is the canonical NaN; 2^53 is where double spacing reaches 1, as 2^24 is for single.</summary>
+    // UGG override: UGG7001
+    // Why: 2^53, the largest argument of the double sine, cosine and tangent; beyond it the spacing of doubles exceeds 1.
     public const double DoubleTrigDomainLimit = 9007199254740992.0;
 
     private const double Half = 0.5;
@@ -69,6 +71,8 @@ internal static class MathBlockDoubleTrigonometric
     private const double PiOverTwo2Tail = 2.02226624879595063154e-21;
     private const double PiOverTwo3 = 2.02226624871116645580e-21;
     private const double PiOverTwo3Tail = 8.47842766036889956997e-32;
+    // UGG override: UGG7001
+    // Why: 2^24, the radix of the digits the remainder kernel works in.
     private const double Two24 = 16777216.0;
     private const double TwoNeg24 = 5.96046447753906250000e-08;
 
@@ -299,6 +303,8 @@ internal static class MathBlockDoubleTrigonometric
     /// </summary>
     internal static int KernelRemainder(double x0, double x1, double x2, int nx, int e0, out double yHigh, out double yLow)
     {
+        // UGG override: UGG7001
+        // Why: the number of 2/pi digits after the first that the remainder kernel takes at double precision (fdlibm).
         const int jk = 4;
         var x = new double[3];
         x[0] = x0;

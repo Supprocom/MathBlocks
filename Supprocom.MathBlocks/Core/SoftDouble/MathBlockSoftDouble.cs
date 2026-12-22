@@ -20,6 +20,8 @@
 internal static class MathBlockSoftDouble
 {
     public const ulong CanonicalNaN = 0x7FF8000000000000UL;
+    // UGG override: UGG7001
+    // Why: the IEEE double bits of +infinity; BitConverter gives them at run time only, not as a constant.
     public const ulong PositiveInfinity = 0x7FF0000000000000UL;
     public const ulong SignMask = 0x8000000000000000UL;
     public const uint CanonicalNaNSingle = 0x7FC00000U;

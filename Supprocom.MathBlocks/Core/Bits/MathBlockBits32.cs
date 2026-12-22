@@ -14,9 +14,13 @@ internal static class MathBlockBits32
     public const int Bias = 127;
     // The binary exponent of the smallest subnormal value.
     public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
+    // UGG override: UGG7001
+    // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.
     public const uint ExponentMask = 0x7f80_0000u;
     public const uint MantissaMask = 0x007f_ffffu;
     public const uint QuietNaNBit = 0x0040_0000u;
+    // UGG override: UGG7001
+    // Why: the implicit leading bit of the IEEE single significand, one above its fraction field.
     public const uint ImplicitBit = 0x0080_0000u;
     public const uint MagnitudeMask = 0x7fff_ffffu;
     public const uint CanonicalNaNBits = 0x7fc0_0000u;

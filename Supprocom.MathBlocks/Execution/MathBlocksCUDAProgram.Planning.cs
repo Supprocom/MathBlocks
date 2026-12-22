@@ -301,6 +301,8 @@ public sealed partial class MathBlocksCUDAProgram
             throw new NotSupportedException($"CUDA implementations are missing: {string.Join(", ", missing)}.");
     }
 
+    // UGG override: UGG7001
+    // Why: the first and last value kinds a CUDA slot carries, taken from the enum by name.
     private static bool IsSupportedKind(MathBlockValueKind kind) =>
         kind is >= MathBlockValueKind.Scalar and <= MathBlockValueKind.BooleanVector;
 

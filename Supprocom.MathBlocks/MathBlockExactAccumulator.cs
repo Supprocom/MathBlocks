@@ -17,6 +17,9 @@ namespace Supprocom.MathBlocks;
 // mirror it.
 internal sealed class MathBlockExactAccumulator
 {
+    // UGG override: UGG7001
+    // Why: the chunks that span every bit position of a single and the carries above it; the layout of the accumulator, not a limit on
+    // the data.
     internal const int ChunkCount = 28;
 
     // Bit 0 of chunk 0 has the weight 2^BaseExponent. Every nonzero term is at least 2^-298 in magnitude (a square

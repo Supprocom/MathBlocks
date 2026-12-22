@@ -16,7 +16,11 @@ internal static class WindowCudaBlockCatalog
     internal const int MaximumGridX = 65_535;
 
     // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
+    // UGG override: UGG7001
+    // Why: the source number of the first masked form in the generated device table.
     internal const int FirstMaskedSource = 59;
+    // UGG override: UGG7001
+    // Why: the opcode of the first masked form in the generated device table.
     internal const int MaskedFirstOpcode = 118;
 
     // Source numbers (opcode / 2 in Features) that a rule below names.

@@ -18,6 +18,8 @@ internal static class MathBlocksNvrtcLoader
     // Why: a line of /proc/self/maps has six fields, and its address field is a start and an end.
     private const int MapsFieldCount = 6, MapsRangeEnds = 2;
 
+    // UGG override: UGG7001
+    // Why: the oldest NVRTC release that has every entry point and option used here.
     internal const int MinimumMajor = 12;
     internal const int MinimumMinor = 0;
 

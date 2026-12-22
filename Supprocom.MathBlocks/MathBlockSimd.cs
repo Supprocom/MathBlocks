@@ -14,6 +14,8 @@ internal static class MathBlockSimd
     // Four singles per 128-bit block. Callers use blocks only where Vector128 is hardware accelerated.
     internal const int BlockWidth = 4;
 
+    // UGG override: UGG7001
+    // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.
     private const uint ExponentMask = 0x7f80_0000u;
 
     internal static bool UseBlocks => Vector128.IsHardwareAccelerated;
@@ -444,10 +446,14 @@ internal static class MathBlockSimd
     private const uint TinyLimitBits = (127u - 100u) << 23;
     private const uint TinyLimitMinusOne = TinyLimitBits - 1u;
     private const uint SignBit = 0x8000_0000u;
+    // UGG override: UGG7001
+    // Why: one unit of the IEEE single exponent field: the bits of the smallest normal value.
     private const uint ExponentOne = 1u << 23;
     private const uint ScaleExponent = 149u << 23;
     private const uint TwoToThe23Bits = 0x4b00_0000u;
     private const uint MantissaMask = 0x007F_FFFFu;
+    // UGG override: UGG7001
+    // Why: 2^23, from which every IEEE single is an integer.
     private const float TwoToThe23 = 8388608f;
 
     // Adds value to a running prefix sum (never -0.0f) without hardware subnormal assists, preserving exact IEEE-754 binary32 bits.

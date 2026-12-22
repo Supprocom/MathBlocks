@@ -11,7 +11,11 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockDoubleHyperbolic
 {
     // The overflow threshold of sinh and cosh, 710.4758600739439 = 0x408633ce8fb9f87d: above it the result is infinite.
+    // UGG override: UGG7001
+    // Why: the high word of the sinh and cosh overflow threshold of double; the argument above it has no finite result.
     private const int OverflowHigh = 0x408633ce;
+    // UGG override: UGG7001
+    // Why: the low word of the same overflow threshold.
     private const uint OverflowLow = 0x8fb9f87d;
 
     // True for |x| in [log(maxdouble), overflow threshold]: the high word is below 0x408633ce, or equal with a low word at most 0x8fb9f87d.
