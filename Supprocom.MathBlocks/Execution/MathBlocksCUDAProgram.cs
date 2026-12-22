@@ -290,7 +290,8 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
                 outputs.Add(output.Key, program.PlannedOutput(output.Value, value));
                 HostOutputReadCount++;
             }
-            if (anyInvalid)
+            // Before the first launch the device arena holds no slot headers yet.
+            if (anyInvalid && GraphLaunchCount > 0)
                 ThrowIfANodeDidNotFit();
             return outputs;
         }
@@ -333,15 +334,22 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         }
     }
 
-    // The node whose result did not fit is often an intermediate one, whose consumers are then plainly invalid. The download holds the slot
-    // of every node; they are read in plan order, and only after an invalid output. Before the first launch they are zeros.
+    // The node whose result did not fit is often an intermediate one, whose consumers are then plainly invalid. Only the outputs are downloaded,
+    // so the slots of the operation nodes are read from the device, in plan order, and only after an invalid output.
     private unsafe void ThrowIfANodeDidNotFit()
     {
+        MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
+        MathBlockCudaSlotDescriptor slot = default;
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
-            var slot = *(MathBlockCudaSlotDescriptor*)((byte*)downloadArena + checked(slotOffsets[node.Index] - downloadArenaOffset));
+            MathBlocksCudaNative.ThrowIfFailed(
+                MathBlocksCudaNative.cuMemcpyDtoH(
+                    (IntPtr)(&slot),
+                    checked(deviceArena + (ulong)slotOffsets[node.Index]),
+                    new UIntPtr((uint)sizeof(MathBlockCudaSlotDescriptor))),
+                "cuMemcpyDtoH(mathblocks slot)");
             if (slot.Valid == 0 && MathBlockCudaValueCodec.DidNotFit(slot, resolvedTypes[node.Index].Kind))
                 throw MathBlockCudaValueCodec.ResultDidNotFit(slot, node.OperationIdentity);
         }
