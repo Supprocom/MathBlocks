@@ -23,7 +23,7 @@ public sealed class MathBlockOpenMathImportOptions
     /// <summary>Gets the maximum number of program outputs.</summary>
     public int MaximumOutputs { get; init; } = int.MaxValue;
 
-    /// <summary>Gets the maximum number of constant value elements.</summary>
+    /// <summary>Gets the maximum number of constant value elements. A graph counts its vertices and its edges.</summary>
     public int MaximumValueElements { get; init; } = int.MaxValue;
 
     /// <summary>Gets a value that requires canonical source notation.</summary>

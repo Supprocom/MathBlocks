@@ -116,7 +116,8 @@ acceptance boundary.
 `MathBlockOpenMath.MaximumDocumentUtf8Bytes`.
 
 `MaximumNodes`, `MaximumOutputs`, and `MaximumValueElements` default to
-`Int32.MaxValue`.
+`Int32.MaxValue`. A graph constant counts its vertices and its edges as value
+elements.
 
 `RequireCanonicalSource` rejects valid noncanonical source. It defaults to
 `false`.
