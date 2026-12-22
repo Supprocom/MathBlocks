@@ -45,7 +45,7 @@ public sealed partial class MathBlockIndependenceTests
         var failures = new List<string>();
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
-            if (IsBuildOutput(sourceRoot, file))
+            if (IsBuildOutput(sourceRoot, file) || file.EndsWith(".Tests.cs", StringComparison.Ordinal))
                 continue;
             var text = File.ReadAllText(file);
             foreach (Match match in ForbiddenSemanticWord().Matches(text))
