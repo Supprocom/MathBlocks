@@ -97,6 +97,31 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         }
     }
 
+    /// <summary>Verifies an invalid input after a good compile is accepted by the upload, and only what depends on it is invalid.</summary>
+    [Fact]
+    public void AnInvalidInputIsAcceptedAndOnlyItsConsumersAreInvalid()
+    {
+        Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var vector = builder.Input("v", MathBlockType.Vector());
+        var matrix = builder.Input("m", MathBlockType.Matrix());
+        builder.Output("sorted", builder.Apply("vector.sort", 1, vector));
+        builder.Output("definite", builder.Apply("matrix.is-positive-definite", 1, matrix));
+
+        var values = MathBlockValue.Vector([3f, 1f, 2f]);
+        var identity = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]));
+        Dictionary<string, MathBlockValue> Inputs(MathBlockValue v) => new(StringComparer.Ordinal) { ["v"] = v, ["m"] = identity };
+
+        using var compiled = new MathBlocksCUDAWorker().Compile(builder.Build(), Inputs(values));
+        var without = compiled.Execute(Inputs(MathBlockValue.Invalid(MathBlockType.Vector(), "No value.")));
+        var again = compiled.Execute(Inputs(values));
+
+        Assert.False(without["sorted"].IsValid);
+        Assert.True(without["definite"].IsValid && without["definite"].AsBoolean());
+        Assert.True(again["sorted"].IsValid);
+        Assert.True(again["definite"].IsValid && again["definite"].AsBoolean());
+    }
+
     private static void Run(string identity, MathBlockType inputType, MathBlockValue planned, MathBlockValue larger)
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
