@@ -14,7 +14,8 @@ public sealed class EmptyInputPairsTests
 
     private static readonly string[] OneVector =
     [
-        "vector.arg-maximum@1", "vector.arg-minimum@1", "vector.standardize@1", "shape.is-completely-monotone@1"
+        "vector.arg-maximum@1", "vector.arg-minimum@1", "vector.standardize@1", "shape.is-completely-monotone@1",
+        "path.turning-point-count@1", "path.zero-crossing-count@1"
     ];
 
     private static readonly string[] TwoVectors =

@@ -1732,7 +1732,13 @@ internal static unsafe class SequencePathModule
             case 30:
             case 31:
                 if (thread == 0)
-                    output->scalar_value = mathblocks_sequence_sign_change_value(a, first->count, opcode == 30);
+                {
+                    // CoreCLR: the path is empty, invalid.
+                    if (first->count <= 0)
+                        output->valid = 0;
+                    else
+                        output->scalar_value = mathblocks_sequence_sign_change_value(a, first->count, opcode == 30);
+                }
                 break;
             case 32:
                 if (thread == 0)
