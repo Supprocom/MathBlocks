@@ -41,6 +41,22 @@ internal static class MathBlockSquareScale
         return magnitude > largest ? magnitude : largest;
     }
 
+    // The compensated sum of the values times scale, in the order of Sum.
+    internal static float ScaledSum(ReadOnlySpan<float> values, float scale)
+    {
+        var sum = 0f;
+        var correction = 0f;
+        for (var index = 0; index < values.Length; index++)
+        {
+            var value = values[index] * scale;
+            var next = sum + value;
+            correction += Math.Abs(sum) >= Math.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+
+        return sum + correction;
+    }
+
     // Writes values times the scale of their largest magnitude to the start of destination (which may be values itself) and returns the scale.
     internal static float Apply(ReadOnlySpan<float> values, Span<float> destination)
     {

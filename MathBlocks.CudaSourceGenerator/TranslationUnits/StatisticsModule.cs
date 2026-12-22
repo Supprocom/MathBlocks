@@ -28,6 +28,18 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static int mathblocks_square_power(float largest) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_power_of_two(int power) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_square_values_power([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scale_binary(float value, int exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -62,29 +74,13 @@ internal static unsafe class StatisticsModule
         return mathblocks_compensated_sum(values, count) / count;
     }
 
+    // The population variance of the values times scale, the loop of the variances and the standard deviations.
     [CudaDevice]
-    private static float mathblocks_statistics_population_variance(
-        [CudaReadOnly] float* values,
-        int count)
-    {
-        float mean = mathblocks_statistics_mean(values, count);
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float difference = values[index] - mean;
-            sum += difference * difference;
-        }
-        return sum / count;
-    }
-
-    // The population or sample standard deviation: the variance of the values times their scale, and the root divided by it.
-    [CudaDevice]
-    private static float mathblocks_statistics_standard_deviation(
+    private static float mathblocks_statistics_scaled_variance(
         [CudaReadOnly] float* values,
         int count,
-        bool sample)
+        float scale)
     {
-        float scale = mathblocks_square_values_scale(values, count);
         float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
@@ -92,10 +88,77 @@ internal static unsafe class StatisticsModule
             float difference = values[index] * scale - mean;
             sum += difference * difference;
         }
-        float variance = sum / count;
+        return sum / count;
+    }
+
+    // The population or sample variance: that of the values times their scale, divided by the scale twice.
+    [CudaDevice]
+    private static float mathblocks_statistics_variance(
+        [CudaReadOnly] float* values,
+        int count,
+        bool sample)
+    {
+        float scale = mathblocks_square_values_scale(values, count);
+        float variance = mathblocks_statistics_scaled_variance(values, count, scale);
+        if (sample)
+            variance = variance * count / (count - 1.0f);
+        return variance / scale / scale;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_statistics_population_variance(
+        [CudaReadOnly] float* values,
+        int count)
+    {
+        return mathblocks_statistics_variance(values, count, false);
+    }
+
+    // The population or sample standard deviation: the root of the variance of the scaled values, divided by the scale.
+    [CudaDevice]
+    private static float mathblocks_statistics_standard_deviation(
+        [CudaReadOnly] float* values,
+        int count,
+        bool sample)
+    {
+        float scale = mathblocks_square_values_scale(values, count);
+        float variance = mathblocks_statistics_scaled_variance(values, count, scale);
         if (sample)
             variance = variance * count / (count - 1.0f);
         return mathblocks_square_root(variance) / scale;
+    }
+
+    // The population covariance of the left values times left_scale and the right values times right_scale.
+    [CudaDevice]
+    private static float mathblocks_statistics_scaled_covariance(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        int count,
+        float left_scale,
+        float right_scale)
+    {
+        float left_mean = mathblocks_scaled_sum(left, count, left_scale) / count;
+        float right_mean = mathblocks_scaled_sum(right, count, right_scale) / count;
+        float sum = 0.0f;
+        for (int index = 0; index < count; index++)
+            sum += (left[index] * left_scale - left_mean) * (right[index] * right_scale - right_mean);
+        return sum / count;
+    }
+
+    // The population or sample covariance: each side has its own scale, and both are taken out in one rounding.
+    [CudaDevice]
+    private static float mathblocks_statistics_covariance(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        int count,
+        bool sample)
+    {
+        int left_power = mathblocks_square_values_power(left, count);
+        int right_power = mathblocks_square_values_power(right, count);
+        float covariance = mathblocks_statistics_scaled_covariance(
+            left, right, count, mathblocks_square_power_of_two(left_power), mathblocks_square_power_of_two(right_power));
+        if (sample)
+            covariance = covariance * count / (count - 1.0f);
+        return mathblocks_scale_binary(covariance, -(left_power + right_power));
     }
 
     [CudaDevice]
@@ -104,12 +167,7 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
-        float left_mean = mathblocks_statistics_mean(left, count);
-        float right_mean = mathblocks_statistics_mean(right, count);
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-            sum += (left[index] - left_mean) * (right[index] - right_mean);
-        return sum / count;
+        return mathblocks_statistics_covariance(left, right, count, false);
     }
 
     // covariance / variance, or NaN (invalid) when the variance overflowed: dividing by an infinity would give a finite zero.
@@ -513,6 +571,28 @@ internal static unsafe class StatisticsModule
         return float.IsFinite(*value);
     }
 
+    // mathblocks_compensated_product_sum of the values times scale and the weights.
+    [CudaDevice]
+    private static float mathblocks_statistics_scaled_product_sum(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] float* weights,
+        int count,
+        float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = values[index] * scale * weights[index];
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
     [CudaDevice]
     private static bool mathblocks_statistics_weighted_value(
         [CudaReadOnly] float* values,
@@ -523,20 +603,21 @@ internal static unsafe class StatisticsModule
         float* value)
     {
         float weight_sum = mathblocks_compensated_sum(weights, weight_count);
-        float mean = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
         if (!variance)
         {
-            *value = mean;
+            *value = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
         }
         else
         {
+            float scale = mathblocks_square_values_scale(values, count);
+            float mean = mathblocks_statistics_scaled_product_sum(values, weights, count, scale) / weight_sum;
             float numerator = 0.0f;
             for (int index = 0; index < count; index++)
             {
-                float difference = values[index] - mean;
+                float difference = values[index] * scale - mean;
                 numerator += weights[index] * difference * difference;
             }
-            *value = numerator / weight_sum;
+            *value = numerator / weight_sum / scale / scale;
         }
         return float.IsFinite(*value);
     }
@@ -585,6 +666,23 @@ internal static unsafe class StatisticsModule
             }
         }
         return slope_count;
+    }
+
+    // The scale power of one column of a row-major matrix.
+    [CudaDevice]
+    private static int mathblocks_statistics_column_power(
+        [CudaReadOnly] float* values,
+        int rows,
+        int columns,
+        int column)
+    {
+        float largest = 0.0f;
+        for (int row = 0; row < rows; row++)
+        {
+            float magnitude = MathF.Abs(values[row * columns + column]);
+            largest = magnitude > largest ? magnitude : largest;
+        }
+        return mathblocks_square_power(largest);
     }
 
     [CudaDevice(Name = "mathblocks_statistics_dispatch")]
@@ -756,21 +854,26 @@ internal static unsafe class StatisticsModule
                     }
                     for (int column = 0; column < columns; column++)
                     {
+                        float scale = mathblocks_square_power_of_two(mathblocks_statistics_column_power(a, rows, columns, column));
                         scratch[column] = 0.0f;
                         for (int row = 0; row < rows; row++)
-                            scratch[column] += a[row * columns + column] / rows;
+                            scratch[column] += a[row * columns + column] * scale / rows;
                     }
                     for (int left = 0; left < columns; left++)
                     {
+                        int left_power = mathblocks_statistics_column_power(a, rows, columns, left);
+                        float left_scale = mathblocks_square_power_of_two(left_power);
                         for (int right = left; right < columns; right++)
                         {
+                            int right_power = mathblocks_statistics_column_power(a, rows, columns, right);
+                            float right_scale = mathblocks_square_power_of_two(right_power);
                             float sum = 0.0f;
                             for (int row = 0; row < rows; row++)
                             {
-                                sum += (a[row * columns + left] - scratch[left]) *
-                                       (a[row * columns + right] - scratch[right]);
+                                sum += (a[row * columns + left] * left_scale - scratch[left]) *
+                                       (a[row * columns + right] * right_scale - scratch[right]);
                             }
-                            float covariance = sum / rows;
+                            float covariance = mathblocks_scale_binary(sum / rows, -(left_power + right_power));
                             result[left * columns + right] = covariance;
                             result[right * columns + left] = covariance;
                             if (!float.IsFinite(covariance)) output->valid = 0;
@@ -871,7 +974,7 @@ internal static unsafe class StatisticsModule
                     {
                         output->scalar_value = opcode == 12
                             ? covariance
-                            : covariance * first->count / (first->count - 1.0f);
+                            : mathblocks_statistics_covariance(a, b, first->count, true);
                     }
                     else if (opcode == 9)
                     {
@@ -936,10 +1039,7 @@ internal static unsafe class StatisticsModule
                         output->scalar_value = mathblocks_statistics_standard_deviation(a, first->count, opcode == 21);
                         break;
                     }
-                    float variance = mathblocks_statistics_population_variance(a, first->count);
-                    if (opcode == 22)
-                        variance = variance * first->count / (first->count - 1.0f);
-                    output->scalar_value = variance;
+                    output->scalar_value = mathblocks_statistics_variance(a, first->count, opcode == 22);
                     break;
                 }
                 case 17:

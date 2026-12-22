@@ -16,14 +16,18 @@ public static partial class MathBlockStatistics
     internal static float WeightedPopulationVarianceSpan(ReadOnlySpan<float> valueSpan, ReadOnlySpan<float> weightSpan)
     {
         var weightSum = MathBlockVectorMath.SumSpan(weightSpan);
-        var mean = MathBlockVectorMath.DotSpan(valueSpan, weightSpan, MathBlockWindowScratch.Products(valueSpan.Length)) / weightSum;
+        var scale = MathBlockSquareScale.Of(valueSpan);
+        var products = MathBlockWindowScratch.Products(valueSpan.Length)[..valueSpan.Length];
+        for (var index = 0; index < products.Length; index++)
+            products[index] = valueSpan[index] * scale * weightSpan[index];
+        var mean = MathBlockVectorMath.SumSpan(products) / weightSum;
         var numerator = 0f;
         for (var index = 0; index < valueSpan.Length; index++)
         {
-            var difference = valueSpan[index] - mean;
+            var difference = valueSpan[index] * scale - mean;
             numerator += weightSpan[index] * difference * difference;
         }
 
-        return numerator / weightSum;
+        return numerator / weightSum / scale / scale;
     }
 }

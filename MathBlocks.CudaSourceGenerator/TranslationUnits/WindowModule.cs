@@ -47,6 +47,12 @@ internal static unsafe class WindowModule
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_variance([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count, bool sample) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -530,7 +536,7 @@ internal static unsafe class WindowModule
                 {
                     *value = source == 10
                         ? covariance
-                        : covariance * count / (count - 1.0f);
+                        : mathblocks_statistics_covariance(a, b, count, true);
                 }
                 else if (source == 7)
                 {
@@ -583,10 +589,7 @@ internal static unsafe class WindowModule
                     *value = mathblocks_statistics_standard_deviation(a, count, source == 19);
                     break;
                 }
-                float variance = mathblocks_statistics_population_variance(a, count);
-                if (source == 20)
-                    variance = variance * count / (count - 1.0f);
-                *value = variance;
+                *value = mathblocks_statistics_variance(a, count, source == 20);
                 break;
             }
             case 15:

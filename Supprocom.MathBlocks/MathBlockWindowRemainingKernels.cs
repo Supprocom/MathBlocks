@@ -249,7 +249,7 @@ internal static class MathBlockWindowRemainingKernels
         protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) => form switch
         {
             Form.PopulationCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right),
-            Form.SampleCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right) * left.Length / (left.Length - 1f),
+            Form.SampleCovariance => MathBlockStatistics.SampleCovarianceSpan(left, right),
             Form.PearsonCorrelation => PearsonCorrelationSpan(left, right),
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
             Form.LinearSlope => LinearSlopeSpan(left, right),
@@ -284,11 +284,8 @@ internal static class MathBlockWindowRemainingKernels
     // 16-17. window.statistics.population-variance and window.statistics.sample-variance.
     internal sealed class Variance(bool sample) : MathBlockWindowSliceKernel
     {
-        protected override float Evaluate(ReadOnlySpan<float> window)
-        {
-            var population = MathBlockStatistics.PopulationVarianceSpan(window);
-            return sample ? MathBlockStatistics.SampleVarianceFromPopulation(population, window.Length) : population;
-        }
+        protected override float Evaluate(ReadOnlySpan<float> window) =>
+            sample ? MathBlockStatistics.SampleVarianceSpan(window) : MathBlockStatistics.PopulationVarianceSpan(window);
     }
 
     // 18. window.path.recurrence-rate.

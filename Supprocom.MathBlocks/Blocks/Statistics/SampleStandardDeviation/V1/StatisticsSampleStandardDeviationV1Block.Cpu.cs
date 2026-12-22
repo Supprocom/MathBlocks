@@ -9,12 +9,11 @@ public static partial class MathBlockStatistics
         return SampleStandardDeviationSpan(MathBlockSpans.AsSpan(values));
     }
 
-    // The span form of SampleStandardDeviation, shared with the window kernels: the variance of the values scaled by
-    // MathBlockSquareScale, in the thread's scratch, and the root divided by the scale.
+    // The span form of SampleStandardDeviation, shared with the window kernels: the root of the variance of the scaled values, divided
+    // by the scale.
     internal static float SampleStandardDeviationSpan(ReadOnlySpan<float> span)
     {
-        var scaled = MathBlockWindowScratch.Products(span.Length)[..span.Length];
-        var scale = MathBlockSquareScale.Apply(span, scaled);
-        return Math.Sqrt(SampleVarianceFromPopulation(PopulationVarianceSpan(scaled), span.Length)) / scale;
+        var scale = MathBlockSquareScale.Of(span);
+        return Math.Sqrt(SampleVarianceFromPopulation(ScaledPopulationVariance(span, scale), span.Length)) / scale;
     }
 }

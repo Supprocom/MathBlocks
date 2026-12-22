@@ -77,15 +77,17 @@ internal static class MathBlockFrozenReductions
     public static float PopulationVariance(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var mean = Mean(values);
+        var scale = MathF.ScaleB(1f, SquarePower(values));
+        var scaled = SquareScaled(values);
+        var mean = Mean(scaled);
         var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < scaled.Length; index++)
         {
-            var difference = values[index] - mean;
+            var difference = scaled[index] - mean;
             sum += difference * difference;
         }
 
-        return sum / values.Count;
+        return sum / scaled.Length / scale / scale;
     }
 
     public static float Dot(IReadOnlyList<float> left, IReadOnlyList<float> right)
@@ -130,12 +132,14 @@ internal static class MathBlockFrozenReductions
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        var leftMean = Mean(left);
-        var rightMean = Mean(right);
+        var scaledLeft = SquareScaled(left);
+        var scaledRight = SquareScaled(right);
+        var leftMean = Mean(scaledLeft);
+        var rightMean = Mean(scaledRight);
         var sum = 0f;
-        for (var index = 0; index < left.Count; index++)
-            sum += (left[index] - leftMean) * (right[index] - rightMean);
-        return sum / left.Count;
+        for (var index = 0; index < scaledLeft.Length; index++)
+            sum += (scaledLeft[index] - leftMean) * (scaledRight[index] - rightMean);
+        return MathF.ScaleB(sum / scaledLeft.Length, -(SquarePower(left) + SquarePower(right)));
     }
 
     public static float PopulationSkewness(IReadOnlyList<float> values)
@@ -183,15 +187,17 @@ internal static class MathBlockFrozenReductions
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(weights);
-        var mean = WeightedMean(values, weights);
+        var scale = MathF.ScaleB(1f, SquarePower(values));
+        var scaled = SquareScaled(values);
+        var mean = WeightedMean(scaled, weights);
         var numerator = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < scaled.Length; index++)
         {
-            var difference = values[index] - mean;
+            var difference = scaled[index] - mean;
             numerator += weights[index] * difference * difference;
         }
 
-        return numerator / Sum(weights);
+        return numerator / Sum(weights) / scale / scale;
     }
 
     private static int SquarePower(IReadOnlyList<float> values)
