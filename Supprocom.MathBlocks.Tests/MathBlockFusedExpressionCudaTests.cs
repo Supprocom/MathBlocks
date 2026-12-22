@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockFusedTestSupport;
+using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -129,6 +131,119 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
 
         if (options.FusedMaximumBlocks < 8)
             Assert.True(clamped > 0, $"{optionSet}: no case had more rows than the clamped grid covers.");
+    }
+
+    /// <summary>
+    /// A scalar input that is not finite, passed to the ready-made kernel as it is, sets the mask bit of the node that takes it where the node's
+    /// arithmetic would not: the exponent of vector.power, an elementwise fill that no row takes, and the scalar argument of an elementwise
+    /// sibling and form. With a finite scalar no bit is set and every row is valid.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "CudaExecution")]
+    [InlineData("vector.power", false, 2f, float.PositiveInfinity)]
+    [InlineData("elementwise.scalar.negate", false, -1f, float.NaN)]
+    [InlineData("elementwise-valid.scalar.maximum", false, 2f, float.NaN)]
+    [InlineData("elementwise.scalar.maximum", true, 2f, float.NaN)]
+    public void CUDAFusedKernelSetsTheMaskBitForAScalarInputThatIsNotFinite(string operation, bool constantFill, float finite, float notFinite)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Vector());
+        var scalar = builder.Input("s", MathBlockType.Scalar());
+        var node = constantFill
+            ? builder.Apply(operation, 1, x, scalar, builder.Constant(MathBlockValue.Scalar(-1f)))
+            : builder.Apply(operation, 1, x, scalar);
+        var expression = MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+        float[] rows = [0.5f, 0.5f, 0.5f];
+
+        var (valid, mask) = LaunchRaw(expression, rows, finite);
+        Assert.Equal(0ul, mask);
+        Assert.Equal(new[] { 1, 1, 1 }, valid);
+
+        Assert.Equal(1ul, LaunchRaw(expression, rows, notFinite).Mask);
+    }
+
+    // Launches the ready-made kernel of an expression with one vector input, one scalar input and one output on buffers filled here, so the
+    // scalar reaches it without the check a MathBlockValue makes. Gives the output's row validity and the invalid mask.
+    private static (int[] Valid, ulong Mask) LaunchRaw(MathBlockFusedExpression expression, float[] rows, float scalar)
+    {
+        var module = IntPtr.Zero;
+        var buffers = new List<ulong>();
+        var host = new List<IntPtr>();
+
+        IntPtr Host(int bytes)
+        {
+            var pointer = Marshal.AllocHGlobal(bytes);
+            host.Add(pointer);
+            return pointer;
+        }
+
+        // A device buffer of 64 bytes, zeroed or holding the given 8-byte words.
+        ulong Device(params long[] words)
+        {
+            var source = Host(64);
+            Marshal.Copy(new long[8], 0, source, 8);
+            Marshal.Copy(words, 0, source, words.Length);
+            Driver.Require(Driver.cuMemAlloc(out var pointer, (UIntPtr)64u), "cuMemAlloc");
+            buffers.Add(pointer);
+            Driver.Require(Driver.cuMemcpyHtoD(pointer, source, (UIntPtr)64u), "cuMemcpyHtoD");
+            return pointer;
+        }
+
+        static long Bits(float low, float high) =>
+            (uint)BitConverter.SingleToInt32Bits(low) | ((long)BitConverter.SingleToInt32Bits(high) << 32);
+
+        IntPtr Box(ulong value)
+        {
+            var pointer = Host(sizeof(long));
+            Marshal.WriteInt64(pointer, unchecked((long)value));
+            return pointer;
+        }
+
+        try
+        {
+            Driver.Initialize();
+            var ptx = MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource, "fused-raw-scalar.cu");
+            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
+            Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
+
+            var output = Device();
+            var outputValidity = Device();
+            var mask = Device();
+            IntPtr[] arguments =
+            [
+                Box(Device((long)Device(Bits(rows[0], rows[1]), Bits(rows[2], 0f)))),
+                Box(Device(Bits(scalar, 0f))),
+                Box(Device(0L)),
+                Box((ulong)rows.Length),
+                Box(Device((long)output)),
+                Box(Device((long)outputValidity)),
+                Box(mask)
+            ];
+            var parameters = Host(arguments.Length * IntPtr.Size);
+            Marshal.Copy(arguments, 0, parameters, arguments.Length);
+            Driver.Require(
+                Driver.cuLaunchKernel(function, 1, 1, 1, 1, 1, 1, 0, IntPtr.Zero, parameters, IntPtr.Zero),
+                "cuLaunchKernel");
+            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+
+            var valid = new int[rows.Length];
+            var downloaded = Host(64);
+            Driver.Require(Driver.cuMemcpyDtoH(downloaded, outputValidity, (UIntPtr)64u), "cuMemcpyDtoH");
+            Marshal.Copy(downloaded, valid, 0, valid.Length);
+            Driver.Require(Driver.cuMemcpyDtoH(downloaded, mask, (UIntPtr)64u), "cuMemcpyDtoH");
+            return (valid, unchecked((ulong)Marshal.ReadInt64(downloaded)));
+        }
+        finally
+        {
+            foreach (var pointer in buffers)
+                _ = Driver.cuMemFree(pointer);
+            foreach (var pointer in host)
+                Marshal.FreeHGlobal(pointer);
+            if (module != IntPtr.Zero)
+                _ = Driver.cuModuleUnload(module);
+        }
     }
 
     private static int DeviceMaximumThreadsPerBlock()

@@ -121,13 +121,14 @@ internal static class MathBlockFusedCudaSource
         for (var index = 0; index < arguments.Length; index++)
             arguments[index] = Register(expression, step.Arguments[index]);
         builder.Append("    // node ").Append(node).Append(' ').Append(step.Operation.Identity).Append('\n');
+        var bit = "0x" + (1ul << expression.MaskBit(step.Node)).ToString("x", CultureInfo.InvariantCulture) + "ULL";
+        AppendScalarInputChecks(builder, expression, step, bit);
         if (step.Operation.IsElementwise)
         {
             AppendElementwiseStep(builder, expression, step, arguments);
             return;
         }
         var expressionText = MathBlockFusedOperations.CudaExpression(step.Operation.Opcode, arguments);
-        var bit = "0x" + (1ul << expression.MaskBit(step.Node)).ToString("x", CultureInfo.InvariantCulture) + "ULL";
         switch (step.Operation.Result)
         {
             case MathBlockFusedKind.Number:
@@ -148,9 +149,31 @@ internal static class MathBlockFusedCudaSource
             AppendRowValidity(builder, expression, step, null);
     }
 
+    // The mask bits of the scalar inputs, as on CoreCLR.
+    private static void AppendScalarInputChecks(
+        StringBuilder builder,
+        MathBlockFusedExpression expression,
+        MathBlockFusedExpression.Step step,
+        string bit)
+    {
+        int[] arguments = step.Operation.IsElementwise ? step.Arguments
+            : step.Operation.Opcode == MathBlockFusedOpcode.VectorPower ? [step.Arguments[1]]
+            : [];
+        for (var index = 0; index < arguments.Length; index++)
+        {
+            var argument = arguments[index];
+            var repeated = false;
+            for (var earlier = 0; earlier < index; earlier++)
+                repeated |= arguments[earlier] == argument;
+            if (!repeated && expression.Kinds[argument] == MathBlockFusedKind.Scalar &&
+                expression.Program.Nodes[argument].Kind == MathBlockProgramBuilder.NodeKind.Input)
+                builder.Append("    if (!isfinite(n").Append(Number(argument)).Append(")) invalid |= ").Append(bit).Append(";\n");
+        }
+    }
+
     // An elementwise row: k<i> is whether the source's per-row device function (the one the elementwise kernel
     // calls) computed the row, v<i> its value. A form selects the fill where k<i> is 0 and is valid only where it is
-    // 1; its values stay finite, so it sets no mask bit. The sibling's row is k<i> itself.
+    // 1; its values stay finite, so only a scalar input that is not finite sets its mask bit. The sibling's row is k<i> itself.
     private static void AppendElementwiseStep(
         StringBuilder builder,
         MathBlockFusedExpression expression,
