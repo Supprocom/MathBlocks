@@ -5,16 +5,15 @@ public static partial class MathBlockStatistics
     // The longest series whose working arrays are on the stack.
     private const int MaximumStackElements = 256;
 
-    /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float KendallTauB(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var count = left.Count;
         if (count <= MathBlockSampleSizes.Single)
             return Math.NaN;
-        if (right.Count < count)
-            _ = right[right.Count];
 
         if (MathBlockSpans.TryGet(left, out var leftSpan) && MathBlockSpans.TryGet(right, out var rightSpan))
         {

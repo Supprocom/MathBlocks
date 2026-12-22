@@ -23,15 +23,15 @@ public static partial class MathBlockVectorMath
     private delegate void BlockZip(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result);
 
     // The block form of Zip for an arithmetic operation whose packed result equals its scalar result (see
-    // MathBlockSimd). It applies when both lists are vectors and the right one has at least as many elements; any
-    // other call, including a shorter right list that must throw at its first missing element, takes Zip.
+    // MathBlockSimd). It applies when both lists are vectors; any other call takes Zip.
     private static float[] Zip(
         IReadOnlyList<float> left,
         IReadOnlyList<float> right,
         Func<float, float, float> function,
         BlockZip block)
     {
-        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector && rightVector.Count >= leftVector.Count)
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
+        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector)
         {
             var result = new float[leftVector.Count];
             block(leftVector.Span, rightVector.Span, result);
@@ -48,7 +48,6 @@ public static partial class MathBlockVectorMath
         var result = new float[left.Count];
         if (left is MathBlockVector leftVector && right is MathBlockVector rightVector)
         {
-            // A shorter right span throws IndexOutOfRangeException at the same element, as its indexer does.
             var leftSpan = leftVector.Span;
             var rightSpan = rightVector.Span;
             for (var index = 0; index < result.Length; index++)
@@ -65,6 +64,7 @@ public static partial class MathBlockVectorMath
         IReadOnlyList<float> right,
         Func<float, float, bool> function)
     {
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var result = new bool[left.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = function(left[index], right[index]);
@@ -120,15 +120,11 @@ internal static partial class VectorMathBlocks
         string identifier,
         Func<IReadOnlyList<float>, IReadOnlyList<float>, float[]> function,
         float[] expected,
-        MathBlockTypeResolver resolver,
-        bool sameLength = true) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
         inputs =>
         {
-            // An empty vector's type has no length, so the resolver cannot reject it beside a longer vector.
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            if (sameLength && inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockValue.Invalid(type, RowCountsDiffer);
             return MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit, true);
         },
         [sampleVector, secondVector], MathBlockValue.Vector(expected), 3e-5f, 64);
@@ -206,9 +202,7 @@ internal static partial class VectorMathBlocks
         Func<IReadOnlyList<float>, IReadOnlyList<float>, bool[]> function,
         bool[] expected) => MathBlockOperationFactory.Create(
         identifier, 2, VectorComparisonType,
-        inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count
-            ? MathBlockValue.BooleanVector(function(inputs[0].AsVector(), inputs[1].AsVector()), true)
-            : MathBlockOperationFactory.Invalid(VectorComparisonType, inputs, RowCountsDiffer),
+        inputs => MathBlockValue.BooleanVector(function(inputs[0].AsVector(), inputs[1].AsVector()), true),
         [sampleVector, secondVector], MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 
     private static MathBlockOperation CreateBooleanVectorBinary(

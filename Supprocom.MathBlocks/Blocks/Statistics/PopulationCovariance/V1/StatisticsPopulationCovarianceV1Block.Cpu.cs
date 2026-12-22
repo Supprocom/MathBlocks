@@ -2,15 +2,14 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockStatistics
 {
-    /// <summary>Computes the <c>statistics.population-covariance@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>statistics.population-covariance@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float PopulationCovariance(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSpan = MathBlockSpans.AsSpan(left);
         var rightSpan = MathBlockSpans.AsSpanSecond(right);
-        if (rightSpan.Length < leftSpan.Length)
-            _ = right[leftSpan.Length - 1];
         return PopulationCovarianceSpan(leftSpan, rightSpan);
     }
 

@@ -9,10 +9,8 @@ public static partial class MathBlockLinearAlgebra
         ArgumentNullException.ThrowIfNull(matrix);
         ArgumentNullException.ThrowIfNull(right);
         var size = matrix.Rows;
-        if (!MathBlockGuard.IsSquare(matrix))
-            throw new ArgumentException("The matrix must be square.", nameof(matrix));
-        if (right.Count != size)
-            throw new ArgumentException("The right side must have one entry per row of the matrix.", nameof(right));
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
+        MathBlockGuard.RequireCount(right.Count, size, nameof(right));
         var augmented = new float[size * (size + 1)];
         for (var row = 0; row < size; row++)
         {

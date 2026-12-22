@@ -2,15 +2,14 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockStatistics
 {
-    /// <summary>Computes the <c>statistics.weighted-population-variance@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>statistics.weighted-population-variance@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float WeightedPopulationVariance(IReadOnlyList<float> values, IReadOnlyList<float> weights)
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(weights);
+        MathBlockGuard.RequireCount(weights.Count, values.Count, nameof(weights));
         var valueSpan = MathBlockSpans.AsSpan(values);
         var weightSpan = MathBlockSpans.AsSpanSecond(weights);
-        if (weightSpan.Length < valueSpan.Length)
-            _ = weights[valueSpan.Length - 1];
         return WeightedPopulationVarianceSpan(valueSpan, weightSpan);
     }
 

@@ -617,8 +617,8 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 6:
-                    // As on CoreCLR, where a length of 0 passes the type rule: equal counts, a graph without vertices, and an empty vector with a graph without edges are valid.
-                    if (second->count != vertex_count && vertex_count != 0 && !(second->count == 0 && first->count == 0))
+                    // A length of 0 passes the type rule, so the potential's length is checked here.
+                    if (second->count != vertex_count)
                     {
                         output->valid = 0;
                         break;

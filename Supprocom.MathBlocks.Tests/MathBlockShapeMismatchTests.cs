@@ -39,6 +39,16 @@ public sealed class MathBlockShapeMismatchTests
         Assert.False(operation.EvaluateCoreCLR(inputs, new float[3], MathBlockDomainOptions.Default).IsValid);
     }
 
+    /// <summary>Verifies that the assignment cost function takes a rectangular matrix with one column index per row.</summary>
+    [Fact]
+    public void AnAssignmentOverARectangularMatrixHasItsCost() =>
+        Assert.Equal(8f, MathBlockTransport.AssignmentCost(new MathBlockMatrix(2, 3, [1f, 2f, 3f, 4f, 5f, 6f]), [1f, 2f]));
+
+    /// <summary>Verifies an operation of two vectors beside an empty vector.</summary>
+    [Fact]
+    public void AnEmptyVectorBesideALongerOneIsInvalid() =>
+        Assert.False(Evaluate("vector.dot@1", MathBlockValue.Vector([]), MathBlockValue.Vector([1f, 2f, 3f])).IsValid);
+
     /// <summary>Verifies that the public functions refuse shapes that do not fit.</summary>
     [Fact]
     public void ThePublicFunctionsRefuseShapesThatDoNotFit()
@@ -71,9 +81,56 @@ public sealed class MathBlockShapeMismatchTests
             () => MathBlockStructure.AppendRow(square, three),
             () => MathBlockStructure.DirectedGraphFromAdjacency(wide),
             () => MathBlockTransport.MinimumAssignment(wide),
-            () => MathBlockTransport.AssignmentCost(wide, [0f, 1f]),
             () => MathBlockTransport.AssignmentCost(square, three),
-            () => MathBlockTransport.CouplingCost(wide, square)
+            () => MathBlockTransport.CouplingCost(wide, square),
+            () => MathBlockLinearAlgebra.TrySolve(wide, [1f, 2f], out _),
+            () => MathBlockLinearAlgebra.TryInverse(wide, out _),
+            () => MathBlockTransport.SinkhornCoupling(square, three, [0.5f, 0.5f], 1f, 1),
+            () => MathBlockTransport.SinkhornCoupling(square, [0.5f, 0.5f], three, 1f, 1),
+            () => MathBlockVectorMath.Add(three, [1f]),
+            () => MathBlockVectorMath.Subtract([1f], three),
+            () => MathBlockVectorMath.Multiply([1f], three),
+            () => MathBlockVectorMath.Divide([1f], three),
+            () => MathBlockVectorMath.Equal([1f], three),
+            () => MathBlockVectorMath.LessThan([1f], three),
+            () => MathBlockVectorMath.GreaterThan([1f], three),
+            () => MathBlockVectorMath.Dot([1f], three),
+            () => MathBlockVectorMath.Select([true], three, [1f]),
+            () => MathBlockVectorMath.Select([true], [1f], three),
+            () => MathBlockStructure.StackRows([1f], three),
+            () => MathBlockStructure.ComplexVector([1f], three),
+            () => MathBlockStatistics.PearsonCorrelation([1f], three),
+            () => MathBlockStatistics.SpearmanCorrelation([1f], three),
+            () => MathBlockStatistics.KendallTauB([1f], three),
+            () => MathBlockStatistics.DistanceCorrelation([1f], three),
+            () => MathBlockStatistics.PopulationCovariance([1f], three),
+            () => MathBlockStatistics.SampleCovariance([1f], three),
+            () => MathBlockStatistics.LinearSlope([1f], three),
+            () => MathBlockStatistics.LinearIntercept([1f], three),
+            () => MathBlockStatistics.LinearRSquared([1f], three),
+            () => MathBlockStatistics.TheilSenSlope([1f], three),
+            () => MathBlockStatistics.WeightedMean([1f], three),
+            () => MathBlockStatistics.WeightedPopulationVariance([1f], three),
+            () => MathBlockProbability.BhattacharyyaCoefficient([1f], three),
+            () => MathBlockProbability.CrossEntropy([1f], three),
+            () => MathBlockProbability.HellingerDistance([1f], three),
+            () => MathBlockProbability.JensenShannonDivergence([1f], three),
+            () => MathBlockProbability.KullbackLeiblerDivergence([1f], three),
+            () => MathBlockProbability.TotalVariationDistance([1f], three),
+            () => MathBlockAdvanced.FisherRaoDistance([1f], three),
+            () => MathBlockAdvanced.HilbertProjectiveDistance([1f], three),
+            () => MathBlockAdvanced.Majorizes([1f], three),
+            () => MathBlockAdvanced.ChoquetIntegral([1f], three),
+            () => MathBlockAdvanced.McShaneExtension([1f], three, [1f], 1f),
+            () => MathBlockAdvanced.WhitneyExtension([1f], three, [1f], 1f),
+            () => MathBlockAdvanced.PickMatrix([default], [default, default]),
+            () => MathBlockAdvanced.ProductLimitSurvival([1f], three),
+            () => MathBlockTransport.OrderedEarthMoverDistance([1f], three),
+            () => MathBlockTransport.UniformWasserstein([1f], three, 1f),
+            () => MathBlockTransport.WeightedWasserstein1([1f], three, [1f], [1f]),
+            () => MathBlockTransport.WeightedWasserstein1([1f], [1f], [1f], three),
+            () => MathBlockGraphMath.HodgeResidualNorm(new MathBlockGraph(2, []), three),
+            () => MathBlockGraphMath.Conductance(new MathBlockGraph(2, []), [true])
         ];
 
         foreach (var call in calls)

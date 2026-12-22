@@ -9,8 +9,7 @@ public static partial class MathBlockLinearAlgebra
     {
         ArgumentNullException.ThrowIfNull(matrix);
         var size = matrix.Rows;
-        if (!MathBlockGuard.IsSquare(matrix))
-            throw new ArgumentException("The matrix must be square.", nameof(matrix));
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var values = new float[size * size];
         var right = new float[size];
         for (var column = 0; column < size; column++)

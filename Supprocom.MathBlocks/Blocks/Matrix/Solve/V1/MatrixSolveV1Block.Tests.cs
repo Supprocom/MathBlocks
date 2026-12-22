@@ -14,7 +14,7 @@ public sealed class MatrixSolveV1BlockTests
     {
         var matrix = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
 
-        Assert.Throws<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out _));
+        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out _));
     }
 
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
@@ -26,7 +26,7 @@ public sealed class MatrixSolveV1BlockTests
         var right = new float[rows];
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        Assert.Throws<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, right, out _));
+        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, right, out _));
 
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
     }
@@ -37,6 +37,6 @@ public sealed class MatrixSolveV1BlockTests
     {
         var matrix = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
 
-        Assert.Throws<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out _));
+        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out _));
     }
 }

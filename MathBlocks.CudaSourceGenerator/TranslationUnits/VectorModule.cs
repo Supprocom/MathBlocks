@@ -754,8 +754,7 @@ internal static unsafe class VectorModule
             case 10:
                 if (thread == 0)
                 {
-                    // CoreCLR reads by the count of the first vector: equal counts, or an empty first vector (a sum of no products), are valid.
-                    if (first->count != second->count && first->count != 0) output->valid = 0;
+                    if (first->count != second->count) output->valid = 0;
                     else
                     {
                         output->scalar_value = mathblocks_compensated_product_sum(a, b, first->count);

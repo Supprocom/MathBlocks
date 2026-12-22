@@ -87,7 +87,7 @@ internal static partial class AdvancedMathBlocks
         Func<IReadOnlyList<float>, IReadOnlyList<float>, IReadOnlyList<float>, float, float[]> function) =>
         MathBlockOperationFactory.Create(
             identifier, 4, LipschitzType,
-            inputs => inputs[0].AsVector().Count > 0 && inputs[0].AsVector().Count == inputs[1].AsVector().Count &&
+            inputs => inputs[0].AsVector().Count > 0 &&
                       inputs[3].AsScalar() >= 0f
                 ? MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector(), inputs[2].AsVector(),
                     inputs[3].AsScalar()), inputs[1].Type.Unit, true)
@@ -253,7 +253,7 @@ internal static partial class AdvancedMathBlocks
         Supprocom.MathBlocks.MathBlockVector right,
         bool distribution)
     {
-        if (left.Count == 0 || left.Count != right.Count)
+        if (left.Count == 0)
             return false;
         if (distribution)
             return IsDistribution(left) && IsDistribution(right);

@@ -2,15 +2,14 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockVectorMath
 {
-    /// <summary>Computes the <c>vector.dot@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>vector.dot@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float Dot(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSpan = MathBlockSpans.AsSpan(left);
         var rightSpan = MathBlockSpans.AsSpanSecond(right);
-        if (rightSpan.Length < leftSpan.Length)
-            _ = right[leftSpan.Length - 1];
         return DotSpan(leftSpan, rightSpan, MathBlockWindowScratch.Products(leftSpan.Length));
     }
 

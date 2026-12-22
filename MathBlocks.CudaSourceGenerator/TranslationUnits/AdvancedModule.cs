@@ -440,15 +440,15 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 11:
-                    // CoreCLR sums over the rows of the first vector: with none, both sums are 0 and the answer is true.
+                    if (first->count != second->count || (scratch == null && first->count > 0))
+                    {
+                        output->valid = 0;
+                        break;
+                    }
+                    // Two empty vectors: both sums are 0 and the answer is true.
                     if (first->count == 0)
                     {
                         output->boolean_value = 1;
-                        break;
-                    }
-                    if (first->count != second->count || scratch == null)
-                    {
-                        output->valid = 0;
                         break;
                     }
                 {

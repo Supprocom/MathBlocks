@@ -16,7 +16,7 @@ public sealed class MatrixInverseV1BlockTests
         var matrix = new MathBlockMatrix(rows, 1, new float[rows]);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
-        Assert.Throws<ArgumentException>(() => MathBlockLinearAlgebra.TryInverse(matrix, out _));
+        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TryInverse(matrix, out _));
 
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
     }

@@ -3,10 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>order.majorizes@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>order.majorizes@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static bool Majorizes(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSorted = MathBlockCollectionPrimitives.SortedCopy(
             left,
             MathBlockCollectionPrimitives.CompareDoubleDescending);

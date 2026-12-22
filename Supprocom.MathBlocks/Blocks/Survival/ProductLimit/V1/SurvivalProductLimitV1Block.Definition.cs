@@ -27,9 +27,7 @@ internal static partial class AdvancedMathBlocks
             Supprocom.MathBlocks.MathBlockVector events,
             Supprocom.MathBlocks.MathBlockVector atRisk)
         {
-            if (events.Count != atRisk.Count)
-                return false;
-            for (var index = 0; index < events.Count; index++)
+            for (var index = 0; index < Math.Min(events.Count, atRisk.Count); index++)
                 if (events[index] < 0f || atRisk[index] <= 0f || events[index] > atRisk[index])
                     return false;
             return true;
