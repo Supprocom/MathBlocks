@@ -77,10 +77,17 @@ public sealed partial class MathBlockIndependenceTests
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
         Assert.Equal(12, translationSources.Length);
-        Assert.Empty(Directory.EnumerateFiles(
-            Path.Combine(root, "Supprocom.MathBlocks", "Cuda", "Blocks"),
-            "*CudaBlockCatalog.cs",
-            SearchOption.AllDirectories));
+        var runtimeCudaBlocks = Path.Combine(
+            root,
+            "Supprocom.MathBlocks",
+            "Cuda",
+            "Blocks");
+        Assert.False(
+            Directory.Exists(runtimeCudaBlocks) &&
+            Directory.EnumerateFiles(
+                runtimeCudaBlocks,
+                "*CudaBlockCatalog.cs",
+                SearchOption.AllDirectories).Any());
 
         foreach (var source in translationSources.Append(sourcePath))
         {
