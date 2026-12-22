@@ -6,4 +6,5 @@ internal readonly record struct MathBlockCudaPayloadLayout(
     int[] ShapeColumns,
     MathBlockValue?[] ExactValues,
     MathBlockType[] ResolvedTypes,
-    bool[] AlwaysInvalid);
+    bool[] AlwaysInvalid,
+    bool[] ShapeKnown);

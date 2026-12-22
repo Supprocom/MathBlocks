@@ -151,7 +151,7 @@ internal static class MathBlocksCudaNative
         {
             string[] common =
             [
-                $"--gpu-architecture={architecture}",
+                ArchitectureOption(architecture),
                 fusedMultiplyAdd ? "--fmad=true" : "--fmad=false",
                 "--prec-div=true",
                 "--prec-sqrt=true"
@@ -171,6 +171,9 @@ internal static class MathBlocksCudaNative
             _ = nvrtcDestroyProgram(ref program);
         }
     }
+
+    // The one place that names the NVRTC option for the target architecture; a check that compiles with its own options takes it from here.
+    private static string ArchitectureOption(string architecture) => $"--gpu-architecture={architecture}";
 
     private static NvrtcResult CompileWithUtf8Options(IntPtr program, string[] options)
     {
