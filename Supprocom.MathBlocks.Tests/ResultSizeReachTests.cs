@@ -1,3 +1,5 @@
+using Supprocom.MathBlocks.Gpu;
+
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
