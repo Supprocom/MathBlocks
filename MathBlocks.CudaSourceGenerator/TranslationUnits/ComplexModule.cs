@@ -31,6 +31,15 @@ internal static unsafe class ComplexModule
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static int mathblocks_square_power(float largest) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_power_of_two(int power) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scale_binary(float value, int exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_arc_tangent_2(float left, float right) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -86,18 +95,37 @@ internal static unsafe class ComplexModule
             left.real * right.imaginary + left.imaginary * right.real);
     }
 
+    // The larger magnitude of the two parts, as MathBlockSquareScale.Larger takes it.
+    [CudaDevice]
+    private static float mathblocks_complex_larger_part(MathBlockComplexValue value)
+    {
+        float real = MathF.Abs(value.real);
+        float imaginary = MathF.Abs(value.imaginary);
+        float largest = real > 0.0f ? real : 0.0f;
+        return imaginary > largest ? imaginary : largest;
+    }
+
     [CudaDevice]
     private static MathBlockComplexValue mathblocks_complex_divide(
         MathBlockComplexValue left,
         MathBlockComplexValue right)
     {
-        float denominator = right.real * right.real + right.imaginary * right.imaginary;
-        // A squared magnitude that overflowed would divide both parts by an infinity and give zeros; NaN (invalid) instead.
+        // MathBlockComplex.Divide: the divisor and the dividend each have their own scale, from their larger part.
+        int left_power = mathblocks_square_power(mathblocks_complex_larger_part(left));
+        int right_power = mathblocks_square_power(mathblocks_complex_larger_part(right));
+        float left_scale = mathblocks_square_power_of_two(left_power);
+        float right_scale = mathblocks_square_power_of_two(right_power);
+        float a = left.real * left_scale;
+        float b = left.imaginary * left_scale;
+        float c = right.real * right_scale;
+        float d = right.imaginary * right_scale;
+        float denominator = c * c + d * d;
+        // A divisor that is not finite would divide both parts by an infinity and give zeros; NaN (invalid) instead.
         if (!float.IsFinite(denominator))
             return mathblocks_complex_make(mathblocks_quiet_nan(), mathblocks_quiet_nan());
         return mathblocks_complex_make(
-            (left.real * right.real + left.imaginary * right.imaginary) / denominator,
-            (left.imaginary * right.real - left.real * right.imaginary) / denominator);
+            mathblocks_scale_binary((a * c + b * d) / denominator, right_power - left_power),
+            mathblocks_scale_binary((b * c - a * d) / denominator, right_power - left_power));
     }
 
     [CudaDevice]

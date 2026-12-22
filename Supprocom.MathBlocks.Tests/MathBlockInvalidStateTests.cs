@@ -78,8 +78,6 @@ public sealed class MathBlockInvalidStateTests
 
             // The remaining overflow victims: a division by an infinity (a squared divisor, a slope's difference), a NaN cross product and a trace
             // beyond ln(DBL_MAX) + ln(n) / 2 (the scaling and squaring of dense#596 collapsed to valid zeros without a non-finite value).
-            ["complex.divide/divisor-overflow"] = ("complex.divide@1", () =>
-                [MathBlockValue.Complex(new Complex(1f, 1f)), MathBlockValue.Complex(new Complex(1e25f, 1e25f))]),
             ["geometry.contains-point/crossing-overflow"] = ("geometry.contains-point@1", () =>
                 [Points((-1e25f, -1e25f), (1e25f, -1e25f), (1e25f, 1e25f)), Points((8.18e24f, 7.5e24f))]),
             ["geometry.convex-hull/nan-cross-product"] = ("geometry.convex-hull@1", () =>
