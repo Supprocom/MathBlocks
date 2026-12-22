@@ -1180,7 +1180,8 @@ internal static unsafe class MatrixModule
         if (opcode == 33 || opcode == 40 || opcode == 43)
         {
             int size = first->rows;
-            if (size != first->columns || (scratch == null && size > 0))
+            // An empty matrix has no largest and no smallest eigenvalue.
+            if (size != first->columns || (opcode != 43 && size == 0) || (scratch == null && size > 0))
             {
                 output->valid = 0;
                 return;
@@ -1233,7 +1234,8 @@ internal static unsafe class MatrixModule
             // CoreCLR lists the column sets lexicographically (0 1, 0 2, 0 3, 1 2, ...). With column j at bit columns - 1 - j of the reversed mask,
             // that order is the decreasing order of the reversed mask.
             int reversed_mask = limit - 1;
-            while (reversed_mask >= 1)
+            // The empty mask is a column set too: a matrix without rows has one minor, the determinant of the empty matrix, 1.
+            while (reversed_mask >= 0)
             {
                 if (mathblocks_pop_count(reversed_mask) == first->rows)
                 {
@@ -1473,7 +1475,8 @@ internal static unsafe class MatrixModule
         {
             int iterations = 0;
             if (!mathblocks_nonnegative_integer(second->scalar_value, &iterations) ||
-                iterations <= 0 || iterations > mathblocks_limit_iteration_count() || scratch == null)
+                iterations <= 0 || iterations > mathblocks_limit_iteration_count() ||
+                first->columns == 0 || scratch == null)
             {
                 output->valid = 0;
                 return;
