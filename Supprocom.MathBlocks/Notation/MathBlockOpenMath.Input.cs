@@ -1333,8 +1333,6 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length == 0)
-            throw InvalidFormat("An OpenMath value application is empty.");
         RequireParsedSymbol(children[0], profile.ValueDictionary, name);
         return children;
     }
@@ -1357,7 +1355,7 @@ public static partial class MathBlockOpenMath
         // An OpenMath float is a binary64 pattern; a single written by this library is widened exactly, and any other value is rounded to the nearest single.
         var wide = BitConverter.Int64BitsToDouble(unchecked((long)bits));
         var value = (float)wide;
-        if (!double.IsFinite(wide) || !float.IsFinite(value))
+        if (!float.IsFinite(value))
             throw InvalidFormat("An OpenMath float must be finite and within the single-precision range.");
         return value;
     }

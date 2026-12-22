@@ -172,6 +172,25 @@ public sealed class MathBlockFormulaInterchangeTests
         }
     }
 
+    /// <summary>Verifies visible expression import rejects a float that is not finite as a single.</summary>
+    [Theory]
+    [InlineData("7FF0000000000000")]
+    [InlineData("FFF0000000000000")]
+    [InlineData("7FF8000000000000")]
+    [InlineData("47F0000000000000")]
+    public void VisibleExpressionImportRejectsAFloatThatIsNotFiniteAsASingle(string hexadecimal)
+    {
+        var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal);
+        string Formula(string bits) => $"<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\"><OMF hex=\"{bits}\"/></OMOBJ>";
+
+        MathBlockFormulaInterchange.Import(Formula("3FF0000000000000"), MathBlockFormulaFormat.OpenMath, bindings, "result");
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            Formula(hexadecimal),
+            MathBlockFormulaFormat.OpenMath,
+            bindings,
+            "result"));
+    }
+
     /// <summary>Verifies visible expression import accepts standard external formulas.</summary>
     [Fact]
     public void VisibleExpressionImportAcceptsStandardExternalFormulas()
