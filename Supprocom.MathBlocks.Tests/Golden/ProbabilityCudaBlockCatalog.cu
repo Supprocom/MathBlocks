@@ -521,15 +521,15 @@ __device__ void mathblocks_probability_dispatch(
 
     if (opcode == 3)
     {
-        if (thread == 0)
+        // The domain test reads only the input, so every thread takes the same exit before the barrier below.
+        if (first->count > 20)
         {
-            if (first->count > 20)
-            {
+            if (thread == 0)
                 output->valid = 0;
-                return;
-            }
-            mathblocks_set_vector_shape(output, csharp2cuda_i32_sub((csharp2cuda_i32_shl(1, first->count)), 1));
+            return;
         }
+        if (!mathblocks_set_vector_shape(output, csharp2cuda_i32_sub((csharp2cuda_i32_shl(1, first->count)), 1)))
+            return;
         __syncthreads();
         for (int mask = csharp2cuda_i32_add(thread, 1); output->valid && mask <= output->count; csharp2cuda_i32_add_assign(mask, blockDim.x))
         {
@@ -544,7 +544,8 @@ __device__ void mathblocks_probability_dispatch(
     if (opcode == 19)
     {
         int count = first->count <= 1 ? 1 : csharp2cuda_i32_sub(first->count, 1);
-        if (thread == 0) mathblocks_set_vector_shape(output, count);
+        if (!mathblocks_set_vector_shape(output, count))
+            return;
         __syncthreads();
         if (first->count <= 1)
         {
@@ -569,7 +570,8 @@ __device__ void mathblocks_probability_dispatch(
             }
             for (int index = 0; index < first->count; csharp2cuda_i32_post_increment(index))
                 if (a[index] < 0.0) output->valid = 0;
-            mathblocks_set_vector_shape(output, first->count);
+            if (!mathblocks_set_vector_shape(output, first->count))
+                return;
             if (opcode == 24)
             {
                 double total = mathblocks_compensated_sum(a, first->count);
@@ -661,6 +663,7 @@ __device__ void mathblocks_probability_dispatch(
             if (!mathblocks_probability_integer(second->scalar_value, &first_count) || first_count <= 0 ||
                 !mathblocks_probability_integer(third->scalar_value, &second_count) || second_count <= 0 ||
                 !mathblocks_probability_integer(fourth->scalar_value, &condition_count) || condition_count <= 0 ||
+                csharp2cuda_i64_mul((long long)first_count, second_count) > (long long)(first->count) ||
                 csharp2cuda_i64_mul(csharp2cuda_i64_mul((long long)first_count, second_count), condition_count) != (long long)(first->count) || scratch == nullptr)
             {
                 output->valid = 0;
@@ -833,8 +836,9 @@ __device__ void mathblocks_probability_dispatch(
             output->valid = 0;
             return;
         }
+        if (!mathblocks_complex_shape(output, 3))
+            return;
         MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
-        mathblocks_complex_shape(output, 3);
         double constant = a[0];
         double linear = a[1];
         double quadratic = a[2];
@@ -948,10 +952,43 @@ __device__ void mathblocks_probability_dispatch(
             return;
         }
         double value = 0.0;
-        int start = opcode == 25 ? 0 : count;
-        int end = count;
-        for (int index = start; index <= end; csharp2cuda_i32_post_increment(index))
+        if (opcode == 25 && rate == 0.0)
         {
+            // Index 0 contributes 1.0 and every later term is +0.0, so the sum is exactly 1.0.
+            value = 1.0;
+        }
+        else if (opcode == 25 && isfinite(rate))
+        {
+            // The sum of terms 0..count in index order. A term whose exponent is below -800 is exactly +0.0 (the exponential
+            // returns 0.0 below -745.13), and adding +0.0 leaves the sum unchanged, so those terms are skipped: the exponent
+            // rises with the index up to the rate and falls after it.
+            double log_rate = mathblocks_natural_logarithm(rate);
+            int peak = rate < (double)(count) ? (int)rate : count;
+            if (-rate + peak * log_rate - mathblocks_probability_log_gamma(peak + 1.0) >= -800.0)
+            {
+                int low = 0;
+                int high = peak;
+                while (low < high)
+                {
+                    int middle = csharp2cuda_i32_add(low, csharp2cuda_i32_div((csharp2cuda_i32_sub(high, low)), 2));
+                    if (-rate + middle * log_rate - mathblocks_probability_log_gamma(middle + 1.0) >= -800.0)
+                        high = middle;
+                    else
+                        low = csharp2cuda_i32_add(middle, 1);
+                }
+                for (long long index = low; index <= (long long)(count); csharp2cuda_i64_post_increment(index))
+                {
+                    double exponent = -rate + index * log_rate - mathblocks_probability_log_gamma(index + 1.0);
+                    if ((double)(index) > rate && exponent < -800.0)
+                        break;
+                    value += mathblocks_exponential(exponent);
+                }
+            }
+        }
+        else
+        {
+            // One term: at index count, or at index 0 for a rate that is not finite, whose terms are all NaN.
+            int index = opcode == 25 ? 0 : count;
             double probability = rate == 0.0
                 ? (index == 0 ? 1.0 : 0.0)
                 : mathblocks_exponential(

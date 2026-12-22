@@ -555,7 +555,8 @@ __device__ void mathblocks_statistics_dispatch(
             {
                 int rows = first->rows;
                 int columns = first->columns;
-                mathblocks_sequence_set_matrix_shape(output, columns, columns);
+                if (!mathblocks_sequence_set_matrix_shape(output, columns, columns))
+                    break;
                 if (rows <= 0 || columns <= 0 || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -616,7 +617,8 @@ __device__ void mathblocks_statistics_dispatch(
             }
             case 4:
             {
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(second->count, 1));
+                if (!mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(second->count, 1)))
+                    break;
                 for (int index = 1; index < second->count; csharp2cuda_i32_post_increment(index))
                 {
                     if (b[index] <= b[csharp2cuda_i32_sub(index, 1)])

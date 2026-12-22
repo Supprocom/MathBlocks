@@ -77,7 +77,7 @@ internal static class Program
             var fullBytes = Encoding.UTF8.GetBytes(fullSource);
             var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
             const string expectedFullHash =
-                "60C9CDC39BCA648DF980D6C297661631D7B730D581C4574805394BA17910EC4A";
+                "BCD7163C537E6953FB0F7E1CE58246E612903D464725997A8F985D00F6CE2424";
             if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
