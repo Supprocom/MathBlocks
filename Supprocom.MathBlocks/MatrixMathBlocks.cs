@@ -72,8 +72,8 @@ public static partial class MathBlockLinearAlgebra
     {
         if (!float.IsFinite(largest))
             return float.NaN;
-        var exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
-        return exponent < limit ? 1f : BitConverter.Int32BitsToSingle((127 + limit - 1 - exponent) << 23);
+        var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
+        return exponent < limit ? 1f : BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + limit - 1 - exponent) << MathBlockBits32.ExponentShift);
     }
 
     // PowerOfTwoScale of the largest magnitude of all values; a NaN stays the largest once it is taken.
