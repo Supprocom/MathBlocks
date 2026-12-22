@@ -1547,7 +1547,7 @@ internal static unsafe class SequencePathModule
                     int count = cells > 2147483647L ? -1 : (int)cells;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;
-                    if (first->rows < 1 || scratch == null)
+                    if (first->rows < 1 || (scratch == null && dimension > 0))
                     {
                         output->valid = 0;
                     }
@@ -1596,7 +1596,7 @@ internal static unsafe class SequencePathModule
                     int dimension = first->columns;
                     if (!mathblocks_sequence_set_matrix_shape(output, dimension, dimension))
                         break;
-                    if (scratch == null)
+                    if (scratch == null && dimension > 0)
                     {
                         output->valid = 0;
                     }

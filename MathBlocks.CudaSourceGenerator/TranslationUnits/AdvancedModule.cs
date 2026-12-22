@@ -375,7 +375,7 @@ internal static unsafe class AdvancedModule
                 case 9:
                     if (!mathblocks_sequence_set_vector_shape(output, first->rows))
                         break;
-                    if (!mathblocks_advanced_transition(a, first->rows, first->columns) || scratch == null)
+                    if (!mathblocks_advanced_transition(a, first->rows, first->columns) || (scratch == null && first->rows > 0))
                     {
                         output->valid = 0;
                         break;
