@@ -638,3173 +638,3227 @@ static __device__ __forceinline__ short csharp2cuda_i16_pre_decrement(short& tar
 static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& target) { short result = target; target = csharp2cuda_i16_from_bits((unsigned int)(int)target - 1u); return result; }
 #endif
 
-#line 128 "AdvancedModule.cs"
+#line 131 "AdvancedModule.cs"
 __device__ void mathblocks_advanced_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 79 "AdvancedModule.cs"
+#line 82 "AdvancedModule.cs"
 __device__ bool mathblocks_advanced_distribution(const double* values, int count);
 
-#line 70 "AdvancedModule.cs"
+#line 73 "AdvancedModule.cs"
 __device__ double mathblocks_advanced_factorial(int value);
 
-#line 46 "AdvancedModule.cs"
+#line 49 "AdvancedModule.cs"
 __device__ int mathblocks_advanced_log_two(int value);
 
-#line 58 "AdvancedModule.cs"
+#line 61 "AdvancedModule.cs"
 __device__ int mathblocks_advanced_popcount(int value);
 
-#line 40 "AdvancedModule.cs"
+#line 43 "AdvancedModule.cs"
 __device__ bool mathblocks_advanced_power_of_two(int value);
 
-#line 109 "AdvancedModule.cs"
+#line 112 "AdvancedModule.cs"
 __device__ void mathblocks_advanced_sort_descending(
     const double* values,
     int count,
     double* result);
 
-#line 85 "AdvancedModule.cs"
+#line 88 "AdvancedModule.cs"
 __device__ bool mathblocks_advanced_transition(
     const double* values,
     int rows,
     int columns);
 
-#line 128 "AdvancedModule.cs"
+#line 131 "AdvancedModule.cs"
 __device__ void mathblocks_advanced_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 134 "AdvancedModule.cs"
+#line 137 "AdvancedModule.cs"
 {
-#line 135 "AdvancedModule.cs"
+#line 138 "AdvancedModule.cs"
     int thread = threadIdx.x;
-#line 136 "AdvancedModule.cs"
+#line 139 "AdvancedModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 136 "AdvancedModule.cs"
+#line 139 "AdvancedModule.cs"
     if (((input_count) > (0)))
     {
-#line 136 "AdvancedModule.cs"
+#line 139 "AdvancedModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 136 "AdvancedModule.cs"
+#line 139 "AdvancedModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 136 "AdvancedModule.cs"
+#line 139 "AdvancedModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 137 "AdvancedModule.cs"
+#line 140 "AdvancedModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 137 "AdvancedModule.cs"
+#line 140 "AdvancedModule.cs"
     if (((input_count) > (1)))
     {
-#line 137 "AdvancedModule.cs"
+#line 140 "AdvancedModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 137 "AdvancedModule.cs"
+#line 140 "AdvancedModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 137 "AdvancedModule.cs"
+#line 140 "AdvancedModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 138 "AdvancedModule.cs"
+#line 141 "AdvancedModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 138 "AdvancedModule.cs"
+#line 141 "AdvancedModule.cs"
     if (((input_count) > (2)))
     {
-#line 138 "AdvancedModule.cs"
+#line 141 "AdvancedModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 138 "AdvancedModule.cs"
+#line 141 "AdvancedModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 138 "AdvancedModule.cs"
+#line 141 "AdvancedModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 139 "AdvancedModule.cs"
+#line 142 "AdvancedModule.cs"
     MathBlockSlot* csharp2cuda_temp_3;
-#line 139 "AdvancedModule.cs"
+#line 142 "AdvancedModule.cs"
     if (((input_count) > (3)))
     {
-#line 139 "AdvancedModule.cs"
+#line 142 "AdvancedModule.cs"
         csharp2cuda_temp_3 = (inputs)[3];
     }
     else
     {
-#line 139 "AdvancedModule.cs"
+#line 142 "AdvancedModule.cs"
         csharp2cuda_temp_3 = ((MathBlockSlot*)(nullptr));
     }
-#line 139 "AdvancedModule.cs"
+#line 142 "AdvancedModule.cs"
     const MathBlockSlot* fourth = csharp2cuda_temp_3;
-#line 140 "AdvancedModule.cs"
+#line 143 "AdvancedModule.cs"
     if (((thread) == (0)))
-#line 141 "AdvancedModule.cs"
+#line 144 "AdvancedModule.cs"
     {
-#line 142 "AdvancedModule.cs"
-#line 142 "AdvancedModule.cs"
+#line 145 "AdvancedModule.cs"
+#line 145 "AdvancedModule.cs"
         double* csharp2cuda_temp_4 = &((output)->scalar_value);
         (*(csharp2cuda_temp_4) = 0.0);
-#line 143 "AdvancedModule.cs"
-#line 143 "AdvancedModule.cs"
+#line 146 "AdvancedModule.cs"
+#line 146 "AdvancedModule.cs"
         int* csharp2cuda_temp_5 = &((output)->boolean_value);
         (*(csharp2cuda_temp_5) = 0);
-#line 144 "AdvancedModule.cs"
-#line 144 "AdvancedModule.cs"
+#line 147 "AdvancedModule.cs"
+#line 147 "AdvancedModule.cs"
         int* csharp2cuda_temp_6 = &((output)->rows);
         (*(csharp2cuda_temp_6) = 0);
-#line 145 "AdvancedModule.cs"
-#line 145 "AdvancedModule.cs"
+#line 148 "AdvancedModule.cs"
+#line 148 "AdvancedModule.cs"
         int* csharp2cuda_temp_7 = &((output)->columns);
         (*(csharp2cuda_temp_7) = 0);
-#line 146 "AdvancedModule.cs"
-#line 146 "AdvancedModule.cs"
+#line 149 "AdvancedModule.cs"
+#line 149 "AdvancedModule.cs"
         int* csharp2cuda_temp_8 = &((output)->count);
         (*(csharp2cuda_temp_8) = 0);
-#line 147 "AdvancedModule.cs"
-#line 147 "AdvancedModule.cs"
+#line 150 "AdvancedModule.cs"
+#line 150 "AdvancedModule.cs"
         int* csharp2cuda_temp_9 = &((output)->valid);
         (*(csharp2cuda_temp_9) = 1);
-#line 148 "AdvancedModule.cs"
+#line 151 "AdvancedModule.cs"
         {
-#line 148 "AdvancedModule.cs"
+#line 151 "AdvancedModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (input_count))))
                     break;
-#line 149 "AdvancedModule.cs"
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                 MathBlockSlot* csharp2cuda_temp_11 = (inputs)[index];
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                 bool csharp2cuda_temp_12;
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                 if (!(((((void*)(csharp2cuda_temp_11))) == (((void*)(nullptr))))))
                 {
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                     MathBlockSlot* csharp2cuda_temp_13 = (inputs)[index];
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                     bool csharp2cuda_temp_14 = (csharp2cuda_temp_13)->valid;
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                     csharp2cuda_temp_12 = (!(csharp2cuda_temp_14));
                 }
                 else
                 {
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                     csharp2cuda_temp_12 = true;
                 }
                 if (csharp2cuda_temp_12)
                 {
-#line 149 "AdvancedModule.cs"
-#line 149 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
+#line 152 "AdvancedModule.cs"
                     int* csharp2cuda_temp_15 = &((output)->valid);
                     (*(csharp2cuda_temp_15) = 0);
                 }
-#line 148 "AdvancedModule.cs"
+#line 151 "AdvancedModule.cs"
                 int* csharp2cuda_temp_10 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_10));
             }
         }
     }
-#line 151 "AdvancedModule.cs"
+#line 154 "AdvancedModule.cs"
     __syncthreads();
-#line 152 "AdvancedModule.cs"
-#line 152 "AdvancedModule.cs"
+#line 155 "AdvancedModule.cs"
+#line 155 "AdvancedModule.cs"
     bool csharp2cuda_temp_16 = (output)->valid;
     if ((!(csharp2cuda_temp_16)))
     {
-#line 153 "AdvancedModule.cs"
+#line 156 "AdvancedModule.cs"
         return;
     }
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
     double* csharp2cuda_temp_17;
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
         csharp2cuda_temp_17 = ((double*)(nullptr));
     }
     else
     {
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
         unsigned long long csharp2cuda_temp_18 = (first)->data_pointer;
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
         csharp2cuda_temp_17 = ((double*)(csharp2cuda_temp_18));
     }
-#line 155 "AdvancedModule.cs"
+#line 158 "AdvancedModule.cs"
     const double* a = csharp2cuda_temp_17;
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
     double* csharp2cuda_temp_19;
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
         csharp2cuda_temp_19 = ((double*)(nullptr));
     }
     else
     {
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
         unsigned long long csharp2cuda_temp_20 = (second)->data_pointer;
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
         csharp2cuda_temp_19 = ((double*)(csharp2cuda_temp_20));
     }
-#line 156 "AdvancedModule.cs"
+#line 159 "AdvancedModule.cs"
     const double* b = csharp2cuda_temp_19;
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
     double* csharp2cuda_temp_21;
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
     if (((((void*)(third))) == (((void*)(nullptr)))))
     {
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
         csharp2cuda_temp_21 = ((double*)(nullptr));
     }
     else
     {
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
         unsigned long long csharp2cuda_temp_22 = (third)->data_pointer;
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
         csharp2cuda_temp_21 = ((double*)(csharp2cuda_temp_22));
     }
-#line 157 "AdvancedModule.cs"
+#line 160 "AdvancedModule.cs"
     const double* c = csharp2cuda_temp_21;
-#line 158 "AdvancedModule.cs"
-    unsigned long long csharp2cuda_temp_23 = (output)->data_pointer;
-#line 158 "AdvancedModule.cs"
-    double* result = ((double*)(csharp2cuda_temp_23));
-#line 159 "AdvancedModule.cs"
-    unsigned long long csharp2cuda_temp_24 = (output)->scratch_pointer;
-#line 159 "AdvancedModule.cs"
-    double* scratch = ((double*)(csharp2cuda_temp_24));
 #line 161 "AdvancedModule.cs"
-    if (((thread) == (0)))
+    unsigned long long csharp2cuda_temp_23 = (output)->data_pointer;
+#line 161 "AdvancedModule.cs"
+    double* result = ((double*)(csharp2cuda_temp_23));
 #line 162 "AdvancedModule.cs"
+    unsigned long long csharp2cuda_temp_24 = (output)->scratch_pointer;
+#line 162 "AdvancedModule.cs"
+    double* scratch = ((double*)(csharp2cuda_temp_24));
+#line 164 "AdvancedModule.cs"
+    if (((thread) == (0)))
+#line 165 "AdvancedModule.cs"
     {
-#line 163 "AdvancedModule.cs"
+#line 166 "AdvancedModule.cs"
         switch (opcode)
         {
-#line 165 "AdvancedModule.cs"
+#line 168 "AdvancedModule.cs"
             case 0:
-#line 166 "AdvancedModule.cs"
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 int csharp2cuda_temp_25 = (first)->count;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 bool csharp2cuda_temp_26;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 if (!(((csharp2cuda_temp_25) <= (0))))
                 {
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     int csharp2cuda_temp_27 = (first)->count;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_26 = ((csharp2cuda_temp_27) >= (31));
                 }
                 else
                 {
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_26 = true;
                 }
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 bool csharp2cuda_temp_28;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 if (!(csharp2cuda_temp_26))
                 {
-#line 167 "AdvancedModule.cs"
+#line 170 "AdvancedModule.cs"
                     int csharp2cuda_temp_29 = (second)->count;
-#line 167 "AdvancedModule.cs"
+#line 170 "AdvancedModule.cs"
                     int csharp2cuda_temp_30 = (first)->count;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_28 = ((csharp2cuda_temp_29) != (csharp2cuda_i32_shl(1, csharp2cuda_temp_30)));
                 }
                 else
                 {
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_28 = true;
                 }
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 bool csharp2cuda_temp_31;
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                 if (!(csharp2cuda_temp_28))
                 {
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_31 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 166 "AdvancedModule.cs"
+#line 169 "AdvancedModule.cs"
                     csharp2cuda_temp_31 = true;
                 }
                 if (csharp2cuda_temp_31)
-#line 168 "AdvancedModule.cs"
+#line 171 "AdvancedModule.cs"
                 {
-#line 169 "AdvancedModule.cs"
-#line 169 "AdvancedModule.cs"
+#line 172 "AdvancedModule.cs"
+#line 172 "AdvancedModule.cs"
                     int* csharp2cuda_temp_32 = &((output)->valid);
                     (*(csharp2cuda_temp_32) = 0);
-#line 170 "AdvancedModule.cs"
+#line 173 "AdvancedModule.cs"
                     break;
                 }
-#line 172 "AdvancedModule.cs"
+#line 175 "AdvancedModule.cs"
                 {
-#line 172 "AdvancedModule.cs"
+#line 175 "AdvancedModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 172 "AdvancedModule.cs"
+#line 175 "AdvancedModule.cs"
                         int csharp2cuda_temp_34 = (first)->count;
                         if (!(((index) < (csharp2cuda_temp_34))))
                             break;
-#line 173 "AdvancedModule.cs"
+#line 176 "AdvancedModule.cs"
                         {
-#line 174 "AdvancedModule.cs"
-#line 174 "AdvancedModule.cs"
+#line 177 "AdvancedModule.cs"
+#line 177 "AdvancedModule.cs"
                             double csharp2cuda_temp_35 = (a)[index];
                             if (((csharp2cuda_temp_35) < (0.0)))
-#line 175 "AdvancedModule.cs"
+#line 178 "AdvancedModule.cs"
                             {
-#line 176 "AdvancedModule.cs"
-#line 176 "AdvancedModule.cs"
+#line 179 "AdvancedModule.cs"
+#line 179 "AdvancedModule.cs"
                                 int* csharp2cuda_temp_36 = &((output)->valid);
                                 (*(csharp2cuda_temp_36) = 0);
-#line 177 "AdvancedModule.cs"
+#line 180 "AdvancedModule.cs"
                                 break;
                             }
-#line 179 "AdvancedModule.cs"
+#line 182 "AdvancedModule.cs"
                             int position = index;
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                             while (true)
                             {
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                 bool csharp2cuda_temp_37;
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                 if (((position) > (0)))
                                 {
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                     double csharp2cuda_temp_38 = (scratch)[csharp2cuda_i32_sub(position, 1)];
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                     double csharp2cuda_temp_39 = (a)[csharp2cuda_f64_to_i32(csharp2cuda_temp_38)];
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                     double csharp2cuda_temp_40 = (a)[index];
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                     csharp2cuda_temp_37 = ((csharp2cuda_temp_39) > (csharp2cuda_temp_40));
                                 }
                                 else
                                 {
-#line 180 "AdvancedModule.cs"
+#line 183 "AdvancedModule.cs"
                                     csharp2cuda_temp_37 = false;
                                 }
                                 if (!(csharp2cuda_temp_37))
                                     break;
-#line 181 "AdvancedModule.cs"
+#line 184 "AdvancedModule.cs"
                                 {
-#line 182 "AdvancedModule.cs"
-#line 182 "AdvancedModule.cs"
+#line 185 "AdvancedModule.cs"
+#line 185 "AdvancedModule.cs"
                                     double* csharp2cuda_temp_41 = &((scratch)[position]);
-#line 182 "AdvancedModule.cs"
+#line 185 "AdvancedModule.cs"
                                     double csharp2cuda_temp_42 = (scratch)[csharp2cuda_i32_sub(position, 1)];
                                     (*(csharp2cuda_temp_41) = csharp2cuda_temp_42);
-#line 183 "AdvancedModule.cs"
-#line 183 "AdvancedModule.cs"
+#line 186 "AdvancedModule.cs"
+#line 186 "AdvancedModule.cs"
                                     int* csharp2cuda_temp_43 = &(position);
                                     csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_43));
                                 }
                             }
-#line 185 "AdvancedModule.cs"
-#line 185 "AdvancedModule.cs"
+#line 188 "AdvancedModule.cs"
+#line 188 "AdvancedModule.cs"
                             double* csharp2cuda_temp_44 = &((scratch)[position]);
                             (*(csharp2cuda_temp_44) = ((double)(index)));
                         }
-#line 172 "AdvancedModule.cs"
+#line 175 "AdvancedModule.cs"
                         int* csharp2cuda_temp_33 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_33));
                     }
                 }
-#line 187 "AdvancedModule.cs"
-                if ((output)->valid)
-#line 188 "AdvancedModule.cs"
-                {
-#line 189 "AdvancedModule.cs"
-                    double total = 0.0;
 #line 190 "AdvancedModule.cs"
+                if ((output)->valid)
+#line 191 "AdvancedModule.cs"
+                {
+#line 192 "AdvancedModule.cs"
+                    double total = 0.0;
+#line 193 "AdvancedModule.cs"
                     double previous = 0.0;
-#line 191 "AdvancedModule.cs"
+#line 194 "AdvancedModule.cs"
                     {
-#line 191 "AdvancedModule.cs"
+#line 194 "AdvancedModule.cs"
                         int position = 0;
                         while (true)
                         {
-#line 191 "AdvancedModule.cs"
+#line 194 "AdvancedModule.cs"
                             int csharp2cuda_temp_46 = (first)->count;
                             if (!(((position) < (csharp2cuda_temp_46))))
                                 break;
-#line 192 "AdvancedModule.cs"
+#line 195 "AdvancedModule.cs"
                             {
-#line 193 "AdvancedModule.cs"
+#line 196 "AdvancedModule.cs"
                                 int coalition = 0;
-#line 194 "AdvancedModule.cs"
+#line 197 "AdvancedModule.cs"
                                 {
-#line 194 "AdvancedModule.cs"
+#line 197 "AdvancedModule.cs"
                                     int index = position;
                                     while (true)
                                     {
-#line 194 "AdvancedModule.cs"
+#line 197 "AdvancedModule.cs"
                                         int csharp2cuda_temp_48 = (first)->count;
                                         if (!(((index) < (csharp2cuda_temp_48))))
                                             break;
-#line 195 "AdvancedModule.cs"
-#line 195 "AdvancedModule.cs"
+#line 198 "AdvancedModule.cs"
+#line 198 "AdvancedModule.cs"
                                         int* csharp2cuda_temp_49 = &(coalition);
-#line 195 "AdvancedModule.cs"
+#line 198 "AdvancedModule.cs"
                                         int csharp2cuda_temp_50 = *(csharp2cuda_temp_49);
-#line 195 "AdvancedModule.cs"
+#line 198 "AdvancedModule.cs"
                                         double csharp2cuda_temp_51 = (scratch)[index];
                                         (*(csharp2cuda_temp_49) = csharp2cuda_i32_or(csharp2cuda_temp_50, csharp2cuda_i32_shl(1, csharp2cuda_f64_to_i32(csharp2cuda_temp_51))));
-#line 194 "AdvancedModule.cs"
+#line 197 "AdvancedModule.cs"
                                         int* csharp2cuda_temp_47 = &(index);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_47));
                                     }
                                 }
-#line 196 "AdvancedModule.cs"
+#line 199 "AdvancedModule.cs"
                                 double csharp2cuda_temp_52 = (scratch)[position];
-#line 196 "AdvancedModule.cs"
+#line 199 "AdvancedModule.cs"
                                 int ordered = csharp2cuda_f64_to_i32(csharp2cuda_temp_52);
-#line 197 "AdvancedModule.cs"
-#line 197 "AdvancedModule.cs"
+#line 200 "AdvancedModule.cs"
+#line 200 "AdvancedModule.cs"
                                 double* csharp2cuda_temp_53 = &(total);
-#line 197 "AdvancedModule.cs"
+#line 200 "AdvancedModule.cs"
                                 double csharp2cuda_temp_54 = *(csharp2cuda_temp_53);
-#line 197 "AdvancedModule.cs"
+#line 200 "AdvancedModule.cs"
                                 double csharp2cuda_temp_55 = (a)[ordered];
-#line 197 "AdvancedModule.cs"
+#line 200 "AdvancedModule.cs"
                                 double csharp2cuda_temp_56 = (b)[coalition];
                                 (*(csharp2cuda_temp_53) = __dadd_rn(csharp2cuda_temp_54, __dmul_rn(__dsub_rn(csharp2cuda_temp_55, previous), csharp2cuda_temp_56)));
-#line 198 "AdvancedModule.cs"
-#line 198 "AdvancedModule.cs"
+#line 201 "AdvancedModule.cs"
+#line 201 "AdvancedModule.cs"
                                 double* csharp2cuda_temp_57 = &(previous);
-#line 198 "AdvancedModule.cs"
+#line 201 "AdvancedModule.cs"
                                 double csharp2cuda_temp_58 = (a)[ordered];
                                 (*(csharp2cuda_temp_57) = csharp2cuda_temp_58);
                             }
-#line 191 "AdvancedModule.cs"
+#line 194 "AdvancedModule.cs"
                             int* csharp2cuda_temp_45 = &(position);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_45));
                         }
                     }
-#line 200 "AdvancedModule.cs"
-#line 200 "AdvancedModule.cs"
+#line 203 "AdvancedModule.cs"
+#line 203 "AdvancedModule.cs"
                     double* csharp2cuda_temp_59 = &((output)->scalar_value);
                     (*(csharp2cuda_temp_59) = total);
                 }
-#line 202 "AdvancedModule.cs"
+#line 205 "AdvancedModule.cs"
                 break;
-#line 203 "AdvancedModule.cs"
+#line 206 "AdvancedModule.cs"
             case 1:
-#line 204 "AdvancedModule.cs"
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                 int csharp2cuda_temp_60 = (first)->count;
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                 bool csharp2cuda_temp_61;
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                 if (!((!(mathblocks_advanced_power_of_two(csharp2cuda_temp_60)))))
                 {
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                     int csharp2cuda_temp_62 = (first)->count;
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                     csharp2cuda_temp_61 = ((csharp2cuda_temp_62) > (csharp2cuda_i32_shl(1, 12)));
                 }
                 else
                 {
-#line 204 "AdvancedModule.cs"
+#line 207 "AdvancedModule.cs"
                     csharp2cuda_temp_61 = true;
                 }
                 if (csharp2cuda_temp_61)
-#line 205 "AdvancedModule.cs"
+#line 208 "AdvancedModule.cs"
                 {
-#line 206 "AdvancedModule.cs"
-#line 206 "AdvancedModule.cs"
+#line 209 "AdvancedModule.cs"
+#line 209 "AdvancedModule.cs"
                     int* csharp2cuda_temp_63 = &((output)->valid);
                     (*(csharp2cuda_temp_63) = 0);
-#line 207 "AdvancedModule.cs"
+#line 210 "AdvancedModule.cs"
                     break;
                 }
-#line 209 "AdvancedModule.cs"
-#line 209 "AdvancedModule.cs"
+#line 212 "AdvancedModule.cs"
+#line 212 "AdvancedModule.cs"
                 int* csharp2cuda_temp_64 = &((output)->boolean_value);
                 (*(csharp2cuda_temp_64) = 1);
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                 {
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                     int left = 0;
                     while (true)
                     {
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                         int csharp2cuda_temp_66 = (first)->count;
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                         bool csharp2cuda_temp_67;
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                         if (((left) < (csharp2cuda_temp_66)))
                         {
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                             csharp2cuda_temp_67 = (output)->boolean_value;
                         }
                         else
                         {
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                             csharp2cuda_temp_67 = false;
                         }
                         if (!(csharp2cuda_temp_67))
                             break;
-#line 211 "AdvancedModule.cs"
+#line 214 "AdvancedModule.cs"
                         {
-#line 211 "AdvancedModule.cs"
+#line 214 "AdvancedModule.cs"
                             int right = 0;
                             while (true)
                             {
-#line 211 "AdvancedModule.cs"
+#line 214 "AdvancedModule.cs"
                                 int csharp2cuda_temp_69 = (first)->count;
                                 if (!(((right) < (csharp2cuda_temp_69))))
                                     break;
-#line 212 "AdvancedModule.cs"
-#line 212 "AdvancedModule.cs"
+#line 215 "AdvancedModule.cs"
+#line 215 "AdvancedModule.cs"
                                 double csharp2cuda_temp_70 = (a)[left];
-#line 212 "AdvancedModule.cs"
+#line 215 "AdvancedModule.cs"
                                 double csharp2cuda_temp_71 = (a)[right];
-#line 212 "AdvancedModule.cs"
+#line 215 "AdvancedModule.cs"
                                 double csharp2cuda_temp_72 = (a)[csharp2cuda_i32_or(left, right)];
-#line 212 "AdvancedModule.cs"
+#line 215 "AdvancedModule.cs"
                                 double csharp2cuda_temp_73 = (a)[csharp2cuda_i32_and(left, right)];
                                 if (((__dadd_rn(csharp2cuda_temp_70, csharp2cuda_temp_71)) < (__dadd_rn(csharp2cuda_temp_72, csharp2cuda_temp_73))))
-#line 213 "AdvancedModule.cs"
+#line 216 "AdvancedModule.cs"
                                 {
-#line 214 "AdvancedModule.cs"
-#line 214 "AdvancedModule.cs"
+#line 217 "AdvancedModule.cs"
+#line 217 "AdvancedModule.cs"
                                     int* csharp2cuda_temp_74 = &((output)->boolean_value);
                                     (*(csharp2cuda_temp_74) = 0);
-#line 215 "AdvancedModule.cs"
+#line 218 "AdvancedModule.cs"
                                     break;
                                 }
-#line 211 "AdvancedModule.cs"
+#line 214 "AdvancedModule.cs"
                                 int* csharp2cuda_temp_68 = &(right);
                                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_68));
                             }
                         }
-#line 210 "AdvancedModule.cs"
+#line 213 "AdvancedModule.cs"
                         int* csharp2cuda_temp_65 = &(left);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_65));
                     }
                 }
-#line 217 "AdvancedModule.cs"
+#line 220 "AdvancedModule.cs"
                 break;
-#line 218 "AdvancedModule.cs"
-            case 2:
-#line 219 "AdvancedModule.cs"
-#line 219 "AdvancedModule.cs"
-                int csharp2cuda_temp_75 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_75);
-#line 220 "AdvancedModule.cs"
-#line 220 "AdvancedModule.cs"
-                int csharp2cuda_temp_76 = (first)->count;
-                if ((!(mathblocks_advanced_power_of_two(csharp2cuda_temp_76))))
 #line 221 "AdvancedModule.cs"
+            case 2:
+#line 222 "AdvancedModule.cs"
+#line 222 "AdvancedModule.cs"
+                int csharp2cuda_temp_75 = (first)->count;
+#line 222 "AdvancedModule.cs"
+                bool csharp2cuda_temp_76 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_75);
+                if ((!(csharp2cuda_temp_76)))
                 {
-#line 222 "AdvancedModule.cs"
-#line 222 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_77 = &((output)->valid);
-                    (*(csharp2cuda_temp_77) = 0);
 #line 223 "AdvancedModule.cs"
                     break;
                 }
+#line 224 "AdvancedModule.cs"
+#line 224 "AdvancedModule.cs"
+                int csharp2cuda_temp_77 = (first)->count;
+                if ((!(mathblocks_advanced_power_of_two(csharp2cuda_temp_77))))
 #line 225 "AdvancedModule.cs"
                 {
-#line 225 "AdvancedModule.cs"
+#line 226 "AdvancedModule.cs"
+#line 226 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_78 = &((output)->valid);
+                    (*(csharp2cuda_temp_78) = 0);
+#line 227 "AdvancedModule.cs"
+                    break;
+                }
+#line 229 "AdvancedModule.cs"
+                {
+#line 229 "AdvancedModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 225 "AdvancedModule.cs"
-                        int csharp2cuda_temp_79 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_79))))
-                            break;
-#line 226 "AdvancedModule.cs"
-#line 226 "AdvancedModule.cs"
-                        double* csharp2cuda_temp_80 = &((result)[index]);
-#line 226 "AdvancedModule.cs"
-                        double csharp2cuda_temp_81 = (a)[index];
-                        (*(csharp2cuda_temp_80) = csharp2cuda_temp_81);
-#line 225 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_78 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_78));
-                    }
-                }
-#line 227 "AdvancedModule.cs"
-                {
-#line 227 "AdvancedModule.cs"
-                    int bit = 0;
-                    while (true)
-                    {
-#line 227 "AdvancedModule.cs"
-                        int csharp2cuda_temp_83 = (first)->count;
-                        if (!(((bit) < (mathblocks_advanced_log_two(csharp2cuda_temp_83)))))
-                            break;
-#line 228 "AdvancedModule.cs"
-                        {
-#line 228 "AdvancedModule.cs"
-                            int mask = 0;
-                            while (true)
-                            {
-#line 228 "AdvancedModule.cs"
-                                int csharp2cuda_temp_85 = (first)->count;
-                                if (!(((mask) < (csharp2cuda_temp_85))))
-                                    break;
 #line 229 "AdvancedModule.cs"
-                                if (((csharp2cuda_i32_and(mask, csharp2cuda_i32_shl(1, bit))) != (0)))
-                                {
+                        int csharp2cuda_temp_80 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_80))))
+                            break;
 #line 230 "AdvancedModule.cs"
 #line 230 "AdvancedModule.cs"
-                                    double* csharp2cuda_temp_86 = &((result)[mask]);
+                        double* csharp2cuda_temp_81 = &((result)[index]);
 #line 230 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_87 = *(csharp2cuda_temp_86);
-#line 230 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_88 = (result)[csharp2cuda_i32_xor(mask, csharp2cuda_i32_shl(1, bit))];
-                                    (*(csharp2cuda_temp_86) = __dsub_rn(csharp2cuda_temp_87, csharp2cuda_temp_88));
-                                }
-#line 228 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_84 = &(mask);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_84));
-                            }
-                        }
-#line 227 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_82 = &(bit);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_82));
+                        double csharp2cuda_temp_82 = (a)[index];
+                        (*(csharp2cuda_temp_81) = csharp2cuda_temp_82);
+#line 229 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_79 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_79));
                     }
                 }
 #line 231 "AdvancedModule.cs"
-                break;
-#line 232 "AdvancedModule.cs"
-            case 3:
-#line 233 "AdvancedModule.cs"
-#line 233 "AdvancedModule.cs"
-                int csharp2cuda_temp_89 = (first)->count;
-#line 233 "AdvancedModule.cs"
-                bool csharp2cuda_temp_90;
-#line 233 "AdvancedModule.cs"
-                if (!((!(mathblocks_advanced_power_of_two(csharp2cuda_temp_89)))))
                 {
+#line 231 "AdvancedModule.cs"
+                    int bit = 0;
+                    while (true)
+                    {
+#line 231 "AdvancedModule.cs"
+                        int csharp2cuda_temp_84 = (first)->count;
+                        if (!(((bit) < (mathblocks_advanced_log_two(csharp2cuda_temp_84)))))
+                            break;
+#line 232 "AdvancedModule.cs"
+                        {
+#line 232 "AdvancedModule.cs"
+                            int mask = 0;
+                            while (true)
+                            {
+#line 232 "AdvancedModule.cs"
+                                int csharp2cuda_temp_86 = (first)->count;
+                                if (!(((mask) < (csharp2cuda_temp_86))))
+                                    break;
 #line 233 "AdvancedModule.cs"
-                    int csharp2cuda_temp_91 = (first)->count;
-#line 233 "AdvancedModule.cs"
-                    csharp2cuda_temp_90 = ((csharp2cuda_temp_91) > (csharp2cuda_i32_shl(1, 20)));
+                                if (((csharp2cuda_i32_and(mask, csharp2cuda_i32_shl(1, bit))) != (0)))
+                                {
+#line 234 "AdvancedModule.cs"
+#line 234 "AdvancedModule.cs"
+                                    double* csharp2cuda_temp_87 = &((result)[mask]);
+#line 234 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_88 = *(csharp2cuda_temp_87);
+#line 234 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_89 = (result)[csharp2cuda_i32_xor(mask, csharp2cuda_i32_shl(1, bit))];
+                                    (*(csharp2cuda_temp_87) = __dsub_rn(csharp2cuda_temp_88, csharp2cuda_temp_89));
+                                }
+#line 232 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_85 = &(mask);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_85));
+                            }
+                        }
+#line 231 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_83 = &(bit);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_83));
+                    }
+                }
+#line 235 "AdvancedModule.cs"
+                break;
+#line 236 "AdvancedModule.cs"
+            case 3:
+#line 237 "AdvancedModule.cs"
+#line 237 "AdvancedModule.cs"
+                int csharp2cuda_temp_90 = (first)->count;
+#line 237 "AdvancedModule.cs"
+                bool csharp2cuda_temp_91;
+#line 237 "AdvancedModule.cs"
+                if (!((!(mathblocks_advanced_power_of_two(csharp2cuda_temp_90)))))
+                {
+#line 237 "AdvancedModule.cs"
+                    int csharp2cuda_temp_92 = (first)->count;
+#line 237 "AdvancedModule.cs"
+                    csharp2cuda_temp_91 = ((csharp2cuda_temp_92) > (csharp2cuda_i32_shl(1, 20)));
                 }
                 else
                 {
-#line 233 "AdvancedModule.cs"
-                    csharp2cuda_temp_90 = true;
+#line 237 "AdvancedModule.cs"
+                    csharp2cuda_temp_91 = true;
                 }
-                if (csharp2cuda_temp_90)
-#line 234 "AdvancedModule.cs"
-                {
-#line 235 "AdvancedModule.cs"
-#line 235 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_92 = &((output)->valid);
-                    (*(csharp2cuda_temp_92) = 0);
-#line 236 "AdvancedModule.cs"
-                    break;
-                }
+                if (csharp2cuda_temp_91)
 #line 238 "AdvancedModule.cs"
                 {
 #line 239 "AdvancedModule.cs"
-                    int csharp2cuda_temp_93 = (first)->count;
 #line 239 "AdvancedModule.cs"
-                    int player_count = mathblocks_advanced_log_two(csharp2cuda_temp_93);
+                    int* csharp2cuda_temp_93 = &((output)->valid);
+                    (*(csharp2cuda_temp_93) = 0);
 #line 240 "AdvancedModule.cs"
-                    mathblocks_sequence_set_vector_shape(output, player_count);
-#line 241 "AdvancedModule.cs"
-                    double denominator = mathblocks_advanced_factorial(player_count);
+                    break;
+                }
 #line 242 "AdvancedModule.cs"
+                {
+#line 243 "AdvancedModule.cs"
+                    int csharp2cuda_temp_94 = (first)->count;
+#line 243 "AdvancedModule.cs"
+                    int player_count = mathblocks_advanced_log_two(csharp2cuda_temp_94);
+#line 244 "AdvancedModule.cs"
+#line 244 "AdvancedModule.cs"
+                    bool csharp2cuda_temp_95 = mathblocks_sequence_set_vector_shape(output, player_count);
+                    if ((!(csharp2cuda_temp_95)))
                     {
-#line 242 "AdvancedModule.cs"
+#line 245 "AdvancedModule.cs"
+                        break;
+                    }
+#line 246 "AdvancedModule.cs"
+                    double denominator = mathblocks_advanced_factorial(player_count);
+#line 247 "AdvancedModule.cs"
+                    {
+#line 247 "AdvancedModule.cs"
                         int player = 0;
                         while (true)
                         {
                             if (!(((player) < (player_count))))
                                 break;
-#line 243 "AdvancedModule.cs"
+#line 248 "AdvancedModule.cs"
                             {
-#line 244 "AdvancedModule.cs"
-#line 244 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_95 = &((result)[player]);
-                                (*(csharp2cuda_temp_95) = 0.0);
-#line 245 "AdvancedModule.cs"
+#line 249 "AdvancedModule.cs"
+#line 249 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_97 = &((result)[player]);
+                                (*(csharp2cuda_temp_97) = 0.0);
+#line 250 "AdvancedModule.cs"
                                 {
-#line 245 "AdvancedModule.cs"
+#line 250 "AdvancedModule.cs"
                                     int coalition = 0;
                                     while (true)
                                     {
-#line 245 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_97 = (first)->count;
-                                        if (!(((coalition) < (csharp2cuda_temp_97))))
+#line 250 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_99 = (first)->count;
+                                        if (!(((coalition) < (csharp2cuda_temp_99))))
                                             break;
-#line 246 "AdvancedModule.cs"
+#line 251 "AdvancedModule.cs"
                                         {
-#line 247 "AdvancedModule.cs"
+#line 252 "AdvancedModule.cs"
                                             if (((csharp2cuda_i32_and(coalition, csharp2cuda_i32_shl(1, player))) != (0)))
                                             {
-#line 248 "AdvancedModule.cs"
+#line 253 "AdvancedModule.cs"
                                                 goto csharp2cuda_for_continue_9;
                                             }
-#line 249 "AdvancedModule.cs"
+#line 254 "AdvancedModule.cs"
                                             int size = mathblocks_advanced_popcount(coalition);
-#line 250 "AdvancedModule.cs"
+#line 255 "AdvancedModule.cs"
                                             double weight = __ddiv_rn(__dmul_rn(mathblocks_advanced_factorial(size), mathblocks_advanced_factorial(csharp2cuda_i32_sub(csharp2cuda_i32_sub(player_count, size), 1))), denominator);
-#line 253 "AdvancedModule.cs"
-#line 253 "AdvancedModule.cs"
-                                            double* csharp2cuda_temp_98 = &((result)[player]);
-#line 253 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_99 = *(csharp2cuda_temp_98);
-#line 254 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_100 = (a)[csharp2cuda_i32_or(coalition, csharp2cuda_i32_shl(1, player))];
-#line 254 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_101 = (a)[coalition];
-                                            (*(csharp2cuda_temp_98) = __dadd_rn(csharp2cuda_temp_99, __dmul_rn(weight, __dsub_rn(csharp2cuda_temp_100, csharp2cuda_temp_101))));
+#line 258 "AdvancedModule.cs"
+#line 258 "AdvancedModule.cs"
+                                            double* csharp2cuda_temp_100 = &((result)[player]);
+#line 258 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_101 = *(csharp2cuda_temp_100);
+#line 259 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_102 = (a)[csharp2cuda_i32_or(coalition, csharp2cuda_i32_shl(1, player))];
+#line 259 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_103 = (a)[coalition];
+                                            (*(csharp2cuda_temp_100) = __dadd_rn(csharp2cuda_temp_101, __dmul_rn(weight, __dsub_rn(csharp2cuda_temp_102, csharp2cuda_temp_103))));
                                         }
                                         csharp2cuda_for_continue_9:
-#line 245 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_96 = &(coalition);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_96));
+#line 250 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_98 = &(coalition);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_98));
                                     }
                                 }
                             }
-#line 242 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_94 = &(player);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_94));
+#line 247 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_96 = &(player);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_96));
                         }
                     }
-#line 257 "AdvancedModule.cs"
+#line 262 "AdvancedModule.cs"
                     break;
                 }
-#line 259 "AdvancedModule.cs"
+#line 264 "AdvancedModule.cs"
             case 4:
             case 5:
-#line 261 "AdvancedModule.cs"
-#line 261 "AdvancedModule.cs"
-                int csharp2cuda_temp_102 = (third)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_102);
-#line 262 "AdvancedModule.cs"
-#line 262 "AdvancedModule.cs"
-                int csharp2cuda_temp_103 = (first)->count;
-#line 262 "AdvancedModule.cs"
-                bool csharp2cuda_temp_104;
-#line 262 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_103) <= (0))))
+#line 266 "AdvancedModule.cs"
+#line 266 "AdvancedModule.cs"
+                int csharp2cuda_temp_104 = (third)->count;
+#line 266 "AdvancedModule.cs"
+                bool csharp2cuda_temp_105 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_104);
+                if ((!(csharp2cuda_temp_105)))
                 {
-#line 262 "AdvancedModule.cs"
-                    int csharp2cuda_temp_105 = (first)->count;
-#line 262 "AdvancedModule.cs"
-                    int csharp2cuda_temp_106 = (second)->count;
-#line 262 "AdvancedModule.cs"
-                    csharp2cuda_temp_104 = ((csharp2cuda_temp_105) != (csharp2cuda_temp_106));
-                }
-                else
-                {
-#line 262 "AdvancedModule.cs"
-                    csharp2cuda_temp_104 = true;
-                }
-#line 262 "AdvancedModule.cs"
-                bool csharp2cuda_temp_107;
-#line 262 "AdvancedModule.cs"
-                if (!(csharp2cuda_temp_104))
-                {
-#line 262 "AdvancedModule.cs"
-                    double csharp2cuda_temp_108 = (fourth)->scalar_value;
-#line 262 "AdvancedModule.cs"
-                    csharp2cuda_temp_107 = ((csharp2cuda_temp_108) < (0.0));
-                }
-                else
-                {
-#line 262 "AdvancedModule.cs"
-                    csharp2cuda_temp_107 = true;
-                }
-                if (csharp2cuda_temp_107)
-#line 263 "AdvancedModule.cs"
-                {
-#line 264 "AdvancedModule.cs"
-#line 264 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_109 = &((output)->valid);
-                    (*(csharp2cuda_temp_109) = 0);
-#line 265 "AdvancedModule.cs"
+#line 267 "AdvancedModule.cs"
                     break;
                 }
-#line 267 "AdvancedModule.cs"
+#line 268 "AdvancedModule.cs"
+#line 268 "AdvancedModule.cs"
+                int csharp2cuda_temp_106 = (first)->count;
+#line 268 "AdvancedModule.cs"
+                bool csharp2cuda_temp_107;
+#line 268 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_106) <= (0))))
                 {
-#line 267 "AdvancedModule.cs"
+#line 268 "AdvancedModule.cs"
+                    int csharp2cuda_temp_108 = (first)->count;
+#line 268 "AdvancedModule.cs"
+                    int csharp2cuda_temp_109 = (second)->count;
+#line 268 "AdvancedModule.cs"
+                    csharp2cuda_temp_107 = ((csharp2cuda_temp_108) != (csharp2cuda_temp_109));
+                }
+                else
+                {
+#line 268 "AdvancedModule.cs"
+                    csharp2cuda_temp_107 = true;
+                }
+#line 268 "AdvancedModule.cs"
+                bool csharp2cuda_temp_110;
+#line 268 "AdvancedModule.cs"
+                if (!(csharp2cuda_temp_107))
+                {
+#line 268 "AdvancedModule.cs"
+                    double csharp2cuda_temp_111 = (fourth)->scalar_value;
+#line 268 "AdvancedModule.cs"
+                    csharp2cuda_temp_110 = ((csharp2cuda_temp_111) < (0.0));
+                }
+                else
+                {
+#line 268 "AdvancedModule.cs"
+                    csharp2cuda_temp_110 = true;
+                }
+                if (csharp2cuda_temp_110)
+#line 269 "AdvancedModule.cs"
+                {
+#line 270 "AdvancedModule.cs"
+#line 270 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_112 = &((output)->valid);
+                    (*(csharp2cuda_temp_112) = 0);
+#line 271 "AdvancedModule.cs"
+                    break;
+                }
+#line 273 "AdvancedModule.cs"
+                {
+#line 273 "AdvancedModule.cs"
                     int query = 0;
                     while (true)
                     {
-#line 267 "AdvancedModule.cs"
-                        int csharp2cuda_temp_111 = (third)->count;
-                        if (!(((query) < (csharp2cuda_temp_111))))
+#line 273 "AdvancedModule.cs"
+                        int csharp2cuda_temp_114 = (third)->count;
+                        if (!(((query) < (csharp2cuda_temp_114))))
                             break;
-#line 268 "AdvancedModule.cs"
+#line 274 "AdvancedModule.cs"
                         {
-#line 269 "AdvancedModule.cs"
-                            double csharp2cuda_temp_112;
-#line 269 "AdvancedModule.cs"
+#line 275 "AdvancedModule.cs"
+                            double csharp2cuda_temp_115;
+#line 275 "AdvancedModule.cs"
                             if (((opcode) == (4)))
                             {
-#line 269 "AdvancedModule.cs"
-                                csharp2cuda_temp_112 = mathblocks_positive_infinity();
+#line 275 "AdvancedModule.cs"
+                                csharp2cuda_temp_115 = mathblocks_positive_infinity();
                             }
                             else
                             {
-#line 269 "AdvancedModule.cs"
-                                csharp2cuda_temp_112 = (-(mathblocks_positive_infinity()));
+#line 275 "AdvancedModule.cs"
+                                csharp2cuda_temp_115 = (-(mathblocks_positive_infinity()));
                             }
-#line 269 "AdvancedModule.cs"
-                            double selected = csharp2cuda_temp_112;
-#line 272 "AdvancedModule.cs"
+#line 275 "AdvancedModule.cs"
+                            double selected = csharp2cuda_temp_115;
+#line 278 "AdvancedModule.cs"
                             {
-#line 272 "AdvancedModule.cs"
+#line 278 "AdvancedModule.cs"
                                 int index = 0;
                                 while (true)
                                 {
-#line 272 "AdvancedModule.cs"
-                                    int csharp2cuda_temp_114 = (first)->count;
-                                    if (!(((index) < (csharp2cuda_temp_114))))
+#line 278 "AdvancedModule.cs"
+                                    int csharp2cuda_temp_117 = (first)->count;
+                                    if (!(((index) < (csharp2cuda_temp_117))))
                                         break;
-#line 273 "AdvancedModule.cs"
+#line 279 "AdvancedModule.cs"
                                     {
-#line 274 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_115;
-#line 274 "AdvancedModule.cs"
+#line 280 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_118;
+#line 280 "AdvancedModule.cs"
                                         if (((opcode) == (4)))
                                         {
-#line 275 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_116 = (b)[index];
-#line 275 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_117 = (fourth)->scalar_value;
-#line 275 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_118 = (c)[query];
-#line 275 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_119 = (a)[index];
-#line 274 "AdvancedModule.cs"
-                                            csharp2cuda_temp_115 = __dadd_rn(csharp2cuda_temp_116, __dmul_rn(csharp2cuda_temp_117, fabs(__dsub_rn(csharp2cuda_temp_118, csharp2cuda_temp_119))));
+#line 281 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_119 = (b)[index];
+#line 281 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_120 = (fourth)->scalar_value;
+#line 281 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_121 = (c)[query];
+#line 281 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_122 = (a)[index];
+#line 280 "AdvancedModule.cs"
+                                            csharp2cuda_temp_118 = __dadd_rn(csharp2cuda_temp_119, __dmul_rn(csharp2cuda_temp_120, fabs(__dsub_rn(csharp2cuda_temp_121, csharp2cuda_temp_122))));
                                         }
                                         else
                                         {
-#line 276 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_120 = (b)[index];
-#line 276 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_121 = (fourth)->scalar_value;
-#line 276 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_122 = (c)[query];
-#line 276 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_123 = (a)[index];
-#line 274 "AdvancedModule.cs"
-                                            csharp2cuda_temp_115 = __dsub_rn(csharp2cuda_temp_120, __dmul_rn(csharp2cuda_temp_121, fabs(__dsub_rn(csharp2cuda_temp_122, csharp2cuda_temp_123))));
+#line 282 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_123 = (b)[index];
+#line 282 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_124 = (fourth)->scalar_value;
+#line 282 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_125 = (c)[query];
+#line 282 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_126 = (a)[index];
+#line 280 "AdvancedModule.cs"
+                                            csharp2cuda_temp_118 = __dsub_rn(csharp2cuda_temp_123, __dmul_rn(csharp2cuda_temp_124, fabs(__dsub_rn(csharp2cuda_temp_125, csharp2cuda_temp_126))));
                                         }
-#line 274 "AdvancedModule.cs"
-                                        double candidate = csharp2cuda_temp_115;
-#line 277 "AdvancedModule.cs"
-#line 277 "AdvancedModule.cs"
-                                        double* csharp2cuda_temp_124 = &(selected);
-#line 277 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_125;
-#line 277 "AdvancedModule.cs"
+#line 280 "AdvancedModule.cs"
+                                        double candidate = csharp2cuda_temp_118;
+#line 283 "AdvancedModule.cs"
+#line 283 "AdvancedModule.cs"
+                                        double* csharp2cuda_temp_127 = &(selected);
+#line 283 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_128;
+#line 283 "AdvancedModule.cs"
                                         if (((opcode) == (4)))
                                         {
-#line 278 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_126;
-#line 278 "AdvancedModule.cs"
+#line 284 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_129;
+#line 284 "AdvancedModule.cs"
                                             if (((selected) < (candidate)))
                                             {
-#line 278 "AdvancedModule.cs"
-                                                csharp2cuda_temp_126 = selected;
+#line 284 "AdvancedModule.cs"
+                                                csharp2cuda_temp_129 = selected;
                                             }
                                             else
                                             {
-#line 278 "AdvancedModule.cs"
-                                                csharp2cuda_temp_126 = candidate;
+#line 284 "AdvancedModule.cs"
+                                                csharp2cuda_temp_129 = candidate;
                                             }
-#line 277 "AdvancedModule.cs"
-                                            csharp2cuda_temp_125 = csharp2cuda_temp_126;
+#line 283 "AdvancedModule.cs"
+                                            csharp2cuda_temp_128 = csharp2cuda_temp_129;
                                         }
                                         else
                                         {
-#line 279 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_127;
-#line 279 "AdvancedModule.cs"
+#line 285 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_130;
+#line 285 "AdvancedModule.cs"
                                             if (((selected) > (candidate)))
                                             {
-#line 279 "AdvancedModule.cs"
-                                                csharp2cuda_temp_127 = selected;
+#line 285 "AdvancedModule.cs"
+                                                csharp2cuda_temp_130 = selected;
                                             }
                                             else
                                             {
-#line 279 "AdvancedModule.cs"
-                                                csharp2cuda_temp_127 = candidate;
+#line 285 "AdvancedModule.cs"
+                                                csharp2cuda_temp_130 = candidate;
                                             }
-#line 277 "AdvancedModule.cs"
-                                            csharp2cuda_temp_125 = csharp2cuda_temp_127;
+#line 283 "AdvancedModule.cs"
+                                            csharp2cuda_temp_128 = csharp2cuda_temp_130;
                                         }
-                                        (*(csharp2cuda_temp_124) = csharp2cuda_temp_125);
+                                        (*(csharp2cuda_temp_127) = csharp2cuda_temp_128);
                                     }
-#line 272 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_113 = &(index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_113));
+#line 278 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_116 = &(index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_116));
                                 }
                             }
-#line 281 "AdvancedModule.cs"
-#line 281 "AdvancedModule.cs"
-                            double* csharp2cuda_temp_128 = &((result)[query]);
-                            (*(csharp2cuda_temp_128) = selected);
+#line 287 "AdvancedModule.cs"
+#line 287 "AdvancedModule.cs"
+                            double* csharp2cuda_temp_131 = &((result)[query]);
+                            (*(csharp2cuda_temp_131) = selected);
                         }
-#line 267 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_110 = &(query);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_110));
+#line 273 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_113 = &(query);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_113));
                     }
                 }
-#line 283 "AdvancedModule.cs"
+#line 289 "AdvancedModule.cs"
                 break;
-#line 284 "AdvancedModule.cs"
+#line 290 "AdvancedModule.cs"
             case 6:
-#line 285 "AdvancedModule.cs"
-#line 285 "AdvancedModule.cs"
-                int csharp2cuda_temp_129 = (first)->count;
-                if (((csharp2cuda_temp_129) <= (0)))
-#line 286 "AdvancedModule.cs"
+#line 291 "AdvancedModule.cs"
+#line 291 "AdvancedModule.cs"
+                int csharp2cuda_temp_132 = (first)->count;
+                if (((csharp2cuda_temp_132) <= (0)))
+#line 292 "AdvancedModule.cs"
                 {
-#line 287 "AdvancedModule.cs"
-#line 287 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_130 = &((output)->valid);
-                    (*(csharp2cuda_temp_130) = 0);
-#line 288 "AdvancedModule.cs"
+#line 293 "AdvancedModule.cs"
+#line 293 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_133 = &((output)->valid);
+                    (*(csharp2cuda_temp_133) = 0);
+#line 294 "AdvancedModule.cs"
                     break;
                 }
-#line 290 "AdvancedModule.cs"
+#line 296 "AdvancedModule.cs"
                 {
-#line 291 "AdvancedModule.cs"
+#line 297 "AdvancedModule.cs"
                     double sum = 0.0;
-#line 292 "AdvancedModule.cs"
+#line 298 "AdvancedModule.cs"
                     {
-#line 292 "AdvancedModule.cs"
+#line 298 "AdvancedModule.cs"
                         int left = 0;
                         while (true)
                         {
-#line 292 "AdvancedModule.cs"
-                            int csharp2cuda_temp_132 = (first)->count;
-                            if (!(((left) < (csharp2cuda_temp_132))))
+#line 298 "AdvancedModule.cs"
+                            int csharp2cuda_temp_135 = (first)->count;
+                            if (!(((left) < (csharp2cuda_temp_135))))
                                 break;
-#line 293 "AdvancedModule.cs"
+#line 299 "AdvancedModule.cs"
                             {
-#line 293 "AdvancedModule.cs"
+#line 299 "AdvancedModule.cs"
                                 int right = 0;
                                 while (true)
                                 {
-#line 293 "AdvancedModule.cs"
-                                    int csharp2cuda_temp_134 = (first)->count;
-                                    if (!(((right) < (csharp2cuda_temp_134))))
+#line 299 "AdvancedModule.cs"
+                                    int csharp2cuda_temp_137 = (first)->count;
+                                    if (!(((right) < (csharp2cuda_temp_137))))
                                         break;
-#line 294 "AdvancedModule.cs"
-#line 294 "AdvancedModule.cs"
-                                    double* csharp2cuda_temp_135 = &(sum);
-#line 294 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_136 = *(csharp2cuda_temp_135);
-#line 294 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_137 = (a)[left];
-#line 294 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_138 = (a)[right];
-                                    (*(csharp2cuda_temp_135) = __dadd_rn(csharp2cuda_temp_136, fabs(__dsub_rn(csharp2cuda_temp_137, csharp2cuda_temp_138))));
-#line 293 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_133 = &(right);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_133));
+#line 300 "AdvancedModule.cs"
+#line 300 "AdvancedModule.cs"
+                                    double* csharp2cuda_temp_138 = &(sum);
+#line 300 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_139 = *(csharp2cuda_temp_138);
+#line 300 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_140 = (a)[left];
+#line 300 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_141 = (a)[right];
+                                    (*(csharp2cuda_temp_138) = __dadd_rn(csharp2cuda_temp_139, fabs(__dsub_rn(csharp2cuda_temp_140, csharp2cuda_temp_141))));
+#line 299 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_136 = &(right);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_136));
                                 }
                             }
-#line 292 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_131 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_131));
+#line 298 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_134 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_134));
                         }
                     }
-#line 295 "AdvancedModule.cs"
-#line 295 "AdvancedModule.cs"
-                    double* csharp2cuda_temp_139 = &((output)->scalar_value);
-#line 296 "AdvancedModule.cs"
-                    int csharp2cuda_temp_140 = (first)->count;
-#line 296 "AdvancedModule.cs"
-                    int csharp2cuda_temp_141 = (first)->count;
-#line 295 "AdvancedModule.cs"
-                    double csharp2cuda_temp_142 = __ddiv_rn(sum, __dmul_rn(__dmul_rn(2.0, ((double)(csharp2cuda_temp_140))), mathblocks_compensated_sum(a, csharp2cuda_temp_141)));
-                    (*(csharp2cuda_temp_139) = csharp2cuda_temp_142);
-#line 297 "AdvancedModule.cs"
-                    break;
-                }
-#line 299 "AdvancedModule.cs"
-            case 7:
-#line 300 "AdvancedModule.cs"
-#line 300 "AdvancedModule.cs"
-                int csharp2cuda_temp_143 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_143, 1));
 #line 301 "AdvancedModule.cs"
 #line 301 "AdvancedModule.cs"
-                int csharp2cuda_temp_144 = (first)->count;
-                if (((csharp2cuda_temp_144) <= (0)))
+                    double* csharp2cuda_temp_142 = &((output)->scalar_value);
 #line 302 "AdvancedModule.cs"
-                {
+                    int csharp2cuda_temp_143 = (first)->count;
+#line 302 "AdvancedModule.cs"
+                    int csharp2cuda_temp_144 = (first)->count;
+#line 301 "AdvancedModule.cs"
+                    double csharp2cuda_temp_145 = __ddiv_rn(sum, __dmul_rn(__dmul_rn(2.0, ((double)(csharp2cuda_temp_143))), mathblocks_compensated_sum(a, csharp2cuda_temp_144)));
+                    (*(csharp2cuda_temp_142) = csharp2cuda_temp_145);
 #line 303 "AdvancedModule.cs"
-#line 303 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_145 = &((output)->valid);
-                    (*(csharp2cuda_temp_145) = 0);
-#line 304 "AdvancedModule.cs"
                     break;
                 }
+#line 305 "AdvancedModule.cs"
+            case 7:
 #line 306 "AdvancedModule.cs"
 #line 306 "AdvancedModule.cs"
-                double* csharp2cuda_temp_146 = &((result)[0]);
-                (*(csharp2cuda_temp_146) = 0.0);
-#line 307 "AdvancedModule.cs"
+                int csharp2cuda_temp_146 = (first)->count;
+#line 306 "AdvancedModule.cs"
+                bool csharp2cuda_temp_147 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_146, 1));
+                if ((!(csharp2cuda_temp_147)))
                 {
 #line 307 "AdvancedModule.cs"
+                    break;
+                }
+#line 308 "AdvancedModule.cs"
+#line 308 "AdvancedModule.cs"
+                int csharp2cuda_temp_148 = (first)->count;
+                if (((csharp2cuda_temp_148) <= (0)))
+#line 309 "AdvancedModule.cs"
+                {
+#line 310 "AdvancedModule.cs"
+#line 310 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_149 = &((output)->valid);
+                    (*(csharp2cuda_temp_149) = 0);
+#line 311 "AdvancedModule.cs"
+                    break;
+                }
+#line 313 "AdvancedModule.cs"
+#line 313 "AdvancedModule.cs"
+                double* csharp2cuda_temp_150 = &((result)[0]);
+                (*(csharp2cuda_temp_150) = 0.0);
+#line 314 "AdvancedModule.cs"
+                {
+#line 314 "AdvancedModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 307 "AdvancedModule.cs"
-                        int csharp2cuda_temp_148 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_148))))
+#line 314 "AdvancedModule.cs"
+                        int csharp2cuda_temp_152 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_152))))
                             break;
-#line 308 "AdvancedModule.cs"
+#line 315 "AdvancedModule.cs"
                         {
-#line 309 "AdvancedModule.cs"
+#line 316 "AdvancedModule.cs"
                             double value = (a)[index];
-#line 310 "AdvancedModule.cs"
+#line 317 "AdvancedModule.cs"
                             int position = index;
-#line 311 "AdvancedModule.cs"
+#line 318 "AdvancedModule.cs"
                             while (true)
                             {
-#line 311 "AdvancedModule.cs"
-                                bool csharp2cuda_temp_149;
-#line 311 "AdvancedModule.cs"
+#line 318 "AdvancedModule.cs"
+                                bool csharp2cuda_temp_153;
+#line 318 "AdvancedModule.cs"
                                 if (((position) > (0)))
                                 {
-#line 311 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_150 = (result)[position];
-#line 311 "AdvancedModule.cs"
-                                    csharp2cuda_temp_149 = ((csharp2cuda_temp_150) > (value));
+#line 318 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_154 = (result)[position];
+#line 318 "AdvancedModule.cs"
+                                    csharp2cuda_temp_153 = ((csharp2cuda_temp_154) > (value));
                                 }
                                 else
                                 {
-#line 311 "AdvancedModule.cs"
-                                    csharp2cuda_temp_149 = false;
+#line 318 "AdvancedModule.cs"
+                                    csharp2cuda_temp_153 = false;
                                 }
-                                if (!(csharp2cuda_temp_149))
+                                if (!(csharp2cuda_temp_153))
                                     break;
-#line 312 "AdvancedModule.cs"
+#line 319 "AdvancedModule.cs"
                                 {
-#line 313 "AdvancedModule.cs"
-#line 313 "AdvancedModule.cs"
-                                    double* csharp2cuda_temp_151 = &((result)[csharp2cuda_i32_add(position, 1)]);
-#line 313 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_152 = (result)[position];
-                                    (*(csharp2cuda_temp_151) = csharp2cuda_temp_152);
-#line 314 "AdvancedModule.cs"
-#line 314 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_153 = &(position);
-                                    csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_153));
+#line 320 "AdvancedModule.cs"
+#line 320 "AdvancedModule.cs"
+                                    double* csharp2cuda_temp_155 = &((result)[csharp2cuda_i32_add(position, 1)]);
+#line 320 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_156 = (result)[position];
+                                    (*(csharp2cuda_temp_155) = csharp2cuda_temp_156);
+#line 321 "AdvancedModule.cs"
+#line 321 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_157 = &(position);
+                                    csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_157));
                                 }
                             }
-#line 316 "AdvancedModule.cs"
-#line 316 "AdvancedModule.cs"
-                            double* csharp2cuda_temp_154 = &((result)[csharp2cuda_i32_add(position, 1)]);
-                            (*(csharp2cuda_temp_154) = value);
+#line 323 "AdvancedModule.cs"
+#line 323 "AdvancedModule.cs"
+                            double* csharp2cuda_temp_158 = &((result)[csharp2cuda_i32_add(position, 1)]);
+                            (*(csharp2cuda_temp_158) = value);
                         }
-#line 307 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_147 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_147));
+#line 314 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_151 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_151));
                     }
                 }
-#line 318 "AdvancedModule.cs"
+#line 325 "AdvancedModule.cs"
                 {
-#line 319 "AdvancedModule.cs"
-                    int csharp2cuda_temp_155 = (first)->count;
-#line 319 "AdvancedModule.cs"
-                    double total = mathblocks_compensated_sum(csharp2cuda_pointer_add(result, 1), csharp2cuda_temp_155);
-#line 320 "AdvancedModule.cs"
+#line 326 "AdvancedModule.cs"
+                    int csharp2cuda_temp_159 = (first)->count;
+#line 326 "AdvancedModule.cs"
+                    double total = mathblocks_compensated_sum(csharp2cuda_pointer_add(result, 1), csharp2cuda_temp_159);
+#line 327 "AdvancedModule.cs"
                     {
-#line 320 "AdvancedModule.cs"
+#line 327 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 320 "AdvancedModule.cs"
-                            int csharp2cuda_temp_157 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_157))))
+#line 327 "AdvancedModule.cs"
+                            int csharp2cuda_temp_161 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_161))))
                                 break;
-#line 321 "AdvancedModule.cs"
-#line 321 "AdvancedModule.cs"
-                            double* csharp2cuda_temp_158 = &((result)[csharp2cuda_i32_add(index, 1)]);
-#line 321 "AdvancedModule.cs"
-                            double csharp2cuda_temp_159 = (result)[index];
-#line 321 "AdvancedModule.cs"
-                            double csharp2cuda_temp_160 = (result)[csharp2cuda_i32_add(index, 1)];
-#line 321 "AdvancedModule.cs"
-                            double csharp2cuda_temp_161 = __ddiv_rn(csharp2cuda_temp_160, total);
-                            (*(csharp2cuda_temp_158) = __dadd_rn(csharp2cuda_temp_159, csharp2cuda_temp_161));
-#line 320 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_156 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_156));
+#line 328 "AdvancedModule.cs"
+#line 328 "AdvancedModule.cs"
+                            double* csharp2cuda_temp_162 = &((result)[csharp2cuda_i32_add(index, 1)]);
+#line 328 "AdvancedModule.cs"
+                            double csharp2cuda_temp_163 = (result)[index];
+#line 328 "AdvancedModule.cs"
+                            double csharp2cuda_temp_164 = (result)[csharp2cuda_i32_add(index, 1)];
+#line 328 "AdvancedModule.cs"
+                            double csharp2cuda_temp_165 = __ddiv_rn(csharp2cuda_temp_164, total);
+                            (*(csharp2cuda_temp_162) = __dadd_rn(csharp2cuda_temp_163, csharp2cuda_temp_165));
+#line 327 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_160 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_160));
                         }
                     }
-#line 322 "AdvancedModule.cs"
+#line 329 "AdvancedModule.cs"
                     break;
                 }
-#line 324 "AdvancedModule.cs"
+#line 331 "AdvancedModule.cs"
             case 8:
-#line 325 "AdvancedModule.cs"
-#line 325 "AdvancedModule.cs"
-                int csharp2cuda_temp_162 = (first)->rows;
-#line 325 "AdvancedModule.cs"
-                int csharp2cuda_temp_163 = (first)->columns;
-#line 325 "AdvancedModule.cs"
-                bool csharp2cuda_temp_164;
-#line 325 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_162) != (csharp2cuda_temp_163))))
+#line 332 "AdvancedModule.cs"
+#line 332 "AdvancedModule.cs"
+                int csharp2cuda_temp_166 = (first)->rows;
+#line 332 "AdvancedModule.cs"
+                int csharp2cuda_temp_167 = (first)->columns;
+#line 332 "AdvancedModule.cs"
+                bool csharp2cuda_temp_168;
+#line 332 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_166) != (csharp2cuda_temp_167))))
                 {
-#line 325 "AdvancedModule.cs"
-                    int csharp2cuda_temp_165 = (first)->rows;
-#line 325 "AdvancedModule.cs"
-                    int csharp2cuda_temp_166 = (second)->count;
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_164 = ((csharp2cuda_temp_165) != (csharp2cuda_temp_166));
+#line 332 "AdvancedModule.cs"
+                    int csharp2cuda_temp_169 = (first)->rows;
+#line 332 "AdvancedModule.cs"
+                    int csharp2cuda_temp_170 = (second)->count;
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_168 = ((csharp2cuda_temp_169) != (csharp2cuda_temp_170));
                 }
                 else
                 {
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_164 = true;
-                }
-#line 325 "AdvancedModule.cs"
-                bool csharp2cuda_temp_167;
-#line 325 "AdvancedModule.cs"
-                if (!(csharp2cuda_temp_164))
-                {
-#line 326 "AdvancedModule.cs"
-                    int csharp2cuda_temp_168 = (first)->rows;
-#line 326 "AdvancedModule.cs"
-                    int csharp2cuda_temp_169 = (first)->columns;
-#line 326 "AdvancedModule.cs"
-                    bool csharp2cuda_temp_170 = mathblocks_advanced_transition(a, csharp2cuda_temp_168, csharp2cuda_temp_169);
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_167 = (!(csharp2cuda_temp_170));
-                }
-                else
-                {
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_167 = true;
-                }
-#line 325 "AdvancedModule.cs"
-                bool csharp2cuda_temp_171;
-#line 325 "AdvancedModule.cs"
-                if (!(csharp2cuda_temp_167))
-                {
-#line 327 "AdvancedModule.cs"
-                    int csharp2cuda_temp_172 = (second)->count;
-#line 327 "AdvancedModule.cs"
-                    bool csharp2cuda_temp_173 = mathblocks_advanced_distribution(b, csharp2cuda_temp_172);
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_171 = (!(csharp2cuda_temp_173));
-                }
-                else
-                {
-#line 325 "AdvancedModule.cs"
-                    csharp2cuda_temp_171 = true;
-                }
-                if (csharp2cuda_temp_171)
-#line 328 "AdvancedModule.cs"
-                {
-#line 329 "AdvancedModule.cs"
-#line 329 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_174 = &((output)->valid);
-                    (*(csharp2cuda_temp_174) = 0);
-#line 330 "AdvancedModule.cs"
-                    break;
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_168 = true;
                 }
 #line 332 "AdvancedModule.cs"
+                bool csharp2cuda_temp_171;
+#line 332 "AdvancedModule.cs"
+                if (!(csharp2cuda_temp_168))
                 {
 #line 333 "AdvancedModule.cs"
+                    int csharp2cuda_temp_172 = (first)->rows;
+#line 333 "AdvancedModule.cs"
+                    int csharp2cuda_temp_173 = (first)->columns;
+#line 333 "AdvancedModule.cs"
+                    bool csharp2cuda_temp_174 = mathblocks_advanced_transition(a, csharp2cuda_temp_172, csharp2cuda_temp_173);
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_171 = (!(csharp2cuda_temp_174));
+                }
+                else
+                {
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_171 = true;
+                }
+#line 332 "AdvancedModule.cs"
+                bool csharp2cuda_temp_175;
+#line 332 "AdvancedModule.cs"
+                if (!(csharp2cuda_temp_171))
+                {
+#line 334 "AdvancedModule.cs"
+                    int csharp2cuda_temp_176 = (second)->count;
+#line 334 "AdvancedModule.cs"
+                    bool csharp2cuda_temp_177 = mathblocks_advanced_distribution(b, csharp2cuda_temp_176);
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_175 = (!(csharp2cuda_temp_177));
+                }
+                else
+                {
+#line 332 "AdvancedModule.cs"
+                    csharp2cuda_temp_175 = true;
+                }
+                if (csharp2cuda_temp_175)
+#line 335 "AdvancedModule.cs"
+                {
+#line 336 "AdvancedModule.cs"
+#line 336 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_178 = &((output)->valid);
+                    (*(csharp2cuda_temp_178) = 0);
+#line 337 "AdvancedModule.cs"
+                    break;
+                }
+#line 339 "AdvancedModule.cs"
+                {
+#line 340 "AdvancedModule.cs"
                     double total = 0.0;
-#line 334 "AdvancedModule.cs"
+#line 341 "AdvancedModule.cs"
                     {
-#line 334 "AdvancedModule.cs"
+#line 341 "AdvancedModule.cs"
                         int row = 0;
                         while (true)
                         {
-#line 334 "AdvancedModule.cs"
-                            int csharp2cuda_temp_176 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_176))))
+#line 341 "AdvancedModule.cs"
+                            int csharp2cuda_temp_180 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_180))))
                                 break;
-#line 335 "AdvancedModule.cs"
+#line 342 "AdvancedModule.cs"
                             {
-#line 335 "AdvancedModule.cs"
+#line 342 "AdvancedModule.cs"
                                 int column = 0;
                                 while (true)
                                 {
-#line 335 "AdvancedModule.cs"
-                                    int csharp2cuda_temp_178 = (first)->columns;
-                                    if (!(((column) < (csharp2cuda_temp_178))))
+#line 342 "AdvancedModule.cs"
+                                    int csharp2cuda_temp_182 = (first)->columns;
+                                    if (!(((column) < (csharp2cuda_temp_182))))
                                         break;
-#line 336 "AdvancedModule.cs"
+#line 343 "AdvancedModule.cs"
                                     {
-#line 337 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_179 = (b)[row];
-#line 337 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_180 = (first)->columns;
-#line 337 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_181 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_180), column)];
-#line 337 "AdvancedModule.cs"
-                                        double forward = __dmul_rn(csharp2cuda_temp_179, csharp2cuda_temp_181);
-#line 338 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_182 = (b)[column];
-#line 338 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_183 = (first)->columns;
-#line 338 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_184 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(column, csharp2cuda_temp_183), row)];
-#line 338 "AdvancedModule.cs"
-                                        double reverse = __dmul_rn(csharp2cuda_temp_182, csharp2cuda_temp_184);
-#line 339 "AdvancedModule.cs"
-#line 339 "AdvancedModule.cs"
-                                        bool csharp2cuda_temp_185;
-#line 339 "AdvancedModule.cs"
+#line 344 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_183 = (b)[row];
+#line 344 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_184 = (first)->columns;
+#line 344 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_185 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_184), column)];
+#line 344 "AdvancedModule.cs"
+                                        double forward = __dmul_rn(csharp2cuda_temp_183, csharp2cuda_temp_185);
+#line 345 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_186 = (b)[column];
+#line 345 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_187 = (first)->columns;
+#line 345 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_188 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(column, csharp2cuda_temp_187), row)];
+#line 345 "AdvancedModule.cs"
+                                        double reverse = __dmul_rn(csharp2cuda_temp_186, csharp2cuda_temp_188);
+#line 346 "AdvancedModule.cs"
+#line 346 "AdvancedModule.cs"
+                                        bool csharp2cuda_temp_189;
+#line 346 "AdvancedModule.cs"
                                         if (((forward) > (0.0)))
                                         {
-#line 339 "AdvancedModule.cs"
-                                            csharp2cuda_temp_185 = ((reverse) == (0.0));
+#line 346 "AdvancedModule.cs"
+                                            csharp2cuda_temp_189 = ((reverse) == (0.0));
                                         }
                                         else
                                         {
-#line 339 "AdvancedModule.cs"
-                                            csharp2cuda_temp_185 = false;
+#line 346 "AdvancedModule.cs"
+                                            csharp2cuda_temp_189 = false;
                                         }
-                                        if (csharp2cuda_temp_185)
-#line 340 "AdvancedModule.cs"
+                                        if (csharp2cuda_temp_189)
+#line 347 "AdvancedModule.cs"
                                         {
-#line 341 "AdvancedModule.cs"
-#line 341 "AdvancedModule.cs"
-                                            int* csharp2cuda_temp_186 = &((output)->valid);
-                                            (*(csharp2cuda_temp_186) = 0);
-#line 342 "AdvancedModule.cs"
+#line 348 "AdvancedModule.cs"
+#line 348 "AdvancedModule.cs"
+                                            int* csharp2cuda_temp_190 = &((output)->valid);
+                                            (*(csharp2cuda_temp_190) = 0);
+#line 349 "AdvancedModule.cs"
                                             break;
                                         }
-#line 344 "AdvancedModule.cs"
-#line 344 "AdvancedModule.cs"
-                                        bool csharp2cuda_temp_187;
-#line 344 "AdvancedModule.cs"
+#line 351 "AdvancedModule.cs"
+#line 351 "AdvancedModule.cs"
+                                        bool csharp2cuda_temp_191;
+#line 351 "AdvancedModule.cs"
                                         if (((forward) > (0.0)))
                                         {
-#line 344 "AdvancedModule.cs"
-                                            csharp2cuda_temp_187 = ((reverse) > (0.0));
+#line 351 "AdvancedModule.cs"
+                                            csharp2cuda_temp_191 = ((reverse) > (0.0));
                                         }
                                         else
                                         {
-#line 344 "AdvancedModule.cs"
-                                            csharp2cuda_temp_187 = false;
+#line 351 "AdvancedModule.cs"
+                                            csharp2cuda_temp_191 = false;
                                         }
-                                        if (csharp2cuda_temp_187)
+                                        if (csharp2cuda_temp_191)
                                         {
-#line 345 "AdvancedModule.cs"
-#line 345 "AdvancedModule.cs"
-                                            double* csharp2cuda_temp_188 = &(total);
-#line 345 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_189 = *(csharp2cuda_temp_188);
-#line 345 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_190 = __ddiv_rn(forward, reverse);
-                                            (*(csharp2cuda_temp_188) = __dadd_rn(csharp2cuda_temp_189, __dmul_rn(forward, mathblocks_natural_logarithm(csharp2cuda_temp_190))));
+#line 352 "AdvancedModule.cs"
+#line 352 "AdvancedModule.cs"
+                                            double* csharp2cuda_temp_192 = &(total);
+#line 352 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_193 = *(csharp2cuda_temp_192);
+#line 352 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_194 = __ddiv_rn(forward, reverse);
+                                            (*(csharp2cuda_temp_192) = __dadd_rn(csharp2cuda_temp_193, __dmul_rn(forward, mathblocks_natural_logarithm(csharp2cuda_temp_194))));
                                         }
                                     }
-#line 335 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_177 = &(column);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_177));
+#line 342 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_181 = &(column);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_181));
                                 }
                             }
-#line 334 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_175 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_175));
+#line 341 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_179 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_179));
                         }
                     }
-#line 347 "AdvancedModule.cs"
-#line 347 "AdvancedModule.cs"
-                    double* csharp2cuda_temp_191 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_191) = total);
-#line 348 "AdvancedModule.cs"
-                    break;
-                }
-#line 350 "AdvancedModule.cs"
-            case 9:
-#line 351 "AdvancedModule.cs"
-#line 351 "AdvancedModule.cs"
-                int csharp2cuda_temp_192 = (first)->rows;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_192);
-#line 352 "AdvancedModule.cs"
-#line 352 "AdvancedModule.cs"
-                int csharp2cuda_temp_193 = (first)->rows;
-#line 352 "AdvancedModule.cs"
-                int csharp2cuda_temp_194 = (first)->columns;
-#line 352 "AdvancedModule.cs"
-                bool csharp2cuda_temp_195 = mathblocks_advanced_transition(a, csharp2cuda_temp_193, csharp2cuda_temp_194);
-#line 352 "AdvancedModule.cs"
-                bool csharp2cuda_temp_196;
-#line 352 "AdvancedModule.cs"
-                if (!((!(csharp2cuda_temp_195))))
-                {
-#line 352 "AdvancedModule.cs"
-                    csharp2cuda_temp_196 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                }
-                else
-                {
-#line 352 "AdvancedModule.cs"
-                    csharp2cuda_temp_196 = true;
-                }
-                if (csharp2cuda_temp_196)
-#line 353 "AdvancedModule.cs"
-                {
 #line 354 "AdvancedModule.cs"
 #line 354 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_197 = &((output)->valid);
-                    (*(csharp2cuda_temp_197) = 0);
+                    double* csharp2cuda_temp_195 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_195) = total);
 #line 355 "AdvancedModule.cs"
                     break;
                 }
 #line 357 "AdvancedModule.cs"
-                {
+            case 9:
 #line 358 "AdvancedModule.cs"
-                    int iterations = 0;
+#line 358 "AdvancedModule.cs"
+                int csharp2cuda_temp_196 = (first)->rows;
+#line 358 "AdvancedModule.cs"
+                bool csharp2cuda_temp_197 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_196);
+                if ((!(csharp2cuda_temp_197)))
+                {
 #line 359 "AdvancedModule.cs"
-#line 359 "AdvancedModule.cs"
-                    double csharp2cuda_temp_198 = (second)->scalar_value;
-#line 359 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_199 = &(iterations);
-#line 359 "AdvancedModule.cs"
-                    bool csharp2cuda_temp_200 = mathblocks_sequence_positive_integer(csharp2cuda_temp_198, csharp2cuda_temp_199);
-                    if ((!(csharp2cuda_temp_200)))
+                    break;
+                }
 #line 360 "AdvancedModule.cs"
-                    {
+#line 360 "AdvancedModule.cs"
+                int csharp2cuda_temp_198 = (first)->rows;
+#line 360 "AdvancedModule.cs"
+                int csharp2cuda_temp_199 = (first)->columns;
+#line 360 "AdvancedModule.cs"
+                bool csharp2cuda_temp_200 = mathblocks_advanced_transition(a, csharp2cuda_temp_198, csharp2cuda_temp_199);
+#line 360 "AdvancedModule.cs"
+                bool csharp2cuda_temp_201;
+#line 360 "AdvancedModule.cs"
+                if (!((!(csharp2cuda_temp_200))))
+                {
+#line 360 "AdvancedModule.cs"
+                    csharp2cuda_temp_201 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 360 "AdvancedModule.cs"
+                    csharp2cuda_temp_201 = true;
+                }
+                if (csharp2cuda_temp_201)
 #line 361 "AdvancedModule.cs"
-#line 361 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_201 = &((output)->valid);
-                        (*(csharp2cuda_temp_201) = 0);
+                {
 #line 362 "AdvancedModule.cs"
+#line 362 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_202 = &((output)->valid);
+                    (*(csharp2cuda_temp_202) = 0);
+#line 363 "AdvancedModule.cs"
+                    break;
+                }
+#line 365 "AdvancedModule.cs"
+                {
+#line 366 "AdvancedModule.cs"
+                    int iterations = 0;
+#line 367 "AdvancedModule.cs"
+#line 367 "AdvancedModule.cs"
+                    double csharp2cuda_temp_203 = (second)->scalar_value;
+#line 367 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_204 = &(iterations);
+#line 367 "AdvancedModule.cs"
+                    bool csharp2cuda_temp_205 = mathblocks_sequence_positive_integer(csharp2cuda_temp_203, csharp2cuda_temp_204);
+                    if ((!(csharp2cuda_temp_205)))
+#line 368 "AdvancedModule.cs"
+                    {
+#line 369 "AdvancedModule.cs"
+#line 369 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_206 = &((output)->valid);
+                        (*(csharp2cuda_temp_206) = 0);
+#line 370 "AdvancedModule.cs"
                         break;
                     }
-#line 364 "AdvancedModule.cs"
+#line 372 "AdvancedModule.cs"
                     {
-#line 364 "AdvancedModule.cs"
+#line 372 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 364 "AdvancedModule.cs"
-                            int csharp2cuda_temp_203 = (first)->rows;
-                            if (!(((index) < (csharp2cuda_temp_203))))
+#line 372 "AdvancedModule.cs"
+                            int csharp2cuda_temp_208 = (first)->rows;
+                            if (!(((index) < (csharp2cuda_temp_208))))
                                 break;
-#line 365 "AdvancedModule.cs"
-#line 365 "AdvancedModule.cs"
-                            double* csharp2cuda_temp_204 = &((result)[index]);
-#line 365 "AdvancedModule.cs"
-                            int csharp2cuda_temp_205 = (first)->rows;
-#line 365 "AdvancedModule.cs"
-                            double csharp2cuda_temp_206 = __ddiv_rn(1.0, ((double)(csharp2cuda_temp_205)));
-                            (*(csharp2cuda_temp_204) = csharp2cuda_temp_206);
-#line 364 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_202 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_202));
+#line 373 "AdvancedModule.cs"
+#line 373 "AdvancedModule.cs"
+                            double* csharp2cuda_temp_209 = &((result)[index]);
+#line 373 "AdvancedModule.cs"
+                            int csharp2cuda_temp_210 = (first)->rows;
+#line 373 "AdvancedModule.cs"
+                            double csharp2cuda_temp_211 = __ddiv_rn(1.0, ((double)(csharp2cuda_temp_210)));
+                            (*(csharp2cuda_temp_209) = csharp2cuda_temp_211);
+#line 372 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_207 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_207));
                         }
                     }
-#line 366 "AdvancedModule.cs"
+#line 374 "AdvancedModule.cs"
                     {
-#line 366 "AdvancedModule.cs"
+#line 374 "AdvancedModule.cs"
                         int iteration = 0;
                         while (true)
                         {
                             if (!(((iteration) < (iterations))))
                                 break;
-#line 367 "AdvancedModule.cs"
+#line 375 "AdvancedModule.cs"
                             {
-#line 368 "AdvancedModule.cs"
+#line 376 "AdvancedModule.cs"
                                 {
-#line 368 "AdvancedModule.cs"
+#line 376 "AdvancedModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
-#line 368 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_209 = (first)->rows;
-                                        if (!(((index) < (csharp2cuda_temp_209))))
+#line 376 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_214 = (first)->rows;
+                                        if (!(((index) < (csharp2cuda_temp_214))))
                                             break;
-#line 369 "AdvancedModule.cs"
-#line 369 "AdvancedModule.cs"
-                                        double* csharp2cuda_temp_210 = &((scratch)[index]);
-                                        (*(csharp2cuda_temp_210) = 0.0);
-#line 368 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_208 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_208));
+#line 377 "AdvancedModule.cs"
+#line 377 "AdvancedModule.cs"
+                                        double* csharp2cuda_temp_215 = &((scratch)[index]);
+                                        (*(csharp2cuda_temp_215) = 0.0);
+#line 376 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_213 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_213));
                                     }
                                 }
-#line 370 "AdvancedModule.cs"
+#line 378 "AdvancedModule.cs"
                                 {
-#line 370 "AdvancedModule.cs"
+#line 378 "AdvancedModule.cs"
                                     int row = 0;
                                     while (true)
                                     {
-#line 370 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_212 = (first)->rows;
-                                        if (!(((row) < (csharp2cuda_temp_212))))
+#line 378 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_217 = (first)->rows;
+                                        if (!(((row) < (csharp2cuda_temp_217))))
                                             break;
-#line 371 "AdvancedModule.cs"
+#line 379 "AdvancedModule.cs"
                                         {
-#line 371 "AdvancedModule.cs"
+#line 379 "AdvancedModule.cs"
                                             int column = 0;
                                             while (true)
                                             {
-#line 371 "AdvancedModule.cs"
-                                                int csharp2cuda_temp_214 = (first)->columns;
-                                                if (!(((column) < (csharp2cuda_temp_214))))
+#line 379 "AdvancedModule.cs"
+                                                int csharp2cuda_temp_219 = (first)->columns;
+                                                if (!(((column) < (csharp2cuda_temp_219))))
                                                     break;
-#line 372 "AdvancedModule.cs"
-#line 372 "AdvancedModule.cs"
-                                                double* csharp2cuda_temp_215 = &((scratch)[column]);
-#line 372 "AdvancedModule.cs"
-                                                double csharp2cuda_temp_216 = *(csharp2cuda_temp_215);
-#line 372 "AdvancedModule.cs"
-                                                double csharp2cuda_temp_217 = (result)[row];
-#line 372 "AdvancedModule.cs"
-                                                int csharp2cuda_temp_218 = (first)->columns;
-#line 372 "AdvancedModule.cs"
-                                                double csharp2cuda_temp_219 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_218), column)];
-                                                (*(csharp2cuda_temp_215) = __dadd_rn(csharp2cuda_temp_216, __dmul_rn(csharp2cuda_temp_217, csharp2cuda_temp_219)));
-#line 371 "AdvancedModule.cs"
-                                                int* csharp2cuda_temp_213 = &(column);
-                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_213));
+#line 380 "AdvancedModule.cs"
+#line 380 "AdvancedModule.cs"
+                                                double* csharp2cuda_temp_220 = &((scratch)[column]);
+#line 380 "AdvancedModule.cs"
+                                                double csharp2cuda_temp_221 = *(csharp2cuda_temp_220);
+#line 380 "AdvancedModule.cs"
+                                                double csharp2cuda_temp_222 = (result)[row];
+#line 380 "AdvancedModule.cs"
+                                                int csharp2cuda_temp_223 = (first)->columns;
+#line 380 "AdvancedModule.cs"
+                                                double csharp2cuda_temp_224 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_223), column)];
+                                                (*(csharp2cuda_temp_220) = __dadd_rn(csharp2cuda_temp_221, __dmul_rn(csharp2cuda_temp_222, csharp2cuda_temp_224)));
+#line 379 "AdvancedModule.cs"
+                                                int* csharp2cuda_temp_218 = &(column);
+                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_218));
                                             }
                                         }
-#line 370 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_211 = &(row);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_211));
+#line 378 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_216 = &(row);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_216));
                                     }
                                 }
-#line 373 "AdvancedModule.cs"
+#line 381 "AdvancedModule.cs"
                                 {
-#line 373 "AdvancedModule.cs"
+#line 381 "AdvancedModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
-#line 373 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_221 = (first)->rows;
-                                        if (!(((index) < (csharp2cuda_temp_221))))
+#line 381 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_226 = (first)->rows;
+                                        if (!(((index) < (csharp2cuda_temp_226))))
                                             break;
-#line 374 "AdvancedModule.cs"
-#line 374 "AdvancedModule.cs"
-                                        double* csharp2cuda_temp_222 = &((result)[index]);
-#line 374 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_223 = (scratch)[index];
-                                        (*(csharp2cuda_temp_222) = csharp2cuda_temp_223);
-#line 373 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_220 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_220));
+#line 382 "AdvancedModule.cs"
+#line 382 "AdvancedModule.cs"
+                                        double* csharp2cuda_temp_227 = &((result)[index]);
+#line 382 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_228 = (scratch)[index];
+                                        (*(csharp2cuda_temp_227) = csharp2cuda_temp_228);
+#line 381 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_225 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_225));
                                     }
                                 }
                             }
-#line 366 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_207 = &(iteration);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_207));
+#line 374 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_212 = &(iteration);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_212));
                         }
                     }
-#line 376 "AdvancedModule.cs"
+#line 384 "AdvancedModule.cs"
                     break;
                 }
-#line 378 "AdvancedModule.cs"
+#line 386 "AdvancedModule.cs"
             case 10:
-#line 379 "AdvancedModule.cs"
-#line 379 "AdvancedModule.cs"
-                int csharp2cuda_temp_224 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_224);
-#line 380 "AdvancedModule.cs"
-#line 380 "AdvancedModule.cs"
-                int csharp2cuda_temp_225 = (first)->count;
-#line 380 "AdvancedModule.cs"
-                bool csharp2cuda_temp_226;
-#line 380 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_225) <= (0))))
+#line 387 "AdvancedModule.cs"
+#line 387 "AdvancedModule.cs"
+                int csharp2cuda_temp_229 = (first)->count;
+#line 387 "AdvancedModule.cs"
+                bool csharp2cuda_temp_230 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_229);
+                if ((!(csharp2cuda_temp_230)))
                 {
-#line 380 "AdvancedModule.cs"
-                    csharp2cuda_temp_226 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 388 "AdvancedModule.cs"
+                    break;
+                }
+#line 389 "AdvancedModule.cs"
+#line 389 "AdvancedModule.cs"
+                int csharp2cuda_temp_231 = (first)->count;
+#line 389 "AdvancedModule.cs"
+                bool csharp2cuda_temp_232;
+#line 389 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_231) <= (0))))
+                {
+#line 389 "AdvancedModule.cs"
+                    csharp2cuda_temp_232 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 380 "AdvancedModule.cs"
-                    csharp2cuda_temp_226 = true;
+#line 389 "AdvancedModule.cs"
+                    csharp2cuda_temp_232 = true;
                 }
-                if (csharp2cuda_temp_226)
-#line 381 "AdvancedModule.cs"
+                if (csharp2cuda_temp_232)
+#line 390 "AdvancedModule.cs"
                 {
-#line 382 "AdvancedModule.cs"
-#line 382 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_227 = &((output)->valid);
-                    (*(csharp2cuda_temp_227) = 0);
-#line 383 "AdvancedModule.cs"
+#line 391 "AdvancedModule.cs"
+#line 391 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_233 = &((output)->valid);
+                    (*(csharp2cuda_temp_233) = 0);
+#line 392 "AdvancedModule.cs"
                     break;
                 }
-#line 385 "AdvancedModule.cs"
+#line 394 "AdvancedModule.cs"
                 {
-#line 386 "AdvancedModule.cs"
+#line 395 "AdvancedModule.cs"
                     double* means = scratch;
-#line 387 "AdvancedModule.cs"
-                    int csharp2cuda_temp_228 = (first)->count;
-#line 387 "AdvancedModule.cs"
-                    int* weights = ((int*)(csharp2cuda_pointer_add(means, csharp2cuda_temp_228)));
-#line 388 "AdvancedModule.cs"
-                    int csharp2cuda_temp_229 = (first)->count;
-#line 388 "AdvancedModule.cs"
-                    int* starts = csharp2cuda_pointer_add(weights, csharp2cuda_temp_229);
-#line 389 "AdvancedModule.cs"
+#line 396 "AdvancedModule.cs"
+                    int csharp2cuda_temp_234 = (first)->count;
+#line 396 "AdvancedModule.cs"
+                    int* weights = ((int*)(csharp2cuda_pointer_add(means, csharp2cuda_temp_234)));
+#line 397 "AdvancedModule.cs"
+                    int csharp2cuda_temp_235 = (first)->count;
+#line 397 "AdvancedModule.cs"
+                    int* starts = csharp2cuda_pointer_add(weights, csharp2cuda_temp_235);
+#line 398 "AdvancedModule.cs"
                     int block_count = 0;
-#line 390 "AdvancedModule.cs"
+#line 399 "AdvancedModule.cs"
                     {
-#line 390 "AdvancedModule.cs"
+#line 399 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 390 "AdvancedModule.cs"
-                            int csharp2cuda_temp_231 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_231))))
+#line 399 "AdvancedModule.cs"
+                            int csharp2cuda_temp_237 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_237))))
                                 break;
-#line 391 "AdvancedModule.cs"
+#line 400 "AdvancedModule.cs"
                             {
-#line 392 "AdvancedModule.cs"
-#line 392 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_232 = &((means)[block_count]);
-#line 392 "AdvancedModule.cs"
-                                double csharp2cuda_temp_233 = (a)[index];
-                                (*(csharp2cuda_temp_232) = csharp2cuda_temp_233);
-#line 393 "AdvancedModule.cs"
-#line 393 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_234 = &((weights)[block_count]);
-                                (*(csharp2cuda_temp_234) = 1);
-#line 394 "AdvancedModule.cs"
-#line 394 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_235 = &((starts)[block_count]);
-                                (*(csharp2cuda_temp_235) = index);
-#line 395 "AdvancedModule.cs"
-#line 395 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_236 = &(block_count);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_236));
-#line 396 "AdvancedModule.cs"
+#line 401 "AdvancedModule.cs"
+#line 401 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_238 = &((means)[block_count]);
+#line 401 "AdvancedModule.cs"
+                                double csharp2cuda_temp_239 = (a)[index];
+                                (*(csharp2cuda_temp_238) = csharp2cuda_temp_239);
+#line 402 "AdvancedModule.cs"
+#line 402 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_240 = &((weights)[block_count]);
+                                (*(csharp2cuda_temp_240) = 1);
+#line 403 "AdvancedModule.cs"
+#line 403 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_241 = &((starts)[block_count]);
+                                (*(csharp2cuda_temp_241) = index);
+#line 404 "AdvancedModule.cs"
+#line 404 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_242 = &(block_count);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_242));
+#line 405 "AdvancedModule.cs"
                                 while (true)
                                 {
-#line 396 "AdvancedModule.cs"
-                                    bool csharp2cuda_temp_237;
-#line 396 "AdvancedModule.cs"
+#line 405 "AdvancedModule.cs"
+                                    bool csharp2cuda_temp_243;
+#line 405 "AdvancedModule.cs"
                                     if (((block_count) >= (2)))
                                     {
-#line 396 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_238 = (means)[csharp2cuda_i32_sub(block_count, 2)];
-#line 396 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_239 = (means)[csharp2cuda_i32_sub(block_count, 1)];
-#line 396 "AdvancedModule.cs"
-                                        csharp2cuda_temp_237 = ((csharp2cuda_temp_238) > (csharp2cuda_temp_239));
+#line 405 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_244 = (means)[csharp2cuda_i32_sub(block_count, 2)];
+#line 405 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_245 = (means)[csharp2cuda_i32_sub(block_count, 1)];
+#line 405 "AdvancedModule.cs"
+                                        csharp2cuda_temp_243 = ((csharp2cuda_temp_244) > (csharp2cuda_temp_245));
                                     }
                                     else
                                     {
-#line 396 "AdvancedModule.cs"
-                                        csharp2cuda_temp_237 = false;
+#line 405 "AdvancedModule.cs"
+                                        csharp2cuda_temp_243 = false;
                                     }
-                                    if (!(csharp2cuda_temp_237))
+                                    if (!(csharp2cuda_temp_243))
                                         break;
-#line 397 "AdvancedModule.cs"
+#line 406 "AdvancedModule.cs"
                                     {
-#line 398 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_240 = (weights)[csharp2cuda_i32_sub(block_count, 2)];
-#line 398 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_241 = (weights)[csharp2cuda_i32_sub(block_count, 1)];
-#line 398 "AdvancedModule.cs"
-                                        int combined_weight = csharp2cuda_i32_add(csharp2cuda_temp_240, csharp2cuda_temp_241);
-#line 399 "AdvancedModule.cs"
-#line 399 "AdvancedModule.cs"
-                                        double* csharp2cuda_temp_242 = &((means)[csharp2cuda_i32_sub(block_count, 2)]);
-#line 400 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_243 = (means)[csharp2cuda_i32_sub(block_count, 2)];
-#line 400 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_244 = (weights)[csharp2cuda_i32_sub(block_count, 2)];
-#line 401 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_245 = (means)[csharp2cuda_i32_sub(block_count, 1)];
-#line 401 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_246 = (weights)[csharp2cuda_i32_sub(block_count, 1)];
-#line 400 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_247 = __ddiv_rn(__dadd_rn(__dmul_rn(csharp2cuda_temp_243, ((double)(csharp2cuda_temp_244))), __dmul_rn(csharp2cuda_temp_245, ((double)(csharp2cuda_temp_246)))), ((double)(combined_weight)));
-                                        (*(csharp2cuda_temp_242) = csharp2cuda_temp_247);
-#line 403 "AdvancedModule.cs"
-#line 403 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_248 = &((weights)[csharp2cuda_i32_sub(block_count, 2)]);
-                                        (*(csharp2cuda_temp_248) = combined_weight);
-#line 404 "AdvancedModule.cs"
-#line 404 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_249 = &(block_count);
-                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_249));
+#line 407 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_246 = (weights)[csharp2cuda_i32_sub(block_count, 2)];
+#line 407 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_247 = (weights)[csharp2cuda_i32_sub(block_count, 1)];
+#line 407 "AdvancedModule.cs"
+                                        int combined_weight = csharp2cuda_i32_add(csharp2cuda_temp_246, csharp2cuda_temp_247);
+#line 408 "AdvancedModule.cs"
+#line 408 "AdvancedModule.cs"
+                                        double* csharp2cuda_temp_248 = &((means)[csharp2cuda_i32_sub(block_count, 2)]);
+#line 409 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_249 = (means)[csharp2cuda_i32_sub(block_count, 2)];
+#line 409 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_250 = (weights)[csharp2cuda_i32_sub(block_count, 2)];
+#line 410 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_251 = (means)[csharp2cuda_i32_sub(block_count, 1)];
+#line 410 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_252 = (weights)[csharp2cuda_i32_sub(block_count, 1)];
+#line 409 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_253 = __ddiv_rn(__dadd_rn(__dmul_rn(csharp2cuda_temp_249, ((double)(csharp2cuda_temp_250))), __dmul_rn(csharp2cuda_temp_251, ((double)(csharp2cuda_temp_252)))), ((double)(combined_weight)));
+                                        (*(csharp2cuda_temp_248) = csharp2cuda_temp_253);
+#line 412 "AdvancedModule.cs"
+#line 412 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_254 = &((weights)[csharp2cuda_i32_sub(block_count, 2)]);
+                                        (*(csharp2cuda_temp_254) = combined_weight);
+#line 413 "AdvancedModule.cs"
+#line 413 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_255 = &(block_count);
+                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_255));
                                     }
                                 }
                             }
-#line 390 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_230 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_230));
+#line 399 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_236 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_236));
                         }
                     }
-#line 407 "AdvancedModule.cs"
+#line 416 "AdvancedModule.cs"
                     {
-#line 407 "AdvancedModule.cs"
+#line 416 "AdvancedModule.cs"
                         int block = 0;
                         while (true)
                         {
                             if (!(((block) < (block_count))))
                                 break;
-#line 408 "AdvancedModule.cs"
+#line 417 "AdvancedModule.cs"
                             {
-#line 409 "AdvancedModule.cs"
-                                int csharp2cuda_temp_251;
-#line 409 "AdvancedModule.cs"
+#line 418 "AdvancedModule.cs"
+                                int csharp2cuda_temp_257;
+#line 418 "AdvancedModule.cs"
                                 if (((csharp2cuda_i32_add(block, 1)) < (block_count)))
                                 {
-#line 409 "AdvancedModule.cs"
-                                    csharp2cuda_temp_251 = (starts)[csharp2cuda_i32_add(block, 1)];
+#line 418 "AdvancedModule.cs"
+                                    csharp2cuda_temp_257 = (starts)[csharp2cuda_i32_add(block, 1)];
                                 }
                                 else
                                 {
-#line 409 "AdvancedModule.cs"
-                                    csharp2cuda_temp_251 = (first)->count;
+#line 418 "AdvancedModule.cs"
+                                    csharp2cuda_temp_257 = (first)->count;
                                 }
-#line 409 "AdvancedModule.cs"
-                                int end = csharp2cuda_temp_251;
-#line 410 "AdvancedModule.cs"
+#line 418 "AdvancedModule.cs"
+                                int end = csharp2cuda_temp_257;
+#line 419 "AdvancedModule.cs"
                                 {
-#line 410 "AdvancedModule.cs"
+#line 419 "AdvancedModule.cs"
                                     int index = (starts)[block];
                                     while (true)
                                     {
                                         if (!(((index) < (end))))
                                             break;
-#line 411 "AdvancedModule.cs"
-#line 411 "AdvancedModule.cs"
-                                        double* csharp2cuda_temp_253 = &((result)[index]);
-#line 411 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_254 = (means)[block];
-                                        (*(csharp2cuda_temp_253) = csharp2cuda_temp_254);
-#line 410 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_252 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_252));
+#line 420 "AdvancedModule.cs"
+#line 420 "AdvancedModule.cs"
+                                        double* csharp2cuda_temp_259 = &((result)[index]);
+#line 420 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_260 = (means)[block];
+                                        (*(csharp2cuda_temp_259) = csharp2cuda_temp_260);
+#line 419 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_258 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_258));
                                     }
                                 }
                             }
-#line 407 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_250 = &(block);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_250));
+#line 416 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_256 = &(block);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_256));
                         }
                     }
-#line 413 "AdvancedModule.cs"
+#line 422 "AdvancedModule.cs"
                     break;
                 }
-#line 415 "AdvancedModule.cs"
+#line 424 "AdvancedModule.cs"
             case 11:
-#line 416 "AdvancedModule.cs"
-#line 416 "AdvancedModule.cs"
-                int csharp2cuda_temp_255 = (first)->count;
-#line 416 "AdvancedModule.cs"
-                int csharp2cuda_temp_256 = (second)->count;
-#line 416 "AdvancedModule.cs"
-                bool csharp2cuda_temp_257;
-#line 416 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_255) != (csharp2cuda_temp_256))))
+#line 425 "AdvancedModule.cs"
+#line 425 "AdvancedModule.cs"
+                int csharp2cuda_temp_261 = (first)->count;
+#line 425 "AdvancedModule.cs"
+                int csharp2cuda_temp_262 = (second)->count;
+#line 425 "AdvancedModule.cs"
+                bool csharp2cuda_temp_263;
+#line 425 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_261) != (csharp2cuda_temp_262))))
                 {
-#line 416 "AdvancedModule.cs"
-                    csharp2cuda_temp_257 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 425 "AdvancedModule.cs"
+                    csharp2cuda_temp_263 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 416 "AdvancedModule.cs"
-                    csharp2cuda_temp_257 = true;
+#line 425 "AdvancedModule.cs"
+                    csharp2cuda_temp_263 = true;
                 }
-                if (csharp2cuda_temp_257)
-#line 417 "AdvancedModule.cs"
+                if (csharp2cuda_temp_263)
+#line 426 "AdvancedModule.cs"
                 {
-#line 418 "AdvancedModule.cs"
-#line 418 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_258 = &((output)->valid);
-                    (*(csharp2cuda_temp_258) = 0);
-#line 419 "AdvancedModule.cs"
+#line 427 "AdvancedModule.cs"
+#line 427 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_264 = &((output)->valid);
+                    (*(csharp2cuda_temp_264) = 0);
+#line 428 "AdvancedModule.cs"
                     break;
                 }
-#line 421 "AdvancedModule.cs"
+#line 430 "AdvancedModule.cs"
                 {
-#line 422 "AdvancedModule.cs"
+#line 431 "AdvancedModule.cs"
                     double* left_sorted = scratch;
-#line 423 "AdvancedModule.cs"
-                    int csharp2cuda_temp_259 = (first)->count;
-#line 423 "AdvancedModule.cs"
-                    double* right_sorted = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_259);
-#line 424 "AdvancedModule.cs"
-#line 424 "AdvancedModule.cs"
-                    int csharp2cuda_temp_260 = (first)->count;
-                    mathblocks_advanced_sort_descending(a, csharp2cuda_temp_260, left_sorted);
-#line 425 "AdvancedModule.cs"
-#line 425 "AdvancedModule.cs"
-                    int csharp2cuda_temp_261 = (first)->count;
-                    mathblocks_advanced_sort_descending(b, csharp2cuda_temp_261, right_sorted);
-#line 426 "AdvancedModule.cs"
+#line 432 "AdvancedModule.cs"
+                    int csharp2cuda_temp_265 = (first)->count;
+#line 432 "AdvancedModule.cs"
+                    double* right_sorted = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_265);
+#line 433 "AdvancedModule.cs"
+#line 433 "AdvancedModule.cs"
+                    int csharp2cuda_temp_266 = (first)->count;
+                    mathblocks_advanced_sort_descending(a, csharp2cuda_temp_266, left_sorted);
+#line 434 "AdvancedModule.cs"
+#line 434 "AdvancedModule.cs"
+                    int csharp2cuda_temp_267 = (first)->count;
+                    mathblocks_advanced_sort_descending(b, csharp2cuda_temp_267, right_sorted);
+#line 435 "AdvancedModule.cs"
                     double left_sum = 0.0;
-#line 427 "AdvancedModule.cs"
+#line 436 "AdvancedModule.cs"
                     double right_sum = 0.0;
-#line 428 "AdvancedModule.cs"
+#line 437 "AdvancedModule.cs"
                     bool majorizes = true;
-#line 429 "AdvancedModule.cs"
+#line 438 "AdvancedModule.cs"
                     {
-#line 429 "AdvancedModule.cs"
+#line 438 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 429 "AdvancedModule.cs"
-                            int csharp2cuda_temp_263 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_263))))
+#line 438 "AdvancedModule.cs"
+                            int csharp2cuda_temp_269 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_269))))
                                 break;
-#line 430 "AdvancedModule.cs"
+#line 439 "AdvancedModule.cs"
                             {
-#line 431 "AdvancedModule.cs"
-#line 431 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_264 = &(left_sum);
-#line 431 "AdvancedModule.cs"
-                                double csharp2cuda_temp_265 = *(csharp2cuda_temp_264);
-#line 431 "AdvancedModule.cs"
-                                double csharp2cuda_temp_266 = (left_sorted)[index];
-                                (*(csharp2cuda_temp_264) = __dadd_rn(csharp2cuda_temp_265, csharp2cuda_temp_266));
-#line 432 "AdvancedModule.cs"
-#line 432 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_267 = &(right_sum);
-#line 432 "AdvancedModule.cs"
-                                double csharp2cuda_temp_268 = *(csharp2cuda_temp_267);
-#line 432 "AdvancedModule.cs"
-                                double csharp2cuda_temp_269 = (right_sorted)[index];
-                                (*(csharp2cuda_temp_267) = __dadd_rn(csharp2cuda_temp_268, csharp2cuda_temp_269));
-#line 433 "AdvancedModule.cs"
-#line 433 "AdvancedModule.cs"
-                                int csharp2cuda_temp_270 = (first)->count;
-#line 433 "AdvancedModule.cs"
-                                bool csharp2cuda_temp_271;
-#line 433 "AdvancedModule.cs"
-                                if (((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_270, 1))))
+#line 440 "AdvancedModule.cs"
+#line 440 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_270 = &(left_sum);
+#line 440 "AdvancedModule.cs"
+                                double csharp2cuda_temp_271 = *(csharp2cuda_temp_270);
+#line 440 "AdvancedModule.cs"
+                                double csharp2cuda_temp_272 = (left_sorted)[index];
+                                (*(csharp2cuda_temp_270) = __dadd_rn(csharp2cuda_temp_271, csharp2cuda_temp_272));
+#line 441 "AdvancedModule.cs"
+#line 441 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_273 = &(right_sum);
+#line 441 "AdvancedModule.cs"
+                                double csharp2cuda_temp_274 = *(csharp2cuda_temp_273);
+#line 441 "AdvancedModule.cs"
+                                double csharp2cuda_temp_275 = (right_sorted)[index];
+                                (*(csharp2cuda_temp_273) = __dadd_rn(csharp2cuda_temp_274, csharp2cuda_temp_275));
+#line 442 "AdvancedModule.cs"
+#line 442 "AdvancedModule.cs"
+                                int csharp2cuda_temp_276 = (first)->count;
+#line 442 "AdvancedModule.cs"
+                                bool csharp2cuda_temp_277;
+#line 442 "AdvancedModule.cs"
+                                if (((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_276, 1))))
                                 {
-#line 433 "AdvancedModule.cs"
-                                    csharp2cuda_temp_271 = ((left_sum) < (right_sum));
+#line 442 "AdvancedModule.cs"
+                                    csharp2cuda_temp_277 = ((left_sum) < (right_sum));
                                 }
                                 else
                                 {
-#line 433 "AdvancedModule.cs"
-                                    csharp2cuda_temp_271 = false;
+#line 442 "AdvancedModule.cs"
+                                    csharp2cuda_temp_277 = false;
                                 }
-                                if (csharp2cuda_temp_271)
+                                if (csharp2cuda_temp_277)
                                 {
-#line 434 "AdvancedModule.cs"
-#line 434 "AdvancedModule.cs"
-                                    bool* csharp2cuda_temp_272 = &(majorizes);
-                                    (*(csharp2cuda_temp_272) = false);
+#line 443 "AdvancedModule.cs"
+#line 443 "AdvancedModule.cs"
+                                    bool* csharp2cuda_temp_278 = &(majorizes);
+                                    (*(csharp2cuda_temp_278) = false);
                                 }
                             }
-#line 429 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_262 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_262));
+#line 438 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_268 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_268));
                         }
                     }
-#line 436 "AdvancedModule.cs"
-#line 436 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_273 = &((output)->boolean_value);
-#line 436 "AdvancedModule.cs"
-                    bool csharp2cuda_temp_274;
-#line 436 "AdvancedModule.cs"
+#line 445 "AdvancedModule.cs"
+#line 445 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_279 = &((output)->boolean_value);
+#line 445 "AdvancedModule.cs"
+                    bool csharp2cuda_temp_280;
+#line 445 "AdvancedModule.cs"
                     if (majorizes)
                     {
-#line 436 "AdvancedModule.cs"
-                        csharp2cuda_temp_274 = ((left_sum) == (right_sum));
+#line 445 "AdvancedModule.cs"
+                        csharp2cuda_temp_280 = ((left_sum) == (right_sum));
                     }
                     else
                     {
-#line 436 "AdvancedModule.cs"
-                        csharp2cuda_temp_274 = false;
+#line 445 "AdvancedModule.cs"
+                        csharp2cuda_temp_280 = false;
                     }
-#line 436 "AdvancedModule.cs"
-                    int csharp2cuda_temp_275;
-#line 436 "AdvancedModule.cs"
-                    if (csharp2cuda_temp_274)
+#line 445 "AdvancedModule.cs"
+                    int csharp2cuda_temp_281;
+#line 445 "AdvancedModule.cs"
+                    if (csharp2cuda_temp_280)
                     {
-#line 436 "AdvancedModule.cs"
-                        csharp2cuda_temp_275 = 1;
+#line 445 "AdvancedModule.cs"
+                        csharp2cuda_temp_281 = 1;
                     }
                     else
                     {
-#line 436 "AdvancedModule.cs"
-                        csharp2cuda_temp_275 = 0;
+#line 445 "AdvancedModule.cs"
+                        csharp2cuda_temp_281 = 0;
                     }
-                    (*(csharp2cuda_temp_273) = csharp2cuda_temp_275);
-#line 437 "AdvancedModule.cs"
+                    (*(csharp2cuda_temp_279) = csharp2cuda_temp_281);
+#line 446 "AdvancedModule.cs"
                     break;
                 }
-#line 439 "AdvancedModule.cs"
+#line 448 "AdvancedModule.cs"
             case 12:
-#line 440 "AdvancedModule.cs"
-#line 440 "AdvancedModule.cs"
-                int csharp2cuda_temp_276 = (first)->count;
-#line 440 "AdvancedModule.cs"
-                bool csharp2cuda_temp_277;
-#line 440 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_276) <= (0))))
+#line 449 "AdvancedModule.cs"
+#line 449 "AdvancedModule.cs"
+                int csharp2cuda_temp_282 = (first)->count;
+#line 449 "AdvancedModule.cs"
+                bool csharp2cuda_temp_283;
+#line 449 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_282) <= (0))))
                 {
-#line 440 "AdvancedModule.cs"
-                    int csharp2cuda_temp_278 = (first)->count;
-#line 440 "AdvancedModule.cs"
-                    int csharp2cuda_temp_279 = (second)->count;
-#line 440 "AdvancedModule.cs"
-                    csharp2cuda_temp_277 = ((csharp2cuda_temp_278) != (csharp2cuda_temp_279));
+#line 449 "AdvancedModule.cs"
+                    int csharp2cuda_temp_284 = (first)->count;
+#line 449 "AdvancedModule.cs"
+                    int csharp2cuda_temp_285 = (second)->count;
+#line 449 "AdvancedModule.cs"
+                    csharp2cuda_temp_283 = ((csharp2cuda_temp_284) != (csharp2cuda_temp_285));
                 }
                 else
                 {
-#line 440 "AdvancedModule.cs"
-                    csharp2cuda_temp_277 = true;
+#line 449 "AdvancedModule.cs"
+                    csharp2cuda_temp_283 = true;
                 }
-                if (csharp2cuda_temp_277)
-#line 441 "AdvancedModule.cs"
+                if (csharp2cuda_temp_283)
+#line 450 "AdvancedModule.cs"
                 {
-#line 442 "AdvancedModule.cs"
-#line 442 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_280 = &((output)->valid);
-                    (*(csharp2cuda_temp_280) = 0);
-#line 443 "AdvancedModule.cs"
+#line 451 "AdvancedModule.cs"
+#line 451 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_286 = &((output)->valid);
+                    (*(csharp2cuda_temp_286) = 0);
+#line 452 "AdvancedModule.cs"
                     break;
                 }
-#line 445 "AdvancedModule.cs"
+#line 454 "AdvancedModule.cs"
                 {
-#line 446 "AdvancedModule.cs"
+#line 455 "AdvancedModule.cs"
                     double minimum = mathblocks_positive_infinity();
-#line 447 "AdvancedModule.cs"
+#line 456 "AdvancedModule.cs"
                     double maximum = (-(mathblocks_positive_infinity()));
-#line 448 "AdvancedModule.cs"
+#line 457 "AdvancedModule.cs"
                     {
-#line 448 "AdvancedModule.cs"
+#line 457 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 448 "AdvancedModule.cs"
-                            int csharp2cuda_temp_282 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_282))))
+#line 457 "AdvancedModule.cs"
+                            int csharp2cuda_temp_288 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_288))))
                                 break;
-#line 449 "AdvancedModule.cs"
+#line 458 "AdvancedModule.cs"
                             {
-#line 450 "AdvancedModule.cs"
-#line 450 "AdvancedModule.cs"
-                                double csharp2cuda_temp_283 = (a)[index];
-#line 450 "AdvancedModule.cs"
-                                bool csharp2cuda_temp_284;
-#line 450 "AdvancedModule.cs"
-                                if (!(((csharp2cuda_temp_283) <= (0.0))))
+#line 459 "AdvancedModule.cs"
+#line 459 "AdvancedModule.cs"
+                                double csharp2cuda_temp_289 = (a)[index];
+#line 459 "AdvancedModule.cs"
+                                bool csharp2cuda_temp_290;
+#line 459 "AdvancedModule.cs"
+                                if (!(((csharp2cuda_temp_289) <= (0.0))))
                                 {
-#line 450 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_285 = (b)[index];
-#line 450 "AdvancedModule.cs"
-                                    csharp2cuda_temp_284 = ((csharp2cuda_temp_285) <= (0.0));
+#line 459 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_291 = (b)[index];
+#line 459 "AdvancedModule.cs"
+                                    csharp2cuda_temp_290 = ((csharp2cuda_temp_291) <= (0.0));
                                 }
                                 else
                                 {
-#line 450 "AdvancedModule.cs"
-                                    csharp2cuda_temp_284 = true;
+#line 459 "AdvancedModule.cs"
+                                    csharp2cuda_temp_290 = true;
                                 }
-                                if (csharp2cuda_temp_284)
-#line 451 "AdvancedModule.cs"
+                                if (csharp2cuda_temp_290)
+#line 460 "AdvancedModule.cs"
                                 {
-#line 452 "AdvancedModule.cs"
-#line 452 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_286 = &((output)->valid);
-                                    (*(csharp2cuda_temp_286) = 0);
-#line 453 "AdvancedModule.cs"
+#line 461 "AdvancedModule.cs"
+#line 461 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_292 = &((output)->valid);
+                                    (*(csharp2cuda_temp_292) = 0);
+#line 462 "AdvancedModule.cs"
                                     break;
                                 }
-#line 455 "AdvancedModule.cs"
-                                double csharp2cuda_temp_287 = (a)[index];
-#line 455 "AdvancedModule.cs"
-                                double csharp2cuda_temp_288 = (b)[index];
-#line 455 "AdvancedModule.cs"
-                                double ratio = __ddiv_rn(csharp2cuda_temp_287, csharp2cuda_temp_288);
-#line 456 "AdvancedModule.cs"
-#line 456 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_289 = &(minimum);
-#line 456 "AdvancedModule.cs"
-                                double csharp2cuda_temp_290;
-#line 456 "AdvancedModule.cs"
+#line 464 "AdvancedModule.cs"
+                                double csharp2cuda_temp_293 = (a)[index];
+#line 464 "AdvancedModule.cs"
+                                double csharp2cuda_temp_294 = (b)[index];
+#line 464 "AdvancedModule.cs"
+                                double ratio = __ddiv_rn(csharp2cuda_temp_293, csharp2cuda_temp_294);
+#line 465 "AdvancedModule.cs"
+#line 465 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_295 = &(minimum);
+#line 465 "AdvancedModule.cs"
+                                double csharp2cuda_temp_296;
+#line 465 "AdvancedModule.cs"
                                 if (((minimum) < (ratio)))
                                 {
-#line 456 "AdvancedModule.cs"
-                                    csharp2cuda_temp_290 = minimum;
+#line 465 "AdvancedModule.cs"
+                                    csharp2cuda_temp_296 = minimum;
                                 }
                                 else
                                 {
-#line 456 "AdvancedModule.cs"
-                                    csharp2cuda_temp_290 = ratio;
+#line 465 "AdvancedModule.cs"
+                                    csharp2cuda_temp_296 = ratio;
                                 }
-                                (*(csharp2cuda_temp_289) = csharp2cuda_temp_290);
-#line 457 "AdvancedModule.cs"
-#line 457 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_291 = &(maximum);
-#line 457 "AdvancedModule.cs"
-                                double csharp2cuda_temp_292;
-#line 457 "AdvancedModule.cs"
+                                (*(csharp2cuda_temp_295) = csharp2cuda_temp_296);
+#line 466 "AdvancedModule.cs"
+#line 466 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_297 = &(maximum);
+#line 466 "AdvancedModule.cs"
+                                double csharp2cuda_temp_298;
+#line 466 "AdvancedModule.cs"
                                 if (((maximum) > (ratio)))
                                 {
-#line 457 "AdvancedModule.cs"
-                                    csharp2cuda_temp_292 = maximum;
+#line 466 "AdvancedModule.cs"
+                                    csharp2cuda_temp_298 = maximum;
                                 }
                                 else
                                 {
-#line 457 "AdvancedModule.cs"
-                                    csharp2cuda_temp_292 = ratio;
+#line 466 "AdvancedModule.cs"
+                                    csharp2cuda_temp_298 = ratio;
                                 }
-                                (*(csharp2cuda_temp_291) = csharp2cuda_temp_292);
+                                (*(csharp2cuda_temp_297) = csharp2cuda_temp_298);
                             }
-#line 448 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_281 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_281));
+#line 457 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_287 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_287));
                         }
                     }
-#line 459 "AdvancedModule.cs"
-#line 459 "AdvancedModule.cs"
-                    double* csharp2cuda_temp_293 = &((output)->scalar_value);
-#line 459 "AdvancedModule.cs"
-                    double csharp2cuda_temp_294 = __ddiv_rn(maximum, minimum);
-                    (*(csharp2cuda_temp_293) = mathblocks_natural_logarithm(csharp2cuda_temp_294));
-#line 460 "AdvancedModule.cs"
+#line 468 "AdvancedModule.cs"
+#line 468 "AdvancedModule.cs"
+                    double* csharp2cuda_temp_299 = &((output)->scalar_value);
+#line 468 "AdvancedModule.cs"
+                    double csharp2cuda_temp_300 = __ddiv_rn(maximum, minimum);
+                    (*(csharp2cuda_temp_299) = mathblocks_natural_logarithm(csharp2cuda_temp_300));
+#line 469 "AdvancedModule.cs"
                     break;
                 }
-#line 462 "AdvancedModule.cs"
+#line 471 "AdvancedModule.cs"
             case 13:
             case 16:
-#line 464 "AdvancedModule.cs"
-#line 464 "AdvancedModule.cs"
-                int csharp2cuda_temp_295 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_295);
-#line 465 "AdvancedModule.cs"
-#line 465 "AdvancedModule.cs"
-                int csharp2cuda_temp_296 = (first)->count;
-#line 465 "AdvancedModule.cs"
-                bool csharp2cuda_temp_297;
-#line 465 "AdvancedModule.cs"
-                if (!(((csharp2cuda_temp_296) <= (0))))
+#line 473 "AdvancedModule.cs"
+#line 473 "AdvancedModule.cs"
+                int csharp2cuda_temp_301 = (first)->count;
+#line 473 "AdvancedModule.cs"
+                bool csharp2cuda_temp_302 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_301);
+                if ((!(csharp2cuda_temp_302)))
                 {
-#line 465 "AdvancedModule.cs"
-                    csharp2cuda_temp_297 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 474 "AdvancedModule.cs"
+                    break;
+                }
+#line 475 "AdvancedModule.cs"
+#line 475 "AdvancedModule.cs"
+                int csharp2cuda_temp_303 = (first)->count;
+#line 475 "AdvancedModule.cs"
+                bool csharp2cuda_temp_304;
+#line 475 "AdvancedModule.cs"
+                if (!(((csharp2cuda_temp_303) <= (0))))
+                {
+#line 475 "AdvancedModule.cs"
+                    csharp2cuda_temp_304 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 465 "AdvancedModule.cs"
-                    csharp2cuda_temp_297 = true;
+#line 475 "AdvancedModule.cs"
+                    csharp2cuda_temp_304 = true;
                 }
-                if (csharp2cuda_temp_297)
-#line 466 "AdvancedModule.cs"
+                if (csharp2cuda_temp_304)
+#line 476 "AdvancedModule.cs"
                 {
-#line 467 "AdvancedModule.cs"
-#line 467 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_298 = &((output)->valid);
-                    (*(csharp2cuda_temp_298) = 0);
-#line 468 "AdvancedModule.cs"
+#line 477 "AdvancedModule.cs"
+#line 477 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_305 = &((output)->valid);
+                    (*(csharp2cuda_temp_305) = 0);
+#line 478 "AdvancedModule.cs"
                     break;
                 }
-#line 470 "AdvancedModule.cs"
+#line 480 "AdvancedModule.cs"
                 {
-#line 471 "AdvancedModule.cs"
+#line 481 "AdvancedModule.cs"
                     int* hull = ((int*)(scratch));
-#line 472 "AdvancedModule.cs"
+#line 482 "AdvancedModule.cs"
                     int hull_count = 0;
-#line 473 "AdvancedModule.cs"
+#line 483 "AdvancedModule.cs"
                     bool concave = ((opcode) == (16));
-#line 474 "AdvancedModule.cs"
+#line 484 "AdvancedModule.cs"
                     {
-#line 474 "AdvancedModule.cs"
+#line 484 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 474 "AdvancedModule.cs"
-                            int csharp2cuda_temp_300 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_300))))
+#line 484 "AdvancedModule.cs"
+                            int csharp2cuda_temp_307 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_307))))
                                 break;
-#line 475 "AdvancedModule.cs"
+#line 485 "AdvancedModule.cs"
                             {
-#line 476 "AdvancedModule.cs"
-#line 476 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_301 = &(hull_count);
-#line 476 "AdvancedModule.cs"
-                                int csharp2cuda_temp_302 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_301));
-#line 476 "AdvancedModule.cs"
-                                int* csharp2cuda_temp_303 = &((hull)[csharp2cuda_temp_302]);
-                                (*(csharp2cuda_temp_303) = index);
-#line 477 "AdvancedModule.cs"
+#line 486 "AdvancedModule.cs"
+#line 486 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_308 = &(hull_count);
+#line 486 "AdvancedModule.cs"
+                                int csharp2cuda_temp_309 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_308));
+#line 486 "AdvancedModule.cs"
+                                int* csharp2cuda_temp_310 = &((hull)[csharp2cuda_temp_309]);
+                                (*(csharp2cuda_temp_310) = index);
+#line 487 "AdvancedModule.cs"
                                 while (true)
                                 {
                                     if (!(((hull_count) >= (3))))
                                         break;
-#line 478 "AdvancedModule.cs"
+#line 488 "AdvancedModule.cs"
                                     {
-#line 479 "AdvancedModule.cs"
+#line 489 "AdvancedModule.cs"
                                         int one = (hull)[csharp2cuda_i32_sub(hull_count, 3)];
-#line 480 "AdvancedModule.cs"
+#line 490 "AdvancedModule.cs"
                                         int middle = (hull)[csharp2cuda_i32_sub(hull_count, 2)];
-#line 481 "AdvancedModule.cs"
+#line 491 "AdvancedModule.cs"
                                         int last = (hull)[csharp2cuda_i32_sub(hull_count, 1)];
-#line 482 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_304 = (a)[middle];
-#line 482 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_305 = (a)[one];
-#line 482 "AdvancedModule.cs"
-                                        double first_slope = __ddiv_rn(__dsub_rn(csharp2cuda_temp_304, csharp2cuda_temp_305), ((double)(csharp2cuda_i32_sub(middle, one))));
-#line 483 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_306 = (a)[last];
-#line 483 "AdvancedModule.cs"
-                                        double csharp2cuda_temp_307 = (a)[middle];
-#line 483 "AdvancedModule.cs"
-                                        double second_slope = __ddiv_rn(__dsub_rn(csharp2cuda_temp_306, csharp2cuda_temp_307), ((double)(csharp2cuda_i32_sub(last, middle))));
-#line 484 "AdvancedModule.cs"
-#line 484 "AdvancedModule.cs"
-                                        bool csharp2cuda_temp_308;
-#line 484 "AdvancedModule.cs"
+#line 492 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_311 = (a)[middle];
+#line 492 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_312 = (a)[one];
+#line 492 "AdvancedModule.cs"
+                                        double first_slope = __ddiv_rn(__dsub_rn(csharp2cuda_temp_311, csharp2cuda_temp_312), ((double)(csharp2cuda_i32_sub(middle, one))));
+#line 493 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_313 = (a)[last];
+#line 493 "AdvancedModule.cs"
+                                        double csharp2cuda_temp_314 = (a)[middle];
+#line 493 "AdvancedModule.cs"
+                                        double second_slope = __ddiv_rn(__dsub_rn(csharp2cuda_temp_313, csharp2cuda_temp_314), ((double)(csharp2cuda_i32_sub(last, middle))));
+#line 494 "AdvancedModule.cs"
+#line 494 "AdvancedModule.cs"
+                                        bool csharp2cuda_temp_315;
+#line 494 "AdvancedModule.cs"
                                         if (concave)
                                         {
-#line 484 "AdvancedModule.cs"
-                                            csharp2cuda_temp_308 = ((first_slope) >= (second_slope));
+#line 494 "AdvancedModule.cs"
+                                            csharp2cuda_temp_315 = ((first_slope) >= (second_slope));
                                         }
                                         else
                                         {
-#line 484 "AdvancedModule.cs"
-                                            csharp2cuda_temp_308 = ((first_slope) <= (second_slope));
+#line 494 "AdvancedModule.cs"
+                                            csharp2cuda_temp_315 = ((first_slope) <= (second_slope));
                                         }
-                                        if (csharp2cuda_temp_308)
+                                        if (csharp2cuda_temp_315)
                                         {
-#line 485 "AdvancedModule.cs"
+#line 495 "AdvancedModule.cs"
                                             break;
                                         }
-#line 486 "AdvancedModule.cs"
-#line 486 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_309 = &((hull)[csharp2cuda_i32_sub(hull_count, 2)]);
-#line 486 "AdvancedModule.cs"
-                                        int csharp2cuda_temp_310 = (hull)[csharp2cuda_i32_sub(hull_count, 1)];
-                                        (*(csharp2cuda_temp_309) = csharp2cuda_temp_310);
-#line 487 "AdvancedModule.cs"
-#line 487 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_311 = &(hull_count);
-                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_311));
+#line 496 "AdvancedModule.cs"
+#line 496 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_316 = &((hull)[csharp2cuda_i32_sub(hull_count, 2)]);
+#line 496 "AdvancedModule.cs"
+                                        int csharp2cuda_temp_317 = (hull)[csharp2cuda_i32_sub(hull_count, 1)];
+                                        (*(csharp2cuda_temp_316) = csharp2cuda_temp_317);
+#line 497 "AdvancedModule.cs"
+#line 497 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_318 = &(hull_count);
+                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_318));
                                     }
                                 }
                             }
-#line 474 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_299 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_299));
+#line 484 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_306 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_306));
                         }
                     }
-#line 490 "AdvancedModule.cs"
+#line 500 "AdvancedModule.cs"
                     {
-#line 490 "AdvancedModule.cs"
+#line 500 "AdvancedModule.cs"
                         int segment = 1;
                         while (true)
                         {
                             if (!(((segment) < (hull_count))))
                                 break;
-#line 491 "AdvancedModule.cs"
+#line 501 "AdvancedModule.cs"
                             {
-#line 492 "AdvancedModule.cs"
+#line 502 "AdvancedModule.cs"
                                 int start = (hull)[csharp2cuda_i32_sub(segment, 1)];
-#line 493 "AdvancedModule.cs"
+#line 503 "AdvancedModule.cs"
                                 int end = (hull)[segment];
-#line 494 "AdvancedModule.cs"
+#line 504 "AdvancedModule.cs"
                                 {
-#line 494 "AdvancedModule.cs"
+#line 504 "AdvancedModule.cs"
                                     int index = start;
                                     while (true)
                                     {
                                         if (!(((index) <= (end))))
                                             break;
-#line 495 "AdvancedModule.cs"
+#line 505 "AdvancedModule.cs"
                                         {
-#line 496 "AdvancedModule.cs"
+#line 506 "AdvancedModule.cs"
                                             double weight = __ddiv_rn(((double)(csharp2cuda_i32_sub(index, start))), ((double)(csharp2cuda_i32_sub(end, start))));
-#line 497 "AdvancedModule.cs"
-#line 497 "AdvancedModule.cs"
-                                            double* csharp2cuda_temp_314 = &((result)[index]);
-#line 497 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_315 = (a)[start];
-#line 497 "AdvancedModule.cs"
-                                            double csharp2cuda_temp_316 = (a)[end];
-                                            (*(csharp2cuda_temp_314) = __dadd_rn(__dmul_rn(csharp2cuda_temp_315, __dsub_rn(1.0, weight)), __dmul_rn(csharp2cuda_temp_316, weight)));
+#line 507 "AdvancedModule.cs"
+#line 507 "AdvancedModule.cs"
+                                            double* csharp2cuda_temp_321 = &((result)[index]);
+#line 507 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_322 = (a)[start];
+#line 507 "AdvancedModule.cs"
+                                            double csharp2cuda_temp_323 = (a)[end];
+                                            (*(csharp2cuda_temp_321) = __dadd_rn(__dmul_rn(csharp2cuda_temp_322, __dsub_rn(1.0, weight)), __dmul_rn(csharp2cuda_temp_323, weight)));
                                         }
-#line 494 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_313 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_313));
+#line 504 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_320 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_320));
                                     }
                                 }
                             }
-#line 490 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_312 = &(segment);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_312));
+#line 500 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_319 = &(segment);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_319));
                         }
                     }
-#line 500 "AdvancedModule.cs"
+#line 510 "AdvancedModule.cs"
                     break;
                 }
-#line 502 "AdvancedModule.cs"
+#line 512 "AdvancedModule.cs"
             case 14:
-#line 503 "AdvancedModule.cs"
+#line 513 "AdvancedModule.cs"
                 if (((((void*)(scratch))) == (((void*)(nullptr)))))
-#line 504 "AdvancedModule.cs"
+#line 514 "AdvancedModule.cs"
                 {
-#line 505 "AdvancedModule.cs"
-#line 505 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_317 = &((output)->valid);
-                    (*(csharp2cuda_temp_317) = 0);
-#line 506 "AdvancedModule.cs"
+#line 515 "AdvancedModule.cs"
+#line 515 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_324 = &((output)->valid);
+                    (*(csharp2cuda_temp_324) = 0);
+#line 516 "AdvancedModule.cs"
                     break;
                 }
-#line 508 "AdvancedModule.cs"
+#line 518 "AdvancedModule.cs"
                 {
-#line 508 "AdvancedModule.cs"
+#line 518 "AdvancedModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 508 "AdvancedModule.cs"
-                        int csharp2cuda_temp_319 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_319))))
+#line 518 "AdvancedModule.cs"
+                        int csharp2cuda_temp_326 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_326))))
                             break;
-#line 509 "AdvancedModule.cs"
-#line 509 "AdvancedModule.cs"
-                        double* csharp2cuda_temp_320 = &((scratch)[index]);
-#line 509 "AdvancedModule.cs"
-                        double csharp2cuda_temp_321 = (a)[index];
-                        (*(csharp2cuda_temp_320) = csharp2cuda_temp_321);
-#line 508 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_318 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_318));
+#line 519 "AdvancedModule.cs"
+#line 519 "AdvancedModule.cs"
+                        double* csharp2cuda_temp_327 = &((scratch)[index]);
+#line 519 "AdvancedModule.cs"
+                        double csharp2cuda_temp_328 = (a)[index];
+                        (*(csharp2cuda_temp_327) = csharp2cuda_temp_328);
+#line 518 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_325 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_325));
                     }
                 }
-#line 510 "AdvancedModule.cs"
-#line 510 "AdvancedModule.cs"
-                int* csharp2cuda_temp_322 = &((output)->boolean_value);
-                (*(csharp2cuda_temp_322) = 1);
-#line 511 "AdvancedModule.cs"
+#line 520 "AdvancedModule.cs"
+#line 520 "AdvancedModule.cs"
+                int* csharp2cuda_temp_329 = &((output)->boolean_value);
+                (*(csharp2cuda_temp_329) = 1);
+#line 521 "AdvancedModule.cs"
                 {
-#line 511 "AdvancedModule.cs"
+#line 521 "AdvancedModule.cs"
                     int order = 0;
-#line 511 "AdvancedModule.cs"
+#line 521 "AdvancedModule.cs"
                     int length = (first)->count;
                     while (true)
                     {
-#line 512 "AdvancedModule.cs"
-                        int csharp2cuda_temp_325 = (first)->count;
-#line 512 "AdvancedModule.cs"
-                        bool csharp2cuda_temp_326;
-#line 512 "AdvancedModule.cs"
-                        if (((order) < (csharp2cuda_temp_325)))
+#line 522 "AdvancedModule.cs"
+                        int csharp2cuda_temp_332 = (first)->count;
+#line 522 "AdvancedModule.cs"
+                        bool csharp2cuda_temp_333;
+#line 522 "AdvancedModule.cs"
+                        if (((order) < (csharp2cuda_temp_332)))
                         {
-#line 512 "AdvancedModule.cs"
-                            csharp2cuda_temp_326 = (output)->boolean_value;
+#line 522 "AdvancedModule.cs"
+                            csharp2cuda_temp_333 = (output)->boolean_value;
                         }
                         else
                         {
-#line 512 "AdvancedModule.cs"
-                            csharp2cuda_temp_326 = false;
+#line 522 "AdvancedModule.cs"
+                            csharp2cuda_temp_333 = false;
                         }
-                        if (!(csharp2cuda_temp_326))
+                        if (!(csharp2cuda_temp_333))
                             break;
-#line 514 "AdvancedModule.cs"
+#line 524 "AdvancedModule.cs"
                         {
-#line 515 "AdvancedModule.cs"
-                            double csharp2cuda_temp_327;
-#line 515 "AdvancedModule.cs"
+#line 525 "AdvancedModule.cs"
+                            double csharp2cuda_temp_334;
+#line 525 "AdvancedModule.cs"
                             if (((csharp2cuda_i32_and(order, 1)) == (0)))
                             {
-#line 515 "AdvancedModule.cs"
-                                csharp2cuda_temp_327 = 1.0;
+#line 525 "AdvancedModule.cs"
+                                csharp2cuda_temp_334 = 1.0;
                             }
                             else
                             {
-#line 515 "AdvancedModule.cs"
-                                csharp2cuda_temp_327 = (-(1.0));
+#line 525 "AdvancedModule.cs"
+                                csharp2cuda_temp_334 = (-(1.0));
                             }
-#line 515 "AdvancedModule.cs"
-                            double sign = csharp2cuda_temp_327;
-#line 516 "AdvancedModule.cs"
+#line 525 "AdvancedModule.cs"
+                            double sign = csharp2cuda_temp_334;
+#line 526 "AdvancedModule.cs"
                             {
-#line 516 "AdvancedModule.cs"
+#line 526 "AdvancedModule.cs"
                                 int index = 0;
                                 while (true)
                                 {
                                     if (!(((index) < (length))))
                                         break;
-#line 517 "AdvancedModule.cs"
-#line 517 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_329 = (scratch)[index];
-                                    if (((__dmul_rn(sign, csharp2cuda_temp_329)) < (0.0)))
-#line 518 "AdvancedModule.cs"
+#line 527 "AdvancedModule.cs"
+#line 527 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_336 = (scratch)[index];
+                                    if (((__dmul_rn(sign, csharp2cuda_temp_336)) < (0.0)))
+#line 528 "AdvancedModule.cs"
                                     {
-#line 519 "AdvancedModule.cs"
-#line 519 "AdvancedModule.cs"
-                                        int* csharp2cuda_temp_330 = &((output)->boolean_value);
-                                        (*(csharp2cuda_temp_330) = 0);
-#line 520 "AdvancedModule.cs"
+#line 529 "AdvancedModule.cs"
+#line 529 "AdvancedModule.cs"
+                                        int* csharp2cuda_temp_337 = &((output)->boolean_value);
+                                        (*(csharp2cuda_temp_337) = 0);
+#line 530 "AdvancedModule.cs"
                                         break;
                                     }
-#line 516 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_328 = &(index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_328));
+#line 526 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_335 = &(index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_335));
                                 }
                             }
-#line 522 "AdvancedModule.cs"
+#line 532 "AdvancedModule.cs"
                             {
-#line 522 "AdvancedModule.cs"
+#line 532 "AdvancedModule.cs"
                                 int index = 1;
                                 while (true)
                                 {
-#line 522 "AdvancedModule.cs"
-                                    bool csharp2cuda_temp_332 = (output)->boolean_value;
-#line 522 "AdvancedModule.cs"
-                                    bool csharp2cuda_temp_333;
-#line 522 "AdvancedModule.cs"
-                                    if (csharp2cuda_temp_332)
+#line 532 "AdvancedModule.cs"
+                                    bool csharp2cuda_temp_339 = (output)->boolean_value;
+#line 532 "AdvancedModule.cs"
+                                    bool csharp2cuda_temp_340;
+#line 532 "AdvancedModule.cs"
+                                    if (csharp2cuda_temp_339)
                                     {
-#line 522 "AdvancedModule.cs"
-                                        csharp2cuda_temp_333 = ((index) < (length));
+#line 532 "AdvancedModule.cs"
+                                        csharp2cuda_temp_340 = ((index) < (length));
                                     }
                                     else
                                     {
-#line 522 "AdvancedModule.cs"
-                                        csharp2cuda_temp_333 = false;
+#line 532 "AdvancedModule.cs"
+                                        csharp2cuda_temp_340 = false;
                                     }
-                                    if (!(csharp2cuda_temp_333))
+                                    if (!(csharp2cuda_temp_340))
                                         break;
-#line 523 "AdvancedModule.cs"
-#line 523 "AdvancedModule.cs"
-                                    double* csharp2cuda_temp_334 = &((scratch)[csharp2cuda_i32_sub(index, 1)]);
-#line 523 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_335 = (scratch)[index];
-#line 523 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_336 = (scratch)[csharp2cuda_i32_sub(index, 1)];
-                                    (*(csharp2cuda_temp_334) = __dsub_rn(csharp2cuda_temp_335, csharp2cuda_temp_336));
-#line 522 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_331 = &(index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_331));
+#line 533 "AdvancedModule.cs"
+#line 533 "AdvancedModule.cs"
+                                    double* csharp2cuda_temp_341 = &((scratch)[csharp2cuda_i32_sub(index, 1)]);
+#line 533 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_342 = (scratch)[index];
+#line 533 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_343 = (scratch)[csharp2cuda_i32_sub(index, 1)];
+                                    (*(csharp2cuda_temp_341) = __dsub_rn(csharp2cuda_temp_342, csharp2cuda_temp_343));
+#line 532 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_338 = &(index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_338));
                                 }
                             }
                         }
-#line 513 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_323 = &(order);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_323));
-#line 513 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_324 = &(length);
-                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_324));
+#line 523 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_330 = &(order);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_330));
+#line 523 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_331 = &(length);
+                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_331));
                     }
                 }
-#line 525 "AdvancedModule.cs"
+#line 535 "AdvancedModule.cs"
                 break;
-#line 526 "AdvancedModule.cs"
+#line 536 "AdvancedModule.cs"
             case 15:
-#line 527 "AdvancedModule.cs"
-#line 527 "AdvancedModule.cs"
-                int* csharp2cuda_temp_337 = &((output)->boolean_value);
-                (*(csharp2cuda_temp_337) = 1);
-#line 528 "AdvancedModule.cs"
+#line 537 "AdvancedModule.cs"
+#line 537 "AdvancedModule.cs"
+                int* csharp2cuda_temp_344 = &((output)->boolean_value);
+                (*(csharp2cuda_temp_344) = 1);
+#line 538 "AdvancedModule.cs"
                 {
-#line 528 "AdvancedModule.cs"
+#line 538 "AdvancedModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 528 "AdvancedModule.cs"
-                        int csharp2cuda_temp_339 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_339))))
+#line 538 "AdvancedModule.cs"
+                        int csharp2cuda_temp_346 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_346))))
                             break;
-#line 529 "AdvancedModule.cs"
-#line 529 "AdvancedModule.cs"
-                        double csharp2cuda_temp_340 = (a)[index];
-                        if (((csharp2cuda_temp_340) < (0.0)))
+#line 539 "AdvancedModule.cs"
+#line 539 "AdvancedModule.cs"
+                        double csharp2cuda_temp_347 = (a)[index];
+                        if (((csharp2cuda_temp_347) < (0.0)))
                         {
-#line 529 "AdvancedModule.cs"
-#line 529 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_341 = &((output)->boolean_value);
-                            (*(csharp2cuda_temp_341) = 0);
+#line 539 "AdvancedModule.cs"
+#line 539 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_348 = &((output)->boolean_value);
+                            (*(csharp2cuda_temp_348) = 0);
                         }
-#line 528 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_338 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_338));
+#line 538 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_345 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_345));
                     }
                 }
-#line 530 "AdvancedModule.cs"
+#line 540 "AdvancedModule.cs"
                 {
-#line 530 "AdvancedModule.cs"
+#line 540 "AdvancedModule.cs"
                     int index = 1;
                     while (true)
                     {
-#line 530 "AdvancedModule.cs"
-                        bool csharp2cuda_temp_343 = (output)->boolean_value;
-#line 530 "AdvancedModule.cs"
-                        bool csharp2cuda_temp_344;
-#line 530 "AdvancedModule.cs"
-                        if (csharp2cuda_temp_343)
+#line 540 "AdvancedModule.cs"
+                        bool csharp2cuda_temp_350 = (output)->boolean_value;
+#line 540 "AdvancedModule.cs"
+                        bool csharp2cuda_temp_351;
+#line 540 "AdvancedModule.cs"
+                        if (csharp2cuda_temp_350)
                         {
-#line 530 "AdvancedModule.cs"
-                            int csharp2cuda_temp_345 = (first)->count;
-#line 530 "AdvancedModule.cs"
-                            csharp2cuda_temp_344 = ((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_345, 1)));
+#line 540 "AdvancedModule.cs"
+                            int csharp2cuda_temp_352 = (first)->count;
+#line 540 "AdvancedModule.cs"
+                            csharp2cuda_temp_351 = ((index) < (csharp2cuda_i32_sub(csharp2cuda_temp_352, 1)));
                         }
                         else
                         {
-#line 530 "AdvancedModule.cs"
-                            csharp2cuda_temp_344 = false;
+#line 540 "AdvancedModule.cs"
+                            csharp2cuda_temp_351 = false;
                         }
-                        if (!(csharp2cuda_temp_344))
+                        if (!(csharp2cuda_temp_351))
                             break;
-#line 531 "AdvancedModule.cs"
-#line 531 "AdvancedModule.cs"
-                        double csharp2cuda_temp_346 = (a)[index];
-#line 531 "AdvancedModule.cs"
-                        double csharp2cuda_temp_347 = (a)[index];
-#line 531 "AdvancedModule.cs"
-                        double csharp2cuda_temp_348 = (a)[csharp2cuda_i32_sub(index, 1)];
-#line 531 "AdvancedModule.cs"
-                        double csharp2cuda_temp_349 = (a)[csharp2cuda_i32_add(index, 1)];
-                        if (((__dmul_rn(csharp2cuda_temp_346, csharp2cuda_temp_347)) < (__dmul_rn(csharp2cuda_temp_348, csharp2cuda_temp_349))))
-                        {
-#line 532 "AdvancedModule.cs"
-#line 532 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_350 = &((output)->boolean_value);
-                            (*(csharp2cuda_temp_350) = 0);
-                        }
-#line 530 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_342 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_342));
-                    }
-                }
-#line 533 "AdvancedModule.cs"
-                break;
-#line 534 "AdvancedModule.cs"
-            case 17:
-#line 535 "AdvancedModule.cs"
-#line 535 "AdvancedModule.cs"
-                int csharp2cuda_temp_351 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_351);
-#line 536 "AdvancedModule.cs"
-#line 536 "AdvancedModule.cs"
-                int csharp2cuda_temp_352 = (first)->count;
-#line 536 "AdvancedModule.cs"
-                bool csharp2cuda_temp_353 = mathblocks_advanced_distribution(a, csharp2cuda_temp_352);
-                if ((!(csharp2cuda_temp_353)))
-#line 537 "AdvancedModule.cs"
-                {
-#line 538 "AdvancedModule.cs"
-#line 538 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_354 = &((output)->valid);
-                    (*(csharp2cuda_temp_354) = 0);
-#line 539 "AdvancedModule.cs"
-                    break;
-                }
 #line 541 "AdvancedModule.cs"
-                {
+#line 541 "AdvancedModule.cs"
+                        double csharp2cuda_temp_353 = (a)[index];
+#line 541 "AdvancedModule.cs"
+                        double csharp2cuda_temp_354 = (a)[index];
+#line 541 "AdvancedModule.cs"
+                        double csharp2cuda_temp_355 = (a)[csharp2cuda_i32_sub(index, 1)];
+#line 541 "AdvancedModule.cs"
+                        double csharp2cuda_temp_356 = (a)[csharp2cuda_i32_add(index, 1)];
+                        if (((__dmul_rn(csharp2cuda_temp_353, csharp2cuda_temp_354)) < (__dmul_rn(csharp2cuda_temp_355, csharp2cuda_temp_356))))
+                        {
 #line 542 "AdvancedModule.cs"
+#line 542 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_357 = &((output)->boolean_value);
+                            (*(csharp2cuda_temp_357) = 0);
+                        }
+#line 540 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_349 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_349));
+                    }
+                }
+#line 543 "AdvancedModule.cs"
+                break;
+#line 544 "AdvancedModule.cs"
+            case 17:
+#line 545 "AdvancedModule.cs"
+#line 545 "AdvancedModule.cs"
+                int csharp2cuda_temp_358 = (first)->count;
+#line 545 "AdvancedModule.cs"
+                bool csharp2cuda_temp_359 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_358);
+                if ((!(csharp2cuda_temp_359)))
+                {
+#line 546 "AdvancedModule.cs"
+                    break;
+                }
+#line 547 "AdvancedModule.cs"
+#line 547 "AdvancedModule.cs"
+                int csharp2cuda_temp_360 = (first)->count;
+#line 547 "AdvancedModule.cs"
+                bool csharp2cuda_temp_361 = mathblocks_advanced_distribution(a, csharp2cuda_temp_360);
+                if ((!(csharp2cuda_temp_361)))
+#line 548 "AdvancedModule.cs"
+                {
+#line 549 "AdvancedModule.cs"
+#line 549 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_362 = &((output)->valid);
+                    (*(csharp2cuda_temp_362) = 0);
+#line 550 "AdvancedModule.cs"
+                    break;
+                }
+#line 552 "AdvancedModule.cs"
+                {
+#line 553 "AdvancedModule.cs"
                     double survival = 1.0;
-#line 543 "AdvancedModule.cs"
+#line 554 "AdvancedModule.cs"
                     {
-#line 543 "AdvancedModule.cs"
+#line 554 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 543 "AdvancedModule.cs"
-                            int csharp2cuda_temp_356 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_356))))
+#line 554 "AdvancedModule.cs"
+                            int csharp2cuda_temp_364 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_364))))
                                 break;
-#line 544 "AdvancedModule.cs"
+#line 555 "AdvancedModule.cs"
                             {
-#line 545 "AdvancedModule.cs"
-#line 545 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_357 = &((result)[index]);
-#line 545 "AdvancedModule.cs"
-                                double csharp2cuda_temp_358 = (a)[index];
-#line 545 "AdvancedModule.cs"
-                                double csharp2cuda_temp_359 = __ddiv_rn(csharp2cuda_temp_358, survival);
-                                (*(csharp2cuda_temp_357) = csharp2cuda_temp_359);
-#line 546 "AdvancedModule.cs"
-#line 546 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_360 = &(survival);
-#line 546 "AdvancedModule.cs"
-                                double csharp2cuda_temp_361 = *(csharp2cuda_temp_360);
-#line 546 "AdvancedModule.cs"
-                                double csharp2cuda_temp_362 = (a)[index];
-                                (*(csharp2cuda_temp_360) = __dsub_rn(csharp2cuda_temp_361, csharp2cuda_temp_362));
+#line 556 "AdvancedModule.cs"
+#line 556 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_365 = &((result)[index]);
+#line 556 "AdvancedModule.cs"
+                                double csharp2cuda_temp_366 = (a)[index];
+#line 556 "AdvancedModule.cs"
+                                double csharp2cuda_temp_367 = __ddiv_rn(csharp2cuda_temp_366, survival);
+                                (*(csharp2cuda_temp_365) = csharp2cuda_temp_367);
+#line 557 "AdvancedModule.cs"
+#line 557 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_368 = &(survival);
+#line 557 "AdvancedModule.cs"
+                                double csharp2cuda_temp_369 = *(csharp2cuda_temp_368);
+#line 557 "AdvancedModule.cs"
+                                double csharp2cuda_temp_370 = (a)[index];
+                                (*(csharp2cuda_temp_368) = __dsub_rn(csharp2cuda_temp_369, csharp2cuda_temp_370));
                             }
-#line 543 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_355 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_355));
+#line 554 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_363 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_363));
                         }
                     }
-#line 548 "AdvancedModule.cs"
+#line 559 "AdvancedModule.cs"
                     break;
                 }
-#line 550 "AdvancedModule.cs"
+#line 561 "AdvancedModule.cs"
             case 18:
-#line 551 "AdvancedModule.cs"
-#line 551 "AdvancedModule.cs"
-                int csharp2cuda_temp_363 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_363);
-#line 552 "AdvancedModule.cs"
-#line 552 "AdvancedModule.cs"
-                int csharp2cuda_temp_364 = (first)->count;
-#line 552 "AdvancedModule.cs"
-                int csharp2cuda_temp_365 = (second)->count;
-                if (((csharp2cuda_temp_364) != (csharp2cuda_temp_365)))
-#line 553 "AdvancedModule.cs"
+#line 562 "AdvancedModule.cs"
+#line 562 "AdvancedModule.cs"
+                int csharp2cuda_temp_371 = (first)->count;
+#line 562 "AdvancedModule.cs"
+                bool csharp2cuda_temp_372 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_371);
+                if ((!(csharp2cuda_temp_372)))
                 {
-#line 554 "AdvancedModule.cs"
-#line 554 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_366 = &((output)->valid);
-                    (*(csharp2cuda_temp_366) = 0);
-#line 555 "AdvancedModule.cs"
+#line 563 "AdvancedModule.cs"
                     break;
                 }
-#line 557 "AdvancedModule.cs"
+#line 564 "AdvancedModule.cs"
+#line 564 "AdvancedModule.cs"
+                int csharp2cuda_temp_373 = (first)->count;
+#line 564 "AdvancedModule.cs"
+                int csharp2cuda_temp_374 = (second)->count;
+                if (((csharp2cuda_temp_373) != (csharp2cuda_temp_374)))
+#line 565 "AdvancedModule.cs"
                 {
-#line 558 "AdvancedModule.cs"
+#line 566 "AdvancedModule.cs"
+#line 566 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_375 = &((output)->valid);
+                    (*(csharp2cuda_temp_375) = 0);
+#line 567 "AdvancedModule.cs"
+                    break;
+                }
+#line 569 "AdvancedModule.cs"
+                {
+#line 570 "AdvancedModule.cs"
                     double survival = 1.0;
-#line 559 "AdvancedModule.cs"
+#line 571 "AdvancedModule.cs"
                     {
-#line 559 "AdvancedModule.cs"
+#line 571 "AdvancedModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 559 "AdvancedModule.cs"
-                            int csharp2cuda_temp_368 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_368))))
+#line 571 "AdvancedModule.cs"
+                            int csharp2cuda_temp_377 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_377))))
                                 break;
-#line 560 "AdvancedModule.cs"
+#line 572 "AdvancedModule.cs"
                             {
-#line 561 "AdvancedModule.cs"
-#line 561 "AdvancedModule.cs"
-                                double csharp2cuda_temp_369 = (a)[index];
-#line 561 "AdvancedModule.cs"
-                                bool csharp2cuda_temp_370;
-#line 561 "AdvancedModule.cs"
-                                if (!(((csharp2cuda_temp_369) < (0.0))))
+#line 573 "AdvancedModule.cs"
+#line 573 "AdvancedModule.cs"
+                                double csharp2cuda_temp_378 = (a)[index];
+#line 573 "AdvancedModule.cs"
+                                bool csharp2cuda_temp_379;
+#line 573 "AdvancedModule.cs"
+                                if (!(((csharp2cuda_temp_378) < (0.0))))
                                 {
-#line 561 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_371 = (b)[index];
-#line 561 "AdvancedModule.cs"
-                                    csharp2cuda_temp_370 = ((csharp2cuda_temp_371) <= (0.0));
+#line 573 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_380 = (b)[index];
+#line 573 "AdvancedModule.cs"
+                                    csharp2cuda_temp_379 = ((csharp2cuda_temp_380) <= (0.0));
                                 }
                                 else
                                 {
-#line 561 "AdvancedModule.cs"
-                                    csharp2cuda_temp_370 = true;
+#line 573 "AdvancedModule.cs"
+                                    csharp2cuda_temp_379 = true;
                                 }
-#line 561 "AdvancedModule.cs"
-                                bool csharp2cuda_temp_372;
-#line 561 "AdvancedModule.cs"
-                                if (!(csharp2cuda_temp_370))
+#line 573 "AdvancedModule.cs"
+                                bool csharp2cuda_temp_381;
+#line 573 "AdvancedModule.cs"
+                                if (!(csharp2cuda_temp_379))
                                 {
-#line 561 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_373 = (a)[index];
-#line 561 "AdvancedModule.cs"
-                                    double csharp2cuda_temp_374 = (b)[index];
-#line 561 "AdvancedModule.cs"
-                                    csharp2cuda_temp_372 = ((csharp2cuda_temp_373) > (csharp2cuda_temp_374));
+#line 573 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_382 = (a)[index];
+#line 573 "AdvancedModule.cs"
+                                    double csharp2cuda_temp_383 = (b)[index];
+#line 573 "AdvancedModule.cs"
+                                    csharp2cuda_temp_381 = ((csharp2cuda_temp_382) > (csharp2cuda_temp_383));
                                 }
                                 else
                                 {
-#line 561 "AdvancedModule.cs"
-                                    csharp2cuda_temp_372 = true;
+#line 573 "AdvancedModule.cs"
+                                    csharp2cuda_temp_381 = true;
                                 }
-                                if (csharp2cuda_temp_372)
-#line 562 "AdvancedModule.cs"
+                                if (csharp2cuda_temp_381)
+#line 574 "AdvancedModule.cs"
                                 {
-#line 563 "AdvancedModule.cs"
-#line 563 "AdvancedModule.cs"
-                                    int* csharp2cuda_temp_375 = &((output)->valid);
-                                    (*(csharp2cuda_temp_375) = 0);
-#line 564 "AdvancedModule.cs"
+#line 575 "AdvancedModule.cs"
+#line 575 "AdvancedModule.cs"
+                                    int* csharp2cuda_temp_384 = &((output)->valid);
+                                    (*(csharp2cuda_temp_384) = 0);
+#line 576 "AdvancedModule.cs"
                                     break;
                                 }
-#line 566 "AdvancedModule.cs"
-#line 566 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_376 = &(survival);
-#line 566 "AdvancedModule.cs"
-                                double csharp2cuda_temp_377 = *(csharp2cuda_temp_376);
-#line 566 "AdvancedModule.cs"
-                                double csharp2cuda_temp_378 = (a)[index];
-#line 566 "AdvancedModule.cs"
-                                double csharp2cuda_temp_379 = (b)[index];
-#line 566 "AdvancedModule.cs"
-                                double csharp2cuda_temp_380 = __ddiv_rn(csharp2cuda_temp_378, csharp2cuda_temp_379);
-                                (*(csharp2cuda_temp_376) = __dmul_rn(csharp2cuda_temp_377, __dsub_rn(1.0, csharp2cuda_temp_380)));
-#line 567 "AdvancedModule.cs"
-#line 567 "AdvancedModule.cs"
-                                double* csharp2cuda_temp_381 = &((result)[index]);
-                                (*(csharp2cuda_temp_381) = survival);
+#line 578 "AdvancedModule.cs"
+#line 578 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_385 = &(survival);
+#line 578 "AdvancedModule.cs"
+                                double csharp2cuda_temp_386 = *(csharp2cuda_temp_385);
+#line 578 "AdvancedModule.cs"
+                                double csharp2cuda_temp_387 = (a)[index];
+#line 578 "AdvancedModule.cs"
+                                double csharp2cuda_temp_388 = (b)[index];
+#line 578 "AdvancedModule.cs"
+                                double csharp2cuda_temp_389 = __ddiv_rn(csharp2cuda_temp_387, csharp2cuda_temp_388);
+                                (*(csharp2cuda_temp_385) = __dmul_rn(csharp2cuda_temp_386, __dsub_rn(1.0, csharp2cuda_temp_389)));
+#line 579 "AdvancedModule.cs"
+#line 579 "AdvancedModule.cs"
+                                double* csharp2cuda_temp_390 = &((result)[index]);
+                                (*(csharp2cuda_temp_390) = survival);
                             }
-#line 559 "AdvancedModule.cs"
-                            int* csharp2cuda_temp_367 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_367));
+#line 571 "AdvancedModule.cs"
+                            int* csharp2cuda_temp_376 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_376));
                         }
                     }
-#line 569 "AdvancedModule.cs"
+#line 581 "AdvancedModule.cs"
                     break;
                 }
         }
-#line 573 "AdvancedModule.cs"
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_382 = (output)->valid;
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_383;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_382)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_383 = ((opcode) != (1));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_383 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_384;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_383)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_384 = ((opcode) != (2));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_384 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_385;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_384)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_385 = ((opcode) != (3));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_385 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_386;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_385)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_386 = ((opcode) != (4));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_386 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_387;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_386)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_387 = ((opcode) != (5));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_387 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_388;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_387)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_388 = ((opcode) != (7));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_388 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_389;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_388)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_389 = ((opcode) != (9));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_389 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_390;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_389)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_390 = ((opcode) != (10));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_390 = false;
-        }
-#line 573 "AdvancedModule.cs"
-        bool csharp2cuda_temp_391;
-#line 573 "AdvancedModule.cs"
-        if (csharp2cuda_temp_390)
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_391 = ((opcode) != (11));
-        }
-        else
-        {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_391 = false;
-        }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_391 = (output)->valid;
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_392;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_391)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_392 = ((opcode) != (13));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_392 = ((opcode) != (1));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_392 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_393;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_392)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_393 = ((opcode) != (14));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_393 = ((opcode) != (2));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_393 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_394;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_393)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_394 = ((opcode) != (15));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_394 = ((opcode) != (3));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_394 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_395;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_394)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_395 = ((opcode) != (16));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_395 = ((opcode) != (4));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_395 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_396;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_395)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_396 = ((opcode) != (17));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_396 = ((opcode) != (5));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_396 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_397;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_396)
         {
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_397 = ((opcode) != (18));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_397 = ((opcode) != (7));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_397 = false;
         }
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         bool csharp2cuda_temp_398;
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_397)
         {
-#line 577 "AdvancedModule.cs"
-            double csharp2cuda_temp_399 = (output)->scalar_value;
-#line 573 "AdvancedModule.cs"
-            csharp2cuda_temp_398 = (!(isfinite(csharp2cuda_temp_399)));
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_398 = ((opcode) != (9));
         }
         else
         {
-#line 573 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_398 = false;
         }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_399;
+#line 585 "AdvancedModule.cs"
         if (csharp2cuda_temp_398)
-#line 578 "AdvancedModule.cs"
         {
-#line 579 "AdvancedModule.cs"
-#line 579 "AdvancedModule.cs"
-            int* csharp2cuda_temp_400 = &((output)->valid);
-            (*(csharp2cuda_temp_400) = 0);
-        }
-#line 581 "AdvancedModule.cs"
-#line 581 "AdvancedModule.cs"
-        bool csharp2cuda_temp_401 = (output)->valid;
-#line 581 "AdvancedModule.cs"
-        bool csharp2cuda_temp_402;
-#line 581 "AdvancedModule.cs"
-        if (csharp2cuda_temp_401)
-        {
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_403;
-#line 582 "AdvancedModule.cs"
-            if (!(((opcode) == (2))))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_403 = ((opcode) == (3));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_403 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_404;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_403))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_404 = ((opcode) == (4));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_404 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_405;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_404))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_405 = ((opcode) == (5));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_405 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_406;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_405))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_406 = ((opcode) == (7));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_406 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_407;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_406))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_407 = ((opcode) == (9));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_407 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_408;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_407))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_408 = ((opcode) == (10));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_408 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_409;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_408))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_409 = ((opcode) == (13));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_409 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_410;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_409))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_410 = ((opcode) == (16));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_410 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_411;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_410))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_411 = ((opcode) == (17));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_411 = true;
-            }
-#line 582 "AdvancedModule.cs"
-            bool csharp2cuda_temp_412;
-#line 582 "AdvancedModule.cs"
-            if (!(csharp2cuda_temp_411))
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_412 = ((opcode) == (18));
-            }
-            else
-            {
-#line 582 "AdvancedModule.cs"
-                csharp2cuda_temp_412 = true;
-            }
-#line 581 "AdvancedModule.cs"
-            csharp2cuda_temp_402 = csharp2cuda_temp_412;
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_399 = ((opcode) != (10));
         }
         else
         {
-#line 581 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_399 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_400;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_399)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_400 = ((opcode) != (11));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_400 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_401;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_400)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_401 = ((opcode) != (13));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_401 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_402;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_401)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_402 = ((opcode) != (14));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
             csharp2cuda_temp_402 = false;
         }
-        if (csharp2cuda_temp_402)
 #line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_403;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_402)
         {
-#line 586 "AdvancedModule.cs"
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_403 = ((opcode) != (15));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_403 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_404;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_403)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_404 = ((opcode) != (16));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_404 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_405;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_404)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_405 = ((opcode) != (17));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_405 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_406;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_405)
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_406 = ((opcode) != (18));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_406 = false;
+        }
+#line 585 "AdvancedModule.cs"
+        bool csharp2cuda_temp_407;
+#line 585 "AdvancedModule.cs"
+        if (csharp2cuda_temp_406)
+        {
+#line 589 "AdvancedModule.cs"
+            double csharp2cuda_temp_408 = (output)->scalar_value;
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_407 = (!(isfinite(csharp2cuda_temp_408)));
+        }
+        else
+        {
+#line 585 "AdvancedModule.cs"
+            csharp2cuda_temp_407 = false;
+        }
+        if (csharp2cuda_temp_407)
+#line 590 "AdvancedModule.cs"
+        {
+#line 591 "AdvancedModule.cs"
+#line 591 "AdvancedModule.cs"
+            int* csharp2cuda_temp_409 = &((output)->valid);
+            (*(csharp2cuda_temp_409) = 0);
+        }
+#line 593 "AdvancedModule.cs"
+#line 593 "AdvancedModule.cs"
+        bool csharp2cuda_temp_410 = (output)->valid;
+#line 593 "AdvancedModule.cs"
+        bool csharp2cuda_temp_411;
+#line 593 "AdvancedModule.cs"
+        if (csharp2cuda_temp_410)
+        {
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_412;
+#line 594 "AdvancedModule.cs"
+            if (!(((opcode) == (2))))
             {
-#line 586 "AdvancedModule.cs"
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_412 = ((opcode) == (3));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_412 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_413;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_412))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_413 = ((opcode) == (4));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_413 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_414;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_413))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_414 = ((opcode) == (5));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_414 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_415;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_414))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_415 = ((opcode) == (7));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_415 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_416;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_415))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_416 = ((opcode) == (9));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_416 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_417;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_416))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_417 = ((opcode) == (10));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_417 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_418;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_417))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_418 = ((opcode) == (13));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_418 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_419;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_418))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_419 = ((opcode) == (16));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_419 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_420;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_419))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_420 = ((opcode) == (17));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_420 = true;
+            }
+#line 594 "AdvancedModule.cs"
+            bool csharp2cuda_temp_421;
+#line 594 "AdvancedModule.cs"
+            if (!(csharp2cuda_temp_420))
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_421 = ((opcode) == (18));
+            }
+            else
+            {
+#line 594 "AdvancedModule.cs"
+                csharp2cuda_temp_421 = true;
+            }
+#line 593 "AdvancedModule.cs"
+            csharp2cuda_temp_411 = csharp2cuda_temp_421;
+        }
+        else
+        {
+#line 593 "AdvancedModule.cs"
+            csharp2cuda_temp_411 = false;
+        }
+        if (csharp2cuda_temp_411)
+#line 597 "AdvancedModule.cs"
+        {
+#line 598 "AdvancedModule.cs"
+            {
+#line 598 "AdvancedModule.cs"
                 int index = 0;
                 while (true)
                 {
-#line 586 "AdvancedModule.cs"
-                    int csharp2cuda_temp_414 = (output)->count;
-                    if (!(((index) < (csharp2cuda_temp_414))))
+#line 598 "AdvancedModule.cs"
+                    int csharp2cuda_temp_423 = (output)->count;
+                    if (!(((index) < (csharp2cuda_temp_423))))
                         break;
-#line 587 "AdvancedModule.cs"
-#line 587 "AdvancedModule.cs"
-                    double csharp2cuda_temp_415 = (result)[index];
-                    if ((!(isfinite(csharp2cuda_temp_415))))
+#line 599 "AdvancedModule.cs"
+#line 599 "AdvancedModule.cs"
+                    double csharp2cuda_temp_424 = (result)[index];
+                    if ((!(isfinite(csharp2cuda_temp_424))))
                     {
-#line 587 "AdvancedModule.cs"
-#line 587 "AdvancedModule.cs"
-                        int* csharp2cuda_temp_416 = &((output)->valid);
-                        (*(csharp2cuda_temp_416) = 0);
+#line 599 "AdvancedModule.cs"
+#line 599 "AdvancedModule.cs"
+                        int* csharp2cuda_temp_425 = &((output)->valid);
+                        (*(csharp2cuda_temp_425) = 0);
                     }
-#line 586 "AdvancedModule.cs"
-                    int* csharp2cuda_temp_413 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_413));
+#line 598 "AdvancedModule.cs"
+                    int* csharp2cuda_temp_422 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_422));
                 }
             }
         }
     }
 }
 
-#line 79 "AdvancedModule.cs"
-__device__ bool mathblocks_advanced_distribution(const double* values, int count)
-#line 81 "AdvancedModule.cs"
-{
 #line 82 "AdvancedModule.cs"
+__device__ bool mathblocks_advanced_distribution(const double* values, int count)
+#line 84 "AdvancedModule.cs"
+{
+#line 85 "AdvancedModule.cs"
     return mathblocks_probability_distribution(values, count);
 }
 
-#line 70 "AdvancedModule.cs"
-__device__ double mathblocks_advanced_factorial(int value)
-#line 72 "AdvancedModule.cs"
-{
 #line 73 "AdvancedModule.cs"
+__device__ double mathblocks_advanced_factorial(int value)
+#line 75 "AdvancedModule.cs"
+{
+#line 76 "AdvancedModule.cs"
     double result = 1.0;
-#line 74 "AdvancedModule.cs"
+#line 77 "AdvancedModule.cs"
     {
-#line 74 "AdvancedModule.cs"
+#line 77 "AdvancedModule.cs"
         int index = 2;
         while (true)
         {
             if (!(((index) <= (value))))
                 break;
-#line 75 "AdvancedModule.cs"
-#line 75 "AdvancedModule.cs"
+#line 78 "AdvancedModule.cs"
+#line 78 "AdvancedModule.cs"
             double* csharp2cuda_temp_1 = &(result);
-#line 75 "AdvancedModule.cs"
+#line 78 "AdvancedModule.cs"
             double csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
             (*(csharp2cuda_temp_1) = __dmul_rn(csharp2cuda_temp_2, ((double)(index))));
-#line 74 "AdvancedModule.cs"
+#line 77 "AdvancedModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 76 "AdvancedModule.cs"
+#line 79 "AdvancedModule.cs"
     return result;
 }
 
-#line 46 "AdvancedModule.cs"
-__device__ int mathblocks_advanced_log_two(int value)
-#line 48 "AdvancedModule.cs"
-{
 #line 49 "AdvancedModule.cs"
+__device__ int mathblocks_advanced_log_two(int value)
+#line 51 "AdvancedModule.cs"
+{
+#line 52 "AdvancedModule.cs"
     int result = 0;
-#line 50 "AdvancedModule.cs"
+#line 53 "AdvancedModule.cs"
     while (true)
     {
         if (!(((value) > (1))))
             break;
-#line 51 "AdvancedModule.cs"
+#line 54 "AdvancedModule.cs"
         {
-#line 52 "AdvancedModule.cs"
-#line 52 "AdvancedModule.cs"
+#line 55 "AdvancedModule.cs"
+#line 55 "AdvancedModule.cs"
             int* csharp2cuda_temp_0 = &(value);
-#line 52 "AdvancedModule.cs"
+#line 55 "AdvancedModule.cs"
             int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
             (*(csharp2cuda_temp_0) = csharp2cuda_i32_shr(csharp2cuda_temp_1, 1));
-#line 53 "AdvancedModule.cs"
-#line 53 "AdvancedModule.cs"
+#line 56 "AdvancedModule.cs"
+#line 56 "AdvancedModule.cs"
             int* csharp2cuda_temp_2 = &(result);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
         }
     }
-#line 55 "AdvancedModule.cs"
+#line 58 "AdvancedModule.cs"
     return result;
 }
 
-#line 58 "AdvancedModule.cs"
-__device__ int mathblocks_advanced_popcount(int value)
-#line 60 "AdvancedModule.cs"
-{
 #line 61 "AdvancedModule.cs"
+__device__ int mathblocks_advanced_popcount(int value)
+#line 63 "AdvancedModule.cs"
+{
+#line 64 "AdvancedModule.cs"
     int result = 0;
-#line 62 "AdvancedModule.cs"
+#line 65 "AdvancedModule.cs"
     while (true)
     {
         if (!(((value) != (0))))
             break;
-#line 63 "AdvancedModule.cs"
+#line 66 "AdvancedModule.cs"
         {
-#line 64 "AdvancedModule.cs"
-#line 64 "AdvancedModule.cs"
+#line 67 "AdvancedModule.cs"
+#line 67 "AdvancedModule.cs"
             int* csharp2cuda_temp_0 = &(result);
-#line 64 "AdvancedModule.cs"
+#line 67 "AdvancedModule.cs"
             int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
             (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, csharp2cuda_i32_and(value, 1)));
-#line 65 "AdvancedModule.cs"
-#line 65 "AdvancedModule.cs"
+#line 68 "AdvancedModule.cs"
+#line 68 "AdvancedModule.cs"
             int* csharp2cuda_temp_2 = &(value);
-#line 65 "AdvancedModule.cs"
+#line 68 "AdvancedModule.cs"
             int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
             (*(csharp2cuda_temp_2) = csharp2cuda_i32_shr(csharp2cuda_temp_3, 1));
         }
     }
-#line 67 "AdvancedModule.cs"
+#line 70 "AdvancedModule.cs"
     return result;
 }
 
-#line 40 "AdvancedModule.cs"
+#line 43 "AdvancedModule.cs"
 __device__ bool mathblocks_advanced_power_of_two(int value)
-#line 42 "AdvancedModule.cs"
+#line 45 "AdvancedModule.cs"
 {
-#line 43 "AdvancedModule.cs"
-#line 43 "AdvancedModule.cs"
+#line 46 "AdvancedModule.cs"
+#line 46 "AdvancedModule.cs"
     bool csharp2cuda_temp_0;
-#line 43 "AdvancedModule.cs"
+#line 46 "AdvancedModule.cs"
     if (((value) > (0)))
     {
-#line 43 "AdvancedModule.cs"
+#line 46 "AdvancedModule.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_i32_and(value, csharp2cuda_i32_sub(value, 1))) == (0));
     }
     else
     {
-#line 43 "AdvancedModule.cs"
+#line 46 "AdvancedModule.cs"
         csharp2cuda_temp_0 = false;
     }
     return csharp2cuda_temp_0;
 }
 
-#line 109 "AdvancedModule.cs"
+#line 112 "AdvancedModule.cs"
 __device__ void mathblocks_advanced_sort_descending(
     const double* values,
     int count,
     double* result)
-#line 114 "AdvancedModule.cs"
+#line 117 "AdvancedModule.cs"
 {
-#line 115 "AdvancedModule.cs"
+#line 118 "AdvancedModule.cs"
     {
-#line 115 "AdvancedModule.cs"
+#line 118 "AdvancedModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 116 "AdvancedModule.cs"
-            {
-#line 117 "AdvancedModule.cs"
-                double value = (values)[index];
-#line 118 "AdvancedModule.cs"
-                int position = index;
 #line 119 "AdvancedModule.cs"
+            {
+#line 120 "AdvancedModule.cs"
+                double value = (values)[index];
+#line 121 "AdvancedModule.cs"
+                int position = index;
+#line 122 "AdvancedModule.cs"
                 while (true)
                 {
-#line 119 "AdvancedModule.cs"
+#line 122 "AdvancedModule.cs"
                     bool csharp2cuda_temp_1;
-#line 119 "AdvancedModule.cs"
+#line 122 "AdvancedModule.cs"
                     if (((position) > (0)))
                     {
-#line 119 "AdvancedModule.cs"
+#line 122 "AdvancedModule.cs"
                         double csharp2cuda_temp_2 = (result)[csharp2cuda_i32_sub(position, 1)];
-#line 119 "AdvancedModule.cs"
+#line 122 "AdvancedModule.cs"
                         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) < (value));
                     }
                     else
                     {
-#line 119 "AdvancedModule.cs"
+#line 122 "AdvancedModule.cs"
                         csharp2cuda_temp_1 = false;
                     }
                     if (!(csharp2cuda_temp_1))
                         break;
-#line 120 "AdvancedModule.cs"
+#line 123 "AdvancedModule.cs"
                     {
-#line 121 "AdvancedModule.cs"
-#line 121 "AdvancedModule.cs"
+#line 124 "AdvancedModule.cs"
+#line 124 "AdvancedModule.cs"
                         double* csharp2cuda_temp_3 = &((result)[position]);
-#line 121 "AdvancedModule.cs"
+#line 124 "AdvancedModule.cs"
                         double csharp2cuda_temp_4 = (result)[csharp2cuda_i32_sub(position, 1)];
                         (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
-#line 122 "AdvancedModule.cs"
-#line 122 "AdvancedModule.cs"
+#line 125 "AdvancedModule.cs"
+#line 125 "AdvancedModule.cs"
                         int* csharp2cuda_temp_5 = &(position);
                         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_5));
                     }
                 }
-#line 124 "AdvancedModule.cs"
-#line 124 "AdvancedModule.cs"
+#line 127 "AdvancedModule.cs"
+#line 127 "AdvancedModule.cs"
                 double* csharp2cuda_temp_6 = &((result)[position]);
                 (*(csharp2cuda_temp_6) = value);
             }
-#line 115 "AdvancedModule.cs"
+#line 118 "AdvancedModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
 }
 
-#line 85 "AdvancedModule.cs"
+#line 88 "AdvancedModule.cs"
 __device__ bool mathblocks_advanced_transition(
     const double* values,
     int rows,
     int columns)
-#line 90 "AdvancedModule.cs"
+#line 93 "AdvancedModule.cs"
 {
-#line 91 "AdvancedModule.cs"
+#line 94 "AdvancedModule.cs"
     if (((rows) != (columns)))
     {
-#line 92 "AdvancedModule.cs"
+#line 95 "AdvancedModule.cs"
         return false;
     }
-#line 93 "AdvancedModule.cs"
+#line 96 "AdvancedModule.cs"
     {
-#line 93 "AdvancedModule.cs"
+#line 96 "AdvancedModule.cs"
         int row = 0;
         while (true)
         {
             if (!(((row) < (rows))))
                 break;
-#line 94 "AdvancedModule.cs"
+#line 97 "AdvancedModule.cs"
             {
-#line 95 "AdvancedModule.cs"
+#line 98 "AdvancedModule.cs"
                 double sum = 0.0;
-#line 96 "AdvancedModule.cs"
+#line 99 "AdvancedModule.cs"
                 {
-#line 96 "AdvancedModule.cs"
+#line 99 "AdvancedModule.cs"
                     int column = 0;
                     while (true)
                     {
                         if (!(((column) < (columns))))
                             break;
-#line 97 "AdvancedModule.cs"
+#line 100 "AdvancedModule.cs"
                         {
-#line 98 "AdvancedModule.cs"
+#line 101 "AdvancedModule.cs"
                             double value = (values)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), column)];
-#line 99 "AdvancedModule.cs"
+#line 102 "AdvancedModule.cs"
                             if (((value) < (0.0)))
                             {
-#line 100 "AdvancedModule.cs"
+#line 103 "AdvancedModule.cs"
                                 return false;
                             }
-#line 101 "AdvancedModule.cs"
-#line 101 "AdvancedModule.cs"
+#line 104 "AdvancedModule.cs"
+#line 104 "AdvancedModule.cs"
                             double* csharp2cuda_temp_2 = &(sum);
-#line 101 "AdvancedModule.cs"
+#line 104 "AdvancedModule.cs"
                             double csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
                             (*(csharp2cuda_temp_2) = __dadd_rn(csharp2cuda_temp_3, value));
                         }
-#line 96 "AdvancedModule.cs"
+#line 99 "AdvancedModule.cs"
                         int* csharp2cuda_temp_1 = &(column);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
                     }
                 }
-#line 103 "AdvancedModule.cs"
+#line 106 "AdvancedModule.cs"
                 if (((fabs(__dsub_rn(sum, 1.0))) > (1E-10)))
                 {
-#line 104 "AdvancedModule.cs"
+#line 107 "AdvancedModule.cs"
                     return false;
                 }
             }
-#line 93 "AdvancedModule.cs"
+#line 96 "AdvancedModule.cs"
             int* csharp2cuda_temp_0 = &(row);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 106 "AdvancedModule.cs"
+#line 109 "AdvancedModule.cs"
     return true;
 }
