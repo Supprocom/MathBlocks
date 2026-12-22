@@ -54,9 +54,9 @@ public sealed class MathBlockInvalidStateTests
 
             // Results that overflow, which threw from the point and graph-edge validation.
             ["geometry.centroid/overflow"] = ("geometry.centroid@1", () => [Points((3.38e38f, 0f), (3.38e38f, 0f))]),
-            ["geometry.delaunay-graph/overflow"] = ("geometry.delaunay-graph@1", () => [Points((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
-            ["geometry.gabriel-graph/overflow"] = ("geometry.gabriel-graph@1", () => [Points((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
-            ["topology.zero-dimensional-persistence/overflow"] = ("topology.zero-dimensional-persistence@1", () => [Points((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            ["geometry.delaunay-graph/overflow"] = ("geometry.delaunay-graph@1", () => [Points((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
+            ["geometry.gabriel-graph/overflow"] = ("geometry.gabriel-graph@1", () => [Points((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
+            ["topology.zero-dimensional-persistence/overflow"] = ("topology.zero-dimensional-persistence@1", () => [Points((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
 
             // An intermediate that overflows makes the result invalid. A variance, a standard-deviation product or a distance moment
             // that is infinity used to divide a finite value and give a valid zero (or a valid near-zero) where the true value is not zero.

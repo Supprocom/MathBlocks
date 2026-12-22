@@ -65,15 +65,15 @@ public sealed partial class MathBlockCudaWorkerTests
         ["geometry.delaunay-graph"] = Single(
             "geometry.delaunay-graph",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["geometry.gabriel-graph"] = Single(
             "geometry.gabriel-graph",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["topology.zero-dimensional-persistence"] = Single(
             "topology.zero-dimensional-persistence",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["combinatorics.nonempty-subset-sums"] = Single(
             "combinatorics.nonempty-subset-sums",
             [MathBlockValue.Vector([1f, 2f])],
