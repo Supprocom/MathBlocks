@@ -1104,21 +1104,37 @@ public sealed class MathBlocksCUDAProgram : IDisposable
     // Records that the planner takes a size from the value of this node: the scalar inputs it comes from, through the scalar operations in between.
     private static void RecordSizeRead(IReadOnlyList<MathBlockProgramNode> nodes, int index, byte[]? reads, byte how)
     {
-        if (reads is null || (reads[index] & how) != 0)
+        if (reads is null || !MarkSizeRead(nodes, index, reads, how))
             return;
+        // A program can be a chain of any length, so the operations are walked with a stack of their own.
+        var pending = new Stack<int>();
+        pending.Push(index);
+        while (pending.Count != 0)
+        {
+            var node = nodes[pending.Pop()];
+            for (var input = 0; input < node.Inputs.Count; input++)
+            {
+                if (MarkSizeRead(nodes, node.Inputs[input], reads, ReadsValue))
+                    pending.Push(node.Inputs[input]);
+            }
+        }
+    }
+
+    // Marks one node, and tells whether it is an operation marked now, whose inputs are then read too.
+    private static bool MarkSizeRead(IReadOnlyList<MathBlockProgramNode> nodes, int index, byte[] reads, byte how)
+    {
+        if ((reads[index] & how) != 0)
+            return false;
         var node = nodes[index];
         // A constant cannot change, and only a scalar, Boolean or complex input has a value that a size can come from.
         if (node.Kind == MathBlockProgramNodeKind.Constant ||
             (node.Kind == MathBlockProgramNodeKind.Input &&
              node.Type.Kind is not (MathBlockValueKind.Scalar or MathBlockValueKind.Boolean or MathBlockValueKind.Complex)))
         {
-            return;
+            return false;
         }
         reads[index] |= how;
-        if (node.Kind != MathBlockProgramNodeKind.Operation)
-            return;
-        for (var input = 0; input < node.Inputs.Count; input++)
-            RecordSizeRead(nodes, node.Inputs[input], reads, ReadsValue);
+        return node.Kind == MathBlockProgramNodeKind.Operation;
     }
 
     // Everything the planner reads of the inputs, one group of facts per input node: the kind, the element count, the rows and the columns, and the value of an
