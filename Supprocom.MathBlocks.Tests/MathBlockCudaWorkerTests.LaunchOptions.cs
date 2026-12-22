@@ -30,28 +30,32 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = new List<WindowCase>();
+        var list = new List<WindowCase>();
         foreach (var source in LaunchWindowSources)
-            cases.AddRange(CreateWindowCases(source));
-        cases.AddRange(CreateAccurateCases().Where(item =>
+            list.AddRange(CreateWindowCases(source));
+        list.AddRange(CreateAccurateCases().Where(item =>
             (item.Operation.Identity.Contains("sample-variance", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("accurate.mean", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("vector.median", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("vector.quantile", StringComparison.Ordinal)) &&
             (item.Name.StartsWith("random", StringComparison.Ordinal) || item.Name.StartsWith("equal-runs", StringComparison.Ordinal) ||
              item.Name.StartsWith("out-of-range", StringComparison.Ordinal) || item.Name.StartsWith("regression", StringComparison.Ordinal))));
+        var cases = list.ToArray();
+        var results = ExecuteSharingPrograms(
+            cases.Select(item => (item.Operation, item.Prototype, item.Inputs)).ToArray(),
+            (operation, prototype) => CompileCheckedForOptionSet(MathBlockWindowTestSupport.Windowed, operation, prototype, optionSet));
         var failures = new List<string>();
-        foreach (ref readonly var windowCase in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(cases))
+        for (var index = 0; index < cases.Length; index++)
         {
+            var windowCase = cases[index];
             var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
-            var cuda = ExecuteWithLaunchOptions(
-                MathBlockWindowTestSupport.Windowed, windowCase.Operation, windowCase.Prototype, windowCase.Inputs, optionSet);
+            var cuda = results[index];
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
         }
 
-        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {cases.Count} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
-        Assert.True(cases.Count >= LaunchWindowSources.Length * 17, $"Only {cases.Count} window cases ran.");
+        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {cases.Length} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
+        Assert.True(cases.Length >= LaunchWindowSources.Length * 17, $"Only {cases.Length} window cases ran.");
     }
 
     /// <summary>Verifies the elementwise forms and siblings, which stripe one row per thread over the clamped grid, match CoreCLR under the option set.</summary>
@@ -62,23 +66,20 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var cases = LaunchElementwiseSources.SelectMany(CreateElementwiseCases).ToArray();
+        var results = ExecuteSharingPrograms(
+            cases.Select(item => (item.Operation, item.Prototype ?? item.Inputs, item.Inputs)).ToArray(),
+            (operation, prototype) => CompileCheckedForOptionSet(MathBlockCatalog.Standard, operation, prototype, optionSet));
         var failures = new List<string>();
         var caseCount = 0;
-        foreach (var source in LaunchElementwiseSources)
+        for (var index = 0; index < cases.Length; index++)
         {
-            foreach (var elementwiseCase in CreateElementwiseCases(source))
-            {
-                caseCount++;
-                var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
-                var cuda = ExecuteWithLaunchOptions(
-                    MathBlockCatalog.Standard,
-                    elementwiseCase.Operation,
-                    elementwiseCase.Prototype ?? elementwiseCase.Inputs,
-                    elementwiseCase.Inputs,
-                    optionSet);
-                if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                    failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
-            }
+            var elementwiseCase = cases[index];
+            caseCount++;
+            var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
+            var cuda = results[index];
+            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
         }
 
         Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {caseCount} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
@@ -196,8 +197,7 @@ public sealed partial class MathBlockCudaWorkerTests
         return values;
     }
 
-    // Compiles the operation with CompileWithOptions for the named option set and runs it on the inputs. The program's own launches are checked
-    // against the option set: the block size of every kernel but the scalar family, and a grid within MaximumGridX.
+    // Compiles the operation for the named option set and runs it on the inputs.
     private static MathBlockValue ExecuteWithLaunchOptions(
         MathBlockRegistry registry,
         MathBlockOperation operation,
@@ -205,19 +205,40 @@ public sealed partial class MathBlockCudaWorkerTests
         MathBlockValue[] inputs,
         string optionSet)
     {
+        using var compiled = CompileCheckedForOptionSet(registry, operation, prototype, optionSet);
+        return compiled.Execute(NameWindowInputs(inputs))["result"];
+    }
+
+    // Compiles the operation with CompileWithOptions for the named option set. The program's own launches are checked against the option set:
+    // the block size of every kernel but the scalar family, and a grid within MaximumGridX.
+    private static MathBlocksCUDAProgram CompileCheckedForOptionSet(
+        MathBlockRegistry registry,
+        MathBlockOperation operation,
+        MathBlockValue[] prototype,
+        string optionSet)
+    {
         var program = BuildSingleOperationProgram(registry, operation, prototype);
         var named = NameWindowInputs(prototype);
         var options = CreateLaunchOptions(optionSet, program, named);
-        using var compiled = CompileForOptionSet(optionSet, program, named, ref options);
-        foreach (var launch in compiled.Launches)
+        var compiled = CompileForOptionSet(optionSet, program, named, ref options);
+        try
         {
-            Assert.True(launch.Blocks >= 1 && launch.Blocks <= options.MaximumGridX, $"{optionSet}: {launch.Operation} launched {launch.Blocks} blocks.");
-            Assert.True(
-                launch.ThreadsPerBlock == options.BlockSize || launch.ThreadsPerBlock == 1,
-                $"{optionSet}: {launch.Operation} launched {launch.ThreadsPerBlock} threads per block.");
-            Assert.True(launch.Blocks == launch.WantedBlocks || launch.ClampedBy is not null, $"{optionSet}: {launch.Operation} lost blocks without naming a clamp.");
+            foreach (var launch in compiled.Launches)
+            {
+                Assert.True(launch.Blocks >= 1 && launch.Blocks <= options.MaximumGridX, $"{optionSet}: {launch.Operation} launched {launch.Blocks} blocks.");
+                Assert.True(
+                    launch.ThreadsPerBlock == options.BlockSize || launch.ThreadsPerBlock == 1,
+                    $"{optionSet}: {launch.Operation} launched {launch.ThreadsPerBlock} threads per block.");
+                Assert.True(launch.Blocks == launch.WantedBlocks || launch.ClampedBy is not null, $"{optionSet}: {launch.Operation} lost blocks without naming a clamp.");
+            }
         }
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        catch
+        {
+            compiled.Dispose();
+            throw;
+        }
+
+        return compiled;
     }
 
     // Compiles with the options. For "block-device-maximum" the block size is the device's maximum, which a kernel whose register use limits it
