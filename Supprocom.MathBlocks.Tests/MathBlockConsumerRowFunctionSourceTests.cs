@@ -60,7 +60,11 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
     {
         var text = MathBlockCudaDeviceModule.ConsumerRowFunctionSource;
 
-        Assert.Contains(text, MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
+        // The text opens with the flush-to-zero guard, as every source a consumer can compile does, and then is the module source's own row-function text.
+        Assert.StartsWith("// MathBlocks: this source does not compile with flush-to-zero on", text, StringComparison.Ordinal);
+        Assert.StartsWith("// MathBlocks: this source does not compile with flush-to-zero on", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
+        var rowFunctions = text[text.IndexOf("// Per-row arithmetic for a consumer's fused kernel", StringComparison.Ordinal)..];
+        Assert.Contains(rowFunctions, MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
         var signatures = MathBlockCudaDeviceModule.RowFunctionSignatures.Split(';');
         for (var index = 0; index < signatures.Length; index++)
             Assert.Contains(signatures[index] + "\n", text, StringComparison.Ordinal);
