@@ -875,7 +875,13 @@ internal static unsafe class VectorModule
                 if (!mathblocks_set_vector_shape(output, first->count))
                     break;
                 if (thread == 0)
-                    mathblocks_copy_and_sort(first, output);
+                {
+                    // An empty vector needs no scratch; every other one merges through it.
+                    if (first->count > 0 && output->scratch_pointer == 0)
+                        output->valid = 0;
+                    else
+                        mathblocks_copy_and_sort(first, output);
+                }
                 break;
             case 46:
                 if (!mathblocks_set_vector_shape(output, first->count))
