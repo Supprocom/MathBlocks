@@ -292,6 +292,8 @@ internal static class WindowCudaBlockCatalog
             return 1;
         if (width is not { } planned)
             return 256;
+        // UGG override: UGG7001
+        // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 

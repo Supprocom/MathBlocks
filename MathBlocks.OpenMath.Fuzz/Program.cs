@@ -20,6 +20,8 @@ if (args.Length != 0)
 
 Fuzzer.LibFuzzer.Run(source =>
 {
+    // UGG override: UGG7001
+    // Why: this is the fuzzer's own input size, chosen to keep each run short, and it limits nothing in the library.
     if (source.Length <= MaximumInputBytes)
         Exercise(source.ToArray());
 });

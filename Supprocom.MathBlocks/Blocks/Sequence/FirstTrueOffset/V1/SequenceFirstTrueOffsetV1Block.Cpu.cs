@@ -82,6 +82,8 @@ public static partial class MathBlockVectorMath
         var length = rowValid.Length;
         if (length == 0)
             return;
+        // UGG override: UGG7001
+        // Why: a stop is stored in an int as index * 4 + kind, so a longer series is scanned row by row.
         if (length > MaximumSegmentRows || !CountsFormSegments(counts))
         {
             for (var row = 0; row < length; row++)

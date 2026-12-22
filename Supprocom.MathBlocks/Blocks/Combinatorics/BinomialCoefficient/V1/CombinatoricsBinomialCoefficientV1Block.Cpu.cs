@@ -14,6 +14,8 @@ public static partial class MathBlockProbability
         if (k < 0 || k > n)
             return 0f;
         k = (int)Math.Min(k, n - k);
+        // UGG override: UGG7001
+        // Why: from k = 600 on the coefficient is above every float, so +Infinity is returned without running the loop.
         if (k >= 600)
             return float.PositiveInfinity;
         var result = 1f;
