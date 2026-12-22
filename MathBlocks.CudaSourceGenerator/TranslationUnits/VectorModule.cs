@@ -510,8 +510,12 @@ internal static unsafe class VectorModule
         bool maximum,
         float* value)
     {
+        // CoreCLR answers 0, valid, for an empty vector.
         if (count <= 0)
-            return false;
+        {
+            *value = 0.0f;
+            return true;
+        }
         int selected = 0;
         for (int index = 1; index < count; index++)
             if (maximum ? values[index] > values[selected] : values[index] < values[selected]) selected = index;
@@ -750,7 +754,8 @@ internal static unsafe class VectorModule
             case 10:
                 if (thread == 0)
                 {
-                    if (first->count != second->count) output->valid = 0;
+                    // CoreCLR reads by the count of the first vector: equal counts, or an empty first vector (a sum of no products), are valid.
+                    if (first->count != second->count && first->count != 0) output->valid = 0;
                     else
                     {
                         output->scalar_value = mathblocks_compensated_product_sum(a, b, first->count);
@@ -1082,11 +1087,9 @@ internal static unsafe class VectorModule
                     break;
                 if (thread == 0)
                 {
+                    // CoreCLR: an empty vector standardizes to an empty valid vector.
                     if (first->count <= 0)
-                    {
-                        output->valid = 0;
                         break;
-                    }
                     float mean = 0.0f;
                     float deviation = 0.0f;
                     mathblocks_vector_standardize_moments(a, first->count, &mean, &deviation);
