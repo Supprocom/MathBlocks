@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.7.3</Version>
-    <AssemblyVersion>0.7.3.0</AssemblyVersion>
+    <Version>0.7.4</Version>
+    <AssemblyVersion>0.7.4.0</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -19,7 +19,36 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.0 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
+    <PackageReleaseNotes>Security update. This version fixes faults that certain input could trigger in earlier versions. We recommend that you update.
+
+Rebuild your app and compile your CUDA kernels again.
+The data slots that your app and a kernel share have a new layout (MathBlockCudaDeviceModule.AbiVersion is now 3). This concerns you if your own kernels use these slots. MathBlocksCUDAWorker, row functions and fused expressions need no change from you.
+Results from a kernel compiled with an older version read as invalid. If your own code marks a result slot as valid before the launch, old data in it can read as a result. So check the kernel before the first launch: its symbol mathblocks_abi_version (MathBlockCudaDeviceModule.AbiVersionSymbol) must equal AbiVersion. Older kernels don't have that symbol.
+If you fill vector slots yourself, set columns to 1, also for an empty vector.
+Stored data that is tied to the ABI fingerprint of an older version is rejected.
+
+Now the same on CUDA as on CoreCLR:
+- The 106 elementwise operations with empty vectors, in kernels that call the dispatcher. If every vector argument was empty, the result was invalid instead of empty. If only one was empty, the result was valid although CoreCLR says invalid.
+- matrix.maximal-minors with at least 2 rows and at least 2 more columns than rows: CUDA returned the right values in a different order.
+- Square roots in kernels compiled with --prec-sqrt=false: the last bit could differ.
+
+Now imported correctly:
+- Numbers with a base: 10 in base 16 is 16, not 10. A base that isn't supported is refused.
+- An operator element whose definitionURL doesn't name that operator is refused. Until now, the definitionURL was ignored.
+- The integer -0 is 0. A real -0.0 keeps its sign.
+
+MathBlockCudaValueCodec.SchemaDefinition described the data as 64-bit values. It has been 32-bit since 0.7.0, and the text now says so.
+
+Still different between CoreCLR and CUDA, planned for 0.7.5:
+- path.turning-point-count and path.zero-crossing-count with an empty path: CUDA returns 0, but CoreCLR says the result is invalid. Don't use that 0.
+- Many operations with a matrix that has 0 rows or 0 columns, as an input or as the result: CoreCLR gives a result, CUDA doesn't.
+- Empty inputs for which CoreCLR gives a result and CUDA doesn't: vector.arg-maximum, vector.arg-minimum, vector.dot, vector.standardize, statistics.weighted-mean, statistics.weighted-population-variance, matrix.outer-product, matrix.stack-rows, order.majorizes, shape.is-completely-monotone, graph.hodge-residual-norm.
+- Empty inputs that MathBlocks refuses to plan for CUDA: vector.concatenate, vector.slice, and with an empty graph graph.algebraic-connectivity, graph.connected-component-count, graph.degree, graph.is-connected, graph.minimum-spanning-forest, graph.page-rank, graph.to-directed-adjacency, graph.triangle-count, graph.undirected-adjacency-matrix, graph.undirected-laplacian and graph.weighted-degree.
+- graph.hodge-potential for a graph with one vertex: can be invalid on CUDA.
+- matrix.smallest-symmetric-eigenvalue and matrix.largest-symmetric-eigenvalue for matrices with entries near the largest 32-bit number: can be invalid on CUDA where CoreCLR returns a number.
+
+This version comes with version 4.0 of the Supprocom Commercial License.
+Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.0 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
 Security support until December 2031</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
