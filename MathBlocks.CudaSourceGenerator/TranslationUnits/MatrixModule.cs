@@ -1121,21 +1121,33 @@ internal static unsafe class MatrixModule
             int row_mask = (1 << first->rows) - 1;
             int limit = 1 << first->columns;
             int output_index = 0;
-            for (int column_mask = 1; column_mask < limit; column_mask++)
+            // CoreCLR lists the column sets lexicographically (0 1, 0 2, 0 3, 1 2, ...). With column j at bit columns - 1 - j of the reversed mask,
+            // that order is the decreasing order of the reversed mask.
+            int reversed_mask = limit - 1;
+            while (reversed_mask >= 1)
             {
-                if (mathblocks_pop_count(column_mask) != first->rows)
-                    continue;
-                mathblocks_matrix_submatrix_from_masks(
-                    a,
-                    first->columns,
-                    row_mask,
-                    column_mask,
-                    first->rows,
-                    submatrix);
-                result[output_index++] = mathblocks_matrix_determinant(
-                    submatrix,
-                    first->rows,
-                    work);
+                if (mathblocks_pop_count(reversed_mask) == first->rows)
+                {
+                    int column_mask = 0;
+                    for (int column = 0; column < first->columns; column++)
+                    {
+                        if (((reversed_mask >> column) & 1) != 0)
+                            column_mask += 1 << (first->columns - 1 - column);
+                    }
+                    mathblocks_matrix_submatrix_from_masks(
+                        a,
+                        first->columns,
+                        row_mask,
+                        column_mask,
+                        first->rows,
+                        submatrix);
+                    result[output_index] = mathblocks_matrix_determinant(
+                        submatrix,
+                        first->rows,
+                        work);
+                    output_index += 1;
+                }
+                reversed_mask -= 1;
             }
             mathblocks_set_vector_shape(output, output_index);
             for (int index = 0; index < output_index; index++)
