@@ -19,8 +19,10 @@ namespace Supprocom.MathBlocks;
 /// </para>
 /// <para>
 /// An <c>elementwise.*</c> form holds its fill in each row whose source result is invalid, and that row is not valid
-/// in the row validity of the outputs it reaches. Its values stay finite, so it never sets its mask bit. An
+/// in the row validity of the outputs it reaches. Its values stay finite, so on CoreCLR it never sets its mask bit. An
 /// <c>elementwise-valid.*</c> sibling gives whether each row was computed. Scalar arguments are broadcast to every row.
+/// The CUDA source also sets the bit of an elementwise node, or of <c>vector.power</c> for its exponent, when a scalar
+/// input the node takes is not finite.
 /// </para>
 /// </remarks>
 public sealed class MathBlockFusedExpression
