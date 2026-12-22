@@ -665,18 +665,22 @@ internal static partial class MathBlockSpanKernels
             var slice = output[..rows];
             for (var start = 0; start < rows; start++)
             {
+                var largest = 0f;
+                for (var index = 0; index < width; index++)
+                    largest = MathBlockSquareScale.Larger(largest, values[start + index]);
+                var scale = MathBlockSquareScale.Of(largest);
                 var mean = 0f;
                 for (var index = 0; index < width; index++)
-                    mean += values[start + index];
+                    mean += values[start + index] * scale;
                 mean /= width;
                 var sumSquares = 0f;
                 for (var index = 0; index < width; index++)
                 {
-                    var difference = values[start + index] - mean;
+                    var difference = values[start + index] * scale - mean;
                     sumSquares += difference * difference;
                 }
 
-                var deviation = Math.Sqrt(sumSquares / width);
+                var deviation = Math.Sqrt(sumSquares / width) / scale;
                 slice[start] = variance ? deviation * deviation : deviation;
             }
 

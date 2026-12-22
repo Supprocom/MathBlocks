@@ -44,6 +44,15 @@ internal static unsafe class WindowModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_standard_deviation([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -447,20 +456,21 @@ internal static unsafe class WindowModule
         // its branch on the variance (an overflowed variance makes the deviation NaN there; here it makes the window
         // invalid) and without a return at the first quotient that is not finite, so that every row takes the same path
         // whatever the values. The variance is never negative, so the square root is that of mathblocks_square_root.
-        float mean = mathblocks_compensated_sum(values, count) / count;
+        float scale = mathblocks_square_values_scale(values, count);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - mean;
+            float difference = values[index] * scale - mean;
             variance += difference * difference;
         }
         variance /= count;
         float deviation = MathF.Sqrt(variance);
         bool finite = float.IsFinite(variance);
         for (int index = 0; index < count; index++)
-            if (!float.IsFinite((values[index] - mean) / deviation))
+            if (!float.IsFinite((values[index] * scale - mean) / deviation))
                 finite = false;
-        *value = (values[count - 1] - mean) / deviation;
+        *value = (values[count - 1] * scale - mean) / deviation;
         return finite;
     }
 
@@ -569,12 +579,15 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0)
                     return false;
+                if (source == 13 || source == 19)
+                {
+                    *value = mathblocks_statistics_standard_deviation(a, count, source == 19);
+                    break;
+                }
                 float variance = mathblocks_statistics_population_variance(a, count);
-                if (source == 19 || source == 20)
+                if (source == 20)
                     variance = variance * count / (count - 1.0f);
-                *value = source == 13 || source == 19
-                    ? mathblocks_square_root(variance)
-                    : variance;
+                *value = variance;
                 break;
             }
             case 15:

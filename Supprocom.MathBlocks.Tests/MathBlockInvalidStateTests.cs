@@ -72,8 +72,6 @@ public sealed class MathBlockInvalidStateTests
                 [Vector(1.4e-45f, -1.58e-37f, -17.27875959474386f, -0.8325065752238905f), Vector(-3.496470870518605f, -11.96980468906019f, 9.27e37f, -729.5969940812662f)]),
             ["statistics.autocorrelation/variance-overflow"] = ("statistics.autocorrelation@1", () =>
                 [Vector(1.2e38f, -4.440892098500626e-16f, -22.450293565523026f, 0.0037950201825623286f), Scalar(2f)]),
-            ["vector.standardize/variance-overflow"] = ("vector.standardize@1", () =>
-                [Vector(3.4e38f, -9.05e29f, 710.0904103212077f)]),
             ["geometry.simplicial-depth/coordinate-overflow"] = ("geometry.simplicial-depth@1", () =>
                 [Points((698.0421626654253f, 0.7817012842080717f), (-22.194671885609296f, 3.4e38f), (-3.80572792044629f, -708.0863943344233f)),
                     Points((-0.9999999999999934f, 7.274205695928337f))]),

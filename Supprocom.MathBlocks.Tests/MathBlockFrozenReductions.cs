@@ -194,10 +194,24 @@ internal static class MathBlockFrozenReductions
         return numerator / Sum(weights);
     }
 
-    /// <summary>The frozen standardize; the elements come back as an array.</summary>
+    // The values times the power of two that keeps their squared deviations in range, written out apart from the library:
+    // 1 when the largest magnitude is in [2^-30, 2^47); else it brings the magnitude into that range. A NaN or infinity
+    // gives the scale NaN.
+    private static float[] SquareScaled(IReadOnlyList<float> values)
+    {
+        var finite = values.All(float.IsFinite);
+        var largest = finite && values.Count > 0 ? values.Max(MathF.Abs) : 0f;
+        var exponent = largest == 0f ? -127 : Math.Max(-127, MathF.ILogB(largest));
+        var power = exponent >= 47 ? 46 - exponent : exponent < -30 ? -exponent : 0;
+        var scale = finite ? MathF.ScaleB(1f, power) : float.NaN;
+        return [.. values.Select(value => value * scale)];
+    }
+
+    /// <summary>The frozen standardize, on the scaled values; the elements come back as an array.</summary>
     public static float[] Standardize(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var variance = 0f;
         for (var index = 0; index < values.Count; index++)

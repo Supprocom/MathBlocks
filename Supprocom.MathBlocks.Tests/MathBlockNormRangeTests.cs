@@ -130,6 +130,9 @@ public sealed class MathBlockNormRangeTests
     internal static void AssertBits(float expected, float actual) =>
         Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(actual));
 
+    internal static void AssertBits(IReadOnlyList<float> expected, IReadOnlyList<float> actual) =>
+        Assert.Equal(expected.Select(BitConverter.SingleToInt32Bits), actual.Select(BitConverter.SingleToInt32Bits));
+
     internal static float[] Scale(float[] values, int exponent) => [.. values.Select(value => MathF.ScaleB(value, exponent))];
 
     // Six values near 2^-80, then six near 2^60.

@@ -161,6 +161,24 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
+    // mathblocks_compensated_sum of the scaled values.
+    [CudaDevice]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = values[index] * scale;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
     [CudaDevice]
     private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count)
     {
@@ -606,17 +624,21 @@ internal static unsafe class VectorModule
         [CudaReadOnly] float* values,
         int count,
         float* mean,
-        float* deviation)
+        float* deviation,
+        float* scale)
     {
-        float average = mathblocks_compensated_sum(values, count) / count;
+        // The moments of the values times *scale; a standardized value has no unit of the values, so nothing is scaled back.
+        float power = mathblocks_square_values_scale(values, count);
+        float average = mathblocks_scaled_sum(values, count, power) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - average;
+            float difference = values[index] * power - average;
             variance += difference * difference;
         }
         variance /= count;
         *mean = average;
+        *scale = power;
         // A variance that overflowed would divide every difference by an infinity and give zeros; NaN (invalid) instead.
         *deviation = float.IsFinite(variance) ? mathblocks_square_root(variance) : mathblocks_quiet_nan();
     }
@@ -1158,10 +1180,11 @@ internal static unsafe class VectorModule
                         break;
                     float mean = 0.0f;
                     float deviation = 0.0f;
-                    mathblocks_vector_standardize_moments(a, first->count, &mean, &deviation);
+                    float scale = 1.0f;
+                    mathblocks_vector_standardize_moments(a, first->count, &mean, &deviation, &scale);
                     for (int index = 0; index < first->count; index++)
                     {
-                        result[index] = (a[index] - mean) / deviation;
+                        result[index] = (a[index] * scale - mean) / deviation;
                         if (!float.IsFinite(result[index])) output->valid = 0;
                     }
                 }

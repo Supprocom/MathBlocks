@@ -28,6 +28,12 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -69,6 +75,27 @@ internal static unsafe class StatisticsModule
             sum += difference * difference;
         }
         return sum / count;
+    }
+
+    // The population or sample standard deviation: the variance of the values times their scale, and the root divided by it.
+    [CudaDevice]
+    private static float mathblocks_statistics_standard_deviation(
+        [CudaReadOnly] float* values,
+        int count,
+        bool sample)
+    {
+        float scale = mathblocks_square_values_scale(values, count);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
+        float sum = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float difference = values[index] * scale - mean;
+            sum += difference * difference;
+        }
+        float variance = sum / count;
+        if (sample)
+            variance = variance * count / (count - 1.0f);
+        return mathblocks_square_root(variance) / scale;
     }
 
     [CudaDevice]
@@ -904,12 +931,15 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
+                    if (opcode == 15 || opcode == 21)
+                    {
+                        output->scalar_value = mathblocks_statistics_standard_deviation(a, first->count, opcode == 21);
+                        break;
+                    }
                     float variance = mathblocks_statistics_population_variance(a, first->count);
-                    if (opcode == 21 || opcode == 22)
+                    if (opcode == 22)
                         variance = variance * first->count / (first->count - 1.0f);
-                    output->scalar_value = opcode == 15 || opcode == 21
-                        ? mathblocks_square_root(variance)
-                        : variance;
+                    output->scalar_value = variance;
                     break;
                 }
                 case 17:
