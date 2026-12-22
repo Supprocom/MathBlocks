@@ -6,7 +6,8 @@ public static partial class MathBlockProbability
     public static float Factorial(int value)
     {
         var result = 1f;
-        for (var index = 2; index <= value; index++)
+        // 35! is already +infinity in single precision and stays +infinity, so the product stops at 35.
+        for (var index = 2; index <= Math.Min(value, 35); index++)
             result *= index;
         return result;
     }
