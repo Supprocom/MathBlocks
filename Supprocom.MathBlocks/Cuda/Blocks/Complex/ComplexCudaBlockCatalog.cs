@@ -124,13 +124,18 @@ internal static class ComplexCudaBlockCatalog
             return isfinite(value.real) && isfinite(value.imaginary);
         }
 
-        __device__ void mathblocks_complex_shape(MathBlockSlot* output, int count)
+        __device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count)
         {
-            output->rows = count;
-            output->columns = 0;
-            output->count = count;
-            if (count < 0 || count > output->capacity)
-                output->valid = 0;
+            bool fits = mathblocks_result_fits(output, count);
+            if (threadIdx.x == 0)
+            {
+                output->rows = count;
+                output->columns = 0;
+                output->count = count;
+                if (!fits)
+                    output->valid = 0;
+            }
+            return fits;
         }
 
         extern "C" __global__ void mathblocks_complex(
@@ -215,6 +220,12 @@ internal static class ComplexCudaBlockCatalog
                 output->rows = 0;
                 output->columns = 0;
                 output->count = 1;
+                // A complex scalar takes one element of the output.
+                if (!mathblocks_result_fits(output, 1))
+                {
+                    output->valid = 0;
+                    return;
+                }
                 result[0] = value;
                 if (!mathblocks_complex_finite(value)) output->valid = 0;
                 return;
@@ -222,9 +233,10 @@ internal static class ComplexCudaBlockCatalog
 
             if (opcode == 14)
             {
+                if (!mathblocks_complex_shape(output, first->count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_complex_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
                 __syncthreads();
@@ -237,7 +249,8 @@ internal static class ComplexCudaBlockCatalog
 
             if (opcode >= 15 && opcode <= 17)
             {
-                if (thread == 0) mathblocks_complex_shape(output, first->count);
+                if (!mathblocks_complex_shape(output, first->count))
+                    return;
                 __syncthreads();
                 double* projected = (double*)output->data_pointer;
                 for (int index = thread; output->valid && index < first->count; index += blockDim.x)
@@ -252,13 +265,19 @@ internal static class ComplexCudaBlockCatalog
             if (opcode == 18)
             {
                 int count = first->count;
+                long long cells = (long long)count * count;
                 if (thread == 0)
                 {
                     output->rows = count;
                     output->columns = count;
-                    output->count = count * count;
-                    if (count <= 0 || count != second->count || output->count > output->capacity)
+                    output->count = cells > 2147483647LL ? -1 : (int)cells;
+                    if (count <= 0 || count != second->count)
                         output->valid = 0;
+                }
+                if (!mathblocks_result_fits(output, cells))
+                {
+                    if (thread == 0) output->valid = 0;
+                    return;
                 }
                 // The shape check above holds for the whole block before an element is read.
                 __syncthreads();
@@ -294,9 +313,10 @@ internal static class ComplexCudaBlockCatalog
 
             if (opcode == 19)
             {
+                if (!mathblocks_complex_shape(output, first->count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_complex_shape(output, first->count);
                     if (first->count <= 0) output->valid = 0;
                 }
                 __syncthreads();
@@ -322,9 +342,10 @@ internal static class ComplexCudaBlockCatalog
 
             if (opcode == 20)
             {
+                if (!mathblocks_complex_shape(output, first->count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_complex_shape(output, first->count);
                     if (first->count <= 0) output->valid = 0;
                 }
                 __syncthreads();

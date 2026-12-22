@@ -193,15 +193,15 @@ internal static class ProbabilityCudaBlockCatalog
 
             if (opcode == 3)
             {
-                if (thread == 0)
+                // The domain test reads only the input, so every thread takes the same exit before the barrier below.
+                if (first->count > 20)
                 {
-                    if (first->count > 20)
-                    {
+                    if (thread == 0)
                         output->valid = 0;
-                        return;
-                    }
-                    mathblocks_set_vector_shape(output, (1 << first->count) - 1);
+                    return;
                 }
+                if (!mathblocks_set_vector_shape(output, (1 << first->count) - 1))
+                    return;
                 __syncthreads();
                 for (int mask = thread + 1; output->valid && mask <= output->count; mask += blockDim.x)
                 {
@@ -216,7 +216,8 @@ internal static class ProbabilityCudaBlockCatalog
             if (opcode == 19)
             {
                 int count = first->count <= 1 ? 1 : first->count - 1;
-                if (thread == 0) mathblocks_set_vector_shape(output, count);
+                if (!mathblocks_set_vector_shape(output, count))
+                    return;
                 __syncthreads();
                 if (first->count <= 1)
                 {
@@ -241,7 +242,8 @@ internal static class ProbabilityCudaBlockCatalog
                     }
                     for (int index = 0; index < first->count; index++)
                         if (a[index] < 0.0) output->valid = 0;
-                    mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        return;
                     if (opcode == 24)
                     {
                         double total = mathblocks_compensated_sum(a, first->count);
@@ -333,6 +335,7 @@ internal static class ProbabilityCudaBlockCatalog
                     if (!mathblocks_probability_integer(second->scalar_value, &first_count) || first_count <= 0 ||
                         !mathblocks_probability_integer(third->scalar_value, &second_count) || second_count <= 0 ||
                         !mathblocks_probability_integer(fourth->scalar_value, &condition_count) || condition_count <= 0 ||
+                        (long long)first_count * second_count > first->count ||
                         (long long)first_count * second_count * condition_count != first->count || scratch == nullptr)
                     {
                         output->valid = 0;
@@ -507,8 +510,9 @@ internal static class ProbabilityCudaBlockCatalog
                     output->valid = 0;
                     return;
                 }
+                if (!mathblocks_complex_shape(output, 3))
+                    return;
                 MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
-                mathblocks_complex_shape(output, 3);
                 double constant = a[0];
                 double linear = a[1];
                 double quadratic = a[2];

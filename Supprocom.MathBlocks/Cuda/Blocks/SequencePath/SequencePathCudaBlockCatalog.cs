@@ -18,32 +18,36 @@ internal static class SequencePathCudaBlockCatalog
             return mathblocks_nonnegative_integer(value, result) && *result > 0;
         }
 
-        __device__ void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count)
+        __device__ bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count)
         {
-            output->rows = count;
-            output->columns = 0;
-            output->count = count;
-            if (count < 0 || count > output->capacity)
+            bool fits = mathblocks_result_fits(output, count);
+            if (threadIdx.x == 0)
             {
-                output->valid = 0;
-                return;
+                output->rows = count;
+                output->columns = 0;
+                output->count = count;
+                if (!fits)
+                    output->valid = 0;
             }
+            return fits;
         }
 
-        __device__ void mathblocks_sequence_set_matrix_shape(
+        __device__ bool mathblocks_sequence_set_matrix_shape(
             MathBlockSlot* output,
             int rows,
             int columns)
         {
             long long count = (long long)rows * columns;
-            output->rows = rows;
-            output->columns = columns;
-            output->count = count > 2147483647LL ? -1 : (int)count;
-            if (rows < 0 || columns < 0 || count > output->capacity)
+            bool fits = rows >= 0 && columns >= 0 && mathblocks_result_fits(output, count);
+            if (threadIdx.x == 0)
             {
-                output->valid = 0;
-                return;
+                output->rows = rows;
+                output->columns = columns;
+                output->count = count > 2147483647LL ? -1 : (int)count;
+                if (!fits)
+                    output->valid = 0;
             }
+            return fits;
         }
 
         __device__ unsigned long long mathblocks_sequence_order_key(double value)
@@ -427,7 +431,8 @@ internal static class SequencePathCudaBlockCatalog
                     if (thread == 0)
                     {
                         int count = first->count + second->count - 1;
-                        mathblocks_sequence_set_vector_shape(output, count);
+                        if (!mathblocks_sequence_set_vector_shape(output, count))
+                            break;
                         if (first->count <= 0 || second->count <= 0)
                             output->valid = 0;
                         for (int index = 0; output->valid && index < count; index++)
@@ -446,16 +451,15 @@ internal static class SequencePathCudaBlockCatalog
                 case 1:
                 {
                     int lag = 0;
-                    if (thread == 0)
+                    if (!mathblocks_sequence_positive_integer(second->scalar_value, &lag) || lag >= first->count)
                     {
-                        if (!mathblocks_sequence_positive_integer(second->scalar_value, &lag) || lag >= first->count)
-                            output->valid = 0;
-                        else
-                            mathblocks_sequence_set_vector_shape(output, first->count - lag);
-                        output->scalar_value = (double)lag;
+                        if (thread == 0) output->valid = 0;
+                        break;
                     }
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count - lag))
+                        break;
+                    if (thread == 0) output->scalar_value = (double)lag;
                     __syncthreads();
-                    lag = (int)output->scalar_value;
                     for (int index = thread; output->valid && index < output->count; index += blockDim.x)
                         result[index] = a[index + lag] - a[index];
                     break;
@@ -464,7 +468,8 @@ internal static class SequencePathCudaBlockCatalog
                     if (thread == 0)
                     {
                         double alpha = second->scalar_value;
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         if (first->count <= 0 || !(alpha > 0.0 && alpha <= 1.0))
                             output->valid = 0;
                         if (output->valid)
@@ -491,7 +496,8 @@ internal static class SequencePathCudaBlockCatalog
                         }
                         else
                         {
-                            mathblocks_sequence_set_vector_shape(output, first->count - width + 1);
+                            if (!mathblocks_sequence_set_vector_shape(output, first->count - width + 1))
+                                break;
                             int* deque = (int*)scratch;
                             int head = 0;
                             int tail = 0;
@@ -523,7 +529,8 @@ internal static class SequencePathCudaBlockCatalog
                         }
                         else
                         {
-                            mathblocks_sequence_set_vector_shape(output, first->count - width + 1);
+                            if (!mathblocks_sequence_set_vector_shape(output, first->count - width + 1))
+                                break;
                             mathblocks_sequence_rolling_sum(a, first->count, width, result);
                             if (opcode == 4)
                             {
@@ -538,28 +545,23 @@ internal static class SequencePathCudaBlockCatalog
                 case 7:
                 {
                     int width = 0;
-                    double probability = 0.0;
+                    double probability = opcode == 5 ? 0.5 : third->scalar_value;
+                    if (!mathblocks_sequence_positive_integer(second->scalar_value, &width) ||
+                        width > first->count || !(probability >= 0.0 && probability <= 1.0) ||
+                        (width > 1 && scratch == nullptr))
+                    {
+                        if (thread == 0) output->valid = 0;
+                        break;
+                    }
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count - width + 1))
+                        break;
                     if (thread == 0)
                     {
-                        probability = opcode == 5 ? 0.5 : third->scalar_value;
-                        if (!mathblocks_sequence_positive_integer(second->scalar_value, &width) ||
-                            width > first->count || !(probability >= 0.0 && probability <= 1.0) ||
-                            (width > 1 && scratch == nullptr))
-                        {
-                            output->valid = 0;
-                        }
-                        else
-                        {
-                            mathblocks_sequence_set_vector_shape(output, first->count - width + 1);
-                        }
+                        // The order ranks below read the width from the slot; thread 0 then reuses both fields for the work counters.
                         output->scalar_value = probability;
                         output->boolean_value = width;
                     }
                     __syncthreads();
-                    width = output->boolean_value;
-                    probability = output->scalar_value;
-                    if (!output->valid)
-                        break;
                     if (width == 1)
                     {
                         for (int index = thread; index < first->count; index += blockDim.x)
@@ -810,7 +812,8 @@ internal static class SequencePathCudaBlockCatalog
                         }
                         else
                         {
-                            mathblocks_sequence_set_vector_shape(output, first->count - width + 1);
+                            if (!mathblocks_sequence_set_vector_shape(output, first->count - width + 1))
+                                break;
                             for (int start = 0; start < output->count; start++)
                             {
                                 double mean = 0.0;
@@ -834,7 +837,8 @@ internal static class SequencePathCudaBlockCatalog
                 case 11:
                     if (thread == 0)
                     {
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         if (!mathblocks_sequence_is_power_of_two(first->count) || scratch == nullptr)
                         {
                             output->valid = 0;
@@ -863,7 +867,8 @@ internal static class SequencePathCudaBlockCatalog
                 case 12:
                     if (thread == 0)
                     {
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         if (!mathblocks_sequence_is_power_of_two(first->count))
                         {
                             output->valid = 0;
@@ -894,7 +899,8 @@ internal static class SequencePathCudaBlockCatalog
                 case 13:
                     if (thread == 0)
                     {
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         double sum = 0.0;
                         for (int index = 0; index < first->count; index++)
                         {
@@ -963,7 +969,8 @@ internal static class SequencePathCudaBlockCatalog
                     {
                         double lower = second->scalar_value;
                         double upper = third->scalar_value;
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         if (!(lower < upper))
                         {
                             output->valid = 0;
@@ -986,7 +993,8 @@ internal static class SequencePathCudaBlockCatalog
                     if (thread == 0)
                     {
                         int rows = first->count == 0 ? 0 : 2 * first->count - 1;
-                        mathblocks_sequence_set_matrix_shape(output, rows, 2);
+                        if (!mathblocks_sequence_set_matrix_shape(output, rows, 2))
+                            break;
                         if (first->count <= 0)
                         {
                             output->valid = 0;
@@ -1101,7 +1109,8 @@ internal static class SequencePathCudaBlockCatalog
                 case 24:
                     if (thread == 0)
                     {
-                        mathblocks_sequence_set_vector_shape(output, first->count);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                            break;
                         if (first->count <= 0)
                         {
                             output->valid = 0;
@@ -1138,7 +1147,7 @@ internal static class SequencePathCudaBlockCatalog
                             {
                                 if (index < first->count && a[index] == a[start])
                                     continue;
-                                if (count >= output->capacity)
+                                if (!mathblocks_result_fits(output, (long long)count + 1))
                                 {
                                     output->count = output->capacity == 2147483647
                                         ? -1
@@ -1164,7 +1173,8 @@ internal static class SequencePathCudaBlockCatalog
                 case 26:
                     if (thread == 0)
                     {
-                        mathblocks_sequence_set_vector_shape(output, first->columns);
+                        if (!mathblocks_sequence_set_vector_shape(output, first->columns))
+                            break;
                         if (first->rows <= 0)
                         {
                             output->valid = 0;
@@ -1180,8 +1190,13 @@ internal static class SequencePathCudaBlockCatalog
                     if (thread == 0)
                     {
                         int dimension = first->columns;
-                        int count = dimension * dimension * dimension;
-                        mathblocks_sequence_set_vector_shape(output, count);
+                        // The cube is formed in two steps. A square past int.MaxValue already exceeds every capacity; up to there the cube stays inside
+                        // 64 bits. The 32-bit products below run only after the size fits.
+                        long long square = (long long)dimension * dimension;
+                        long long cells = square > 2147483647LL ? -1LL : square * dimension;
+                        int count = cells > 2147483647LL ? -1 : (int)cells;
+                        if (!mathblocks_sequence_set_vector_shape(output, count))
+                            break;
                         if (first->rows < 1 || scratch == nullptr)
                         {
                             output->valid = 0;
@@ -1227,7 +1242,8 @@ internal static class SequencePathCudaBlockCatalog
                     if (thread == 0)
                     {
                         int dimension = first->columns;
-                        mathblocks_sequence_set_matrix_shape(output, dimension, dimension);
+                        if (!mathblocks_sequence_set_matrix_shape(output, dimension, dimension))
+                            break;
                         if (scratch == nullptr)
                         {
                             output->valid = 0;
@@ -1289,7 +1305,8 @@ internal static class SequencePathCudaBlockCatalog
                         }
                         else
                         {
-                            mathblocks_sequence_set_matrix_shape(output, state_count, state_count);
+                            if (!mathblocks_sequence_set_matrix_shape(output, state_count, state_count))
+                                break;
                             for (int index = 0; output->valid && index < output->count; index++)
                                 result[index] = 0.0;
                             for (int index = 0; output->valid && index < first->count; index++)
