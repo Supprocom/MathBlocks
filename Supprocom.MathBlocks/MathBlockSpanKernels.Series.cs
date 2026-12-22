@@ -964,7 +964,7 @@ internal static partial class MathBlockSpanKernels
         {
             var matrix = inputs[0].AsMatrix();
             var vector = inputs[1].AsVector().Span;
-            if (matrix.Rows > 0 && vector.Length < matrix.Columns)
+            if (vector.Length != matrix.Columns)
                 return Invalid(context);
             var rows = matrix.Rows;
             RequireLength(output, rows);
