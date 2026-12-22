@@ -624,7 +624,7 @@ internal static class ProbabilityCudaBlockCatalog
                 double value = 0.0;
                 int start = opcode == 25 ? 0 : count;
                 int end = count;
-                for (int index = start; index <= end; index++)
+                for (long index = start; index <= end; index++)
                 {
                     double probability = rate == 0.0
                         ? (index == 0 ? 1.0 : 0.0)
