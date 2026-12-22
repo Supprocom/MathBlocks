@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
@@ -937,6 +938,20 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (!IsFormulaElement(element, "cn", MathMlNamespace))
             throw new FormatException("A formula number is invalid.");
         var type = GetFormulaAttribute(element, "type") ?? "real";
+        var baseText = GetFormulaAttribute(element, "base");
+        if (baseText is not null)
+        {
+            var radix = ParseFormulaRadix(baseText, text);
+            if (radix != 10)
+            {
+                if (type is not ("integer" or "real"))
+                {
+                    throw new FormatException(
+                        $"A Content MathML number of type '{type}' cannot have base '{baseText}': only integer and real numbers are read in another base (text '{text}').");
+                }
+                return ParseFormulaRadixNumber(text, radix, string.Equals(type, "real", StringComparison.Ordinal), baseText);
+            }
+        }
         if (string.Equals(type, "hexdouble", StringComparison.Ordinal))
             return ParseFormulaHexDouble(text);
         if (string.Equals(type, "integer", StringComparison.Ordinal))
@@ -948,6 +963,177 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException("A Content MathML number is invalid.");
         }
         return value;
+    }
+
+    private static int ParseFormulaRadix(string baseText, string numberText)
+    {
+        var trimmed = baseText.Trim(' ', '\t', '\r', '\n');
+        if (trimmed.Length == 0 ||
+            !int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var radix) ||
+            radix < 2 || radix > 36)
+        {
+            throw new FormatException(
+                $"The Content MathML base '{baseText}' is not an integer from 2 to 36 (number text '{numberText}'); digits above base 36 are application specific and not supported.");
+        }
+        return radix;
+    }
+
+    private static int RadixDigit(char character, int radix)
+    {
+        var digit = character is >= '0' and <= '9'
+            ? character - '0'
+            : character is >= 'a' and <= 'z'
+                ? character - 'a' + 10
+                : character is >= 'A' and <= 'Z'
+                    ? character - 'A' + 10
+                    : -1;
+        return digit >= 0 && digit < radix ? digit : -1;
+    }
+
+    /// <summary>Reads an integer or real number written in the given base and rounds the exact value once to a 32-bit float, ties to even.</summary>
+    private static float ParseFormulaRadixNumber(string text, int radix, bool allowFraction, string baseText)
+    {
+        var failure = $"A Content MathML number is invalid: text '{text}' is not a {(allowFraction ? "real" : "integer")} number in base {radix} (base attribute '{baseText}').";
+        var position = 0;
+        var negative = false;
+        if (text.Length > 0 && text[0] is '+' or '-')
+        {
+            negative = text[0] == '-';
+            position = 1;
+        }
+        var digits = new List<int>(text.Length);
+        var fractionDigits = 0;
+        var seenPoint = false;
+        var integerDigitCount = 0;
+        for (; position < text.Length; position++)
+        {
+            var character = text[position];
+            if (character == '.' && allowFraction && !seenPoint)
+            {
+                if (integerDigitCount == 0)
+                    throw new FormatException(failure);
+                seenPoint = true;
+                continue;
+            }
+            var digit = RadixDigit(character, radix);
+            if (digit < 0)
+                throw new FormatException(failure);
+            digits.Add(digit);
+            if (seenPoint)
+                fractionDigits++;
+            else
+                integerDigitCount++;
+        }
+        if (integerDigitCount == 0 || (seenPoint && fractionDigits == 0))
+            throw new FormatException(failure);
+        var start = 0;
+        while (start < digits.Count && digits[start] == 0)
+            start++;
+        if (start == digits.Count)
+            return negative && allowFraction ? -0f : 0f;
+        var bits = RoundRadixValue(digits, start, digits.Count - start, fractionDigits, radix, text, baseText);
+        return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
+    }
+
+    private static int RoundRadixValue(
+        List<int> digits,
+        int start,
+        int significant,
+        int fractionDigits,
+        int radix,
+        string text,
+        string baseText)
+    {
+        // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
+        // upper bound given by the first K digits round to the same float, every longer text rounds to it too; otherwise K doubles.
+        var log2Radix = Math.Log2(radix);
+        var count = Math.Min(significant, 64);
+        while (true)
+        {
+            var tail = significant - count;
+            var head = BigInteger.Zero;
+            for (var index = 0; index < count; index++)
+                head = (head * radix) + digits[start + index];
+            var scale = tail - fractionDigits;
+            var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
+            var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
+            if (lowEstimate > 130)
+            {
+                throw new FormatException(
+                    $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
+            }
+            if (highEstimate < -160)
+                return 0;
+            if (tail == 0)
+                return RequireFiniteSingle(RoundRatio(head, BigInteger.Pow(radix, fractionDigits)), text, baseText);
+            BigInteger numeratorLow;
+            BigInteger numeratorHigh;
+            BigInteger denominator;
+            if (scale >= 0)
+            {
+                var factor = BigInteger.Pow(radix, scale);
+                numeratorLow = head * factor;
+                numeratorHigh = (head + BigInteger.One) * factor;
+                denominator = BigInteger.One;
+            }
+            else
+            {
+                numeratorLow = head;
+                numeratorHigh = head + BigInteger.One;
+                denominator = BigInteger.Pow(radix, -scale);
+            }
+            var low = RoundRatio(numeratorLow, denominator);
+            var high = RoundRatio(numeratorHigh, denominator);
+            // The exact value lies between the two bounds. It is out of range only when both bounds are; when only the upper one is,
+            // more digits are read, down to the exact value.
+            if (low == high)
+                return RequireFiniteSingle(low, text, baseText);
+            count = Math.Min(significant, count * 2);
+        }
+    }
+
+    private const int SingleInfinityBits = 0x7F800000;
+
+    private static int RequireFiniteSingle(int bits, string text, string baseText)
+    {
+        if (bits == SingleInfinityBits)
+        {
+            throw new FormatException(
+                $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
+        }
+        return bits;
+    }
+
+    /// <summary>Rounds the positive ratio to a 32-bit float, ties to even, and returns the bit pattern without sign; a value that rounds beyond the largest float gives the bits of infinity.</summary>
+    private static int RoundRatio(BigInteger numerator, BigInteger denominator)
+    {
+        if (numerator.IsZero)
+            return 0;
+        var exponent = (int)(numerator.GetBitLength() - denominator.GetBitLength());
+        var below = exponent >= 0
+            ? numerator < (denominator << exponent)
+            : (numerator << -exponent) < denominator;
+        if (below)
+            exponent--;
+        var unitExponent = Math.Max(exponent, -126);
+        var shift = 23 - unitExponent;
+        var scaled = shift >= 0 ? numerator << shift : numerator;
+        var divisor = shift >= 0 ? denominator : denominator << -shift;
+        var quotient = BigInteger.DivRem(scaled, divisor, out var remainder);
+        var comparison = (remainder << 1).CompareTo(divisor);
+        if (comparison > 0 || (comparison == 0 && !quotient.IsEven))
+            quotient += BigInteger.One;
+        var significand = (long)quotient;
+        if (significand >= (1L << 24))
+        {
+            significand >>= 1;
+            unitExponent++;
+        }
+        if (unitExponent > 127)
+            return SingleInfinityBits;
+        return significand < (1L << 23)
+            ? (int)significand
+            : ((unitExponent + 127) << 23) | (int)(significand - (1L << 23));
     }
 
     private static float ParseFormulaArbitraryInteger(string text, string message)
@@ -1000,6 +1186,9 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             (IsFormulaElement(element, "cn", MathMlNamespace) &&
 string.Equals(GetFormulaAttribute(element, "type"), "integer", StringComparison.Ordinal)))
         {
+            var integerBase = GetFormulaAttribute(element, "base");
+            if (integerBase is not null && ParseFormulaRadix(integerBase, text) != 10)
+                throw new FormatException($"A formula integer is invalid: base '{integerBase}' is not supported here (text '{text}').");
             if (int.TryParse(
                     text,
                     NumberStyles.AllowLeadingSign,

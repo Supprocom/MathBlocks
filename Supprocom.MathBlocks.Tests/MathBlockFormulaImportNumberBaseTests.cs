@@ -1,0 +1,324 @@
+using System.Numerics;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Verifies that a Content MathML number written in a base is read in that base and rounded once to a 32-bit float.</summary>
+public sealed class MathBlockFormulaImportNumberBaseTests
+{
+    private const string MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
+
+    private static float ImportNumber(string cnAttributes, string text)
+    {
+        var source = $"<math xmlns=\"{MathMlNamespace}\"><cn{cnAttributes}>{text}</cn></math>";
+        var imported = MathBlockFormulaInterchange.Import(
+            source,
+            MathBlockFormulaFormat.ContentMathMl,
+            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+            "result");
+        return imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+    }
+
+    private static FormatException Refused(string cnAttributes, string text) =>
+        Assert.Throws<FormatException>(() => ImportNumber(cnAttributes, text));
+
+    /// <summary>Verifies numbers whose value the standard gives by example or by digits.</summary>
+    [Theory]
+    [InlineData(" type=\"integer\" base=\"16\"", "7FE0", 32736f)]
+    [InlineData(" base=\"16\"", "7FE0", 32736f)]
+    [InlineData(" type=\"integer\" base=\"16\"", "7fe0", 32736f)]
+    [InlineData(" type=\"integer\" base=\"16\"", "-7fe0", -32736f)]
+    [InlineData(" type=\"integer\" base=\"16\"", "+7Fe0", 32736f)]
+    [InlineData(" type=\"integer\" base=\"16\"", "  7FE0\n", 32736f)]
+    [InlineData(" type=\"integer\" base=\" 16 \"", "10", 16f)]
+    [InlineData(" type=\"integer\" base=\"2\"", "101", 5f)]
+    [InlineData(" type=\"integer\" base=\"8\"", "777", 511f)]
+    [InlineData(" type=\"integer\" base=\"36\"", "zz", 1295f)]
+    [InlineData(" type=\"integer\" base=\"36\"", "ZZ", 1295f)]
+    [InlineData(" type=\"integer\" base=\"010\"", "12", 12f)]
+    [InlineData(" type=\"real\" base=\"2\"", "1.1", 1.5f)]
+    [InlineData(" type=\"real\" base=\"16\"", "A.8", 10.5f)]
+    [InlineData(" base=\"2\"", "0.1", 0.5f)]
+    [InlineData(" base=\"2\"", "-0.01", -0.25f)]
+    [InlineData(" type=\"real\" base=\"36\"", "10", 36f)]
+    [InlineData(" type=\"integer\" base=\"2\"", "-0", 0f)]
+    public void NumberIsReadInTheBaseItNames(string attributes, string text, float expected)
+    {
+        var value = ImportNumber(attributes, text);
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(value));
+    }
+
+    /// <summary>Verifies that an explicit base 10 and no base read as before.</summary>
+    [Theory]
+    [InlineData("", "10", 10f)]
+    [InlineData(" base=\"10\"", "10", 10f)]
+    [InlineData(" type=\"integer\" base=\"10\"", "12", 12f)]
+    [InlineData(" type=\"real\" base=\"10\"", "0.1", 0.1f)]
+    [InlineData(" type=\"double\" base=\"10\"", "1.5E2", 150f)]
+    [InlineData(" type=\"hexdouble\" base=\"10\"", "3FF0000000000000", 1f)]
+    [InlineData("", "1e2", 100f)]
+    public void BaseTenAndNoBaseAreUnchanged(string attributes, string text, float expected)
+    {
+        Assert.Equal(expected, ImportNumber(attributes, text));
+    }
+
+    /// <summary>Verifies that a base or a digit that cannot be read is refused and the message shows both.</summary>
+    [Theory]
+    [InlineData(" type=\"integer\" base=\"0\"", "10")]
+    [InlineData(" type=\"integer\" base=\"1\"", "10")]
+    [InlineData(" type=\"integer\" base=\"37\"", "10")]
+    [InlineData(" type=\"integer\" base=\"1000\"", "10F")]
+    [InlineData(" type=\"integer\" base=\"x\"", "10")]
+    [InlineData(" type=\"integer\" base=\"\"", "10")]
+    [InlineData(" type=\"integer\" base=\"-2\"", "10")]
+    [InlineData(" type=\"integer\" base=\"+16\"", "10")]
+    [InlineData(" type=\"integer\" base=\"1.0\"", "10")]
+    [InlineData(" type=\"real\" base=\"0\"", "0.1")]
+    [InlineData(" base=\"37\"", "0.1")]
+    [InlineData(" type=\"integer\" base=\"2\"", "102")]
+    [InlineData(" type=\"integer\" base=\"16\"", "7FG0")]
+    [InlineData(" type=\"integer\" base=\"16\"", "1.5")]
+    [InlineData(" type=\"integer\" base=\"16\"", "")]
+    [InlineData(" type=\"integer\" base=\"16\"", "-")]
+    [InlineData(" type=\"real\" base=\"16\"", ".8")]
+    [InlineData(" type=\"real\" base=\"16\"", "8.")]
+    [InlineData(" type=\"real\" base=\"16\"", "1.8.8")]
+    [InlineData(" type=\"real\" base=\"16\"", "1e2z")]
+    [InlineData(" type=\"double\" base=\"16\"", "1.5")]
+    [InlineData(" type=\"hexdouble\" base=\"2\"", "3FF0000000000000")]
+    [InlineData(" type=\"rational\" base=\"16\"", "1")]
+    [InlineData(" type=\"e-notation\" base=\"16\"", "1")]
+    public void UnreadableBaseOrDigitIsRefusedWithBaseAndText(string attributes, string text)
+    {
+        ArgumentNullException.ThrowIfNull(attributes);
+        ArgumentNullException.ThrowIfNull(text);
+        var failure = Refused(attributes, text);
+        var baseStart = attributes.IndexOf("base=\"", StringComparison.Ordinal) + 6;
+        var baseText = attributes[baseStart..attributes.IndexOf('"', baseStart)];
+        Assert.Contains($"'{baseText}'", failure.Message, StringComparison.Ordinal);
+        if (text.Length != 0)
+            Assert.Contains($"'{text}'", failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Verifies the rounding of exact values: ties, the largest float, subnormals, and a decision that needs digits far past the first 64.</summary>
+    [Theory]
+    [InlineData(16, "1000000", 16777216f)]
+    [InlineData(16, "1000001", 16777216f)]
+    [InlineData(16, "1000002", 16777218f)]
+    [InlineData(16, "1000003", 16777220f)]
+    [InlineData(2, "1000000000000000000000001", 16777216f)]
+    [InlineData(2, "1000000000000000000000011", 16777220f)]
+    [InlineData(16, "FFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFF", float.MaxValue)]
+    public void ExactValueIsRoundedOnceToNearestEven(int radix, string text, float expected)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var value = ImportNumber($" type=\"{(text.Contains('.', StringComparison.Ordinal) ? "real" : "integer")}\" base=\"{radix}\"", text);
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(value));
+    }
+
+    /// <summary>Verifies fractions at the midpoint and around it in base 2.</summary>
+    [Fact]
+    public void FractionMidpointsRoundToEven()
+    {
+        Assert.Equal(1f, ImportNumber(" type=\"real\" base=\"2\"", "1." + new string('0', 23) + "1"));
+        Assert.Equal(1.00000012f, ImportNumber(" type=\"real\" base=\"2\"", "1." + new string('0', 23) + "11"));
+        Assert.Equal(1.00000024f, ImportNumber(" type=\"real\" base=\"2\"", "1." + new string('0', 22) + "11"));
+    }
+
+    /// <summary>Verifies the tail beyond 64 digits decides a tie, and the smallest values.</summary>
+    [Fact]
+    public void DigitsFarPastTheFirstSixtyFourDecideATie()
+    {
+        var tie = "1." + new string('0', 23) + "1";
+        Assert.Equal(1f, ImportNumber(" type=\"real\" base=\"2\"", tie));
+        Assert.Equal(1.00000012f, ImportNumber(" type=\"real\" base=\"2\"", tie + new string('0', 200) + "1"));
+        Assert.Equal(1f, ImportNumber(" type=\"real\" base=\"2\"", tie + new string('0', 200)));
+        Assert.Equal(0x00000001, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", "0." + new string('0', 148) + "1")));
+        Assert.Equal(0, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", "0." + new string('0', 149) + "1")));
+        Assert.Equal(1, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", "0." + new string('0', 149) + "1" + new string('0', 300) + "1")));
+        Assert.Equal(0, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", "0." + new string('0', 2000) + "1")));
+        Assert.Equal(0x7F7FFFFF, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"integer\" base=\"2\"", new string('1', 24) + new string('0', 104))));
+    }
+
+    /// <summary>Verifies that a number whose first 64 digits plus one round past the largest float, but whose exact value fits, is read in full.</summary>
+    [Fact]
+    public void ExactValueThatFitsIsNotRefusedBecauseTheUpperBoundOverflows()
+    {
+        // 2^128 - 2^103 - 1: the first 64 digits plus one are exactly 2^128 - 2^103, a tie that rounds out of range.
+        var digits = new string('1', 24) + "0" + new string('1', 103);
+        Assert.Equal(0x7F7FFFFF, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"integer\" base=\"2\"", digits)));
+        Assert.Equal(unchecked((int)0xFF7FFFFF), BitConverter.SingleToInt32Bits(ImportNumber(" type=\"integer\" base=\"2\"", "-" + digits)));
+        // the same with a fraction part of more than 64 digits
+        var withFraction = digits + "." + new string('1', 70);
+        Assert.Equal(0x7F7FFFFF, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", withFraction)));
+        Assert.Equal(unchecked((int)0xFF7FFFFF), BitConverter.SingleToInt32Bits(ImportNumber(" type=\"real\" base=\"2\"", "-" + withFraction)));
+        // exactly the midpoint, and a digit past it, are out of range
+        var midpoint = new string('1', 24) + "1" + new string('0', 103);
+        Assert.Throws<FormatException>(() => ImportNumber(" type=\"integer\" base=\"2\"", midpoint));
+        Assert.Throws<FormatException>(() => ImportNumber(" type=\"real\" base=\"2\"", midpoint + "." + new string('0', 70) + "1"));
+        // the base 16 value of the same shape
+        Assert.Equal(0x7F7FFFFF, BitConverter.SingleToInt32Bits(ImportNumber(" type=\"integer\" base=\"16\"", "FFFFFF7" + new string('F', 25))));
+    }
+
+    /// <summary>Verifies that a value at or beyond half a unit above the largest float is refused.</summary>
+    [Theory]
+    [InlineData(" type=\"integer\" base=\"16\"", "FFFFFF80000000000000000000000000")]
+    [InlineData(" type=\"integer\" base=\"16\"", "100000000000000000000000000000000")]
+    [InlineData(" type=\"integer\" base=\"36\"", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz")]
+    public void ValueBeyondTheLargestFloatIsRefused(string attributes, string text)
+    {
+        var failure = Refused(attributes, text);
+        Assert.Contains(text, failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Verifies against an independent exact computation on seeded random numbers in every base from 2 to 36.</summary>
+    [Fact]
+    public void RandomNumbersMatchAnIndependentExactRounding()
+    {
+        var random = new Random(20261222);
+        for (var round = 0; round < 3000; round++)
+        {
+            var radix = 2 + (round % 35);
+            var integerDigits = random.Next(1, 40);
+            var fractionDigits = random.Next(0, 40);
+            var text = new System.Text.StringBuilder();
+            for (var index = 0; index < integerDigits; index++)
+                text.Append("0123456789abcdefghijklmnopqrstuvwxyz"[random.Next(radix)]);
+            if (fractionDigits > 0)
+            {
+                text.Append('.');
+                for (var index = 0; index < fractionDigits; index++)
+                    text.Append("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[random.Next(radix)]);
+            }
+            var expected = ExactNearestSingle(text.ToString(), radix);
+            var type = fractionDigits > 0 ? "real" : "integer";
+            if (expected is null)
+            {
+                Assert.Throws<FormatException>(() => ImportNumber($" type=\"{type}\" base=\"{radix}\"", text.ToString()));
+                continue;
+            }
+            var value = ImportNumber($" type=\"{type}\" base=\"{radix}\"", text.ToString());
+            Assert.True(
+                expected.Value == BitConverter.SingleToInt32Bits(value),
+                $"base {radix} text '{text}': expected {BitConverter.Int32BitsToSingle(expected.Value):R}, imported {value:R}");
+        }
+    }
+
+    /// <summary>Verifies the tie and near-tie texts of a long-digit random family against the same exact computation.</summary>
+    [Fact]
+    public void RandomTiesAndNeighboursMatchAnIndependentExactRounding()
+    {
+        var random = new Random(7);
+        for (var round = 0; round < 600; round++)
+        {
+            // a number with a 25-bit significand ending in 1 is the midpoint of two floats; write it in base 2 and perturb it
+            var bits = new System.Text.StringBuilder("1");
+            for (var index = 0; index < 23; index++)
+                bits.Append(random.Next(2));
+            bits.Append('1');
+            var shift = random.Next(0, 40);
+            var text = bits.ToString() + new string('0', shift);
+            var variant = random.Next(4);
+            if (variant == 1)
+                text += "." + new string('0', random.Next(0, 80)) + "1";
+            else if (variant == 2)
+                text += "." + new string('0', random.Next(1, 80));
+            else if (variant == 3)
+                text = bits + "." + new string('0', random.Next(1, 100)) + "1";
+            var type = text.Contains('.', StringComparison.Ordinal) ? "real" : "integer";
+            var expected = ExactNearestSingle(text, 2);
+            var value = ImportNumber($" type=\"{type}\" base=\"2\"", text);
+            Assert.True(
+                expected!.Value == BitConverter.SingleToInt32Bits(value),
+                $"text '{text}': expected {BitConverter.Int32BitsToSingle(expected.Value):R}, imported {value:R}");
+        }
+    }
+
+    /// <summary>Verifies that a base written by hand and the library's own hexdouble round trip keep the bits of negative zero and of a subnormal.</summary>
+    [Fact]
+    public void ExportedValuesStillRoundTripBitForBit()
+    {
+        foreach (var bits in new[] { unchecked((int)0x80000000), 0x00000001, 0x00800000, 0x7F7FFFFF, 0x3EAAAAAB })
+        {
+            var value = BitConverter.Int32BitsToSingle(bits);
+            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+            var constant = builder.Constant(MathBlockValue.Scalar(value));
+            var program = builder.Output("result", constant).Build();
+            foreach (var format in new[] { MathBlockFormulaFormat.OpenMath, MathBlockFormulaFormat.ContentMathMl })
+            {
+                var source = MathBlockFormulaInterchange.Export(program, "result", format);
+                var imported = MathBlockFormulaInterchange.Import(source, format);
+                var back = imported.Program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal))["result"].AsScalar();
+                Assert.Equal(bits, BitConverter.SingleToInt32Bits(back));
+                Assert.Equal(program.Fingerprint, imported.Program.Fingerprint);
+            }
+        }
+    }
+
+    /// <summary>Returns the bits of the 32-bit float nearest to the exact value (ties to the even significand), or null if it rounds beyond the largest float. Independent of the library: neighbours of an approximation are compared by exact cross multiplication.</summary>
+    private static int? ExactNearestSingle(string text, int radix)
+    {
+        var point = text.IndexOf('.', StringComparison.Ordinal);
+        var integerText = point < 0 ? text : text[..point];
+        var fractionText = point < 0 ? string.Empty : text[(point + 1)..];
+        var numerator = BigInteger.Zero;
+        foreach (var character in integerText + fractionText)
+            numerator = (numerator * radix) + (char.ToLowerInvariant(character) is >= 'a' ? char.ToLowerInvariant(character) - 'a' + 10 : character - '0');
+        var denominator = BigInteger.Pow(radix, fractionText.Length);
+        if (numerator.IsZero)
+            return 0;
+        var approximateLog = BigInteger.Log(numerator, 2) - BigInteger.Log(denominator, 2);
+        if (approximateLog > 130)
+            return null;
+        // approximation from the leading bits
+        var approximate = ApproximateSingle(numerator, denominator);
+        var start = BitConverter.SingleToInt32Bits(approximate);
+        var best = int.MinValue;
+        BigInteger bestNum = 0, bestDen = 1;
+        for (var candidate = Math.Max(0, start - 3); candidate <= start + 3; candidate++)
+        {
+            var candidateValue = BitConverter.Int32BitsToSingle(candidate);
+            if (float.IsInfinity(candidateValue) || float.IsNaN(candidateValue))
+                continue;
+            var (cn, cd) = ExactRatio(candidateValue);
+            // distance |numerator/denominator - cn/cd| as a fraction
+            var distanceNumerator = BigInteger.Abs((numerator * cd) - (cn * denominator));
+            var distanceDenominator = denominator * cd;
+            if (best == int.MinValue)
+            {
+                best = candidate; bestNum = distanceNumerator; bestDen = distanceDenominator;
+                continue;
+            }
+            var compare = (distanceNumerator * bestDen).CompareTo(bestNum * distanceDenominator);
+            if (compare < 0 || (compare == 0 && candidate % 2 == 0))
+            {
+                best = candidate; bestNum = distanceNumerator; bestDen = distanceDenominator;
+            }
+        }
+        // a value at or above the midpoint between the largest float and 2^128 is beyond range
+        var twoPow128 = BigInteger.One << 128;
+        var upper = twoPow128 - (BigInteger.One << 103);
+        if ((numerator).CompareTo(upper * denominator) >= 0)
+            return null;
+        return best;
+    }
+
+    private static float ApproximateSingle(BigInteger numerator, BigInteger denominator)
+    {
+        var shift = (int)Math.Max(0, 64 - (numerator.GetBitLength() - denominator.GetBitLength()));
+        var quotient = (numerator << shift) / denominator;
+        var value = (double)quotient * Math.Pow(2, -shift);
+        return (float)value;
+    }
+
+    private static (BigInteger Numerator, BigInteger Denominator) ExactRatio(float value)
+    {
+        var bits = BitConverter.SingleToInt32Bits(value);
+        var exponent = (bits >> 23) & 0xFF;
+        var mantissa = bits & 0x7FFFFF;
+        if (exponent == 0)
+            return (mantissa, BigInteger.One << 149);
+        var significand = (BigInteger)(mantissa | 0x800000);
+        var power = exponent - 150;
+        return power >= 0 ? (significand << power, BigInteger.One) : (significand, BigInteger.One << -power);
+    }
+}
