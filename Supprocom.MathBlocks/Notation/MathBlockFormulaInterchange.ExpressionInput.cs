@@ -569,9 +569,72 @@ public static partial class MathBlockFormulaInterchange
             element.Children.Length == 0 && IsFormulaWhitespace(element.Text) &&
             TryGetPredefinedSymbol(element.LocalName, applicationArity, out var symbol))
         {
+            RequireOwnDefinition(element, symbol);
             return symbol;
         }
         throw new FormatException("A formula application head is not supported.");
+    }
+
+    /// <summary>
+    /// An operator element may carry a definitionURL that replaces its standard meaning. An absent or empty one, or one that names the
+    /// element's own standard symbol, changes nothing; any other value is refused because the import would give a different meaning.
+    /// </summary>
+    private static void RequireOwnDefinition(FormulaXmlElement element, MathBlockFormulaSymbol symbol)
+    {
+        var url = GetFormulaAttribute(element, "definitionURL")?.Trim(' ', '\t', '\r', '\n');
+        if (string.IsNullOrEmpty(url))
+            return;
+        if (NamesOwnDefinition(url, element.LocalName, symbol))
+            return;
+        throw new FormatException(
+            $"The operator '{element.LocalName}' has definitionURL '{url}', which does not name its own standard meaning '{OfficialContentDictionaryBase}/{symbol.Dictionary}#{symbol.Name}'; an operator with another definition is not imported.");
+    }
+
+    private static bool NamesOwnDefinition(string url, string elementName, MathBlockFormulaSymbol symbol)
+    {
+        var hash = url.IndexOf('#', StringComparison.Ordinal);
+        if (hash <= 0 || hash == url.Length - 1)
+            return false;
+        var location = url[..hash];
+        var fragment = url[(hash + 1)..];
+        var schemeEnd = location.IndexOf("://", StringComparison.Ordinal);
+        if (schemeEnd <= 0)
+            return false;
+        var scheme = location[..schemeEnd];
+        if (!scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && !scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var rest = location[(schemeEnd + 3)..];
+        var slash = rest.IndexOf('/', StringComparison.Ordinal);
+        if (slash <= 0)
+            return false;
+        var host = rest[..slash];
+        var path = rest[(slash + 1)..];
+        if (host.Equals("www.openmath.org", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("openmath.org", StringComparison.OrdinalIgnoreCase))
+        {
+            // OpenMath content dictionary: <cdbase>/<cd>#<symbol>, the CD file name optionally with its extension (cd/arith1.ocd#plus).
+            if (!path.StartsWith("cd/", StringComparison.Ordinal))
+                return false;
+            var dictionary = path[3..];
+            foreach (var extension in new[] { ".ocd", ".xhtml", ".html", ".omcd" })
+            {
+                if (dictionary.EndsWith(extension, StringComparison.Ordinal))
+                {
+                    dictionary = dictionary[..^extension.Length];
+                    break;
+                }
+            }
+            if (!string.Equals(dictionary, symbol.Dictionary, StringComparison.Ordinal))
+                return false;
+            return string.Equals(fragment, symbol.Name, StringComparison.Ordinal) ||
+                (string.Equals(elementName, "minus", StringComparison.Ordinal) &&
+                 (string.Equals(fragment, "minus", StringComparison.Ordinal) || string.Equals(fragment, "unary_minus", StringComparison.Ordinal)));
+        }
+        // MathML 2.0 names the default definition of every content element in its Appendix C (id "cedef.<element>").
+        return host.Equals("www.w3.org", StringComparison.OrdinalIgnoreCase) &&
+            path.EndsWith("/appendixc.html", StringComparison.Ordinal) &&
+            path.StartsWith("TR/", StringComparison.Ordinal) &&
+            string.Equals(fragment, "cedef." + elementName, StringComparison.Ordinal);
     }
 
     private static string FormulaDictionaryBase(
