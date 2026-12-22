@@ -98,7 +98,7 @@ internal static unsafe class WindowModule
     private static bool mathblocks_statistics_shape_moment_value([CudaReadOnly] float* values, int count, bool kurtosis, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, bool variance, float* value) => throw new NotSupportedException();
+    private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, int weight_count, bool variance, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static int mathblocks_statistics_pair_averages([CudaReadOnly] float* values, int count, float* averages) => throw new NotSupportedException();
@@ -603,7 +603,7 @@ internal static unsafe class WindowModule
             }
             case 23:
             case 24:
-                return mathblocks_statistics_weighted_value(a, b, count, source == 24, value);
+                return mathblocks_statistics_weighted_value(a, b, count, count, source == 24, value);
             case 25:
                 *value = mathblocks_sequence_longest_run_value(flags, count);
                 return true;
