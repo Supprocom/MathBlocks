@@ -951,17 +951,13 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.True(
             prototype is not null && operation.Evaluate(prototype).IsValid,
             $"{identifier}: no case has a finite CoreCLR result to compile from.");
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var inputNodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, inputNodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, Named(prototype));
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, prototype, cases);
         var failures = new List<string>();
-        foreach (var inputs in cases)
+        for (var index = 0; index < cases.Length; index++)
         {
+            var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(Named(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = results[index];
             if (!IsExact(coreclr, cuda))
                 failures.Add($"({string.Join(", ", inputs.Select(DescribeBits))}): CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
@@ -970,10 +966,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             failures.Count == 0,
             $"{identifier}: {failures.Count} of {cases.Length} cases differ: " +
             string.Join("; ", failures));
-
-        static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
-            inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
-                .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
     }
 
     private static string DescribeBits(MathBlockValue value)
