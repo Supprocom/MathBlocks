@@ -73,6 +73,8 @@ public sealed class MathBlockProgramBuilder
         return new MathBlockProgram(nodes, outputs);
     }
 
+    internal MathBlockType TypeOf(int node) => nodes[node].Type;
+
     private static string RequireName(string value, string parameterName) =>
         string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException("A nonempty name is required.", parameterName)

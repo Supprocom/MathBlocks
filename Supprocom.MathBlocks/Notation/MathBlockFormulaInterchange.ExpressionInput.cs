@@ -481,6 +481,11 @@ public static partial class MathBlockFormulaInterchange
             RegisterElementId(element, constant, state);
             return constant;
         }
+        if (TryParseStandardApplication(element, symbol, state, format, depth, out var standardNode))
+        {
+            RegisterElementId(element, standardNode, state);
+            return standardNode;
+        }
         if (!TryGetAnyProfileOperation(symbol, out var operation) || operation is null)
         {
             throw new FormatException(
@@ -525,6 +530,266 @@ public static partial class MathBlockFormulaInterchange
         var result = state.Builder.Apply(operation.Identifier, operation.Version, inputs);
         RegisterElementId(element, result, state);
         return result;
+    }
+
+    /// <summary>
+    /// Standard symbols whose meaning is one catalog operation only under conditions the document has to meet: the extremum of a set,
+    /// the square root, the logarithm with a base of 10, 2 or e, the remainder and the factorial.
+    /// </summary>
+    private static bool TryParseStandardApplication(
+        FormulaXmlElement element,
+        MathBlockFormulaSymbol symbol,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth,
+        out int node)
+    {
+        node = 0;
+        if (!string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal))
+            return false;
+        var head = element.Children[0];
+        var elementForm = !IsFormulaElement(head, "csymbol", MathMlNamespace) &&
+            !IsFormulaElement(head, "OMS", OpenMathNamespace);
+        var arguments = element.Children.Skip(1).ToList();
+        switch (symbol.Dictionary, symbol.Name)
+        {
+            case ("minmax1", "max"):
+                node = ParseExtremum(symbol, arguments, elementForm, "scalar.maximum", state, format, depth);
+                return true;
+            case ("minmax1", "min"):
+                node = ParseExtremum(symbol, arguments, elementForm, "scalar.minimum", state, format, depth);
+                return true;
+            case ("arith1", "root"):
+                node = ParseRoot(arguments, elementForm, state, format, depth);
+                return true;
+            case ("transc1", "log"):
+                node = ParseLogarithm(arguments, elementForm, state, format, depth);
+                return true;
+            case ("integer1", "remainder"):
+                node = ParsePlainOperation(symbol, "scalar.modulo", 2, arguments, state, format, depth);
+                return true;
+            case ("integer1", "factorial"):
+                node = ParsePlainOperation(symbol, "combinatorics.factorial", 1, arguments, state, format, depth);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static int ParsePlainOperation(
+        MathBlockFormulaSymbol symbol,
+        string operationIdentifier,
+        int arity,
+        List<FormulaXmlElement> arguments,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        if (arguments.Count != arity)
+            throw new FormatException($"The operator '{symbol.Dictionary}:{symbol.Name}' takes {arity} argument(s), not {arguments.Count}.");
+        var inputs = new int[arity];
+        for (var index = 0; index < arity; index++)
+            inputs[index] = ParseExpression(arguments[index], state, format, depth + 1);
+        return state.Builder.Apply(operationIdentifier, 1, inputs);
+    }
+
+    private static int ParseExtremum(
+        MathBlockFormulaSymbol symbol,
+        List<FormulaXmlElement> arguments,
+        bool elementForm,
+        string operationIdentifier,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        // MathML 3 section 4.3.4.4: max and min applied to 0 or 2 or more arguments stand for the unary minmax1 symbol applied to the set of
+        // the arguments; the symbol itself (Strict Content MathML, OpenMath) is unary and takes a set1:set. One scalar argument is the singleton.
+        List<FormulaXmlElement> members;
+        if (arguments.Count == 1 && TryGetSetMembers(arguments[0], out var setMembers))
+        {
+            members = setMembers;
+        }
+        else if (arguments.Count == 1)
+        {
+            members = arguments;
+        }
+        else if (arguments.Count >= 2 && elementForm)
+        {
+            members = arguments;
+        }
+        else if (arguments.Count >= 2)
+        {
+            throw new FormatException(
+                $"The symbol '{symbol.Dictionary}:{symbol.Name}' takes one set argument (an application of the symbol set1:set to the values), not {arguments.Count} arguments.");
+        }
+        else
+        {
+            throw new FormatException($"The operator '{symbol.Name}' of no values is not defined.");
+        }
+        if (members.Count == 0)
+            throw new FormatException($"The operator '{symbol.Name}' of an empty set is not defined.");
+        var result = ParseExpression(members[0], state, format, depth + 1);
+        if (state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
+        {
+            throw new FormatException(
+                $"The operator '{symbol.Name}' is imported for scalar values only; its argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
+        }
+        for (var index = 1; index < members.Count; index++)
+        {
+            var right = ParseExpression(members[index], state, format, depth + 1);
+            result = state.Builder.Apply(operationIdentifier, 1, result, right);
+        }
+        return result;
+    }
+
+    private static bool TryGetSetMembers(FormulaXmlElement element, out List<FormulaXmlElement> members)
+    {
+        members = [];
+        if (!IsFormulaApplication(element) || element.Children.Length == 0)
+            return false;
+        MathBlockFormulaSymbol symbol;
+        try
+        {
+            symbol = ParseFormulaSymbol(element.Children[0], element.Children.Length - 1, false);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        if (!string.Equals(symbol.Dictionary, "set1", StringComparison.Ordinal) ||
+            !string.Equals(symbol.Name, "set", StringComparison.Ordinal) ||
+            !string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal))
+        {
+            return false;
+        }
+        members = element.Children.Skip(1).ToList();
+        return true;
+    }
+
+    private static int ParseRoot(
+        List<FormulaXmlElement> arguments,
+        bool elementForm,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        FormulaXmlElement radicand;
+        FormulaXmlElement? degree = null;
+        if (elementForm)
+        {
+            var rest = arguments;
+            if (arguments.Count > 0 && IsFormulaElement(arguments[0], "degree", MathMlNamespace))
+            {
+                RequireFormulaWhitespace(arguments[0]);
+                if (arguments[0].Children.Length != 1)
+                    throw new FormatException("The degree of a root has to hold one number.");
+                degree = arguments[0].Children[0];
+                rest = arguments.Skip(1).ToList();
+            }
+            if (rest.Count != 1)
+                throw new FormatException($"The operator 'root' takes one value, not {rest.Count}.");
+            radicand = rest[0];
+        }
+        else
+        {
+            if (arguments.Count != 2)
+                throw new FormatException($"The symbol 'arith1:root' takes the value and the degree, not {arguments.Count} arguments.");
+            radicand = arguments[0];
+            degree = arguments[1];
+        }
+        if (degree is not null)
+            RequireSquareRootDegree(degree);
+        var input = ParseExpression(radicand, state, format, depth + 1);
+        return state.Builder.Apply("scalar.square-root", 1, input);
+    }
+
+    private static void RequireSquareRootDegree(FormulaXmlElement degree)
+    {
+        if (!IsFormulaNumber(degree))
+            throw new FormatException("The degree of a root has to be a number written in the formula; only the degree 2 (square root) is imported.");
+        var value = ParseFormulaDouble(degree);
+        if (value == 2f)
+            return;
+        if (value == 3f)
+        {
+            throw new FormatException(
+                "The cube root is not imported: for a negative value the standard's root (arith1:root, the principal root exp(ln(x)/n)) is complex, while the cube root operation gives the real root. Only the degree 2 (square root) is imported.");
+        }
+        throw new FormatException($"The root of degree {value.ToString("R", CultureInfo.InvariantCulture)} is not imported; only the degree 2 (square root) is.");
+    }
+
+    private static int ParseLogarithm(
+        List<FormulaXmlElement> arguments,
+        bool elementForm,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        FormulaXmlElement? logBase = null;
+        FormulaXmlElement value;
+        if (elementForm)
+        {
+            var rest = arguments;
+            if (arguments.Count > 0 && IsFormulaElement(arguments[0], "logbase", MathMlNamespace))
+            {
+                RequireFormulaWhitespace(arguments[0]);
+                if (arguments[0].Children.Length != 1)
+                    throw new FormatException("The base of a logarithm has to hold one number.");
+                logBase = arguments[0].Children[0];
+                rest = arguments.Skip(1).ToList();
+            }
+            if (rest.Count != 1)
+                throw new FormatException($"The operator 'log' takes one value, not {rest.Count}.");
+            value = rest[0];
+        }
+        else
+        {
+            if (arguments.Count != 2)
+                throw new FormatException($"The symbol 'transc1:log' takes the base and the value, not {arguments.Count} arguments.");
+            logBase = arguments[0];
+            value = arguments[1];
+        }
+        var operationIdentifier = "scalar.common-logarithm";
+        if (logBase is not null)
+        {
+            if (IsEulerNumber(logBase))
+            {
+                operationIdentifier = "scalar.natural-logarithm";
+            }
+            else
+            {
+                if (!IsFormulaNumber(logBase))
+                    throw new FormatException("The base of a logarithm has to be a number written in the formula (10, 2) or e; no other base is imported.");
+                var baseValue = ParseFormulaDouble(logBase);
+                operationIdentifier = baseValue switch
+                {
+                    10f => "scalar.common-logarithm",
+                    2f => "scalar.binary-logarithm",
+                    _ => throw new FormatException($"The logarithm to base {baseValue.ToString("R", CultureInfo.InvariantCulture)} is not imported; only the bases 10, 2 and e are.")
+                };
+            }
+        }
+        var input = ParseExpression(value, state, format, depth + 1);
+        return state.Builder.Apply(operationIdentifier, 1, input);
+    }
+
+    private static bool IsEulerNumber(FormulaXmlElement element)
+    {
+        if (IsFormulaElement(element, "exponentiale", MathMlNamespace) && element.Children.Length == 0 && IsFormulaWhitespace(element.Text))
+            return true;
+        if (!IsFormulaElement(element, "csymbol", MathMlNamespace) && !IsFormulaElement(element, "OMS", OpenMathNamespace))
+            return false;
+        try
+        {
+            var symbol = ParseFormulaSymbol(element, 0, false);
+            return string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal) &&
+                string.Equals(symbol.Dictionary, "nums1", StringComparison.Ordinal) &&
+                string.Equals(symbol.Name, "e", StringComparison.Ordinal);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private static bool IsAssociativeFormulaOperation(
@@ -723,6 +988,12 @@ public static partial class MathBlockFormulaInterchange
             "gt" => ("relation1", "gt"),
             "leq" => ("relation1", "leq"),
             "ln" => ("transc1", "ln"),
+            "log" => ("transc1", "log"),
+            "max" => ("minmax1", "max"),
+            "min" => ("minmax1", "min"),
+            "rem" => ("integer1", "remainder"),
+            "root" => ("arith1", "root"),
+            "factorial" => ("integer1", "factorial"),
             "lt" => ("relation1", "lt"),
             "minus" when arity == 1 => ("arith1", "unary_minus"),
             "minus" when arity == 2 => ("arith1", "minus"),
