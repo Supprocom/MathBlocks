@@ -23,10 +23,11 @@ public sealed class ResultSizeReachTests
         for (var index = 0; index < Neighbours; index++)
             builder.Output("after" + index, builder.Apply("vector.reverse", 1, vector));
         var program = builder.Build();
-        var values = Enumerable.Range(0, 64).Select(index => (float)(index * 3 + 1)).ToArray();
+        var values = Enumerable.Range(0, 64).Select(index => (double)(index * 3 + 1)).ToArray();
         var expected = values.Reverse().ToArray();
-        var small = new MathBlockGraph(4, [new MathBlockGraphEdge(0, 1, 1f), new MathBlockGraphEdge(1, 2, 1f), new MathBlockGraphEdge(2, 3, 1f)]);
-        var edges = Enumerable.Range(0, 3_000).Select(index => new MathBlockGraphEdge(index % 1_000, (index * 7 + 1) % 1_000, 1f)).ToArray();
+        var small = new MathBlockGraph(4, [new MathBlockGraphEdge(0, 1, 1d), new MathBlockGraphEdge(1, 2, 1d), new MathBlockGraphEdge(2, 3, 1d)]);
+        // The same number of edges as the small graph: the capacity of a graph input is its edge count.
+        var edges = new[] { new MathBlockGraphEdge(997, 998, 1d), new MathBlockGraphEdge(998, 999, 1d), new MathBlockGraphEdge(999, 997, 1d) };
         var prototype = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["g"] = MathBlockValue.Graph(small), ["v"] = MathBlockValue.Vector(values) };
         var actual = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["g"] = MathBlockValue.Graph(new MathBlockGraph(1_000, edges)), ["v"] = MathBlockValue.Vector(values) };
 
@@ -44,10 +45,10 @@ public sealed class ResultSizeReachTests
 
             var found = result[name].AsVector().ToArray();
             var differing = Enumerable.Range(0, Math.Min(found.Length, expected.Length))
-                .Where(index => BitConverter.SingleToInt32Bits(found[index]) != BitConverter.SingleToInt32Bits(expected[index])).ToArray();
+                .Where(index => BitConverter.DoubleToInt64Bits(found[index]) != BitConverter.DoubleToInt64Bits(expected[index])).ToArray();
             if (differing.Length > 0 || found.Length != expected.Length)
                 changed.Add($"{name}: {differing.Length} of {expected.Length} values changed (length {found.Length}); " +
-                    string.Join(", ", differing.Take(4).Select(index => $"[{index}] 0x{BitConverter.SingleToInt32Bits(expected[index]):X8} -> 0x{BitConverter.SingleToInt32Bits(found[index]):X8}")));
+                    string.Join(", ", differing.Take(4).Select(index => $"[{index}] 0x{BitConverter.DoubleToInt64Bits(expected[index]):X16} -> 0x{BitConverter.DoubleToInt64Bits(found[index]):X16}")));
         }
 
         Assert.False(result["degree"].IsValid, "The degree result needs 1000 values and the program planned 4; it must be invalid.");
