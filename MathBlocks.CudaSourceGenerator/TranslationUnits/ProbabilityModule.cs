@@ -725,10 +725,43 @@ internal static unsafe class ProbabilityModule
                 return;
             }
             double value = 0.0;
-            int start = opcode == 25 ? 0 : count;
-            int end = count;
-            for (int index = start; index <= end; index++)
+            if (opcode == 25 && rate == 0.0)
             {
+                // Index 0 contributes 1.0 and every later term is +0.0, so the sum is exactly 1.0.
+                value = 1.0;
+            }
+            else if (opcode == 25 && double.IsFinite(rate))
+            {
+                // The sum of terms 0..count in index order. A term whose exponent is below -800 is exactly +0.0 (the exponential
+                // returns 0.0 below -745.13), and adding +0.0 leaves the sum unchanged, so those terms are skipped: the exponent
+                // rises with the index up to the rate and falls after it.
+                double log_rate = mathblocks_natural_logarithm(rate);
+                int peak = rate < count ? (int)rate : count;
+                if (-rate + peak * log_rate - mathblocks_probability_log_gamma(peak + 1.0) >= -800.0)
+                {
+                    int low = 0;
+                    int high = peak;
+                    while (low < high)
+                    {
+                        int middle = low + (high - low) / 2;
+                        if (-rate + middle * log_rate - mathblocks_probability_log_gamma(middle + 1.0) >= -800.0)
+                            high = middle;
+                        else
+                            low = middle + 1;
+                    }
+                    for (long index = low; index <= count; index++)
+                    {
+                        double exponent = -rate + index * log_rate - mathblocks_probability_log_gamma(index + 1.0);
+                        if (index > rate && exponent < -800.0)
+                            break;
+                        value += mathblocks_exponential(exponent);
+                    }
+                }
+            }
+            else
+            {
+                // One term: at index count, or at index 0 for a rate that is not finite, whose terms are all NaN.
+                int index = opcode == 25 ? 0 : count;
                 double probability = rate == 0.0
                     ? (index == 0 ? 1.0 : 0.0)
                     : mathblocks_exponential(
