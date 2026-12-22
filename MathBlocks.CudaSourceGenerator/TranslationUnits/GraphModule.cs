@@ -235,7 +235,10 @@ internal static unsafe class GraphModule
                         if (magnitude > largest_weight || float.IsNaN(magnitude))
                             largest_weight = magnitude;
                     }
-                    float scale = mathblocks_matrix_power_of_two_scale(largest_weight, 60);
+                    // UGG override: UGG7001
+                    // Why: the device copy of MathBlockLinearAlgebra.SymmetricScaleLimit: a chosen margin far below the largest single, about 2^128.
+                    const int symmetric_scale_limit = 60;
+                    float scale = mathblocks_matrix_power_of_two_scale(largest_weight, symmetric_scale_limit);
                     for (int index = 0; index < first->count; index++)
                     {
                         int from = edges[index].from;

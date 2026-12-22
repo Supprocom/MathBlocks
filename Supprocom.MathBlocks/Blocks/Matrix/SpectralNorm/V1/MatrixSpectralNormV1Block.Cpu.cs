@@ -16,7 +16,7 @@ public static partial class MathBlockAdvanced
     {
         nonconverged = false;
         // Large entries are scaled down, and the norm is scaled back.
-        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(matrix.Span, 30);
+        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(matrix.Span, MathBlockLinearAlgebra.GramScaleLimit);
         if (float.IsNaN(scale))
             return float.NaN;
         if (scale != 1f)

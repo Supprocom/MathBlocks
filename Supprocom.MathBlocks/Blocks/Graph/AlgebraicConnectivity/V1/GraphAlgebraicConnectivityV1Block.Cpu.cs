@@ -21,7 +21,7 @@ public static partial class MathBlockGraphMath
             if (magnitude > largest || float.IsNaN(magnitude))
                 largest = magnitude;
         }
-        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(largest, 60);
+        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(largest, MathBlockLinearAlgebra.SymmetricScaleLimit);
         return MathBlockLinearAlgebra.SymmetricEigenvalues(UndirectedLaplacian(graph, scale), domain)?[1] / scale;
     }
 }

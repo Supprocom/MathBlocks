@@ -9,6 +9,31 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockFormulaInterchange
 {
+    // The white space characters of XML.
+    private static readonly char[] XmlWhitespace = [' ', '\t', '\r', '\n'];
+
+    private const int DecimalRadix = 10, HexadecimalRadix = 16;
+    // UGG override: UGG7001
+    // Why: the bases that Content MathML numbers are read in: from binary (2) to the ten digits and the 26 letters.
+    private const int SmallestRadix = 2, LargestRadix = DecimalRadix + 'z' - 'a' + 1;
+
+    // UGG override: UGG7001
+    // Why: how many digits the first rounding try reads; it decides only the work, because more are read until both bounds round alike.
+    private const int FirstRoundingDigits = 64;
+
+    // UGG override: UGG7001
+    // Why: an e-notation exponent is cut to this either way, which keeps fraction digits minus exponent inside an int; a value that far out is
+    // zero or too large for a float unless its significand has nearly this many digits.
+    private const int ExponentClamp = 1_000_000_000;
+
+    // UGG override: UGG7001
+    // Why: base 2 logarithms of values certain to be too large or to round to zero: the largest single is below 2^128 and half of the smallest
+    // subnormal is 2^-150; the margins (2 and 10 binades) are chosen, far above the error of the estimate in double.
+    private const int CertainOverflowLog2 = MathBlockBits32.Bias + 3, CertainUnderflowLog2 = MathBlockBits32.SmallestSubnormalExponent - 11;
+
+    // The Euler-Mascheroni constant, for which .NET has no field.
+    private const float EulerGamma = 0.57721566490153286f;
+
     /// <summary>
     /// Imports the visible expression using explicit input types instead of the exact annotation.
     /// </summary>
@@ -865,7 +890,7 @@ public static partial class MathBlockFormulaInterchange
         {
             if (element.Children.Length != 0)
                 throw new FormatException("A Content MathML symbol is invalid.");
-            var definitionUrl = GetFormulaAttribute(element, "definitionURL")?.Trim(' ', '\t', '\r', '\n');
+            var definitionUrl = GetFormulaAttribute(element, "definitionURL")?.Trim(XmlWhitespace);
             if (GetFormulaAttribute(element, "cd") is null && !string.IsNullOrEmpty(definitionUrl))
             {
                 // MathML 3 section 4.2.3.2: without a cd, the definitionURL names the symbol; the text is only what is shown.
@@ -904,7 +929,7 @@ public static partial class MathBlockFormulaInterchange
     /// </summary>
     private static void RequireOwnDefinition(FormulaXmlElement element, MathBlockFormulaSymbol symbol)
     {
-        var url = GetFormulaAttribute(element, "definitionURL")?.Trim(' ', '\t', '\r', '\n');
+        var url = GetFormulaAttribute(element, "definitionURL")?.Trim(XmlWhitespace);
         if (string.IsNullOrEmpty(url))
             return;
         if (NamesOwnDefinition(url, element.LocalName, symbol))
@@ -1342,13 +1367,13 @@ public static partial class MathBlockFormulaInterchange
         switch (name)
         {
             case "pi":
-                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x40490FDB));
+                value = MathBlockValue.Scalar(MathF.PI);
                 return true;
             case "e":
-                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x402DF854));
+                value = MathBlockValue.Scalar(MathF.E);
                 return true;
             case "gamma":
-                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x3F13C468));
+                value = MathBlockValue.Scalar(EulerGamma);
                 return true;
             case "i":
                 value = MathBlockValue.Complex(new MathBlockComplexValue(0f, 1f));
@@ -1473,25 +1498,25 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
     private static int ParseFormulaRadix(string baseText, string numberText)
     {
-        var trimmed = baseText.Trim(' ', '\t', '\r', '\n');
+        var trimmed = baseText.Trim(XmlWhitespace);
         if (trimmed.Length == 0 ||
             !int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var radix) ||
-            radix < 2 || radix > 36)
+            radix < SmallestRadix || radix > LargestRadix)
         {
             throw new FormatException(
-                $"The Content MathML base '{baseText}' is not an integer from 2 to 36 (number text '{numberText}'); digits above base 36 are application specific and not supported.");
+                $"The Content MathML base '{baseText}' is not an integer from {SmallestRadix} to {LargestRadix} (number text '{numberText}'); digits above base {LargestRadix} are application specific and not supported.");
         }
         return radix;
     }
 
     private static int RadixDigit(char character, int radix)
     {
-        var digit = character is >= '0' and <= '9'
+        var digit = char.IsAsciiDigit(character)
             ? character - '0'
-            : character is >= 'a' and <= 'z'
-                ? character - 'a' + 10
-                : character is >= 'A' and <= 'Z'
-                    ? character - 'A' + 10
+            : char.IsAsciiLetterLower(character)
+                ? character - 'a' + DecimalRadix
+                : char.IsAsciiLetterUpper(character)
+                    ? character - 'A' + DecimalRadix
                     : -1;
         return digit >= 0 && digit < radix ? digit : -1;
     }
@@ -1571,7 +1596,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         }
         var significand = parts[0].Trim();
         var exponentText = parts[1].Trim();
-        if (!TryReadRadixDigits(significand, 10, true, out var negative, out var digits, out var fractionDigits))
+        if (!TryReadRadixDigits(significand, DecimalRadix, true, out var negative, out var digits, out var fractionDigits))
         {
             throw new FormatException(
                 $"An e-notation number is invalid: the significand '{significand}' is not a real number (text '{shown}').");
@@ -1581,9 +1606,9 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(
                 $"An e-notation number is invalid: the exponent '{exponentText}' is not an integer (text '{shown}').");
         }
-        var limit = new BigInteger(1_000_000_000);
+        var limit = new BigInteger(ExponentClamp);
         var clamped = (int)BigInteger.Min(limit, BigInteger.Max(-limit, exponent));
-        return RoundDigits(digits, fractionDigits - clamped, 10, negative, true, shown, "10");
+        return RoundDigits(digits, fractionDigits - clamped, DecimalRadix, negative, true, shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
     }
 
     private static float ParseRational(string[] parts, int separators)
@@ -1611,7 +1636,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (numerator.IsZero)
             return 0f;
         var negative = (numerator.Sign < 0) != (denominator.Sign < 0);
-        var bits = RequireFiniteSingle(RoundRatio(BigInteger.Abs(numerator), BigInteger.Abs(denominator)), shown, "10");
+        var bits = RequireFiniteSingle(RoundRatio(BigInteger.Abs(numerator), BigInteger.Abs(denominator)), shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
         return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
     }
 
@@ -1621,7 +1646,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     /// </summary>
     private static float ParseOpenMathInteger(string content)
     {
-        var text = content.Trim(' ', '\t', '\r', '\n');
+        var text = content.Trim(XmlWhitespace);
         var failure = $"An OpenMath formula integer is invalid: '{text}' is not a decimal integer or x followed by hexadecimal digits 0-9 and A-F.";
         var position = 0;
         var negative = false;
@@ -1637,12 +1662,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         for (; position < text.Length; position++)
         {
             var character = text[position];
-            if (character is ' ' or '\t' or '\r' or '\n')
+            if (XmlWhitespace.AsSpan().Contains(character))
                 continue;
-            var digit = character is >= '0' and <= '9'
+            var digit = char.IsAsciiDigit(character)
                 ? character - '0'
-                : hexadecimal && character is >= 'A' and <= 'F'
-                    ? character - 'A' + 10
+                : hexadecimal && char.IsAsciiHexDigitUpper(character)
+                    ? character - 'A' + DecimalRadix
                     : -1;
             if (digit < 0)
                 throw new FormatException(failure);
@@ -1652,7 +1677,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(failure);
         try
         {
-            return RoundDigits(digits, 0, hexadecimal ? 16 : 10, negative, false, text, hexadecimal ? "16" : "10");
+            var radix = hexadecimal ? HexadecimalRadix : DecimalRadix;
+            return RoundDigits(digits, 0, radix, negative, false, text, radix.ToString(CultureInfo.InvariantCulture));
         }
         catch (FormatException exception)
         {
@@ -1672,7 +1698,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
         // upper bound given by the first K digits round to the same float, every longer text rounds to it too; otherwise K doubles.
         var log2Radix = Math.Log2(radix);
-        var count = Math.Min(significant, 64);
+        var count = Math.Min(significant, FirstRoundingDigits);
         while (true)
         {
             var tail = significant - count;
@@ -1682,12 +1708,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             var scale = tail - fractionDigits;
             var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
             var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
-            if (lowEstimate > 130)
+            if (lowEstimate > CertainOverflowLog2)
             {
                 throw new FormatException(
                     $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
             }
-            if (highEstimate < -160)
+            if (highEstimate < CertainUnderflowLog2)
                 return 0;
             if (tail == 0)
             {
@@ -1775,7 +1801,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(message);
         for (var index = firstDigit; index < text.Length; index++)
         {
-            if (text[index] is < '0' or > '9')
+            if (!char.IsAsciiDigit(text[index]))
                 throw new FormatException(message);
         }
         if (!float.TryParse(
@@ -1889,7 +1915,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
     private static bool IsFormulaWhitespace(string value)
     {
         for (var index = 0; index < value.Length; index++)
-            if (value[index] is not (' ' or '\t' or '\r' or '\n'))
+            if (!XmlWhitespace.AsSpan().Contains(value[index]))
                 return false;
         return true;
     }
