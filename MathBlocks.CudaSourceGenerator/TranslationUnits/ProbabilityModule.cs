@@ -368,7 +368,7 @@ internal static unsafe class ProbabilityModule
                         else
                             first = middle + 1;
                     }
-                    for (int index = first; index <= count; index++)
+                    for (long index = first; index <= count; index++)
                     {
                         double exponent = -rate + index * log_rate - mathblocks_probability_log_gamma(index + 1.0);
                         if (index > rate && exponent < -800.0)
@@ -379,15 +379,13 @@ internal static unsafe class ProbabilityModule
             }
             else
             {
-                for (int index = count; index <= count; index++)
-                {
-                    double probability = rate == 0.0
-                        ? (index == 0 ? 1.0 : 0.0)
-                        : mathblocks_exponential(
-                            -rate + index * mathblocks_natural_logarithm(rate) -
-                            mathblocks_probability_log_gamma(index + 1.0));
-                    sum += probability;
-                }
+                // One term, at index count.
+                double probability = rate == 0.0
+                    ? (count == 0 ? 1.0 : 0.0)
+                    : mathblocks_exponential(
+                        -rate + count * mathblocks_natural_logarithm(rate) -
+                        mathblocks_probability_log_gamma(count + 1.0));
+                sum += probability;
             }
             *value = sum;
             return double.IsFinite(sum);
