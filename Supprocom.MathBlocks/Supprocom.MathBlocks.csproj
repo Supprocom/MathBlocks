@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.5.2</Version>
-    <AssemblyVersion>0.5.2.0</AssemblyVersion>
+    <Version>0.5.2.1</Version>
+    <AssemblyVersion>0.5.2.1</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -19,7 +19,9 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;cpu;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Clears enabled SDK and specialist analyzer warnings with a tracked public API baseline, strengthens native loading, and fixes .NET 10 NVRTC UTF-8 option marshaling. The 337-operation OpenMath and Content MathML interchange and CUDA source fingerprint remain unchanged.</PackageReleaseNotes>
+    <PackageReleaseNotes>Security update of 0.5.2.
+Clears enabled SDK and specialist analyzer warnings with a tracked public API baseline, strengthens native loading, and fixes .NET 10 NVRTC UTF-8 option marshaling. The 337-operation OpenMath and Content MathML interchange and CUDA source fingerprint remain unchanged.
+Security support until September 2031</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>

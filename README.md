@@ -12,7 +12,7 @@ requires the platform dependencies described in the
 [development guide](https://github.com/Supprocom/MathBlocks/blob/6e8b6ecbb7fda663675c3a8c929c59d234f9a74a/docs/development.md).
 
 ```text
-dotnet add package Supprocom.MathBlocks --version 0.5.2
+dotnet add package Supprocom.MathBlocks --version 0.5.2.1
 ```
 
 ## Build a program

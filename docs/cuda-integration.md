@@ -2,7 +2,7 @@
 
 This guide describes the public device module, consumer-owned kernel
 composition, managed resident programs, fingerprints, parity rules, and
-performance contracts in MathBlocks 0.5.2.
+performance contracts in MathBlocks 0.5.2.1.
 
 ## Device module
 
@@ -107,7 +107,7 @@ The source fingerprint binds the exact CUDA definitions and dispatch
 implementation. A package version check does not replace source or ABI
 fingerprint validation.
 
-MathBlocks 0.5.2 retains the source generated with CSharp2CUDA 0.3.1 in 0.5.1.
+MathBlocks 0.5.2.1 retains the source generated with CSharp2CUDA 0.3.1 in 0.5.1.
 Its source, operation-table, and ABI fingerprints differ from 0.5.0, so consumers
 with cached PTX or device state from 0.5.0 must rebuild them against the loaded
 package.

@@ -1,7 +1,7 @@
 # MathBlocks Development Guide
 
 This guide covers prerequisites, native dependencies, source builds, tests,
-package boundaries, and repository hygiene for MathBlocks 0.5.2.
+package boundaries, and repository hygiene for MathBlocks 0.5.2.1.
 
 ## Source-only repository
 
