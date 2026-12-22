@@ -719,7 +719,8 @@ internal static unsafe class StatisticsModule
                     int columns = first->columns;
                     if (!mathblocks_sequence_set_matrix_shape(output, columns, columns))
                         break;
-                    if (rows <= 0 || columns <= 0 || scratch == null)
+                    // Observations without columns have an empty covariance matrix, with or without rows.
+                    if (columns > 0 && (rows <= 0 || scratch == null))
                     {
                         output->valid = 0;
                         break;

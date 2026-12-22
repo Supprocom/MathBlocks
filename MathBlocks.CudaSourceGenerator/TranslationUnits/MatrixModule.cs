@@ -984,7 +984,7 @@ internal static unsafe class MatrixModule
         {
             int size = first->rows;
             int count = first->count;
-            if (size != first->columns || scratch == null)
+            if (size != first->columns || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1057,7 +1057,7 @@ internal static unsafe class MatrixModule
             int exponent = 0;
             if (first->rows != first->columns ||
                 !mathblocks_nonnegative_integer(second->scalar_value, &exponent) ||
-                scratch == null)
+                (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1095,7 +1095,7 @@ internal static unsafe class MatrixModule
         if (opcode == 29)
         {
             int size = first->rows;
-            if (size != first->columns || scratch == null)
+            if (size != first->columns || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1138,7 +1138,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 32)
         {
-            if (first->rows > mathblocks_limit_totally_nonnegative_size() || first->columns > mathblocks_limit_totally_nonnegative_size() || scratch == null)
+            if (first->rows > mathblocks_limit_totally_nonnegative_size() || first->columns > mathblocks_limit_totally_nonnegative_size() || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1180,7 +1180,7 @@ internal static unsafe class MatrixModule
         if (opcode == 33 || opcode == 40 || opcode == 43)
         {
             int size = first->rows;
-            if (size != first->columns || scratch == null)
+            if (size != first->columns || (scratch == null && size > 0))
             {
                 output->valid = 0;
                 return;
@@ -1220,7 +1220,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 34)
         {
-            if (first->rows > first->columns || first->columns > mathblocks_limit_maximal_minor_columns() || scratch == null)
+            if (first->rows > first->columns || first->columns > mathblocks_limit_maximal_minor_columns() || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1274,7 +1274,7 @@ internal static unsafe class MatrixModule
             int size = first->rows;
             if (size != first->columns ||
                 !mathblocks_nonnegative_integer(second->scalar_value, &iterations) ||
-                iterations <= 0 || iterations > mathblocks_limit_iteration_count() || scratch == null)
+                iterations <= 0 || iterations > mathblocks_limit_iteration_count() || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1330,7 +1330,7 @@ internal static unsafe class MatrixModule
         if (opcode == 37)
         {
             int size = first->rows;
-            if (size != first->columns || size > mathblocks_limit_explicit_subset_size() || scratch == null)
+            if (size != first->columns || size > mathblocks_limit_explicit_subset_size() || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
@@ -1358,7 +1358,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 38)
         {
-            if (scratch == null)
+            if (scratch == null && first->count > 0)
             {
                 output->valid = 0;
                 return;
@@ -1457,7 +1457,7 @@ internal static unsafe class MatrixModule
         if (opcode == 41)
         {
             int size = first->rows;
-            if (size != first->columns || second->count != size || scratch == null)
+            if (size != first->columns || second->count != size || (scratch == null && first->count > 0))
             {
                 output->valid = 0;
                 return;
