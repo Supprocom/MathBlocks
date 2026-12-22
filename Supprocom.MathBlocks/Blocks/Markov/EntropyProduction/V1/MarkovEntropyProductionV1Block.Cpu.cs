@@ -3,11 +3,13 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>markov.entropy-production@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>markov.entropy-production@1</c> mathematical operation. A matrix that is not square, or a distribution whose length is not the number of rows, is an <see cref="ArgumentException"/>.</summary>
     public static float EntropyProduction(MathBlockMatrix transition, IReadOnlyList<float> stationary)
     {
         ArgumentNullException.ThrowIfNull(stationary);
         ArgumentNullException.ThrowIfNull(transition);
+        MathBlockGuard.RequireSquare(transition, nameof(transition));
+        MathBlockGuard.RequireCount(stationary.Count, transition.Rows, nameof(stationary));
         var result = 0f;
         for (var row = 0; row < transition.Rows; row++)
         {

@@ -986,7 +986,7 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var right = inputs[1].AsVector().Span;
             var size = matrix.Rows;
-            if (matrix.Columns != size || right.Length != size)
+            if (!MathBlockGuard.IsSquare(matrix) || right.Length != size)
                 return Invalid(context);
             var augmented = FloatScratchA(size * (size + 1));
             var solution = FloatScratchB(size);
@@ -1172,7 +1172,8 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var matrix = inputs[0].AsMatrix();
-            if (!IsNonnegativeMatrix(matrix) ||
+            if (!MathBlockGuard.IsSquare(matrix) ||
+                !IsNonnegativeMatrix(matrix) ||
                 !TryInt(inputs[1].AsScalar(), out var iterations) ||
                 iterations <= 0 ||
                 iterations > domainOptions.MaximumIterationCount)
@@ -1221,7 +1222,7 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var matrix = inputs[0].AsMatrix();
-            if (matrix.Rows > domainOptions.MaximumExplicitSubsetSize)
+            if (!MathBlockGuard.IsSquare(matrix) || matrix.Rows > domainOptions.MaximumExplicitSubsetSize)
                 return Invalid(context);
             var rows = (1 << matrix.Rows) - 1;
             RequireLength(output, rows);
@@ -2106,7 +2107,7 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var cost = inputs[0].AsMatrix();
-            if (cost.Rows > domainOptions.MaximumExplicitSubsetSize)
+            if (!MathBlockGuard.IsSquare(cost) || cost.Rows > domainOptions.MaximumExplicitSubsetSize)
                 return Invalid(context);
             var size = cost.Rows;
             RequireLength(output, size);

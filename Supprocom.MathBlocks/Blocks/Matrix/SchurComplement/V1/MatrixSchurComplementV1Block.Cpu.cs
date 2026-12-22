@@ -3,10 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>matrix.schur-complement@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>matrix.schur-complement@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix SchurComplement(MathBlockMatrix matrix, int retainedSize)
     {
         ArgumentNullException.ThrowIfNull(matrix);
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var eliminatedSize = matrix.Rows - retainedSize;
         var leading = new float[retainedSize * retainedSize];
         var upper = new float[retainedSize * eliminatedSize];

@@ -6,6 +6,6 @@ internal static partial class MatrixMathBlocks
     {
         internal const string Identity = "matrix.trace@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
-        internal static MathBlockOperation Create() => CreateScalarMatrixReduction("matrix.trace", matrix => matrix.Rows == matrix.Columns ? MathBlockLinearAlgebra.Trace(matrix) : throw new ArgumentOutOfRangeException(nameof(matrix), "The matrix must be square."), matrixA, 5f, TraceType);
+        internal static MathBlockOperation Create() => CreateScalarMatrixReduction("matrix.trace", MathBlockLinearAlgebra.Trace, matrixA, 5f, TraceType);
     }
 }

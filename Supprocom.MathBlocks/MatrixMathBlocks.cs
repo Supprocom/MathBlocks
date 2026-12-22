@@ -8,11 +8,12 @@ public static partial class MathBlockLinearAlgebra
     // exponent.
     internal const int SymmetricScaleLimit = 60, GramScaleLimit = SymmetricScaleLimit / 2;
 
-    /// <summary>Multiplies two compatible matrices.</summary>
+    /// <summary>Multiplies two compatible matrices. Unequal inner dimensions are an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix Multiply(MathBlockMatrix left, MathBlockMatrix right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+        MathBlockGuard.RequireInnerDimensions(left, right, nameof(right));
         var result = new float[left.Rows * right.Columns];
         for (var row = 0; row < left.Rows; row++)
         {
@@ -26,11 +27,12 @@ public static partial class MathBlockLinearAlgebra
         return new MathBlockMatrix(left.Rows, right.Columns, result, true);
     }
 
-    /// <summary>Multiplies a matrix by a compatible vector.</summary>
+    /// <summary>Multiplies a matrix by a compatible vector. A vector whose length is not the number of columns is an <see cref="ArgumentException"/>.</summary>
     public static float[] Multiply(MathBlockMatrix matrix, IReadOnlyList<float> vector)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         ArgumentNullException.ThrowIfNull(vector);
+        MathBlockGuard.RequireCount(vector.Count, matrix.Columns, nameof(vector));
         var result = new float[matrix.Rows];
         for (var row = 0; row < matrix.Rows; row++)
         {
@@ -55,7 +57,7 @@ public static partial class MathBlockLinearAlgebra
         return true;
     }
 
-    /// <summary>Computes eigenvalues of a symmetric matrix.</summary>
+    /// <summary>Computes eigenvalues of a symmetric matrix. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static float[] SymmetricEigenvalues(MathBlockMatrix matrix) => SymmetricEigenvalues(matrix, 64, out _);
 
     // Jacobi under the context's options. An evaluation that stops at the rotation budget with off-diagonal entries left is
@@ -98,6 +100,7 @@ public static partial class MathBlockLinearAlgebra
     internal static float[] SymmetricEigenvalues(MathBlockMatrix matrix, int rotationMultiplier, out bool converged)
     {
         ArgumentNullException.ThrowIfNull(matrix);
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var size = matrix.Rows;
         var values = matrix.ToArray();
         // Large entries are scaled down; the eigenvalues are scaled back.
@@ -181,6 +184,7 @@ public static partial class MathBlockLinearAlgebra
         MathBlockMatrix right,
         Func<float, float, float> function)
     {
+        MathBlockGuard.RequireSameShape(left, right, nameof(right));
         var leftValues = left.ToArray();
         var rightValues = right.ToArray();
         for (var index = 0; index < leftValues.Length; index++)

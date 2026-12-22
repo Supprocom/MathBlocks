@@ -7,13 +7,14 @@ public static partial class MathBlockAdvanced
     // Why: scaling and squaring halves the matrix until its norm is at most this.
     private const float ScalingNorm = 1f;
 
-    /// <summary>Computes the <c>matrix.exponential@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>matrix.exponential@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static MathBlockMatrix MatrixExponential(MathBlockMatrix matrix) => MatrixExponential(matrix, MathBlockDomainOptions.Default.MatrixExponentialTaylorTerms);
 
     // The Taylor series of the scaled matrix has the given number of terms.
     internal static MathBlockMatrix MatrixExponential(MathBlockMatrix matrix, int taylorTerms)
     {
         ArgumentNullException.ThrowIfNull(matrix);
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var norm = 0f;
         for (var row = 0; row < matrix.Rows; row++)
         {

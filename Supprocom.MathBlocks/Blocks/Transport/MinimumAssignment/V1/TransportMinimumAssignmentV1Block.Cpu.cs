@@ -2,10 +2,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockTransport
 {
-    /// <summary>Computes the <c>transport.minimum-assignment@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>transport.minimum-assignment@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static float[] MinimumAssignment(MathBlockMatrix cost)
     {
         ArgumentNullException.ThrowIfNull(cost);
+        MathBlockGuard.RequireSquare(cost, nameof(cost));
         var size = cost.Rows;
         var stateCount = 1 << size;
         var values = MathBlockCollectionPrimitives.Repeat(Math.PositiveInfinity, stateCount);

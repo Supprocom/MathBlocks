@@ -3,10 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>matrix.principal-minors@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>matrix.principal-minors@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static float[] PrincipalMinors(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
+        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var result = new float[(1 << matrix.Rows) - 1];
         for (var mask = 1; mask < 1 << matrix.Rows; mask++)
         {

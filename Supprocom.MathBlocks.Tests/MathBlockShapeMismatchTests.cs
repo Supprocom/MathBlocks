@@ -39,6 +39,47 @@ public sealed class MathBlockShapeMismatchTests
         Assert.False(operation.EvaluateCoreCLR(inputs, new float[3], MathBlockDomainOptions.Default).IsValid);
     }
 
+    /// <summary>Verifies that the public functions refuse shapes that do not fit.</summary>
+    [Fact]
+    public void ThePublicFunctionsRefuseShapesThatDoNotFit()
+    {
+        var wide = new MathBlockMatrix(2, 3, new float[6]);
+        var square = new MathBlockMatrix(2, 2, new float[4]);
+        float[] three = [1f, 2f, 3f];
+        Action[] calls =
+        [
+            () => MathBlockLinearAlgebra.Multiply(wide, wide),
+            () => MathBlockLinearAlgebra.Multiply(square, three),
+            () => MathBlockLinearAlgebra.Add(wide, square),
+            () => MathBlockLinearAlgebra.Subtract(wide, square),
+            () => MathBlockLinearAlgebra.HadamardProduct(wide, square),
+            () => MathBlockLinearAlgebra.Trace(wide),
+            () => MathBlockLinearAlgebra.Determinant(wide),
+            () => MathBlockLinearAlgebra.SymmetricEigenvalues(wide),
+            () => MathBlockAdvanced.MatrixCommutator(wide, wide),
+            () => MathBlockAdvanced.MatrixExponential(wide),
+            () => MathBlockAdvanced.MatrixPower(wide, 0),
+            () => MathBlockAdvanced.PerronVector(wide, 1),
+            () => MathBlockAdvanced.PerronValue(wide, 1),
+            () => MathBlockAdvanced.PrincipalMinors(wide),
+            () => MathBlockAdvanced.SchurComplement(wide, 1),
+            () => MathBlockAdvanced.StationaryDistribution(wide, 1),
+            () => MathBlockAdvanced.EntropyProduction(wide, three),
+            () => MathBlockAdvanced.EntropyProduction(square, three),
+            () => MathBlockAdvanced.MinPlusMultiply(wide, wide),
+            () => MathBlockAdvanced.MaxPlusMultiply(wide, wide),
+            () => MathBlockStructure.AppendRow(square, three),
+            () => MathBlockStructure.DirectedGraphFromAdjacency(wide),
+            () => MathBlockTransport.MinimumAssignment(wide),
+            () => MathBlockTransport.AssignmentCost(wide, [0f, 1f]),
+            () => MathBlockTransport.AssignmentCost(square, three),
+            () => MathBlockTransport.CouplingCost(wide, square)
+        ];
+
+        foreach (var call in calls)
+            _ = Assert.ThrowsAny<ArgumentException>(call);
+    }
+
     private static MathBlockValue Matrix(int rows, int columns) =>
         MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(new float[rows], new float[columns]));
 

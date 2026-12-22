@@ -58,13 +58,6 @@ public sealed class EmptyInputPairsTests
         "matrix.spectral-norm@1", "markov.stationary-distribution@1"
     ];
 
-    private static readonly string[] SquareMatrix =
-    [
-        "matrix.commutator@1", "matrix.trace@1", "matrix.integer-power@1", "matrix.exponential@1", "matrix.inverse@1", "matrix.solve@1",
-        "matrix.perron-value@1", "matrix.perron-vector@1", "matrix.principal-minors@1", "transport.minimum-assignment@1",
-        "transport.assignment-cost@1"
-    ];
-
     /// <summary>One vector of 0 or 3 elements.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -231,24 +224,6 @@ public sealed class EmptyInputPairsTests
     private static MathBlockValue Values(int length) =>
         MathBlockValue.Vector(Enumerable.Range(0, length).Select(position => (float)position));
 
-    // The shapes do not fit the operation. CUDA is invalid then, also where CoreCLR still answers or throws for an empty matrix.
-    private static bool Misfit(string identity, MathBlockValue[] values)
-    {
-        if (values[0].Type.Kind != MathBlockValueKind.Matrix)
-            return false;
-        var first = values[0].AsMatrix();
-        if (SquareMatrix.Contains(identity) && first.Rows != first.Columns)
-            return true;
-        return identity switch
-        {
-            "matrix.multiply@1" or "tropical.max-plus-multiply@1" or "tropical.min-plus-multiply@1" => first.Columns != values[1].AsMatrix().Rows,
-            "matrix.multiply-vector@1" or "matrix.append-row@1" => first.Columns != values[1].AsVector().Count,
-            "matrix.solve@1" or "markov.entropy-production@1" => first.Rows != values[1].AsVector().Count,
-            "transport.coupling-cost@1" => first.Rows != values[1].AsMatrix().Rows || first.Columns != values[1].AsMatrix().Columns,
-            _ => false
-        };
-    }
-
     private static MathBlockValue Vector(string identity, int index, int length)
     {
         var template = MathBlockCudaDeviceModule.GetOperation(identity).RegressionCases[0].Inputs[index];
@@ -284,7 +259,6 @@ public sealed class EmptyInputPairsTests
         }
 
         var program = builder.Build();
-        var misfit = Misfit(identity, values);
         MathBlockValue? expected = null;
         try
         {
@@ -292,8 +266,7 @@ public sealed class EmptyInputPairsTests
         }
         catch (InvalidOperationException exception)
         {
-            if (!misfit)
-                failures.Add($"{label}: CoreCLR threw: {exception.Message}");
+            failures.Add($"{label}: CoreCLR threw: {exception.Message}");
         }
 
         MathBlockValue actual;
@@ -312,15 +285,8 @@ public sealed class EmptyInputPairsTests
             return null;
         }
 
-        if (misfit)
-        {
-            if (actual.IsValid)
-                failures.Add($"{label}: the shapes do not fit; CUDA {Describe(actual)}");
-        }
-        else if (expected is not null && (expected.IsValid != actual.IsValid || (expected.IsValid && !Same(expected, actual))))
-        {
+        if (expected is not null && (expected.IsValid != actual.IsValid || (expected.IsValid && !Same(expected, actual))))
             failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");
-        }
 
         return actual;
     }

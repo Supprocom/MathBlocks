@@ -3,10 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>markov.stationary-distribution@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>markov.stationary-distribution@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
     public static float[] StationaryDistribution(MathBlockMatrix transition, int iterations)
     {
         ArgumentNullException.ThrowIfNull(transition);
+        MathBlockGuard.RequireSquare(transition, nameof(transition));
         var distribution = MathBlockCollectionPrimitives.Repeat(
             1f / transition.Rows,
             transition.Rows);
