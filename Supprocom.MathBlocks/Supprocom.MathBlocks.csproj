@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.4.1</Version>
-    <AssemblyVersion>0.4.1.0</AssemblyVersion>
+    <Version>0.4.1.1</Version>
+    <AssemblyVersion>0.4.1.1</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -19,7 +19,9 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;operation-contract;computation-graph;cpu;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Adds UTF-8, stream, async, diagnostic, validation, normalization, source-location, and Profile 1 discovery APIs for OpenMath.</PackageReleaseNotes>
+    <PackageReleaseNotes>Security update of 0.4.1.
+Adds UTF-8, stream, async, diagnostic, validation, normalization, source-location, and Profile 1 discovery APIs for OpenMath.
+Security support until September 2031</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>

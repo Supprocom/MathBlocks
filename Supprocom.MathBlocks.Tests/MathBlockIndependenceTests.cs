@@ -159,18 +159,18 @@ public sealed partial class MathBlockIndependenceTests
         var readme = File.ReadAllText(Path.Combine(root, "README.md"));
         var apiGuide = File.ReadAllText(Path.Combine(root, "docs", "openmath-api.md"));
 
-        Assert.Equal("0.4.1", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.4.1.1", document.Descendants("Version").Single().Value);
         Assert.Equal("AGPL-3.0-only", document.Descendants("PackageLicenseExpression").Single().Value);
         Assert.Contains(
             "Adds UTF-8, stream, async, diagnostic, validation, normalization",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 4, 1, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(new Version(0, 4, 1, 1), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Operation contract", readme, StringComparison.Ordinal);
         Assert.Contains("## OpenMath notation", readme, StringComparison.Ordinal);
         Assert.Contains("## CUDA composition", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.4.1",
+            "dotnet add package Supprocom.MathBlocks --version 0.4.1.1",
             readme,
             StringComparison.Ordinal);
         Assert.Contains("## Diagnostic codes", apiGuide, StringComparison.Ordinal);
