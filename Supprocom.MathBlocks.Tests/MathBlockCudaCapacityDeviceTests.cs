@@ -106,6 +106,79 @@ public sealed class MathBlockCudaCapacityDeviceTests
         AssertThrowsThenInvalid(program, Inputs(0f, 3f), Inputs(0f, 5f), Inputs(7f, 3f), "at least 5 elements and 3 were planned");
     }
 
+    /// <summary>Verifies a reshape to a wrong shape with more elements than planned is invalid and does not throw.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAReshapeToALargerWrongShapeIsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var values = builder.Input("values", MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])).Type);
+        var rows = builder.Input("rows", MathBlockType.Scalar());
+        var columns = builder.Input("columns", MathBlockType.Scalar());
+        var program = builder.Output("result", builder.Apply("matrix.reshape", 1, values, rows, columns)).Build();
+
+        static Dictionary<string, MathBlockValue> Inputs(float height, float width) => new(StringComparer.Ordinal)
+        {
+            ["values"] = MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])),
+            ["rows"] = MathBlockValue.Scalar(height),
+            ["columns"] = MathBlockValue.Scalar(width)
+        };
+
+        AssertInvalidWithoutThrow(program, Inputs(3f, 2f), Inputs(4f, 4f));
+    }
+
+    /// <summary>Verifies an identity above the matrix size limit is invalid and does not throw.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAIdentityAboveTheSizeLimitIsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var size = builder.Input("size", MathBlockType.Scalar());
+        var program = builder.Output("result", builder.Apply("matrix.identity", 1, size)).Build();
+
+        static Dictionary<string, MathBlockValue> Inputs(float size) => new(StringComparer.Ordinal)
+        {
+            ["size"] = MathBlockValue.Scalar(size)
+        };
+
+        AssertInvalidWithoutThrow(program, Inputs(2f), Inputs(4097f));
+    }
+
+    /// <summary>Verifies a product of mismatched matrices whose outer shape is larger than planned is invalid and does not throw.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAMismatchedLargerProductIsInvalid()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var left = builder.Input("left", MathBlockValue.Matrix(new MathBlockMatrix(2, 3, Series[..6])).Type);
+        var right = builder.Input("right", MathBlockValue.Matrix(new MathBlockMatrix(3, 2, Series[..6])).Type);
+        var program = builder.Output("result", builder.Apply("matrix.multiply", 1, left, right)).Build();
+
+        static Dictionary<string, MathBlockValue> Inputs(int leftRows, int rightRows) => new(StringComparer.Ordinal)
+        {
+            ["left"] = MathBlockValue.Matrix(new MathBlockMatrix(leftRows, 6 / leftRows, Series[..6])),
+            ["right"] = MathBlockValue.Matrix(new MathBlockMatrix(rightRows, 6 / rightRows, Series[..6]))
+        };
+
+        // 6 x 1 times 2 x 3: the columns and rows differ, and 6 x 3 is larger than the planned 2 x 2.
+        AssertInvalidWithoutThrow(program, Inputs(2, 3), Inputs(6, 2));
+    }
+
+    private static void AssertInvalidWithoutThrow(
+        MathBlockProgram program,
+        Dictionary<string, MathBlockValue> prototype,
+        Dictionary<string, MathBlockValue> invalid)
+    {
+        Assert.False(program.Evaluate(invalid)["result"].IsValid);
+        using var compiled = new MathBlocksCUDAWorker().Compile(program, prototype);
+
+        Assert.False(compiled.Execute(invalid)["result"].IsValid);
+        Assert.True(MathBlockDomainWiringTests.Same(program.Evaluate(prototype)["result"], compiled.Execute(prototype)["result"]));
+    }
+
     private static Dictionary<string, MathBlockValue> Rolling(float[] values, float width) => new(StringComparer.Ordinal)
     {
         ["values"] = MathBlockValue.Vector(values),

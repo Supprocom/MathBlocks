@@ -748,12 +748,13 @@ internal static unsafe class VectorModule
             case 9:
             case 26:
             case 47:
+                if (first->count != second->count)
+                {
+                    if (thread == 0) output->valid = 0;
+                    break;
+                }
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     break;
-                if (thread == 0)
-                {
-                    if (first->count != second->count) output->valid = 0;
-                }
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -790,7 +791,9 @@ internal static unsafe class VectorModule
                     output->valid = 0;
                 break;
             case 6:
-                if (!mathblocks_set_vector_shape(output, first->count + second->count, thread))
+            {
+                long total = (long)first->count + second->count;
+                if (!mathblocks_set_vector_shape(output, total > 2147483647L ? 2147483647 : (int)total, thread))
                     break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
@@ -804,6 +807,7 @@ internal static unsafe class VectorModule
                     if (!float.IsFinite(b[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 }
                 break;
+            }
             case 7:
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     break;
@@ -846,12 +850,13 @@ internal static unsafe class VectorModule
             case 11:
             case 15:
             case 20:
+                if (first->count != second->count)
+                {
+                    if (thread == 0) output->valid = 0;
+                    break;
+                }
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     break;
-                if (thread == 0)
-                {
-                    if (first->count != second->count) output->valid = 0;
-                }
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -1116,12 +1121,13 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 40:
+                if (first->count != second->count || first->count != third->count)
+                {
+                    if (thread == 0) output->valid = 0;
+                    break;
+                }
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     break;
-                if (thread == 0)
-                {
-                    if (first->count != second->count || first->count != third->count) output->valid = 0;
-                }
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -1268,12 +1274,13 @@ internal static unsafe class VectorModule
             case 51:
             case 54:
             case 57:
+                if (first->count != second->count)
+                {
+                    if (thread == 0) output->valid = 0;
+                    break;
+                }
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     break;
-                if (thread == 0)
-                {
-                    if (first->count != second->count) output->valid = 0;
-                }
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                     boolean_result[index] = opcode == 51 ? boolean_a[index] && boolean_b[index]

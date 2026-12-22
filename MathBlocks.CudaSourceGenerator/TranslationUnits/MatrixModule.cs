@@ -96,7 +96,7 @@ internal static unsafe class MatrixModule
         {
             output->rows = rows;
             output->columns = columns;
-            output->count = count > 2147483647L ? -1 : (int)count;
+            output->count = count > 2147483647L ? 2147483647 : (int)count;
             if (!fits)
                 output->valid = 0;
         }
@@ -564,12 +564,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 0 || opcode == 10 || opcode == 22)
         {
+            if (!mathblocks_matrix_compatible(first, second))
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, first->rows, first->columns))
                 return;
-            if (thread == 0)
-            {
-                if (!mathblocks_matrix_compatible(first, second)) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
             {
@@ -584,12 +585,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 1)
         {
+            if (second->count != first->columns)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, first->rows + 1, first->columns))
                 return;
-            if (thread == 0)
-            {
-                if (second->count != first->columns) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < output->count; index += Cuda.BlockDim.X)
                 result[index] = index < first->count ? a[index] : b[index - first->count];
@@ -627,12 +629,13 @@ internal static unsafe class MatrixModule
             bool valid_index = mathblocks_nonnegative_integer(second->scalar_value, &selected);
             int limit = opcode == 3 ? first->columns : first->rows;
             int count = opcode == 3 ? first->rows : first->columns;
+            if (!valid_index || selected >= limit)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_set_vector_shape(output, count, thread))
                 return;
-            if (thread == 0)
-            {
-                if (!valid_index || selected >= limit) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < count; index += Cuda.BlockDim.X)
                 result[index] = opcode == 3
@@ -643,13 +646,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 4)
         {
+            if (!mathblocks_matrix_compatible(first, second) || first->rows != first->columns)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, first->rows, first->columns))
                 return;
-            if (thread == 0)
-            {
-                if (!mathblocks_matrix_compatible(first, second) || first->rows != first->columns)
-                    output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int flat = thread; output->valid && flat < output->count; flat += Cuda.BlockDim.X)
             {
@@ -673,12 +676,13 @@ internal static unsafe class MatrixModule
         if (opcode == 5)
         {
             int size = first->count;
+            if (size <= 0)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, size, size))
                 return;
-            if (thread == 0)
-            {
-                if (size <= 0) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int flat = thread; output->valid && flat < size * size; flat += Cuda.BlockDim.X)
             {
@@ -741,16 +745,14 @@ internal static unsafe class MatrixModule
 
         if (opcode == 11 || opcode == 23)
         {
+            if (first->count <= 0 || second->count <= 0 ||
+                (opcode == 11 ? a[first->count - 1] != b[0] : a[0] != b[0]))
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, first->count, second->count))
                 return;
-            if (thread == 0)
-            {
-                if (first->count <= 0 || second->count <= 0 ||
-                    (opcode == 11 ? a[first->count - 1] != b[0] : a[0] != b[0]))
-                {
-                    output->valid = 0;
-                }
-            }
             Cuda.SyncThreads();
             for (int flat = thread; output->valid && flat < output->count; flat += Cuda.BlockDim.X)
             {
@@ -773,12 +775,13 @@ internal static unsafe class MatrixModule
         {
             int size = 0;
             bool valid_size = mathblocks_nonnegative_integer(first->scalar_value, &size);
+            if (!valid_size || size <= 0 || size > mathblocks_limit_matrix_size())
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, size, size))
                 return;
-            if (thread == 0)
-            {
-                if (!valid_size || size <= 0 || size > mathblocks_limit_matrix_size()) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int flat = thread; output->valid && flat < size * size; flat += Cuda.BlockDim.X)
             {
@@ -798,7 +801,7 @@ internal static unsafe class MatrixModule
             {
                 if (thread == 0)
                 {
-                    output->count = -1;
+                    output->count = 2147483647;
                     output->valid = 0;
                 }
                 return;
@@ -825,12 +828,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 14)
         {
+            if (first->columns != second->count)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_set_vector_shape(output, first->rows, thread))
                 return;
-            if (thread == 0)
-            {
-                if (first->columns != second->count) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int row = thread; output->valid && row < first->rows; row += Cuda.BlockDim.X)
             {
@@ -845,12 +849,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 15)
         {
+            if (first->columns != second->rows)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, first->rows, second->columns))
                 return;
-            if (thread == 0)
-            {
-                if (first->columns != second->rows) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int flat = thread; output->valid && flat < output->count; flat += Cuda.BlockDim.X)
             {
@@ -886,16 +891,14 @@ internal static unsafe class MatrixModule
             int columns = 0;
             bool valid_rows = mathblocks_nonnegative_integer(second->scalar_value, &rows);
             bool valid_columns = mathblocks_nonnegative_integer(third->scalar_value, &columns);
+            if (!valid_rows || !valid_columns || rows <= 0 || columns <= 0 ||
+                (long)rows * columns != first->count)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, rows, columns))
                 return;
-            if (thread == 0)
-            {
-                if (!valid_rows || !valid_columns || rows <= 0 || columns <= 0 ||
-                    (long)rows * columns != first->count)
-                {
-                    output->valid = 0;
-                }
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
                 result[index] = a[index];
@@ -917,12 +920,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 21)
         {
+            if (first->count != second->count)
+            {
+                if (thread == 0) output->valid = 0;
+                return;
+            }
             if (!mathblocks_matrix_shape(output, 2, first->count))
                 return;
-            if (thread == 0)
-            {
-                if (first->count != second->count) output->valid = 0;
-            }
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
             {
