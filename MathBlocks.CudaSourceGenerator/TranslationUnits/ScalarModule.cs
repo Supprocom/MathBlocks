@@ -26,6 +26,9 @@ internal static unsafe class ScalarModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_row_value_absolute(float a) => throw new NotSupportedException();
 
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_row_value_square_root(float a) => throw new NotSupportedException();
+
     public struct MathBlockSlot
     {
         public float scalar_value;
@@ -58,8 +61,8 @@ internal static unsafe class ScalarModule
             return value;
         if (value < 0.0f || float.IsNaN(value))
             return mathblocks_quiet_nan();
-        // CUDA's double sqrt is correctly rounded, as IEEE 754 requires, so it gives CoreCLR's System.Math.Sqrt bits.
-        return MathF.Sqrt(value);
+        // __fsqrt_rn rounds to nearest, as IEEE 754 requires and as CoreCLR's MathF.Sqrt does, whatever the compiler's --prec-sqrt: a plain sqrtf becomes an approximate instruction under --prec-sqrt=false.
+        return mathblocks_row_value_square_root(value);
     }
 
     // value * 2^exponent rounded once to nearest, the result of the CoreCLR primitive. Every multiplication before the last is by a power of two

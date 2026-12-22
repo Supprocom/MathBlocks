@@ -44,6 +44,8 @@ static __device__ __forceinline__ float mathblocks_row_value_multiply(float a, f
 static __device__ __forceinline__ float mathblocks_row_value_divide(float a, float b) { return __fdiv_rn(a, b); }
 // |a|
 static __device__ __forceinline__ float mathblocks_row_value_absolute(float a) { return fabsf(a); }
+// the square root of a, rounded to nearest whatever the compiler's --prec-sqrt
+static __device__ __forceinline__ float mathblocks_row_value_square_root(float a) { return __fsqrt_rn(a); }
 
 // The row functions. Valid when the arguments and the value are finite.
 // a + b; invalid when the sum overflows

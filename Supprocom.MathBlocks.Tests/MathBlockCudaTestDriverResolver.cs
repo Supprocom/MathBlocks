@@ -24,10 +24,20 @@ internal static class MathBlockCudaTestDriverResolver
 
     private static IntPtr Resolve(string name, System.Reflection.Assembly assembly, DllImportSearchPath? searchPath)
     {
+        if (string.Equals(name, MathBlockNvrtcWithOptions.LibraryName, StringComparison.Ordinal))
+            return LoadFirst(["libnvrtc.so.13", "libnvrtc.so.12", "libnvrtc.so", "nvrtc64_130_0.dll", "nvrtc64_120_0.dll"]);
         if (!string.Equals(name, "nvcuda.dll", StringComparison.Ordinal))
             return IntPtr.Zero;
         if (NativeLibrary.TryLoad("libcuda.so.1", out var handle))
             return handle;
         return NativeLibrary.TryLoad("libcuda.so", out handle) ? handle : IntPtr.Zero;
+    }
+
+    private static IntPtr LoadFirst(string[] candidates)
+    {
+        foreach (var candidate in candidates)
+            if (NativeLibrary.TryLoad(candidate, out var handle))
+                return handle;
+        return IntPtr.Zero;
     }
 }
