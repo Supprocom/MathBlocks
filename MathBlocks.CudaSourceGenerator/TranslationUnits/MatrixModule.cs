@@ -740,8 +740,20 @@ internal static unsafe class MatrixModule
 
         if (opcode == 13)
         {
-            int rows = first->rows * second->rows;
-            int columns = first->columns * second->columns;
+            // Both sides are formed in 64 bits. A side past int.MaxValue exceeds every capacity and has no int form.
+            long tall = (long)first->rows * second->rows;
+            long wide = (long)first->columns * second->columns;
+            if (tall > 2147483647L || wide > 2147483647L)
+            {
+                if (thread == 0)
+                {
+                    output->count = -1;
+                    output->valid = 0;
+                }
+                return;
+            }
+            int rows = (int)tall;
+            int columns = (int)wide;
             if (!mathblocks_matrix_shape(output, rows, columns))
                 return;
             Cuda.SyncThreads();
