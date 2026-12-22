@@ -28,16 +28,18 @@ public sealed partial class MathBlockCudaWorkerTests
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var cases = CreateAccurateCases().ToArray();
+        var results = ExecuteWindowCases(worker, cases);
         var caseCount = 0;
         var computedFamilies = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var windowCase in cases)
+        for (var index = 0; index < cases.Length; index++)
         {
+            var windowCase = cases[index];
             caseCount++;
             var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
             if (coreclr.IsValid && coreclr.Type.Kind == MathBlockValueKind.BooleanVector &&
                 coreclr.AsBooleanVector().Any(value => value))
                 computedFamilies.Add(windowCase.Name.Split(' ')[0]);
-            var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
+            var cuda = results[index];
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
         }

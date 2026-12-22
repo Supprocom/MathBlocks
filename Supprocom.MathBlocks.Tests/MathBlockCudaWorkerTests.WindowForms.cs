@@ -27,18 +27,18 @@ public sealed partial class MathBlockCudaWorkerTests
         var failures = new List<string>();
         var caseCount = 0;
         var invalidCount = 0;
-        foreach (var source in SourceIdentifiers)
+        var cases = SourceIdentifiers.SelectMany(CreateWindowCases).ToArray();
+        var results = ExecuteWindowCases(worker, cases);
+        for (var index = 0; index < cases.Length; index++)
         {
-            foreach (var windowCase in CreateWindowCases(source))
-            {
-                caseCount++;
-                var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
-                if (!coreclr.IsValid)
-                    invalidCount++;
-                var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
-                if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                    failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
-            }
+            var windowCase = cases[index];
+            caseCount++;
+            var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
+            if (!coreclr.IsValid)
+                invalidCount++;
+            var cuda = results[index];
+            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(60)));
@@ -226,6 +226,14 @@ public sealed partial class MathBlockCudaWorkerTests
         using var compiled = worker.Compile(program, NameWindowInputs(prototype));
         return compiled.Execute(NameWindowInputs(inputs))["result"];
     }
+
+    // The CUDA result of each case; cases that plan alike share a program.
+    private static MathBlockValue[] ExecuteWindowCases(MathBlocksCUDAWorker worker, WindowCase[] cases) =>
+        ExecuteSharingPrograms(
+            cases.Select(item => (item.Operation, item.Prototype, item.Inputs)).ToArray(),
+            (operation, prototype) => worker.Compile(
+                BuildSingleOperationProgram(Windowed, operation, prototype),
+                NameWindowInputs(prototype)));
 
     private static Dictionary<string, MathBlockValue> NameWindowInputs(MathBlockValue[] inputs) =>
         inputs.Select((input, index) => new KeyValuePair<string, MathBlockValue>($"input-{index}", input))
