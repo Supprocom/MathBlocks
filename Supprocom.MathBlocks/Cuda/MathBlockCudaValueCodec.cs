@@ -249,6 +249,7 @@ public static class MathBlockCudaValueCodec
 
     /// <summary>Reads a value of a precision from the arena.</summary>
     /// <exception cref="NotSupportedException">The kind exists in Single only.</exception>
+    /// <exception cref="InvalidOperationException">The result needs more elements than the slot was planned with.</exception>
     public static unsafe MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
@@ -261,6 +262,8 @@ public static class MathBlockCudaValueCodec
         var slot = *View<MathBlockCudaSlotDescriptor>(arena, slotOffset);
         if (precision == MathBlockPrecision.Double)
             return ReadDoubleValue(arena, slotOffset, payloadOffset, type, slot);
+        if (slot.Valid == 0 && DidNotFit(slot, type.Kind))
+            throw ResultDidNotFit(slot, null);
         if (slot.Valid == 0)
             return MathBlockValue.Invalid(type, "The CUDA result is invalid. If every result of a kernel is invalid, the kernel was compiled with another MathBlocks version: compile the kernel again with the MathBlocks version the application uses.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
@@ -315,7 +318,10 @@ public static class MathBlockCudaValueCodec
         MathBlockType type,
         MathBlockCudaSlotDescriptor slot)
     {
-        if (*View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0)
+        var invalid = *View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0;
+        if (invalid && DidNotFit(slot, type.Kind))
+            throw ResultDidNotFit(slot, null);
+        if (invalid)
             return MathBlockValue.InvalidDouble(type, "The CUDA result is invalid.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
             throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
@@ -338,6 +344,21 @@ public static class MathBlockCudaValueCodec
             default:
                 throw new NotSupportedException($"The CUDA value ABI does not support '{type.Kind}' in Double precision.");
         }
+    }
+
+    // A shape helper of the device writes the size a result needs into count and clears valid when that size is above the capacity; every launch
+    // writes the planned headers again, so an invalid slot with a count above its capacity is a result that did not fit. A complex result is one
+    // element, which every dispatched complex operation has room for, while the header of a complex slot says count 1 also where no element is
+    // planned (an operation that is always invalid), so the count of a complex slot says nothing.
+    internal static bool DidNotFit(in MathBlockCudaSlotDescriptor slot, MathBlockValueKind kind) =>
+        kind != MathBlockValueKind.Complex && slot.Count > slot.Capacity;
+
+    internal static InvalidOperationException ResultDidNotFit(in MathBlockCudaSlotDescriptor slot, string? operationIdentity)
+    {
+        var operation = operationIdentity is null ? string.Empty : $" of operation '{operationIdentity}'";
+        return new InvalidOperationException(
+            $"The CUDA result{operation} does not fit its planned capacity: it needs at least {slot.Count} elements and {slot.Capacity} were planned. " +
+            "Compile with a prototype that covers the largest shapes you will execute.");
     }
 
     private static unsafe double[] ReadDoublePayload(IntPtr arena, int payloadOffset, int count)
