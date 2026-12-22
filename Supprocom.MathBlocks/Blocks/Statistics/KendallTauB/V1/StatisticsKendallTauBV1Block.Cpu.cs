@@ -2,6 +2,9 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockStatistics
 {
+    // The longest series whose working arrays are on the stack.
+    private const int MaximumStackElements = 256;
+
     /// <summary>Computes the <c>statistics.kendall-tau-b@1</c> mathematical operation.</summary>
     public static float KendallTauB(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
@@ -17,7 +20,7 @@ public static partial class MathBlockStatistics
         {
             if (count <= 24)
                 return KendallTauBSmallSpan(leftSpan, rightSpan[..count]);
-            return count <= 256
+            return count <= MaximumStackElements
                 ? KendallTauBSpan(
                     leftSpan,
                     rightSpan[..count],
@@ -34,8 +37,8 @@ public static partial class MathBlockStatistics
                     new float[count]);
         }
 
-        var leftCopy = count <= 256 ? stackalloc float[count] : new float[count];
-        var rightCopy = count <= 256 ? stackalloc float[count] : new float[count];
+        var leftCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
+        var rightCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
         for (var index = 0; index < count; index++)
         {
             leftCopy[index] = left[index];
@@ -44,7 +47,7 @@ public static partial class MathBlockStatistics
 
         if (count <= 24)
             return KendallTauBSmallSpan(leftCopy, rightCopy);
-        return count <= 256
+        return count <= MaximumStackElements
             ? KendallTauBSpan(
                 leftCopy,
                 rightCopy,

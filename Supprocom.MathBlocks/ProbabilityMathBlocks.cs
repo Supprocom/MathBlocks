@@ -192,7 +192,7 @@ internal static partial class ProbabilityMathBlocks
         IsDistributionSpan(MathBlockSpans.AsSpan(values));
 
     // The span form, shared with the window kernels: non-empty, every value >= 0 (NaN fails), and the compensated
-    // sum within 1e-5 of 1.
+    // sum within DistributionSumTolerance of 1.
     internal static bool IsDistributionSpan(ReadOnlySpan<float> values)
     {
         if (values.Length == 0)
@@ -200,7 +200,7 @@ internal static partial class ProbabilityMathBlocks
         for (var index = 0; index < values.Length; index++)
             if (!(values[index] >= 0f))
                 return false;
-        return Math.Abs(MathBlockVectorMath.SumSpan(values) - 1f) <= 1e-5f;
+        return Math.Abs(MathBlockVectorMath.SumSpan(values) - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
     }
 
     private static bool TryInteger(float value, out int result)

@@ -520,7 +520,7 @@ public static partial class MathBlockOpenMath
             replay,
             StrictUtf8,
             false,
-            4096,
+            ReadBufferSize,
             false);
         using var limitedCharacters = new LimitedTextReader(
             utf8Reader,
@@ -558,7 +558,7 @@ public static partial class MathBlockOpenMath
             replay,
             StrictUtf8,
             false,
-            4096,
+            ReadBufferSize,
             false);
         using var limitedCharacters = new LimitedTextReader(
             utf8Reader,
@@ -588,6 +588,9 @@ public static partial class MathBlockOpenMath
         RequireCanonicalUtf8(result, limitedBytes.CapturedBytes, snapshot);
         return result;
     }
+
+    // Bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader.
+    private const int ReadBufferSize = 4096;
 
     // The longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
     private const int EncodingSignatureBytes = 4;
@@ -628,7 +631,7 @@ public static partial class MathBlockOpenMath
         int maximumCharacters,
         CancellationToken cancellationToken)
     {
-        var buffer = new char[Math.Min(4096, maximumCharacters)];
+        var buffer = new char[Math.Min(ReadBufferSize, maximumCharacters)];
         var count = 0;
         while (count < buffer.Length)
         {

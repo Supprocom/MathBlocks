@@ -9,6 +9,8 @@ internal static class MathBlockPrimitives
     public const float LargestExactIntegerRange = 16777216f;
     /// <summary>The largest magnitude for which sine, cosine and tangent have a value (2^24); beyond it, and for NaN and the infinities, the row is invalid.</summary>
     public const float TrigonometricArgumentLimit = LargestExactIntegerRange;
+    /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
+    public const float DistributionSumTolerance = 1e-5f;
     public const float E = 2.718281828459045235360287471352662498f;
 
     public static float PositiveInfinity => FromBits(0x7f80_0000u);

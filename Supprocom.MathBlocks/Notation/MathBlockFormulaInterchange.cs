@@ -748,10 +748,13 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
+    // Characters or bytes taken from a caller-owned source in one read.
+    private const int ReadChunkSize = 8192;
+
     private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new StringBuilder();
-        var buffer = new char[8192];
+        var buffer = new char[ReadChunkSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -769,7 +772,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new StringBuilder();
-        var buffer = new char[8192];
+        var buffer = new char[ReadChunkSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -785,7 +788,7 @@ public static partial class MathBlockFormulaInterchange
     private static byte[] ReadBytes(Stream source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[8192];
+        var buffer = new byte[ReadChunkSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -803,7 +806,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[8192];
+        var buffer = new byte[ReadChunkSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)

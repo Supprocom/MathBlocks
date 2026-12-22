@@ -1795,7 +1795,7 @@ internal static partial class MathBlockSpanKernels
                 sum += value;
             }
 
-            if (Math.Abs(sum - 1f) > 1e-5f)
+            if (Math.Abs(sum - 1f) > MathBlockPrimitives.DistributionSumTolerance)
                 return false;
         }
 
