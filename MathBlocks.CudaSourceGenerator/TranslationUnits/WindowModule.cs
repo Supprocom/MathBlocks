@@ -44,7 +44,7 @@ internal static unsafe class WindowModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_variance([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
@@ -290,8 +290,8 @@ internal static unsafe class WindowModule
         float* left_means = row_means;
         float* right_means = row_means + count;
         // Each side has its own scale, as in the block.
-        float left_scale = mathblocks_square_values_scale(left_values, count);
-        float right_scale = mathblocks_square_values_scale(right_values, count);
+        float left_scale = mathblocks_square_values_scale(left_values, count, 16);
+        float right_scale = mathblocks_square_values_scale(right_values, count, 16);
         float left_total = mathblocks_window_distance_row_means(left_values, count, left_scale, left_means);
         float right_total = mathblocks_window_distance_row_means(right_values, count, right_scale, right_means);
         float covariance_square = 0.0f;
@@ -456,7 +456,7 @@ internal static unsafe class WindowModule
         // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, and without a
         // return at the first quotient that is not finite, so that every row takes the same path whatever the values. The
         // variance is never negative, so the square root is that of mathblocks_square_root.
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)

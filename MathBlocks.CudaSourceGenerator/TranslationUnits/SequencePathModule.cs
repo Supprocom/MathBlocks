@@ -40,7 +40,7 @@ internal static unsafe class SequencePathModule
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_scale(float largest) => throw new NotSupportedException();
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_maximum(float first, float second) => throw new NotSupportedException();
@@ -1318,7 +1318,7 @@ internal static unsafe class SequencePathModule
                                 if (magnitude > largest || float.IsNaN(magnitude))
                                     largest = magnitude;
                             }
-                            float scale = mathblocks_square_scale(largest);
+                            float scale = mathblocks_square_scale(largest, 16);
                             float mean = 0.0f;
                             for (int index = 0; index < width; index++)
                                 mean += a[start + index] * scale;

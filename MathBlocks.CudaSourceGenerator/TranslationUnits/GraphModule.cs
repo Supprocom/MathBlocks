@@ -61,7 +61,7 @@ internal static unsafe class GraphModule
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_scale(float largest) => throw new NotSupportedException();
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
     public struct MathBlockGraphKernelEdge
     {
         public int from;
@@ -636,7 +636,7 @@ internal static unsafe class GraphModule
                         if (magnitude > largest || float.IsNaN(magnitude))
                             largest = magnitude;
                     }
-                    float scale = mathblocks_square_scale(largest);
+                    float scale = mathblocks_square_scale(largest, 16);
                     float sum_squares = 0.0f;
                     for (int index = 0; index < first->count; index++)
                     {

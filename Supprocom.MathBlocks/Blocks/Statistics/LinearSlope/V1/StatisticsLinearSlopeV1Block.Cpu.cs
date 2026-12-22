@@ -15,7 +15,7 @@ public static partial class MathBlockStatistics
     // against the scaled x, times that scale.
     internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
-        var xScale = MathBlockSquareScale.Of(x);
+        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
         return ScaledLinearSlope(x, y, xScale) * xScale;
     }
 

@@ -115,20 +115,21 @@ internal static unsafe class VectorModule
     }
 
     // The device copy of MathBlockSquareScale.Of: the power of two of a sum of squares or of fourth powers for a largest
-    // magnitude; 1 for ordinary data and for a NaN or infinite largest magnitude.
+    // magnitude; 1 for ordinary data and for a NaN or infinite largest magnitude. high_exponent is 16 for sums of squares and
+    // of fourth powers and 47 for the x of a regression slope (MathBlockSquareScale.SlopeHighExponent).
     [CudaDevice]
-    private static float mathblocks_square_scale(float largest)
+    private static float mathblocks_square_scale(float largest, int high_exponent)
     {
         // The device copies of MathBlockBits32.ExponentShift and Bias and of the exponents of MathBlockSquareScale.
-        const int ExponentShift = 23, Bias = 127, HighExponent = 16, LowExponent = -7;
+        const int ExponentShift = 23, Bias = 127, LowExponent = -7;
         int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
-        int power = exponent > Bias ? 0 : exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        int power = exponent > Bias ? 0 : exponent >= high_exponent ? high_exponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
         return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
     }
 
     // The scale for the largest magnitude of all values.
     [CudaDevice]
-    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count)
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent)
     {
         float largest = 0.0f;
         for (int index = 0; index < count; index++)
@@ -136,7 +137,7 @@ internal static unsafe class VectorModule
             float magnitude = MathF.Abs(values[index]);
             largest = magnitude > largest ? magnitude : largest;
         }
-        return mathblocks_square_scale(largest);
+        return mathblocks_square_scale(largest, high_exponent);
     }
 
     // mathblocks_compensated_product_sum of the scaled values with themselves.
@@ -179,14 +180,14 @@ internal static unsafe class VectorModule
     [CudaDevice]
     private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count)
     {
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale)) / scale;
     }
 
     [CudaDevice]
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count)
     {
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale) / count) / scale;
     }
 
@@ -625,7 +626,7 @@ internal static unsafe class VectorModule
         float* scale)
     {
         // The moments of the values times *scale; a standardized value has no unit of the values, so nothing is scaled back.
-        float power = mathblocks_square_values_scale(values, count);
+        float power = mathblocks_square_values_scale(values, count, 16);
         float average = mathblocks_scaled_sum(values, count, power) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)

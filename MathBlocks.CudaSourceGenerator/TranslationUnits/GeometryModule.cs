@@ -34,7 +34,7 @@ internal static unsafe class GeometryModule
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_scale(float largest) => throw new NotSupportedException();
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
@@ -71,7 +71,7 @@ internal static unsafe class GeometryModule
     {
         float x = left_x - right_x;
         float y = left_y - right_y;
-        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, x), y));
+        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, x), y), 16);
         x *= scale;
         y *= scale;
         return mathblocks_square_root(x * x + y * y) / scale;
@@ -136,7 +136,7 @@ internal static unsafe class GeometryModule
         float to_y = point_y - start_y;
         // The projection is a ratio of products of differences: all four are scaled alike, and the foot uses the unscaled edge.
         float largest = mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, x), y);
-        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(largest, to_x), to_y));
+        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(largest, to_x), to_y), 16);
         float scaled_x = x * scale;
         float scaled_y = y * scale;
         float length_square = scaled_x * scaled_x + scaled_y * scaled_y;
@@ -493,7 +493,7 @@ internal static unsafe class GeometryModule
                     float largest = mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, opposite_x), opposite_y);
                     largest = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, second_x), second_y);
                     largest = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, third_x), third_y);
-                    float scale = mathblocks_square_scale(largest);
+                    float scale = mathblocks_square_scale(largest, 16);
                     opposite_x *= scale;
                     opposite_y *= scale;
                     second_x *= scale;

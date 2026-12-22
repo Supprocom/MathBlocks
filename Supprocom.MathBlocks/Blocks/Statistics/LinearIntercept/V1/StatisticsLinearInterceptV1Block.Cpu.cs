@@ -15,7 +15,7 @@ public static partial class MathBlockStatistics
     // product does not depend on the scale.
     internal static float LinearInterceptSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
-        var xScale = MathBlockSquareScale.Of(x);
+        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
         var slope = ScaledLinearSlope(x, y, xScale);
         var xMean = MathBlockSquareScale.ScaledSum(x, xScale) / x.Length;
         return MathBlockVectorMath.MeanSpan(y[..x.Length]) - slope * xMean;

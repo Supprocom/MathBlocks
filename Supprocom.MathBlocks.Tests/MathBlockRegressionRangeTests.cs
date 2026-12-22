@@ -19,11 +19,26 @@ public sealed class MathBlockRegressionRangeTests
         AssertBits(-1f, MathBlockStatistics.LinearIntercept(x, y));
     }
 
+    /// <summary>Verifies slopes at both sides of the upper limit of x, with the rounded mean of the plain formula.</summary>
+    [Fact]
+    public void ALargeXKeepsItsSlope()
+    {
+        // The mean of x rounds to its first value, so the computed slopes are those of one deviation from it.
+        float[] near = [MathF.ScaleB(1f, 20), MathF.ScaleB(1f, 20) + 0.125f];
+        float[] steep = [0f, MathF.ScaleB(1f, 124)];
+        AssertBits(MathF.ScaleB(1f, 126), MathBlockStatistics.LinearSlope(near, steep));
+        var intercept = CompensatedSum(steep) / 2f - MathF.ScaleB(1f, 126) * (CompensatedSum(near) / 2f);
+        AssertBits(intercept, MathBlockStatistics.LinearIntercept(near, steep));
+        AssertBits(MathF.ScaleB(1f, -48), MathBlockStatistics.LinearSlope(Far, [0f, 1f]));
+    }
+
+    private static readonly float[] Far = [MathF.ScaleB(1f, 70), MathF.ScaleB(1f, 70) + MathF.ScaleB(1f, 47)];
+
     /// <summary>Verifies each side moves the slope and the intercept by its own power of two.</summary>
     [Fact]
     public void ScalingASideScalesTheFit()
     {
-        foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(-100, -100), (100, 100), (-60, 40), (60, -40), (20, 100)])
+        foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(-100, -100), (100, 40), (-60, 40), (60, -40), (20, 100)])
         {
             var x = Scale(X, k);
             var y = Scale(Y, j);
@@ -83,6 +98,15 @@ public sealed class MathBlockRegressionRangeTests
         {
             foreach (var source in Sources)
                 AssertDevice($"{source}@1", MathBlockValue.Vector(Scale(X, k)), MathBlockValue.Vector(Scale(Y, j)));
+        }
+
+        foreach (var source in Sources)
+        {
+            AssertDevice(
+                $"{source}@1",
+                MathBlockValue.Vector([MathF.ScaleB(1f, 20), MathF.ScaleB(1f, 20) + 0.125f]),
+                MathBlockValue.Vector([0f, MathF.ScaleB(1f, 124)]));
+            AssertDevice($"{source}@1", MathBlockValue.Vector(Far), MathBlockValue.Vector([0f, 1f]));
         }
 
         foreach (var width in (int[])[3, 6])

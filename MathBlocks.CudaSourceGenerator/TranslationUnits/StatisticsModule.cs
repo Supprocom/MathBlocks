@@ -28,7 +28,7 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
@@ -86,7 +86,7 @@ internal static unsafe class StatisticsModule
         int count,
         bool sample)
     {
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         float variance = mathblocks_statistics_scaled_variance(values, count, scale);
         if (sample)
             variance = variance * count / (count - 1.0f);
@@ -100,7 +100,7 @@ internal static unsafe class StatisticsModule
         int count,
         bool sample)
     {
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         float variance = mathblocks_statistics_scaled_variance(values, count, scale);
         if (sample)
             variance = variance * count / (count - 1.0f);
@@ -152,7 +152,7 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* y,
         int count)
     {
-        float x_scale = mathblocks_square_values_scale(x, count);
+        float x_scale = mathblocks_square_values_scale(x, count, 47);
         return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
     }
 
@@ -163,7 +163,7 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* y,
         int count)
     {
-        float x_scale = mathblocks_square_values_scale(x, count);
+        float x_scale = mathblocks_square_values_scale(x, count, 47);
         float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
         float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
         return mathblocks_statistics_mean(y, count) - slope * x_mean;
@@ -195,8 +195,8 @@ internal static unsafe class StatisticsModule
         int count)
     {
         // Each side has its own scale, and the ratio does not depend on either.
-        float left_scale = mathblocks_square_values_scale(left, count);
-        float right_scale = mathblocks_square_values_scale(right, count);
+        float left_scale = mathblocks_square_values_scale(left, count, 16);
+        float right_scale = mathblocks_square_values_scale(right, count, 16);
         return mathblocks_statistics_correlation_value(
             mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale),
             mathblocks_statistics_scaled_variance(left, count, left_scale),
@@ -540,7 +540,7 @@ internal static unsafe class StatisticsModule
         if (count <= 0)
             return false;
         // The ratio does not depend on the scale, so nothing is scaled back.
-        float scale = mathblocks_square_values_scale(values, count);
+        float scale = mathblocks_square_values_scale(values, count, 16);
         float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float second_moment = 0.0f;
         float higher_moment = 0.0f;
@@ -690,8 +690,8 @@ internal static unsafe class StatisticsModule
             int second_owner = 1 % Cuda.BlockDim.X;
             int third_owner = 2 % Cuda.BlockDim.X;
             // Each side has its own scale, as in MathBlockStatistics.DistanceCorrelation; every thread finds both.
-            float left_scale = mathblocks_square_values_scale(a, distance_count);
-            float right_scale = mathblocks_square_values_scale(b, distance_count);
+            float left_scale = mathblocks_square_values_scale(a, distance_count, 16);
+            float right_scale = mathblocks_square_values_scale(b, distance_count, 16);
             for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
             {
                 row_means[row] = 0.0f;
