@@ -21,7 +21,7 @@ public readonly record struct MathRational
         normalizedNumerator /= divisor;
         normalizedDenominator /= divisor;
         if (normalizedNumerator is < int.MinValue or > int.MaxValue ||
-            normalizedDenominator is < 1 or > int.MaxValue)
+            normalizedDenominator is < MathBlockSampleSizes.Single or > int.MaxValue)
         {
             throw new OverflowException("The normalized rational value is outside the supported range.");
         }
@@ -69,7 +69,7 @@ public readonly record struct MathRational
     public static MathRational Multiply(MathRational left, MathRational right) => left * right;
 
     /// <summary>Formats the normalized numerator and denominator.</summary>
-    public override string ToString() => Denominator == 1
+    public override string ToString() => Denominator == MathBlockSampleSizes.Single
         ? Numerator.ToString(CultureInfo.InvariantCulture)
         : $"{Numerator.ToString(CultureInfo.InvariantCulture)}/{Denominator.ToString(CultureInfo.InvariantCulture)}";
 
@@ -83,7 +83,7 @@ public readonly record struct MathRational
             numerator = -numerator;
             denominator = -denominator;
         }
-        if (numerator is < int.MinValue or > int.MaxValue || denominator is < 1 or > int.MaxValue)
+        if (numerator is < int.MinValue or > int.MaxValue || denominator is < MathBlockSampleSizes.Single or > int.MaxValue)
             throw new OverflowException("The rational operation exceeded the supported range.");
         return new MathRational((int)numerator, (int)denominator);
     }

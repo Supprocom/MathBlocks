@@ -393,19 +393,19 @@ public sealed partial class MathBlocksCUDAProgram
             TryGetExactScalar(inputExactValues, 2, out var rollingProbability))
         {
             RequireDomain(
-                rollingProbability is >= 0f and <= 1f,
+                rollingProbability is >= 0f and <= MathBlockBounds.UnitMaximum,
                 node,
                 "rolling probability");
         }
         if (string.Equals(identity, "sequence.exponential-moving-average@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var alpha))
         {
-            RequireDomain(alpha is > 0f and <= 1f, node, "smoothing input");
+            RequireDomain(alpha is > 0f and <= MathBlockBounds.UnitMaximum, node, "smoothing input");
         }
         if (string.Equals(identity, "vector.quantile@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 1, out var probability))
         {
-            RequireDomain(probability is >= 0f and <= 1f, node, "probability");
+            RequireDomain(probability is >= 0f and <= MathBlockBounds.UnitMaximum, node, "probability");
             RequireDomain(inputCapacities[0] > 0, node, "vector length");
         }
         if ((string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal)))
@@ -495,7 +495,7 @@ public sealed partial class MathBlocksCUDAProgram
             TryGetExactScalar(inputExactValues, 1, out var bernsteinInput))
         {
             RequireDomain(
-                inputCapacities[0] > 0 && bernsteinInput is >= 0f and <= 1f,
+                inputCapacities[0] > 0 && bernsteinInput is >= 0f and <= MathBlockBounds.UnitMaximum,
                 node,
                 "Bernstein input");
         }
@@ -507,7 +507,7 @@ public sealed partial class MathBlocksCUDAProgram
         if (string.Equals(identity, "transport.uniform-wasserstein@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 2, out var transportOrder))
         {
-            RequireDomain(inputCapacities[0] > 0 && transportOrder >= 1f, node, "transport order");
+            RequireDomain(inputCapacities[0] > 0 && transportOrder >= MathBlockBounds.UnitMinimum, node, "transport order");
         }
         if (string.Equals(identity, "special.regularized-incomplete-beta@1", StringComparison.Ordinal) &&
             TryGetExactScalar(inputExactValues, 0, out var betaInput) &&
@@ -515,7 +515,7 @@ public sealed partial class MathBlocksCUDAProgram
             TryGetExactScalar(inputExactValues, 2, out var betaRight))
         {
             RequireDomain(
-                betaInput is >= 0f and <= 1f && betaLeft > 0f && betaRight > 0f,
+                betaInput is >= 0f and <= MathBlockBounds.UnitMaximum && betaLeft > 0f && betaRight > 0f,
                 node,
                 "beta inputs");
         }
@@ -852,7 +852,7 @@ public sealed partial class MathBlocksCUDAProgram
                 if (count <= 0 || (count & (count - 1)) != 0)
                     throw new StaticDomainException("CUDA Shapley shape is outside the operation domain.");
                 var players = 0;
-                while (count > 1)
+                while (count > MathBlockSampleSizes.Single)
                 {
                     count >>= 1;
                     players++;

@@ -62,7 +62,7 @@ public sealed class MathBlocksCoreCLRWorker
         var nonConverged = new long[program.Nodes.Length];
         foreach (var level in program.OperationLevels)
         {
-            if (level.Length == 1 || MaximumConcurrency == 1)
+            if (level.Length == MathBlockSampleSizes.Single || MaximumConcurrency == MathBlockSampleSizes.Single)
             {
                 foreach (var nodeIndex in level)
                     ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);

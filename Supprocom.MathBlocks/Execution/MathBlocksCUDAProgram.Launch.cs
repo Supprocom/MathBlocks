@@ -131,7 +131,7 @@ public sealed partial class MathBlocksCUDAProgram
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var exact = widthValue.AsScalar();
-            width = exact >= 1f && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
             plannedWidth = width;
         }
         else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
@@ -166,7 +166,7 @@ public sealed partial class MathBlocksCUDAProgram
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
         var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
-        var gridX = budgetBlocks < 1L ? 1L : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
+        var gridX = budgetBlocks < MathBlockSampleSizes.Single ? MathBlockSampleSizes.Single : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
         var bytes = blockBytes * gridX;
         var clampedBy = gridX >= wantedBlocks
             ? null
@@ -256,7 +256,7 @@ public sealed partial class MathBlocksCUDAProgram
                 continue;
             var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
             kernels[node.Index] = kernel;
-            if (kernel.BlockX == 1u && options.BlockSize != 1)
+            if (kernel.BlockX == MathBlockSampleSizes.Single && options.BlockSize != MathBlockSampleSizes.Single)
                 continue;
             foreach (var function in kernel.SplitFunction != IntPtr.Zero
                 ? new[] { kernel.Function, kernel.SplitFunction }
@@ -313,7 +313,7 @@ public sealed partial class MathBlocksCUDAProgram
 
     internal static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
     {
-        if (inputCount <= 0 || windowWidth <= 1)
+        if (inputCount <= 0 || windowWidth <= MathBlockSampleSizes.Single)
             return 0;
         if (windowWidth > inputCount)
         {

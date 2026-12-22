@@ -11,7 +11,7 @@ public static partial class MathBlockStatistics
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
         var count = left.Count;
-        if (count <= 1)
+        if (count <= MathBlockSampleSizes.Single)
             return Math.NaN;
         if (right.Count < count)
             _ = right[right.Count];
@@ -67,7 +67,7 @@ public static partial class MathBlockStatistics
     internal static float KendallTauBSmallSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
-        if (count <= 1)
+        if (count <= MathBlockSampleSizes.Single)
             return Math.NaN;
         long concordant = 0;
         long discordant = 0;
@@ -117,7 +117,7 @@ public static partial class MathBlockStatistics
         Span<float> yWork)
     {
         var count = left.Length;
-        if (count <= 1)
+        if (count <= MathBlockSampleSizes.Single)
             return Math.NaN;
 
         MathBlockCollectionPrimitives.StableSortPairIndicesAscending(left, right, indices, indexWork);

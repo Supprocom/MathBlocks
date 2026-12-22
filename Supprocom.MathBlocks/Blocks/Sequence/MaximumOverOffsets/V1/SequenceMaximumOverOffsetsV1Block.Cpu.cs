@@ -78,7 +78,7 @@ public static partial class MathBlockVectorMath
         }
 
         var size = (int)width;
-        if (size == 1)
+        if (size == MathBlockSampleSizes.Single)
         {
             // A span of one row: the maximum of negative infinity and a value that is not NaN is that value with its bits.
             var first = (int)Math.Min(start < 0 ? -(long)start : 0L, length);

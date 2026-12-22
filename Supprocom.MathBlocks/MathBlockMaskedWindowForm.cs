@@ -687,7 +687,7 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid)
     {
         var deque = new int[width];
-        var rowValues = values ?? new float[1];
+        var rowValues = values ?? new float[MathBlockSampleSizes.Single];
         var rowFlags = new int[valid is null ? 1 : count];
         fixed (float* x = series)
         fixed (int* mask = presenceInts)

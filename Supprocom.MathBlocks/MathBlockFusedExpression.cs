@@ -25,6 +25,10 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed class MathBlockFusedExpression
 {
+    // UGG override: UGG7001
+    // Why: a row operation reads at most three operands, a, b and c.
+    private const int RowOperandCount = 3;
+
     // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
@@ -394,7 +398,7 @@ public sealed class MathBlockFusedExpression
             if (argument < sourceArity && kind == MathBlockFusedKind.Number)
                 rows++;
         }
-        if (rows == 0 || sourceArity > 3)
+        if (rows == 0 || sourceArity > RowOperandCount)
             throw new ArgumentException(
                 $"Operation node {index} ({fused.Identity}) has no vector argument or more than three source " +
                 "arguments, which its fused row form does not take.",
@@ -620,7 +624,7 @@ public sealed class MathBlockFusedExpression
                     number[node] = MathBlockFusedOperations.EvaluateNumber(
                         opcode,
                         number[arguments[0]],
-                        arguments.Length > 1 ? number[arguments[1]] : 0f);
+                        arguments.Length > MathBlockSampleSizes.Single ? number[arguments[1]] : 0f);
                 finite = Math.IsFinite(number[node]);
                 break;
             case MathBlockFusedKind.Flag:
@@ -628,7 +632,7 @@ public sealed class MathBlockFusedExpression
                     ? MathBlockFusedOperations.EvaluateLogic(
                         opcode,
                         flag[arguments[0]],
-                        arguments.Length > 1 && flag[arguments[1]])
+                        arguments.Length > MathBlockSampleSizes.Single && flag[arguments[1]])
                     : MathBlockFusedOperations.EvaluateFlag(opcode, number[arguments[0]], number[arguments[1]]);
                 break;
             case MathBlockFusedKind.Complex:

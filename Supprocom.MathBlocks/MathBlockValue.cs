@@ -366,7 +366,10 @@ public readonly struct MathBlockValue
         var a = left < 0d ? -left : left;
         var b = right < 0d ? -right : right;
         var larger = a > b ? a : b;
-        return larger > 1d ? larger : 1d;
+        // UGG override: UGG7001
+        // Why: the comparison is relative to the larger magnitude, and absolute below one.
+        const double AbsoluteScale = 1d;
+        return larger > AbsoluteScale ? larger : AbsoluteScale;
     }
 
     // A value's accessor of the other precision is a mistake, not an empty value.

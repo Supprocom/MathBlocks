@@ -11,7 +11,7 @@ public static partial class MathBlockGraphMath
     internal static float? AlgebraicConnectivity(MathBlockGraph graph, MathBlockDomainContext domain)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        if (graph.VertexCount <= 1)
+        if (graph.VertexCount <= MathBlockSampleSizes.Single)
             return 0f;
         return MathBlockLinearAlgebra.SymmetricEigenvalues(UndirectedLaplacian(graph), domain)?[1];
     }
