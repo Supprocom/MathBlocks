@@ -91,7 +91,7 @@ internal static unsafe class MatrixModule
     private static bool mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns)
     {
         long count = (long)rows * columns;
-        bool fits = rows > 0 && columns > 0 && mathblocks_result_fits(output, count);
+        bool fits = rows >= 0 && columns >= 0 && mathblocks_result_fits(output, count);
         if (Cuda.ThreadIdx.X == 0)
         {
             output->rows = rows;
@@ -868,17 +868,6 @@ internal static unsafe class MatrixModule
 
         if (opcode == 16)
         {
-            // An outer product with an empty vector is an empty matrix, valid on CoreCLR.
-            if (first->count == 0 || second->count == 0)
-            {
-                if (thread == 0)
-                {
-                    output->rows = first->count;
-                    output->columns = second->count;
-                    output->count = 0;
-                }
-                return;
-            }
             if (!mathblocks_matrix_shape(output, first->count, second->count))
                 return;
             Cuda.SyncThreads();
@@ -929,18 +918,6 @@ internal static unsafe class MatrixModule
 
         if (opcode == 21)
         {
-            // Two rows of an empty vector are a 2 x 0 matrix, valid on CoreCLR.
-            if (first->count == 0)
-            {
-                if (thread == 0)
-                {
-                    output->rows = 2;
-                    output->columns = 0;
-                    output->count = 0;
-                    if (second->count != 0) output->valid = 0;
-                }
-                return;
-            }
             if (!mathblocks_matrix_shape(output, 2, first->count))
                 return;
             if (thread == 0)
