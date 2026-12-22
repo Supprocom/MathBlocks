@@ -203,8 +203,9 @@ internal static unsafe class AdvancedModule
             switch (opcode)
             {
                 case 0:
-                    if (first->count <= 0 || first->count > mathblocks_limit_choquet_player_count() ||
-                        second->count != (1 << first->count) || scratch == null)
+                    // No values need no working memory: the capacity has one entry and the integral is 0.
+                    if (first->count > mathblocks_limit_choquet_player_count() ||
+                        second->count != (1 << first->count) || (scratch == null && first->count > 0))
                     {
                         output->valid = 0;
                         break;
