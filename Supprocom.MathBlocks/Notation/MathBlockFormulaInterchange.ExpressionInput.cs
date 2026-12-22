@@ -1575,14 +1575,17 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             throw new FormatException(
                 $"An e-notation number is invalid: the significand '{significand}' is not a real number (text '{shown}').");
         }
-        if (!BigInteger.TryParse(exponentText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent))
+        if (!TryReadRadixDigits(exponentText, 10, false, out var exponentNegative, out var exponentDigits, out _))
         {
             throw new FormatException(
                 $"An e-notation number is invalid: the exponent '{exponentText}' is not an integer (text '{shown}').");
         }
         // More than the fraction digits of the longest .NET string (0x3FFFFFDF) and the range of a float together.
-        var limit = new BigInteger(4L * int.MaxValue);
-        var clamped = (long)BigInteger.Min(limit, BigInteger.Max(-limit, exponent));
+        var limit = 4L * int.MaxValue;
+        var magnitude = 0L;
+        for (var index = 0; index < exponentDigits.Count && magnitude < limit; index++)
+            magnitude = Math.Min(limit, (magnitude * 10) + exponentDigits[index]);
+        var clamped = exponentNegative ? -magnitude : magnitude;
         return RoundDigits(digits, fractionDigits - clamped, 10, negative, true, shown, "10");
     }
 
@@ -1596,23 +1599,111 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         }
         var numeratorText = parts[0].Trim();
         var denominatorText = parts[1].Trim();
-        if (!BigInteger.TryParse(numeratorText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var numerator))
+        if (!TryReadRadixDigits(numeratorText, 10, false, out var numeratorNegative, out var numerator, out _))
         {
             throw new FormatException(
                 $"A rational number is invalid: the numerator '{numeratorText}' is not an integer (text '{shown}').");
         }
-        if (!BigInteger.TryParse(denominatorText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var denominator))
+        if (!TryReadRadixDigits(denominatorText, 10, false, out var denominatorNegative, out var denominator, out _))
         {
             throw new FormatException(
                 $"A rational number is invalid: the denominator '{denominatorText}' is not an integer (text '{shown}').");
         }
-        if (denominator.IsZero)
+        var numeratorStart = FirstSignificantDigit(numerator);
+        var denominatorStart = FirstSignificantDigit(denominator);
+        if (denominatorStart == denominator.Count)
             throw new FormatException($"A rational number is invalid: the denominator is zero (text '{shown}').");
-        if (numerator.IsZero)
+        if (numeratorStart == numerator.Count)
             return 0f;
-        var negative = (numerator.Sign < 0) != (denominator.Sign < 0);
-        var bits = RequireFiniteSingle(RoundRatio(BigInteger.Abs(numerator), BigInteger.Abs(denominator)), shown, "10");
-        return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
+        var bits = RequireFiniteSingle(
+            RoundQuotient(numerator, numeratorStart, denominator, denominatorStart), shown, "10");
+        return BitConverter.Int32BitsToSingle(numeratorNegative != denominatorNegative ? bits | int.MinValue : bits);
+    }
+
+    private static int FirstSignificantDigit(List<int> digits)
+    {
+        var start = 0;
+        while (start < digits.Count && digits[start] == 0)
+            start++;
+        return start;
+    }
+
+    /// <summary>
+    /// Rounds the quotient of two positive decimal integers. Their first 64 digits give a lower and an upper bound; when these round
+    /// to different floats, the exact quotient is compared with the half-way point between them.
+    /// </summary>
+    private static int RoundQuotient(List<int> numerator, int numeratorStart, List<int> denominator, int denominatorStart)
+    {
+        var numeratorLength = numerator.Count - numeratorStart;
+        var denominatorLength = denominator.Count - denominatorStart;
+        var numeratorCount = Math.Min(numeratorLength, 64);
+        var denominatorCount = Math.Min(denominatorLength, 64);
+        var numeratorHead = BigInteger.Zero;
+        for (var index = 0; index < numeratorCount; index++)
+            numeratorHead = (numeratorHead * 10) + numerator[numeratorStart + index];
+        var denominatorHead = BigInteger.Zero;
+        for (var index = 0; index < denominatorCount; index++)
+            denominatorHead = (denominatorHead * 10) + denominator[denominatorStart + index];
+        var scale = (long)(numeratorLength - numeratorCount) - (denominatorLength - denominatorCount);
+        var estimate = BigInteger.Log(numeratorHead, 2) - BigInteger.Log(denominatorHead, 2) + (scale * Math.Log2(10));
+        if (estimate > 130)
+            return SingleInfinityBits;
+        if (estimate < -160)
+            return 0;
+        var up = scale > 0 ? BigInteger.Pow(10, (int)scale) : BigInteger.One;
+        var down = scale < 0 ? BigInteger.Pow(10, (int)-scale) : BigInteger.One;
+        var numeratorAbove = numeratorLength > numeratorCount ? numeratorHead + BigInteger.One : numeratorHead;
+        var denominatorAbove = denominatorLength > denominatorCount ? denominatorHead + BigInteger.One : denominatorHead;
+        var low = RoundRatio(numeratorHead * up, denominatorAbove * down);
+        var high = RoundRatio(numeratorAbove * up, denominatorHead * down);
+        if (low == high)
+            return low;
+        var sign = CompareQuotientWithHalfway(numerator, numeratorStart, denominator, denominatorStart, low);
+        if (sign != 0)
+            return sign > 0 ? low + 1 : low;
+        return (low & 1) == 0 ? low : low + 1;
+    }
+
+    /// <summary>
+    /// Gets the sign of numerator / denominator minus the half-way point above the float <paramref name="low"/>. The difference of the
+    /// cross products is built from the leading digits on and is decided as soon as the digits still unread cannot change its sign,
+    /// so it stays bounded.
+    /// </summary>
+    private static int CompareQuotientWithHalfway(
+        List<int> numerator,
+        int numeratorStart,
+        List<int> denominator,
+        int denominatorStart,
+        int low)
+    {
+        var (halfway, unit) = HalfwayAbove(low);
+        var length = Math.Max(numerator.Count - numeratorStart, denominator.Count - denominatorStart);
+        var numeratorOffset = numerator.Count - length;
+        var denominatorOffset = denominator.Count - length;
+        var difference = BigInteger.Zero;
+        for (var index = 0; index < length; index++)
+        {
+            // The shorter number has leading zeros here.
+            var above = numeratorOffset + index >= numeratorStart ? numerator[numeratorOffset + index] : 0;
+            var below = denominatorOffset + index >= denominatorStart ? denominator[denominatorOffset + index] : 0;
+            difference = (difference * 10) + (above * unit) - (below * halfway);
+            if (difference >= halfway)
+                return 1;
+            if (difference <= -unit)
+                return -1;
+        }
+        return difference.Sign;
+    }
+
+    /// <summary>Gets the half-way point between the float <paramref name="low"/> and the next one as a fraction.</summary>
+    private static (BigInteger Numerator, BigInteger Denominator) HalfwayAbove(int low)
+    {
+        var field = low >> 23;
+        var mantissa = field == 0 ? low : (low & 0x7FFFFF) | 0x800000;
+        // The half-way point is (2 * mantissa + 1) * 2^exponent.
+        var exponent = Math.Max(field, 1) - 151;
+        BigInteger significand = (2 * mantissa) + 1;
+        return exponent >= 0 ? (significand << exponent, BigInteger.One) : (significand, BigInteger.One << -exponent);
     }
 
     /// <summary>
@@ -1672,58 +1763,83 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     {
         // fractionDigits holds an e-notation exponent too, so it and the scale are longs; past the two cut-offs both fit an int.
         // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
-        // upper bound given by the first K digits round to the same float, every longer text rounds to it too; otherwise K doubles.
+        // upper bound given by the first 64 digits round to the same float, every longer text rounds to it too; otherwise the text
+        // is compared with the half-way point between the two floats.
         var log2Radix = Math.Log2(radix);
         var count = Math.Min(significant, 64);
-        while (true)
+        var tail = significant - count;
+        var head = BigInteger.Zero;
+        for (var index = 0; index < count; index++)
+            head = (head * radix) + digits[start + index];
+        var scale = tail - fractionDigits;
+        var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
+        var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
+        if (lowEstimate > 130)
         {
-            var tail = significant - count;
-            var head = BigInteger.Zero;
-            for (var index = 0; index < count; index++)
-                head = (head * radix) + digits[start + index];
-            var scale = tail - fractionDigits;
-            var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
-            var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
-            if (lowEstimate > 130)
-            {
-                throw new FormatException(
-                    $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
-            }
-            if (highEstimate < -160)
-                return 0;
-            if (tail == 0)
-            {
-                return RequireFiniteSingle(
-                    fractionDigits >= 0
-                        ? RoundRatio(head, BigInteger.Pow(radix, (int)fractionDigits))
-                        : RoundRatio(head * BigInteger.Pow(radix, (int)-fractionDigits), BigInteger.One),
-                    text,
-                    baseText);
-            }
-            BigInteger numeratorLow;
-            BigInteger numeratorHigh;
-            BigInteger denominator;
-            if (scale >= 0)
-            {
-                var factor = BigInteger.Pow(radix, (int)scale);
-                numeratorLow = head * factor;
-                numeratorHigh = (head + BigInteger.One) * factor;
-                denominator = BigInteger.One;
-            }
-            else
-            {
-                numeratorLow = head;
-                numeratorHigh = head + BigInteger.One;
-                denominator = BigInteger.Pow(radix, (int)-scale);
-            }
-            var low = RoundRatio(numeratorLow, denominator);
-            var high = RoundRatio(numeratorHigh, denominator);
-            // The exact value lies between the two bounds. It is out of range only when both bounds are; when only the upper one is,
-            // more digits are read, down to the exact value.
-            if (low == high)
-                return RequireFiniteSingle(low, text, baseText);
-            count = Math.Min(significant, count * 2);
+            throw new FormatException(
+                $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
         }
+        if (highEstimate < -160)
+            return 0;
+        if (tail == 0)
+        {
+            return RequireFiniteSingle(
+                fractionDigits >= 0
+                    ? RoundRatio(head, BigInteger.Pow(radix, (int)fractionDigits))
+                    : RoundRatio(head * BigInteger.Pow(radix, (int)-fractionDigits), BigInteger.One),
+                text,
+                baseText);
+        }
+        BigInteger numeratorLow;
+        BigInteger numeratorHigh;
+        BigInteger denominator;
+        if (scale >= 0)
+        {
+            var factor = BigInteger.Pow(radix, (int)scale);
+            numeratorLow = head * factor;
+            numeratorHigh = (head + BigInteger.One) * factor;
+            denominator = BigInteger.One;
+        }
+        else
+        {
+            numeratorLow = head;
+            numeratorHigh = head + BigInteger.One;
+            denominator = BigInteger.Pow(radix, (int)-scale);
+        }
+        var low = RoundRatio(numeratorLow, denominator);
+        var high = RoundRatio(numeratorHigh, denominator);
+        // The exact value lies between the two bounds, which are so close that unequal results are neighbouring floats.
+        var bits = low == high
+            ? low
+            : RoundAtHalfway(digits, start, significant, (int)(significant - 1 - fractionDigits), radix, low);
+        return RequireFiniteSingle(bits, text, baseText);
+    }
+
+    /// <summary>
+    /// Rounds digits to the float <paramref name="low"/> or its upper neighbour. The digits of the half-way point between them come
+    /// from a long division whose remainder stays below its divisor, so the text is read once with numbers of bounded size.
+    /// </summary>
+    private static int RoundAtHalfway(List<int> digits, int start, int significant, int leadingPlace, int radix, int low)
+    {
+        var (remainder, divisor) = HalfwayAbove(low);
+        // Divided by radix^(leadingPlace + 1), so that its digits line up with the text's digits.
+        if (leadingPlace >= 0)
+            divisor *= BigInteger.Pow(radix, leadingPlace + 1);
+        else
+            remainder *= BigInteger.Pow(radix, -(leadingPlace + 1));
+        if (remainder >= divisor)
+            return low;
+        for (var index = 0; index < significant; index++)
+        {
+            var quotient = (int)BigInteger.DivRem(remainder * radix, divisor, out remainder);
+            var digit = digits[start + index];
+            if (digit != quotient)
+                return digit > quotient ? low + 1 : low;
+        }
+        // Every digit of the text agrees, and the digits it does not have are zeros.
+        if (!remainder.IsZero)
+            return low;
+        return (low & 1) == 0 ? low : low + 1;
     }
 
     private const int SingleInfinityBits = 0x7F800000;
