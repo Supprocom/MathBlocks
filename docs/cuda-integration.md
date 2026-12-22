@@ -27,7 +27,7 @@ shapes, values or block sizes, and allocate at least the planned bytes.
 reserved: a host writes 0 there and the dispatcher writes 0 there in every output. A kernel and a host from different
 MathBlocks versions therefore refuse each other: every result is invalid, and `ReadValue` says so in the reason text.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
-using internal types.
+using internal types. Mark a slot as valid only if its data holds finite numbers: not every kernel checks the elements it reads.
 
 The ABI fingerprint binds the dispatcher signature, slot layout, graph-edge
 layout, run layout, versioned value-codec schema, codec implementation, device
