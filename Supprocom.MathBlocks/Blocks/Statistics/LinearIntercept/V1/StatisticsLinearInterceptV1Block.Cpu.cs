@@ -3,5 +3,23 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockStatistics
 {
     /// <summary>Computes the <c>statistics.linear-intercept@1</c> mathematical operation.</summary>
-    public static float LinearIntercept(IReadOnlyList<float> x, IReadOnlyList<float> y) => MathBlockVectorMath.Mean(y) - LinearSlope(x, y) * MathBlockVectorMath.Mean(x);
+    public static float LinearIntercept(IReadOnlyList<float> x, IReadOnlyList<float> y)
+    {
+        ArgumentNullException.ThrowIfNull(y);
+        ArgumentNullException.ThrowIfNull(x);
+        MathBlockGuard.RequireCount(y.Count, x.Count, nameof(y));
+        return LinearInterceptSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
+    }
+
+    // The span form of LinearIntercept, shared with the window kernels: the intercept of the scaled values, divided by the
+    // scale of y.
+    internal static float LinearInterceptSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var xScale = MathBlockSquareScale.Of(x);
+        var yScale = MathBlockSquareScale.Of(y[..x.Length]);
+        var slope = ScaledLinearSlope(x, y, xScale, yScale);
+        var xMean = MathBlockSquareScale.ScaledSum(x, xScale) / x.Length;
+        var yMean = MathBlockSquareScale.ScaledSum(y[..x.Length], yScale) / x.Length;
+        return (yMean - slope * xMean) / yScale;
+    }
 }

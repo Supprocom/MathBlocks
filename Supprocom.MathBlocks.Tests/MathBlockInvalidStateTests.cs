@@ -58,12 +58,6 @@ public sealed class MathBlockInvalidStateTests
             ["geometry.gabriel-graph/overflow"] = ("geometry.gabriel-graph@1", () => [Points((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
             ["topology.zero-dimensional-persistence/overflow"] = ("topology.zero-dimensional-persistence@1", () => [Points((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
 
-            // An intermediate that overflows makes the result invalid. A variance, a standard-deviation product or a distance moment
-            // that is infinity used to divide a finite value and give a valid zero (or a valid near-zero) where the true value is not zero.
-            ["statistics.linear-slope/variance-overflow"] = ("statistics.linear-slope@1", () =>
-                [Vector(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f), Vector(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)]),
-            ["statistics.linear-intercept/variance-overflow"] = ("statistics.linear-intercept@1", () =>
-                [Vector(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f), Vector(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)]),
             ["geometry.simplicial-depth/coordinate-overflow"] = ("geometry.simplicial-depth@1", () =>
                 [Points((698.0421626654253f, 0.7817012842080717f), (-22.194671885609296f, 3.4e38f), (-3.80572792044629f, -708.0863943344233f)),
                     Points((-0.9999999999999934f, 7.274205695928337f))]),

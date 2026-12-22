@@ -53,6 +53,12 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count, bool sample) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_linear_slope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_linear_intercept([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -75,18 +81,6 @@ internal static unsafe class WindowModule
 
     [CudaExternal]
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_mean([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_population_variance([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_population_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_distance_correlation_value(float covariance_square, float left_variance_square, float right_variance_square) => throw new NotSupportedException();
@@ -532,24 +526,17 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0)
                     return false;
-                float covariance = mathblocks_statistics_population_covariance(a, b, count);
                 if (source == 10 || source == 18)
                 {
-                    *value = source == 10
-                        ? covariance
-                        : mathblocks_statistics_covariance(a, b, count, true);
+                    *value = mathblocks_statistics_covariance(a, b, count, source == 18);
                 }
                 else if (source == 7)
                 {
-                    *value = mathblocks_statistics_quotient_by_variance(
-                        covariance, mathblocks_statistics_population_variance(a, count));
+                    *value = mathblocks_statistics_linear_slope(a, b, count);
                 }
                 else if (source == 5)
                 {
-                    float slope = mathblocks_statistics_quotient_by_variance(
-                        covariance, mathblocks_statistics_population_variance(a, count));
-                    *value = mathblocks_statistics_mean(b, count) -
-                        slope * mathblocks_statistics_mean(a, count);
+                    *value = mathblocks_statistics_linear_intercept(a, b, count);
                 }
                 else
                 {

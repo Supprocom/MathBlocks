@@ -252,8 +252,8 @@ internal static class MathBlockWindowRemainingKernels
             Form.SampleCovariance => MathBlockStatistics.SampleCovarianceSpan(left, right),
             Form.PearsonCorrelation => MathBlockStatistics.PearsonCorrelationSpan(left, right),
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
-            Form.LinearSlope => LinearSlopeSpan(left, right),
-            Form.LinearIntercept => MathBlockVectorMath.MeanSpan(right) - LinearSlopeSpan(left, right) * MathBlockVectorMath.MeanSpan(left),
+            Form.LinearSlope => MathBlockStatistics.LinearSlopeSpan(left, right),
+            Form.LinearIntercept => MathBlockStatistics.LinearInterceptSpan(left, right),
             Form.WeightedMean => MathBlockVectorMath.DotSpan(left, right, MathBlockWindowScratch.Products(left.Length)) / MathBlockVectorMath.SumSpan(right),
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
@@ -262,12 +262,6 @@ internal static class MathBlockWindowRemainingKernels
         {
             var correlation = MathBlockStatistics.PearsonCorrelationSpan(left, right);
             return correlation * correlation;
-        }
-
-        private static float LinearSlopeSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
-        {
-            var variance = MathBlockStatistics.PopulationVarianceSpan(left);
-            return Math.IsFinite(variance) ? MathBlockStatistics.PopulationCovarianceSpan(left, right) / variance : Math.NaN;
         }
     }
 

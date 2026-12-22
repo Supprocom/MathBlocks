@@ -105,14 +105,6 @@ internal static unsafe class StatisticsModule
         return variance / scale / scale;
     }
 
-    [CudaDevice]
-    private static float mathblocks_statistics_population_variance(
-        [CudaReadOnly] float* values,
-        int count)
-    {
-        return mathblocks_statistics_variance(values, count, false);
-    }
-
     // The population or sample standard deviation: the root of the variance of the scaled values, divided by the scale.
     [CudaDevice]
     private static float mathblocks_statistics_standard_deviation(
@@ -161,15 +153,6 @@ internal static unsafe class StatisticsModule
         return mathblocks_scale_binary(covariance, -(left_power + right_power));
     }
 
-    [CudaDevice]
-    private static float mathblocks_statistics_population_covariance(
-        [CudaReadOnly] float* left,
-        [CudaReadOnly] float* right,
-        int count)
-    {
-        return mathblocks_statistics_covariance(left, right, count, false);
-    }
-
     // covariance / variance, or NaN (invalid) when the variance overflowed: dividing by an infinity would give a finite zero.
     [CudaDevice]
     private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance)
@@ -177,6 +160,49 @@ internal static unsafe class StatisticsModule
         if (!float.IsFinite(variance))
             return mathblocks_quiet_nan();
         return covariance / variance;
+    }
+
+    // The slope of x times x_scale and y times y_scale.
+    [CudaDevice]
+    private static float mathblocks_statistics_scaled_slope(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count,
+        float x_scale,
+        float y_scale)
+    {
+        return mathblocks_statistics_quotient_by_variance(
+            mathblocks_statistics_scaled_covariance(x, y, count, x_scale, y_scale),
+            mathblocks_statistics_scaled_variance(x, count, x_scale));
+    }
+
+    // MathBlockStatistics.LinearSlope: the slope of the scaled values, moved by the difference of the two exponents.
+    [CudaDevice]
+    private static float mathblocks_statistics_linear_slope(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count)
+    {
+        int x_power = mathblocks_square_values_power(x, count);
+        int y_power = mathblocks_square_values_power(y, count);
+        float slope = mathblocks_statistics_scaled_slope(
+            x, y, count, mathblocks_square_power_of_two(x_power), mathblocks_square_power_of_two(y_power));
+        return mathblocks_scale_binary(slope, x_power - y_power);
+    }
+
+    // MathBlockStatistics.LinearIntercept: the intercept of the scaled values, divided by the scale of y.
+    [CudaDevice]
+    private static float mathblocks_statistics_linear_intercept(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count)
+    {
+        float x_scale = mathblocks_square_values_scale(x, count);
+        float y_scale = mathblocks_square_values_scale(y, count);
+        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale, y_scale);
+        float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
+        float y_mean = mathblocks_scaled_sum(y, count, y_scale) / count;
+        return (y_mean - slope * x_mean) / y_scale;
     }
 
     // covariance / (sd(left) * sd(right)), or NaN (invalid) when a variance or the product of the two standard deviations overflowed.
@@ -977,24 +1003,17 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    float covariance = mathblocks_statistics_population_covariance(a, b, first->count);
                     if (opcode == 12 || opcode == 20)
                     {
-                        output->scalar_value = opcode == 12
-                            ? covariance
-                            : mathblocks_statistics_covariance(a, b, first->count, true);
+                        output->scalar_value = mathblocks_statistics_covariance(a, b, first->count, opcode == 20);
                     }
                     else if (opcode == 9)
                     {
-                        output->scalar_value = mathblocks_statistics_quotient_by_variance(
-                            covariance, mathblocks_statistics_population_variance(a, first->count));
+                        output->scalar_value = mathblocks_statistics_linear_slope(a, b, first->count);
                     }
                     else if (opcode == 7)
                     {
-                        float slope = mathblocks_statistics_quotient_by_variance(
-                            covariance, mathblocks_statistics_population_variance(a, first->count));
-                        output->scalar_value = mathblocks_statistics_mean(b, first->count) -
-                            slope * mathblocks_statistics_mean(a, first->count);
+                        output->scalar_value = mathblocks_statistics_linear_intercept(a, b, first->count);
                     }
                     else
                     {

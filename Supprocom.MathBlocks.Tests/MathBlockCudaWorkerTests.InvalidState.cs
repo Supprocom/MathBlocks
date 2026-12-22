@@ -354,18 +354,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 "window-valid.path.maximum-relative-decline", Values(-0f, 2f, 0f, -0f, 0f, 1.25f)),
             ["window.path.maximum-relative-decline/zero-maximum"] = () => WindowFormCase(
                 "window.path.maximum-relative-decline", Values(-0f, 2f, 0f, -0f, 0f, 1.25f)),
-            // An intermediate that overflows makes the result invalid on both sides (a variance, a standard-deviation product or a
-            // distance moment that is an infinity used to divide a finite value and give a valid zero on both).
-            ["statistics.linear-slope/variance-overflow"] = () => Standalone(
-                "statistics.linear-slope",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)),
-            ["statistics.linear-intercept/variance-overflow"] = () => Standalone(
-                "statistics.linear-intercept",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)),
-            ["vector.standardize/variance-overflow"] = () => Standalone(
-                "vector.standardize", Values(3.4e38f, -9.05e29f, 710.0904103212077f)),
             ["geometry.simplicial-depth/coordinate-overflow"] = () => Standalone(
                 "geometry.simplicial-depth",
                 PointValues((698.0421626654253f, 0.7817012842080717f), (-22.194671885609296f, 3.4e38f), (-3.80572792044629f, -708.0863943344233f)),
@@ -375,13 +363,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 PointValues((1f, 1f)), PointValues((1e25f, 0f), (0f, 1e25f), (0f, 0f))),
             ["geometry.halfspace-depth/nan-cross-product"] = () => Standalone(
                 "geometry.halfspace-depth", PointValues((1e25f, 1e25f), (1.09e25f, 1.09e25f)), PointValues((0f, 0f))),
-            // The window forms apply the same rule to every window (the first window with an overflowing variance is invalid).
-            ["window.statistics.linear-slope/variance-overflow"] = () => WindowSeriesCase(
-                "window.statistics.linear-slope",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f, 1f, 2f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f, 3f, 4f)),
-            ["window.vector.standardize/variance-overflow"] = () => WindowSeriesCase(
-                "window.vector.standardize", Values(3.4e38f, -9.05e29f, 710.0904103212077f, 1f, 2f, 4f)),
             ["combinatorics.nonempty-subset-sums/21-values"] = () => Standalone(
                 "combinatorics.nonempty-subset-sums", Values([.. Enumerable.Range(1, 21).Select(value => (float)value)])),
             ["cooperative.shapley-values/length-3"] = () => Standalone("cooperative.shapley-values", Values(1f, 2f, 3f)),
