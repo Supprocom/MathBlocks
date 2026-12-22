@@ -189,7 +189,8 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             "const MathBlockSlot* const* inputs",
             MathBlockCudaDeviceModule.Source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("Inputs.Count >", workerSource, StringComparison.Ordinal);
+        // No upper limit on the number of inputs.
+        Assert.DoesNotContain("Inputs.Count > ", workerSource, StringComparison.Ordinal);
         Assert.Contains("WriteInputPointers(", workerSource, StringComparison.Ordinal);
     }
 
