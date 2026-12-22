@@ -8,6 +8,11 @@ public sealed class ComplexMatrixPickV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("complex-matrix.pick@1");
 
+    /// <summary>Checks the <c>complex-matrix.pick@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("complex-matrix.pick@1");
+
     /// <summary>Checks that nodes outside the open unit disk give an invalid value of the declared type.</summary>
     [Fact]
     public void NodesOutsideTheUnitDiskAreInvalidWithTheDeclaredType()

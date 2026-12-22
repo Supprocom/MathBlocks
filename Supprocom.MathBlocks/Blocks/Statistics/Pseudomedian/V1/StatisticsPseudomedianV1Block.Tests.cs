@@ -7,4 +7,9 @@ public sealed class StatisticsPseudomedianV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.pseudomedian@1");
+
+    /// <summary>Checks the <c>statistics.pseudomedian@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.pseudomedian@1");
 }

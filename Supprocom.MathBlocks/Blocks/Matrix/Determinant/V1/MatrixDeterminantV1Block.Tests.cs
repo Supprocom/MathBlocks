@@ -7,4 +7,9 @@ public sealed class MatrixDeterminantV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.determinant@1");
+
+    /// <summary>Checks the <c>matrix.determinant@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.determinant@1");
 }

@@ -7,4 +7,9 @@ public sealed class PathMaximumRelativeDeclineV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.maximum-relative-decline@1");
+
+    /// <summary>Checks the <c>path.maximum-relative-decline@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.maximum-relative-decline@1");
 }

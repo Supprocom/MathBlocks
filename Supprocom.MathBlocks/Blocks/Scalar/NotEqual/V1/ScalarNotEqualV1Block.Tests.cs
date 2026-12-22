@@ -7,4 +7,9 @@ public sealed class ScalarNotEqualV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.not-equal@1");
+
+    /// <summary>Checks the <c>scalar.not-equal@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.not-equal@1");
 }

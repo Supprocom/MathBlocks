@@ -7,4 +7,9 @@ public sealed class VectorCumulativeSumMaskedValidV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.cumulative-sum-masked-valid@1");
+
+    /// <summary>Checks the <c>vector.cumulative-sum-masked-valid@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.cumulative-sum-masked-valid@1");
 }

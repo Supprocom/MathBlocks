@@ -7,4 +7,9 @@ public sealed class ScalarSoftplusV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.softplus@1");
+
+    /// <summary>Checks the <c>scalar.softplus@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.softplus@1");
 }

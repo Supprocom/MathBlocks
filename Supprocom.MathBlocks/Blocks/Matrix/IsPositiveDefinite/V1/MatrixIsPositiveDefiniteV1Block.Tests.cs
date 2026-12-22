@@ -7,4 +7,9 @@ public sealed class MatrixIsPositiveDefiniteV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.is-positive-definite@1");
+
+    /// <summary>Checks the <c>matrix.is-positive-definite@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.is-positive-definite@1");
 }

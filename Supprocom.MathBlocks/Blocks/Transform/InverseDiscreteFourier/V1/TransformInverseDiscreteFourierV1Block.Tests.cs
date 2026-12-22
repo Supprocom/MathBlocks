@@ -7,4 +7,9 @@ public sealed class TransformInverseDiscreteFourierV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transform.inverse-discrete-fourier@1");
+
+    /// <summary>Checks the <c>transform.inverse-discrete-fourier@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transform.inverse-discrete-fourier@1");
 }

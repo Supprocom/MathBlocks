@@ -7,4 +7,9 @@ public sealed class OrderIsotonicRegressionV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("order.isotonic-regression@1");
+
+    /// <summary>Checks the <c>order.isotonic-regression@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("order.isotonic-regression@1");
 }

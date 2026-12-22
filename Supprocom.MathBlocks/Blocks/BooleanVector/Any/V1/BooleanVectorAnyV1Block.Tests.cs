@@ -7,4 +7,9 @@ public sealed class BooleanVectorAnyV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("boolean-vector.any@1");
+
+    /// <summary>Checks the <c>boolean-vector.any@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("boolean-vector.any@1");
 }

@@ -7,4 +7,9 @@ public sealed class GraphWeightedDegreeV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("graph.weighted-degree@1");
+
+    /// <summary>Checks the <c>graph.weighted-degree@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("graph.weighted-degree@1");
 }

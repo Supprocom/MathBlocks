@@ -7,4 +7,9 @@ public sealed class InformationKullbackLeiblerV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("information.kullback-leibler@1");
+
+    /// <summary>Checks the <c>information.kullback-leibler@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("information.kullback-leibler@1");
 }

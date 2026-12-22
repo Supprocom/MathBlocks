@@ -7,4 +7,9 @@ public sealed class SequenceFirstTrueOffsetV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.first-true-offset@1");
+
+    /// <summary>Checks the <c>sequence.first-true-offset@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("sequence.first-true-offset@1");
 }

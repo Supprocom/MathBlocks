@@ -8,6 +8,11 @@ public sealed class SequenceConvolutionV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.convolution@1");
 
+    /// <summary>Checks the <c>sequence.convolution@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("sequence.convolution@1");
+
     /// <summary>Checks that an empty operand gives an invalid vector, as on CUDA, and never an exception or a valid vector.</summary>
     [Theory]
     [Trait("Category", "BlockContract")]

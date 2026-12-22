@@ -7,4 +7,9 @@ public sealed class SequenceExponentialMovingAverageMaskedV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.exponential-moving-average-masked@1");
+
+    /// <summary>Checks the <c>sequence.exponential-moving-average-masked@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("sequence.exponential-moving-average-masked@1");
 }

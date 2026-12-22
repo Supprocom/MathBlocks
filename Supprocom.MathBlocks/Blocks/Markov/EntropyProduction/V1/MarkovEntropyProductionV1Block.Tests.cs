@@ -7,4 +7,9 @@ public sealed class MarkovEntropyProductionV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("markov.entropy-production@1");
+
+    /// <summary>Checks the <c>markov.entropy-production@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("markov.entropy-production@1");
 }

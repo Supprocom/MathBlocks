@@ -7,4 +7,9 @@ public sealed class ProbabilityLogSumExpV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("probability.log-sum-exp@1");
+
+    /// <summary>Checks the <c>probability.log-sum-exp@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("probability.log-sum-exp@1");
 }

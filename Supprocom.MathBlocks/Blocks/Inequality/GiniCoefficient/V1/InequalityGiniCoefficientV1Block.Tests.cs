@@ -7,4 +7,9 @@ public sealed class InequalityGiniCoefficientV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("inequality.gini-coefficient@1");
+
+    /// <summary>Checks the <c>inequality.gini-coefficient@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("inequality.gini-coefficient@1");
 }

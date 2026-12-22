@@ -7,4 +7,9 @@ public sealed class GeometryConvexHullV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("geometry.convex-hull@1");
+
+    /// <summary>Checks the <c>geometry.convex-hull@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("geometry.convex-hull@1");
 }

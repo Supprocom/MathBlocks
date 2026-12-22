@@ -8,6 +8,11 @@ public sealed class MatrixSolveV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.solve@1");
 
+    /// <summary>Checks the <c>matrix.solve@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.solve@1");
+
     /// <summary>Verifies that a matrix that is not square is refused.</summary>
     [Fact]
     public void AMatrixThatIsNotSquareIsRefused()

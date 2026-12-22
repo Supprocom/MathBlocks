@@ -7,4 +7,9 @@ public sealed class SurvivalProductLimitV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("survival.product-limit@1");
+
+    /// <summary>Checks the <c>survival.product-limit@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("survival.product-limit@1");
 }

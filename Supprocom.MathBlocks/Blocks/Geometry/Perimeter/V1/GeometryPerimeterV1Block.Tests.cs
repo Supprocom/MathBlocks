@@ -7,4 +7,9 @@ public sealed class GeometryPerimeterV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("geometry.perimeter@1");
+
+    /// <summary>Checks the <c>geometry.perimeter@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("geometry.perimeter@1");
 }

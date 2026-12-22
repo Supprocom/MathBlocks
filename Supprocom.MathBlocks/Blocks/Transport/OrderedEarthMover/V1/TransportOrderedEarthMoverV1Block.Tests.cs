@@ -7,4 +7,9 @@ public sealed class TransportOrderedEarthMoverV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.ordered-earth-mover@1");
+
+    /// <summary>Checks the <c>transport.ordered-earth-mover@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.ordered-earth-mover@1");
 }

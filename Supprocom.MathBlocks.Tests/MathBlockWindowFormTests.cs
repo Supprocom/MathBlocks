@@ -41,7 +41,7 @@ public sealed class MathBlockWindowFormTests
             Assert.Same(operation, MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version)));
     }
 
-    /// <summary>Checks each window operation's regression and performance contract on CoreCLR.</summary>
+    /// <summary>Checks each window operation's regression contract on CoreCLR.</summary>
     [Theory]
     [MemberData(nameof(Identities))]
     [Trait("Category", "BlockContract")]
@@ -85,7 +85,17 @@ public sealed class MathBlockWindowFormTests
             };
             Assert.Equal(copies[index], after);
         }
+    }
 
+    /// <summary>Checks each window operation's warm latency bar on CoreCLR.</summary>
+    [Theory]
+    [MemberData(nameof(Identities))]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar(string identity)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(identity);
+        var separator = identity.LastIndexOf('@');
+        var operation = Windowed.Get(identity[..separator]);
         for (var warmup = 0; warmup < 64; warmup++)
             _ = operation.Evaluate(operation.PerformanceCase.Inputs);
         const int batchCount = 101;

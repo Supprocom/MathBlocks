@@ -7,4 +7,9 @@ public sealed class StatisticsPopulationStandardDeviationV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.population-standard-deviation@1");
+
+    /// <summary>Checks the <c>statistics.population-standard-deviation@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.population-standard-deviation@1");
 }

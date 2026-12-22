@@ -7,4 +7,9 @@ public sealed class ScalarTangentV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.tangent@1");
+
+    /// <summary>Checks the <c>scalar.tangent@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.tangent@1");
 }

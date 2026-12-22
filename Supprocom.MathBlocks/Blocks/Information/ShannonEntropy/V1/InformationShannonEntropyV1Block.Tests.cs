@@ -7,4 +7,9 @@ public sealed class InformationShannonEntropyV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("information.shannon-entropy@1");
+
+    /// <summary>Checks the <c>information.shannon-entropy@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("information.shannon-entropy@1");
 }

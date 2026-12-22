@@ -7,4 +7,9 @@ public sealed class PathSignatureLevelThreeV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.signature-level-three@1");
+
+    /// <summary>Checks the <c>path.signature-level-three@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.signature-level-three@1");
 }

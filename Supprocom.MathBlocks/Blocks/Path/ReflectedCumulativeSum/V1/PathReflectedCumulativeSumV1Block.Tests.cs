@@ -7,4 +7,9 @@ public sealed class PathReflectedCumulativeSumV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.reflected-cumulative-sum@1");
+
+    /// <summary>Checks the <c>path.reflected-cumulative-sum@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.reflected-cumulative-sum@1");
 }

@@ -8,6 +8,11 @@ public sealed class ScalarClampV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.clamp@1");
 
+    /// <summary>Checks the <c>scalar.clamp@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.clamp@1");
+
     /// <summary>
     /// Verifies a lower limit above the upper limit gives an invalid scalar of the value's unit instead of an
     /// exception, and equal limits (including -0 and +0, which compare equal) are valid.

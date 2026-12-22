@@ -7,4 +7,9 @@ public sealed class ScalarGreaterOrEqualV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.greater-or-equal@1");
+
+    /// <summary>Checks the <c>scalar.greater-or-equal@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.greater-or-equal@1");
 }

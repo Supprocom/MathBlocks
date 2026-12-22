@@ -7,4 +7,9 @@ public sealed class GraphUndirectedLaplacianV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("graph.undirected-laplacian@1");
+
+    /// <summary>Checks the <c>graph.undirected-laplacian@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("graph.undirected-laplacian@1");
 }

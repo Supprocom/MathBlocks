@@ -7,4 +7,9 @@ public sealed class CombinatoricsNonemptySubsetSumsV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("combinatorics.nonempty-subset-sums@1");
+
+    /// <summary>Checks the <c>combinatorics.nonempty-subset-sums@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("combinatorics.nonempty-subset-sums@1");
 }

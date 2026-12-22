@@ -7,4 +7,9 @@ public sealed class StatisticsPearsonCorrelationV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.pearson-correlation@1");
+
+    /// <summary>Checks the <c>statistics.pearson-correlation@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.pearson-correlation@1");
 }

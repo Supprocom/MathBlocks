@@ -7,4 +7,9 @@ public sealed class StatisticsHistogramV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.histogram@1");
+
+    /// <summary>Checks the <c>statistics.histogram@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.histogram@1");
 }

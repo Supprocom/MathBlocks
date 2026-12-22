@@ -7,4 +7,9 @@ public sealed class StatisticsMedianAbsoluteDeviationV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.median-absolute-deviation@1");
+
+    /// <summary>Checks the <c>statistics.median-absolute-deviation@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.median-absolute-deviation@1");
 }

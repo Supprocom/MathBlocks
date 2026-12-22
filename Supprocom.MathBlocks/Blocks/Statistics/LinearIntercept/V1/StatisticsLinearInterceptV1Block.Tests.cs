@@ -7,4 +7,9 @@ public sealed class StatisticsLinearInterceptV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.linear-intercept@1");
+
+    /// <summary>Checks the <c>statistics.linear-intercept@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.linear-intercept@1");
 }

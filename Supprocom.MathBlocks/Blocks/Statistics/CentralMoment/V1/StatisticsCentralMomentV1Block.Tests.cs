@@ -7,4 +7,9 @@ public sealed class StatisticsCentralMomentV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.central-moment@1");
+
+    /// <summary>Checks the <c>statistics.central-moment@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.central-moment@1");
 }

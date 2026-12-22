@@ -7,4 +7,9 @@ public sealed class TransportWeightedWasserstein1V1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.weighted-wasserstein-1@1");
+
+    /// <summary>Checks the <c>transport.weighted-wasserstein-1@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.weighted-wasserstein-1@1");
 }

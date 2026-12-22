@@ -7,4 +7,9 @@ public sealed class TransportUniformWassersteinV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.uniform-wasserstein@1");
+
+    /// <summary>Checks the <c>transport.uniform-wasserstein@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.uniform-wasserstein@1");
 }

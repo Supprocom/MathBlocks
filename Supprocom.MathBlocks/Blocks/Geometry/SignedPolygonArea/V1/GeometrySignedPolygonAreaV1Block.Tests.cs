@@ -7,4 +7,9 @@ public sealed class GeometrySignedPolygonAreaV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("geometry.signed-polygon-area@1");
+
+    /// <summary>Checks the <c>geometry.signed-polygon-area@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("geometry.signed-polygon-area@1");
 }

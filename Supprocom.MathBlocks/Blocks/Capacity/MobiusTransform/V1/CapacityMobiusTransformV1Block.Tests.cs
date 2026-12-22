@@ -8,6 +8,11 @@ public sealed class CapacityMobiusTransformV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("capacity.mobius-transform@1");
 
+    /// <summary>Checks the <c>capacity.mobius-transform@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("capacity.mobius-transform@1");
+
     /// <summary>Checks that a set function whose length is not a power of two gives an invalid value of the declared type.</summary>
     [Fact]
     public void NonPowerOfTwoLengthIsInvalidWithTheDeclaredType()

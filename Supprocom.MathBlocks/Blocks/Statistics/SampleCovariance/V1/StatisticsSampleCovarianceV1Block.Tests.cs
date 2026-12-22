@@ -7,4 +7,9 @@ public sealed class StatisticsSampleCovarianceV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.sample-covariance@1");
+
+    /// <summary>Checks the <c>statistics.sample-covariance@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.sample-covariance@1");
 }

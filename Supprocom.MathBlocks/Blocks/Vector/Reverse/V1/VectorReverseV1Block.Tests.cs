@@ -7,4 +7,9 @@ public sealed class VectorReverseV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.reverse@1");
+
+    /// <summary>Checks the <c>vector.reverse@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.reverse@1");
 }

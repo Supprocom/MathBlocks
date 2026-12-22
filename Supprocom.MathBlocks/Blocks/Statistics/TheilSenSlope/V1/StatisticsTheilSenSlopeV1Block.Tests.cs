@@ -7,4 +7,9 @@ public sealed class StatisticsTheilSenSlopeV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.theil-sen-slope@1");
+
+    /// <summary>Checks the <c>statistics.theil-sen-slope@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.theil-sen-slope@1");
 }

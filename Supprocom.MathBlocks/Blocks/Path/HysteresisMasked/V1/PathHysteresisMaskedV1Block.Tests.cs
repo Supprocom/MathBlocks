@@ -7,4 +7,9 @@ public sealed class PathHysteresisMaskedV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.hysteresis-masked@1");
+
+    /// <summary>Checks the <c>path.hysteresis-masked@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.hysteresis-masked@1");
 }

@@ -7,4 +7,9 @@ public sealed class ComplexNegateV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("complex.negate@1");
+
+    /// <summary>Checks the <c>complex.negate@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("complex.negate@1");
 }

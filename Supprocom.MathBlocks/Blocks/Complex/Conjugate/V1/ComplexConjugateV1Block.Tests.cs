@@ -7,4 +7,9 @@ public sealed class ComplexConjugateV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("complex.conjugate@1");
+
+    /// <summary>Checks the <c>complex.conjugate@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("complex.conjugate@1");
 }

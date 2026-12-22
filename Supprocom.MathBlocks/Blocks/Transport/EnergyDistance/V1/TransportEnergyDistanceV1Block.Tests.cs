@@ -7,4 +7,9 @@ public sealed class TransportEnergyDistanceV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.energy-distance@1");
+
+    /// <summary>Checks the <c>transport.energy-distance@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.energy-distance@1");
 }

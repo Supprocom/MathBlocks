@@ -7,4 +7,9 @@ public sealed class PathQuadraticVariationV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.quadratic-variation@1");
+
+    /// <summary>Checks the <c>path.quadratic-variation@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.quadratic-variation@1");
 }

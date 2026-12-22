@@ -7,4 +7,9 @@ public sealed class GraphMinimumSpanningForestV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("graph.minimum-spanning-forest@1");
+
+    /// <summary>Checks the <c>graph.minimum-spanning-forest@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("graph.minimum-spanning-forest@1");
 }

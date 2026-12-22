@@ -7,4 +7,9 @@ public sealed class TransportCouplingCostV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.coupling-cost@1");
+
+    /// <summary>Checks the <c>transport.coupling-cost@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.coupling-cost@1");
 }

@@ -6,11 +6,7 @@ internal static class MathBlockFeatureContractAssertions
 {
     public static void Verify(string identity)
     {
-        var separator = identity.LastIndexOf('@');
-        Assert.True(separator > 0, $"Identity '{identity}' has no version.");
-        var operation = MathBlockCatalog.Standard.Get(
-            identity[..separator],
-            int.Parse(identity[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture));
+        var operation = Resolve(identity);
 
         Assert.Equal(identity, operation.Identity);
         Assert.NotEmpty(operation.RegressionCases);
@@ -26,7 +22,11 @@ internal static class MathBlockFeatureContractAssertions
                 actual.ApproximatelyEquals(regression.Expected, regression.Tolerance),
                 $"{identity}/{regression.Name} did not match its regression result.");
         }
+    }
 
+    public static void VerifyWarmLatency(string identity)
+    {
+        var operation = Resolve(identity);
         for (var warmup = 0; warmup < 64; warmup++)
             _ = operation.Evaluate(operation.PerformanceCase.Inputs);
 
@@ -45,5 +45,14 @@ internal static class MathBlockFeatureContractAssertions
         Assert.True(
             warmP95 < operation.PerformanceCase.MaximumWarmLatencyMicroseconds,
             $"{identity} warm p95 was {warmP95:F3} microseconds.");
+    }
+
+    private static MathBlockOperation Resolve(string identity)
+    {
+        var separator = identity.LastIndexOf('@');
+        Assert.True(separator > 0, $"Identity '{identity}' has no version.");
+        return MathBlockCatalog.Standard.Get(
+            identity[..separator],
+            int.Parse(identity[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture));
     }
 }

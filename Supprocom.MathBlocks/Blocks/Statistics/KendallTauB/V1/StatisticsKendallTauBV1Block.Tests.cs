@@ -8,6 +8,11 @@ public sealed class StatisticsKendallTauBV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.kendall-tau-b@1");
 
+    /// <summary>Checks the <c>statistics.kendall-tau-b@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.kendall-tau-b@1");
+
     /// <summary>Verifies Knight (1966) O(n log n) Kendall tau-b matches the direct pairwise definition bit for bit across edge classes and sizes.</summary>
     [Fact]
     public void KnightMergeSortMatchesDirectPairwiseReferenceBitForBit()

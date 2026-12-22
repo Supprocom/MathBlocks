@@ -7,4 +7,9 @@ public sealed class SequenceLagValidV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.lag-valid@1");
+
+    /// <summary>Checks the <c>sequence.lag-valid@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("sequence.lag-valid@1");
 }

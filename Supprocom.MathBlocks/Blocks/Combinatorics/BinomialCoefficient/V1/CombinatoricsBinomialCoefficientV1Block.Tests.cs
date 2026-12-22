@@ -8,6 +8,11 @@ public sealed class CombinatoricsBinomialCoefficientV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("combinatorics.binomial-coefficient@1");
 
+    /// <summary>Checks the <c>combinatorics.binomial-coefficient@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("combinatorics.binomial-coefficient@1");
+
     /// <summary>
     /// Checks that the loop of the released 0.6.1 ends at +Infinity for every k from 600 on, with n at 2k, 2k + 1 and 3k, so the
     /// early return for k >= 600 gives the same value.

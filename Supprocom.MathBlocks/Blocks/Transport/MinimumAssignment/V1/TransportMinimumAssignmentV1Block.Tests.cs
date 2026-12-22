@@ -7,4 +7,9 @@ public sealed class TransportMinimumAssignmentV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("transport.minimum-assignment@1");
+
+    /// <summary>Checks the <c>transport.minimum-assignment@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("transport.minimum-assignment@1");
 }

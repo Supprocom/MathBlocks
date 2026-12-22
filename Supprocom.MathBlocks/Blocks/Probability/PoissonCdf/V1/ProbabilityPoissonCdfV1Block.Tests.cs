@@ -10,6 +10,11 @@ public sealed class ProbabilityPoissonCdfV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("probability.poisson-cdf@1");
 
+    /// <summary>Checks the <c>probability.poisson-cdf@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("probability.poisson-cdf@1");
+
     /// <summary>
     /// Checks that long counts finish quickly, with the bits of the sum over every term. The terms the sum skips are
     /// exactly 0.0 (their exponent is below -104), so the sum is unchanged.

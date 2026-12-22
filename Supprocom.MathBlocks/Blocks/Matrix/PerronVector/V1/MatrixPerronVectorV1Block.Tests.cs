@@ -7,4 +7,9 @@ public sealed class MatrixPerronVectorV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.perron-vector@1");
+
+    /// <summary>Checks the <c>matrix.perron-vector@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.perron-vector@1");
 }

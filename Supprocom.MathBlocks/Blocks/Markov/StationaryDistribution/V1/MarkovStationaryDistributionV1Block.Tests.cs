@@ -7,4 +7,9 @@ public sealed class MarkovStationaryDistributionV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("markov.stationary-distribution@1");
+
+    /// <summary>Checks the <c>markov.stationary-distribution@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("markov.stationary-distribution@1");
 }

@@ -7,4 +7,9 @@ public sealed class GraphUndirectedAdjacencyMatrixV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("graph.undirected-adjacency-matrix@1");
+
+    /// <summary>Checks the <c>graph.undirected-adjacency-matrix@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("graph.undirected-adjacency-matrix@1");
 }

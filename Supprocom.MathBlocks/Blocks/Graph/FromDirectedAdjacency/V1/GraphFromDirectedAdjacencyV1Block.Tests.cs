@@ -7,4 +7,9 @@ public sealed class GraphFromDirectedAdjacencyV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("graph.from-directed-adjacency@1");
+
+    /// <summary>Checks the <c>graph.from-directed-adjacency@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("graph.from-directed-adjacency@1");
 }

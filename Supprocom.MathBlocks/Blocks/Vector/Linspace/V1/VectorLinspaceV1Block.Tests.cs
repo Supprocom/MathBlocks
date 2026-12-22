@@ -7,4 +7,9 @@ public sealed class VectorLinspaceV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.linspace@1");
+
+    /// <summary>Checks the <c>vector.linspace@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.linspace@1");
 }

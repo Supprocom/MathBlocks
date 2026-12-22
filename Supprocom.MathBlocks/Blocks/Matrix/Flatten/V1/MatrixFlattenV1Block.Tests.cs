@@ -7,4 +7,9 @@ public sealed class MatrixFlattenV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.flatten@1");
+
+    /// <summary>Checks the <c>matrix.flatten@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.flatten@1");
 }

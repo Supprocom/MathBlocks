@@ -7,4 +7,9 @@ public sealed class VectorL2NormV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.l2-norm@1");
+
+    /// <summary>Checks the <c>vector.l2-norm@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.l2-norm@1");
 }

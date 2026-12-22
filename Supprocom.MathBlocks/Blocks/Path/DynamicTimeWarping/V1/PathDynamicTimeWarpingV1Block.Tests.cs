@@ -7,4 +7,9 @@ public sealed class PathDynamicTimeWarpingV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.dynamic-time-warping@1");
+
+    /// <summary>Checks the <c>path.dynamic-time-warping@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.dynamic-time-warping@1");
 }

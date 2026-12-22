@@ -7,4 +7,9 @@ public sealed class PathPowerVariationV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("path.power-variation@1");
+
+    /// <summary>Checks the <c>path.power-variation@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("path.power-variation@1");
 }

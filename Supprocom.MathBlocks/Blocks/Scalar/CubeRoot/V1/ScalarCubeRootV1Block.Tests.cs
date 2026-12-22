@@ -7,4 +7,9 @@ public sealed class ScalarCubeRootV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("scalar.cube-root@1");
+
+    /// <summary>Checks the <c>scalar.cube-root@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("scalar.cube-root@1");
 }

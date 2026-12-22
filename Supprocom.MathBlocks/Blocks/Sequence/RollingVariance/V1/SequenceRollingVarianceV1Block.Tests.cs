@@ -7,4 +7,9 @@ public sealed class SequenceRollingVarianceV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("sequence.rolling-variance@1");
+
+    /// <summary>Checks the <c>sequence.rolling-variance@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("sequence.rolling-variance@1");
 }

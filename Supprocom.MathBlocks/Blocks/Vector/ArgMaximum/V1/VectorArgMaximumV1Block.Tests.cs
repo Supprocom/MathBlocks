@@ -7,4 +7,9 @@ public sealed class VectorArgMaximumV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.arg-maximum@1");
+
+    /// <summary>Checks the <c>vector.arg-maximum@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.arg-maximum@1");
 }

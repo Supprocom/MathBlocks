@@ -7,4 +7,9 @@ public sealed class StatisticsWeightedMeanV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.weighted-mean@1");
+
+    /// <summary>Checks the <c>statistics.weighted-mean@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.weighted-mean@1");
 }

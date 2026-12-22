@@ -7,4 +7,9 @@ public sealed class ComplexPhaseV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("complex.phase@1");
+
+    /// <summary>Checks the <c>complex.phase@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("complex.phase@1");
 }

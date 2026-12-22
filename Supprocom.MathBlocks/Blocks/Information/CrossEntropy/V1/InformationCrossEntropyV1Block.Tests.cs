@@ -7,4 +7,9 @@ public sealed class InformationCrossEntropyV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("information.cross-entropy@1");
+
+    /// <summary>Checks the <c>information.cross-entropy@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("information.cross-entropy@1");
 }

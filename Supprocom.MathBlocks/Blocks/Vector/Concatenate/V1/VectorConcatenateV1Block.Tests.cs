@@ -8,6 +8,11 @@ public sealed class VectorConcatenateV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("vector.concatenate@1");
 
+    /// <summary>Checks the <c>vector.concatenate@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("vector.concatenate@1");
+
     /// <summary>Checks the <c>vector.concatenate@1</c> operation contract.</summary>
     [Fact]
     public void CoreCLRWorkerConcatenatesUnequalVectorLengths()

@@ -8,6 +8,11 @@ public sealed class MatrixInverseV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.inverse@1");
 
+    /// <summary>Checks the <c>matrix.inverse@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.inverse@1");
+
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
     [Fact]
     public void ATallMatrixIsRefusedWithoutWorkingMemory()

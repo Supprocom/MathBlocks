@@ -7,4 +7,9 @@ public sealed class SpecialErrorFunctionV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("special.error-function@1");
+
+    /// <summary>Checks the <c>special.error-function@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("special.error-function@1");
 }

@@ -7,4 +7,9 @@ public sealed class StatisticsWeightedPopulationVarianceV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("statistics.weighted-population-variance@1");
+
+    /// <summary>Checks the <c>statistics.weighted-population-variance@1</c> warm latency bar.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("statistics.weighted-population-variance@1");
 }
