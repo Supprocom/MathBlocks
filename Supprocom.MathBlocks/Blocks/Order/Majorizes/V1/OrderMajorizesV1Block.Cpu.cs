@@ -7,6 +7,7 @@ public static partial class MathBlockAdvanced
     public static bool Majorizes(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
         MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSorted = MathBlockCollectionPrimitives.SortedCopy(
             left,

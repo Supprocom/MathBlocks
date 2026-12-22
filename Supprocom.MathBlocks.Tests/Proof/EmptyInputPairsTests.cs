@@ -199,6 +199,20 @@ public sealed class EmptyInputPairsTests
         Assert.Equal([1f], actual.AsVector().ToArray());
     }
 
+    /// <summary>The integral of no values over a capacity of one entry is 0.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void TheChoquetIntegralOfNoValuesIsZero()
+    {
+        var failures = new List<string>();
+        var actual = Check("capacity.choquet-integral@1", [MathBlockValue.Vector([]), MathBlockValue.Vector([0f])], failures);
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.NotNull(actual);
+        Assert.True(actual.IsValid);
+        Assert.Equal(0f, actual.AsScalar());
+    }
+
     /// <summary>A plan made for an empty input refuses a larger input when it is uploaded, and nothing is written.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

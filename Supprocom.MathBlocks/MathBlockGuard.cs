@@ -32,7 +32,7 @@ internal static class MathBlockGuard
             throw new ArgumentOutOfRangeException(parameter, "The inner matrix dimensions must be equal.");
     }
 
-    internal static void RequireCount(long actual, long expected, string parameter)
+    internal static void RequireCount(int actual, int expected, string parameter)
     {
         if (actual != expected)
             throw new ArgumentOutOfRangeException(parameter, "The number of values does not fit the other input.");

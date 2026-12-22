@@ -5,6 +5,8 @@ public static partial class MathBlockTransport
     /// <summary>Computes the <c>transport.uniform-wasserstein@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
     public static float UniformWasserstein(IReadOnlyList<float> left, IReadOnlyList<float> right, float order)
     {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
         MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSorted = MathBlockCollectionPrimitives.SortedCopy(
             left,

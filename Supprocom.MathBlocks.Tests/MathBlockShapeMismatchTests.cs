@@ -49,6 +49,28 @@ public sealed class MathBlockShapeMismatchTests
     public void AnEmptyVectorBesideALongerOneIsInvalid() =>
         Assert.False(Evaluate("vector.dot@1", MathBlockValue.Vector([]), MathBlockValue.Vector([1f, 2f, 3f])).IsValid);
 
+    /// <summary>Verifies that more values than a capacity can cover are refused, also where a shift of the count would wrap to 1.</summary>
+    [Fact]
+    public void TooManyValuesForACapacityAreRefused() =>
+        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockAdvanced.ChoquetIntegral(new float[64], [0f]));
+
+    /// <summary>Verifies that a missing input is reported before its length is read.</summary>
+    [Fact]
+    public void AMissingInputIsReportedBeforeItsLength()
+    {
+        float[] one = [1f];
+        Action[] calls =
+        [
+            () => MathBlockAdvanced.Majorizes(one, null!),
+            () => MathBlockStatistics.LinearSlope(null!, one),
+            () => MathBlockStatistics.PearsonCorrelation(one, null!),
+            () => MathBlockTransport.UniformWasserstein(null!, one, 1f)
+        ];
+
+        foreach (var call in calls)
+            _ = Assert.Throws<ArgumentNullException>(call);
+    }
+
     /// <summary>Verifies that the public functions refuse shapes that do not fit.</summary>
     [Fact]
     public void ThePublicFunctionsRefuseShapesThatDoNotFit()
