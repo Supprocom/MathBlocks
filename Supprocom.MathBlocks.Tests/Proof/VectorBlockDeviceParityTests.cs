@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
 
@@ -11,6 +12,9 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 public sealed class VectorBlockDeviceParityTests
 {
     private const int MaximumFailures = 20;
+
+    // The cleaned operand sets of each row count, built once for all calls; the tests only read them.
+    private static readonly ConcurrentDictionary<int, (string Name, float[] First, float[] Second)[]> CleanSets = new();
 
     /// <summary>Verifies vector.subtract@1 on the whole-vector route and on the lifted route.</summary>
     [Fact]
@@ -74,13 +78,21 @@ public sealed class VectorBlockDeviceParityTests
         ProofBar.Fail(identity, failures);
     }
 
-    private static void CompareCall(VectorBlockDevice device, VectorBlockCall call, int rows, List<string> failures)
+    private static (string Name, float[] First, float[] Second)[] BuildCleanSets(int rows)
     {
         var sets = ProofSets.ForRows(rows, includeReal: true);
+        var cleaned = new (string Name, float[] First, float[] Second)[sets.Length];
+        for (var index = 0; index < sets.Length; index++)
+            cleaned[index] = (sets[index].Name, VectorBlockCalls.Clean(sets[index].First), VectorBlockCalls.Clean(sets[index].Second));
+        return cleaned;
+    }
+
+    private static void CompareCall(VectorBlockDevice device, VectorBlockCall call, int rows, List<string> failures)
+    {
+        var sets = CleanSets.GetOrAdd(rows, BuildCleanSets);
         for (var setIndex = 0; setIndex < sets.Length; setIndex++)
         {
-            var first = VectorBlockCalls.Clean(sets[setIndex].First);
-            var second = VectorBlockCalls.Clean(sets[setIndex].Second);
+            var (name, first, second) = sets[setIndex];
             using var run = device.Prepare(call, first, second);
             var actual = run.Execute();
             for (var step = 0; step < actual.Length && failures.Count < MaximumFailures; step++)
@@ -88,7 +100,7 @@ public sealed class VectorBlockDeviceParityTests
                 var expected = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]).EvaluateCoreCLR(VectorBlockCalls.Inputs(call, step, first, second));
                 var difference = VectorBlockReference.Difference(expected, actual[step]);
                 if (difference is not null)
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{call.Contracts[step]} {call.Route} {call.Parameter} class {sets[setIndex].Name} rows {rows}: {difference}"));
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{call.Contracts[step]} {call.Route} {call.Parameter} class {name} rows {rows}: {difference}"));
             }
         }
     }

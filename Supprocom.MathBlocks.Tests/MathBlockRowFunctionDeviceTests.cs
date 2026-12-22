@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -138,7 +137,7 @@ public sealed class MathBlockRowFunctionDeviceTests
         try
         {
             Driver.Initialize();
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel(), "row-functions-dispatch.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel(), "row-functions-dispatch.cu");
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(
                 Driver.cuModuleGetFunction(out var function, module, "row_vs_dispatch"),
