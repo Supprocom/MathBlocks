@@ -9,6 +9,8 @@ internal static class MathBlockOperationFactory
         MathBlockEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
+        // UGG override: UGG7002
+        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
@@ -30,6 +32,8 @@ internal static class MathBlockOperationFactory
         MathBlockDomainEvaluator evaluator,
         IReadOnlyList<MathBlockValue> sampleInputs,
         MathBlockValue sampleOutput,
+        // UGG override: UGG7002
+        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null)
@@ -54,6 +58,8 @@ internal static class MathBlockOperationFactory
         float sample,
         float expected,
         MathBlockTypeResolver? resolver = null,
+        // UGG override: UGG7002
+        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f)
     {
         var operation = Create(
@@ -81,6 +87,8 @@ internal static class MathBlockOperationFactory
         float right,
         float expected,
         MathBlockTypeResolver resolver,
+        // UGG override: UGG7002
+        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f)
     {
         var operation = Create(

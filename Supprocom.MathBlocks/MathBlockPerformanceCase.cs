@@ -3,18 +3,20 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the Math Block Performance Case contract.</summary>
 public sealed class MathBlockPerformanceCase
 {
+    private const float LargestWarmLatencyMicroseconds = 1_000f;
+
     /// <summary>Defines one measured input case and latency target.</summary>
     public MathBlockPerformanceCase(
         IEnumerable<MathBlockValue> inputs,
         int iterations = 64,
-        float maximumWarmLatencyMicroseconds = 1_000f)
+        float maximumWarmLatencyMicroseconds = LargestWarmLatencyMicroseconds)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         Inputs = Array.AsReadOnly(MathBlockCollectionPrimitives.CopyEnumerable(inputs));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(iterations);
         if (!Math.IsFinite(maximumWarmLatencyMicroseconds) ||
             maximumWarmLatencyMicroseconds <= 0f ||
-            maximumWarmLatencyMicroseconds > 1_000f)
+            maximumWarmLatencyMicroseconds > LargestWarmLatencyMicroseconds)
         {
             throw new ArgumentOutOfRangeException(nameof(maximumWarmLatencyMicroseconds));
         }

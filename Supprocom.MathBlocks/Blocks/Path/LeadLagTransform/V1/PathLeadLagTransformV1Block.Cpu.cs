@@ -7,7 +7,7 @@ public static partial class MathBlockPath
     public static MathBlockMatrix LeadLagTransform(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (values.Count == 1)
+        if (values.Count == MathBlockSampleSizes.Single)
             return new MathBlockMatrix(1, 2, [values[0], values[0]]);
         var result = new float[(2 * values.Count - 1) * 2];
         var row = 0;

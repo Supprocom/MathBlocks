@@ -11,7 +11,7 @@ internal static partial class MatrixMathBlocks
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[0]);
-            return MathBlockType.Vector(length: types[0].Rows > 1 ? types[0].Rows - 1 : 1);
+            return MathBlockType.Vector(length: types[0].Rows > MathBlockSampleSizes.Single ? types[0].Rows - 1 : MathBlockSampleSizes.Single);
         }, inputs => MathBlockValue.Vector(MathBlockPolynomial.Derivative(inputs[0].AsVector()), default, true), [MathBlockValue.Vector([1f, 2f, 3f])], MathBlockValue.Vector([2f, 6f]), performanceIterations: 32);
     }
 }

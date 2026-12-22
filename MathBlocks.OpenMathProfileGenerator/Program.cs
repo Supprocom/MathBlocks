@@ -71,7 +71,7 @@ Console.WriteLine(
 return 0;
 
 static MathBlockOpenMathProfileDescriptor PublishedProfile(int version) =>
-    version == 1 ? MathBlockOpenMath.Profile : MathBlockOpenMath.Profile2;
+    version == OpenMathProfileArtifacts.FirstProfileVersion ? MathBlockOpenMath.Profile : MathBlockOpenMath.Profile2;
 
 static MathBlockProgram CreateSampleProgram()
 {

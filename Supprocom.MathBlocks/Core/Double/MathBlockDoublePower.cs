@@ -11,6 +11,25 @@ namespace Supprocom.MathBlocks;
 // Measured against a 384-bit reference by MathBlockDoubleTrigPowAccuracyTests.
 internal static class MathBlockDoublePower
 {
+    // UGG override: UGG7001
+    // Why: the high words and the mantissa splits at which fdlibm e_pow.c changes its formula: 2^31, 2^64, just below 1, 1024, 1075
+    // and the square roots of 3/2 and 3.
+    private const int
+        HugeExponent = 0x41e00000,
+        OverflowingExponent = 0x43f00000,
+        BelowOne = 0x3fefffff,
+        OverflowProduct = 0x40900000,
+        UnderflowProduct = 0x4090cc00,
+        SquareRootThreeHalvesFraction = 0x3988E,
+        SquareRootThreeFraction = 0xBB67A;
+
+    // UGG override: UGG7001
+    // Why: the high word holds the top 20 bits of the significand, so for an exponent of y above 20 the units bit of y is in the low word; 1 is the
+    // code of an odd integer exponent.
+    private const int
+        MantissaHighBits = 20,
+        OddInteger = 1;
+
     // s_cbrt.c
     private const int CbrtB1 = 715094163;
     private const int CbrtB2 = 696219795;
@@ -48,13 +67,13 @@ internal static class MathBlockDoublePower
         var hx = MathBlockDoubleWords.High(value);
         var sign = MathBlockBits64.ToBits(value) & MathBlockBits64.SignMask;
         hx &= 0x7fffffff;
-        if (hx >= 0x7ff00000)
+        if (hx >= MathBlockDoubleHighWords.Infinity)
             return value;
         if ((hx | (int)MathBlockDoubleWords.Low(value)) == 0)
             return value;
         var x = MathBlockDoubleWords.WithHigh(value, hx);
         double t;
-        if (hx < 0x00100000)
+        if (hx < MathBlockDoubleHighWords.SmallestNormal)
         {
             t = MathBlockDoubleWords.FromWords(0x43500000, 0u);
             t *= x;
@@ -80,12 +99,12 @@ internal static class MathBlockDoublePower
     // 0 if y is not an integer, 1 if y is an odd integer, 2 if it is even (e_pow.c yisint, for a negative x).
     private static int IntegerKind(int iy, uint ly)
     {
-        if (iy >= 0x43400000)
+        if (iy >= MathBlockDoubleHighWords.TwoTo53)
             return 2;
-        if (iy < 0x3ff00000)
+        if (iy < MathBlockDoubleHighWords.One)
             return 0;
         var k = (iy >> 20) - 0x3ff;
-        if (k > 20)
+        if (k > MantissaHighBits)
         {
             var j = ly >> (52 - k);
             if ((j << (52 - k)) == ly)
@@ -118,7 +137,7 @@ internal static class MathBlockDoublePower
     private static void LogTwoParts(double ax, int ix, out double t1, out double t2)
     {
         var n = 0;
-        if (ix < 0x00100000)
+        if (ix < MathBlockDoubleHighWords.SmallestNormal)
         {
             ax *= PowTwo53;
             n -= 53;
@@ -129,11 +148,11 @@ internal static class MathBlockDoublePower
         var j = ix & 0x000fffff;
         ix = j | 0x3ff00000;
         int k;
-        if (j <= 0x3988E)
+        if (j <= SquareRootThreeHalvesFraction)
         {
             k = 0;
         }
-        else if (j < 0xBB67A)
+        else if (j < SquareRootThreeFraction)
         {
             k = 1;
         }
@@ -180,14 +199,14 @@ internal static class MathBlockDoublePower
         var z = pl + ph;
         var j = MathBlockDoubleWords.High(z);
         var i = MathBlockDoubleWords.Low(z);
-        if (j >= 0x40900000)
+        if (j >= OverflowProduct)
         {
             if (((uint)(j - 0x40900000) | i) != 0u)
                 return s * MathBlockDoubleWords.PositiveInfinity();
             if (pl + PowOvt > z - ph)
                 return s * MathBlockDoubleWords.PositiveInfinity();
         }
-        else if ((j & 0x7fffffff) >= 0x4090cc00)
+        else if ((j & 0x7fffffff) >= UnderflowProduct)
         {
             if (((uint)j - 0xc090cc00u | i) != 0u)
                 return s * 0.0;
@@ -198,7 +217,7 @@ internal static class MathBlockDoublePower
         var absolute = j & 0x7fffffff;
         var k = (absolute >> 20) - 0x3ff;
         var n = 0;
-        if (absolute > 0x3fe00000)
+        if (absolute > MathBlockDoubleHighWords.Half)
         {
             n = j + (0x00100000 >> (k + 1));
             k = ((n & 0x7fffffff) >> 20) - 0x3ff;
@@ -243,25 +262,25 @@ internal static class MathBlockDoublePower
         var yisint = hx < 0 ? IntegerKind(iy, ly) : 0;
         if (ly == 0u)
         {
-            if (iy == 0x7ff00000)
+            if (iy == MathBlockDoubleHighWords.Infinity)
             {
                 if (((ix - 0x3ff00000) | (int)lx) == 0)
                     return MathBlockDoubleWords.QuietNaN();
-                if (ix >= 0x3ff00000)
+                if (ix >= MathBlockDoubleHighWords.One)
                     return hy >= 0 ? y : 0.0;
                 return hy < 0 ? -y : 0.0;
             }
 
-            if (iy == 0x3ff00000)
+            if (iy == MathBlockDoubleHighWords.One)
                 return hy < 0 ? 1.0 / x : x;
-            if (hy == 0x40000000)
+            if (hy == MathBlockDoubleHighWords.Two)
                 return x * x;
-            if (hy == 0x3fe00000 && hx >= 0)
+            if (hy == MathBlockDoubleHighWords.Half && hx >= 0)
                 return MathBlockDoubleWords.SquareRoot(x);
         }
 
         var ax = MathBlockBits64.Abs(x);
-        if (lx == 0u && (ix == 0x7ff00000 || ix == 0 || ix == 0x3ff00000))
+        if (lx == 0u && (ix == MathBlockDoubleHighWords.Infinity || ix == 0 || ix == MathBlockDoubleHighWords.One))
         {
             var z = ax;
             if (hy < 0)
@@ -270,7 +289,7 @@ internal static class MathBlockDoublePower
             {
                 if (((ix - 0x3ff00000) | yisint) == 0)
                     return MathBlockDoubleWords.QuietNaN();
-                if (yisint == 1)
+                if (yisint == OddInteger)
                     z = -z;
             }
 
@@ -285,19 +304,19 @@ internal static class MathBlockDoublePower
             s = -1.0;
         double t1;
         double t2;
-        if (iy > 0x41e00000)
+        if (iy > HugeExponent)
         {
-            if (iy > 0x43f00000)
+            if (iy > OverflowingExponent)
             {
-                if (ix <= 0x3fefffff)
+                if (ix <= BelowOne)
                     return hy < 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
-                if (ix >= 0x3ff00000)
+                if (ix >= MathBlockDoubleHighWords.One)
                     return hy > 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
             }
 
-            if (ix < 0x3fefffff)
+            if (ix < BelowOne)
                 return hy < 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
-            if (ix > 0x3ff00000)
+            if (ix > MathBlockDoubleHighWords.One)
                 return hy > 0 ? s * MathBlockDoubleWords.PositiveInfinity() : s * 0.0;
             LogNearOne(ax, out t1, out t2);
         }

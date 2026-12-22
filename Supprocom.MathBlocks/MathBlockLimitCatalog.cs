@@ -26,7 +26,7 @@ internal static class MathBlockLimitCatalog
     {
         MathBlockLimitSeam.ValidateCuda(cuda);
         domain.Validate();
-        var limits = new List<MathBlockLimit>(320);
+        var limits = new List<MathBlockLimit>();
         AddCuda(limits, cuda, domain.Precision);
         AddWindowWidths(limits, cuda);
         AddFused(limits, cuda);

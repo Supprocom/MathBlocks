@@ -82,6 +82,8 @@ public sealed class MathBlockFormulaBuilder
                     break;
                 case FormulaNodeKind.Operation:
                     var inputIndexes = MathBlockCollectionPrimitives.Map(node.Inputs, Resolve);
+                    // UGG override: UGG4003
+                    // Why: only an operation node reaches this line, and its factory takes a non-null operation.
                     result = builder.Apply(node.Operation!.Identifier, node.Operation.Version, inputIndexes);
                     break;
                 default:
@@ -131,6 +133,8 @@ public sealed class MathBlockFormulaBuilder
             Type = type;
             Value = value;
             Operation = operation;
+            // UGG override: UGG3103
+            // Why: input and constant nodes take no inputs, so their factories leave the list unset and it is empty.
             Inputs = inputs ?? [];
         }
 

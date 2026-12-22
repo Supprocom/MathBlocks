@@ -22,9 +22,9 @@ internal static partial class GraphMathBlocks
             var damping = inputs[1].AsScalar();
             var iterations = inputs[2].AsScalar();
             return MathBlockCollectionPrimitives.Any(graph, edge => edge.Weight < 0f) ||
-                   damping is < 0f or > 1f ||
+                   damping is < 0f or > MathBlockBounds.UnitMaximum ||
                    iterations != Math.Truncate(iterations) ||
-                   iterations < 1f ||
+                   iterations < MathBlockBounds.UnitMinimum ||
                    iterations > domain.Options.MaximumIterationCount
                 ? MathBlockValue.Invalid(
                     MathBlockType.Vector(length: graph.VertexCount),

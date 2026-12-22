@@ -3,6 +3,10 @@ namespace Supprocom.MathBlocks.Cuda;
 // Scratch sizing: the device scratch every operation node needs.
 public sealed partial class MathBlocksCUDAProgram
 {
+    // UGG override: UGG7001
+    // Why: a rolling quantile takes its values, its width and its probability.
+    private const int QuantileInputCount = 3;
+
     // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
     // operation domain also makes (its consumers read the invalid slot at run time).
     internal static int ResolveScratchBytesOrMarkInvalid(
@@ -63,7 +67,7 @@ public sealed partial class MathBlocksCUDAProgram
             inputShapeColumns[index] = payloadLayout.ShapeColumns[input];
         }
         if (((string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) || string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal))) &&
-            node.Inputs.Count is >= 2 &&
+            node.Inputs.Count is >= MathBlockSampleSizes.Pair &&
             payloadLayout.ExactValues[node.Inputs[1]] is { } widthValue &&
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
@@ -71,10 +75,10 @@ public sealed partial class MathBlocksCUDAProgram
             if (width > 0f && width <= int.MaxValue && width == Math.Truncate(width))
             {
                 var inputCount = payloadLayout.Capacities[node.Inputs[0]];
-                if ((int)width == 1)
+                if ((int)width == MathBlockSampleSizes.Single)
                     return 0;
                 if (string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal) &&
-                    node.Inputs.Count is >= 3 &&
+                    node.Inputs.Count is >= QuantileInputCount &&
                     payloadLayout.ExactValues[node.Inputs[2]] is { } probabilityValue &&
                     probabilityValue.Type.Kind == MathBlockValueKind.Scalar &&
                     probabilityValue.AsScalar() is 0f or 1f)

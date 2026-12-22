@@ -30,6 +30,6 @@ public static partial class MathBlockAdvanced
         var trailingMatrix = new MathBlockMatrix(eliminatedSize, eliminatedSize, trailing, true);
         if (!MathBlockLinearAlgebra.TryInverse(trailingMatrix, out var inverse))
             throw new ArithmeticException("The eliminated block is singular.");
-        return MathBlockLinearAlgebra.Subtract(new MathBlockMatrix(retainedSize, retainedSize, leading, true), MathBlockLinearAlgebra.Multiply(MathBlockLinearAlgebra.Multiply(new MathBlockMatrix(retainedSize, eliminatedSize, upper, true), inverse!), new MathBlockMatrix(eliminatedSize, retainedSize, lower, true)));
+        return MathBlockLinearAlgebra.Subtract(new MathBlockMatrix(retainedSize, retainedSize, leading, true), MathBlockLinearAlgebra.Multiply(MathBlockLinearAlgebra.Multiply(new MathBlockMatrix(retainedSize, eliminatedSize, upper, true), inverse), new MathBlockMatrix(eliminatedSize, retainedSize, lower, true)));
     }
 }

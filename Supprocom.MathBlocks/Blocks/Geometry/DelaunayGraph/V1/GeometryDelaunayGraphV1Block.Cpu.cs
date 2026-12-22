@@ -44,7 +44,7 @@ public static partial class MathBlockGeometry
             }
         }
 
-        if (edges.Count == 0 && points.Count > 1)
+        if (edges.Count == 0 && points.Count > MathBlockSampleSizes.Single)
         {
             var ordered = MathBlockCollectionPrimitives.SortedIndices(points, CompareDelaunayPoints);
             for (var index = 1; index < ordered.Length; index++)

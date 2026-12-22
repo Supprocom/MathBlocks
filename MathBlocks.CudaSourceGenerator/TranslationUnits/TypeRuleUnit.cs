@@ -44,6 +44,10 @@ internal static unsafe class MathBlockTypeRuleModule
         public int unit_denominator3;
     }
 
+    // UGG override: UGG7001
+    // Why: a unit has four base dimensions, held as four fields that are told apart by position; a shape of one row less keeps at least one row.
+    private const int UnitDimensions = 4, SecondDimension = 1, ThirdDimension = 2, LeastRows = 1;
+
     private const int StatusOk = 0;
     private const int StatusArity = 1;
     private const int StatusKind = 2;
@@ -52,6 +56,45 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int StatusShape = 5;
     private const int StatusOverflow = 6;
     private const int StatusRule = 7;
+
+    // Signature rule numbers: the values of MathBlockTypeRuleKind.
+    private const int RuleComposed = 1;
+    private const int RuleElementwiseForm = 2;
+    private const int RuleWindowForm = 3;
+    private const int RuleMaskedWindowForm = 4;
+
+    // MathBlockValueKind values the rules test or assign, the largest one a kind mask holds, and the kind of an unresolved type.
+    private const int KindInvalid = -1;
+    private const int KindScalar = 1;
+    private const int KindVector = 4;
+    private const int KindBooleanVector = 11;
+    private const int KindMaskLimit = 31;
+
+    // The unit constraint that asks for a dimensionless operand.
+    private const int ConstraintDimensionless = -2;
+
+    // How a row sees its inputs: unchanged, a vector as its element (elementwise lift), or a series without its length.
+    private const int InputUnchanged = 0;
+    private const int InputElement = 1;
+    private const int InputSeries = 2;
+
+    // shapeMode of a composed rule.
+    private const int ShapeCopy = 1;
+    private const int ShapeMerge = 2;
+    private const int ShapeRowsOf = 3;
+    private const int ShapeMergeRows = 4;
+    private const int ShapeRowsSum = 5;
+    private const int ShapeRowsPlus = 6;
+    private const int ShapeMergeCheck = 7;
+    private const int ShapeRowsMinusOne = 8;
+    private const int ShapeRowsPlusWrapping = 9;
+
+    // unitMode of a composed rule.
+    private const int UnitNone = 0;
+    private const int UnitCopyOf = 1;
+    private const int UnitPower = 2;
+    private const int UnitProduct = 3;
+    private const int UnitQuotient = 4;
 
     private static long GreatestCommonDivisor(long left, long right)
     {
@@ -78,9 +121,9 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         if (dimension == 0)
             return value->unit_numerator0;
-        if (dimension == 1)
+        if (dimension == SecondDimension)
             return value->unit_numerator1;
-        if (dimension == 2)
+        if (dimension == ThirdDimension)
             return value->unit_numerator2;
         return value->unit_numerator3;
     }
@@ -89,9 +132,9 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         if (dimension == 0)
             return value->unit_denominator0;
-        if (dimension == 1)
+        if (dimension == SecondDimension)
             return value->unit_denominator1;
-        if (dimension == 2)
+        if (dimension == ThirdDimension)
             return value->unit_denominator2;
         return value->unit_denominator3;
     }
@@ -103,12 +146,12 @@ internal static unsafe class MathBlockTypeRuleModule
             value->unit_numerator0 = numerator;
             value->unit_denominator0 = denominator;
         }
-        else if (dimension == 1)
+        else if (dimension == SecondDimension)
         {
             value->unit_numerator1 = numerator;
             value->unit_denominator1 = denominator;
         }
-        else if (dimension == 2)
+        else if (dimension == ThirdDimension)
         {
             value->unit_numerator2 = numerator;
             value->unit_denominator2 = denominator;
@@ -131,7 +174,7 @@ internal static unsafe class MathBlockTypeRuleModule
             numerator = -numerator;
             denominator = -denominator;
         }
-        if (numerator < -2147483648L || numerator > 2147483647L || denominator < 1 || denominator > 2147483647L)
+        if (numerator < int.MinValue || numerator > int.MaxValue || denominator < 1 || denominator > int.MaxValue)
             return 0;
         if (numerator == 0)
             denominator = 1;
@@ -144,19 +187,19 @@ internal static unsafe class MathBlockTypeRuleModule
         value->kind = kind;
         value->rows = 0;
         value->columns = 0;
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
             SetUnit(value, dimension, 0, 1);
     }
 
     private static void CopyUnit(MathBlockDeviceType* source, MathBlockDeviceType* target)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
             SetUnit(target, dimension, UnitNumerator(source, dimension), UnitDenominator(source, dimension));
     }
 
     private static bool UnitsEqual(MathBlockDeviceType* left, MathBlockDeviceType* right)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             if (UnitNumerator(left, dimension) != UnitNumerator(right, dimension) ||
                 UnitDenominator(left, dimension) != UnitDenominator(right, dimension))
@@ -167,7 +210,7 @@ internal static unsafe class MathBlockTypeRuleModule
 
     private static bool IsDimensionless(MathBlockDeviceType* value)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             if (UnitNumerator(value, dimension) != 0)
                 return false;
@@ -186,7 +229,7 @@ internal static unsafe class MathBlockTypeRuleModule
         int exponentDenominator,
         MathBlockDeviceType* target)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             long numerator = UnitNumerator(left, dimension);
             long denominator = UnitDenominator(left, dimension);
@@ -216,13 +259,13 @@ internal static unsafe class MathBlockTypeRuleModule
         int seriesMask)
     {
         MathBlockDeviceType value = inputs[index];
-        if (mode == 1 && value.kind == 4)
+        if (mode == InputElement && value.kind == KindVector)
         {
-            value.kind = 1;
+            value.kind = KindScalar;
             value.rows = 0;
             value.columns = 0;
         }
-        else if (mode == 2 && ((seriesMask >> index) & 1) != 0)
+        else if (mode == InputSeries && ((seriesMask >> index) & 1) != 0)
         {
             value.rows = 0;
             value.columns = 0;
@@ -248,9 +291,9 @@ internal static unsafe class MathBlockTypeRuleModule
             int kind = input.kind;
             int mask = row[operandStart + 1 + index * 3];
             int constraint = row[operandStart + 2 + index * 3];
-            if (kind < 1 || kind > 31 || ((mask >> kind) & 1) == 0)
+            if (kind < KindScalar || kind > KindMaskLimit || ((mask >> kind) & 1) == 0)
                 return StatusKind;
-            if (constraint == -2)
+            if (constraint == ConstraintDimensionless)
             {
                 if (!IsDimensionless(&input))
                     return StatusDimensionless;
@@ -330,80 +373,80 @@ internal static unsafe class MathBlockTypeRuleModule
         Clear(output, outputKind);
 
         int shapeMode = row[p + 1];
-        if (shapeMode == 2 || shapeMode == 4 || shapeMode == 7)
+        if (shapeMode == ShapeMerge || shapeMode == ShapeMergeRows || shapeMode == ShapeMergeCheck)
         {
             int merged = MergeShape(inputs, row[p + 2], row[p + 3], mode, seriesMask, count, output);
             if (merged != StatusOk)
                 return merged;
-            if (shapeMode == 4)
+            if (shapeMode == ShapeMergeRows)
                 output->columns = 0;
-            else if (shapeMode == 7)
+            else if (shapeMode == ShapeMergeCheck)
                 output->rows = 0;
-            if (shapeMode == 7)
+            if (shapeMode == ShapeMergeCheck)
                 output->columns = 0;
         }
-        else if (shapeMode >= 1)
+        else if (shapeMode >= ShapeCopy)
         {
             MathBlockDeviceType shapeA = Input(inputs, row[p + 2], mode, seriesMask);
-            if (shapeMode == 1)
+            if (shapeMode == ShapeCopy)
             {
                 output->rows = shapeA.rows;
                 output->columns = shapeA.columns;
             }
-            else if (shapeMode == 3)
+            else if (shapeMode == ShapeRowsOf)
             {
                 output->rows = shapeA.rows;
             }
-            else if (shapeMode == 5)
+            else if (shapeMode == ShapeRowsSum)
             {
                 MathBlockDeviceType shapeB = Input(inputs, row[p + 3], mode, seriesMask);
                 if (shapeA.rows > 0 && shapeB.rows > 0)
                 {
                     long total = (long)shapeA.rows + shapeB.rows;
-                    if (total > 2147483647L)
+                    if (total > int.MaxValue)
                         return StatusOverflow;
                     output->rows = (int)total;
                 }
             }
-            else if (shapeMode == 6)
+            else if (shapeMode == ShapeRowsPlus)
             {
                 if (shapeA.rows > 0)
                 {
                     long total = (long)shapeA.rows + row[p + 3];
-                    if (total > 2147483647L)
+                    if (total > int.MaxValue)
                         return StatusOverflow;
                     output->rows = (int)total;
                 }
             }
-            else if (shapeMode == 9)
+            else if (shapeMode == ShapeRowsPlusWrapping)
             {
                 if (shapeA.rows > 0)
                     output->rows = (int)((long)shapeA.rows + row[p + 3]);
             }
-            else if (shapeMode == 8)
+            else if (shapeMode == ShapeRowsMinusOne)
             {
                 output->rows = 1;
-                if (shapeA.rows > 1)
+                if (shapeA.rows > LeastRows)
                     output->rows = shapeA.rows - 1;
             }
         }
 
         int unitMode = row[p + 4];
-        if (unitMode == 0)
+        if (unitMode == UnitNone)
             return StatusOk;
         MathBlockDeviceType unitA = Input(inputs, row[p + 5], mode, seriesMask);
         MathBlockDeviceType unitB;
         Clear(&unitB, 0);
-        if (unitMode >= 3)
+        if (unitMode >= UnitProduct)
             unitB = Input(inputs, row[p + 6], mode, seriesMask);
         int combined = 1;
-        if (unitMode == 1)
+        if (unitMode == UnitCopyOf)
             CopyUnit(&unitA, output);
-        else if (unitMode == 2)
+        else if (unitMode == UnitPower)
             combined = CombineUnit(&unitA, null, 1, row[p + 7], row[p + 8], output);
-        else if (unitMode == 3)
+        else if (unitMode == UnitProduct)
             combined = CombineUnit(&unitA, &unitB, 1, 1, 1, output);
-        else if (unitMode == 4)
+        else if (unitMode == UnitQuotient)
             combined = CombineUnit(&unitA, &unitB, -1, 1, 1, output);
         if (combined == 0)
             return StatusOverflow;
@@ -423,7 +466,7 @@ internal static unsafe class MathBlockTypeRuleModule
         int checkedOperands = CheckOperands(row, start, inputs, count, mode, seriesMask);
         if (checkedOperands != StatusOk)
             return checkedOperands;
-        if (row[start] == 1)
+        if (row[start] == RuleComposed)
             return Composed(row, start, inputs, count, output, mode, seriesMask);
         return StatusRule;
     }
@@ -439,17 +482,17 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         if (validity != 0)
         {
-            Clear(output, 11);
+            Clear(output, KindBooleanVector);
             output->rows = rows;
             return StatusOk;
         }
         MathBlockDeviceType fill = inputs[fillIndex];
-        if (fill.kind != 1)
+        if (fill.kind != KindScalar)
             return StatusKind;
         if (!UnitsEqual(&fill, sourceResult))
             return StatusUnit;
         CopyUnit(sourceResult, output);
-        output->kind = 4;
+        output->kind = KindVector;
         output->rows = rows;
         output->columns = 0;
         return StatusOk;
@@ -472,7 +515,7 @@ internal static unsafe class MathBlockTypeRuleModule
         int consistent = 1;
         for (int index = 0; index < sourceArity; index++)
         {
-            if (inputs[index].kind != 4)
+            if (inputs[index].kind != KindVector)
                 continue;
             vectors++;
             int length = inputs[index].rows;
@@ -490,10 +533,10 @@ internal static unsafe class MathBlockTypeRuleModule
             rows = 0;
         MathBlockDeviceType result;
         Clear(&result, 0);
-        int status = Core(row, source, inputs, sourceArity, &result, 1, 0);
+        int status = Core(row, source, inputs, sourceArity, &result, InputElement, 0);
         if (status != StatusOk)
             return status;
-        if (result.kind != 1)
+        if (result.kind != KindScalar)
             return StatusKind;
         return LiftResult(inputs, &result, validity, sourceArity, rows, output);
     }
@@ -519,7 +562,7 @@ internal static unsafe class MathBlockTypeRuleModule
             if (((seriesMask >> index) & 1) == 0)
                 continue;
             int kind = inputs[index].kind;
-            if (kind != 4 && kind != 11)
+            if (kind != KindVector && kind != KindBooleanVector)
                 return StatusKind;
             int length = inputs[index].rows;
             if (length > 0)
@@ -534,16 +577,16 @@ internal static unsafe class MathBlockTypeRuleModule
             rows = 0;
         MathBlockDeviceType result;
         Clear(&result, 0);
-        int status = Core(row, source, inputs, sourceArity, &result, 2, seriesMask);
+        int status = Core(row, source, inputs, sourceArity, &result, InputSeries, seriesMask);
         if (status != StatusOk)
             return status;
-        int expectedKind = 1;
+        int expectedKind = KindScalar;
         if (lastRow != 0)
-            expectedKind = 4;
+            expectedKind = KindVector;
         if (result.kind != expectedKind)
             return StatusKind;
         MathBlockDeviceType width = inputs[sourceArity];
-        if (width.kind != 1)
+        if (width.kind != KindScalar)
             return StatusKind;
         if (!IsDimensionless(&width))
             return StatusDimensionless;
@@ -569,10 +612,10 @@ internal static unsafe class MathBlockTypeRuleModule
         for (int index = 0; index < sourceArity; index++)
             seriesCount += (seriesMask >> index) & 1;
         MathBlockDeviceType presence = inputs[seriesCount];
-        if (presence.kind != 11)
+        if (presence.kind != KindBooleanVector)
             return StatusKind;
         MathBlockDeviceType missing = inputs[sourceArity + 2];
-        if (missing.kind != 1)
+        if (missing.kind != KindScalar)
             return StatusKind;
         if (!IsDimensionless(&missing))
             return StatusDimensionless;
@@ -606,16 +649,16 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         int rule = signature_row[0];
         int status = StatusRule;
-        if (rule == 2)
+        if (rule == RuleElementwiseForm)
             status = ElementwiseForm(signature_row, inputs, count, output);
-        else if (rule == 3)
+        else if (rule == RuleWindowForm)
             status = WindowForm(signature_row, inputs, count, output);
-        else if (rule == 4)
+        else if (rule == RuleMaskedWindowForm)
             status = MaskedWindowForm(signature_row, inputs, count, output);
         else
-            status = Core(signature_row, 0, inputs, count, output, 0, 0);
+            status = Core(signature_row, 0, inputs, count, output, InputUnchanged, 0);
         if (status != StatusOk)
-            Clear(output, -1);
+            Clear(output, KindInvalid);
         return status;
     }
 }

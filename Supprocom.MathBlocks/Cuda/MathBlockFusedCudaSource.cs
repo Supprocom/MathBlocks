@@ -158,8 +158,8 @@ internal static class MathBlockFusedCudaSource
         string[] arguments)
     {
         var node = Number(step.Node);
-        var sourceArity = step.Lift!.Source.Arity;
-        var sourceArguments = new string[3];
+        var sourceArity = step.ElementwiseLift.Source.Arity;
+        var sourceArguments = new string[MathBlockFusedOperations.CudaRowSourceSlots];
         for (var index = 0; index < sourceArguments.Length; index++)
             sourceArguments[index] = index < sourceArity ? arguments[index] : "0.0f";
         // The converged flag is the kernel's: a row that does not converge is recorded under the form's contract opcode (2 * source +

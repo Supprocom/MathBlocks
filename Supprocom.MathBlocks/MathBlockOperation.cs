@@ -149,6 +149,18 @@ public sealed class MathBlockOperation
     internal Func<float, float, float>? BinaryKernel { get; set; }
     internal Func<float, float, float, MathBlockDomainContext, float>? TernaryDomainKernel { get; set; }
 
+    // UGG override: UGG4003
+    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
+    internal Func<float, float> RowUnaryKernel => UnaryKernel!;
+
+    // UGG override: UGG4003
+    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
+    internal Func<float, float, float> RowBinaryKernel => BinaryKernel!;
+
+    // UGG override: UGG4003
+    // Why: a caller asks for the kernel that the source's arity has, and only sources with that kernel are taken.
+    internal Func<float, float, float, MathBlockDomainContext, float> RowTernaryKernel => TernaryDomainKernel!;
+
     /// <summary>Validates input types and resolves the operation output type.</summary>
     public MathBlockType ResolveOutputType(IReadOnlyList<MathBlockType> inputTypes)
     {
@@ -230,7 +242,7 @@ public sealed class MathBlockOperation
         }
         // An invalid result has exactly the declared type for these inputs, as on CUDA, so a value factory that
         // keeps a computed length (a nonfinite vector, for example) does not add shape the declared type lacks.
-        return result.IsValid || result.Type == outputType ? result : MathBlockValue.Invalid(outputType, result.InvalidReason!);
+        return result.IsValid || result.Type == outputType ? result : MathBlockValue.Invalid(outputType, result.RequiredReason);
     }
 
     private void RequireArity(int actual)

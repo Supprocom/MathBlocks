@@ -8,7 +8,7 @@ internal static partial class ScalarMathBlocks
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
         internal static MathBlockOperation Create()
         {
-            var operations = new List<MathBlockOperation>(1);
+            var operations = new List<MathBlockOperation>();
             AddDimensionlessUnary(operations, "scalar.log-one-plus", MathBlockScalar.LogOnePlus, 1f, MathBlockScalar.NaturalLogarithm(2f));
             return operations[0];
         }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Supprocom.MathBlocks;
 
@@ -15,6 +16,8 @@ public sealed class MathBlockOpenMathImportAttempt
     }
 
     /// <summary>Gets a value that identifies a successful import.</summary>
+    [MemberNotNullWhen(true, nameof(Result))]
+    [MemberNotNullWhen(false, nameof(Diagnostic))]
     public bool Succeeded => Result is not null;
 
     /// <summary>Gets the imported result after success.</summary>

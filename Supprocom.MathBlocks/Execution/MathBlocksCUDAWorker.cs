@@ -50,10 +50,10 @@ public sealed class MathBlocksCUDAWorker
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(inputCount);
         if (windowWidth <= 0 || windowWidth > inputCount)
             throw new ArgumentOutOfRangeException(nameof(windowWidth));
-        if (!float.IsFinite(probability) || probability is < 0f or > 1f)
+        if (!float.IsFinite(probability) || probability is < 0f or > MathBlockBounds.UnitMaximum)
             throw new ArgumentOutOfRangeException(nameof(probability));
         var outputCount = checked(inputCount - windowWidth + 1);
-        if (windowWidth == 1)
+        if (windowWidth == MathBlockSampleSizes.Single)
         {
             return new MathBlockRollingOrderStatisticWorkPlan(
                 inputCount,
@@ -85,10 +85,10 @@ public sealed class MathBlocksCUDAWorker
                 checked(linearBound + outputCount));
         }
         var heapHeight = 1;
-        for (var value = windowWidth; value > 1; value = (value + 1) >> 1)
+        for (var value = windowWidth; value > MathBlockSampleSizes.Single; value = (value + 1) >> 1)
             heapHeight++;
         var radixVisits = checked((long)inputCount * 64);
-        var heapOperations = outputCount == 1
+        var heapOperations = outputCount == MathBlockSampleSizes.Single
             ? 0
             : checked(
                 ((long)windowWidth + checked(2L * (inputCount - windowWidth))) * heapHeight);

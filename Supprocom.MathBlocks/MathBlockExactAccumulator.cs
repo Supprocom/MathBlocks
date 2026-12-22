@@ -17,6 +17,9 @@ namespace Supprocom.MathBlocks;
 // mirror it.
 internal sealed class MathBlockExactAccumulator
 {
+    // UGG override: UGG7001
+    // Why: the chunks that span every bit position of a single and the carries above it; the layout of the accumulator, not a limit on
+    // the data.
     internal const int ChunkCount = 28;
 
     // Bit 0 of chunk 0 has the weight 2^BaseExponent. Every nonzero term is at least 2^-298 in magnitude (a square
@@ -245,7 +248,9 @@ internal sealed class MathBlockExactAccumulator
         while (((value[chunk] >> bit) & 1L) == 0L)
             bit--;
         var most = BaseExponent + 32 * chunk + bit;
-        var least = most - 23 < -149 ? -149 : most - 23;
+        var least = most - MathBlockBits32.ExponentShift < MathBlockBits32.SmallestSubnormalExponent
+            ? MathBlockBits32.SmallestSubnormalExponent
+            : most - MathBlockBits32.ExponentShift;
         var count = most - least + 1;
         var significand = count > 0 ? Bits(value, least, count) : 0L;
         var round = Bits(value, least - 1, 1) != 0L;
@@ -257,10 +262,10 @@ internal sealed class MathBlockExactAccumulator
             significand = 1L << 23;
             least++;
         }
-        if (significand >= 1L << 23)
+        if (significand >= MathBlockBits32.ImplicitBit)
         {
             var biased = least + 150;
-            if (biased >= 255)
+            if (biased >= MathBlockBits32.ExponentFieldMax)
                 return float.PositiveInfinity;
             return BitConverter.Int32BitsToSingle((biased << 23) | (int)(significand - (1L << 23)));
         }

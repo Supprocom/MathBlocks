@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Supprocom.MathBlocks;
 
 internal static class WindowMathBlocks
@@ -134,7 +136,7 @@ internal static class WindowMathBlocks
 
     // The entry that registers this very operation instance, and whether the instance is the validity sibling. An
     // operation of the same identity that is not the registered instance (a direct-lift copy) has no entry.
-    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockWindowEntry entry, out bool validity)
+    internal static bool TryGetEntry(MathBlockOperation operation, [NotNullWhen(true)] out MathBlockWindowEntry? entry, out bool validity)
     {
         var all = Entries;
         for (var index = 0; index < all.Count; index++)
@@ -147,7 +149,7 @@ internal static class WindowMathBlocks
             return true;
         }
 
-        entry = null!;
+        entry = null;
         validity = false;
         return false;
     }
@@ -178,7 +180,7 @@ internal static class WindowMathBlocks
     };
 
     // The forms the window batch accepts: those whose rows come from a batch-eligible kernel.
-    internal static bool TryGetBatchEntry(string formIdentity, out MathBlockWindowEntry entry)
+    internal static bool TryGetBatchEntry(string formIdentity, [NotNullWhen(true)] out MathBlockWindowEntry? entry)
     {
         var all = Entries;
         for (var index = 0; index < all.Count; index++)
@@ -192,7 +194,7 @@ internal static class WindowMathBlocks
                 return true;
             }
         }
-        entry = null!;
+        entry = null;
         return false;
     }
 

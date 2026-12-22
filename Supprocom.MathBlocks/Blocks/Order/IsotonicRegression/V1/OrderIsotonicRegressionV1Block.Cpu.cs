@@ -17,7 +17,7 @@ public static partial class MathBlockAdvanced
             weights[blockCount] = 1;
             starts[blockCount] = index;
             blockCount++;
-            while (blockCount >= 2 && means[blockCount - 2] > means[blockCount - 1])
+            while (blockCount >= MathBlockSampleSizes.Pair && means[blockCount - 2] > means[blockCount - 1])
             {
                 var combinedWeight = weights[blockCount - 2] + weights[blockCount - 1];
                 means[blockCount - 2] = (means[blockCount - 2] * weights[blockCount - 2] + means[blockCount - 1] * weights[blockCount - 1]) / combinedWeight;

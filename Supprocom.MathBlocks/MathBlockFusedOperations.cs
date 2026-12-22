@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks;
@@ -65,8 +66,8 @@ internal static class MathBlockFusedOperations
 
     public static Dictionary<string, string> Excluded => excluded;
 
-    public static bool TryResolve(string identity, out MathBlockFusedOperation operation) =>
-        byIdentity.TryGetValue(identity, out operation!);
+    public static bool TryResolve(string identity, [NotNullWhen(true)] out MathBlockFusedOperation? operation) =>
+        byIdentity.TryGetValue(identity, out operation);
 
     public static float EvaluateNumber(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
     {
@@ -145,6 +146,9 @@ internal static class MathBlockFusedOperations
         MathBlockFusedOpcode.ComplexVectorMagnitude => $"mathblocks_complex_magnitude({arguments[0]})",
         _ => throw new InvalidOperationException($"Fused opcode '{opcode}' has no CUDA expression.")
     };
+
+    // The source argument slots of mathblocks_elementwise_row_value.
+    internal const int CudaRowSourceSlots = 3;
 
     // The CUDA test of one elementwise row: every argument is finite and the source's per-row function computes it.
     // mathblocks_elementwise_row_value and mathblocks_elementwise_source_opcode are the functions the elementwise

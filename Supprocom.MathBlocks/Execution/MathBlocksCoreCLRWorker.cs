@@ -7,6 +7,9 @@ public sealed class MathBlocksCoreCLRWorker
         () => new MathBlocksCoreCLRWorker(),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
+    private const int LoneNode = 1;
+    private const int SequentialConcurrency = 1;
+
     private readonly ParallelOptions parallelOptions;
     private readonly MathBlockDomainOptions domainOptions;
 
@@ -62,7 +65,7 @@ public sealed class MathBlocksCoreCLRWorker
         var nonConverged = new long[program.Nodes.Length];
         foreach (var level in program.OperationLevels)
         {
-            if (level.Length == 1 || MaximumConcurrency == 1)
+            if (level.Length == LoneNode || MaximumConcurrency == SequentialConcurrency)
             {
                 foreach (var nodeIndex in level)
                     ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);
@@ -85,7 +88,7 @@ public sealed class MathBlocksCoreCLRWorker
         {
             if (nonConverged[nodeIndex] != 0)
             {
-                var identity = program.Nodes[nodeIndex].Operation!.Identity;
+                var identity = program.Nodes[nodeIndex].AppliedOperation.Identity;
                 counts[identity] = counts.GetValueOrDefault(identity) + nonConverged[nodeIndex];
             }
         }
@@ -103,7 +106,7 @@ public sealed class MathBlocksCoreCLRWorker
         for (var inputIndex = 0; inputIndex < arguments.Length; inputIndex++)
             arguments[inputIndex] = values[node.Inputs[inputIndex]];
         var context = new MathBlockDomainContext(domainOptions);
-        values[nodeIndex] = node.Operation!.Evaluate(arguments, context);
+        values[nodeIndex] = node.AppliedOperation.Evaluate(arguments, context);
         nonConverged[nodeIndex] = context.NonConverged;
     }
 }

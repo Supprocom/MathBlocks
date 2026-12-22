@@ -25,7 +25,7 @@ public static partial class MathBlockVectorMath
     // The pick of Quantile from values already sorted ascending.
     internal static float QuantileOfSorted(ReadOnlySpan<float> sorted, float probability)
     {
-        if (sorted.Length == 1)
+        if (sorted.Length == MathBlockSampleSizes.Single)
             return sorted[0];
         var position = probability * (sorted.Length - 1);
         var lower = (int)Math.Floor(position);

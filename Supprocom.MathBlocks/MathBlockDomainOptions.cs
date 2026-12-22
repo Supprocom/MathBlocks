@@ -120,7 +120,7 @@ public sealed class MathBlockDomainOptions
         Require(MaximumMatrixSize, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumMatrixSize), "the matrix holds n * n doubles addressed with int byte offsets");
         Require(MaximumIterationCount, 1, int.MaxValue, nameof(MaximumIterationCount), "the count and its loop counter are ints");
         Require(IncompleteBetaMaximumIterations, 1, int.MaxValue - 1, nameof(IncompleteBetaMaximumIterations), "the loop counter is an int that must not wrap");
-        if (!(IncompleteBetaTolerance >= 0f && IncompleteBetaTolerance <= 1f))
+        if (!(IncompleteBetaTolerance >= 0f && IncompleteBetaTolerance <= MathBlockBounds.UnitMaximum))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(IncompleteBetaTolerance),

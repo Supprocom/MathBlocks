@@ -263,7 +263,7 @@ internal static partial class AdvancedMathBlocks
 
     private static bool IsDistribution(MathBlockVector values) =>
         values.Count > 0 && MathBlockCollectionPrimitives.All(values, value => value >= 0f) &&
-        Math.Abs(MathBlockVectorMath.Sum(values) - 1f) <= 1e-5f;
+        Math.Abs(MathBlockVectorMath.Sum(values) - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
 
     private static bool IsTransitionMatrix(MathBlockMatrix matrix)
     {
@@ -278,7 +278,7 @@ internal static partial class AdvancedMathBlocks
                     return false;
                 sum += matrix[row, column];
             }
-            if (Math.Abs(sum - 1f) > 1e-5f)
+            if (Math.Abs(sum - 1f) > MathBlockPrimitives.DistributionSumTolerance)
                 return false;
         }
         return true;

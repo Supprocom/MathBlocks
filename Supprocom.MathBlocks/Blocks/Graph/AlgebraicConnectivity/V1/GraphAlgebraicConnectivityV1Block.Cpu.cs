@@ -11,7 +11,7 @@ public static partial class MathBlockGraphMath
     internal static float? AlgebraicConnectivity(MathBlockGraph graph, MathBlockDomainContext domain)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        if (graph.VertexCount <= 1)
+        if (graph.VertexCount <= MathBlockSampleSizes.Single)
             return 0f;
         // The scale is chosen from the weights, before the Laplacian sums them: a sum of weights of 2^60 and more can overflow.
         var largest = 0f;

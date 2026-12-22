@@ -6,7 +6,7 @@ public static partial class MathBlockGeometry
     public static float[] ZeroDimensionalPersistence(IReadOnlyList<MathBlockPoint> points)
     {
         ArgumentNullException.ThrowIfNull(points);
-        if (points.Count <= 1)
+        if (points.Count <= MathBlockSampleSizes.Single)
             return [];
         var edges = new List<MathBlockGraphEdge>(points.Count * (points.Count - 1) / 2);
         for (var left = 0; left < points.Count; left++)

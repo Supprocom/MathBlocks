@@ -16,8 +16,42 @@ internal static class WindowCudaBlockCatalog
     internal const int MaximumGridX = 65_535;
 
     // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
+    // UGG override: UGG7001
+    // Why: the source number of the first masked form in the generated device table.
     internal const int FirstMaskedSource = 59;
+    // UGG override: UGG7001
+    // Why: the opcode of the first masked form in the generated device table.
     internal const int MaskedFirstOpcode = 118;
+
+    // Source numbers (opcode / 2 in Features) that a rule below names.
+    private const int DistanceCorrelation = 2;
+    private const int InterquartileRange = 3;
+    private const int KendallTauB = 4;
+    private const int LinearIntercept = 5;
+    private const int LinearRSquared = 6;
+    private const int LinearSlope = 7;
+    private const int MedianAbsoluteDeviation = 8;
+    private const int PearsonCorrelation = 9;
+    private const int PopulationCovariance = 10;
+    private const int Pseudomedian = 15;
+    private const int SampleCovariance = 18;
+    private const int SpearmanCorrelation = 21;
+    private const int TheilSenSlope = 22;
+    private const int WeightedMean = 23;
+    private const int WeightedPopulationVariance = 24;
+    private const int LongestTrueRun = 25;
+    private const int GeometricMean = 44;
+    private const int Median = 47;
+    private const int Quantile = 48;
+    private const int AccurateSum = 53;
+    private const int AccurateMean = 54;
+    private const int AccuratePopulationVariance = 55;
+    private const int AccurateSampleVariance = 56;
+    private const int AccuratePopulationStandardDeviation = 57;
+    private const int AccurateSampleStandardDeviation = 58;
+
+    // Scratch values of one exact accumulator (59 words of 64 bits); the variances and deviations keep two.
+    private const int ExactAccumulatorScratch = 118;
 
     public static string KernelEntryPoint => "mathblocks_window";
     public static string HeadKernelEntryPoint => "mathblocks_window_head";
@@ -171,17 +205,20 @@ internal static class WindowCudaBlockCatalog
     internal static long ScratchDoubles(int source, long width) => source switch
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
-        44 or 47 or 48 => width,
-        2 or 3 or 4 or 8 or 21 => width * 2,
-        22 => width * (width - 1),
-        15 => width * (width + 1),
-        53 or 54 => 118,
-        55 or 56 or 57 or 58 => 236,
+        GeometricMean or Median or Quantile => width,
+        DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        TheilSenSlope => width * (width - 1),
+        Pseudomedian => width * (width + 1),
+        AccurateSum or AccurateMean => ExactAccumulatorScratch,
+        AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
+            => 2 * ExactAccumulatorScratch,
         _ => 0
     };
 
     // The sources whose input is two series (the others read one); the masked gather copies each float series.
-    internal static int SeriesCount(int source) => source is 2 or 4 or 5 or 6 or 7 or 9 or 10 or 18 or 21 or 22 or 23 or 24 ? 2 : 1;
+    internal static int SeriesCount(int source) => source is DistanceCorrelation or KendallTauB or LinearIntercept or LinearRSquared
+        or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
+        or WeightedMean or WeightedPopulationVariance ? 2 : 1;
 
     // Scratch values one thread needs for one masked window of the given width: the unmasked source's rule plus the gather
     // area: the gathered float series (none for path.longest-true-run, source 25, whose series is Boolean), the width window
@@ -190,8 +227,8 @@ internal static class WindowCudaBlockCatalog
     internal static long MaskedScratchDoubles(int maskedIndex, long width)
     {
         var source = MaskedSources[maskedIndex];
-        var floatSeries = source == 25 ? 0 : SeriesCount(source);
-        var intSlots = source == 25 ? 2 : 1;
+        var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
+        var intSlots = source == LongestTrueRun ? 2 : 1;
         return ScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
     }
 
@@ -255,16 +292,18 @@ internal static class WindowCudaBlockCatalog
     {
         if (source >= FirstMaskedSource)
             return 1;
-        if (source is not (47 or 48 or >= 53))
+        if (source is not (Median or Quantile or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
+        // UGG override: UGG7001
+        // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 
     // Theil-Sen and the pseudomedian need w^2 scratch per thread, so their plan needs the width itself rather
     // than the series length as a bound.
-    internal static bool RequiresPlanTimeWidth(int source) => source is 15 or 22;
+    internal static bool RequiresPlanTimeWidth(int source) => source is Pseudomedian or TheilSenSlope;
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

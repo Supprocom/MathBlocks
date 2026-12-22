@@ -13,7 +13,7 @@ internal static partial class GeometryMathBlocks
         private static MathBlockType PersistenceType(IReadOnlyList<MathBlockType> types)
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.PointSet);
-            return MathBlockType.Vector(types[0].Unit, types[0].Rows > 1 ? types[0].Rows - 1 : 0);
+            return MathBlockType.Vector(types[0].Unit, types[0].Rows > MathBlockSampleSizes.Single ? types[0].Rows - 1 : 0);
         }
     }
 }

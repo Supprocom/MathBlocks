@@ -11,7 +11,7 @@ public static partial class MathBlockAdvanced
         for (var index = 0; index < values.Count; index++)
         {
             hull.Add(index);
-            while (hull.Count >= 3)
+            while (hull.Count >= MathBlockSampleSizes.Triangle)
             {
                 var first = hull[^3];
                 var middle = hull[^2];

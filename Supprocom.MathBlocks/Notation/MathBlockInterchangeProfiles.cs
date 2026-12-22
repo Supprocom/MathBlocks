@@ -3,7 +3,14 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the operation sets of the published OpenMath and formula profiles.</summary>
 internal static class MathBlockInterchangeProfiles
 {
+    /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
+    // UGG override: UGG7001
+    // Why: the number of operations Profile 1 published; a published profile never changes.
+    internal const int Profile1OperationCount = 337;
+
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
+    // UGG override: UGG7001
+    // Why: the number of operations Profile 2 published; a published profile never changes.
     internal const int Profile2OperationCount = 675;
 
     // The 337 operation identities of MathBlocks 0.5.2, in ordinal order. OpenMath Profile 1 and

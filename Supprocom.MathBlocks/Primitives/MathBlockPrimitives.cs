@@ -5,8 +5,16 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockPrimitives
 {
     public const float PI = 3.141592653589793238462643383279502884f;
+    /// <summary>2^24: the largest range in which float holds every integer.</summary>
+    // UGG override: UGG7001
+    // Why: 2^24, up to which every integer is a single.
+    public const float LargestExactIntegerRange = 16777216f;
     /// <summary>The largest magnitude for which sine, cosine and tangent have a value (2^24); beyond it, and for NaN and the infinities, the row is invalid.</summary>
-    public const float TrigonometricArgumentLimit = 16777216f;
+    // UGG override: UGG7001
+    // Why: the single trigonometric domain is every argument that is still an exact integer range value, 2^24.
+    public const float TrigonometricArgumentLimit = LargestExactIntegerRange;
+    /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
+    public const float DistributionSumTolerance = 1e-5f;
     public const float E = 2.718281828459045235360287471352662498f;
 
     public static float PositiveInfinity => FromBits(0x7f80_0000u);
@@ -139,7 +147,7 @@ internal static class MathBlockPrimitives
     public static bool IsNaN(float value) =>
         MathBlockImplementationChoices.IsNaNSingle == MathBlockImplementation.Hardware ? float.IsNaN(value) : MathBlockBits32.IsNaN(value);
 
-    public static bool IsPositiveInfinity(float value) => ToBits(value) == 0x7f80_0000u;
+    public static bool IsPositiveInfinity(float value) => ToBits(value) == MathBlockBits32.ExponentMask;
 
     public static int FloorLog2(uint value)
     {
@@ -163,6 +171,10 @@ internal static class MathBlockPrimitives
 
     private static float QuietNaN() => FromBits(0x7fc0_0000u);
 
+    // UGG override: UGG4002
+    // Why: a float and a uint have the same size, and every bit pattern is a value of both.
     internal static unsafe uint ToBits(float value) => *(uint*)&value;
+    // UGG override: UGG4002
+    // Why: a float and a uint have the same size, and every bit pattern is a value of both.
     internal static unsafe float FromBits(uint value) => *(float*)&value;
 }
