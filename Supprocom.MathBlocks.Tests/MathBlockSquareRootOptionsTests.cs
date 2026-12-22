@@ -41,7 +41,16 @@ public sealed class MathBlockSquareRootOptionsTests
     [InlineData("false")]
     [InlineData("true")]
     [Trait("Category", "CudaDevice")]
-    public void TheRowSquareRootEqualsCoreCLRUnderEveryPrecSqrt(string precSqrt)
+    public void TheRowSquareRootEqualsCoreCLRUnderEveryPrecSqrt(string precSqrt) =>
+        AssertEqualsCoreCLR("--prec-sqrt=" + precSqrt, "--gpu-architecture=compute_86", "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
+
+    /// <summary>Verifies a kernel compiled with --use_fast_math followed by --ftz=false (no define needed) gives the CoreCLR square root's bits on seeded values.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void TheRowSquareRootEqualsCoreCLRUnderFastMathWithFlushingOff() =>
+        AssertEqualsCoreCLR("--use_fast_math --ftz=false", "--gpu-architecture=compute_86", "--use_fast_math", "--ftz=false");
+
+    private static void AssertEqualsCoreCLR(string label, params string[] options)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var random = new Random(12345);
@@ -54,16 +63,14 @@ public sealed class MathBlockSquareRootOptionsTests
         }
 
         var expected = MathBlockCatalog.Standard.Get("vector.square-root", 1).Evaluate([MathBlockValue.Vector(x)]).AsVector().ToArray();
-        var compiled = MathBlockNvrtcWithOptions.Compile(
-            MathBlockCudaDeviceModule.ComposeSource(Kernel),
-            "--gpu-architecture=compute_86", "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
+        var compiled = MathBlockNvrtcWithOptions.Compile(MathBlockCudaDeviceModule.ComposeSource(Kernel), options);
         Assert.True(compiled.Code == 0, compiled.Log);
         var actual = Run(compiled.Ptx, x, out var validRows);
         var differing = 0;
         for (var index = 0; index < Count; index++)
             if (BitConverter.SingleToInt32Bits(actual[index]) != BitConverter.SingleToInt32Bits(expected[index]))
                 differing++;
-        Assert.True(differing == 0, $"--prec-sqrt={precSqrt}: {differing} of {Count} rows differ from CoreCLR; {validRows} rows valid.");
+        Assert.True(differing == 0, $"{label}: {differing} of {Count} rows differ from CoreCLR; {validRows} rows valid.");
         Assert.Equal(Count, validRows);
     }
 
