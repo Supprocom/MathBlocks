@@ -1194,8 +1194,16 @@ internal static unsafe class MatrixModule
             }
             if (opcode == 33) output->scalar_value = eigenvalues[size - 1];
             else if (opcode == 40) output->scalar_value = eigenvalues[0];
-            for (int index = 0; index < size; index++)
-                if (!float.IsFinite(eigenvalues[index])) output->valid = 0;
+            if (opcode == 43)
+            {
+                for (int index = 0; index < size; index++)
+                    if (!float.IsFinite(eigenvalues[index])) output->valid = 0;
+            }
+            else if (!float.IsFinite(output->scalar_value))
+            {
+                // CoreCLR tests only the selected eigenvalue.
+                output->valid = 0;
+            }
             return;
         }
 
