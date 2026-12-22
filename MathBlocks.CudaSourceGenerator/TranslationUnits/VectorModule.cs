@@ -1201,11 +1201,13 @@ internal static unsafe class VectorModule
                     {
                         // The count is the size of the whole result.
                         bool stored = mathblocks_result_fits(output, count);
-                        float* seen = stored ? result : a;
                         int seen_count = stored ? count : index;
                         bool found = false;
                         for (int prior = 0; prior < seen_count; prior++)
-                            if (seen[prior] == a[index]) { found = true; break; }
+                        {
+                            float earlier = stored ? result[prior] : a[prior];
+                            if (earlier == a[index]) { found = true; break; }
+                        }
                         if (found)
                             continue;
                         if (mathblocks_result_fits(output, (long)count + 1))

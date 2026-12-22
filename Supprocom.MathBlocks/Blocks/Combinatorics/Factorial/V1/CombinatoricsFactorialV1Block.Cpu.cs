@@ -10,7 +10,7 @@ public static partial class MathBlockProbability
     public static float Factorial(int value)
     {
         var result = 1f;
-        // 35! is already +infinity in single precision and stays +infinity, so no factor above it changes the result.
+        // 35! is already +infinity in single precision and stays +infinity, so the product stops there.
         for (var index = 2; index <= Math.Min(value, FirstInfiniteFactorial); index++)
             result *= index;
         return result;

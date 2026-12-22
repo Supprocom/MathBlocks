@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -42,13 +43,13 @@ public sealed class MathBlockSquareRootOptionsTests
     [InlineData("true")]
     [Trait("Category", "CudaDevice")]
     public void TheRowSquareRootEqualsCoreCLRUnderEveryPrecSqrt(string precSqrt) =>
-        AssertEqualsCoreCLR("--prec-sqrt=" + precSqrt, "--gpu-architecture=compute_86", "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
+        AssertEqualsCoreCLR("--prec-sqrt=" + precSqrt, ArchitectureOption("compute_86"), "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
 
     /// <summary>Verifies a kernel compiled with --use_fast_math followed by --ftz=false (no define needed) gives the CoreCLR square root's bits on seeded values.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void TheRowSquareRootEqualsCoreCLRUnderFastMathWithFlushingOff() =>
-        AssertEqualsCoreCLR("--use_fast_math --ftz=false", "--gpu-architecture=compute_86", "--use_fast_math", "--ftz=false");
+        AssertEqualsCoreCLR("--use_fast_math --ftz=false", ArchitectureOption("compute_86"), "--use_fast_math", "--ftz=false");
 
     private static void AssertEqualsCoreCLR(string label, params string[] options)
     {
@@ -73,6 +74,13 @@ public sealed class MathBlockSquareRootOptionsTests
         Assert.True(differing == 0, $"{label}: {differing} of {Count} rows differ from CoreCLR; {validRows} rows valid.");
         Assert.Equal(Count, validRows);
     }
+
+    // The option that names the architecture, as the library writes it.
+    private static string ArchitectureOption(string architecture) =>
+        (string)typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
+            .GetMethod("ArchitectureOption", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [architecture])!;
 
     private static float[] Run(byte[] ptx, float[] x, out int validRows)
     {

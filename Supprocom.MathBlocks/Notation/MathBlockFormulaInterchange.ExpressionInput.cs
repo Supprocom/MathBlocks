@@ -1820,9 +1820,9 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         BigInteger denominator;
         if (scale >= 0)
         {
-            var factor = BigInteger.Pow(radix, (int)scale);
-            numeratorLow = head * factor;
-            numeratorHigh = (head + BigInteger.One) * factor;
+            var power = BigInteger.Pow(radix, (int)scale);
+            numeratorLow = head * power;
+            numeratorHigh = (head + BigInteger.One) * power;
             denominator = BigInteger.One;
         }
         else

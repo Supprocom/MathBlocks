@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace Supprocom.MathBlocks.Tests;
 
-// Reads the CUDA translation units: how an operation asks whether its result fits, and that it writes its output only after that.
+/// <summary>Reads the CUDA translation units: how an operation asks whether its result fits, and that it writes its output only after that.</summary>
 public sealed partial class MathBlockResultShapeSourceTests
 {
+    /// <summary>Checks that every shape call ends the operation when the answer is no.</summary>
     [Fact]
     public void EveryShapeCallEndsTheOperationOnAFalseAnswer()
     {
@@ -28,6 +30,7 @@ public sealed partial class MathBlockResultShapeSourceTests
         Assert.Empty(failures);
     }
 
+    /// <summary>Checks that one function compares the size with the capacity.</summary>
     [Fact]
     public void TheSizeIsComparedWithTheCapacityInOneFunction()
     {
@@ -51,6 +54,7 @@ public sealed partial class MathBlockResultShapeSourceTests
         Assert.Empty(failures);
     }
 
+    /// <summary>Checks that every output write comes after an answer about the capacity.</summary>
     [Fact]
     public void EveryOutputWriteFollowsACapacityAnswer()
     {
@@ -70,6 +74,8 @@ public sealed partial class MathBlockResultShapeSourceTests
         Assert.Empty(failures);
     }
 
+    /// <summary>Checks that the search finds a write without an answer.</summary>
+    /// <param name="body">A function body with such a write.</param>
     [Theory]
     [InlineData("{ float* result = (float*)output->data_pointer; result[0] = 1.0f; if (!mathblocks_set_vector_shape(output, 1)) return; }")]
     [InlineData("{ float* result = (float*)output->data_pointer; if (first) { if (!mathblocks_set_vector_shape(output, 1)) return; } result[0] = 1.0f; }")]
@@ -94,11 +100,10 @@ public sealed partial class MathBlockResultShapeSourceTests
             var start = end + source.AsSpan(end).IndexOf('{');
             var body = source[start..BlockEnd(source, start)];
             var positions = new SortedSet<int>(DirectWrite().Matches(body).Select(match => match.Index));
-            foreach (var name in PayloadPointers(body))
+            foreach (ref readonly var name in CollectionsMarshal.AsSpan(PayloadPointers(body)))
             {
-                var write = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $@"\b{name}\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\](?:\.\w+)?\s*[-+*/|&^]?=(?!=)|(?<=[(,]\s*){name}(?=\s*(?:\+\s*\w+\s*)?[,)])");
+                var write =
+                    $@"\b{name}\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\](?:\.\w+)?\s*[-+*/|&^]?=(?!=)|(?<=[(,]\s*){name}(?=\s*(?:\+\s*\w+\s*)?[,)])";
                 positions.UnionWith(Regex.Matches(body, write, RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5)).Select(match => match.Index));
             }
 

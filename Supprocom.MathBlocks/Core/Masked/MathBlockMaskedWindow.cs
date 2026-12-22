@@ -19,7 +19,7 @@ namespace Supprocom.MathBlocks;
 internal static unsafe class MathBlockMaskedWindow
 {
     // UGG override: UGG7001
-    // Why: a step of one (1) row, for which the new value's weight is the smoothing factor itself and is not formed from the decay.
+    // Why: a step of one (1) row, for which the new value's weight is the smoothing constant itself and is not formed from the decay.
     private const int OneRowStep = 1;
 
     internal const int ExponentialMovingAverageKind = 0;

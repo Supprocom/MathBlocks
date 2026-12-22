@@ -42,7 +42,7 @@ internal static class MathBlockDoubleSpecial
         SinePiNegatedCosineOctant = 6;
 
     // UGG override: UGG7001
-    // Why: the integer parts from which the product of lgamma over [2, 8) takes each further factor.
+    // Why: the integer parts from which the product of lgamma over [2, 8) takes each further multiplier.
     private const int
         FirstFactorPart = 3,
         SecondFactorPart = 4,

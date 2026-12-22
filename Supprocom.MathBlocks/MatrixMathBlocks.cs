@@ -108,9 +108,7 @@ public static partial class MathBlockLinearAlgebra
         if (float.IsNaN(scale))
         {
             converged = true;
-            var undefined = new float[size];
-            Array.Fill(undefined, float.NaN);
-            return undefined;
+            return MathBlockCollectionPrimitives.Repeat(float.NaN, size);
         }
         if (scale != 1f)
         {

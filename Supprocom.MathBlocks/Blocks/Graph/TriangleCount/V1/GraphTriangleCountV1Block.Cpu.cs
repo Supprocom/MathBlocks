@@ -62,7 +62,8 @@ public static partial class MathBlockGraphMath
                 pairs[count++] = ((long)Math.Min(edge.From, edge.To) << 32) | (uint)Math.Max(edge.From, edge.To);
         }
 
-        Array.Sort(pairs, 0, count);
+        Array.Resize(ref pairs, count);
+        MathBlockCollectionPrimitives.StableMergeSort(pairs, static (left, right) => left.CompareTo(right));
         var distinct = 0;
         for (var index = 0; index < count; index++)
         {
@@ -84,7 +85,7 @@ public static partial class MathBlockGraphMath
             ends[(2 * index) + 1] = (int)pairs[index];
         }
 
-        Array.Sort(ends);
+        MathBlockCollectionPrimitives.StableMergeSort(ends, static (left, right) => left.CompareTo(right));
         var distinct = 0;
         for (var index = 0; index < ends.Length; index++)
         {
