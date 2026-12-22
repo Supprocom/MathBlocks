@@ -6,14 +6,19 @@ internal static class MatrixGpuBlockCatalog
     public static uint BlockSize => 128;
 
     public const string KernelSource = """
-        __device__ void mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns)
+        __device__ bool mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns)
         {
             long long count = (long long)rows * columns;
-            output->rows = rows;
-            output->columns = columns;
-            output->count = count > 2147483647LL ? -1 : (int)count;
-            if (rows <= 0 || columns <= 0 || count > output->capacity)
-                output->valid = 0;
+            bool fits = rows > 0 && columns > 0 && mathblocks_result_fits(output, count);
+            if (threadIdx.x == 0)
+            {
+                output->rows = rows;
+                output->columns = columns;
+                output->count = count > 2147483647LL ? -1 : (int)count;
+                if (!fits)
+                    output->valid = 0;
+            }
+            return fits;
         }
 
         __device__ bool mathblocks_matrix_compatible(
@@ -407,9 +412,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 0 || opcode == 10 || opcode == 22)
             {
+                if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, first->rows, first->columns);
                     if (!mathblocks_matrix_compatible(first, second)) output->valid = 0;
                 }
                 __syncthreads();
@@ -426,9 +432,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 1)
             {
+                if (!mathblocks_matrix_shape(output, first->rows + 1, first->columns))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, first->rows + 1, first->columns);
                     if (second->count != first->columns) output->valid = 0;
                 }
                 __syncthreads();
@@ -440,7 +447,8 @@ internal static class MatrixGpuBlockCatalog
             if (opcode == 2 || opcode == 18)
             {
                 int count = opcode == 2 ? first->columns : first->rows;
-                if (thread == 0) mathblocks_set_vector_shape(output, count);
+                if (!mathblocks_set_vector_shape(output, count))
+                    return;
                 __syncthreads();
                 for (int index = thread; output->valid && index < count; index += blockDim.x)
                 {
@@ -467,9 +475,10 @@ internal static class MatrixGpuBlockCatalog
                 bool valid_index = mathblocks_nonnegative_integer(second->scalar_value, &selected);
                 int limit = opcode == 3 ? first->columns : first->rows;
                 int count = opcode == 3 ? first->rows : first->columns;
+                if (!mathblocks_set_vector_shape(output, count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, count);
                     if (!valid_index || selected >= limit) output->valid = 0;
                 }
                 __syncthreads();
@@ -482,9 +491,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 4)
             {
+                if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, first->rows, first->columns);
                     if (!mathblocks_matrix_compatible(first, second) || first->rows != first->columns)
                         output->valid = 0;
                 }
@@ -511,9 +521,10 @@ internal static class MatrixGpuBlockCatalog
             if (opcode == 5)
             {
                 int size = first->count;
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, size, size);
                     if (size <= 0) output->valid = 0;
                 }
                 __syncthreads();
@@ -529,7 +540,8 @@ internal static class MatrixGpuBlockCatalog
             if (opcode == 6)
             {
                 int count = first->rows < first->columns ? first->rows : first->columns;
-                if (thread == 0) mathblocks_set_vector_shape(output, count);
+                if (!mathblocks_set_vector_shape(output, count))
+                    return;
                 __syncthreads();
                 for (int index = thread; output->valid && index < count; index += blockDim.x)
                     result[index] = a[index * first->columns + index];
@@ -538,7 +550,8 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 7)
             {
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count))
+                    return;
                 __syncthreads();
                 for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     result[index] = a[index];
@@ -559,7 +572,8 @@ internal static class MatrixGpuBlockCatalog
             if (opcode == 9)
             {
                 int size = first->columns;
-                if (thread == 0) mathblocks_matrix_shape(output, size, size);
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 __syncthreads();
                 for (int flat = thread; output->valid && flat < size * size; flat += blockDim.x)
                 {
@@ -576,9 +590,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 11 || opcode == 23)
             {
+                if (!mathblocks_matrix_shape(output, first->count, second->count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, first->count, second->count);
                     if (first->count <= 0 || second->count <= 0 ||
                         (opcode == 11 ? a[first->count - 1] != b[0] : a[0] != b[0]))
                     {
@@ -607,9 +622,10 @@ internal static class MatrixGpuBlockCatalog
             {
                 int size = 0;
                 bool valid_size = mathblocks_nonnegative_integer(first->scalar_value, &size);
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, size, size);
                     if (!valid_size || size <= 0 || size > 4096) output->valid = 0;
                 }
                 __syncthreads();
@@ -624,9 +640,22 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 13)
             {
-                int rows = first->rows * second->rows;
-                int columns = first->columns * second->columns;
-                if (thread == 0) mathblocks_matrix_shape(output, rows, columns);
+                // Both sides are formed in 64 bits.
+                long long tall = (long long)first->rows * second->rows;
+                long long wide = (long long)first->columns * second->columns;
+                if (tall > 2147483647LL || wide > 2147483647LL)
+                {
+                    if (thread == 0)
+                    {
+                        output->count = -1;
+                        output->valid = 0;
+                    }
+                    return;
+                }
+                int rows = (int)tall;
+                int columns = (int)wide;
+                if (!mathblocks_matrix_shape(output, rows, columns))
+                    return;
                 __syncthreads();
                 for (int flat = thread; output->valid && flat < rows * columns; flat += blockDim.x)
                 {
@@ -645,9 +674,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 14)
             {
+                if (!mathblocks_set_vector_shape(output, first->rows))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->rows);
                     if (first->columns != second->count) output->valid = 0;
                 }
                 __syncthreads();
@@ -664,9 +694,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 15)
             {
+                if (!mathblocks_matrix_shape(output, first->rows, second->columns))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, first->rows, second->columns);
                     if (first->columns != second->rows) output->valid = 0;
                 }
                 __syncthreads();
@@ -685,7 +716,8 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 16)
             {
-                if (thread == 0) mathblocks_matrix_shape(output, first->count, second->count);
+                if (!mathblocks_matrix_shape(output, first->count, second->count))
+                    return;
                 __syncthreads();
                 for (int flat = thread; output->valid && flat < output->count; flat += blockDim.x)
                 {
@@ -703,9 +735,10 @@ internal static class MatrixGpuBlockCatalog
                 int columns = 0;
                 bool valid_rows = mathblocks_nonnegative_integer(second->scalar_value, &rows);
                 bool valid_columns = mathblocks_nonnegative_integer(third->scalar_value, &columns);
+                if (!mathblocks_matrix_shape(output, rows, columns))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, rows, columns);
                     if (!valid_rows || !valid_columns || rows <= 0 || columns <= 0 ||
                         (long long)rows * columns != first->count)
                     {
@@ -720,7 +753,8 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 20)
             {
-                if (thread == 0) mathblocks_matrix_shape(output, first->rows, first->columns);
+                if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+                    return;
                 __syncthreads();
                 for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                 {
@@ -732,9 +766,10 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 21)
             {
+                if (!mathblocks_matrix_shape(output, 2, first->count))
+                    return;
                 if (thread == 0)
                 {
-                    mathblocks_matrix_shape(output, 2, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
                 __syncthreads();
@@ -766,7 +801,8 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 25)
             {
-                if (thread == 0) mathblocks_matrix_shape(output, first->columns, first->rows);
+                if (!mathblocks_matrix_shape(output, first->columns, first->rows))
+                    return;
                 __syncthreads();
                 for (int flat = thread; output->valid && flat < output->count; flat += blockDim.x)
                 {
@@ -801,7 +837,8 @@ internal static class MatrixGpuBlockCatalog
                     output->valid = 0;
                     return;
                 }
-                mathblocks_matrix_shape(output, size, size);
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 double norm = 0.0;
                 for (int row = 0; row < size; row++)
                 {
@@ -859,7 +896,8 @@ internal static class MatrixGpuBlockCatalog
                 }
                 int size = first->rows;
                 int count = first->count;
-                mathblocks_matrix_shape(output, size, size);
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 double* power = scratch;
                 double* temporary = scratch + count;
                 mathblocks_matrix_copy(a, power, count);
@@ -894,7 +932,8 @@ internal static class MatrixGpuBlockCatalog
                     output->valid = 0;
                     return;
                 }
-                mathblocks_matrix_shape(output, size, size);
+                if (!mathblocks_matrix_shape(output, size, size))
+                    return;
                 double* augmented = scratch;
                 double* solution = scratch + size * (size + 1);
                 for (int column = 0; column < size; column++)
@@ -978,7 +1017,8 @@ internal static class MatrixGpuBlockCatalog
                     output->valid = 0;
                     return;
                 }
-                if (opcode == 43) mathblocks_set_vector_shape(output, size);
+                if (opcode == 43 && !mathblocks_set_vector_shape(output, size))
+                    return;
                 mathblocks_matrix_symmetric_eigenvalues(a, size, scratch, eigenvalues);
                 if (opcode == 33) output->scalar_value = eigenvalues[size - 1];
                 else if (opcode == 40) output->scalar_value = eigenvalues[0];
@@ -1010,12 +1050,17 @@ internal static class MatrixGpuBlockCatalog
                         column_mask,
                         first->rows,
                         submatrix);
-                    result[output_index++] = mathblocks_matrix_determinant(
+                    double minor = mathblocks_matrix_determinant(
                         submatrix,
                         first->rows,
                         work);
+                    // The count is the size of the whole result.
+                    if (mathblocks_result_fits(output, (long long)output_index + 1))
+                        result[output_index] = minor;
+                    output_index++;
                 }
-                mathblocks_set_vector_shape(output, output_index);
+                if (!mathblocks_set_vector_shape(output, output_index))
+                    return;
                 return;
             }
 
@@ -1033,6 +1078,8 @@ internal static class MatrixGpuBlockCatalog
                 for (int index = 0; index < first->count; index++)
                     if (a[index] < 0.0) output->valid = 0;
                 if (!output->valid)
+                    return;
+                if (opcode == 36 && !mathblocks_set_vector_shape(output, size))
                     return;
                 double* vector = opcode == 36 ? result : scratch;
                 double* next = opcode == 36 ? scratch : scratch + size;
@@ -1054,7 +1101,6 @@ internal static class MatrixGpuBlockCatalog
                 }
                 if (opcode == 36)
                 {
-                    mathblocks_set_vector_shape(output, size);
                     return;
                 }
                 for (int row = 0; row < size; row++)
@@ -1084,7 +1130,8 @@ internal static class MatrixGpuBlockCatalog
                     return;
                 }
                 int limit = 1 << size;
-                mathblocks_set_vector_shape(output, limit - 1);
+                if (!mathblocks_set_vector_shape(output, limit - 1))
+                    return;
                 double* submatrix = scratch;
                 double* work = scratch + first->count;
                 for (int mask = 1; mask < limit; mask++)
@@ -1190,7 +1237,8 @@ internal static class MatrixGpuBlockCatalog
                         product[row * retained + column] = sum;
                     }
                 }
-                mathblocks_matrix_shape(output, retained, retained);
+                if (!mathblocks_matrix_shape(output, retained, retained))
+                    return;
                 for (int index = 0; index < retained * retained; index++)
                 {
                     result[index] = leading[index] - product[index];
@@ -1207,7 +1255,8 @@ internal static class MatrixGpuBlockCatalog
                     output->valid = 0;
                     return;
                 }
-                mathblocks_set_vector_shape(output, size);
+                if (!mathblocks_set_vector_shape(output, size))
+                    return;
                 if (!mathblocks_matrix_try_solve(a, b, size, scratch, result))
                     output->valid = 0;
                 return;
