@@ -4,7 +4,7 @@ public static partial class MathBlockGraphMath
 {
     public static int TriangleCount(MathBlockGraph graph)
     {
-        var adjacency = new bool[graph.VertexCount * graph.VertexCount];
+        var adjacency = new bool[checked(graph.VertexCount * graph.VertexCount)];
         foreach (var edge in graph)
             adjacency[edge.From * graph.VertexCount + edge.To] = adjacency[edge.To * graph.VertexCount + edge.From] = true;
         var count = 0;
