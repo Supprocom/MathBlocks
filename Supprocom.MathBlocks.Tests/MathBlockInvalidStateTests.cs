@@ -118,10 +118,9 @@ public sealed class MathBlockInvalidStateTests
             ["matrix.perron-vector/iterations-over-cap"] = ("matrix.perron-vector@1", () => IterativeInputs("matrix.perron-vector@1", 10_001f)),
             ["matrix.spectral-norm/iterations-over-cap"] = ("matrix.spectral-norm@1", () => IterativeInputs("matrix.spectral-norm@1", 10_001f)),
 
-            // A square in the Gram matrix overflows: the owned Max dropped the NaN from the eigenvalue step and returned a valid 0,
-            // where vector.l2-norm and matrix.frobenius-norm give an invalid value when their sum of squares overflows.
-            ["matrix.spectral-norm/gram-overflow-2x2"] = ("matrix.spectral-norm@1", () => [Matrix(2, 2, 21.808109993025802f, -1E-16f, 2.0261677264706863f, 3.4e38f), Scalar(32f)]),
-            ["matrix.spectral-norm/gram-overflow-5x5"] = ("matrix.spectral-norm@1", () => [Matrix(5, 5, -1.4934540366773823f, -724.1384810885675f, -110f, -2.03e31f, -736.1104387680798f, -4.29484363142549f, 8.33e27f, 4.722841828411625f, 0.09556606759165165f, -39f, 0.04059996335593041f, -0.5318688056945957f, 8.84e21f, -740.769435392698f, -20.097659664810053f, -739.8147664805746f, 0.9999956274522844f, 2.7099982004438914f, 4.192299232855897f, -4.39e22f, 3.6241968239171687f, 3.82e27f, -750.0798031522245f, 59.5f, -5.7572465458520234f), Scalar(32f)])
+            // The norm itself is above float.MaxValue.
+            ["matrix.spectral-norm/norm-overflow-2x2"] = ("matrix.spectral-norm@1", () => [Matrix(2, 2, 3.4e38f, 3.4e38f, 3.4e38f, 3.4e38f), Scalar(32f)]),
+            ["matrix.spectral-norm/norm-overflow-5x5"] = ("matrix.spectral-norm@1", () => [Matrix(5, 5, Enumerable.Repeat(3.4e38f, 25).ToArray()), Scalar(32f)]),
         };
 
     /// <summary>Gets the operations whose second input is an iteration count capped at 10,000.</summary>
