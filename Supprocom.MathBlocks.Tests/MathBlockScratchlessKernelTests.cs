@@ -42,7 +42,7 @@ public sealed class MathBlockScratchlessKernelTests
             }
             __syncthreads();
             mathblocks_operation_dispatch(4, 30, matrix_inputs, 1, &slots[2]);
-            mathblocks_operation_dispatch(10, 45, vector_inputs, 1, &slots[3]);
+            mathblocks_operation_dispatch(10, 43, vector_inputs, 1, &slots[3]);
             if (threadIdx.x == 0)
             {
                 result[0] = slots[2].valid;
