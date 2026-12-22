@@ -90,8 +90,8 @@ public sealed class MathBlockFormulaImportDefinitionTests
         Assert.Equal(15f, Binary("<csymbol definitionURL=\"http://www.openmath.org/cd/arith1#times\">plus</csymbol>"));
         foreach (var url in new[] { "http://example.org/cd/arith1#plus", "not a url", "http://www.openmath.org/cd/arith1", "#plus" })
         {
-            var failure = Assert.Throws<FormatException>(() => Binary($"<csymbol definitionURL=\"{definition}\">plus</csymbol>"));
-            Assert.Contains(definition, failure.Message, StringComparison.Ordinal);
+            var failure = Assert.Throws<FormatException>(() => Binary($"<csymbol definitionURL=\"{url}\">plus</csymbol>"));
+            Assert.Contains(url, failure.Message, StringComparison.Ordinal);
         }
         var none = Assert.Throws<FormatException>(() => Binary("<csymbol>plus</csymbol>"));
         Assert.Contains("cd", none.Message, StringComparison.Ordinal);
