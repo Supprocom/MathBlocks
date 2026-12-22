@@ -669,6 +669,7 @@ internal static unsafe class ProbabilityModule
                 if (!mathblocks_probability_integer(second->scalar_value, &first_count) || first_count <= 0 ||
                     !mathblocks_probability_integer(third->scalar_value, &second_count) || second_count <= 0 ||
                     !mathblocks_probability_integer(fourth->scalar_value, &condition_count) || condition_count <= 0 ||
+                    (long)first_count * second_count > first->count ||
                     (long)first_count * second_count * condition_count != first->count || scratch == null)
                 {
                     output->valid = 0;
