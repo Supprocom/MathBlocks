@@ -234,7 +234,8 @@ internal static class GeometryCudaBlockCatalog
                 switch (opcode)
                 {
                     case 0:
-                        mathblocks_sequence_set_vector_shape(output, 3);
+                        if (!mathblocks_sequence_set_vector_shape(output, 3))
+                            break;
                         if (first->count != 1 || second->count != 3)
                         {
                             output->valid = 0;
@@ -248,7 +249,7 @@ internal static class GeometryCudaBlockCatalog
                     case 1:
                         output->rows = 1;
                         output->count = 1;
-                        if (first->count <= 0 || output->capacity < 1)
+                        if (first->count <= 0 || !mathblocks_result_fits(output, 1))
                         {
                             output->valid = 0;
                             break;
@@ -389,7 +390,7 @@ internal static class GeometryCudaBlockCatalog
                         }
                         output->rows = count;
                         output->count = count;
-                        if (count > output->capacity)
+                        if (!mathblocks_result_fits(output, count))
                         {
                             output->valid = 0;
                             break;
@@ -472,7 +473,7 @@ internal static class GeometryCudaBlockCatalog
                             {
                                 if (!adjacency[left * count + right])
                                     continue;
-                                if (edge_count >= output->capacity)
+                                if (!mathblocks_result_fits(output, (long long)edge_count + 1))
                                 {
                                     output->count = output->capacity == 2147483647
                                         ? -1
@@ -594,7 +595,7 @@ internal static class GeometryCudaBlockCatalog
                                 }
                                 if (!empty)
                                     continue;
-                                if (edge_count >= output->capacity)
+                                if (!mathblocks_result_fits(output, (long long)edge_count + 1))
                                 {
                                     output->count = output->capacity == 2147483647
                                         ? -1
@@ -777,7 +778,7 @@ internal static class GeometryCudaBlockCatalog
                     case 19:
                         output->rows = first->rows;
                         output->count = first->rows;
-                        if (first->columns != 2 || first->rows > output->capacity)
+                        if (first->columns != 2 || !mathblocks_result_fits(output, first->rows))
                         {
                             output->valid = 0;
                             break;
@@ -786,7 +787,8 @@ internal static class GeometryCudaBlockCatalog
                             result[index] = a[index];
                         break;
                     case 20:
-                        mathblocks_sequence_set_matrix_shape(output, first->count, 2);
+                        if (!mathblocks_sequence_set_matrix_shape(output, first->count, 2))
+                            break;
                         if (first->count <= 0)
                         {
                             output->valid = 0;
@@ -803,11 +805,15 @@ internal static class GeometryCudaBlockCatalog
                         }
                         if (first->count == 1)
                         {
-                            mathblocks_sequence_set_vector_shape(output, 0);
+                            if (!mathblocks_sequence_set_vector_shape(output, 0))
+                                break;
                             break;
                         }
                     {
                         int vertex_count = first->count;
+                        // The points form a complete graph, so the tree has one edge per point after the first.
+                        if (!mathblocks_sequence_set_vector_shape(output, vertex_count - 1))
+                            break;
                         int edge_capacity = vertex_count * (vertex_count - 1) / 2;
                         MathBlockGeometryEdge* edges = (MathBlockGeometryEdge*)scratch;
                         int edge_count = 0;
@@ -855,7 +861,6 @@ internal static class GeometryCudaBlockCatalog
                             }
                             result[selected++] = edges[index].weight;
                         }
-                        mathblocks_sequence_set_vector_shape(output, selected);
                         break;
                     }
                 }
