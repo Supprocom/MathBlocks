@@ -100,6 +100,8 @@ public sealed class MathBlockProgramBuilder
             Name = name;
             Value = value;
             Operation = operation;
+            // UGG override: UGG3103
+            // Why: input and constant nodes take no inputs, so their factories leave the list unset and it is empty.
             Inputs = inputs ?? [];
         }
 
