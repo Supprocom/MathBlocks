@@ -580,7 +580,7 @@ public static partial class MathBlockFormulaInterchange
                 node = ParseLogarithm(arguments, elementForm, state, format, depth);
                 return true;
             case ("integer1", "remainder"):
-                node = ParsePlainOperation(symbol, "scalar.modulo", 2, arguments, state, format, depth);
+                node = ParsePlainOperation(symbol, "scalar.modulo", BinaryArity, arguments, state, format, depth);
                 return true;
             case ("integer1", "factorial"):
                 node = ParsePlainOperation(symbol, "combinatorics.factorial", 1, arguments, state, format, depth);
@@ -627,11 +627,11 @@ public static partial class MathBlockFormulaInterchange
         {
             members = arguments;
         }
-        else if (arguments.Count >= 2 && elementForm)
+        else if (arguments.Count >= BinaryArity && elementForm)
         {
             members = arguments;
         }
-        else if (arguments.Count >= 2)
+        else if (arguments.Count >= BinaryArity)
         {
             throw new FormatException(
                 $"The symbol '{symbol.Dictionary}:{symbol.Name}' takes one set argument (an application of the symbol set1:set to the values), not {arguments.Count} arguments.");
@@ -706,7 +706,7 @@ public static partial class MathBlockFormulaInterchange
         }
         else
         {
-            if (arguments.Count != 2)
+            if (arguments.Count != BinaryArity)
                 throw new FormatException($"The symbol 'arith1:root' takes the value and the degree, not {arguments.Count} arguments.");
             radicand = arguments[0];
             degree = arguments[1];
@@ -758,7 +758,7 @@ public static partial class MathBlockFormulaInterchange
         }
         else
         {
-            if (arguments.Count != 2)
+            if (arguments.Count != BinaryArity)
                 throw new FormatException($"The symbol 'transc1:log' takes the base and the value, not {arguments.Count} arguments.");
             logBase = arguments[0];
             value = arguments[1];
@@ -1747,8 +1747,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             : (numerator << -exponent) < denominator;
         if (below)
             exponent--;
-        var unitExponent = Math.Max(exponent, -126);
-        var shift = 23 - unitExponent;
+        var unitExponent = Math.Max(exponent, MathBlockBits32.SmallestNormalField - MathBlockBits32.Bias);
+        var shift = MathBlockBits32.ExponentShift - unitExponent;
         var scaled = shift >= 0 ? numerator << shift : numerator;
         var divisor = shift >= 0 ? denominator : denominator << -shift;
         var quotient = BigInteger.DivRem(scaled, divisor, out var remainder);
@@ -1756,16 +1756,16 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (comparison > 0 || (comparison == 0 && !quotient.IsEven))
             quotient += BigInteger.One;
         var significand = (long)quotient;
-        if (significand >= (1L << 24))
+        if (significand >= (1L << (MathBlockBits32.ExponentShift + 1)))
         {
             significand >>= 1;
             unitExponent++;
         }
-        if (unitExponent > 127)
+        if (unitExponent > MathBlockBits32.Bias)
             return SingleInfinityBits;
-        return significand < (1L << 23)
+        return significand < (1L << MathBlockBits32.ExponentShift)
             ? (int)significand
-            : ((unitExponent + 127) << 23) | (int)(significand - (1L << 23));
+            : ((unitExponent + MathBlockBits32.Bias) << MathBlockBits32.ExponentShift) | (int)(significand - (1L << MathBlockBits32.ExponentShift));
     }
 
     private static float ParseFormulaArbitraryInteger(string text, string message)
