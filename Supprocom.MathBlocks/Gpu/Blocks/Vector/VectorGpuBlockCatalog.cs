@@ -87,25 +87,33 @@ internal static class VectorGpuBlockCatalog
             return sum + correction;
         }
 
-        __device__ void mathblocks_set_vector_shape(MathBlockSlot* output, int count)
+        // The one comparison of a result size with the capacity of the output slot. It reads nothing a dispatch writes, so every thread
+        // gets the same answer. An operation writes its output only after a true answer.
+        __device__ bool mathblocks_result_fits(MathBlockSlot* output, long long count)
         {
-            if (count < 0 || count > output->capacity)
+            return count >= 0 && count <= output->capacity;
+        }
+
+        // The shape helpers: every thread of the block may call one; thread 0 writes the slot, and each caller gets whether the result
+        // fits. On false the slot is invalid, holds the size the result needs, and the operation ends without writing its output.
+        __device__ bool mathblocks_set_vector_shape(MathBlockSlot* output, int count)
+        {
+            bool fits = mathblocks_result_fits(output, count);
+            if (threadIdx.x == 0)
             {
-                output->valid = 0;
-                return;
+                output->rows = count;
+                output->columns = 0;
+                output->count = count;
+                if (!fits)
+                    output->valid = 0;
             }
-            output->rows = count;
-            output->columns = 0;
-            output->count = count;
+            return fits;
         }
 
         __device__ void mathblocks_copy_and_sort(
             const MathBlockSlot* input,
-            MathBlockSlot* output)
+            double* scratch)
         {
-            double* scratch = (double*)(output->data_pointer != 0
-                ? output->data_pointer
-                : output->scratch_pointer);
             const double* source = (const double*)input->data_pointer;
             for (int index = 0; index < input->count; index++)
             {
@@ -125,10 +133,9 @@ internal static class VectorGpuBlockCatalog
             MathBlockSlot* output,
             double probability)
         {
-            mathblocks_copy_and_sort(input, output);
-            double* scratch = (double*)(output->data_pointer != 0
-                ? output->data_pointer
-                : output->scratch_pointer);
+            // The result is a scalar: the sorted copy goes into the scratch, never into the output payload.
+            double* scratch = (double*)output->scratch_pointer;
+            mathblocks_copy_and_sort(input, scratch);
             if (input->count == 1)
                 return scratch[0];
             double position = probability * (input->count - 1);
@@ -182,13 +189,15 @@ internal static class VectorGpuBlockCatalog
             switch (opcode)
             {
                 case 0:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                         result[index] = fabs(a[index]);
                     break;
                 case 1:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -200,9 +209,10 @@ internal static class VectorGpuBlockCatalog
                 case 9:
                 case 26:
                 case 47:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         if (first->count != second->count) output->valid = 0;
                     }
                     __syncthreads();
@@ -217,7 +227,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 3:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
+                    if (!mathblocks_set_vector_shape(output, first->count + 1))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                         result[index] = a[index];
@@ -239,7 +250,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 6:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count + second->count);
+                    if (!mathblocks_set_vector_shape(output, first->count + second->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                         result[index] = a[index];
@@ -247,9 +259,10 @@ internal static class VectorGpuBlockCatalog
                         result[first->count + index] = b[index];
                     break;
                 case 7:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         double product = 1.0;
                         for (int index = 0; output->valid && index < first->count; index++)
                         {
@@ -260,9 +273,10 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 8:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         double sum = 0.0;
                         for (int index = 0; output->valid && index < first->count; index++)
                         {
@@ -286,9 +300,10 @@ internal static class VectorGpuBlockCatalog
                 case 11:
                 case 15:
                 case 20:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         if (first->count != second->count) output->valid = 0;
                     }
                     __syncthreads();
@@ -300,7 +315,8 @@ internal static class VectorGpuBlockCatalog
                 case 12:
                 case 27:
                 case 44:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -312,7 +328,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 13:
-                    if (thread == 0) mathblocks_set_vector_shape(output, second->count);
+                    if (!mathblocks_set_vector_shape(output, second->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < second->count; index += blockDim.x)
                     {
@@ -331,15 +348,17 @@ internal static class VectorGpuBlockCatalog
                             output->valid = 0;
                             break;
                         }
+                        // The result is a scalar: the logarithms go into the scratch, never into the output payload.
+                        double* logarithms = (double*)output->scratch_pointer;
                         for (int index = 0; index < first->count; index++)
                         {
-                            result[index] = mathblocks_natural_logarithm(a[index]);
-                            if (!isfinite(result[index])) output->valid = 0;
+                            logarithms[index] = mathblocks_natural_logarithm(a[index]);
+                            if (!isfinite(logarithms[index])) output->valid = 0;
                         }
                         if (output->valid)
                         {
                             output->scalar_value = mathblocks_exponential(
-                                mathblocks_compensated_sum(result, first->count) / first->count);
+                                mathblocks_compensated_sum(logarithms, first->count) / first->count);
                             if (!isfinite(output->scalar_value)) output->valid = 0;
                         }
                     }
@@ -369,14 +388,15 @@ internal static class VectorGpuBlockCatalog
                     if (thread == 0) output->scalar_value = (double)first->count;
                     break;
                 case 21:
-                    if (thread == 0)
+                {
+                    int count = 0;
+                    if (!mathblocks_nonnegative_integer(third->scalar_value, &count) || count <= 0 || count > 1000000)
                     {
-                        int count = 0;
-                        if (!mathblocks_nonnegative_integer(third->scalar_value, &count) || count <= 0 || count > 1000000)
-                            output->valid = 0;
-                        else
-                            mathblocks_set_vector_shape(output, count);
+                        if (thread == 0) output->valid = 0;
+                        break;
                     }
+                    if (!mathblocks_set_vector_shape(output, count))
+                        break;
                     __syncthreads();
                     if (output->valid)
                     {
@@ -387,6 +407,7 @@ internal static class VectorGpuBlockCatalog
                             result[index] = index == output->count - 1 ? end : start + step * index;
                     }
                     break;
+                }
                 case 22:
                 case 25:
                     if (thread == 0)
@@ -430,9 +451,10 @@ internal static class VectorGpuBlockCatalog
                     break;
                 case 28:
                 case 29:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         output->scalar_value = opcode == 28
                             ? mathblocks_compensated_absolute_sum(a, first->count)
                             : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
@@ -446,20 +468,19 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 30:
+                    if (!mathblocks_set_vector_shape(output, 2))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, 2);
-                        if (output->valid)
-                        {
-                            result[0] = first->scalar_value;
-                            result[1] = second->scalar_value;
-                        }
+                        result[0] = first->scalar_value;
+                        result[1] = second->scalar_value;
                     }
                     break;
                 case 31:
                 case 41:
                 case 45:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -471,7 +492,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 32:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -480,7 +502,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 33:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
+                    if (!mathblocks_set_vector_shape(output, first->count + 1))
+                        break;
                     __syncthreads();
                     if (thread == 0 && output->valid) result[0] = second->scalar_value;
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
@@ -496,7 +519,8 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 36:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -511,26 +535,30 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 37:
-                    if (thread == 0)
+                {
+                    int count = 0;
+                    if (!mathblocks_nonnegative_integer(second->scalar_value, &count) || count > 1000000)
                     {
-                        int count = 0;
-                        if (!mathblocks_nonnegative_integer(second->scalar_value, &count) || count > 1000000)
-                            output->valid = 0;
-                        else
-                            mathblocks_set_vector_shape(output, count);
+                        if (thread == 0) output->valid = 0;
+                        break;
                     }
+                    if (!mathblocks_set_vector_shape(output, count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < output->count; index += blockDim.x)
                         result[index] = first->scalar_value;
                     break;
+                }
                 case 38:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                         result[index] = a[first->count - index - 1];
                     break;
                 case 39:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                     {
@@ -539,9 +567,10 @@ internal static class VectorGpuBlockCatalog
                     }
                     break;
                 case 40:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         if (first->count != second->count || first->count != third->count) output->valid = 0;
                     }
                     __syncthreads();
@@ -549,17 +578,18 @@ internal static class VectorGpuBlockCatalog
                         result[index] = boolean_a[index] ? b[index] : c[index];
                     break;
                 case 42:
-                    if (thread == 0)
+                {
+                    int slice_start = 0;
+                    int length = 0;
+                    if (!mathblocks_nonnegative_integer(second->scalar_value, &slice_start) ||
+                        !mathblocks_nonnegative_integer(third->scalar_value, &length) ||
+                        slice_start > first->count || length > first->count - slice_start)
                     {
-                        int start = 0;
-                        int length = 0;
-                        if (!mathblocks_nonnegative_integer(second->scalar_value, &start) ||
-                            !mathblocks_nonnegative_integer(third->scalar_value, &length) ||
-                            start > first->count || length > first->count - start)
-                            output->valid = 0;
-                        else
-                            mathblocks_set_vector_shape(output, length);
+                        if (thread == 0) output->valid = 0;
+                        break;
                     }
+                    if (!mathblocks_set_vector_shape(output, length))
+                        break;
                     __syncthreads();
                     if (output->valid)
                     {
@@ -568,18 +598,19 @@ internal static class VectorGpuBlockCatalog
                             result[index] = a[start + index];
                     }
                     break;
+                }
                 case 43:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
-                    {
-                        mathblocks_set_vector_shape(output, first->count);
-                        if (output->valid) mathblocks_copy_and_sort(first, output);
-                    }
+                        mathblocks_copy_and_sort(first, result);
                     break;
                 case 46:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
-                        if (!output->valid || first->count <= 0)
+                        if (first->count <= 0)
                         {
                             output->valid = 0;
                             break;
@@ -606,12 +637,22 @@ internal static class VectorGpuBlockCatalog
                         int count = 0;
                         for (int index = 0; index < first->count; index++)
                         {
+                            // The count goes on past the capacity, the values stop at it. Every distinct value is in the output while the
+                            // count fits; past that the earlier rows of the input answer, so the count stays the needed one.
+                            bool stored = mathblocks_result_fits(output, count);
+                            const double* seen = stored ? result : a;
+                            int seen_count = stored ? count : index;
                             bool found = false;
-                            for (int prior = 0; prior < count; prior++)
-                                if (result[prior] == a[index]) { found = true; break; }
-                            if (!found) result[count++] = a[index];
+                            for (int prior = 0; prior < seen_count; prior++)
+                                if (seen[prior] == a[index]) { found = true; break; }
+                            if (found)
+                                continue;
+                            if (mathblocks_result_fits(output, (long long)count + 1))
+                                result[count] = a[index];
+                            count++;
                         }
-                        mathblocks_set_vector_shape(output, count);
+                        if (!mathblocks_set_vector_shape(output, count))
+                            break;
                     }
                     break;
                 case 50:
@@ -635,9 +676,10 @@ internal static class VectorGpuBlockCatalog
                 case 51:
                 case 54:
                 case 57:
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     if (thread == 0)
                     {
-                        mathblocks_set_vector_shape(output, first->count);
                         if (first->count != second->count) output->valid = 0;
                     }
                     __syncthreads();
@@ -647,7 +689,8 @@ internal static class VectorGpuBlockCatalog
                             : boolean_a[index] != boolean_b[index];
                     break;
                 case 53:
-                    if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                    if (!mathblocks_set_vector_shape(output, first->count))
+                        break;
                     __syncthreads();
                     for (int index = thread; output->valid && index < first->count; index += blockDim.x)
                         boolean_result[index] = !boolean_a[index];
@@ -656,9 +699,17 @@ internal static class VectorGpuBlockCatalog
                     if (thread == 0)
                     {
                         int count = 0;
+                        // The count goes on past the capacity, the indices stop at it.
                         for (int index = 0; index < first->count; index++)
-                            if (boolean_a[index]) result[count++] = (double)index;
-                        mathblocks_set_vector_shape(output, count);
+                        {
+                            if (!boolean_a[index])
+                                continue;
+                            if (mathblocks_result_fits(output, (long long)count + 1))
+                                result[count] = (double)index;
+                            count++;
+                        }
+                        if (!mathblocks_set_vector_shape(output, count))
+                            break;
                     }
                     break;
                 default:
