@@ -445,3 +445,4 @@ const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ReservedOffset = 28 -> i
 *REMOVED*const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 2 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersion = 3 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiVersionSymbol = "mathblocks_abi_version" -> string!
+static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena, int slotOffset, ulong payloadPointer, ulong scratchPointer, int capacity, Supprocom.MathBlocks.MathBlockType type, bool valid, Supprocom.MathBlocks.MathBlockPrecision precision) -> void

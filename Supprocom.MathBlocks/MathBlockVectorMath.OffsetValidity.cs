@@ -89,9 +89,9 @@ public static partial class MathBlockVectorMath
         var rawBlocks = Math.Max(1, (2 * TargetChunkRows) / width);
         var blocksPerChunk = Math.Min(maxBlocks, rawBlocks >= 4 ? (rawBlocks & ~3) : rawBlocks);
         var chunkMaxRows = blocksPerChunk * width;
-        var unavailChunk = GrowIntScratch(ref offsetLastUnavailableScratch, chunkMaxRows + width + 4);
-        var prefix = GrowDoubleScratch(ref offsetChunkPrefixScratch, chunkMaxRows + width + 1);
-        var quadScratch = GrowDoubleScratch(ref offsetQuadScratch, 8 * width);
+        var unavailChunk = GrowIntScratch(ref offsetLastUnavailableScratch, (long)chunkMaxRows + width + 4);
+        var prefix = GrowDoubleScratch(ref offsetChunkPrefixScratch, (long)chunkMaxRows + width + 1);
+        var quadScratch = GrowDoubleScratch(ref offsetQuadScratch, 8L * width);
 
         long decidedRows = 0;
         long bandRows = 0;
@@ -109,10 +109,12 @@ public static partial class MathBlockVectorMath
         var baseMargin = (width - 1.0) * HalfFloatMaxUlp;
         var prefixMarginScale = 2.0 * (width + 2.0) * DoubleUnitRoundoff;
 
-        for (var chunkRow = first; chunkRow <= last; chunkRow += chunkMaxRows)
+        // A 64-bit counter: the step past the last row can exceed int.MaxValue.
+        for (long nextChunk = first; nextChunk <= last; nextChunk += chunkMaxRows)
         {
+            var chunkRow = (int)nextChunk;
             var chunkRows = Math.Min(chunkMaxRows, last - chunkRow + 1);
-            var hasNextChunk = chunkRow + chunkMaxRows <= last;
+            var hasNextChunk = chunkMaxRows <= last - chunkRow;
             var newCount = hasNextChunk ? chunkMaxRows : chunkRows - 1;
             var maxNewAbs = AdvancePrefixAndUnavailable(
                 ref xRef, ref xValidBytes, chunkRow + start + width, newCount, ref unavailCarry, ref running,
@@ -376,7 +378,7 @@ public static partial class MathBlockVectorMath
         ref long bandRows)
     {
         var relBlock = 0;
-        if (Avx.IsSupported && chunkRows >= 4 * width)
+        if (Avx.IsSupported && chunkRows >= 4L * width)
         {
             if (width <= 16)
             {
@@ -387,7 +389,7 @@ public static partial class MathBlockVectorMath
                 bandRows += smallBand;
             }
 
-            if (relBlock + 4 * width <= chunkRows)
+            if (relBlock + 4L * width <= chunkRows)
             {
                 relBlock = SweepQuadBlocksAvx(
                     x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
@@ -425,7 +427,7 @@ public static partial class MathBlockVectorMath
         var widthMask = (1u << width) - 1u;
         var readSpan = Math.Max(32, 3 * width + 16);
         var relBlock = 0;
-        for (; relBlock + 4 * width <= chunkRows && relBlock + readSpan <= readableFlags; relBlock += 4 * width)
+        for (; relBlock + 4L * width <= chunkRows && relBlock + readSpan <= readableFlags; relBlock += 4 * width)
         {
             var b0 = relBlock;
             var b1 = b0 + width;
@@ -571,7 +573,7 @@ public static partial class MathBlockVectorMath
         var limitVec = Vector256.Create(FloatOverflowThreshold);
         var marginVec = Vector256.Create(margin);
         var relBlock = startRelBlock;
-        for (; relBlock + 4 * width <= chunkRows; relBlock += 4 * width)
+        for (; relBlock + 4L * width <= chunkRows; relBlock += 4 * width)
         {
             if (width >= 16 && !AnyValidRow(ref chunkFlags, relBlock, 4 * width))
                 continue;
@@ -839,14 +841,14 @@ public static partial class MathBlockVectorMath
         return true;
     }
 
-    private static int[] GrowIntScratch(ref int[]? slot, int length)
+    private static int[] GrowIntScratch(ref int[]? slot, long length)
     {
         if (slot is null || slot.Length < length)
             slot = new int[length];
         return slot;
     }
 
-    private static double[] GrowDoubleScratch(ref double[]? slot, int length)
+    private static double[] GrowDoubleScratch(ref double[]? slot, long length)
     {
         if (slot is null || slot.Length < length)
             slot = new double[length];

@@ -73,7 +73,7 @@ internal static unsafe class MatrixModule
     private static float mathblocks_power(float value, float exponent) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count, int thread) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sine(float value) => throw new NotSupportedException();
@@ -547,7 +547,7 @@ internal static unsafe class MatrixModule
         if (opcode == 2 || opcode == 18)
         {
             int count = opcode == 2 ? first->columns : first->rows;
-            if (!mathblocks_set_vector_shape(output, count))
+            if (!mathblocks_set_vector_shape(output, count, thread))
                 return;
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < count; index += Cuda.BlockDim.X)
@@ -575,7 +575,7 @@ internal static unsafe class MatrixModule
             bool valid_index = mathblocks_nonnegative_integer(second->scalar_value, &selected);
             int limit = opcode == 3 ? first->columns : first->rows;
             int count = opcode == 3 ? first->rows : first->columns;
-            if (!mathblocks_set_vector_shape(output, count))
+            if (!mathblocks_set_vector_shape(output, count, thread))
                 return;
             if (thread == 0)
             {
@@ -640,7 +640,7 @@ internal static unsafe class MatrixModule
         if (opcode == 6)
         {
             int count = first->rows < first->columns ? first->rows : first->columns;
-            if (!mathblocks_set_vector_shape(output, count))
+            if (!mathblocks_set_vector_shape(output, count, thread))
                 return;
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < count; index += Cuda.BlockDim.X)
@@ -650,7 +650,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 7)
         {
-            if (!mathblocks_set_vector_shape(output, first->count))
+            if (!mathblocks_set_vector_shape(output, first->count, thread))
                 return;
             Cuda.SyncThreads();
             for (int index = thread; output->valid && index < first->count; index += Cuda.BlockDim.X)
@@ -774,7 +774,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 14)
         {
-            if (!mathblocks_set_vector_shape(output, first->rows))
+            if (!mathblocks_set_vector_shape(output, first->rows, thread))
                 return;
             if (thread == 0)
             {
@@ -1133,7 +1133,7 @@ internal static unsafe class MatrixModule
                 output->valid = 0;
                 return;
             }
-            if (opcode == 43 && !mathblocks_set_vector_shape(output, size))
+            if (opcode == 43 && !mathblocks_set_vector_shape(output, size, thread))
                 return;
             bool converged = mathblocks_matrix_symmetric_eigenvalues(a, size, scratch, eigenvalues, scratch + first->count + (opcode == 43 ? 0 : size));
             if (!converged)
@@ -1195,7 +1195,7 @@ internal static unsafe class MatrixModule
                 }
                 reversed_mask -= 1;
             }
-            if (!mathblocks_set_vector_shape(output, output_index))
+            if (!mathblocks_set_vector_shape(output, output_index, thread))
                 return;
             for (int index = 0; index < output_index; index++)
                 if (!float.IsFinite(result[index])) output->valid = 0;
@@ -1217,7 +1217,7 @@ internal static unsafe class MatrixModule
                 if (a[index] < 0.0f) output->valid = 0;
             if (!output->valid)
                 return;
-            if (opcode == 36 && !mathblocks_set_vector_shape(output, size))
+            if (opcode == 36 && !mathblocks_set_vector_shape(output, size, thread))
                 return;
             float* vector = opcode == 36 ? result : scratch;
             float* next = opcode == 36 ? scratch : scratch + size;
@@ -1270,7 +1270,7 @@ internal static unsafe class MatrixModule
                 return;
             }
             int limit = 1 << size;
-            if (!mathblocks_set_vector_shape(output, limit - 1))
+            if (!mathblocks_set_vector_shape(output, limit - 1, thread))
                 return;
             float* submatrix = scratch;
             float* work = scratch + first->count;
@@ -1396,7 +1396,7 @@ internal static unsafe class MatrixModule
                 output->valid = 0;
                 return;
             }
-            if (!mathblocks_set_vector_shape(output, size))
+            if (!mathblocks_set_vector_shape(output, size, thread))
                 return;
             if (!mathblocks_matrix_try_solve(a, b, size, scratch, result))
                 output->valid = 0;

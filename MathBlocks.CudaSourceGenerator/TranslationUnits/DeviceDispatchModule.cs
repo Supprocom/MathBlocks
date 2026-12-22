@@ -163,6 +163,7 @@ internal static unsafe class DeviceDispatchModule
         int row_stride = phase == 2
             ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
             : (int)Cuda.BlockDim.X;
+        mathblocks_clear_reserved(output);
         mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase, row_start, row_stride);
     }
 
@@ -298,6 +299,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output,
         int scratch_capacity)
     {
+        mathblocks_clear_reserved(output);
         mathblocks_window_run(
             opcode,
             mathblocks_dispatch_inputs(inputs),

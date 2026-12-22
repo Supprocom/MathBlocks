@@ -115,7 +115,7 @@ internal static unsafe class ProbabilityModule
     private static float mathblocks_power(float value, float exponent) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count, int thread) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sine(float value) => throw new NotSupportedException();
@@ -544,7 +544,7 @@ internal static unsafe class ProbabilityModule
                     output->valid = 0;
                 return;
             }
-            if (!mathblocks_set_vector_shape(output, (1 << first->count) - 1))
+            if (!mathblocks_set_vector_shape(output, (1 << first->count) - 1, thread))
                 return;
             Cuda.SyncThreads();
             for (int mask = thread + 1; output->valid && mask <= output->count; mask += Cuda.BlockDim.X)
@@ -561,7 +561,7 @@ internal static unsafe class ProbabilityModule
         if (opcode == 19)
         {
             int count = first->count <= 1 ? 1 : first->count - 1;
-            if (!mathblocks_set_vector_shape(output, count))
+            if (!mathblocks_set_vector_shape(output, count, thread))
                 return;
             Cuda.SyncThreads();
             if (first->count <= 1)
@@ -590,7 +590,7 @@ internal static unsafe class ProbabilityModule
                 }
                 for (int index = 0; index < first->count; index++)
                     if (a[index] < 0.0f) output->valid = 0;
-                if (!mathblocks_set_vector_shape(output, first->count))
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
                     return;
                 if (opcode == 24)
                 {
