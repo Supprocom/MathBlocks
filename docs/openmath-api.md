@@ -1,6 +1,11 @@
 # MathBlocks OpenMath API
 
-This guide applies to MathBlocks 0.6.0 and OpenMath Profile 1.
+This guide applies to MathBlocks 0.8.0 and OpenMath Profiles 1 and 2.
+
+Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
+(`MathBlockOpenMath.Profile2`) holds all 573 operations of the standard
+catalog. Export writes the lowest profile that holds every operation of the
+program, and `SelectProfile` returns it.
 
 Profile 1 represents a complete typed `MathBlockProgram`. It preserves node
 order, operand order, shared nodes, constants, units, shapes, and outputs.

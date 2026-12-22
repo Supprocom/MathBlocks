@@ -1,6 +1,6 @@
 # MathBlocks Formula Interchange API
 
-This guide applies to MathBlocks 0.6.0 and Formula Interchange Profile 1.
+This guide applies to MathBlocks 0.8.0 and Formula Interchange Profiles 1 and 2.
 
 The formula API projects one named `MathBlockProgram` output. It includes only
 nodes reachable from that output and preserves operand order and shared nodes.
@@ -102,7 +102,113 @@ verification without exposing an imported program. `ValidateProgram` verifies
 that one named output can be projected and that every reachable operation is
 an exact standard-catalog instance.
 
+## Notation read by the explicit-type import
+
+The `Import` and `ImportUtf8` overloads that take input types read the notation
+below. The annotation-based APIs accept canonical Profile documents only, and
+`Export` writes the canonical form.
+
+```csharp
+var types = new Dictionary<string, MathBlockType> { ["x"] = MathBlockType.Scalar() };
+var area = MathBlockFormulaInterchange.Import(
+    "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">" +
+    "<apply><times/><pi/><ci>x</ci><ci>x</ci></apply></math>",
+    MathBlockFormulaFormat.ContentMathMl,
+    types,
+    "result");
+```
+
+The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
+(OpenMath).
+
+### Standard operators
+
+```xml
+<apply><max/><ci>x</ci><ci>y</ci><ci>z</ci></apply>
+<apply><root/><ci>x</ci></apply>
+<apply><log/><logbase><cn>2</cn></logbase><ci>x</ci></apply>
+<apply><rem/><ci>x</ci><ci>y</ci></apply>
+<apply><factorial/><ci>x</ci></apply>
+```
+
+`max` and `min` take scalar values. As `csymbol` or `OMS` symbols
+(`minmax1`) they take one `set1:set` of the values, or one value. `root` is the
+square root: it takes no `degree`, or the degree 2. `log` without `logbase` is
+the logarithm to base 10; `logbase` can be 10, 2 or e. The symbol forms take
+their arguments in the order of the content dictionary: `arith1:root` the value
+and the degree, `transc1:log` the base and the value. The remainder
+(`integer1:remainder`) has the sign of the dividend. The factorial is valid for
+the integers 0 to 34.
+
+Refused: the maximum or minimum of no values, of an empty set or of a vector;
+every other root degree, including the cube root; every other logarithm base,
+and a base that is not a number written in the formula or e.
+
+### Constants
+
+```xml
+<apply><times/><pi/><ci>x</ci></apply>
+<csymbol cd="nums1">gamma</csymbol>
+<OMS cd="nums1" name="i"/>
+```
+
+`pi`, `exponentiale`, `eulergamma` and `imaginaryi`, and the `nums1` symbols
+`pi`, `e`, `gamma` and `i`. A real constant is its exact value rounded to a
+32-bit float; `i` is the complex number 0 + 1i. Other `nums1` symbols, such as
+`infinity`, are refused.
+
+### Numbers
+
+```xml
+<cn type="e-notation">12.3<sep/>5</cn>
+<cn type="rational">22<sep/>7</cn>
+<cn base="16">.8</cn>
+<OMI>x1F</OMI>
+```
+
+An e-notation number is a decimal significand and an integer exponent. A
+rational number is an integer numerator and an integer denominator. A `cn`
+with a `base` attribute from 2 to 36 is an integer or a real number; either
+side of the point can be empty, not both. An OpenMath integer is an optional
+sign, then decimal digits, or `x` and hexadecimal digits `0-9` and `A-F`, with
+white space allowed between the digits. Each value is rounded once to the
+nearest 32-bit float, ties to even, and the number of digits is limited only by
+the size of the document.
+
+Refused: a value too large for a 32-bit float; a zero denominator; e-notation
+or rational numbers with a base other than 10; `<sep/>` in any other type;
+lowercase hexadecimal digits and the prefix `0x` in `OMI`. Matrix sizes, vertex
+counts and indices are written as decimal integers.
+
+### Symbols named by a definitionURL
+
+```xml
+<apply>
+  <csymbol definitionURL="http://www.openmath.org/cd/arith1#plus">+</csymbol>
+  <ci>x</ci><ci>y</ci>
+</apply>
+```
+
+A `csymbol` without `cd` is named by its `definitionURL`: an OpenMath content
+dictionary URL (`openmath.org`, `http` or `https`) or the relative form
+`arith1#plus`. With a `cd` attribute, `cd` and the text name the symbol. An
+operator element such as `<plus/>` can carry a `definitionURL` that names its
+own meaning; one that names another meaning is refused.
+
+### Refused documents
+
+The import throws `FormatException`. The message names what is wrong, for
+example the root element that was found, or the operator, the variable and its
+type when they do not fit. It can quote text from the document.
+
 ## Total operation mapping
+
+Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
+(`MathBlockFormulaInterchange.Profile2`) holds all 573 operations of the
+standard catalog. Export writes the lowest profile that holds every operation
+of the formula, and `SelectProfile` returns it. A Profile 2 document uses the
+names ending in 2 where this guide shows names ending in 1. The rest of this
+section describes Profile 1.
 
 `MathBlockFormulaInterchange.Profile.Operations` contains exactly 337 entries
 in standard-catalog order. Every entry has an explicit mapping classification:
@@ -176,9 +282,13 @@ returns the same canonical representation; `NormalizeUtf8` provides the
 corresponding byte path. The explicit-binding `Import` overload is the
 compatibility path for independent standards-compliant expressions.
 
-Both import paths have fixed character and byte limits. Visible-expression
-import additionally buffers at most 16,384 XML elements and accepts at most 256
-expression levels. XML parsing prohibits DTDs and external entity resolution,
+`MathBlockFormulaInterchangeOptions` sets the size limits of both import paths.
+The defaults are 100,663,296 characters and 301,989,891 UTF-8 bytes, and for
+the visible expression 16,384 XML elements and 256 expression levels. The
+limits can be raised up to the .NET limits: 1,073,741,791 characters and
+2,147,483,591 bytes, elements or levels. An expression that nests deeper than
+the stack allows is refused. The exact annotation also has the limits of
+`MathBlockOpenMathImportOptions`, by default 16,777,216 characters. XML parsing prohibits DTDs and external entity resolution,
 and performs no content-dictionary, schema, or network retrieval. Unknown
 dictionary groups are never treated as the official OpenMath base. Both paths
 reject comments, processing instructions, unknown operations, and custom
