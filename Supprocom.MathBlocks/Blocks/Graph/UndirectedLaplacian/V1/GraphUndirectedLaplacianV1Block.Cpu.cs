@@ -9,7 +9,7 @@ public static partial class MathBlockGraphMath
     internal static MathBlockMatrix UndirectedLaplacian(MathBlockGraph graph, float scale)
     {
         ArgumentNullException.ThrowIfNull(graph);
-        var result = new float[graph.VertexCount * graph.VertexCount];
+        var result = new float[checked(graph.VertexCount * graph.VertexCount)];
         foreach (var edge in graph)
         {
             var weight = edge.Weight * scale;
