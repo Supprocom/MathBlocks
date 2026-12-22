@@ -14,6 +14,9 @@ using Supprocom.CSharp2CUDA;
 internal static unsafe class WindowModule
 {
     [CudaExternal]
+    private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
+
+    [CudaExternal]
     public struct MathBlockSlot
     {
         public float scalar_value;
@@ -1296,7 +1299,7 @@ internal static unsafe class WindowModule
             valid = false;
         if (!mathblocks_sequence_positive_integer(width_input->scalar_value, &width) || width > count)
             valid = false;
-        if (count > output->capacity)
+        if (!mathblocks_result_fits(output, count))
             valid = false;
         long required = valid ? mathblocks_window_scratch_count(source, width) : 0;
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
