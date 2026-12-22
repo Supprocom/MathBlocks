@@ -64,6 +64,14 @@ public sealed class MathBlocksGPUProgram : IDisposable
     private IntPtr graph;
     private IntPtr executable;
     private bool inputsUploaded;
+    // What the planner read of the inputs the scratch pointers in the upload arena were last checked for, and the second array an upload fills to compare with it.
+    private readonly int[] plannedScratchOffsets;
+    private readonly int[] plannedScratchSizes;
+    private readonly byte[] compiledSizeReads;
+    private readonly byte[] sizeReads;
+    private long[] checkedFacts;
+    private long[] currentFacts;
+    private bool factsAreChecked;
     private bool executionInFlight;
     private bool disposed;
 
@@ -84,7 +92,11 @@ public sealed class MathBlocksGPUProgram : IDisposable
         IntPtr stream,
         IntPtr graph,
         IntPtr executable,
-        bool inputsUploaded)
+        bool inputsUploaded,
+        int[] scratchOffsets,
+        int[] scratchSizes,
+        byte[] plannedSizeReads,
+        IReadOnlyDictionary<string, MathBlockValue>? stagedInputs)
     {
         this.program = program;
         this.slotOffsets = slotOffsets;
@@ -103,6 +115,17 @@ public sealed class MathBlocksGPUProgram : IDisposable
         this.graph = graph;
         this.executable = executable;
         this.inputsUploaded = inputsUploaded;
+        plannedScratchOffsets = scratchOffsets;
+        plannedScratchSizes = scratchSizes;
+        compiledSizeReads = plannedSizeReads;
+        sizeReads = (byte[])plannedSizeReads.Clone();
+        checkedFacts = new long[program.PlanNodes.Count * FactsPerNode];
+        currentFacts = new long[checkedFacts.Length];
+        if (stagedInputs is not null)
+        {
+            FillFacts(program, stagedInputs, sizeReads, checkedFacts);
+            factsAreChecked = true;
+        }
         OperationNodeCount = CountOperationNodes(program.PlanNodes);
         MaximumParallelWidth = CalculateMaximumParallelWidth(program.PlanNodes);
     }
@@ -130,10 +153,12 @@ public sealed class MathBlocksGPUProgram : IDisposable
 
         var slotOffsets = new int[program.PlanNodes.Count];
         var payloadOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
-        var payloadLayout = ResolvePayloadLayout(program.PlanNodes, prototypeInputs);
+        var reads = new byte[program.PlanNodes.Count];
+        var payloadLayout = ResolvePayloadLayout(program.PlanNodes, prototypeInputs, sizeReads: reads);
         var payloadCapacities = payloadLayout.Capacities;
         var inputPointerOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
         var scratchOffsets = CreateFilledIntArray(program.PlanNodes.Count, -1);
+        var scratchSizes = new int[program.PlanNodes.Count];
         var graphNodes = new IntPtr[program.PlanNodes.Count];
         var arguments = new List<KernelArgumentStorage>();
 
@@ -166,10 +191,12 @@ public sealed class MathBlocksGPUProgram : IDisposable
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
+            RecordScratchReads(program.PlanNodes, node, reads);
             var scratchBytes = ResolveScratchBytes(
                 node,
                 program.PlanNodes,
                 payloadLayout);
+            scratchSizes[node.Index] = scratchBytes;
             if (scratchBytes == 0)
                 continue;
             scratchOffsets[node.Index] = AlignArenaOffset(arenaSize);
@@ -346,7 +373,11 @@ public sealed class MathBlocksGPUProgram : IDisposable
                 stream,
                 graph,
                 executable,
-                InputsAreStaged(program, prototypeInputs));
+                InputsAreStaged(program, prototypeInputs),
+                scratchOffsets,
+                scratchSizes,
+                reads,
+                InputsAreStaged(program, prototypeInputs) ? prototypeInputs : null);
         }
         catch
         {
@@ -376,6 +407,8 @@ public sealed class MathBlocksGPUProgram : IDisposable
             ThrowIfDisposed();
             if (executionInFlight)
                 throw new InvalidOperationException("GPU input cannot change during execution.");
+            // An upload that fails partway leaves new slots beside old ones: nothing runs until a whole upload has succeeded.
+            inputsUploaded = false;
             foreach (var node in program.PlanNodes)
             {
                 if (node.Kind != MathBlockProgramNodeKind.Input)
@@ -400,8 +433,143 @@ public sealed class MathBlocksGPUProgram : IDisposable
                     value);
                 HostInputWriteCount++;
             }
+            ApplyScratchPlan(inputs);
             inputsUploaded = true;
         }
+    }
+
+    // The scratch of every operation was planned from the shapes of the prototype inputs, and from the values of the scalar inputs a size comes from.
+    // When what the planner reads of these inputs differs from what the pointers were last checked for, the planner's own rules run again over the
+    // program with the actual inputs; an operation whose scratch is then larger than the planned one (or whose planning, or that of a shape it
+    // depends on, throws) gets a null scratch pointer in its slot for this execution, which its kernel answers with an invalid result. The slots are
+    // part of the upload of every launch, so the pointer is back as soon as the sizes fit again. With the same facts as before the cost is the
+    // comparison, without an allocation; while a node is without its planned scratch, every upload plans again.
+    private void ApplyScratchPlan(IReadOnlyDictionary<string, MathBlockValue> inputs)
+    {
+        FillFacts(program, inputs, sizeReads, currentFacts);
+        if (factsAreChecked && currentFacts.AsSpan().SequenceEqual(checkedFacts))
+            return;
+        // Which values the planner reads can depend on the values: the inputs of the compiled plan together with those of this one.
+        var reads = (byte[])compiledSizeReads.Clone();
+        // Planned node by node: what throws for one operation takes the scratch of that operation and of those that depend on it.
+        // The offsets of the arena are those of the compiled plan.
+        var refused = new bool[program.PlanNodes.Count];
+        var layout = ResolvePayloadLayout(program.PlanNodes, inputs, sizeReads: reads, refused: refused);
+        var lost = false;
+        for (var index = 0; index < program.PlanNodes.Count; index++)
+        {
+            var node = program.PlanNodes[index];
+            if (node.Kind != MathBlockProgramNodeKind.Operation)
+                continue;
+            var needed = -1;
+            if (!refused[node.Index])
+            {
+                try
+                {
+                    RecordScratchReads(program.PlanNodes, node, reads);
+                    needed = ResolveScratchBytes(node, program.PlanNodes, layout);
+                }
+                catch (Exception exception) when (IsSizeRuleException(exception))
+                {
+                    needed = -1;
+                }
+            }
+            if (plannedScratchOffsets[node.Index] < 0)
+                continue;
+            var fits = !refused[node.Index] && needed >= 0 && needed <= plannedScratchSizes[node.Index];
+            lost |= !fits;
+            var pointer = fits ? checked(deviceArena + (ulong)plannedScratchOffsets[node.Index]) : 0UL;
+            WriteScratchPointer(uploadArena, slotOffsets[node.Index], pointer);
+        }
+
+        reads.CopyTo(sizeReads, 0);
+        FillFacts(program, inputs, sizeReads, currentFacts);
+        (checkedFacts, currentFacts) = (currentFacts, checkedFacts);
+        // A value no size is recorded from can be what threw: with a node left without its scratch the next upload plans again.
+        factsAreChecked = !lost;
+    }
+
+    // What a size rule throws for sizes and values outside what it can plan.
+    private static bool IsSizeRuleException(Exception exception) =>
+        exception is InvalidOperationException or ArgumentException or ArithmeticException or KeyNotFoundException
+            or NotSupportedException or IndexOutOfRangeException;
+
+    private static unsafe void WriteScratchPointer(IntPtr arena, int slotOffset, ulong pointer) =>
+        ((MathBlockGpuSlot*)((byte*)arena + slotOffset))->ScratchPointer = pointer;
+
+    // How a size reads a scalar input: its value, or only whether it is 0 or 1.
+    private const byte ReadsValue = 1;
+    private const byte ReadsEndpoint = 2;
+    private const int FactsPerNode = 6;
+
+    // Records that the planner takes a size from the value of this node: the scalar inputs it comes from, through the scalar operations in between.
+    private static void RecordSizeRead(IReadOnlyList<MathBlockProgramNode> nodes, int index, byte[]? reads, byte how)
+    {
+        if (reads is null || (reads[index] & how) != 0)
+            return;
+        var node = nodes[index];
+        // A constant cannot change, and only a scalar, Boolean or complex input has a value that a size can come from.
+        if (node.Kind == MathBlockProgramNodeKind.Constant ||
+            (node.Kind == MathBlockProgramNodeKind.Input &&
+             node.Type.Kind is not (MathBlockValueKind.Scalar or MathBlockValueKind.Boolean or MathBlockValueKind.Complex)))
+        {
+            return;
+        }
+        reads[index] |= how;
+        if (node.Kind != MathBlockProgramNodeKind.Operation)
+            return;
+        for (var input = 0; input < node.Inputs.Count; input++)
+            RecordSizeRead(nodes, node.Inputs[input], reads, ReadsValue);
+    }
+
+    // Everything the planner reads of the inputs, one group of facts per input node: the kind, the element count, the rows and the columns, and the value of an
+    // input a size comes from.
+    private static void FillFacts(MathBlockProgram program, IReadOnlyDictionary<string, MathBlockValue> inputs, byte[] reads, long[] facts)
+    {
+        var nodes = program.PlanNodes;
+        for (var index = 0; index < nodes.Count; index++)
+        {
+            var node = nodes[index];
+            if (node.Kind != MathBlockProgramNodeKind.Input || !inputs.TryGetValue(node.Name!, out var value))
+                continue;
+            var at = index * FactsPerNode;
+            facts[at] = (long)value.Type.Kind;
+            facts[at + 1] = value.IsValid ? ValueElementCount(value) : -1;
+            facts[at + 2] = value.IsValid ? ValueShapeRows(value) : -1;
+            facts[at + 3] = value.IsValid ? ValueShapeColumns(value) : -1;
+            facts[at + 4] = 0;
+            facts[at + 5] = 0;
+            if (value.IsValid && reads[index] != 0)
+                FillValueFacts(value, reads[index], facts, at + 4);
+        }
+    }
+
+    private static void FillValueFacts(MathBlockValue value, byte how, long[] facts, int at)
+    {
+        switch (value.Type.Kind)
+        {
+            case MathBlockValueKind.Scalar:
+                var scalar = value.AsScalar();
+                facts[at] = (how & ReadsValue) != 0 ? BitConverter.DoubleToInt64Bits(scalar) : scalar is 0d or 1d ? 1 : 2;
+                break;
+            case MathBlockValueKind.Boolean:
+                facts[at] = value.AsBoolean() ? 1 : 0;
+                break;
+            case MathBlockValueKind.Complex:
+                var complex = value.AsComplex();
+                facts[at] = BitConverter.DoubleToInt64Bits(complex.Real);
+                facts[at + 1] = BitConverter.DoubleToInt64Bits(complex.Imaginary);
+                break;
+        }
+    }
+
+    // The scalar inputs the scratch rules of this node read.
+    private static void RecordScratchReads(IReadOnlyList<MathBlockProgramNode> nodes, MathBlockProgramNode node, byte[] reads)
+    {
+        // No scratch rule of this version reads a value: the sizes come from the shapes, which are facts of their own.
+        _ = nodes;
+        _ = node;
+        _ = reads;
     }
 
     public IReadOnlyDictionary<string, MathBlockValue> Execute(
@@ -553,7 +721,9 @@ public sealed class MathBlocksGPUProgram : IDisposable
         IReadOnlyList<MathBlockProgramNode> nodes,
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         IReadOnlyDictionary<string, int>? inputCapacityOverrides = null,
-        IReadOnlyDictionary<string, MathBlockGpuShapeAuthority>? inputShapeOverrides = null)
+        IReadOnlyDictionary<string, MathBlockGpuShapeAuthority>? inputShapeOverrides = null,
+        byte[]? sizeReads = null,
+        bool[]? refused = null)
     {
         var capacities = new int[nodes.Count];
         var shapeRows = new int[nodes.Count];
@@ -580,28 +750,47 @@ public sealed class MathBlocksGPUProgram : IDisposable
                 inputShapeColumns[inputIndex] = shapeColumns[producerIndex];
             }
 
-            var capacity = ResolvePayloadCapacity(
-                node,
-                nodes,
-                inputCapacities,
-                inputShapeRows,
-                inputShapeColumns,
-                prototypeInputs,
-                inputCapacityOverrides);
-            if (capacity < 0)
-                throw new InvalidOperationException($"GPU payload capacity for node {node.Index} is negative.");
-            var shape = ResolveShapeAuthority(
-                node,
-                capacity,
-                inputCapacities,
-                inputShapeRows,
-                inputShapeColumns,
-                prototypeInputs,
-                inputShapeOverrides);
-            capacities[node.Index] = capacity;
-            shapeRows[node.Index] = shape.Rows;
-            shapeColumns[node.Index] = shape.Columns;
-            published[node.Index] = true;
+            try
+            {
+                // In the second planning an operation with a refused input is refused as well: the size of that input is unknown.
+                if (refused is not null && node.Kind == MathBlockProgramNodeKind.Operation)
+                    for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
+                        if (refused[node.Inputs[inputIndex]])
+                            throw new InvalidOperationException($"Payload node {node.Index} has a refused input.");
+
+                var capacity = ResolvePayloadCapacity(
+                    node,
+                    nodes,
+                    inputCapacities,
+                    inputShapeRows,
+                    inputShapeColumns,
+                    prototypeInputs,
+                    inputCapacityOverrides,
+                    sizeReads);
+                if (capacity < 0)
+                    throw new InvalidOperationException($"GPU payload capacity for node {node.Index} is negative.");
+                var shape = ResolveShapeAuthority(
+                    node,
+                    capacity,
+                    inputCapacities,
+                    inputShapeRows,
+                    inputShapeColumns,
+                    prototypeInputs,
+                    inputShapeOverrides);
+                capacities[node.Index] = capacity;
+                shapeRows[node.Index] = shape.Rows;
+                shapeColumns[node.Index] = shape.Columns;
+                published[node.Index] = true;
+            }
+            catch (Exception exception) when (refused is not null && node.Kind is MathBlockProgramNodeKind.Operation or MathBlockProgramNodeKind.Input &&
+                IsSizeRuleException(exception))
+            {
+                // The values that made the node refuse are read again when they change.
+                for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
+                    RecordSizeRead(nodes, node.Inputs[inputIndex], sizeReads, ReadsValue);
+                refused[node.Index] = true;
+                published[node.Index] = true;
+            }
         }
 
         for (var nodeIndex = 0; nodeIndex < published.Length; nodeIndex++)
@@ -740,7 +929,8 @@ public sealed class MathBlocksGPUProgram : IDisposable
         IReadOnlyList<int> inputShapeRows,
         IReadOnlyList<int> inputShapeColumns,
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
-        IReadOnlyDictionary<string, int>? inputCapacityOverrides)
+        IReadOnlyDictionary<string, int>? inputCapacityOverrides,
+        byte[]? sizeReads)
     {
         if (node.Type.Kind is MathBlockValueKind.Scalar or MathBlockValueKind.Boolean)
             return 0;
@@ -775,6 +965,7 @@ public sealed class MathBlocksGPUProgram : IDisposable
             var identity = node.OperationIdentity!;
             if (identity == "matrix.identity@1")
             {
+                RecordSizeRead(nodes, node.Inputs[0], sizeReads, ReadsValue);
                 var size = ResolvePrototypeCount(nodes[node.Inputs[0]], prototypeInputs);
                 return checked(size * size);
             }
@@ -834,6 +1025,7 @@ public sealed class MathBlocksGPUProgram : IDisposable
             }
             if (identity == "matrix.schur-complement@1")
             {
+                RecordSizeRead(nodes, node.Inputs[1], sizeReads, ReadsValue);
                 var retained = ResolvePrototypeCount(nodes[node.Inputs[1]], prototypeInputs);
                 return checked(retained * retained);
             }
@@ -883,6 +1075,7 @@ public sealed class MathBlocksGPUProgram : IDisposable
             }
             if (identity == "state.transition-counts@1")
             {
+                RecordSizeRead(nodes, node.Inputs[1], sizeReads, ReadsValue);
                 var count = ResolvePrototypeCount(nodes[node.Inputs[1]], prototypeInputs);
                 return checked(count * count);
             }
@@ -981,11 +1174,20 @@ public sealed class MathBlocksGPUProgram : IDisposable
                     inputCapacities[1]);
             }
             if (identity == "vector.linspace@1")
+            {
+                RecordSizeRead(nodes, node.Inputs[2], sizeReads, ReadsValue);
                 return ResolvePrototypeCount(nodes[node.Inputs[2]], prototypeInputs);
+            }
             if (identity == "vector.repeat@1")
+            {
+                RecordSizeRead(nodes, node.Inputs[1], sizeReads, ReadsValue);
                 return ResolvePrototypeCount(nodes[node.Inputs[1]], prototypeInputs);
+            }
             if (identity == "vector.slice@1")
+            {
+                RecordSizeRead(nodes, node.Inputs[2], sizeReads, ReadsValue);
                 return ResolvePrototypeCount(nodes[node.Inputs[2]], prototypeInputs);
+            }
             if (identity == "vector.gather@1")
                 return inputCapacities[1];
             if (node.Inputs.Count != 0)
