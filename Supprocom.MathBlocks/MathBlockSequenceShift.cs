@@ -28,7 +28,7 @@ internal static class MathBlockSequenceShift
     // The sample: a series of three chained rows, a gap, one row with unavailable x, a series start and a tail.
     private static MathBlockValue[] CreateSample(bool validity)
     {
-        var inputs = new List<MathBlockValue>(5)
+        var inputs = new List<MathBlockValue>
         {
             MathBlockValue.Vector([10f, 20f, 30f, 40f, 50f, 60f]),
             MathBlockValue.BooleanVector([true, true, false, true, false, true]),

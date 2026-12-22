@@ -9,7 +9,7 @@ internal static partial class ScalarMathBlocks
         // The domain is |x| <= 2^24 (MathBlockPrimitives.TrigonometricArgumentLimit); beyond it, and for NaN and the infinities, the result is NaN and the row is invalid.
         internal static MathBlockOperation Create()
         {
-            var operations = new List<MathBlockOperation>(1);
+            var operations = new List<MathBlockOperation>();
             AddDimensionlessUnary(operations, "scalar.sine", MathBlockScalar.Sine, Math.PI / 2f, 1f);
             return operations[0];
         }

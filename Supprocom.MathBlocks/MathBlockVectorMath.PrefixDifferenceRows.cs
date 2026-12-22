@@ -42,10 +42,10 @@ public static partial class MathBlockVectorMath
     // The mask of four rows, as four bool bytes.
     private static uint[] BuildPrefixValidityPatterns()
     {
-        var patterns = new uint[16];
+        var patterns = new uint[1 << sizeof(uint)];
         for (var mask = 0; mask < patterns.Length; mask++)
         {
-            for (var lane = 0; lane < 4; lane++)
+            for (var lane = 0; lane < sizeof(uint); lane++)
             {
                 if ((mask & (1 << lane)) != 0)
                     patterns[mask] |= 1u << (8 * lane);

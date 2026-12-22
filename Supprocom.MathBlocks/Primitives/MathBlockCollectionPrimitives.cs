@@ -18,7 +18,8 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
-        var result = new T[4];
+        const int InitialCapacity = 4;
+        var result = new T[InitialCapacity];
         var count = 0;
         foreach (var value in values)
         {

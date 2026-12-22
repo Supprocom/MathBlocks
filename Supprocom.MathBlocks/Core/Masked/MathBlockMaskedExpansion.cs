@@ -169,7 +169,7 @@ internal static unsafe class MathBlockMaskedExpansion
     // last two rows are valid (the window of row 2 holds the one absent slot that K allows).
     private static MathBlockValue[] CreateSample(int kind, bool validity)
     {
-        var inputs = new List<MathBlockValue>(7)
+        var inputs = new List<MathBlockValue>
         {
             MathBlockValue.Vector(kind == ReflectedCumulativeSum ? [-2f, 2f, 1f, 3f] : [1f, 2f, 3f, 4f]),
             MathBlockValue.BooleanVector([true, false, true, true])

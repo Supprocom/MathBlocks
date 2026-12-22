@@ -589,9 +589,12 @@ public static partial class MathBlockOpenMath
         return result;
     }
 
+    // The longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
+    private const int EncodingSignatureBytes = 4;
+
     private static byte[] ReadUtf8Prefix(Stream source)
     {
-        Span<byte> buffer = stackalloc byte[4];
+        Span<byte> buffer = stackalloc byte[EncodingSignatureBytes];
         var count = 0;
         while (count < buffer.Length)
         {
@@ -607,7 +610,7 @@ public static partial class MathBlockOpenMath
         Stream source,
         CancellationToken cancellationToken)
     {
-        var buffer = new byte[4];
+        var buffer = new byte[EncodingSignatureBytes];
         var count = 0;
         while (count < buffer.Length)
         {

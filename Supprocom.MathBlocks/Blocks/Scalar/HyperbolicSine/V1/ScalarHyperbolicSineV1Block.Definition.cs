@@ -9,7 +9,7 @@ internal static partial class ScalarMathBlocks
         /// <summary>Hyperbolic sine. Finite up to |x| of about 89.415; beyond that the result overflows and the row is invalid.</summary>
         internal static MathBlockOperation Create()
         {
-            var operations = new List<MathBlockOperation>(1);
+            var operations = new List<MathBlockOperation>();
             AddDimensionlessUnary(operations, "scalar.hyperbolic-sine", MathBlockScalar.HyperbolicSine, 0f, 0f);
             return operations[0];
         }
