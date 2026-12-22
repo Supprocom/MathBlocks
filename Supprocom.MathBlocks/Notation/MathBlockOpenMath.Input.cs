@@ -993,6 +993,11 @@ public static partial class MathBlockOpenMath
         {
             throw InvalidFormat("An OpenMath node has incompatible types.", exception);
         }
+        catch (ArithmeticException exception)
+        {
+            // The result has no such unit.
+            throw InvalidFormat("An OpenMath node has incompatible types.", exception);
+        }
     }
 
     private static void ParseOutput(
