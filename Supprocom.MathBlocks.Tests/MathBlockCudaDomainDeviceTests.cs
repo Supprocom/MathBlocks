@@ -18,11 +18,22 @@ public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCuda
     }
 
     // The option sets the tests of this class load a device module for: the defaults, those of the cases, and those of the counting tests.
+    // MATHBLOCKS_TEST_DOMAIN_CASES names the parts to load, separated by commas (raised, lowered, large, counts), for a run of these cases only.
     internal static IEnumerable<MathBlockDomainOptions> OptionSets()
     {
-        yield return MathBlockDomainOptions.Default;
-        foreach (var item in MathBlockDomainWiringTests.RaisedCases().Concat(MathBlockDomainWiringTests.LoweredCases()).Concat(LargeCases()))
+        var parts = Environment.GetEnvironmentVariable("MATHBLOCKS_TEST_DOMAIN_CASES")?.Split(',') ?? ["raised", "lowered", "large", "counts"];
+        IEnumerable<MathBlockDomainWiringTests.Case> cases = [];
+        if (parts.Contains("raised", StringComparer.Ordinal))
+            cases = cases.Concat(MathBlockDomainWiringTests.RaisedCases());
+        if (parts.Contains("lowered", StringComparer.Ordinal))
+            cases = cases.Concat(MathBlockDomainWiringTests.LoweredCases());
+        if (parts.Contains("large", StringComparer.Ordinal))
+            cases = cases.Concat(LargeCases());
+        foreach (var item in cases)
             yield return item.Other;
+        if (!parts.Contains("counts", StringComparer.Ordinal))
+            yield break;
+        yield return MathBlockDomainOptions.Default;
         foreach (var policy in Enum.GetValues<MathBlockNonConvergencePolicy>())
         {
             yield return new() { IncompleteBetaMaximumIterations = 256, IncompleteBetaNonConvergence = policy };
