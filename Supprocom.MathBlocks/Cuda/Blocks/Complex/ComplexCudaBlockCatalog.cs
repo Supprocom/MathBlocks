@@ -260,7 +260,9 @@ internal static class ComplexCudaBlockCatalog
                     if (count <= 0 || count != second->count || output->count > output->capacity)
                         output->valid = 0;
                 }
-                for (int index = thread; index < count; index += blockDim.x)
+                // The shape check above holds for the whole block before an element is read.
+                __syncthreads();
+                for (int index = thread; output->valid && index < count; index += blockDim.x)
                 {
                     if (mathblocks_complex_magnitude(complex_first[index]) >= 1.0 ||
                         mathblocks_complex_magnitude(complex_second[index]) > 1.0)
