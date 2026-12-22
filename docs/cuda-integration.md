@@ -2,7 +2,7 @@
 
 This guide describes the public device module, consumer-owned kernel
 composition, managed resident programs, fingerprints, parity rules, and
-performance contracts in MathBlocks 0.8.0.
+performance contracts in MathBlocks 0.7.5.
 
 ## Device module
 
