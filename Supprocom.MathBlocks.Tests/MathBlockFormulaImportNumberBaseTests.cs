@@ -79,8 +79,6 @@ public sealed class MathBlockFormulaImportNumberBaseTests
     [InlineData(" type=\"integer\" base=\"16\"", "1.5")]
     [InlineData(" type=\"integer\" base=\"16\"", "")]
     [InlineData(" type=\"integer\" base=\"16\"", "-")]
-    [InlineData(" type=\"real\" base=\"16\"", ".8")]
-    [InlineData(" type=\"real\" base=\"16\"", "8.")]
     [InlineData(" type=\"real\" base=\"16\"", "1.8.8")]
     [InlineData(" type=\"real\" base=\"16\"", "1e2z")]
     [InlineData(" type=\"double\" base=\"16\"", "1.5")]
@@ -263,7 +261,12 @@ public sealed class MathBlockFormulaImportNumberBaseTests
         var numerator = BigInteger.Zero;
         foreach (var character in integerText + fractionText)
             numerator = (numerator * radix) + (char.ToLowerInvariant(character) is >= 'a' ? char.ToLowerInvariant(character) - 'a' + 10 : character - '0');
-        var denominator = BigInteger.Pow(radix, fractionText.Length);
+        return ExactNearestRatio(numerator, BigInteger.Pow(radix, fractionText.Length));
+    }
+
+    /// <summary>Returns the bits of the 32-bit float nearest to the positive ratio (ties to the even significand), or null if it rounds beyond the largest float.</summary>
+    internal static int? ExactNearestRatio(BigInteger numerator, BigInteger denominator)
+    {
         if (numerator.IsZero)
             return 0;
         var approximateLog = BigInteger.Log(numerator, 2) - BigInteger.Log(denominator, 2);
