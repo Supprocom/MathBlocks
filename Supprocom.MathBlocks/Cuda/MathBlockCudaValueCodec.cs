@@ -280,8 +280,9 @@ public static class MathBlockCudaValueCodec
             MathBlockValueKind.Matrix => MathBlockValue.Matrix(
                 new MathBlockMatrix(
                     slot.Rows,
-                    slot.Columns,
-                    ReadDoubles(arena, payloadOffset, slot.Count)),
+                    MatrixColumns(slot),
+                    ReadDoubles(arena, payloadOffset, slot.Count),
+                    takeOwnership: true),
                 type.Unit),
             MathBlockValueKind.ComplexVector => MathBlockValue.ComplexVector(
                 ReadComplexValues(arena, payloadOffset, slot.Count),
@@ -289,8 +290,9 @@ public static class MathBlockCudaValueCodec
             MathBlockValueKind.ComplexMatrix => MathBlockValue.ComplexMatrix(
                 new MathBlockComplexMatrix(
                     slot.Rows,
-                    slot.Columns,
-                    ReadComplexValues(arena, payloadOffset, slot.Count)),
+                    MatrixColumns(slot),
+                    ReadComplexValues(arena, payloadOffset, slot.Count),
+                    takeOwnership: true),
                 type.Unit),
             MathBlockValueKind.PointSet => MathBlockValue.PointSet(
                 new MathBlockPointSet(ReadPoints(arena, payloadOffset, slot.Count)),
@@ -514,6 +516,14 @@ public static class MathBlockCudaValueCodec
             MathBlockValueKind.ComplexMatrix => value.AsComplexMatrix().Columns,
             _ => GetColumns(value.Type)
         };
+    }
+
+    // The matrix takes the array that was read, so it is not checked again: a dimension can be 0, and the shape has to give the count.
+    private static int MatrixColumns(MathBlockCudaSlotDescriptor slot)
+    {
+        if (slot.Rows < 0 || slot.Columns < 0 || (long)slot.Rows * slot.Columns != slot.Count)
+            throw new InvalidOperationException("The CUDA result shape does not match its count.");
+        return slot.Columns;
     }
 
     private static unsafe Complex ReadComplex(IntPtr arena, int payloadOffset)
