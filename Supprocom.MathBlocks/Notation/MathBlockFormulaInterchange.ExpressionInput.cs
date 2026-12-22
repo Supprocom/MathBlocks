@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
+using static Supprocom.MathBlocks.MathBlockInterchangeShapes;
 
 namespace Supprocom.MathBlocks;
 
@@ -198,7 +199,7 @@ public static partial class MathBlockFormulaInterchange
         if (!IsFormulaElement(root, rootName, rootNamespace))
             throw new FormatException("The formula document root does not match its format.");
         RequireFormulaWhitespace(root);
-        if (root.Children.Length != 1)
+        if (root.Children.Length != RootChildCount)
             throw new FormatException("The formula visible expression is missing.");
 
         var child = root.Children[0];
@@ -211,7 +212,7 @@ public static partial class MathBlockFormulaInterchange
             IsFormulaElement(child, "OMATTR", OpenMathNamespace))
         {
             RequireFormulaWhitespace(child);
-            if (child.Children.Length != 2 ||
+            if (child.Children.Length != AttributionChildCount ||
                 !IsFormulaElement(child.Children[0], "OMATP", OpenMathNamespace))
             {
                 throw new FormatException("The OpenMath formula attribution is invalid.");
@@ -245,7 +246,7 @@ public static partial class MathBlockFormulaInterchange
             if (format == MathBlockFormulaFormat.OpenMath &&
                 IsFormulaElement(element, "OMATTR", OpenMathNamespace))
             {
-                if (element.Children.Length != 2 ||
+                if (element.Children.Length != AttributionChildCount ||
                     !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
                 {
                     throw new FormatException("An OpenMath attribution is invalid.");
@@ -363,7 +364,7 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaElement(element, "OMATTR", OpenMathNamespace))
         {
             RequireFormulaWhitespace(element);
-            if (element.Children.Length != 2 ||
+            if (element.Children.Length != AttributionChildCount ||
                 !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
             {
                 throw new FormatException("An OpenMath attribution is invalid.");
@@ -389,7 +390,7 @@ public static partial class MathBlockFormulaInterchange
             var reference = RequireFormulaAttribute(
                 element,
                 IsFormulaElement(element, "OMR", OpenMathNamespace) ? "href" : "src");
-            if (!reference.StartsWith('#') || reference.Length == 1 ||
+            if (!reference.StartsWith('#') || reference.Length == ReferencePrefixLength ||
                 !state.Ids.TryGetValue(reference[1..], out var referenced))
             {
                 throw new FormatException("A formula share reference is invalid.");
@@ -660,8 +661,8 @@ public static partial class MathBlockFormulaInterchange
             "leq" => ("relation1", "leq"),
             "ln" => ("transc1", "ln"),
             "lt" => ("relation1", "lt"),
-            "minus" when arity == 1 => ("arith1", "unary_minus"),
-            "minus" when arity == 2 => ("arith1", "minus"),
+            "minus" when arity == UnaryArity => ("arith1", "unary_minus"),
+            "minus" when arity == BinaryArity => ("arith1", "minus"),
             "neq" => ("relation1", "neq"),
             "not" => ("logic1", "not"),
             "or" => ("logic1", "or"),
@@ -730,7 +731,7 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockValue ParseFormulaMatrix(FormulaXmlElement[] children)
     {
-        if (children.Length < 3)
+        if (children.Length < MatrixHeadCount)
             throw new FormatException("A formula matrix is invalid.");
         var rows = ParseFormulaInteger(children[1]);
         var columns = ParseFormulaInteger(children[2]);
@@ -748,7 +749,7 @@ public static partial class MathBlockFormulaInterchange
     private static MathBlockComplexValue ParseFormulaComplex(FormulaXmlElement element)
     {
         var children = element.Children;
-        if (!IsFormulaApplication(element) || children.Length != 3)
+        if (!IsFormulaApplication(element) || children.Length != ComplexChildCount)
             throw new FormatException("A formula complex value is invalid.");
         RequireFormulaWhitespace(element);
         var symbol = ParseFormulaSymbol(children[0], children.Length - 1, false);
@@ -772,7 +773,7 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockValue ParseFormulaComplexMatrix(FormulaXmlElement[] children)
     {
-        if (children.Length < 3)
+        if (children.Length < MatrixHeadCount)
             throw new FormatException("A formula complex matrix is invalid.");
         var rows = ParseFormulaInteger(children[1]);
         var columns = ParseFormulaInteger(children[2]);
@@ -793,7 +794,7 @@ public static partial class MathBlockFormulaInterchange
         for (var index = 0; index < values.Length; index++)
         {
             var point = children[index + 1];
-            if (!IsFormulaApplication(point) || point.Children.Length != 3)
+            if (!IsFormulaApplication(point) || point.Children.Length != PointChildCount)
                 throw new FormatException("A formula point is invalid.");
             RequireFormulaWhitespace(point);
             var symbol = ParseFormulaSymbol(point.Children[0], point.Children.Length - 1, false);
@@ -810,14 +811,14 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockValue ParseFormulaGraph(FormulaXmlElement[] children)
     {
-        if (children.Length < 2)
+        if (children.Length < GraphHeadCount)
             throw new FormatException("A formula graph is invalid.");
         var vertexCount = ParseFormulaInteger(children[1]);
         var edges = new MathBlockGraphEdge[children.Length - 2];
         for (var index = 0; index < edges.Length; index++)
         {
             var edge = children[index + 2];
-            if (!IsFormulaApplication(edge) || edge.Children.Length != 4)
+            if (!IsFormulaApplication(edge) || edge.Children.Length != EdgeChildCount)
                 throw new FormatException("A formula graph edge is invalid.");
             RequireFormulaWhitespace(edge);
             var symbol = ParseFormulaSymbol(edge.Children[0], edge.Children.Length - 1, false);
@@ -839,7 +840,7 @@ public static partial class MathBlockFormulaInterchange
         for (var index = 0; index < values.Length; index++)
         {
             var run = children[index + 1];
-            if (!IsFormulaApplication(run) || run.Children.Length != 4)
+            if (!IsFormulaApplication(run) || run.Children.Length != RunChildCount)
                 throw new FormatException("A formula run is invalid.");
             RequireFormulaWhitespace(run);
             var symbol = ParseFormulaSymbol(run.Children[0], run.Children.Length - 1, false);
@@ -974,7 +975,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
     private static float ParseFormulaHexDouble(string text)
     {
-        if (text.Length != 16 || !string.Equals(text, text.ToUpperInvariant(), StringComparison.Ordinal) ||
+        if (text.Length != HexDoubleDigits || !string.Equals(text, text.ToUpperInvariant(), StringComparison.Ordinal) ||
             !ulong.TryParse(
                 text,
                 NumberStyles.AllowHexSpecifier,

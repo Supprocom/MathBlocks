@@ -130,7 +130,7 @@ public static partial class MathBlockFormulaInterchange
             new("README.md", 4288, "1D9815FDA4765250000526099F5F03C82448961C594FACBBBD76BCC2AB23DA20", false)
         ];
         var profile = CreateProfile(MathBlockOpenMath.Profile, CreateArtifacts(1, authority));
-        if (profile.Operations.Count != 337)
+        if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile1OperationCount)
         {
             throw new InvalidOperationException(
                 "Formula Interchange Profile 1 requires exactly 337 operations.");

@@ -3,11 +3,20 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using static Supprocom.MathBlocks.MathBlockInterchangeShapes;
 
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockOpenMath
 {
+    // UGG override: UGG7001
+    // Why: the byte counts of the prefixes that HasPrefix compares; each is the number of bytes it takes.
+    private const int TwoByteLength = 2, ThreeByteLength = 3, FourByteLength = 4;
+
+    // UGG override: UGG7001
+    // Why: XML ends a comment and a CDATA section by one character twice and then '>'.
+    private const int DelimiterRepeat = 2;
+
     private const string DiagnosticLineKey = "MathBlocks.OpenMath.Line";
     private const string DiagnosticCodeKey = "MathBlocks.OpenMath.Code";
     private const string DiagnosticColumnKey = "MathBlocks.OpenMath.Column";
@@ -665,14 +674,14 @@ public static partial class MathBlockOpenMath
     }
 
     private static bool HasPrefix(ReadOnlySpan<byte> value, byte first, byte second) =>
-        value.Length >= 2 && value[0] == first && value[1] == second;
+        value.Length >= TwoByteLength && value[0] == first && value[1] == second;
 
     private static bool HasPrefix(
         ReadOnlySpan<byte> value,
         byte first,
         byte second,
         byte third) =>
-        value.Length >= 3 &&
+        value.Length >= ThreeByteLength &&
         value[0] == first &&
         value[1] == second &&
         value[2] == third;
@@ -683,7 +692,7 @@ public static partial class MathBlockOpenMath
         byte second,
         byte third,
         byte fourth) =>
-        value.Length >= 4 &&
+        value.Length >= FourByteLength &&
         value[0] == first &&
         value[1] == second &&
         value[2] == third &&
@@ -980,7 +989,7 @@ public static partial class MathBlockOpenMath
         {
             if (string.Equals(head.Dictionary, profile.ProgramDictionary, StringComparison.Ordinal) && string.Equals(head.Name, "input", StringComparison.Ordinal))
             {
-                if (children.Length != 3)
+                if (children.Length != NodeChildCount)
                     throw InvalidFormat("An OpenMath input node is invalid.");
                 var name = ParseName(children[1], "input");
                 var type = ParseType(children[2], profile);
@@ -991,7 +1000,7 @@ public static partial class MathBlockOpenMath
 
             if (string.Equals(head.Dictionary, profile.ProgramDictionary, StringComparison.Ordinal) && string.Equals(head.Name, "constant", StringComparison.Ordinal))
             {
-                if (children.Length != 3)
+                if (children.Length != NodeChildCount)
                     throw InvalidFormat("An OpenMath constant node is invalid.");
                 var type = ParseType(children[1], profile);
                 var elements = GetValueElementCount(children[2], type.Kind);
@@ -1065,7 +1074,7 @@ public static partial class MathBlockOpenMath
             element.Column);
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != 3)
+        if (children.Length != NodeChildCount)
             throw InvalidFormat("An OpenMath output is invalid.");
         RequireParsedSymbol(children[0], profile.ProgramDictionary, "output");
         var name = ParseName(children[1], "output");
@@ -1099,7 +1108,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != 5)
+        if (children.Length != TypeChildCount)
             throw InvalidFormat("An OpenMath type is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "type");
         var kindSymbol = ParseSymbol(children[1]);
@@ -1120,7 +1129,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != 5)
+        if (children.Length != UnitChildCount)
             throw InvalidFormat("An OpenMath unit is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "unit");
         return new MathBlockUnit(
@@ -1136,7 +1145,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != 3)
+        if (children.Length != RationalChildCount)
             throw InvalidFormat("An OpenMath rational is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "rational");
         var numerator = ParseInteger(children[1]);
@@ -1242,7 +1251,7 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         var children = ReadBufferedValueApplication(element, "complex", profile);
-        if (children.Length != 3)
+        if (children.Length != ComplexChildCount)
             throw InvalidFormat("An OpenMath complex value is invalid.");
         return new MathBlockComplexValue(ParseDouble(children[1]), ParseDouble(children[2]));
     }
@@ -1284,7 +1293,7 @@ public static partial class MathBlockOpenMath
         for (var index = 0; index < values.Length; index++)
         {
             var pointChildren = ReadBufferedValueApplication(children[index + 1], "point", profile);
-            if (pointChildren.Length != 3)
+            if (pointChildren.Length != PointChildCount)
                 throw InvalidFormat("An OpenMath point is invalid.");
             values[index] = new MathBlockPoint(
                 ParseDouble(pointChildren[1]),
@@ -1299,14 +1308,14 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         var children = ReadBufferedValueApplication(element, "graph", profile);
-        if (children.Length < 2)
+        if (children.Length < GraphHeadCount)
             throw InvalidFormat("An OpenMath graph is invalid.");
         var vertexCount = ParseInteger(children[1]);
         var edges = new MathBlockGraphEdge[children.Length - 2];
         for (var index = 0; index < edges.Length; index++)
         {
             var edgeChildren = ReadBufferedValueApplication(children[index + 2], "edge", profile);
-            if (edgeChildren.Length != 4)
+            if (edgeChildren.Length != EdgeChildCount)
                 throw InvalidFormat("An OpenMath graph edge is invalid.");
             edges[index] = new MathBlockGraphEdge(
                 ParseInteger(edgeChildren[1]),
@@ -1326,7 +1335,7 @@ public static partial class MathBlockOpenMath
         for (var index = 0; index < values.Length; index++)
         {
             var runChildren = ReadBufferedValueApplication(children[index + 1], "run", profile);
-            if (runChildren.Length != 4)
+            if (runChildren.Length != RunChildCount)
                 throw InvalidFormat("An OpenMath run is invalid.");
             values[index] = new MathBlockRun(
                 ParseInteger(runChildren[1]),
@@ -1364,7 +1373,7 @@ public static partial class MathBlockOpenMath
         RequireOnlyBufferedAttributes(element, "hex");
         RequireNoBufferedContent(element);
         var text = RequireBufferedAttribute(element, "hex");
-        if (text.Length != 16 || !string.Equals(text, text.ToUpperInvariant(), StringComparison.Ordinal) ||
+        if (text.Length != HexDoubleDigits || !string.Equals(text, text.ToUpperInvariant(), StringComparison.Ordinal) ||
             !ulong.TryParse(
                 text,
                 NumberStyles.AllowHexSpecifier,
@@ -1715,7 +1724,7 @@ public static partial class MathBlockOpenMath
         private Supprocom.MathBlocks.MathBlockOpenMath.RootResult CompleteRoot(ElementFrame frame)
         {
             RequireStructuralContent(frame);
-            if (frame.ChildCount != 1)
+            if (frame.ChildCount != RootChildCount)
                 throw InvalidFormat("The OpenMath root must contain one object.");
             if (frame.Children[0] is not ProgramResult program)
                 throw InvalidFormat("The OpenMath root must contain one object.");
@@ -1760,7 +1769,7 @@ public static partial class MathBlockOpenMath
             RequireStructuralContent(frame);
             if (frame.ChildCount == 0)
                 throw InvalidFormat("An OpenMath application is empty.");
-            if (frame.ChildCount != 3)
+            if (frame.ChildCount != ProgramChildCount)
                 throw InvalidFormat("The OpenMath program must contain nodes and outputs.");
             if (frame.Children[0] is not BufferedElement head)
                 throw InvalidFormat("An OpenMath symbol is invalid.");
@@ -1813,7 +1822,7 @@ public static partial class MathBlockOpenMath
             RequireStructuralContent(frame);
             if (frame.ChildCount == 0)
                 throw InvalidFormat("An OpenMath application is empty.");
-            if (frame.ChildCount < 2)
+            if (frame.ChildCount < ProgramPrefixCount)
                 throw InvalidFormat("The OpenMath program requires an output.");
             if (frame.Children[0] is not BufferedElement head)
                 throw InvalidFormat("An OpenMath symbol is invalid.");
@@ -2089,8 +2098,8 @@ public static partial class MathBlockOpenMath
         public ElementRole NextChildRole() => Role switch
         {
             ElementRole.Root when ChildCount == 0 => ElementRole.Program,
-            ElementRole.Program when ChildCount == 1 => ElementRole.Nodes,
-            ElementRole.Program when ChildCount == 2 => ElementRole.Outputs,
+            ElementRole.Program when ChildCount == ProgramNodesPosition => ElementRole.Nodes,
+            ElementRole.Program when ChildCount == ProgramOutputsPosition => ElementRole.Outputs,
             ElementRole.Nodes when ChildCount > 0 => ElementRole.Node,
             ElementRole.Outputs when ChildCount > 0 => ElementRole.Output,
             _ => ElementRole.Buffered
@@ -2248,7 +2257,7 @@ public static partial class MathBlockOpenMath
 
         public override int ReadByte()
         {
-            Span<byte> value = stackalloc byte[1];
+            Span<byte> value = stackalloc byte[sizeof(byte)];
             return Read(value) == 0 ? -1 : value[0];
         }
 
@@ -2580,10 +2589,10 @@ public static partial class MathBlockOpenMath
         {
             if (value == repeated)
             {
-                matchLength = Math.Min(matchLength + 1, 2);
+                matchLength = Math.Min(matchLength + 1, DelimiterRepeat);
                 return false;
             }
-            if (value == terminal && matchLength == 2)
+            if (value == terminal && matchLength == DelimiterRepeat)
             {
                 matchLength = 0;
                 return true;

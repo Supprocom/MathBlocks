@@ -6,6 +6,10 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockOpenMath
 {
+    // UGG override: UGG7001
+    // Why: profile versions are numbered from this one; a smaller number names no profile.
+    private const int FirstProfileVersion = 1;
+
     private const string OutsideProfileKey = "MathBlocks.OpenMath.OutsideProfile";
     private static readonly Lazy<MathBlockOpenMathProfileDescriptor> Profile1State =
         new(CreateProfile1);
@@ -51,7 +55,7 @@ public static partial class MathBlockOpenMath
         MathBlockRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        ArgumentOutOfRangeException.ThrowIfLessThan(version, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(version, FirstProfileVersion);
         return new MathBlockOpenMathProfileDescriptor(
             version,
             registry,

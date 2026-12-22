@@ -8,6 +8,9 @@ namespace MathBlocks.OpenMathProfileGenerator;
 /// <summary>Creates the generated content dictionaries of one OpenMath profile version.</summary>
 internal static class OpenMathProfileArtifacts
 {
+    // The published profile versions.
+    internal const int FirstProfileVersion = 1, SecondProfileVersion = 2;
+
     private const string ContentDictionaryNamespace = "http://www.openmath.org/OpenMathCD";
     private const string ContentDictionaryGroupNamespace = "http://www.openmath.org/OpenMathCDG";
     private const string PublishedBase =
@@ -21,8 +24,8 @@ internal static class OpenMathProfileArtifacts
     /// </remarks>
     internal static IReadOnlyList<MathBlockOperation> Operations(int version) => version switch
     {
-        1 => [.. MathBlockOpenMath.Profile.Operations.Select(definition => definition.Operation)],
-        2 => MathBlockCatalog.Standard.Operations,
+        FirstProfileVersion => [.. MathBlockOpenMath.Profile.Operations.Select(definition => definition.Operation)],
+        SecondProfileVersion => MathBlockCatalog.Standard.Operations,
         _ => throw new ArgumentOutOfRangeException(nameof(version))
     };
 
@@ -237,11 +240,11 @@ internal static class OpenMathProfileArtifacts
     {
         internal static ProfileText For(int version) => version switch
         {
-            1 => new(
+            FirstProfileVersion => new(
                 "2026-09-03",
                 "2031-09-03",
                 "This content dictionary defines the exact operations in the MathBlocks 0.4.0 standard catalog."),
-            2 => new(
+            SecondProfileVersion => new(
                 "2026-11-02",
                 "2031-11-02",
                 "This content dictionary defines the exact operations in the MathBlocks 0.6.0 standard catalog."),

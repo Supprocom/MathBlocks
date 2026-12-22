@@ -4,10 +4,12 @@ using SharpFuzz;
 using Supprocom.MathBlocks;
 
 const int MaximumInputBytes = 262_144;
+// --replay and the corpus directory.
+const int ReplayArgumentCount = 2;
 
 if (args.Length != 0)
 {
-    if (args.Length != 2 || !string.Equals(args[0], "--replay", StringComparison.Ordinal))
+    if (args.Length != ReplayArgumentCount || !string.Equals(args[0], "--replay", StringComparison.Ordinal))
         throw new ArgumentException("Use --replay with one corpus directory.");
 
     var files = Directory.EnumerateFiles(args[1]).Order(StringComparer.Ordinal).ToArray();

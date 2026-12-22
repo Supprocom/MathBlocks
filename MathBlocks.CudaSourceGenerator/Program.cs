@@ -332,7 +332,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     builder.Append("\\n");
                     break;
                 default:
-                    if (character < ' ')
+                    // JSON escapes every control character, and the space is the first character that is not one.
+                    const char FirstPrintable = ' ';
+                    if (character < FirstPrintable)
                         builder.Append("\\u").Append(((int)character).ToString("X4", CultureInfo.InvariantCulture));
                     else
                         builder.Append(character);

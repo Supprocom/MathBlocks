@@ -314,7 +314,7 @@ public static partial class MathBlockFormulaInterchange
         {
             throw new FormatException("The formula exact annotation is invalid.", exception);
         }
-        if (imported.Program.OutputCount != 1)
+        if (imported.Program.OutputCount != MathBlockInterchangeShapes.AnnotationOutputCount)
             throw new FormatException("A formula annotation must contain exactly one output.");
         var outputName = imported.Program.GetOutputName(0);
         var canonical = ExportSelection(

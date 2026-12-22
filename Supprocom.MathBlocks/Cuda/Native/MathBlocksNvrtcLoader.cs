@@ -10,6 +10,14 @@ internal static class MathBlocksNvrtcLoader
     // CUDA 12 is the first toolkit whose NVRTC uses the major-only Linux soname and the
     // nvrtc64_<major>0_0.dll Windows name probed below. Every NVRTC entry point and option
     // MathBlocks uses exists in it.
+    // UGG override: UGG7001
+    // Why: "C:" and the two backslashes of a UNC path are both two characters.
+    private const int DriveLength = 2, UncPrefixLength = 2;
+
+    // UGG override: UGG7001
+    // Why: a line of /proc/self/maps has six fields, and its address field is a start and an end.
+    private const int MapsFieldCount = 6, MapsRangeEnds = 2;
+
     internal const int MinimumMajor = 12;
     internal const int MinimumMinor = 0;
 
@@ -84,9 +92,9 @@ internal static class MathBlocksNvrtcLoader
         if (value is null)
             return null;
         var directory = value.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
-        var driveRooted = directory.Length >= 2 && char.IsAsciiLetter(directory[0]) && directory[1] == ':' &&
-                          (directory.Length == 2 || directory[2] == '\\');
-        var uncRooted = directory.StartsWith("\\\\", StringComparison.Ordinal) && directory.Length > 2;
+        var driveRooted = directory.Length >= DriveLength && char.IsAsciiLetter(directory[0]) && directory[1] == ':' &&
+                          (directory.Length == DriveLength || directory[2] == '\\');
+        var uncRooted = directory.StartsWith("\\\\", StringComparison.Ordinal) && directory.Length > UncPrefixLength;
         return driveRooted || uncRooted ? directory : null;
     }
 
@@ -167,11 +175,11 @@ internal static class MathBlocksNvrtcLoader
             var address = unchecked((ulong)export.ToInt64());
             foreach (var line in File.ReadLines("/proc/self/maps"))
             {
-                var fields = line.Split(' ', 6, StringSplitOptions.RemoveEmptyEntries);
-                if (fields.Length < 6)
+                var fields = line.Split(' ', MapsFieldCount, StringSplitOptions.RemoveEmptyEntries);
+                if (fields.Length < MapsFieldCount)
                     continue;
                 var range = fields[0].Split('-');
-                if (range.Length == 2 &&
+                if (range.Length == MapsRangeEnds &&
                     ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
                     ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
                     address >= start && address < end)

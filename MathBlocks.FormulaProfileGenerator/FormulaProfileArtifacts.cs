@@ -9,6 +9,9 @@ namespace MathBlocks.FormulaProfileGenerator;
 /// <summary>Creates the generated artifacts of one Formula Interchange profile version.</summary>
 internal static class FormulaProfileArtifacts
 {
+    // The published profile versions.
+    internal const int FirstProfileVersion = 1, SecondProfileVersion = 2;
+
     private const string ContentDictionaryNamespace = "http://www.openmath.org/OpenMathCD";
     private const string ContentDictionaryGroupNamespace = "http://www.openmath.org/OpenMathCDG";
     private const string MappingNamespacePrefix = "https://supprocom.github.io/MathBlocks/formula-mapping/";
@@ -34,7 +37,7 @@ internal static class FormulaProfileArtifacts
     /// </remarks>
     internal static GeneratedMapping[] Mappings(int version)
     {
-        if (version == 1)
+        if (version == FirstProfileVersion)
         {
             return
             [
@@ -45,7 +48,7 @@ internal static class FormulaProfileArtifacts
                     mapping.Symbol))
             ];
         }
-        ArgumentOutOfRangeException.ThrowIfNotEqual(version, 2);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(version, SecondProfileVersion);
         return Mappings(version, MathBlockCatalog.Standard.Operations);
     }
 
@@ -362,11 +365,11 @@ internal static class FormulaProfileArtifacts
     {
         internal static ProfileText For(int version) => version switch
         {
-            1 => new(
+            FirstProfileVersion => new(
                 "2026-09-20",
                 "2031-09-20",
                 "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.5.0 standard catalog."),
-            2 => new(
+            SecondProfileVersion => new(
                 "2026-11-02",
                 "2031-11-02",
                 "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.6.0 standard catalog."),

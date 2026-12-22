@@ -3,6 +3,9 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the operation sets of the published OpenMath and formula profiles.</summary>
 internal static class MathBlockInterchangeProfiles
 {
+    /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
+    internal const int Profile1OperationCount = 337;
+
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
     internal const int Profile2OperationCount = 675;
 
