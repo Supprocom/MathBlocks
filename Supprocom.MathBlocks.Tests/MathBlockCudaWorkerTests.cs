@@ -871,20 +871,14 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         var operation = MathBlockCatalog.Standard.Get(identifier, 1);
         var unit = operation.RegressionCases[0].Inputs[0].Type.Unit;
         var values = CreateUnitIntervalInputs();
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var input = builder.Input("input-0", MathBlockValue.Scalar(0f, unit).Type);
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, input)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(
-            program,
-            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = MathBlockValue.Scalar(0f, unit) });
+        var cases = values.Select(value => new[] { MathBlockValue.Scalar(value, unit) }).ToArray();
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, [MathBlockValue.Scalar(0f, unit)], cases);
         var failures = new List<string>();
-        foreach (var value in values)
+        for (var index = 0; index < values.Length; index++)
         {
-            MathBlockValue[] inputs = [MathBlockValue.Scalar(value, unit)];
-            compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = inputs[0] });
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
-            var coreclr = operation.Evaluate(inputs);
+            var value = values[index];
+            var cuda = results[index];
+            var coreclr = operation.Evaluate(cases[index]);
             if (!IsExact(coreclr, cuda))
             {
                 failures.Add(string.Create(
