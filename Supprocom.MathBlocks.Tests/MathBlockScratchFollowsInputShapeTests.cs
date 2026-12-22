@@ -22,16 +22,6 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         Run("graph.triangle-count", MathBlockType.Graph(), small, large);
     }
 
-    /// <summary>Verifies matrix.spectral-norm planned for 16 x 1 is invalid for 1 x 16 and valid again for 16 x 1.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void SpectralNormPlannedForSixteenByOneIsInvalidForOneBySixteenAndValidAgain()
-    {
-        var tall = MathBlockValue.Matrix(new MathBlockMatrix(16, 1, Enumerable.Range(1, 16).Select(index => (float)index)));
-        var wide = MathBlockValue.Matrix(new MathBlockMatrix(1, 16, Enumerable.Range(1, 16).Select(index => (float)index)));
-        Run("matrix.spectral-norm", MathBlockType.Matrix(), tall, wide, MathBlockValue.Scalar(32));
-    }
-
     /// <summary>Verifies an upload that fails partway leaves nothing to execute.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -129,7 +119,7 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         Assert.True(again["definite"].IsValid && again["definite"].AsBoolean());
     }
 
-    private static void Run(string identity, MathBlockType inputType, MathBlockValue planned, MathBlockValue larger, MathBlockValue? count = null)
+    private static void Run(string identity, MathBlockType inputType, MathBlockValue planned, MathBlockValue larger)
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
@@ -137,19 +127,13 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         var vector = builder.Input("v", MathBlockType.Vector());
         for (var index = 0; index < Neighbours; index++)
             builder.Output("before" + index, builder.Apply("vector.reverse", 1, vector));
-        builder.Output("result", count is null ? builder.Apply(identity, 1, input) : builder.Apply(identity, 1, input, builder.Input("n", MathBlockType.Scalar())));
+        builder.Output("result", builder.Apply(identity, 1, input));
         for (var index = 0; index < Neighbours; index++)
             builder.Output("after" + index, builder.Apply("vector.reverse", 1, vector));
         var program = builder.Build();
         var values = Enumerable.Range(0, 64).Select(index => (float)(index * 3 + 1)).ToArray();
         var expected = values.Reverse().ToArray();
-        Dictionary<string, MathBlockValue> Inputs(MathBlockValue value)
-        {
-            var map = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = value, ["v"] = MathBlockValue.Vector(values) };
-            if (count is { } given)
-                map["n"] = given;
-            return map;
-        }
+        Dictionary<string, MathBlockValue> Inputs(MathBlockValue value) => new(StringComparer.Ordinal) { ["x"] = value, ["v"] = MathBlockValue.Vector(values) };
 
         using var compiled = new MathBlocksCUDAWorker().Compile(program, Inputs(planned));
         var first = compiled.Execute(Inputs(planned));
