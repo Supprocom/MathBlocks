@@ -25,6 +25,14 @@ public sealed class MathBlockFormulaImportNumberFormTests
 
     private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
 
+    /// <summary>Verifies that any white space around an OpenMath integer, such as a non-breaking space, is trimmed.</summary>
+    [Theory]
+    [InlineData("&#160;5", 5f)]
+    [InlineData("5&#160;", 5f)]
+    [InlineData("&#8195;-12&#8232;", -12f)]
+    public void OpenMathIntegerIsTrimmedOfAnyWhiteSpace(string content, float expected) =>
+        Assert.Equal(Bits(expected), Bits(Omi(content)));
+
     /// <summary>Verifies e-notation: significand and exponent, rounded once, with signs and spaces around the parts.</summary>
     [Theory]
     [InlineData("12.3", "5", "12.3e5")]

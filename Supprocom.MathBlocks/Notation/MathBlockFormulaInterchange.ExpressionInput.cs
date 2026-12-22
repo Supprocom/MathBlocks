@@ -1642,11 +1642,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
     /// <summary>
     /// Reads an OpenMath integer as the OpenMath schema writes it: an optional minus sign, then decimal digits or x and hexadecimal digits
-    /// (0-9, A-F), with white space allowed between the digits. The exact value is rounded once to a 32-bit float.
+    /// (0-9, A-F), with XML white space allowed between the digits. Around the integer any white space is
+    /// trimmed. The exact value is rounded once to a 32-bit float.
     /// </summary>
     private static float ParseOpenMathInteger(string content)
     {
-        var text = content.Trim(XmlWhitespace);
+        var text = content.Trim();
         var failure = $"An OpenMath formula integer is invalid: '{text}' is not a decimal integer or x followed by hexadecimal digits 0-9 and A-F.";
         var position = 0;
         var negative = false;
