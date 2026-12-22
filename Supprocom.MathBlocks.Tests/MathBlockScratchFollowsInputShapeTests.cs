@@ -21,13 +21,13 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         Run("graph.triangle-count", MathBlockType.Graph(), small, large);
     }
 
-    /// <summary>Verifies matrix.spectral-norm planned for 16 x 1 is invalid for 1 x 16 and valid again for 16 x 1.</summary>
+    /// <summary>Verifies matrix.spectral-norm planned for 4 x 4 is invalid for 1 x 16, which has as many values but more columns, and valid again for 4 x 4.</summary>
     [Fact]
-    public void SpectralNormPlannedForSixteenByOneIsInvalidForOneBySixteenAndValidAgain()
+    public void SpectralNormPlannedForFourByFourIsInvalidForOneBySixteenAndValidAgain()
     {
-        var tall = MathBlockValue.Matrix(new MathBlockMatrix(16, 1, Enumerable.Range(1, 16).Select(index => (double)index)));
+        var square = MathBlockValue.Matrix(new MathBlockMatrix(4, 4, Enumerable.Range(1, 16).Select(index => (double)index)));
         var wide = MathBlockValue.Matrix(new MathBlockMatrix(1, 16, Enumerable.Range(1, 16).Select(index => (double)index)));
-        Run("matrix.spectral-norm", MathBlockType.Matrix(), tall, wide, MathBlockValue.Scalar(32));
+        Run("matrix.spectral-norm", MathBlockType.Matrix(), square, wide, MathBlockValue.Scalar(32));
     }
 
     /// <summary>Verifies an upload that fails partway leaves nothing to execute.</summary>
