@@ -1006,7 +1006,7 @@ public static partial class MathBlockOpenMath
                 var elements = GetValueElementCount(children[2], type.Kind);
                 if (elements > maximumValueElements - valueElementCount)
                     throw InvalidFormat("The OpenMath source exceeds the value-element limit.");
-                valueElementCount += elements;
+                valueElementCount += (int)elements;
                 var value = ParseValue(children[2], type, profile);
                 if (builder.Constant(value) != nodeIndex)
                     throw InvalidFormat("The OpenMath constant order is invalid.");
@@ -1208,14 +1208,14 @@ public static partial class MathBlockOpenMath
         return value;
     }
 
-    private static int GetValueElementCount(
+    private static long GetValueElementCount(
         BufferedElement element,
         MathBlockValueKind kind) => kind switch
         {
             MathBlockValueKind.Scalar or
             MathBlockValueKind.Boolean or
             MathBlockValueKind.Complex => 1,
-            MathBlockValueKind.Graph => Math.Max(0, element.Children.Length - 2),
+            MathBlockValueKind.Graph => GetGraphElementCount(element),
             MathBlockValueKind.Vector or
             MathBlockValueKind.Matrix or
             MathBlockValueKind.ComplexVector or
@@ -1225,6 +1225,11 @@ public static partial class MathBlockOpenMath
             MathBlockValueKind.BooleanVector => Math.Max(0, element.Children.Length - 1),
             _ => 0
         };
+
+    // Each vertex takes a place in the results of the graph operations, so it counts like an edge.
+    private static long GetGraphElementCount(BufferedElement element) => element.Children.Length < 2
+        ? 0
+        : (long)Math.Max(0, ParseInteger(element.Children[1])) + element.Children.Length - 2;
 
     private static MathBlockValue ParseVector(
         BufferedElement element,
