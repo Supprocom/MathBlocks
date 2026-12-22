@@ -376,14 +376,23 @@ internal static unsafe class GraphModule
                 case 5:
                     if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
                         break;
-                    if (vertex_count <= 0 || scratch == null)
+                    if (vertex_count <= 0)
+                    {
+                        output->valid = 0;
+                        break;
+                    }
+                    // One vertex needs no scratch (the plan gives it none): the potential is 0.
+                    if (vertex_count == 1)
+                    {
+                        result[0] = 0.0f;
+                        break;
+                    }
+                    if (scratch == null)
                     {
                         output->valid = 0;
                         break;
                     }
                     result[0] = 0.0f;
-                    if (vertex_count == 1)
-                        break;
                 {
                     int size = vertex_count - 1;
                     float* reduced_matrix = scratch;
