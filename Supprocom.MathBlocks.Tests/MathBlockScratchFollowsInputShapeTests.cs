@@ -1,0 +1,90 @@
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>
+/// A program compiled with small inputs and executed with larger ones: an operation whose scratch was planned from the small shapes gives an invalid result, and no other
+/// output changes (eight marked outputs lie before and eight after it). The same program executed again with small inputs is valid again.
+/// </summary>
+public sealed class MathBlockScratchFollowsInputShapeTests
+{
+    private const int Neighbours = 8;
+
+    /// <summary>Verifies graph.triangle-count planned for 4 vertices is invalid for 1000 and valid again for 4.</summary>
+    [Fact]
+    public void TriangleCountPlannedForFourVerticesIsInvalidForAThousandAndValidAgain()
+    {
+        var small = MathBlockValue.Graph(new MathBlockGraph(4, [new MathBlockGraphEdge(0, 1, 1d), new MathBlockGraphEdge(1, 2, 1d), new MathBlockGraphEdge(2, 0, 1d)]));
+        // The same number of edges as the small graph: the capacity of a graph input is its edge count.
+        var edges = new[] { new MathBlockGraphEdge(997, 998, 1d), new MathBlockGraphEdge(998, 999, 1d), new MathBlockGraphEdge(999, 997, 1d) };
+        var large = MathBlockValue.Graph(new MathBlockGraph(1_000, edges));
+        Run("graph.triangle-count", MathBlockType.Graph(), small, large);
+    }
+
+    /// <summary>Verifies matrix.spectral-norm planned for 16 x 1 is invalid for 1 x 16 and valid again for 16 x 1.</summary>
+    [Fact]
+    public void SpectralNormPlannedForSixteenByOneIsInvalidForOneBySixteenAndValidAgain()
+    {
+        var tall = MathBlockValue.Matrix(new MathBlockMatrix(16, 1, Enumerable.Range(1, 16).Select(index => (double)index)));
+        var wide = MathBlockValue.Matrix(new MathBlockMatrix(1, 16, Enumerable.Range(1, 16).Select(index => (double)index)));
+        Run("matrix.spectral-norm", MathBlockType.Matrix(), tall, wide);
+    }
+
+    /// <summary>Verifies an upload that fails partway leaves nothing to execute.</summary>
+    [Fact]
+    public void AFailedUploadLeavesNothingToExecute()
+    {
+        Assert.True(MathBlocksGPUWorker.IsAvailable, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var graph = builder.Input("g", MathBlockType.Graph());
+        var vector = builder.Input("v", MathBlockType.Vector());
+        builder.Output("triangles", builder.Apply("graph.triangle-count", 1, graph));
+        builder.Output("reversed", builder.Apply("vector.reverse", 1, vector));
+        var small = MathBlockValue.Graph(new MathBlockGraph(4, [new MathBlockGraphEdge(0, 1, 1d), new MathBlockGraphEdge(1, 2, 1d), new MathBlockGraphEdge(2, 0, 1d)]));
+        var larger = MathBlockValue.Graph(new MathBlockGraph(1_000, [new MathBlockGraphEdge(0, 1, 1d), new MathBlockGraphEdge(1, 2, 1d), new MathBlockGraphEdge(2, 0, 1d)]));
+        var planned = MathBlockValue.Vector(new double[16]);
+        var tooLong = MathBlockValue.Vector(new double[64]);
+        Dictionary<string, MathBlockValue> Inputs(MathBlockValue g, MathBlockValue v) => new(StringComparer.Ordinal) { ["g"] = g, ["v"] = v };
+
+        using var compiled = new MathBlocksGPUWorker().Compile(builder.Build(), Inputs(small, planned));
+        compiled.UploadInputs(Inputs(small, planned));
+
+        // The first input has its new slot, the second does not fit: the program must not run on the mixture.
+        Assert.ThrowsAny<Exception>(() => compiled.UploadInputs(Inputs(larger, tooLong)));
+        Assert.Throws<InvalidOperationException>(compiled.ExecuteResident);
+    }
+
+    private static void Run(string identity, MathBlockType inputType, MathBlockValue planned, MathBlockValue larger)
+    {
+        Assert.True(MathBlocksGPUWorker.IsAvailable, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var input = builder.Input("x", inputType);
+        var vector = builder.Input("v", MathBlockType.Vector());
+        for (var index = 0; index < Neighbours; index++)
+            builder.Output("before" + index, builder.Apply("vector.reverse", 1, vector));
+        builder.Output("result", builder.Apply(identity, 1, input));
+        for (var index = 0; index < Neighbours; index++)
+            builder.Output("after" + index, builder.Apply("vector.reverse", 1, vector));
+        var program = builder.Build();
+        var values = Enumerable.Range(0, 64).Select(index => (double)(index * 3 + 1)).ToArray();
+        var expected = values.Reverse().ToArray();
+        Dictionary<string, MathBlockValue> Inputs(MathBlockValue value) => new(StringComparer.Ordinal) { ["x"] = value, ["v"] = MathBlockValue.Vector(values) };
+
+        using var compiled = new MathBlocksGPUWorker().Compile(program, Inputs(planned));
+        var first = compiled.Execute(Inputs(planned));
+        var large = compiled.Execute(Inputs(larger));
+        var again = compiled.Execute(Inputs(planned));
+
+        Assert.True(first["result"].IsValid, "The planned shape is valid.");
+        Assert.False(large["result"].IsValid, "The larger shape needs more scratch than planned; the result must be invalid.");
+        Assert.True(again["result"].IsValid, "Planned shapes again: valid again.");
+        Assert.Equal(first["result"].AsScalar(), again["result"].AsScalar());
+        foreach (var run in new[] { first, large, again })
+            foreach (var name in run.Keys.Where(name => name.StartsWith("before", StringComparison.Ordinal) || name.StartsWith("after", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+            {
+                var found = run[name].AsVector().ToArray();
+                var differing = Enumerable.Range(0, Math.Min(found.Length, expected.Length))
+                    .Where(index => BitConverter.DoubleToInt64Bits(found[index]) != BitConverter.DoubleToInt64Bits(expected[index])).ToArray();
+                Assert.True(differing.Length == 0 && found.Length == expected.Length,
+                    $"{name}: {differing.Length} values changed; " + string.Join(", ", differing.Take(4).Select(index => $"[{index}] 0x{BitConverter.DoubleToInt64Bits(expected[index]):X16} -> 0x{BitConverter.DoubleToInt64Bits(found[index]):X16}")));
+            }
+    }
+}
