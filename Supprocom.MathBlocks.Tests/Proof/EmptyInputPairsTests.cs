@@ -31,6 +31,40 @@ public sealed class EmptyInputPairsTests
         "graph.undirected-adjacency-matrix@1", "graph.undirected-laplacian@1", "graph.weighted-degree@1"
     ];
 
+    private static readonly (int Rows, int Columns)[] EmptyShapes = [(0, 0), (0, 3), (3, 0)];
+
+    private static readonly string[] OneMatrix =
+    [
+        "matrix.column-sums@1", "matrix.row-sums@1", "matrix.diagonal@1", "matrix.flatten@1", "matrix.frobenius-norm@1", "matrix.gram@1",
+        "matrix.transpose@1", "matrix.trace@1", "matrix.determinant@1", "matrix.exponential@1", "matrix.inverse@1", "matrix.is-positive-definite@1",
+        "matrix.is-symmetric@1", "matrix.is-totally-nonnegative@1", "matrix.maximal-minors@1", "matrix.principal-minors@1", "matrix.rank@1",
+        "matrix.symmetric-eigenvalues@1", "matrix.smallest-symmetric-eigenvalue@1", "matrix.largest-symmetric-eigenvalue@1",
+        "transport.minimum-assignment@1", "path.signature-level-one@1", "path.signature-level-two@1", "path.signature-level-three@1",
+        "statistics.covariance-matrix@1", "information.mutual-information@1", "point-set.from-matrix@1", "graph.from-directed-adjacency@1"
+    ];
+
+    private static readonly string[] TwoEqualMatrices = ["matrix.add@1", "matrix.subtract@1", "matrix.hadamard-product@1", "matrix.commutator@1"];
+
+    private static readonly string[] MatrixProducts = ["matrix.multiply@1", "tropical.max-plus-multiply@1", "tropical.min-plus-multiply@1"];
+
+    private static readonly string[] MatrixAndVector =
+    [
+        "matrix.append-row@1", "matrix.multiply-vector@1", "matrix.solve@1", "transport.assignment-cost@1", "markov.entropy-production@1"
+    ];
+
+    private static readonly string[] MatrixAndScalar =
+    [
+        "matrix.column@1", "matrix.row@1", "matrix.scale@1", "matrix.integer-power@1", "matrix.perron-value@1", "matrix.perron-vector@1",
+        "matrix.spectral-norm@1", "markov.stationary-distribution@1"
+    ];
+
+    private static readonly string[] SquareMatrix =
+    [
+        "matrix.commutator@1", "matrix.trace@1", "matrix.integer-power@1", "matrix.exponential@1", "matrix.inverse@1", "matrix.solve@1",
+        "matrix.perron-value@1", "matrix.perron-vector@1", "matrix.principal-minors@1", "transport.minimum-assignment@1",
+        "transport.assignment-cost@1"
+    ];
+
     /// <summary>One vector of 0 or 3 elements.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -113,6 +147,65 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>Every operation that takes a matrix, on the shapes 0 x 0, 0 x 3 and 3 x 0.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void MatrixOperationsAgreeOnAnEmptyMatrix()
+    {
+        var failures = new List<string>();
+        foreach (var (rows, columns) in EmptyShapes)
+        {
+            var matrix = Matrix(rows, columns);
+            var transposed = Matrix(columns, rows);
+            foreach (var identity in OneMatrix)
+                Check(identity, [matrix], failures);
+            foreach (var identity in TwoEqualMatrices)
+                Check(identity, [matrix, matrix], failures);
+            foreach (var identity in MatrixProducts)
+            {
+                Check(identity, [matrix, transposed], failures);
+                Check(identity, [matrix, matrix], failures);
+                Check(identity, [matrix, Matrix(2, 2)], failures);
+            }
+
+            Check("matrix.kronecker-product@1", [matrix, matrix], failures);
+            Check("matrix.kronecker-product@1", [matrix, Matrix(2, 2)], failures);
+            Check("transport.coupling-cost@1", [matrix, matrix], failures);
+            Check("transport.coupling-cost@1", [matrix, Matrix(2, 2)], failures);
+            foreach (var length in new[] { 0, rows, columns, 2 }.Distinct())
+            {
+                foreach (var identity in MatrixAndVector)
+                    Check(identity, [matrix, Values(length)], failures);
+            }
+
+            foreach (var scalar in new[] { 0f, 2f })
+            {
+                foreach (var identity in MatrixAndScalar)
+                    Check(identity, [matrix, MathBlockValue.Scalar(scalar)], failures);
+            }
+        }
+
+        // A matrix of two columns and no rows is the empty point set.
+        Check("point-set.from-matrix@1", [Matrix(0, 2)], failures);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>A matrix without rows has one maximal minor, the determinant of the empty matrix.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [Trait("Category", "CudaDevice")]
+    public void TheMaximalMinorOfAMatrixWithoutRowsIsOne(int columns)
+    {
+        var failures = new List<string>();
+        var actual = Check("matrix.maximal-minors@1", [Matrix(0, columns)], failures);
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.NotNull(actual);
+        Assert.True(actual.IsValid);
+        Assert.Equal([1f], actual.AsVector().ToArray());
+    }
+
     /// <summary>A plan made for an empty input refuses a larger input when it is uploaded, and nothing is written.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -130,6 +223,32 @@ public sealed class EmptyInputPairsTests
         _ = Assert.ThrowsAny<Exception>(() => compiled.UploadInputs(larger));
     }
 
+    private static MathBlockValue Matrix(int rows, int columns) =>
+        MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(Ones(rows), Ones(columns)));
+
+    private static float[] Ones(int length) => [.. Enumerable.Repeat(1f, length)];
+
+    private static MathBlockValue Values(int length) =>
+        MathBlockValue.Vector(Enumerable.Range(0, length).Select(position => (float)position));
+
+    // The shapes do not fit the operation. CUDA is invalid then, also where CoreCLR still answers or throws for an empty matrix.
+    private static bool Misfit(string identity, MathBlockValue[] values)
+    {
+        if (values[0].Type.Kind != MathBlockValueKind.Matrix)
+            return false;
+        var first = values[0].AsMatrix();
+        if (SquareMatrix.Contains(identity) && first.Rows != first.Columns)
+            return true;
+        return identity switch
+        {
+            "matrix.multiply@1" or "tropical.max-plus-multiply@1" or "tropical.min-plus-multiply@1" => first.Columns != values[1].AsMatrix().Rows,
+            "matrix.multiply-vector@1" or "matrix.append-row@1" => first.Columns != values[1].AsVector().Count,
+            "matrix.solve@1" or "markov.entropy-production@1" => first.Rows != values[1].AsVector().Count,
+            "transport.coupling-cost@1" => first.Rows != values[1].AsMatrix().Rows || first.Columns != values[1].AsMatrix().Columns,
+            _ => false
+        };
+    }
+
     private static MathBlockValue Vector(string identity, int index, int length)
     {
         var template = MathBlockCudaDeviceModule.GetOperation(identity).RegressionCases[0].Inputs[index];
@@ -138,8 +257,8 @@ public sealed class EmptyInputPairsTests
         return MathBlockValue.Vector(string.Equals(identity, "shape.is-completely-monotone@1", StringComparison.Ordinal) ? values.Reverse() : values, template.Type.Unit);
     }
 
-    // The registered block as a program on CoreCLR against the same program on CUDA.
-    private static void Check(string identity, MathBlockValue[] values, List<string> failures)
+    // The registered block as a program on CoreCLR against the same program on CUDA. Returns what CUDA gave.
+    private static MathBlockValue? Check(string identity, MathBlockValue[] values, List<string> failures)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
@@ -161,11 +280,22 @@ public sealed class EmptyInputPairsTests
         catch (InvalidOperationException)
         {
             // The type rule refuses this pair on CoreCLR; there is nothing to compare.
-            return;
+            return null;
         }
 
         var program = builder.Build();
-        var expected = program.Evaluate(inputs)["result"];
+        var misfit = Misfit(identity, values);
+        MathBlockValue? expected = null;
+        try
+        {
+            expected = program.Evaluate(inputs)["result"];
+        }
+        catch (InvalidOperationException exception)
+        {
+            if (!misfit)
+                failures.Add($"{label}: CoreCLR threw: {exception.Message}");
+        }
+
         MathBlockValue actual;
         try
         {
@@ -174,18 +304,25 @@ public sealed class EmptyInputPairsTests
             holder.ExecuteResident();
             actual = holder.ReadOutputs()["result"];
         }
-        catch (InvalidOperationException exception) when (!expected.IsValid && exception.Message.Contains("CUDA", StringComparison.Ordinal))
+        catch (Exception exception)
         {
-            return;
-        }
-        catch (InvalidOperationException exception)
-        {
-            failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA refused: {exception.Message}");
-            return;
+            // Whatever CoreCLR gives, a result or an invalid value, CUDA gives a value too.
+            if (expected is not null)
+                failures.Add($"{label}: CUDA threw {exception.GetType().Name}: {exception.Message}");
+            return null;
         }
 
-        if (expected.IsValid != actual.IsValid || (expected.IsValid && !Same(expected, actual)))
+        if (misfit)
+        {
+            if (actual.IsValid)
+                failures.Add($"{label}: the shapes do not fit; CUDA {Describe(actual)}");
+        }
+        else if (expected is not null && (expected.IsValid != actual.IsValid || (expected.IsValid && !Same(expected, actual))))
+        {
             failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");
+        }
+
+        return actual;
     }
 
     private static string Shape(MathBlockValue value) => value.Type.Kind == MathBlockValueKind.Graph
@@ -204,6 +341,7 @@ public sealed class EmptyInputPairsTests
         MathBlockValueKind.Vector => value.AsVector().ToArray().Select(item => (long)BitConverter.SingleToInt32Bits(item)),
         MathBlockValueKind.Matrix => new long[] { value.AsMatrix().Rows, value.AsMatrix().Columns }
             .Concat(value.AsMatrix().ToArray().Select(item => (long)BitConverter.SingleToInt32Bits(item))),
+        MathBlockValueKind.PointSet => [value.AsPointSet().Count],
         MathBlockValueKind.Graph => new long[] { value.AsGraph().VertexCount }
             .Concat(value.AsGraph().SelectMany(edge => new long[] { edge.From, edge.To, BitConverter.SingleToInt32Bits(edge.Weight) })),
         _ => [(long)value.Type.Kind]
