@@ -187,19 +187,14 @@ public sealed partial class MathBlockCudaWorkerTests
                             cases.Add([Scalar((x + 0.5f) / 40f), Scalar((left + 0.3f) / 2f), Scalar(tiny)]);
                 break;
         }
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(cases[0]));
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, cases[0], [.. cases]);
         var failures = new List<string>();
         var valid = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = results[index];
             if (coreclr.IsValid)
                 valid++;
             if (!IsExact(coreclr, cuda))
@@ -238,19 +233,14 @@ public sealed partial class MathBlockCudaWorkerTests
                 _ => [MathBlockValue.Scalar(-103.9f + 16.6f * fraction)]
             });
         }
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(cases[0]));
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, cases[0], [.. cases]);
         var failures = new List<string>();
         var subnormal = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = results[index];
             if (coreclr.IsValid && coreclr.AsScalar() != 0f && Math.Abs(coreclr.AsScalar()) < 1.1754943e-38f)
                 subnormal++;
             if (!IsExact(coreclr, cuda))
