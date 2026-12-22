@@ -74,7 +74,9 @@ public sealed class MathBlockFusedExpressionSourceTests
                  })
             Assert.Contains(row, source, StringComparison.Ordinal);
         var elementwise = body[body.IndexOf("// node 34", StringComparison.Ordinal)..body.IndexOf("// node 38", StringComparison.Ordinal)];
-        Assert.DoesNotContain("invalid |= 0x", elementwise, StringComparison.Ordinal);
+        // The only mask bit of the elementwise nodes is for the scalar input they take, the exponent of node 34.
+        Assert.Contains("if (!isfinite(n3)) invalid |= 0x10000000ULL;", elementwise, StringComparison.Ordinal);
+        Assert.Equal(2, elementwise.Split("invalid |= 0x").Length);
         Assert.Contains($"__device__ void {fused.CudaFunctionName}(", source, StringComparison.Ordinal);
         Assert.Contains($"extern \"C\" __global__ void {fused.CudaKernelName}(", source, StringComparison.Ordinal);
         Assert.Equal(source, MathBlockFusedExpression.Create(CreateGoldenProgram()).CudaSource);
