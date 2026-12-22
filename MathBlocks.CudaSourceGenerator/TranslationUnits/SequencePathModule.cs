@@ -1542,7 +1542,8 @@ internal static unsafe class SequencePathModule
                 {
                     int dimension = first->columns;
                     // The size is compared before the products are formed.
-                    long cells = (long)dimension * dimension * dimension;
+                    long square = (long)dimension * dimension;
+                    long cells = square > 2147483647L ? -1L : square * dimension;
                     int count = cells > 2147483647L ? -1 : (int)cells;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;

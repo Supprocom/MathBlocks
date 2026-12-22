@@ -14,6 +14,18 @@ public sealed partial class MathBlockCudaValueCodecLayoutTextTests
     /// <summary>Gets the schema keys of the value kinds whose payload holds floating-point numbers.</summary>
     public static TheoryData<string> Kinds => new() { "scalar", "vector", "matrix", "complex", "complex-vector", "complex-matrix", "point-set" };
 
+    /// <summary>Verifies the complex entry of the layout text states the capacity a complex result needs, and that the codec gives a complex payload no room at capacity 0.</summary>
+    [Fact]
+    public void TheComplexEntryStatesThatAComplexResultNeedsACapacityOfAtLeastOne()
+    {
+        var line = MathBlockCudaValueCodec.SchemaDefinition.Split('\n')
+            .Single(candidate => candidate.StartsWith("complex=", StringComparison.Ordinal));
+        Assert.Contains("count:1", line, StringComparison.Ordinal);
+        Assert.Contains("capacity:at-least-1", line, StringComparison.Ordinal);
+        Assert.Equal(0, MathBlockCudaValueCodec.GetPayloadByteCount(MathBlockValueKind.Complex, 0));
+        Assert.Equal(2 * sizeof(float), MathBlockCudaValueCodec.GetPayloadByteCount(MathBlockValueKind.Complex, 1));
+    }
+
     [GeneratedRegex(":(?:f32|f64)(?![0-9])", RegexOptions.None, 1000)]
     private static partial Regex FloatFieldPattern();
 
