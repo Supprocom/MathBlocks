@@ -37,10 +37,10 @@ internal static unsafe class StatisticsModule
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
@@ -717,7 +717,8 @@ internal static unsafe class StatisticsModule
                 {
                     int rows = first->rows;
                     int columns = first->columns;
-                    mathblocks_sequence_set_matrix_shape(output, columns, columns);
+                    if (!mathblocks_sequence_set_matrix_shape(output, columns, columns))
+                        break;
                     if (rows <= 0 || columns <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -767,7 +768,8 @@ internal static unsafe class StatisticsModule
                 }
                 case 4:
                 {
-                    mathblocks_sequence_set_vector_shape(output, second->count + 1);
+                    if (!mathblocks_sequence_set_vector_shape(output, second->count + 1))
+                        break;
                     for (int index = 1; index < second->count; index++)
                     {
                         if (b[index] <= b[index - 1])

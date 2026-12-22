@@ -131,16 +131,28 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
+    // The one comparison of a result size with the capacity of the output slot. It reads nothing a dispatch writes, so every thread
+    // gets the same answer. An operation writes its output only after a true answer.
     [CudaDevice]
-    private static void mathblocks_set_vector_shape(MathBlockSlot* output, int count)
+    private static bool mathblocks_result_fits(MathBlockSlot* output, long count)
     {
-        output->rows = count;
-        output->count = count;
-        if (count < 0 || count > output->capacity)
+        return count >= 0 && count <= output->capacity;
+    }
+
+    // The shape helpers: every thread may call one; the thread the caller numbers 0 writes the slot (thread 0 of the one-block
+    // phases, no thread of the rows and tail phases), and each caller gets whether the result fits. On false the slot is invalid, holds the size the result needs, and the operation ends without writing its output.
+    [CudaDevice]
+    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count, int thread)
+    {
+        bool fits = mathblocks_result_fits(output, count);
+        if (thread == 0)
         {
-            output->valid = 0;
-            return;
+            output->rows = count;
+            output->count = count;
+            if (!fits)
+                output->valid = 0;
         }
+        return fits;
     }
 
     // Stable bottom-up merge sort of count values, alternating between values and buffer (count doubles each). Returns
@@ -625,7 +637,8 @@ internal static unsafe class VectorModule
         switch (opcode)
         {
             case 0:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -637,7 +650,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 1:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -649,9 +663,10 @@ internal static unsafe class VectorModule
             case 9:
             case 26:
             case 47:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
                 mathblocks_vector_sync(phase);
@@ -669,7 +684,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 3:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
+                if (!mathblocks_set_vector_shape(output, first->count + 1, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -689,7 +705,8 @@ internal static unsafe class VectorModule
                     output->valid = 0;
                 break;
             case 6:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count + second->count);
+                if (!mathblocks_set_vector_shape(output, first->count + second->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -703,9 +720,10 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 7:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     float product = 1.0f;
                     for (int index = 0; output->valid && index < first->count; index++)
                     {
@@ -716,9 +734,10 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 8:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     float sum = 0.0f;
                     for (int index = 0; output->valid && index < first->count; index++)
                     {
@@ -742,9 +761,10 @@ internal static unsafe class VectorModule
             case 11:
             case 15:
             case 20:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
                 mathblocks_vector_sync(phase);
@@ -760,7 +780,8 @@ internal static unsafe class VectorModule
             case 12:
             case 27:
             case 44:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -772,7 +793,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 13:
-                if (thread == 0) mathblocks_set_vector_shape(output, second->count);
+                if (!mathblocks_set_vector_shape(output, second->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < second_count; index += threads)
                 {
@@ -789,7 +811,7 @@ internal static unsafe class VectorModule
             case 14:
                 if (thread == 0 &&
                     (output->scratch_pointer == 0 ||
-                     !mathblocks_vector_geometric_mean_value(a, first->count, result, &output->scalar_value)))
+                     !mathblocks_vector_geometric_mean_value(a, first->count, (float*)output->scratch_pointer, &output->scalar_value)))
                     output->valid = 0;
                 break;
             case 16:
@@ -817,14 +839,15 @@ internal static unsafe class VectorModule
                 if (thread == 0) output->scalar_value = (float)first->count;
                 break;
             case 21:
-                if (thread == 0)
+            {
+                int count = 0;
+                if (!mathblocks_nonnegative_integer(third->scalar_value, &count) || count <= 0 || count > mathblocks_limit_generated_vector_length())
                 {
-                    int count = 0;
-                    if (!mathblocks_nonnegative_integer(third->scalar_value, &count) || count <= 0 || count > mathblocks_limit_generated_vector_length())
-                        output->valid = 0;
-                    else
-                        mathblocks_set_vector_shape(output, count);
+                    if (thread == 0) output->valid = 0;
+                    break;
                 }
+                if (!mathblocks_set_vector_shape(output, count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 if (output->valid)
                 {
@@ -839,6 +862,7 @@ internal static unsafe class VectorModule
                     }
                 }
                 break;
+            }
             case 22:
             case 25:
                 if (thread == 0)
@@ -882,9 +906,10 @@ internal static unsafe class VectorModule
                 break;
             case 28:
             case 29:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     output->scalar_value = opcode == 28
                         ? mathblocks_compensated_absolute_sum(a, first->count)
                         : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
@@ -901,20 +926,19 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 30:
+                if (!mathblocks_set_vector_shape(output, 2, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, 2);
-                    if (output->valid)
-                    {
-                        result[0] = first->scalar_value;
-                        result[1] = second->scalar_value;
-                    }
+                    result[0] = first->scalar_value;
+                    result[1] = second->scalar_value;
                 }
                 break;
             case 31:
             case 41:
             case 45:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -926,7 +950,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 32:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -935,7 +960,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 33:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count + 1);
+                if (!mathblocks_set_vector_shape(output, first->count + 1, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 if (thread == 0 && output->valid)
                 {
@@ -958,7 +984,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 36:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -969,20 +996,23 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 37:
-                if (thread == 0)
+            {
+                int count = 0;
+                if (!mathblocks_nonnegative_integer(second->scalar_value, &count) || count > mathblocks_limit_generated_vector_length())
                 {
-                    int count = 0;
-                    if (!mathblocks_nonnegative_integer(second->scalar_value, &count) || count > mathblocks_limit_generated_vector_length())
-                        output->valid = 0;
-                    else
-                        mathblocks_set_vector_shape(output, count);
+                    if (thread == 0) output->valid = 0;
+                    break;
                 }
+                if (!mathblocks_set_vector_shape(output, count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < output->count; index += threads)
                     result[index] = first_scalar;
                 break;
+            }
             case 38:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -991,7 +1021,8 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 39:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                 {
@@ -1000,9 +1031,10 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 40:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count || first->count != third->count) output->valid = 0;
                 }
                 mathblocks_vector_sync(phase);
@@ -1014,17 +1046,18 @@ internal static unsafe class VectorModule
                 }
                 break;
             case 42:
-                if (thread == 0)
+            {
+                int slice_start = 0;
+                int length = 0;
+                if (!mathblocks_nonnegative_integer(second->scalar_value, &slice_start) ||
+                    !mathblocks_nonnegative_integer(third->scalar_value, &length) ||
+                    slice_start > first->count || length > first->count - slice_start)
                 {
-                    int start = 0;
-                    int length = 0;
-                    if (!mathblocks_nonnegative_integer(second->scalar_value, &start) ||
-                        !mathblocks_nonnegative_integer(third->scalar_value, &length) ||
-                        start > first->count || length > first->count - start)
-                        output->valid = 0;
-                    else
-                        mathblocks_set_vector_shape(output, length);
+                    if (thread == 0) output->valid = 0;
+                    break;
                 }
+                if (!mathblocks_set_vector_shape(output, length, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 if (output->valid)
                 {
@@ -1037,18 +1070,19 @@ internal static unsafe class VectorModule
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                     if (!float.IsFinite(a[index])) Cuda.AtomicExchange(ref output->valid, 0);
                 break;
+            }
             case 43:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
-                {
-                    mathblocks_set_vector_shape(output, first->count);
-                    if (output->valid) mathblocks_copy_and_sort(first, output);
-                }
+                    mathblocks_copy_and_sort(first, output);
                 break;
             case 46:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
-                    if (!output->valid || first->count <= 0)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1069,12 +1103,22 @@ internal static unsafe class VectorModule
                     int count = 0;
                     for (int index = 0; index < first->count; index++)
                     {
+                        // The count goes on past the capacity, the values stop at it. Every distinct value is in the output while the
+                        // count fits; past that the earlier rows of the input answer, so the count stays the needed one.
+                        bool stored = mathblocks_result_fits(output, count);
+                        float* seen = stored ? result : a;
+                        int seen_count = stored ? count : index;
                         bool found = false;
-                        for (int prior = 0; prior < count; prior++)
-                            if (result[prior] == a[index]) { found = true; break; }
-                        if (!found) result[count++] = a[index];
+                        for (int prior = 0; prior < seen_count; prior++)
+                            if (seen[prior] == a[index]) { found = true; break; }
+                        if (found)
+                            continue;
+                        if (mathblocks_result_fits(output, (long)count + 1))
+                            result[count] = a[index];
+                        count++;
                     }
-                    mathblocks_set_vector_shape(output, count);
+                    if (!mathblocks_set_vector_shape(output, count, thread))
+                        break;
                 }
                 break;
             case 50:
@@ -1133,9 +1177,10 @@ internal static unsafe class VectorModule
             case 51:
             case 54:
             case 57:
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 if (thread == 0)
                 {
-                    mathblocks_set_vector_shape(output, first->count);
                     if (first->count != second->count) output->valid = 0;
                 }
                 mathblocks_vector_sync(phase);
@@ -1145,7 +1190,8 @@ internal static unsafe class VectorModule
                         : boolean_a[index] != boolean_b[index];
                 break;
             case 53:
-                if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count, thread))
+                    break;
                 mathblocks_vector_sync(phase);
                 for (int index = output->valid ? row : 2147483647; index < first_count; index += threads)
                     boolean_result[index] = !boolean_a[index];
@@ -1154,9 +1200,17 @@ internal static unsafe class VectorModule
                 if (thread == 0)
                 {
                     int count = 0;
+                    // The count goes on past the capacity, the indices stop at it.
                     for (int index = 0; index < first->count; index++)
-                        if (boolean_a[index]) result[count++] = (float)index;
-                    mathblocks_set_vector_shape(output, count);
+                    {
+                        if (!boolean_a[index])
+                            continue;
+                        if (mathblocks_result_fits(output, (long)count + 1))
+                            result[count] = (float)index;
+                        count++;
+                    }
+                    if (!mathblocks_set_vector_shape(output, count, thread))
+                        break;
                 }
                 break;
             default:
