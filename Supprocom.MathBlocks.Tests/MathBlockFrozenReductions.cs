@@ -145,6 +145,7 @@ internal static class MathBlockFrozenReductions
     public static float PopulationSkewness(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var second = 0f;
         var third = 0f;
@@ -164,6 +165,7 @@ internal static class MathBlockFrozenReductions
     public static float PopulationExcessKurtosis(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var second = 0f;
         var fourth = 0f;

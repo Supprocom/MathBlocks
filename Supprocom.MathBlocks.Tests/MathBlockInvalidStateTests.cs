@@ -60,18 +60,10 @@ public sealed class MathBlockInvalidStateTests
 
             // An intermediate that overflows makes the result invalid. A variance, a standard-deviation product or a distance moment
             // that is infinity used to divide a finite value and give a valid zero (or a valid near-zero) where the true value is not zero.
-            ["statistics.pearson-correlation/variance-overflow"] = ("statistics.pearson-correlation@1", () =>
-                [Vector(1f, 2f, 3f, 4f), Vector(-7.143571252424402f, 3.4e38f, 7.274205695928337f, -9.877113669855383f)]),
-            ["statistics.distance-correlation/moment-overflow"] = ("statistics.distance-correlation@1", () =>
-                [Vector(-6.21e37f, -6.343768537094183f, -5.8364683556946435f), Vector(-5.71e-37f, 36.84280271658108f, 0.9048608060071095f)]),
             ["statistics.linear-slope/variance-overflow"] = ("statistics.linear-slope@1", () =>
                 [Vector(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f), Vector(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)]),
             ["statistics.linear-intercept/variance-overflow"] = ("statistics.linear-intercept@1", () =>
                 [Vector(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f), Vector(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)]),
-            ["statistics.linear-r-squared/variance-overflow"] = ("statistics.linear-r-squared@1", () =>
-                [Vector(1.4e-45f, -1.58e-37f, -17.27875959474386f, -0.8325065752238905f), Vector(-3.496470870518605f, -11.96980468906019f, 9.27e37f, -729.5969940812662f)]),
-            ["statistics.autocorrelation/variance-overflow"] = ("statistics.autocorrelation@1", () =>
-                [Vector(1.2e38f, -4.440892098500626e-16f, -22.450293565523026f, 0.0037950201825623286f), Scalar(2f)]),
             ["geometry.simplicial-depth/coordinate-overflow"] = ("geometry.simplicial-depth@1", () =>
                 [Points((698.0421626654253f, 0.7817012842080717f), (-22.194671885609296f, 3.4e38f), (-3.80572792044629f, -708.0863943344233f)),
                     Points((-0.9999999999999934f, 7.274205695928337f))]),

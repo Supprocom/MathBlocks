@@ -89,9 +89,6 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_distance_correlation_value(float covariance_square, float left_variance_square, float right_variance_square) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -264,6 +261,7 @@ internal static unsafe class WindowModule
     private static float mathblocks_window_distance_row_means(
         [CudaReadOnly] float* values,
         int count,
+        float scale,
         float* row_means)
     {
         float total_mean = 0.0f;
@@ -272,7 +270,7 @@ internal static unsafe class WindowModule
             row_means[row] = 0.0f;
             for (int column = 0; column < count; column++)
             {
-                float distance = MathF.Abs(values[row] - values[column]);
+                float distance = MathF.Abs(values[row] * scale - values[column] * scale);
                 row_means[row] += distance;
                 total_mean += distance;
             }
@@ -297,8 +295,11 @@ internal static unsafe class WindowModule
             return false;
         float* left_means = row_means;
         float* right_means = row_means + count;
-        float left_total = mathblocks_window_distance_row_means(left_values, count, left_means);
-        float right_total = mathblocks_window_distance_row_means(right_values, count, right_means);
+        // Each side has its own scale, as in the block.
+        float left_scale = mathblocks_square_values_scale(left_values, count);
+        float right_scale = mathblocks_square_values_scale(right_values, count);
+        float left_total = mathblocks_window_distance_row_means(left_values, count, left_scale, left_means);
+        float right_total = mathblocks_window_distance_row_means(right_values, count, right_scale, right_means);
         float covariance_square = 0.0f;
         float left_variance_square = 0.0f;
         float right_variance_square = 0.0f;
@@ -306,9 +307,9 @@ internal static unsafe class WindowModule
         {
             for (int column = 0; column < count; column++)
             {
-                float left = MathF.Abs(left_values[row] - left_values[column]) -
+                float left = MathF.Abs(left_values[row] * left_scale - left_values[column] * left_scale) -
                     (left_means[row] + left_means[column] - left_total);
-                float right = MathF.Abs(right_values[row] - right_values[column]) -
+                float right = MathF.Abs(right_values[row] * right_scale - right_values[column] * right_scale) -
                     (right_means[row] + right_means[column] - right_total);
                 covariance_square += left * right;
                 left_variance_square += left * left;
@@ -552,10 +553,7 @@ internal static unsafe class WindowModule
                 }
                 else
                 {
-                    float correlation = mathblocks_statistics_correlation_value(
-                        covariance,
-                        mathblocks_statistics_population_variance(a, count),
-                        mathblocks_statistics_population_variance(b, count));
+                    float correlation = mathblocks_statistics_pearson(a, b, count);
                     *value = source == 6 ? correlation * correlation : correlation;
                 }
                 break;

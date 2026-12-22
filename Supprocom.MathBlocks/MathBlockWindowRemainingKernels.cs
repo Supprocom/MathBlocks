@@ -176,7 +176,7 @@ internal static class MathBlockWindowRemainingKernels
             for (var end = width - 1; end < count; end++)
             {
                 var start = end - width + 1;
-                var result = PairedLinearStatistic.PearsonCorrelationSpan(
+                var result = MathBlockStatistics.PearsonCorrelationSpan(
                     series.Slice(start, sliceLength),
                     series.Slice(start + lag, sliceLength));
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
@@ -250,7 +250,7 @@ internal static class MathBlockWindowRemainingKernels
         {
             Form.PopulationCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right),
             Form.SampleCovariance => MathBlockStatistics.SampleCovarianceSpan(left, right),
-            Form.PearsonCorrelation => PearsonCorrelationSpan(left, right),
+            Form.PearsonCorrelation => MathBlockStatistics.PearsonCorrelationSpan(left, right),
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
             Form.LinearSlope => LinearSlopeSpan(left, right),
             Form.LinearIntercept => MathBlockVectorMath.MeanSpan(right) - LinearSlopeSpan(left, right) * MathBlockVectorMath.MeanSpan(left),
@@ -258,19 +258,9 @@ internal static class MathBlockWindowRemainingKernels
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
 
-        internal static float PearsonCorrelationSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
-        {
-            var leftVariance = MathBlockStatistics.PopulationVarianceSpan(left);
-            var rightVariance = MathBlockStatistics.PopulationVarianceSpan(right);
-            if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-                return Math.NaN;
-            var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-            return Math.IsFinite(denominator) ? MathBlockStatistics.PopulationCovarianceSpan(left, right) / denominator : Math.NaN;
-        }
-
         private static float LinearRSquaredSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
         {
-            var correlation = PearsonCorrelationSpan(left, right);
+            var correlation = MathBlockStatistics.PearsonCorrelationSpan(left, right);
             return correlation * correlation;
         }
 

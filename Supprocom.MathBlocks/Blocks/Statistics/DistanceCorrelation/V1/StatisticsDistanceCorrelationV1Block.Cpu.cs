@@ -11,8 +11,13 @@ public static partial class MathBlockStatistics
         var count = left.Count;
         var leftDistances = new float[count * count];
         var rightDistances = new float[count * count];
-        CenterDistanceMatrix(left, leftDistances);
-        CenterDistanceMatrix(right, rightDistances);
+        // Each side has its own scale, and the ratio does not depend on either.
+        var leftScaled = new float[count];
+        var rightScaled = new float[count];
+        _ = MathBlockSquareScale.Apply(MathBlockSpans.AsSpan(left), leftScaled);
+        _ = MathBlockSquareScale.Apply(MathBlockSpans.AsSpanSecond(right), rightScaled);
+        CenterDistanceMatrix(leftScaled, leftDistances);
+        CenterDistanceMatrix(rightScaled, rightDistances);
         var covarianceSquare = 0f;
         var leftVarianceSquare = 0f;
         var rightVarianceSquare = 0f;

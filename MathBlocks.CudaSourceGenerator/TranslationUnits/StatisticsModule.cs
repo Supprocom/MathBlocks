@@ -211,10 +211,13 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
+        // Each side has its own scale, and the ratio does not depend on either.
+        float left_scale = mathblocks_square_values_scale(left, count);
+        float right_scale = mathblocks_square_values_scale(right, count);
         return mathblocks_statistics_correlation_value(
-            mathblocks_statistics_population_covariance(left, right, count),
-            mathblocks_statistics_population_variance(left, count),
-            mathblocks_statistics_population_variance(right, count));
+            mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale),
+            mathblocks_statistics_scaled_variance(left, count, left_scale),
+            mathblocks_statistics_scaled_variance(right, count, right_scale));
     }
 
     [CudaExternal]
@@ -553,12 +556,14 @@ internal static unsafe class StatisticsModule
     {
         if (count <= 0)
             return false;
-        float mean = mathblocks_statistics_mean(values, count);
+        // The ratio does not depend on the scale, so nothing is scaled back.
+        float scale = mathblocks_square_values_scale(values, count);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float second_moment = 0.0f;
         float higher_moment = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - mean;
+            float difference = values[index] * scale - mean;
             float square = difference * difference;
             second_moment += square;
             higher_moment += kurtosis ? square * square : square * difference;
@@ -741,15 +746,18 @@ internal static unsafe class StatisticsModule
             float* row_means = right_distances + distance_cells;
             int second_owner = 1 % Cuda.BlockDim.X;
             int third_owner = 2 % Cuda.BlockDim.X;
+            // Each side has its own scale, as in MathBlockStatistics.DistanceCorrelation; every thread finds both.
+            float left_scale = mathblocks_square_values_scale(a, distance_count);
+            float right_scale = mathblocks_square_values_scale(b, distance_count);
             for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
             {
                 row_means[row] = 0.0f;
                 for (int column = 0; column < distance_count; column++)
                 {
-                    float distance = MathF.Abs(a[row] - a[column]);
+                    float distance = MathF.Abs(a[row] * left_scale - a[column] * left_scale);
                     left_distances[row * distance_count + column] = distance;
                     row_means[row] += distance;
-                    right_distances[row * distance_count + column] = MathF.Abs(b[row] - b[column]);
+                    right_distances[row * distance_count + column] = MathF.Abs(b[row] * right_scale - b[column] * right_scale);
                 }
                 row_means[row] /= distance_count;
             }
@@ -990,10 +998,7 @@ internal static unsafe class StatisticsModule
                     }
                     else
                     {
-                        float correlation = mathblocks_statistics_correlation_value(
-                            covariance,
-                            mathblocks_statistics_population_variance(a, first->count),
-                            mathblocks_statistics_population_variance(b, first->count));
+                        float correlation = mathblocks_statistics_pearson(a, b, first->count);
                         output->scalar_value = opcode == 8 ? correlation * correlation : correlation;
                     }
                     break;
