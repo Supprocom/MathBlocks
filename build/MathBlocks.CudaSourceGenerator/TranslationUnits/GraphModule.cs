@@ -7,6 +7,9 @@ using Supprocom.CSharp2CUDA;
 internal static unsafe class GraphModule
 {
     [CudaExternal]
+    private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
+
+    [CudaExternal]
     public struct MathBlockSlot
     {
         public double scalar_value;
@@ -36,10 +39,10 @@ internal static unsafe class GraphModule
     private static bool mathblocks_sequence_positive_integer(double value, int* result) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static double mathblocks_square_root(double value) => throw new NotSupportedException();
@@ -259,7 +262,8 @@ internal static unsafe class GraphModule
                 }
                 case 3:
                 case 15:
-                    mathblocks_sequence_set_vector_shape(output, vertex_count);
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
                     for (int index = 0; index < vertex_count; index++)
                         result[index] = 0.0;
                     for (int index = 0; index < first->count; index++)
@@ -283,7 +287,7 @@ internal static unsafe class GraphModule
                         for (int column = 0; column < first->columns; column++)
                             if (row != column && matrix[row * first->columns + column] != 0.0)
                             {
-                                if (edge_count >= output->capacity)
+                                if (!mathblocks_result_fits(output, (long)edge_count + 1))
                                 {
                                     output->count = output->capacity == 2147483647
                                         ? -1
@@ -302,7 +306,8 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 5:
-                    mathblocks_sequence_set_vector_shape(output, vertex_count);
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
                     if (vertex_count <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -415,14 +420,20 @@ internal static unsafe class GraphModule
                             parent[right] = left;
                             rank[left]++;
                         }
-                        selected[selected_count++] = work[index];
+                        // The count is the size of the whole result.
+                        if (mathblocks_result_fits(output, (long)selected_count + 1))
+                            selected[selected_count] = work[index];
+                        selected_count++;
                     }
                     output->rows = vertex_count;
                     output->count = selected_count;
+                    if (!mathblocks_result_fits(output, selected_count))
+                        output->valid = 0;
                     break;
                 }
                 case 9:
-                    mathblocks_sequence_set_vector_shape(output, vertex_count);
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
                     if (vertex_count <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -476,7 +487,8 @@ internal static unsafe class GraphModule
                 case 10:
                 case 12:
                 case 13:
-                    mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count);
+                    if (!mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count))
+                        break;
                     for (int index = 0; index < vertex_count * vertex_count; index++)
                         result[index] = 0.0;
                     for (int index = 0; index < first->count; index++)
@@ -531,7 +543,8 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 14:
-                    mathblocks_sequence_set_vector_shape(output, vertex_count);
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
                     if (scratch == null)
                     {
                         output->valid = 0;
