@@ -82,6 +82,8 @@ public sealed class MathBlockFormulaBuilder
                     break;
                 case FormulaNodeKind.Operation:
                     var inputIndexes = MathBlockCollectionPrimitives.Map(node.Inputs, Resolve);
+                    // UGG override: UGG4003
+                    // Why: only an operation node reaches this line, and its factory takes a non-null operation.
                     result = builder.Apply(node.Operation!.Identifier, node.Operation.Version, inputIndexes);
                     break;
                 default:

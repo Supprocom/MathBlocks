@@ -213,7 +213,7 @@ public static partial class MathBlockVectorMath
         int number,
         int gap)
     {
-        ref var flags = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(available));
+        ref var flags = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(available));
         ref var inputValues = ref MemoryMarshal.GetReference(values);
         ref var rowCounts = ref MemoryMarshal.GetReference(counts);
         ref var prefixRef = ref MemoryMarshal.GetArrayDataReference(prefix);
@@ -270,7 +270,7 @@ public static partial class MathBlockVectorMath
         {
             var c4 = Vector128.LoadUnsafe(ref rowCounts, (nuint)row);
             var zeroCounts = Vector128.Equals(c4, Vector128<float>.Zero).AsInt32();
-            var flagWord = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref flags, row));
+            var flagWord = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref flags, row));
             var v4 = Vector128.LoadUnsafe(ref inputValues, (nuint)row);
             var vMasked = MaskAvailableValues(v4, flagWord);
             var vAbs = vMasked.AsInt32() & signMask;
@@ -702,8 +702,8 @@ public static partial class MathBlockVectorMath
             var continues = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)low), Vector128.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
             var inRange = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
                 & Vector128.LessThan(Vector128.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector128.Create(low) + lanes);
-            var afterSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, high1));
-            var beforeSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, low));
+            var afterSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, high1));
+            var beforeSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, low));
             var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
             var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
             var ok = (inRange.AsUInt32() & finite).AsSingle();
@@ -731,7 +731,7 @@ public static partial class MathBlockVectorMath
         ref var scaledRef = ref MemoryMarshal.GetArrayDataReference(prefixScaled);
         ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
         ref var gapRef = ref MemoryMarshal.GetArrayDataReference(lastGap);
-        ref var validRef = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(valid));
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(valid));
         ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
         var exponent = Vector128.Create(0x7f80_0000u);
         var lanes = Vector128.Create(0, 1, 2, 3);
@@ -744,8 +744,8 @@ public static partial class MathBlockVectorMath
             var continues = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)low), Vector128.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
             var inRange = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
                 & Vector128.LessThan(Vector128.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector128.Create(low) + lanes);
-            var afterSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, high1));
-            var beforeSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, low));
+            var afterSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, high1));
+            var beforeSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, low));
             var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
             var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
             var ok = (inRange.AsUInt32() & finite).AsSingle();
@@ -776,7 +776,7 @@ public static partial class MathBlockVectorMath
         ref var segmentRef = ref MemoryMarshal.GetArrayDataReference(segment);
         ref var gapRef = ref MemoryMarshal.GetArrayDataReference(lastGap);
         ref var resultRef = ref MemoryMarshal.GetReference(result);
-        ref var validRef = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(valid));
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(valid));
         ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
         var fillBlock = Vector128.Create(fill);
         var exponent = Vector128.Create(0x7f80_0000u);
@@ -790,8 +790,8 @@ public static partial class MathBlockVectorMath
             var continues = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)low), Vector128.LoadUnsafe(ref segmentRef, (nuint)(low + 1)));
             var inRange = Vector128.Equals(Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + lowReach + 1)), Vector128.LoadUnsafe(ref segmentRef, (nuint)(row + highReach + 1)))
                 & Vector128.LessThan(Vector128.LoadUnsafe(ref gapRef, (nuint)(row + end)), Vector128.Create(low) + lanes);
-            var afterSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, high1));
-            var beforeSc = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref scaledRef, low));
+            var afterSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, high1));
+            var beforeSc = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref scaledRef, low));
             var difference = ComputePrefixDiff4(after, beforeRaw, continues, afterSc, beforeSc);
             var finite = ~Vector128.Equals(difference.AsUInt32() & exponent, exponent);
             var ok = (inRange.AsUInt32() & finite).AsSingle();

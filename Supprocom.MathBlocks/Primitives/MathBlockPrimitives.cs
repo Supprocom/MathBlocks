@@ -163,6 +163,10 @@ internal static class MathBlockPrimitives
 
     private static float QuietNaN() => FromBits(0x7fc0_0000u);
 
+    // UGG override: UGG4002
+    // Why: a float and a uint have the same size, and every bit pattern is a value of both.
     internal static unsafe uint ToBits(float value) => *(uint*)&value;
+    // UGG override: UGG4002
+    // Why: a float and a uint have the same size, and every bit pattern is a value of both.
     internal static unsafe float FromBits(uint value) => *(float*)&value;
 }

@@ -413,7 +413,7 @@ internal static class MathBlockSimd
         if (BitConverter.IsLittleEndian)
         {
             var packed = (bits * 0x0020_4081u) & 0x0101_0101u;
-            Unsafe.WriteUnaligned(ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(rowValid[index..])), packed);
+            Unsafe.WriteUnaligned(ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid[index..])), packed);
             return;
         }
 

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -395,8 +396,8 @@ public static partial class MathBlockOpenMath
             if (FindInnerException<DecoderFallbackException>(exception) is { } decoder)
                 throw InvalidFormat("The OpenMath UTF-8 source is invalid.", decoder);
             if (FindInnerException<FormatException>(exception) is { } format &&
-                format.Data[DiagnosticCodeKey] is
-                    MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
+                TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(format, DiagnosticCodeKey, out var reported) &&
+                reported == MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
             {
                 throw UnsupportedDocumentContentFormat(exception);
             }
@@ -471,8 +472,8 @@ public static partial class MathBlockOpenMath
             if (FindInnerException<DecoderFallbackException>(exception) is { } decoder)
                 throw InvalidFormat("The OpenMath UTF-8 source is invalid.", decoder);
             if (FindInnerException<FormatException>(exception) is { } format &&
-                format.Data[DiagnosticCodeKey] is
-                    MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
+                TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(format, DiagnosticCodeKey, out var reported) &&
+                reported == MathBlockOpenMathDiagnosticCode.UnsupportedDocumentContent)
             {
                 throw UnsupportedDocumentContentFormat(exception);
             }
@@ -775,7 +776,7 @@ public static partial class MathBlockOpenMath
             column ??= xml.LinePosition > 0 ? xml.LinePosition : null;
         }
         return new MathBlockOpenMathDiagnostic(
-            exception.Data[DiagnosticCodeKey] is MathBlockOpenMathDiagnosticCode code
+            TryReadDiagnostic<MathBlockOpenMathDiagnosticCode>(exception, DiagnosticCodeKey, out var code)
                 ? code
                 : GetDiagnosticCode(exception.Message),
             exception.Message,
@@ -912,12 +913,26 @@ public static partial class MathBlockOpenMath
         };
 #pragma warning restore MA0051
 
+    // Exception.Data is an untyped dictionary; every diagnostic is read from it here.
+    [UnnecessaryGuardGuard.GuardBoundary]
+    private static bool TryReadDiagnostic<T>(Exception exception, string key, [MaybeNullWhen(false)] out T value)
+    {
+        if (exception.Data[key] is T found)
+        {
+            value = found;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
     private static T? GetDiagnosticReference<T>(FormatException exception, string key)
-        where T : class => exception.Data[key] as T;
+        where T : class => TryReadDiagnostic<T>(exception, key, out var value) ? value : null;
 
     private static int? GetDiagnosticInteger(FormatException exception, string key)
     {
-        return exception.Data[key] is System.Int32 value ? value : null;
+        return TryReadDiagnostic<int>(exception, key, out var value) ? value : null;
     }
 
     private static TException? FindInnerException<TException>(Exception exception)
@@ -1548,6 +1563,14 @@ public static partial class MathBlockOpenMath
                 : null;
         private MathBlockOpenMathProfileDescriptor? profile;
         private MathBlockProgramBuilder? builder;
+
+        // UGG override: UGG4003
+        // Why: the root element sets the profile before any element inside it is completed.
+        private MathBlockOpenMathProfileDescriptor RootProfile => profile!;
+
+        // UGG override: UGG4003
+        // Why: the root element sets the builder before any element inside it is completed.
+        private MathBlockProgramBuilder RootBuilder => builder!;
         private int valueElementCount;
         private int nodeCount;
         private bool rootSeen;
@@ -1696,8 +1719,8 @@ public static partial class MathBlockOpenMath
             try
             {
                 result = new MathBlockOpenMathImportResult(
-                    builder!.Build(),
-                    profile!,
+                    RootBuilder.Build(),
+                    RootProfile,
                     operations,
                     occurrences,
                     sourceLocations);
@@ -1713,7 +1736,7 @@ public static partial class MathBlockOpenMath
         {
             try
             {
-                CompleteProgramCore(frame, profile!);
+                CompleteProgramCore(frame, RootProfile);
                 return new ProgramResult(null);
             }
             catch (FormatException exception)
@@ -1766,7 +1789,7 @@ public static partial class MathBlockOpenMath
         {
             try
             {
-                nodeCount = CompleteNodes(frame, profile!);
+                nodeCount = CompleteNodes(frame, RootProfile);
                 return new NodesResult(nodeCount, frame.DeferredError);
             }
             catch (FormatException exception)
@@ -1797,7 +1820,7 @@ public static partial class MathBlockOpenMath
         {
             try
             {
-                CompleteOutputsCore(frame, profile!);
+                CompleteOutputsCore(frame, RootProfile);
                 return new OutputsResult(null);
             }
             catch (FormatException exception)
@@ -1813,6 +1836,8 @@ public static partial class MathBlockOpenMath
                 case ElementRole.Node:
                 case ElementRole.Output:
                 case ElementRole.Buffered:
+                    // UGG override: UGG4002
+                    // Why: a node, an output and a buffered element have only buffered elements as children.
                     parent.AddBufferedChild((BufferedElement)child);
                     break;
                 case ElementRole.Nodes when parent.ChildCount > 0:
@@ -1821,6 +1846,8 @@ public static partial class MathBlockOpenMath
                         parent.RecordError(
                             InvalidFormat("The OpenMath source exceeds the node limit."));
                     }
+                    // UGG override: UGG4002
+                    // Why: a child of another kind is recorded as an invalid node.
                     if (child is not BufferedElement node)
                     {
                         parent.RecordError(InvalidFormat("An OpenMath node is invalid."));
@@ -1832,8 +1859,8 @@ public static partial class MathBlockOpenMath
                             ParseNode(
                                 node,
                                 parent.ChildCount - 1,
-                                builder!,
-                                profile!,
+                                RootBuilder,
+                                RootProfile,
                                 operations,
                                 occurrences,
                                 sourceLocations,
@@ -1846,7 +1873,7 @@ public static partial class MathBlockOpenMath
                                 exception,
                                 node,
                                 parent.ChildCount - 1,
-                                profile!);
+                                RootProfile);
                             parent.RecordError(exception);
                         }
                     }
@@ -1858,6 +1885,8 @@ public static partial class MathBlockOpenMath
                         parent.RecordError(
                             InvalidFormat("The OpenMath source exceeds the output limit."));
                     }
+                    // UGG override: UGG4002
+                    // Why: a child of another kind is recorded as an invalid output.
                     if (child is not BufferedElement output)
                     {
                         parent.RecordError(InvalidFormat("An OpenMath output is invalid."));
@@ -1868,11 +1897,11 @@ public static partial class MathBlockOpenMath
                         {
                             ParseOutput(
                                 output,
-                                builder!,
+                                RootBuilder,
                                 nodeCount,
                                 parent.ChildCount - 1,
                                 sourceLocations,
-                                profile!);
+                                RootProfile);
                         }
                         catch (FormatException exception)
                         {

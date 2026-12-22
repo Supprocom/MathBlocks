@@ -718,6 +718,8 @@ public static partial class MathBlockFormulaInterchange
         }
         try
         {
+            // UGG override: UGG4003
+            // Why: the check of the arguments above leaves a non-null output name here.
             _ = ExportCore(program, outputName!, format, profile);
             return new MathBlockFormulaValidationResult(true, null);
         }
@@ -899,7 +901,7 @@ public static partial class MathBlockFormulaInterchange
             indexes[index] = node.Kind switch
             {
                 MathBlockProgramBuilder.NodeKind.Input =>
-                    builder.Input(node.Name!, node.Type),
+                    builder.Input(node.InputName, node.Type),
                 MathBlockProgramBuilder.NodeKind.Constant =>
                     builder.Constant(node.Value),
                 MathBlockProgramBuilder.NodeKind.Operation =>
@@ -932,9 +934,12 @@ public static partial class MathBlockFormulaInterchange
             if (FindReachableOperationOutside(nodes, reachable, highest) < 0)
                 return highest;
         }
-        var outside = FindReachableOperationOutside(nodes, reachable, highest!);
-        _ = RequireMapping(highest!, nodes[outside].Operation, true);
-        return highest!;
+        // UGG override: UGG4003
+        // Why: the loop over the profiles runs at least once, so a profile has been tried.
+        var tried = highest!;
+        var outside = FindReachableOperationOutside(nodes, reachable, tried);
+        _ = RequireMapping(tried, nodes[outside].Operation, true);
+        return tried;
     }
 
     private static MathBlockFormulaProfileDescriptor RequireReachableProfile(
@@ -1074,7 +1079,7 @@ public static partial class MathBlockFormulaInterchange
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
-                    WriteVariable(writer, frame.NodeIndex, node.Name!, format);
+                    WriteVariable(writer, frame.NodeIndex, node.InputName, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Constant:
                     WriteValue(writer, selection.Profile, frame.NodeIndex, node.Value, format);

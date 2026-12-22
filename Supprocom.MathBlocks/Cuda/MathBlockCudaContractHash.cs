@@ -105,7 +105,7 @@ internal static class MathBlockCudaContractHash
         try
         {
             new Span<byte>((void*)arena, byteCount).Clear();
-            *(MathBlockCudaSlotDescriptor*)arena = slot;
+            *MathBlockCudaValueCodec.View<MathBlockCudaSlotDescriptor>(arena, 0) = slot;
             if (payload.Length != 0)
                 Marshal.Copy(payload, 0, arena + MathBlockCudaSlotLayout.Size, payload.Length);
             var read = MathBlockCudaValueCodec.ReadValue(

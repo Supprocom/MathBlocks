@@ -180,7 +180,7 @@ public static partial class MathBlockVectorMath
         for (var row = scalarFrom - MathBlockSimd.BlockWidth; row >= 0; row -= MathBlockSimd.BlockWidth)
         {
             var nonzero = ~Vector128.Equals(Vector128.Create<float>(predicate[row..]), Vector128<float>.Zero);
-            var flagBytes = Vector128.CreateScalar(Unsafe.ReadUnaligned<uint>(ref Unsafe.As<bool, byte>(ref Unsafe.AsRef(in predicateValid[row])))).AsByte();
+            var flagBytes = Vector128.CreateScalar(MathBlockFlagBytes.Read<uint>(ref MathBlockFlagBytes.Of(ref Unsafe.AsRef(in predicateValid[row])))).AsByte();
             var flags = Vector128.WidenLower(Vector128.WidenLower(flagBytes)).AsInt32();
             var unavailable = Vector128.Equals(flags, Vector128<int>.Zero);
             var stops = nonzero.AsInt32() | unavailable;

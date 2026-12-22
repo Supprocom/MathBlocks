@@ -112,6 +112,14 @@ public sealed class MathBlockProgramBuilder
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
 
+        // UGG override: UGG4003
+        // Why: only an operation node is asked for its operation, and its factory takes a non-null one.
+        public MathBlockOperation AppliedOperation => Operation!;
+
+        // UGG override: UGG4003
+        // Why: only an input node is asked for its name, and its factory takes a non-null one.
+        public string InputName => Name!;
+
         public static NodeDefinition Input(string name, MathBlockType type) => new(NodeKind.Input, type, name);
         public static NodeDefinition Constant(MathBlockValue value) => new(NodeKind.Constant, value.Type, value: value);
         public static NodeDefinition CreateOperation(MathBlockOperation operation, int[] inputs, MathBlockType type) =>

@@ -96,6 +96,8 @@ public static partial class MathBlockOpenMath
             if (FindOperationOutside(program, highest) < 0)
                 return highest;
         }
+        // UGG override: UGG4003
+        // Why: the loop over the profiles runs at least once, so a profile has been tried.
         throw OutsideProfile(program, highest!, true);
     }
 

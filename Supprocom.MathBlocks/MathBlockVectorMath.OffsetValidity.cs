@@ -98,9 +98,9 @@ public static partial class MathBlockVectorMath
         var unavailCarry = -1;
         var running = 0.0;
         ref var xRef = ref MemoryMarshal.GetReference(x);
-        ref var xValidBytes = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(xValid));
+        ref var xValidBytes = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(xValid));
         ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(unavailChunk);
-        ref var flags = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(rowValid));
+        ref var flags = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
         ref var prefRef = ref MemoryMarshal.GetArrayDataReference(prefix);
         ref var scratchRef = ref MemoryMarshal.GetArrayDataReference(quadScratch);
 
@@ -174,7 +174,7 @@ public static partial class MathBlockVectorMath
             var afterVector = Vector128.Create((float)after);
             var lanes = Vector128.Create(0, 1, 2, 3);
             ref var countsRef = ref MemoryMarshal.GetReference(counts);
-            ref var validRef = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(rowValid));
+            ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
             ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
             for (; rel <= chunkRows - MathBlockSimd.BlockWidth; rel += MathBlockSimd.BlockWidth)
             {
@@ -246,7 +246,7 @@ public static partial class MathBlockVectorMath
             {
                 var idx = startIndex + offset;
                 var f4 = Vector128.LoadUnsafe(ref xRef, (nuint)idx);
-                var rawFlags = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref xValidBytes, idx));
+                var rawFlags = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref xValidBytes, idx));
                 if (rawFlags == 0x0101_0101u && !Vector128.EqualsAny(f4.AsInt32() & expMask, expMask))
                 {
                     carryVec.StoreUnsafe(ref unavailDest, (nuint)offset);
@@ -812,7 +812,7 @@ public static partial class MathBlockVectorMath
         var offset = 0;
         for (; offset + 8 <= count; offset += 8)
         {
-            if (Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref flags, startRow + offset)) != 0UL)
+            if (MathBlockFlagBytes.Read<ulong>(ref Unsafe.Add(ref flags, startRow + offset)) != 0UL)
                 return true;
         }
 
@@ -863,11 +863,11 @@ public static partial class MathBlockVectorMath
             var lanes = Vector128.Create(0, 1, 2, 3);
             var none = Vector128.Create(int.MinValue);
             var carryVector = Vector128.Create(carry);
-            ref var validRef = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(xValid));
+            ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(xValid));
             ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(lastUnavailable);
             for (; row <= toRow - MathBlockSimd.BlockWidth; row += MathBlockSimd.BlockWidth)
             {
-                var flagBytes = Vector128.CreateScalar(Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref validRef, row))).AsByte();
+                var flagBytes = Vector128.CreateScalar(MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref validRef, row))).AsByte();
                 var flags = Vector128.WidenLower(Vector128.WidenLower(flagBytes)).AsInt32();
                 var tag = Vector128.ConditionalSelect(Vector128.Equals(flags, Vector128<int>.Zero), Vector128.Create(row) + lanes, none);
                 tag = Vector128.ConditionalSelect(Vector128.Equals(tag, none), Vector128.Shuffle(tag, Vector128.Create(0, 0, 1, 2)), tag);
@@ -924,7 +924,7 @@ public static partial class MathBlockVectorMath
         var lanes = Vector128.Create(0, 1, 2, 3);
         ref var countsRef = ref MemoryMarshal.GetReference(counts);
         ref var unavailRef = ref MemoryMarshal.GetArrayDataReference(lastUnavailable);
-        ref var validRef = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(rowValid));
+        ref var validRef = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
         ref var patterns = ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns);
         for (; row <= lastRow; row += MathBlockSimd.BlockWidth)
         {

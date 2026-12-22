@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks;
@@ -65,8 +66,8 @@ internal static class MathBlockFusedOperations
 
     public static Dictionary<string, string> Excluded => excluded;
 
-    public static bool TryResolve(string identity, out MathBlockFusedOperation operation) =>
-        byIdentity.TryGetValue(identity, out operation!);
+    public static bool TryResolve(string identity, [NotNullWhen(true)] out MathBlockFusedOperation? operation) =>
+        byIdentity.TryGetValue(identity, out operation);
 
     public static float EvaluateNumber(MathBlockFusedOpcode opcode, float first, float second) => opcode switch
     {
