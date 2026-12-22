@@ -14,6 +14,9 @@ using Supprocom.CSharp2CUDA;
 internal static unsafe class ElementwiseModule
 {
     [CudaExternal]
+    private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
+
+    [CudaExternal]
     public struct MathBlockSlot
     {
         public double scalar_value;
@@ -177,7 +180,7 @@ internal static unsafe class ElementwiseModule
             else if (inputs[index]->count != count)
                 valid = false;
         }
-        if (valid && count > output->capacity)
+        if (valid && !mathblocks_result_fits(output, count))
             valid = false;
         mathblocks_elementwise_publish(output, valid, count, thread);
         if (!valid)

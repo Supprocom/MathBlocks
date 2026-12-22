@@ -7,6 +7,9 @@ using Supprocom.CSharp2CUDA;
 internal static unsafe class AdvancedModule
 {
     [CudaExternal]
+    private static bool mathblocks_result_fits(MathBlockSlot* output, long count) => throw new NotSupportedException();
+
+    [CudaExternal]
     public struct MathBlockSlot
     {
         public double scalar_value;
@@ -42,7 +45,7 @@ internal static unsafe class AdvancedModule
     private static bool mathblocks_sequence_positive_integer(double value, int* result) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
     [CudaDevice]
     private static bool mathblocks_advanced_power_of_two(int value)
     {
@@ -153,13 +156,13 @@ internal static unsafe class AdvancedModule
 
         // Lipschitz extensions (McShane, Whitney): every query is an independent output, each one computed by one thread with
         // the serial inner loop in index order (the order of CoreCLR); thread t takes the queries t, t + block size, ...
-        // The domain test reads only inputs, so every thread evaluates it for itself and no thread writes the output slot
+        // The domain test reads only inputs and the capacity of the output slot, so every thread evaluates it for itself and no thread writes the output slot
         // before the barrier; thread 0 sets the shape and the validity in the switch below, as before, after the barrier
         // that makes the results visible to it for the finite check.
         if (opcode == 4 || opcode == 5)
         {
             bool lipschitz_invalid = first->count <= 0 || first->count != second->count || fourth->scalar_value < 0.0;
-            if (!lipschitz_invalid)
+            if (!lipschitz_invalid && mathblocks_result_fits(output, third->count))
             {
                 for (int query = thread; query < third->count; query += (int)Cuda.BlockDim.X)
                 {
@@ -241,7 +244,8 @@ internal static unsafe class AdvancedModule
                             }
                     break;
                 case 2:
-                    mathblocks_sequence_set_vector_shape(output, first->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (!mathblocks_advanced_power_of_two(first->count))
                     {
                         output->valid = 0;
@@ -262,7 +266,8 @@ internal static unsafe class AdvancedModule
                     }
                 {
                     int player_count = mathblocks_advanced_log_two(first->count);
-                    mathblocks_sequence_set_vector_shape(output, player_count);
+                    if (!mathblocks_sequence_set_vector_shape(output, player_count))
+                        break;
                     double denominator = mathblocks_advanced_factorial(player_count);
                     for (int player = 0; player < player_count; player++)
                     {
@@ -283,7 +288,8 @@ internal static unsafe class AdvancedModule
                 }
                 case 4:
                 case 5:
-                    mathblocks_sequence_set_vector_shape(output, third->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, third->count))
+                        break;
                     if (first->count <= 0 || first->count != second->count || fourth->scalar_value < 0.0)
                     {
                         output->valid = 0;
@@ -306,7 +312,8 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 7:
-                    mathblocks_sequence_set_vector_shape(output, first->count + 1);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count + 1))
+                        break;
                     if (first->count <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -354,7 +361,8 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 9:
-                    mathblocks_sequence_set_vector_shape(output, first->rows);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->rows))
+                        break;
                     if (!mathblocks_advanced_transition(a, first->rows, first->columns) || scratch == null)
                     {
                         output->valid = 0;
@@ -382,7 +390,8 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 10:
-                    mathblocks_sequence_set_vector_shape(output, first->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (first->count <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -467,7 +476,8 @@ internal static unsafe class AdvancedModule
                 }
                 case 13:
                 case 16:
-                    mathblocks_sequence_set_vector_shape(output, first->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (first->count <= 0 || scratch == null)
                     {
                         output->valid = 0;
@@ -538,7 +548,8 @@ internal static unsafe class AdvancedModule
                             output->boolean_value = 0;
                     break;
                 case 17:
-                    mathblocks_sequence_set_vector_shape(output, first->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (!mathblocks_advanced_distribution(a, first->count))
                     {
                         output->valid = 0;
@@ -554,7 +565,8 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 18:
-                    mathblocks_sequence_set_vector_shape(output, first->count);
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (first->count != second->count)
                     {
                         output->valid = 0;
