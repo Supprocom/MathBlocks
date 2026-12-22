@@ -6,7 +6,7 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.2.4</Version>
+    <Version>0.2.4.1</Version>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -18,7 +18,9 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;computation-graph;dag;parallel;cpu;cuda;deterministic;numerics</PackageTags>
-    <PackageReleaseNotes>Binds candidate validity masks to output rows and retains static catalog rejections during capacity planning.</PackageReleaseNotes>
+    <PackageReleaseNotes>Security update of 0.2.4.
+Binds candidate validity masks to output rows and retains static catalog rejections during capacity planning.
+Security support until August 2031</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>

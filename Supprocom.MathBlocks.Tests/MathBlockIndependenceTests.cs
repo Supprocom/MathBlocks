@@ -45,16 +45,16 @@ public sealed partial class MathBlockIndependenceTests
         var document = XDocument.Load(projectPath);
         var readme = File.ReadAllText(Path.Combine(root, "README.md"));
 
-        Assert.Equal("0.2.4", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.2.4.1", document.Descendants("Version").Single().Value);
         Assert.Equal("AGPL-3.0-only", document.Descendants("PackageLicenseExpression").Single().Value);
         Assert.Contains(
             "Binds candidate validity masks to output rows",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 2, 4, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(new Version(0, 2, 4, 1), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Parallel proposal waves", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.2.4",
+            "dotnet add package Supprocom.MathBlocks --version 0.2.4.1",
             readme,
             StringComparison.Ordinal);
         Assert.DoesNotContain("--version 0.1.", readme, StringComparison.Ordinal);
