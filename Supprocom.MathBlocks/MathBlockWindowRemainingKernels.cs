@@ -176,7 +176,7 @@ internal static class MathBlockWindowRemainingKernels
             for (var end = width - 1; end < count; end++)
             {
                 var start = end - width + 1;
-                var result = PairedLinearStatistic.PearsonCorrelationSpan(
+                var result = MathBlockStatistics.PearsonCorrelationSpan(
                     series.Slice(start, sliceLength),
                     series.Slice(start + lag, sliceLength));
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
@@ -250,45 +250,26 @@ internal static class MathBlockWindowRemainingKernels
         {
             Form.PopulationCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right),
             Form.SampleCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right) * left.Length / (left.Length - 1f),
-            Form.PearsonCorrelation => PearsonCorrelationSpan(left, right),
+            Form.PearsonCorrelation => MathBlockStatistics.PearsonCorrelationSpan(left, right),
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
-            Form.LinearSlope => LinearSlopeSpan(left, right),
-            Form.LinearIntercept => MathBlockVectorMath.MeanSpan(right) - LinearSlopeSpan(left, right) * MathBlockVectorMath.MeanSpan(left),
+            Form.LinearSlope => MathBlockStatistics.LinearSlopeSpan(left, right),
+            Form.LinearIntercept => MathBlockStatistics.LinearInterceptSpan(left, right),
             Form.WeightedMean => MathBlockVectorMath.DotSpan(left, right, MathBlockWindowScratch.Products(left.Length)) / MathBlockVectorMath.SumSpan(right),
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
 
-        internal static float PearsonCorrelationSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
-        {
-            var leftVariance = MathBlockStatistics.PopulationVarianceSpan(left);
-            var rightVariance = MathBlockStatistics.PopulationVarianceSpan(right);
-            if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-                return Math.NaN;
-            var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-            return Math.IsFinite(denominator) ? MathBlockStatistics.PopulationCovarianceSpan(left, right) / denominator : Math.NaN;
-        }
-
         private static float LinearRSquaredSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
         {
-            var correlation = PearsonCorrelationSpan(left, right);
+            var correlation = MathBlockStatistics.PearsonCorrelationSpan(left, right);
             return correlation * correlation;
-        }
-
-        private static float LinearSlopeSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
-        {
-            var variance = MathBlockStatistics.PopulationVarianceSpan(left);
-            return Math.IsFinite(variance) ? MathBlockStatistics.PopulationCovarianceSpan(left, right) / variance : Math.NaN;
         }
     }
 
     // 16-17. window.statistics.population-variance and window.statistics.sample-variance.
     internal sealed class Variance(bool sample) : MathBlockWindowSliceKernel
     {
-        protected override float Evaluate(ReadOnlySpan<float> window)
-        {
-            var population = MathBlockStatistics.PopulationVarianceSpan(window);
-            return sample ? MathBlockStatistics.SampleVarianceFromPopulation(population, window.Length) : population;
-        }
+        protected override float Evaluate(ReadOnlySpan<float> window) =>
+            sample ? MathBlockStatistics.SampleVarianceSpan(window) : MathBlockStatistics.PopulationVarianceSpan(window);
     }
 
     // 18. window.path.recurrence-rate.

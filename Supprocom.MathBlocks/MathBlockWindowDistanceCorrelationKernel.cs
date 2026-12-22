@@ -8,23 +8,28 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
     protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
+        // Each side has its own scale, as in the block.
+        var leftScaled = MathBlockWindowScratch.Sorted(count);
+        var rightScaled = MathBlockWindowScratch.SortWork(count);
+        _ = MathBlockSquareScale.Apply(left, leftScaled);
+        _ = MathBlockSquareScale.Apply(right, rightScaled);
         var leftMeans = MathBlockWindowScratch.LeftScratch(count)[..count];
         var rightMeans = MathBlockWindowScratch.RightScratch(count)[..count];
-        var leftTotal = RowMeans(left, leftMeans);
-        var rightTotal = RowMeans(right, rightMeans);
+        var leftTotal = RowMeans(leftScaled, leftMeans);
+        var rightTotal = RowMeans(rightScaled, rightMeans);
         var covarianceSquare = 0f;
         var leftVarianceSquare = 0f;
         var rightVarianceSquare = 0f;
         for (var row = 0; row < count; row++)
         {
-            var leftRow = left[row];
-            var rightRow = right[row];
+            var leftRow = leftScaled[row];
+            var rightRow = rightScaled[row];
             var leftRowMean = leftMeans[row];
             var rightRowMean = rightMeans[row];
             for (var column = 0; column < count; column++)
             {
-                var leftCentered = Math.Abs(leftRow - left[column]) - (leftRowMean + leftMeans[column] - leftTotal);
-                var rightCentered = Math.Abs(rightRow - right[column]) - (rightRowMean + rightMeans[column] - rightTotal);
+                var leftCentered = Math.Abs(leftRow - leftScaled[column]) - (leftRowMean + leftMeans[column] - leftTotal);
+                var rightCentered = Math.Abs(rightRow - rightScaled[column]) - (rightRowMean + rightMeans[column] - rightTotal);
                 covarianceSquare += leftCentered * rightCentered;
                 leftVarianceSquare += leftCentered * leftCentered;
                 rightVarianceSquare += rightCentered * rightCentered;
@@ -36,8 +41,6 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         leftVarianceSquare /= squareCount;
         rightVarianceSquare /= squareCount;
         var denominator = Math.Sqrt(leftVarianceSquare * rightVarianceSquare);
-        if (!Math.IsFinite(covarianceSquare) || !Math.IsFinite(leftVarianceSquare) || !Math.IsFinite(rightVarianceSquare) || !Math.IsFinite(denominator))
-            return Math.NaN;
         return Math.Sqrt(covarianceSquare / denominator);
     }
 

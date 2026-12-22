@@ -65,15 +65,15 @@ public sealed partial class MathBlockCudaWorkerTests
         ["geometry.delaunay-graph"] = Single(
             "geometry.delaunay-graph",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["geometry.gabriel-graph"] = Single(
             "geometry.gabriel-graph",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["topology.zero-dimensional-persistence"] = Single(
             "topology.zero-dimensional-persistence",
             [PointValues((0f, 0f), (1f, 0f), (0f, 1f))],
-            [PointValues((0f, 0f), (1e25f, 0f), (0f, 1e25f))]),
+            [PointValues((-3e38f, -3e38f), (3e38f, 3e38f), (3e38f, -3e38f))]),
         ["combinatorics.nonempty-subset-sums"] = Single(
             "combinatorics.nonempty-subset-sums",
             [MathBlockValue.Vector([1f, 2f])],
@@ -354,33 +354,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 "window-valid.path.maximum-relative-decline", Values(-0f, 2f, 0f, -0f, 0f, 1.25f)),
             ["window.path.maximum-relative-decline/zero-maximum"] = () => WindowFormCase(
                 "window.path.maximum-relative-decline", Values(-0f, 2f, 0f, -0f, 0f, 1.25f)),
-            // An intermediate that overflows makes the result invalid on both sides (a variance, a standard-deviation product or a
-            // distance moment that is an infinity used to divide a finite value and give a valid zero on both).
-            ["statistics.pearson-correlation/variance-overflow"] = () => Standalone(
-                "statistics.pearson-correlation", Values(1f, 2f, 3f, 4f),
-                Values(-7.143571252424402f, 3.4e38f, 7.274205695928337f, -9.877113669855383f)),
-            ["statistics.distance-correlation/moment-overflow"] = () => Standalone(
-                "statistics.distance-correlation",
-                Values(-6.21e37f, -6.343768537094183f, -5.8364683556946435f),
-                Values(-5.71e-37f, 36.84280271658108f, 0.9048608060071095f)),
-            ["statistics.linear-slope/variance-overflow"] = () => Standalone(
-                "statistics.linear-slope",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)),
-            ["statistics.linear-intercept/variance-overflow"] = () => Standalone(
-                "statistics.linear-intercept",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f)),
-            ["statistics.linear-r-squared/variance-overflow"] = () => Standalone(
-                "statistics.linear-r-squared",
-                Values(1.4e-45f, -1.58e-37f, -17.27875959474386f, -0.8325065752238905f),
-                Values(-3.496470870518605f, -11.96980468906019f, 9.27e37f, -729.5969940812662f)),
-            ["statistics.autocorrelation/variance-overflow"] = () => Standalone(
-                "statistics.autocorrelation",
-                Values(1.2e38f, -4.440892098500626e-16f, -22.450293565523026f, 0.0037950201825623286f),
-                MathBlockValue.Scalar(2f)),
-            ["vector.standardize/variance-overflow"] = () => Standalone(
-                "vector.standardize", Values(3.4e38f, -9.05e29f, 710.0904103212077f)),
             ["geometry.simplicial-depth/coordinate-overflow"] = () => Standalone(
                 "geometry.simplicial-depth",
                 PointValues((698.0421626654253f, 0.7817012842080717f), (-22.194671885609296f, 3.4e38f), (-3.80572792044629f, -708.0863943344233f)),
@@ -390,27 +363,6 @@ public sealed partial class MathBlockCudaWorkerTests
                 PointValues((1f, 1f)), PointValues((1e25f, 0f), (0f, 1e25f), (0f, 0f))),
             ["geometry.halfspace-depth/nan-cross-product"] = () => Standalone(
                 "geometry.halfspace-depth", PointValues((1e25f, 1e25f), (1.09e25f, 1.09e25f)), PointValues((0f, 0f))),
-            // The window forms apply the same rule to every window (the first window with an overflowing variance is invalid).
-            ["window.statistics.pearson-correlation/variance-overflow"] = () => WindowSeriesCase(
-                "window.statistics.pearson-correlation",
-                Values(1f, 2f, 3f, 4f, 5f, 6f), Values(-7.143571252424402f, 3.4e38f, 7.274205695928337f, -9.877113669855383f, 2f, 3f)),
-            ["window-valid.statistics.distance-correlation/moment-overflow"] = () => WindowSeriesCase(
-                "window-valid.statistics.distance-correlation",
-                Values(-6.21e37f, -6.343768537094183f, -5.8364683556946435f, 1f, 2f, 3f),
-                Values(-5.71e-37f, 36.84280271658108f, 0.9048608060071095f, 5f, 6f, 8f)),
-            ["window.statistics.linear-slope/variance-overflow"] = () => WindowSeriesCase(
-                "window.statistics.linear-slope",
-                Values(7.114245152862294f, -6.21e37f, -728.0038665276926f, 4.224291341469105f, 1f, 2f),
-                Values(0.4953195529423522f, 0.7783700051634825f, 118f, -720.3804674671959f, 3f, 4f)),
-            ["window-valid.statistics.linear-r-squared/variance-overflow"] = () => WindowSeriesCase(
-                "window-valid.statistics.linear-r-squared",
-                Values(1.4e-45f, -1.58e-37f, -17.27875959474386f, -0.8325065752238905f, 1f, 2f),
-                Values(-3.496470870518605f, -11.96980468906019f, 9.27e37f, -729.5969940812662f, 3f, 4f)),
-            ["window.statistics.autocorrelation/variance-overflow"] = () => WindowSeriesCase(
-                "window.statistics.autocorrelation",
-                Values(1.2e38f, -4.440892098500626e-16f, -22.450293565523026f, 0.0037950201825623286f, 1f, 2f)),
-            ["window.vector.standardize/variance-overflow"] = () => WindowSeriesCase(
-                "window.vector.standardize", Values(3.4e38f, -9.05e29f, 710.0904103212077f, 1f, 2f, 4f)),
             ["combinatorics.nonempty-subset-sums/21-values"] = () => Standalone(
                 "combinatorics.nonempty-subset-sums", Values([.. Enumerable.Range(1, 21).Select(value => (float)value)])),
             ["cooperative.shapley-values/length-3"] = () => Standalone("cooperative.shapley-values", Values(1f, 2f, 3f)),

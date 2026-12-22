@@ -40,6 +40,9 @@ internal static unsafe class SequencePathModule
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_maximum(float first, float second) => throw new NotSupportedException();
 
     public struct MathBlockSequencePathRun
@@ -1325,17 +1328,25 @@ internal static unsafe class SequencePathModule
                             break;
                         for (int start = 0; start < output->count; start++)
                         {
+                            float largest = 0.0f;
+                            for (int index = 0; index < width; index++)
+                            {
+                                float magnitude = MathF.Abs(a[start + index]);
+                                if (magnitude > largest || float.IsNaN(magnitude))
+                                    largest = magnitude;
+                            }
+                            float scale = mathblocks_square_scale(largest, 16);
                             float mean = 0.0f;
                             for (int index = 0; index < width; index++)
-                                mean += a[start + index];
+                                mean += a[start + index] * scale;
                             mean /= width;
                             float sum_squares = 0.0f;
                             for (int index = 0; index < width; index++)
                             {
-                                float difference = a[start + index] - mean;
+                                float difference = a[start + index] * scale - mean;
                                 sum_squares += difference * difference;
                             }
-                            float deviation = mathblocks_square_root(sum_squares / width);
+                            float deviation = mathblocks_square_root(sum_squares / width) / scale;
                             result[start] = opcode == 8 ? deviation : deviation * deviation;
                             if (!float.IsFinite(result[start]))
                                 output->valid = 0;

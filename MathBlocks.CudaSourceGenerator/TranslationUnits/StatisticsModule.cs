@@ -25,6 +25,15 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -53,18 +62,65 @@ internal static unsafe class StatisticsModule
         return mathblocks_compensated_sum(values, count) / count;
     }
 
+    // The population variance of the values times scale, the loop of the variances and the standard deviations.
     [CudaDevice]
-    private static float mathblocks_statistics_population_variance(
+    private static float mathblocks_statistics_scaled_variance(
         [CudaReadOnly] float* values,
-        int count)
+        int count,
+        float scale)
     {
-        float mean = mathblocks_statistics_mean(values, count);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - mean;
+            float difference = values[index] * scale - mean;
             sum += difference * difference;
         }
+        return sum / count;
+    }
+
+    // The population or sample variance: that of the values times their scale, divided by the scale twice.
+    [CudaDevice]
+    private static float mathblocks_statistics_variance(
+        [CudaReadOnly] float* values,
+        int count,
+        bool sample)
+    {
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        float variance = mathblocks_statistics_scaled_variance(values, count, scale);
+        if (sample)
+            variance = variance * count / (count - 1.0f);
+        return variance / scale / scale;
+    }
+
+    // The population or sample standard deviation: the root of the variance of the scaled values, divided by the scale.
+    [CudaDevice]
+    private static float mathblocks_statistics_standard_deviation(
+        [CudaReadOnly] float* values,
+        int count,
+        bool sample)
+    {
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        float variance = mathblocks_statistics_scaled_variance(values, count, scale);
+        if (sample)
+            variance = variance * count / (count - 1.0f);
+        return mathblocks_square_root(variance) / scale;
+    }
+
+    // The population covariance of the left values times left_scale and the right values times right_scale.
+    [CudaDevice]
+    private static float mathblocks_statistics_scaled_covariance(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        int count,
+        float left_scale,
+        float right_scale)
+    {
+        float left_mean = mathblocks_scaled_sum(left, count, left_scale) / count;
+        float right_mean = mathblocks_scaled_sum(right, count, right_scale) / count;
+        float sum = 0.0f;
+        for (int index = 0; index < count; index++)
+            sum += (left[index] * left_scale - left_mean) * (right[index] * right_scale - right_mean);
         return sum / count;
     }
 
@@ -74,36 +130,54 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
-        float left_mean = mathblocks_statistics_mean(left, count);
-        float right_mean = mathblocks_statistics_mean(right, count);
-        float sum = 0.0f;
-        for (int index = 0; index < count; index++)
-            sum += (left[index] - left_mean) * (right[index] - right_mean);
-        return sum / count;
+        return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
     }
 
-    // covariance / variance, or NaN (invalid) when the variance overflowed: dividing by an infinity would give a finite zero.
+    // MathBlockStatistics.ScaledLinearSlope: the slope of y against x times x_scale.
     [CudaDevice]
-    private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance)
+    private static float mathblocks_statistics_scaled_slope(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count,
+        float x_scale)
     {
-        if (!float.IsFinite(variance))
-            return mathblocks_quiet_nan();
-        return covariance / variance;
+        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, 1.0f) /
+            mathblocks_statistics_scaled_variance(x, count, x_scale);
     }
 
-    // covariance / (sd(left) * sd(right)), or NaN (invalid) when a variance or the product of the two standard deviations overflowed.
+    // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
+    [CudaDevice]
+    private static float mathblocks_statistics_linear_slope(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count)
+    {
+        float x_scale = mathblocks_square_values_scale(x, count, 47);
+        return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
+    }
+
+    // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
+    [CudaDevice]
+    private static float mathblocks_statistics_linear_intercept(
+        [CudaReadOnly] float* x,
+        [CudaReadOnly] float* y,
+        int count)
+    {
+        float x_scale = mathblocks_square_values_scale(x, count, 47);
+        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
+        float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
+        return mathblocks_statistics_mean(y, count) - slope * x_mean;
+    }
+
+    // covariance / (sd(left) * sd(right)).
     [CudaDevice]
     private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance)
     {
-        if (!float.IsFinite(left_variance) || !float.IsFinite(right_variance))
-            return mathblocks_quiet_nan();
         float denominator = mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance);
-        if (!float.IsFinite(denominator))
-            return mathblocks_quiet_nan();
         return covariance / denominator;
     }
 
-    // The distance correlation from the three moments, or NaN (invalid) when a moment or the product of the two variances overflowed.
+    // The distance correlation from the three moments.
     [CudaDevice]
     private static float mathblocks_statistics_distance_correlation_value(
         float covariance_square,
@@ -111,9 +185,6 @@ internal static unsafe class StatisticsModule
         float right_variance_square)
     {
         float denominator = mathblocks_square_root(left_variance_square * right_variance_square);
-        if (!float.IsFinite(covariance_square) || !float.IsFinite(left_variance_square) ||
-            !float.IsFinite(right_variance_square) || !float.IsFinite(denominator))
-            return mathblocks_quiet_nan();
         return mathblocks_square_root(covariance_square / denominator);
     }
 
@@ -123,10 +194,13 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
+        // Each side has its own scale, and the ratio does not depend on either.
+        float left_scale = mathblocks_square_values_scale(left, count, 16);
+        float right_scale = mathblocks_square_values_scale(right, count, 16);
         return mathblocks_statistics_correlation_value(
-            mathblocks_statistics_population_covariance(left, right, count),
-            mathblocks_statistics_population_variance(left, count),
-            mathblocks_statistics_population_variance(right, count));
+            mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale),
+            mathblocks_statistics_scaled_variance(left, count, left_scale),
+            mathblocks_statistics_scaled_variance(right, count, right_scale));
     }
 
     [CudaExternal]
@@ -465,12 +539,14 @@ internal static unsafe class StatisticsModule
     {
         if (count <= 0)
             return false;
-        float mean = mathblocks_statistics_mean(values, count);
+        // The ratio does not depend on the scale, so nothing is scaled back.
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float second_moment = 0.0f;
         float higher_moment = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - mean;
+            float difference = values[index] * scale - mean;
             float square = difference * difference;
             second_moment += square;
             higher_moment += kurtosis ? square * square : square * difference;
@@ -613,15 +689,18 @@ internal static unsafe class StatisticsModule
             float* row_means = right_distances + distance_cells;
             int second_owner = 1 % Cuda.BlockDim.X;
             int third_owner = 2 % Cuda.BlockDim.X;
+            // Each side has its own scale, as in MathBlockStatistics.DistanceCorrelation; every thread finds both.
+            float left_scale = mathblocks_square_values_scale(a, distance_count, 16);
+            float right_scale = mathblocks_square_values_scale(b, distance_count, 16);
             for (int row = thread; row < distance_count; row += Cuda.BlockDim.X)
             {
                 row_means[row] = 0.0f;
                 for (int column = 0; column < distance_count; column++)
                 {
-                    float distance = MathF.Abs(a[row] - a[column]);
+                    float distance = MathF.Abs(a[row] * left_scale - a[column] * left_scale);
                     left_distances[row * distance_count + column] = distance;
                     row_means[row] += distance;
-                    right_distances[row * distance_count + column] = MathF.Abs(b[row] - b[column]);
+                    right_distances[row * distance_count + column] = MathF.Abs(b[row] * right_scale - b[column] * right_scale);
                 }
                 row_means[row] /= distance_count;
             }
@@ -843,31 +922,24 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    float covariance = mathblocks_statistics_population_covariance(a, b, first->count);
                     if (opcode == 12 || opcode == 20)
                     {
+                        float covariance = mathblocks_statistics_population_covariance(a, b, first->count);
                         output->scalar_value = opcode == 12
                             ? covariance
                             : covariance * first->count / (first->count - 1.0f);
                     }
                     else if (opcode == 9)
                     {
-                        output->scalar_value = mathblocks_statistics_quotient_by_variance(
-                            covariance, mathblocks_statistics_population_variance(a, first->count));
+                        output->scalar_value = mathblocks_statistics_linear_slope(a, b, first->count);
                     }
                     else if (opcode == 7)
                     {
-                        float slope = mathblocks_statistics_quotient_by_variance(
-                            covariance, mathblocks_statistics_population_variance(a, first->count));
-                        output->scalar_value = mathblocks_statistics_mean(b, first->count) -
-                            slope * mathblocks_statistics_mean(a, first->count);
+                        output->scalar_value = mathblocks_statistics_linear_intercept(a, b, first->count);
                     }
                     else
                     {
-                        float correlation = mathblocks_statistics_correlation_value(
-                            covariance,
-                            mathblocks_statistics_population_variance(a, first->count),
-                            mathblocks_statistics_population_variance(b, first->count));
+                        float correlation = mathblocks_statistics_pearson(a, b, first->count);
                         output->scalar_value = opcode == 8 ? correlation * correlation : correlation;
                     }
                     break;
@@ -908,12 +980,12 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    float variance = mathblocks_statistics_population_variance(a, first->count);
-                    if (opcode == 21 || opcode == 22)
-                        variance = variance * first->count / (first->count - 1.0f);
-                    output->scalar_value = opcode == 15 || opcode == 21
-                        ? mathblocks_square_root(variance)
-                        : variance;
+                    if (opcode == 15 || opcode == 21)
+                    {
+                        output->scalar_value = mathblocks_statistics_standard_deviation(a, first->count, opcode == 21);
+                        break;
+                    }
+                    output->scalar_value = mathblocks_statistics_variance(a, first->count, opcode == 22);
                     break;
                 }
                 case 17:
@@ -928,8 +1000,7 @@ internal static unsafe class StatisticsModule
                     break;
                 }
                 case 19:
-                    output->scalar_value = mathblocks_square_root(
-                        mathblocks_compensated_product_sum(a, a, first->count) / first->count);
+                    output->scalar_value = mathblocks_root_mean_square(a, first->count);
                     break;
                 case 23:
                 {

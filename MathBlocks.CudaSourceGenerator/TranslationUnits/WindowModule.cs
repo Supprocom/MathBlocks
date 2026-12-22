@@ -38,6 +38,33 @@ internal static unsafe class WindowModule
     private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_variance([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_population_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_linear_slope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_linear_intercept([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_standard_deviation([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -54,21 +81,6 @@ internal static unsafe class WindowModule
 
     [CudaExternal]
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_mean([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_population_variance([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_population_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_distance_correlation_value(float covariance_square, float left_variance_square, float right_variance_square) => throw new NotSupportedException();
@@ -243,6 +255,7 @@ internal static unsafe class WindowModule
     private static float mathblocks_window_distance_row_means(
         [CudaReadOnly] float* values,
         int count,
+        float scale,
         float* row_means)
     {
         float total_mean = 0.0f;
@@ -251,7 +264,7 @@ internal static unsafe class WindowModule
             row_means[row] = 0.0f;
             for (int column = 0; column < count; column++)
             {
-                float distance = MathF.Abs(values[row] - values[column]);
+                float distance = MathF.Abs(values[row] * scale - values[column] * scale);
                 row_means[row] += distance;
                 total_mean += distance;
             }
@@ -276,8 +289,11 @@ internal static unsafe class WindowModule
             return false;
         float* left_means = row_means;
         float* right_means = row_means + count;
-        float left_total = mathblocks_window_distance_row_means(left_values, count, left_means);
-        float right_total = mathblocks_window_distance_row_means(right_values, count, right_means);
+        // Each side has its own scale, as in the block.
+        float left_scale = mathblocks_square_values_scale(left_values, count, 16);
+        float right_scale = mathblocks_square_values_scale(right_values, count, 16);
+        float left_total = mathblocks_window_distance_row_means(left_values, count, left_scale, left_means);
+        float right_total = mathblocks_window_distance_row_means(right_values, count, right_scale, right_means);
         float covariance_square = 0.0f;
         float left_variance_square = 0.0f;
         float right_variance_square = 0.0f;
@@ -285,9 +301,9 @@ internal static unsafe class WindowModule
         {
             for (int column = 0; column < count; column++)
             {
-                float left = MathF.Abs(left_values[row] - left_values[column]) -
+                float left = MathF.Abs(left_values[row] * left_scale - left_values[column] * left_scale) -
                     (left_means[row] + left_means[column] - left_total);
-                float right = MathF.Abs(right_values[row] - right_values[column]) -
+                float right = MathF.Abs(right_values[row] * right_scale - right_values[column] * right_scale) -
                     (right_means[row] + right_means[column] - right_total);
                 covariance_square += left * right;
                 left_variance_square += left * left;
@@ -437,24 +453,24 @@ internal static unsafe class WindowModule
     {
         if (count <= 0)
             return false;
-        // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, but without
-        // its branch on the variance (an overflowed variance makes the deviation NaN there; here it makes the window
-        // invalid) and without a return at the first quotient that is not finite, so that every row takes the same path
-        // whatever the values. The variance is never negative, so the square root is that of mathblocks_square_root.
-        float mean = mathblocks_compensated_sum(values, count) / count;
+        // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, and without a
+        // return at the first quotient that is not finite, so that every row takes the same path whatever the values. The
+        // variance is never negative, so the square root is that of mathblocks_square_root.
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - mean;
+            float difference = values[index] * scale - mean;
             variance += difference * difference;
         }
         variance /= count;
         float deviation = MathF.Sqrt(variance);
-        bool finite = float.IsFinite(variance);
+        bool finite = true;
         for (int index = 0; index < count; index++)
-            if (!float.IsFinite((values[index] - mean) / deviation))
+            if (!float.IsFinite((values[index] * scale - mean) / deviation))
                 finite = false;
-        *value = (values[count - 1] - mean) / deviation;
+        *value = (values[count - 1] * scale - mean) / deviation;
         return finite;
     }
 
@@ -510,31 +526,24 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0)
                     return false;
-                float covariance = mathblocks_statistics_population_covariance(a, b, count);
                 if (source == 10 || source == 18)
                 {
+                    float covariance = mathblocks_statistics_population_covariance(a, b, count);
                     *value = source == 10
                         ? covariance
                         : covariance * count / (count - 1.0f);
                 }
                 else if (source == 7)
                 {
-                    *value = mathblocks_statistics_quotient_by_variance(
-                        covariance, mathblocks_statistics_population_variance(a, count));
+                    *value = mathblocks_statistics_linear_slope(a, b, count);
                 }
                 else if (source == 5)
                 {
-                    float slope = mathblocks_statistics_quotient_by_variance(
-                        covariance, mathblocks_statistics_population_variance(a, count));
-                    *value = mathblocks_statistics_mean(b, count) -
-                        slope * mathblocks_statistics_mean(a, count);
+                    *value = mathblocks_statistics_linear_intercept(a, b, count);
                 }
                 else
                 {
-                    float correlation = mathblocks_statistics_correlation_value(
-                        covariance,
-                        mathblocks_statistics_population_variance(a, count),
-                        mathblocks_statistics_population_variance(b, count));
+                    float correlation = mathblocks_statistics_pearson(a, b, count);
                     *value = source == 6 ? correlation * correlation : correlation;
                 }
                 break;
@@ -563,12 +572,12 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0)
                     return false;
-                float variance = mathblocks_statistics_population_variance(a, count);
-                if (source == 19 || source == 20)
-                    variance = variance * count / (count - 1.0f);
-                *value = source == 13 || source == 19
-                    ? mathblocks_square_root(variance)
-                    : variance;
+                if (source == 13 || source == 19)
+                {
+                    *value = mathblocks_statistics_standard_deviation(a, count, source == 19);
+                    break;
+                }
+                *value = mathblocks_statistics_variance(a, count, source == 20);
                 break;
             }
             case 15:
@@ -580,8 +589,7 @@ internal static unsafe class WindowModule
                 break;
             }
             case 17:
-                *value = mathblocks_square_root(
-                    mathblocks_compensated_product_sum(a, a, count) / count);
+                *value = mathblocks_root_mean_square(a, count);
                 break;
             case 21:
             {
@@ -685,7 +693,7 @@ internal static unsafe class WindowModule
                 *value = mathblocks_compensated_absolute_sum(a, count);
                 break;
             case 46:
-                *value = mathblocks_square_root(mathblocks_compensated_product_sum(a, a, count));
+                *value = mathblocks_l2_norm(a, count);
                 break;
             case 47:
             case 48:

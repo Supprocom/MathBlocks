@@ -114,6 +114,83 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
+    // The device copy of MathBlockSquareScale.Of: the power of two of a sum of squares or of fourth powers for a largest
+    // magnitude; 1 for ordinary data and for a NaN or infinite largest magnitude. high_exponent is 16 for sums of squares and
+    // of fourth powers and 47 for the x of a regression slope (MathBlockSquareScale.SlopeHighExponent).
+    [CudaDevice]
+    private static float mathblocks_square_scale(float largest, int high_exponent)
+    {
+        // The device copies of MathBlockBits32.ExponentShift and Bias and of the exponents of MathBlockSquareScale.
+        const int ExponentShift = 23, Bias = 127, LowExponent = -7;
+        int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
+        int power = exponent > Bias ? 0 : exponent >= high_exponent ? high_exponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
+    }
+
+    // The scale for the largest magnitude of all values.
+    [CudaDevice]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent)
+    {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            largest = magnitude > largest ? magnitude : largest;
+        }
+        return mathblocks_square_scale(largest, high_exponent);
+    }
+
+    // mathblocks_compensated_product_sum of the scaled values with themselves.
+    [CudaDevice]
+    private static float mathblocks_scaled_square_sum([CudaReadOnly] float* values, int count, float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float scaled = values[index] * scale;
+            float value = scaled * scaled;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
+    // mathblocks_compensated_sum of the scaled values.
+    [CudaDevice]
+    private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = values[index] * scale;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count)
+    {
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale)) / scale;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count)
+    {
+        float scale = mathblocks_square_values_scale(values, count, 16);
+        return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale) / count) / scale;
+    }
+
     [CudaDevice]
     private static float mathblocks_compensated_absolute_sum([CudaReadOnly] float* values, int count)
     {
@@ -545,19 +622,23 @@ internal static unsafe class VectorModule
         [CudaReadOnly] float* values,
         int count,
         float* mean,
-        float* deviation)
+        float* deviation,
+        float* scale)
     {
-        float average = mathblocks_compensated_sum(values, count) / count;
+        // The moments of the values times *scale; a standardized value has no unit of the values, so nothing is scaled back.
+        float power = mathblocks_square_values_scale(values, count, 16);
+        float average = mathblocks_scaled_sum(values, count, power) / count;
         float variance = 0.0f;
         for (int index = 0; index < count; index++)
         {
-            float difference = values[index] - average;
+            float difference = values[index] * power - average;
             variance += difference * difference;
         }
         variance /= count;
         *mean = average;
-        // A variance that overflowed would divide every difference by an infinity and give zeros; NaN (invalid) instead.
-        *deviation = float.IsFinite(variance) ? mathblocks_square_root(variance) : mathblocks_quiet_nan();
+        *scale = power;
+        // The scaled values of finite inputs cannot overflow the variance, and an infinite or NaN input makes it NaN.
+        *deviation = mathblocks_square_root(variance);
     }
 
     // Only the one-block phases synchronise: the rows phase (2) runs many blocks, where a block barrier orders nothing
@@ -839,7 +920,7 @@ internal static unsafe class VectorModule
                 {
                     float norm = opcode == 17
                         ? mathblocks_compensated_absolute_sum(a, first->count)
-                        : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
+                        : mathblocks_l2_norm(a, first->count);
                     output->scalar_value = norm;
                     if (!float.IsFinite(norm)) output->valid = 0;
                 }
@@ -921,7 +1002,7 @@ internal static unsafe class VectorModule
                 {
                     output->scalar_value = opcode == 28
                         ? mathblocks_compensated_absolute_sum(a, first->count)
-                        : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
+                        : mathblocks_l2_norm(a, first->count);
                     // CoreCLR scales by 1 / norm and checks the finite result rows: an empty input gives a valid empty
                     // vector, a zero norm gives an infinity or NaN row (invalid in the row loop), and an infinite
                     // norm scales every row to zero (valid). No validity is decided from the norm here.
@@ -1103,10 +1184,11 @@ internal static unsafe class VectorModule
                         break;
                     float mean = 0.0f;
                     float deviation = 0.0f;
-                    mathblocks_vector_standardize_moments(a, first->count, &mean, &deviation);
+                    float scale = 1.0f;
+                    mathblocks_vector_standardize_moments(a, first->count, &mean, &deviation, &scale);
                     for (int index = 0; index < first->count; index++)
                     {
-                        result[index] = (a[index] - mean) / deviation;
+                        result[index] = (a[index] * scale - mean) / deviation;
                         if (!float.IsFinite(result[index])) output->valid = 0;
                     }
                 }

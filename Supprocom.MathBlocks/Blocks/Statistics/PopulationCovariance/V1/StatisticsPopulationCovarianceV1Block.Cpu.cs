@@ -13,13 +13,18 @@ public static partial class MathBlockStatistics
         return PopulationCovarianceSpan(leftSpan, rightSpan);
     }
 
-    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
+    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan) =>
+        ScaledPopulationCovariance(leftSpan, rightSpan, 1f, 1f);
+
+    // The population covariance of the left values times leftScale and the right values times rightScale. The covariance
+    // itself takes both as 1: a value that enters linearly is not scaled.
+    internal static float ScaledPopulationCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftScale, float rightScale)
     {
-        var leftMean = MathBlockVectorMath.MeanSpan(leftSpan);
-        var rightMean = MathBlockVectorMath.MeanSpan(rightSpan);
+        var leftMean = MathBlockSquareScale.ScaledSum(leftSpan, leftScale) / leftSpan.Length;
+        var rightMean = MathBlockSquareScale.ScaledSum(rightSpan[..leftSpan.Length], rightScale) / leftSpan.Length;
         var sum = 0f;
         for (var index = 0; index < leftSpan.Length; index++)
-            sum += (leftSpan[index] - leftMean) * (rightSpan[index] - rightMean);
+            sum += (leftSpan[index] * leftScale - leftMean) * (rightSpan[index] * rightScale - rightMean);
         return sum / leftSpan.Length;
     }
 }

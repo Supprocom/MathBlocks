@@ -12,18 +12,20 @@ public static partial class MathBlockVectorMath
         return standardized;
     }
 
-    // The span form of Standardize: the same mean, variance and division, in the same order, into destination,
-    // which must have the length of values. The public method and the window kernel both call it.
+    // The span form of Standardize: the mean, variance and division of the values scaled by MathBlockSquareScale, into
+    // destination, which must have the length of values. The result has no unit of the values, so nothing is scaled back.
+    // The public method and the window kernel both call it.
     internal static void StandardizeSpan(ReadOnlySpan<float> values, Span<float> destination)
     {
-        var mean = SumSpan(values) / values.Length;
-        var deviation = StandardizeDeviation(values, mean);
+        MathBlockSquareScale.Apply(values, destination);
+        var mean = SumSpan(destination) / values.Length;
+        var deviation = StandardizeDeviation(destination, mean);
         for (var index = 0; index < destination.Length; index++)
-            destination[index] = (values[index] - mean) / deviation;
+            destination[index] = (destination[index] - mean) / deviation;
     }
 
-    // The deviation Standardize divides by: the square root of the population variance around mean, or NaN when
-    // the variance is not finite.
+    // The deviation Standardize divides by: the square root of the population variance around mean. On the scaled
+    // values of finite inputs the variance cannot overflow, and an infinite or NaN input makes it NaN.
     internal static float StandardizeDeviation(ReadOnlySpan<float> values, float mean)
     {
         var variance = 0f;
@@ -34,7 +36,7 @@ public static partial class MathBlockVectorMath
         }
 
         variance /= values.Length;
-        return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+        return Math.Sqrt(variance);
     }
 
     // The same deviation, and the largest magnitude of the rounded numerators fl(values[i] - mean) that the
@@ -55,7 +57,7 @@ public static partial class MathBlockVectorMath
 
         maxNumerator = float.IsNaN(variance) ? Math.NaN : largest;
         variance /= values.Length;
-        return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+        return Math.Sqrt(variance);
     }
 
     // True when every element fl(numerator / deviation) of a standardized window is finite, decided from the
@@ -75,12 +77,14 @@ public static partial class MathBlockVectorMath
 
     // The last element of Standardize(values), and whether every element is finite, without standardizing the
     // other elements. The element is computed by the same expression as in StandardizeSpan, so its bits (signed
-    // zero included) are the same.
+    // zero included) are the same. The scaled values are in the thread's scratch.
     internal static bool StandardizeLast(ReadOnlySpan<float> values, out float last)
     {
-        var mean = SumSpan(values) / values.Length;
-        var deviation = StandardizeDeviation(values, mean, out var maxNumerator);
-        last = (values[^1] - mean) / deviation;
+        var scaled = MathBlockWindowScratch.Products(values.Length)[..values.Length];
+        MathBlockSquareScale.Apply(values, scaled);
+        var mean = SumSpan(scaled) / values.Length;
+        var deviation = StandardizeDeviation(scaled, mean, out var maxNumerator);
+        last = (scaled[^1] - mean) / deviation;
         return StandardizedFinite(maxNumerator, deviation);
     }
 }

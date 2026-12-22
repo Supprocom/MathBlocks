@@ -8,8 +8,18 @@ public static partial class MathBlockStatistics
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
         MathBlockGuard.RequireCount(y.Count, x.Count, nameof(y));
-        // A variance of x that overflows would give a finite zero slope; the result is not finite instead.
-        var variance = PopulationVariance(x);
-        return Math.IsFinite(variance) ? PopulationCovariance(x, y) / variance : Math.NaN;
+        return LinearSlopeSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
     }
+
+    // The span form of LinearSlope, shared with the window kernels. Only x, which enters squared, is scaled: the slope
+    // against the scaled x, times that scale.
+    internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
+        return ScaledLinearSlope(x, y, xScale) * xScale;
+    }
+
+    // The slope of y against x times xScale.
+    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale) =>
+        ScaledPopulationCovariance(x, y, xScale, 1f) / ScaledPopulationVariance(x, xScale);
 }

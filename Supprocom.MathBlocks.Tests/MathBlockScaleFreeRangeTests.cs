@@ -1,0 +1,145 @@
+using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Correlations and standardized moments whose moments leave the float range.</summary>
+public sealed class MathBlockScaleFreeRangeTests
+{
+    private static readonly float[] Left = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];
+    private static readonly float[] Right = [1f, 2.5f, -0.3f, 4f, -6f, 0.1f, 5f, -1f];
+
+    private static float[] Pair(float value) => [value, -value];
+
+    private static float[] Spike(int exponent) => [MathF.ScaleB(3f, exponent), 0f, 0f];
+
+    /// <summary>Verifies the ratios whose numerators and denominators overflow or underflow.</summary>
+    [Fact]
+    public void RatiosOfMomentsOutsideTheRangeKeepTheirValues()
+    {
+        float[] unit = [1f, -1f];
+        foreach (var x in (float[][])[Pair(MathF.ScaleB(1f, 70)), Pair(MathF.ScaleB(1.5f, -74))])
+        {
+            AssertBits(1f, MathBlockStatistics.PearsonCorrelation(x, unit));
+            AssertBits(1f, MathBlockStatistics.LinearRSquared(x, unit));
+        }
+
+        AssertBits(-1f, MathBlockStatistics.Autocorrelation([MathF.ScaleB(1f, 70), MathF.ScaleB(-1f, 70), MathF.ScaleB(1f, 70)], 1));
+        foreach (var x in (float[][])[Pair(MathF.ScaleB(1f, 35)), Pair(MathF.ScaleB(1.5f, -37))])
+            AssertBits(1f, MathBlockStatistics.DistanceCorrelation(x, x));
+        foreach (var exponent in (int[])[43, -60])
+            Assert.Equal(0.70710678f, MathBlockStatistics.PopulationSkewness(Spike(exponent)), 1e-4f);
+        foreach (var exponent in (int[])[32, -40])
+            AssertBits(-1.5f, MathBlockStatistics.PopulationExcessKurtosis(Spike(exponent)));
+    }
+
+    /// <summary>Verifies the ratios do not move when a side is scaled by a power of two.</summary>
+    [Fact]
+    public void ScalingASideDoesNotMoveARatio()
+    {
+        foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(-100, 100), (100, -100), (-60, -40), (60, 40)])
+        {
+            var left = Scale(Left, k);
+            var right = Scale(Right, j);
+            AssertBits(MathBlockStatistics.PearsonCorrelation(Left, Right), MathBlockStatistics.PearsonCorrelation(left, right));
+            AssertBits(MathBlockStatistics.DistanceCorrelation(Left, Right), MathBlockStatistics.DistanceCorrelation(left, right));
+            AssertBits(MathBlockStatistics.PopulationExcessKurtosis(Left), MathBlockStatistics.PopulationExcessKurtosis(left));
+        }
+
+        // The power 1.5 of the second moment is exp(1.5 ln), so skewness repeats its bits only between inputs with the same scaled values.
+        foreach (var (first, second) in (ReadOnlySpan<(int, int)>)[(-100, -60), (60, 100)])
+            AssertBits(MathBlockStatistics.PopulationSkewness(Scale(Left, first)), MathBlockStatistics.PopulationSkewness(Scale(Left, second)));
+    }
+
+    /// <summary>Verifies ordinary values keep the bits of the plain formulas.</summary>
+    [Fact]
+    public void OrdinaryValuesKeepTheirBits()
+    {
+        var leftMean = CompensatedSum(Left) / Left.Length;
+        var rightMean = CompensatedSum(Right) / Right.Length;
+        var leftSquares = 0f;
+        var rightSquares = 0f;
+        var products = 0f;
+        var cubes = 0f;
+        var fourths = 0f;
+        for (var index = 0; index < Left.Length; index++)
+        {
+            var x = Left[index] - leftMean;
+            var y = Right[index] - rightMean;
+            leftSquares += x * x;
+            rightSquares += y * y;
+            products += x * y;
+            cubes += x * x * x;
+            fourths += x * x * (x * x);
+        }
+
+        var second = leftSquares / Left.Length;
+        AssertBits(
+            products / Left.Length / (MathF.Sqrt(second) * MathF.Sqrt(rightSquares / Right.Length)),
+            MathBlockStatistics.PearsonCorrelation(Left, Right));
+        AssertBits(cubes / Left.Length / MathBlockScalar.Power(second, 1.5f), MathBlockStatistics.PopulationSkewness(Left));
+        AssertBits(fourths / Left.Length / (second * second) - 3f, MathBlockStatistics.PopulationExcessKurtosis(Left));
+    }
+
+    /// <summary>Verifies each window of a series whose magnitude jumps takes its own scales.</summary>
+    [Fact]
+    public void WindowsOfASeriesWithAJumpGiveTheBlocksBits()
+    {
+        var series = Jump();
+        foreach (var width in (int[])[3, 6])
+        {
+            foreach (var source in (string[])["statistics.population-skewness", "statistics.population-excess-kurtosis"])
+            {
+                var result = Evaluate($"window.{source}@1", WindowInputs(series, width)).AsVector();
+                for (var end = width - 1; end < series.Length; end++)
+                {
+                    var window = MathBlockValue.Vector(series[(end - width + 1)..(end + 1)]);
+                    AssertBits(Evaluate($"{source}@1", window).AsScalar(), result[end]);
+                }
+            }
+
+            foreach (var source in PairSources)
+            {
+                var result = Evaluate($"window.{source}@1", PairInputs(series, width)).AsVector();
+                for (var end = width - 1; end < series.Length; end++)
+                {
+                    var window = MathBlockValue.Vector(series[(end - width + 1)..(end + 1)]);
+                    AssertBits(Evaluate($"{source}@1", window, window).AsScalar(), result[end]);
+                }
+            }
+        }
+    }
+
+    private static readonly string[] PairSources =
+    [
+        "statistics.pearson-correlation", "statistics.linear-r-squared", "statistics.spearman-correlation", "statistics.distance-correlation"
+    ];
+
+    private static MathBlockValue[] PairInputs(float[] series, int width) =>
+        [MathBlockValue.Vector(series), MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)];
+
+    /// <summary>Verifies the device gives the CoreCLR bits.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void CUDAMatchesCoreCLR()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(0, 0), (-100, 100), (70, -60)])
+        {
+            var left = MathBlockValue.Vector(Scale(Left, k));
+            var right = MathBlockValue.Vector(Scale(Right, j));
+            foreach (var source in PairSources)
+                AssertDevice($"{source}@1", left, right);
+            AssertDevice("statistics.autocorrelation@1", left, MathBlockValue.Scalar(2f));
+            AssertDevice("statistics.population-skewness@1", left);
+            AssertDevice("statistics.population-excess-kurtosis@1", left);
+        }
+
+        foreach (var width in (int[])[3, 6])
+        {
+            foreach (var source in PairSources)
+                AssertDevice($"window.{source}@1", PairInputs(Jump(), width));
+            AssertDevice("window.statistics.population-skewness@1", WindowInputs(Jump(), width));
+            AssertDevice("window.statistics.population-excess-kurtosis@1", WindowInputs(Jump(), width));
+        }
+    }
+}

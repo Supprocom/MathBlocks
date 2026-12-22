@@ -33,6 +33,9 @@ internal static unsafe class GeometryModule
     [CudaExternal(IsPure = true)]
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
 
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
     [CudaExternal]
     private static bool mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
 
@@ -51,6 +54,14 @@ internal static unsafe class GeometryModule
         public float weight;
     }
 
+    // The device copy of MathBlockSquareScale.Larger.
+    [CudaDevice]
+    private static float mathblocks_geometry_larger(float largest, float value)
+    {
+        float magnitude = MathF.Abs(value);
+        return magnitude > largest ? magnitude : largest;
+    }
+
     [CudaDevice]
     private static float mathblocks_geometry_distance_coordinates(
         float left_x,
@@ -60,7 +71,10 @@ internal static unsafe class GeometryModule
     {
         float x = left_x - right_x;
         float y = left_y - right_y;
-        return mathblocks_square_root(x * x + y * y);
+        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, x), y), 16);
+        x *= scale;
+        y *= scale;
+        return mathblocks_square_root(x * x + y * y) / scale;
     }
 
     [CudaDevice]
@@ -118,11 +132,17 @@ internal static unsafe class GeometryModule
     {
         float x = end_x - start_x;
         float y = end_y - start_y;
-        float length_square = x * x + y * y;
+        float to_x = point_x - start_x;
+        float to_y = point_y - start_y;
+        // The projection is a ratio of products of differences: all four are scaled alike, and the foot uses the unscaled edge.
+        float largest = mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, x), y);
+        float scale = mathblocks_square_scale(mathblocks_geometry_larger(mathblocks_geometry_larger(largest, to_x), to_y), 16);
+        float scaled_x = x * scale;
+        float scaled_y = y * scale;
+        float length_square = scaled_x * scaled_x + scaled_y * scaled_y;
         if (length_square == 0.0f)
             return mathblocks_geometry_distance_coordinates(point_x, point_y, start_x, start_y);
-        float projection = ((point_x - start_x) * x + (point_y - start_y) * y) /
-            length_square;
+        float projection = (to_x * scale * scaled_x + to_y * scale * scaled_y) / length_square;
         projection = projection < 0.0f ? 0.0f : projection > 1.0f ? 1.0f : projection;
         return mathblocks_geometry_distance_coordinates(
             point_x,
@@ -468,13 +488,29 @@ internal static unsafe class GeometryModule
                         break;
                     }
                 {
-                    float first_length = mathblocks_geometry_distance(a, 1, a, 2);
-                    float second_length = mathblocks_geometry_distance(a, 0, a, 2);
-                    float third_length = mathblocks_geometry_distance(a, 0, a, 1);
-                    float cross = mathblocks_geometry_cross(
-                        a[0], a[1], a[2], a[3], a[4], a[5]);
+                    // MathBlockGeometry.Circumradius: the three edges share one scale.
+                    float opposite_x = a[2] - a[4];
+                    float opposite_y = a[3] - a[5];
+                    float second_x = a[2] - a[0];
+                    float second_y = a[3] - a[1];
+                    float third_x = a[4] - a[0];
+                    float third_y = a[5] - a[1];
+                    float largest = mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, opposite_x), opposite_y);
+                    largest = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, second_x), second_y);
+                    largest = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, third_x), third_y);
+                    float scale = mathblocks_square_scale(largest, 16);
+                    opposite_x *= scale;
+                    opposite_y *= scale;
+                    second_x *= scale;
+                    second_y *= scale;
+                    third_x *= scale;
+                    third_y *= scale;
+                    float first_length = mathblocks_square_root(opposite_x * opposite_x + opposite_y * opposite_y);
+                    float second_length = mathblocks_square_root(third_x * third_x + third_y * third_y);
+                    float third_length = mathblocks_square_root(second_x * second_x + second_y * second_y);
+                    float cross = mathblocks_geometry_cross(0.0f, 0.0f, second_x, second_y, third_x, third_y);
                     output->scalar_value = first_length * second_length * third_length /
-                        (2.0f * MathF.Abs(cross));
+                        (2.0f * MathF.Abs(cross)) / scale;
                     break;
                 }
                 case 3:

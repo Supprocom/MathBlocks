@@ -12,12 +12,14 @@ public static partial class MathBlockStatistics
     // The span form of PopulationSkewness, shared with the window kernels: the same accumulation in the same order.
     internal static float PopulationSkewnessSpan(ReadOnlySpan<float> span)
     {
-        var mean = MathBlockVectorMath.SumSpan(span) / span.Length;
+        // The ratio does not depend on the scale, so nothing is scaled back.
+        var scale = MathBlockSquareScale.Of(span);
+        var mean = MathBlockSquareScale.ScaledSum(span, scale) / span.Length;
         var second = 0f;
         var third = 0f;
         for (var index = 0; index < span.Length; index++)
         {
-            var difference = span[index] - mean;
+            var difference = span[index] * scale - mean;
             var square = difference * difference;
             second += square;
             third += square * difference;

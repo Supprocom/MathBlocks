@@ -142,8 +142,8 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
 
     /// <summary>
     /// Verifies every validity check of the 0.8.0 window port (<c>WindowModule.cs</c>):
-    /// (a) <c>window.vector.standardize@1</c> overflowing variance (<c>[1e25f, -1e25f]</c>, where <c>variance = +inf</c> and <c>deviation = +inf</c>
-    /// would yield finite zero quotients without the variance finiteness check) writes the fill with <c>row_valid = false</c>;
+    /// (a) <c>window.vector.standardize@1</c> on values whose squares overflow (<c>[1e25f, -1e25f]</c>, which the window scales before it takes
+    /// the variance) gives the CoreCLR row;
     /// (b) <c>window.vector.sum@1</c> overflowing window sum (<c>[3e38f, 3e38f]</c>) writes the fill with <c>row_valid = false</c>;
     /// (c) non-finite scalar parameters/fills in raw valid slots make unmasked and masked window calls invalid;
     /// (d) non-finite series rows in raw valid slots make unmasked and masked window calls invalid on both the general row loop

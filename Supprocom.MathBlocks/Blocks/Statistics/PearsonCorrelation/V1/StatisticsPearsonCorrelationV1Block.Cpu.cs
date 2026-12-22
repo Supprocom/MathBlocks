@@ -8,13 +8,18 @@ public static partial class MathBlockStatistics
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
         MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
-        // A variance or a standard-deviation product that overflows would divide the covariance by an infinity and give a
-        // finite zero; the result is then not finite (invalid), as for any overflow in an intermediate.
-        var leftVariance = PopulationVariance(left);
-        var rightVariance = PopulationVariance(right);
-        if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-            return Math.NaN;
+        return PearsonCorrelationSpan(MathBlockSpans.AsSpan(left), MathBlockSpans.AsSpanSecond(right));
+    }
+
+    // The span form of PearsonCorrelation, shared with the window kernels. Each side has its own scale, and the ratio does
+    // not depend on either, so nothing is scaled back.
+    internal static float PearsonCorrelationSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    {
+        var leftScale = MathBlockSquareScale.Of(left);
+        var rightScale = MathBlockSquareScale.Of(right[..left.Length]);
+        var leftVariance = ScaledPopulationVariance(left, leftScale);
+        var rightVariance = ScaledPopulationVariance(right[..left.Length], rightScale);
         var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        return Math.IsFinite(denominator) ? PopulationCovariance(left, right) / denominator : Math.NaN;
+        return ScaledPopulationCovariance(left, right, leftScale, rightScale) / denominator;
     }
 }

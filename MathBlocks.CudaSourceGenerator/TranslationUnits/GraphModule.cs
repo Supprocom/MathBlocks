@@ -59,6 +59,9 @@ internal static unsafe class GraphModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
     public struct MathBlockGraphKernelEdge
     {
         public int from;
@@ -624,15 +627,25 @@ internal static unsafe class GraphModule
                         break;
                     }
                 {
+                    float largest = 0.0f;
+                    for (int index = 0; index < first->count; index++)
+                    {
+                        float magnitude = MathF.Abs(vector[edges[index].to] -
+                                                    vector[edges[index].from] -
+                                                    edges[index].weight);
+                        if (magnitude > largest || float.IsNaN(magnitude))
+                            largest = magnitude;
+                    }
+                    float scale = mathblocks_square_scale(largest, 16);
                     float sum_squares = 0.0f;
                     for (int index = 0; index < first->count; index++)
                     {
-                        float residual = vector[edges[index].to] -
+                        float residual = (vector[edges[index].to] -
                                           vector[edges[index].from] -
-                                          edges[index].weight;
+                                          edges[index].weight) * scale;
                         sum_squares += residual * residual;
                     }
-                    output->scalar_value = mathblocks_square_root(sum_squares);
+                    output->scalar_value = mathblocks_square_root(sum_squares) / scale;
                     break;
                 }
                 case 8:

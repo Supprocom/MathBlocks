@@ -77,15 +77,17 @@ internal static class MathBlockFrozenReductions
     public static float PopulationVariance(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var mean = Mean(values);
+        var scale = MathF.ScaleB(1f, SquarePower(values));
+        var scaled = SquareScaled(values);
+        var mean = Mean(scaled);
         var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
+        for (var index = 0; index < scaled.Length; index++)
         {
-            var difference = values[index] - mean;
+            var difference = scaled[index] - mean;
             sum += difference * difference;
         }
 
-        return sum / values.Count;
+        return sum / scaled.Length / scale / scale;
     }
 
     public static float Dot(IReadOnlyList<float> left, IReadOnlyList<float> right)
@@ -141,6 +143,7 @@ internal static class MathBlockFrozenReductions
     public static float PopulationSkewness(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var second = 0f;
         var third = 0f;
@@ -160,6 +163,7 @@ internal static class MathBlockFrozenReductions
     public static float PopulationExcessKurtosis(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var second = 0f;
         var fourth = 0f;
@@ -194,10 +198,29 @@ internal static class MathBlockFrozenReductions
         return numerator / Sum(weights);
     }
 
-    /// <summary>The frozen standardize; the elements come back as an array.</summary>
+    private static int SquarePower(IReadOnlyList<float> values)
+    {
+        var largest = values.Select(MathF.Abs).Where(magnitude => !float.IsNaN(magnitude)).DefaultIfEmpty(0f).Max();
+        if (float.IsInfinity(largest))
+            return 0;
+        var exponent = largest == 0f ? -127 : Math.Max(-127, MathF.ILogB(largest));
+        return exponent >= 16 ? 15 - exponent : exponent < -7 ? -exponent : 0;
+    }
+
+    // The values times the power of two that keeps the powers of their deviations in range, written out apart from the
+    // library: 1 when the largest magnitude is in [2^-7, 2^16), or NaN or infinite; else it brings the magnitude into
+    // that range.
+    private static float[] SquareScaled(IReadOnlyList<float> values)
+    {
+        var scale = MathF.ScaleB(1f, SquarePower(values));
+        return [.. values.Select(value => value * scale)];
+    }
+
+    /// <summary>The frozen standardize, on the scaled values; the elements come back as an array.</summary>
     public static float[] Standardize(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
+        values = SquareScaled(values);
         var mean = Mean(values);
         var variance = 0f;
         for (var index = 0; index < values.Count; index++)

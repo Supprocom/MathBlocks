@@ -6,11 +6,18 @@ public static partial class MathBlockStatistics
     public static float SampleVariance(IReadOnlyList<float> values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return SampleVarianceFromPopulation(PopulationVariance(values), values.Count);
+        return SampleVarianceSpan(MathBlockSpans.AsSpan(values));
     }
 
-    // The sample variance from the population variance of count values, shared with the window kernels:
-    // the same expression and order, so a count of 1 divides by zero.
+    // The span form of SampleVariance, shared with the window kernels.
+    internal static float SampleVarianceSpan(ReadOnlySpan<float> span)
+    {
+        var scale = MathBlockSquareScale.Of(span);
+        return SampleVarianceFromPopulation(ScaledPopulationVariance(span, scale), span.Length) / scale / scale;
+    }
+
+    // The sample variance from the population variance of count values: the same expression and order, so a count of 1
+    // divides by zero.
     internal static float SampleVarianceFromPopulation(float populationVariance, int count) =>
         populationVariance * count / (count - 1f);
 }

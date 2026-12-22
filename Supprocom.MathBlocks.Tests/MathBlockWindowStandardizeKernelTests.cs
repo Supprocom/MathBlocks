@@ -109,7 +109,7 @@ public sealed class MathBlockWindowStandardizeKernelTests
         var deviation = Deviation(values, -3e38f, out var maximum);
 
         Assert.True(float.IsPositiveInfinity(maximum));
-        Assert.True(float.IsNaN(deviation));
+        Assert.True(float.IsPositiveInfinity(deviation));
         float[] nearOverflow = [3e38f, -3e38f, 3e38f, -3e38f, 1f];
         var expected = MathBlockVectorMath.Standardize(nearOverflow);
         Assert.Equal(expected.All(float.IsFinite), Last(nearOverflow, out var last));
