@@ -951,7 +951,13 @@ internal static class MatrixGpuBlockCatalog
 
             if (opcode == 30)
             {
-                output->boolean_value = first->rows == first->columns && scratch != nullptr &&
+                // As every operation that needs scratch.
+                if (first->rows == first->columns && first->rows > 0 && scratch == nullptr)
+                {
+                    output->valid = 0;
+                    return;
+                }
+                output->boolean_value = first->rows == first->columns &&
                     mathblocks_matrix_is_positive_definite(a, first->rows, scratch);
                 return;
             }
