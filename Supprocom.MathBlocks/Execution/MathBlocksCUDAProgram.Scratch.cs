@@ -63,8 +63,8 @@ public sealed partial class MathBlocksCUDAProgram
             var input = node.Inputs[index];
             inputTypes[index] = nodes[input].Type;
             inputCapacities[index] = payloadLayout.Capacities[input];
-            inputShapeRows[index] = payloadLayout.ShapeRows[input];
-            inputShapeColumns[index] = payloadLayout.ShapeColumns[input];
+            inputShapeRows[index] = ViewRows(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeRows[input], payloadLayout.ShapeKnown[input]);
+            inputShapeColumns[index] = ViewColumns(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeColumns[input], payloadLayout.ShapeKnown[input]);
         }
         if (((string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) || string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal))) &&
             node.Inputs.Count is >= MathBlockSampleSizes.Pair &&
@@ -136,11 +136,11 @@ public sealed partial class MathBlocksCUDAProgram
             long firstCount = inputCapacities[0];
             long rows = inputShapeRows[0];
             long columns = inputShapeColumns[0];
-            if (RequiresScratchRows(identity) && rows <= 0)
+            if (RequiresScratchRows(identity) && rows < 0)
                 throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
-            if (RequiresScratchColumns(identity) && columns <= 0)
+            if (RequiresScratchColumns(identity) && columns < 0)
                 throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-            var doubleCount = ResolveScratchDoubles(identity, firstCount, rows, columns, inputCapacities, domainOptions);
+            var doubleCount = ResolveScratchDoubles(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities, domainOptions);
             if (doubleCount != 0)
                 return ToScratchBytes(identity, doubleCount, firstCount);
         }

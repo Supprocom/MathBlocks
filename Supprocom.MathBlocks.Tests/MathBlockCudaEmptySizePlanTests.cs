@@ -33,4 +33,20 @@ public sealed class MathBlockCudaEmptySizePlanTests
         Assert.All(program.Evaluate(inputs).Values, value => Assert.True(value.IsValid));
         PlanArena.Invoke(null, [program, inputs]);
     }
+
+    /// <summary>Verifies an operation that needs working memory by rows is planned for an empty matrix.</summary>
+    [Fact]
+    public void CUDAPlanAcceptsAnEmptyMatrix()
+    {
+        var empty = MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct([], []));
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var matrix = builder.Input("matrix", empty.Type);
+        var program = builder
+            .Output("eigenvalues", builder.Apply("matrix.symmetric-eigenvalues", 1, matrix))
+            .Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["matrix"] = empty };
+
+        Assert.All(program.Evaluate(inputs).Values, value => Assert.True(value.IsValid));
+        PlanArena.Invoke(null, [program, inputs]);
+    }
 }
