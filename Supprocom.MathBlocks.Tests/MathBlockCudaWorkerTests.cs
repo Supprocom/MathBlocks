@@ -103,7 +103,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.Equal(1, compiled.GraphLaunchCount);
         Assert.Equal(1, compiled.HostToDeviceTransferCount);
         Assert.Equal(1, compiled.DeviceToHostTransferCount);
-        Assert.Equal(48, compiled.DeviceToHostBytesPerExecution);
+        Assert.Equal(7 * MathBlockCudaSlotLayout.Size, compiled.DeviceToHostBytesPerExecution);
         Assert.True(compiled.HostToDeviceBytesPerExecution > compiled.DeviceToHostBytesPerExecution);
         Assert.Equal(3, compiled.OperationNodeCount);
         Assert.Equal(2, compiled.MaximumParallelWidth);
@@ -307,7 +307,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         var output = compiled.ReadOutputs()["median"];
 
         AssertExact(MathBlockValue.Scalar(2.5f), output);
-        Assert.Equal(48, compiled.DeviceToHostBytesPerExecution);
+        Assert.Equal(2 * MathBlockCudaSlotLayout.Size, compiled.DeviceToHostBytesPerExecution);
         Assert.Equal(1, compiled.HostToDeviceTransferCount);
         Assert.Equal(1, compiled.DeviceToHostTransferCount);
         Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
