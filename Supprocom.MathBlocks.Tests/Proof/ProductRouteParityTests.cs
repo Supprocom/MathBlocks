@@ -18,10 +18,6 @@ public sealed class ProductRouteParityTests
     // sorts the indices once, then walks the sorted run (Supprocom.MathBlocks/Blocks/Vector/Rank/V1/VectorRankV1Block.Cpu.cs:9-23): O(n log n) (SortedIndices, Primitives/MathBlockCollectionPrimitives.cs:121).
     private const int RankRowLimit = 65_537;
 
-    // The blocks whose shape rule at 7775f2d asks RequireInputShapeRows (MathBlocksCUDAProgram.cs:1781-1793, which throws for a count of zero or less) for an operand that a zero-row run leaves empty:
-    // vector.concatenate (:1717-1718, both operands) and vector.slice (:1087, the vector operand). The method and both branches are byte-identical at 623f803.
-    private static readonly string[] RefusedAtZeroRows = ["vector.concatenate@1", "vector.slice@1"];
-
     private static readonly int[] RowCounts = [0, 1, 127, 128, 129, 4095, 65_537, 262_144];
 
     private static int cells;
@@ -50,29 +46,6 @@ public sealed class ProductRouteParityTests
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void TheDeviceMatchesCoreCLRForTheVectorShapeBlocksThroughTheProgram() => Compare(ProductRouteBlocks.Shape, RowCounts);
-
-    /// <summary>
-    /// Pins a limit of the device planner: concatenate and slice on empty operands. CoreCLR accepts them and gives a valid empty vector (Concatenate builds an array of the summed length,
-    /// Blocks/Vector/Concatenate/V1/VectorConcatenateV1Block.Cpu.cs:6-14; the slice domain is start &lt;= count and length &lt;= count - start, VectorSliceV1Block.Definition.cs); the program
-    /// compile throws InvalidOperationException with the text "row authority" (MathBlocksCUDAProgram.cs:1789-1790 at 7775f2d).
-    /// </summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void AZeroRowOperandIsRefusedByTheDevicePlannerWhileCoreCLRAcceptsIt()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        for (var index = 0; index < RefusedAtZeroRows.Length; index++)
-        {
-            var identity = RefusedAtZeroRows[index];
-            var inputs = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, 0);
-            var expected = MathBlockCatalog.Standard.Get(identity[..^2]).Evaluate(inputs);
-            Assert.True(expected.IsValid, $"{identity}: CoreCLR is expected to accept empty operands");
-            Assert.Equal(MathBlockValueKind.Vector, expected.Type.Kind);
-            Assert.Empty(expected.AsVector().ToArray());
-            var exception = Assert.Throws<InvalidOperationException>(() => new ProductRouteRun(identity, inputs, chained: false));
-            Assert.Contains("row authority", exception.Message, StringComparison.Ordinal);
-        }
-    }
 
     private static void Compare(string[] identities, int[] counts)
     {
@@ -111,9 +84,6 @@ public sealed class ProductRouteParityTests
             return;
         }
 
-        // The two blocks whose planner shape rule needs the rows of an empty operand are pinned by their own Fact; every other block is compared strictly, an exception being a failure.
-        if (Array.IndexOf(RefusedAtZeroRows, identity) >= 0)
-            return;
         var thrown = Record.Exception(() => CompareClasses(identity, 0, failures));
         if (thrown is not null)
             failures.Add($"{identity} rows=0: the program threw {thrown.GetType().Name}: {thrown.Message}");
