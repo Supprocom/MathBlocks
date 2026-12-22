@@ -6,6 +6,9 @@ public static partial class MathBlockProbability
     public static double ConditionalMutualInformation(IReadOnlyList<double> jointProbabilities, int firstCount, int secondCount, int conditionCount)
     {
         ArgumentNullException.ThrowIfNull(jointProbabilities);
+        // With no condition states there are no terms to sum.
+        if (conditionCount == 0)
+            return 0d;
         var firstCondition = new double[firstCount * conditionCount];
         var secondCondition = new double[secondCount * conditionCount];
         var condition = new double[conditionCount];
