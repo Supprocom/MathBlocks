@@ -11,7 +11,7 @@ public static partial class MathBlockAdvanced
         if (rate == 0f)
             return 1f;
         var logRate = Math.Log(rate);
-        float Exponent(int index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
+        float Exponent(long index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
         var peak = rate < count ? (int)rate : count;
         if (Exponent(peak) < -104f)
             return 0f;
@@ -27,7 +27,8 @@ public static partial class MathBlockAdvanced
         }
 
         var sum = 0f;
-        for (var index = first; index <= count; index++)
+        // A 64-bit counter, as on the device.
+        for (long index = first; index <= count; index++)
         {
             var exponent = Exponent(index);
             if (index > rate && exponent < -104f)
