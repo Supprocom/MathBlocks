@@ -17,6 +17,9 @@ and fingerprint.
 `ResolveOutputType` applies the CoreCLR type contract. `PlanCUDA` applies the
 same checked shape, capacity, and scratch authority used by CUDA execution.
 
+A `PlanCUDA` plan is made for its prototype inputs: their shapes, the input values that set a size (such as a window width or a count) and the block size. Plan again
+before you launch with others, and allocate at least the planned `ScratchBytes`.
+
 ## Slot and value ABI
 
 `MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
