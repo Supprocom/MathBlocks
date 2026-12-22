@@ -11,8 +11,8 @@ namespace Supprocom.MathBlocks;
 // MathBlockPrimitives.Min and Max for operands that are not NaN, see the callers' precondition.
 internal static class MathBlockSimd
 {
-    // Four singles per 128-bit block. Callers use blocks only where Vector128 is hardware accelerated.
-    internal const int BlockWidth = 4;
+    // The singles in one 128-bit block. Callers use blocks only where Vector128 is hardware accelerated.
+    internal static int BlockWidth => Vector128<float>.Count;
 
     // UGG override: UGG7001
     // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.

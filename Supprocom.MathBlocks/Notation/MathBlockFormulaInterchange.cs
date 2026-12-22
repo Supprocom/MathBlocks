@@ -290,7 +290,7 @@ public static partial class MathBlockFormulaInterchange
         RequireFormat(format);
         if (source.Length == 0)
             throw new FormatException("The formula source is empty.");
-        if (source.Length > MaximumDocumentCharacters)
+        if (source.Length > MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters)
             throw new FormatException("The formula source exceeds the character limit.");
         return ImportCore(source, format, CreateCandidates(profiles), MathBlockFormulaInterchangeOptions.Default);
     }

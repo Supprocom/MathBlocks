@@ -10,6 +10,9 @@ public static partial class MathBlockVectorMath
     private const int StopUnavailable = 0;
     private const int StopTrue = 1;
     private const int StopSegmentEnd = 2;
+    // The low bits of an encoded stop hold its kind; the bits above them hold its row.
+    private const int StopKindBits = 2;
+    private const int StopKindMask = (1 << StopKindBits) - 1;
 
     // Row row of sequence.first-true-offset@1: the first offset in start..end whose predicate row is nonzero (a negative zero is
     // false), or noMatch when none is. An unreachable row or an unavailable predicate row met before a match makes the row
@@ -82,8 +85,6 @@ public static partial class MathBlockVectorMath
         var length = rowValid.Length;
         if (length == 0)
             return;
-        // UGG override: UGG7001
-        // Why: a stop is stored in an int as index * 4 + kind, so a longer series is scanned row by row.
         if (length > MaximumSegmentRows || !CountsFormSegments(counts))
         {
             for (var row = 0; row < length; row++)
@@ -121,8 +122,8 @@ public static partial class MathBlockVectorMath
         }
     }
 
-    // A stop is stored as index * 4 + kind in an int.
-    private const int MaximumSegmentRows = 1 << 28;
+    // A stop is stored in an int as index * 4 + kind; a longer series is scanned row by row.
+    private const int MaximumSegmentRows = int.MaxValue >> StopKindBits;
 
     // True when counts[t] is 0 or counts[t - 1] + 1 for every t from 1 on.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -160,16 +161,16 @@ public static partial class MathBlockVectorMath
     private static void FillNextStops(ReadOnlySpan<float> predicate, ReadOnlySpan<bool> predicateValid, ReadOnlySpan<float> counts, int[] next)
     {
         var length = predicate.Length;
-        var carry = (length << 2) | StopSegmentEnd;
+        var carry = (length << StopKindBits) | StopSegmentEnd;
         var blocked = MathBlockSimd.UseBlocks && length > MathBlockSimd.BlockWidth;
         var scalarFrom = blocked ? length - (length % MathBlockSimd.BlockWidth == 0 ? MathBlockSimd.BlockWidth : length % MathBlockSimd.BlockWidth) : 0;
         for (var row = length - 1; row >= scalarFrom; row--)
         {
             if (row == length - 1 || counts[row + 1] == 0f)
-                carry = ((row + 1) << 2) | StopSegmentEnd;
+                carry = ((row + 1) << StopKindBits) | StopSegmentEnd;
             var available = predicateValid[row];
             if (!available || predicate[row] != 0f)
-                carry = (row << 2) | (available ? StopTrue : StopUnavailable);
+                carry = (row << StopKindBits) | (available ? StopTrue : StopUnavailable);
             next[row] = carry;
         }
 
@@ -191,8 +192,8 @@ public static partial class MathBlockVectorMath
             var indices = Vector128.Create(row) + lanes;
             var tag = Vector128.ConditionalSelect(
                 stops,
-                Vector128.ShiftLeft(indices, 2) | flags,
-                Vector128.ConditionalSelect(ends, Vector128.ShiftLeft(indices + one, 2) | endKind, Vector128.Create(-1)));
+                Vector128.ShiftLeft(indices, StopKindBits) | flags,
+                Vector128.ConditionalSelect(ends, Vector128.ShiftLeft(indices + one, StopKindBits) | endKind, Vector128.Create(-1)));
             tag = Vector128.ConditionalSelect(Vector128.LessThan(tag, Vector128<int>.Zero), Vector128.Shuffle(tag, Vector128.Create(1, 2, 3, 3)), tag);
             tag = Vector128.ConditionalSelect(Vector128.LessThan(tag, Vector128<int>.Zero), Vector128.Shuffle(tag, Vector128.Create(2, 3, 3, 3)), tag);
             tag = Vector128.ConditionalSelect(Vector128.LessThan(tag, Vector128<int>.Zero), carryVector, tag);
@@ -226,10 +227,10 @@ public static partial class MathBlockVectorMath
             if ((ulong)target < (ulong)length && (start < 0 ? counts[row] >= needed : counts[(int)target] >= start))
             {
                 var stop = next[(int)target];
-                var found = stop >> 2;
+                var found = stop >> StopKindBits;
                 if (found <= row + (long)end)
                 {
-                    valid = (stop & 3) == StopTrue;
+                    valid = (stop & StopKindMask) == StopTrue;
                     value = found - row;
                 }
                 else
@@ -267,7 +268,7 @@ public static partial class MathBlockVectorMath
         var fillVector = Vector128.Create(fill);
         var lanes = Vector128.Create(0, 1, 2, 3);
         var endVector = Vector128.Create(end);
-        var kindMask = Vector128.Create(3);
+        var kindMask = Vector128.Create(StopKindMask);
         var trueKind = Vector128.Create(StopTrue);
         for (; row <= lastRow; row += MathBlockSimd.BlockWidth)
         {
@@ -275,7 +276,7 @@ public static partial class MathBlockVectorMath
             var counted = Vector128.Create<float>(counts[(start < 0 ? row : index)..]);
             var reachable = Vector128.GreaterThanOrEqual(counted, start < 0 ? neededVector : startVector);
             var stops = Vector128.Create<int>(next.AsSpan(index));
-            var found = Vector128.ShiftRightArithmetic(stops, 2);
+            var found = Vector128.ShiftRightArithmetic(stops, StopKindBits);
             var rows = Vector128.Create(row) + lanes;
             var within = Vector128.LessThanOrEqual(found, rows + endVector);
             var matched = within & Vector128.Equals(stops & kindMask, trueKind);
