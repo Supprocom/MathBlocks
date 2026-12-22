@@ -6,7 +6,7 @@ public sealed class CombinatoricsFactorialV1BlockTests
     [Trait("Category", "BlockContract")]
     public void Contract_is_valid() => MathBlockFeatureContractAssertions.Verify("combinatorics.factorial@1");
 
-    /// <summary>Checks that every value from -3 to 200 has the bits of the product over every factor.</summary>
+    /// <summary>Checks that every value from -3 to 200 has the bits of the product over every term.</summary>
     [Fact]
     [Trait("Category", "CostGuard")]
     public void ValuesMatchTheProductOverEveryFactor()
