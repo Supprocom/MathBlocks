@@ -146,13 +146,13 @@ internal static class MathBlockFusedOperations
         _ => throw new InvalidOperationException($"Fused opcode '{opcode}' has no CUDA expression.")
     };
 
+    // The source argument slots of mathblocks_elementwise_row_value.
+    internal const int CudaRowSourceSlots = 3;
+
     // The CUDA test of one elementwise row: every argument is finite and the source's per-row function computes it.
     // mathblocks_elementwise_row_value and mathblocks_elementwise_source_opcode are the functions the elementwise
     // kernel calls, so the row's value, computed flag and converged flag are the kernel's. A nonfinite argument (a row
     // of a node that is invalid as a whole) is not computed, as on CoreCLR, where it is not a valid scalar.
-    // The source argument slots of mathblocks_elementwise_row_value.
-    internal const int CudaRowSourceSlots = 3;
-
     public static string CudaElementwiseRow(
         int source,
         ReadOnlySpan<string> arguments,
