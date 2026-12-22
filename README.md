@@ -95,6 +95,6 @@ dotnet test Supprocom.MathBlocks.Tests/Supprocom.MathBlocks.Tests.csproj --confi
 
 ## License
 
-MathBlocks is available under your choice of the Supprocom Commercial License 3.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/NOTICE)
+MathBlocks is available under your choice of the Supprocom Commercial License 4.0 (see the COMMERCIAL-LICENSE file) or the [AGPL-3.0-only](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/LICENSE). The [NOTICE](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/NOTICE)
 file contains the project notice and source offer. Dependency notices and
 separate license terms are in [THIRD-PARTY-NOTICES.md](https://github.com/Supprocom/MathBlocks/blob/85383113661100e69b4ee30ee3c44d97acea5c48/THIRD-PARTY-NOTICES.md).
