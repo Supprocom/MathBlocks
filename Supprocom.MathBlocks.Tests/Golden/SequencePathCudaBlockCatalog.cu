@@ -640,7 +640,7 @@ static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& ta
 
 struct MathBlockSequencePathRun;
 
-#line 42 "SequencePathModule.cs"
+#line 45 "SequencePathModule.cs"
 struct MathBlockSequencePathRun
 {
     int start;
@@ -648,21 +648,21 @@ struct MathBlockSequencePathRun
     float value;
 };
 
-#line 478 "SequencePathModule.cs"
+#line 485 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_decline_value(
     const float* values,
     int count,
     bool relative,
     float* value);
 
-#line 444 "SequencePathModule.cs"
+#line 451 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_first_passage_value(
     const float* values,
     int count,
     float threshold,
     bool at_or_above);
 
-#line 278 "SequencePathModule.cs"
+#line 285 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_insert(
     int* heap,
     int* count,
@@ -673,14 +673,14 @@ __device__ void mathblocks_sequence_heap_insert(
     const int* ranks,
     bool maximum);
 
-#line 207 "SequencePathModule.cs"
+#line 214 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_heap_precedes(
     int left,
     int right,
     const int* ranks,
     bool maximum);
 
-#line 301 "SequencePathModule.cs"
+#line 308 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_remove(
     int* heap,
     int* count,
@@ -690,7 +690,7 @@ __device__ void mathblocks_sequence_heap_remove(
     const int* ranks,
     bool maximum);
 
-#line 243 "SequencePathModule.cs"
+#line 250 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_sift_down(
     int* heap,
     int count,
@@ -699,7 +699,7 @@ __device__ void mathblocks_sequence_heap_sift_down(
     const int* ranks,
     bool maximum);
 
-#line 219 "SequencePathModule.cs"
+#line 226 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_sift_up(
     int* heap,
     int position,
@@ -707,32 +707,32 @@ __device__ void mathblocks_sequence_heap_sift_up(
     const int* ranks,
     bool maximum);
 
-#line 193 "SequencePathModule.cs"
+#line 200 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_swap(
     int* heap,
     int left,
     int right,
     int* positions);
 
-#line 95 "SequencePathModule.cs"
+#line 102 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_is_power_of_two(int value);
 
-#line 463 "SequencePathModule.cs"
+#line 470 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_longest_run_value(
     const int* values,
     int count);
 
-#line 568 "SequencePathModule.cs"
+#line 575 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset(float value, int* result);
 
-#line 578 "SequencePathModule.cs"
+#line 585 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset_reachable(
     const float* counts,
     int count,
     int row,
     long long offset);
 
-#line 596 "SequencePathModule.cs"
+#line 603 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset_row(
     int kind,
     const float* values,
@@ -745,34 +745,34 @@ __device__ bool mathblocks_sequence_offset_row(
     float no_match,
     float* result);
 
-#line 669 "SequencePathModule.cs"
+#line 676 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_offsets(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 84 "SequencePathModule.cs"
+#line 91 "SequencePathModule.cs"
 __device__ unsigned long long mathblocks_sequence_order_key(float value);
 
-#line 742 "SequencePathModule.cs"
+#line 750 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_path_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 49 "SequencePathModule.cs"
+#line 52 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_positive_integer(float value, int* result);
 
-#line 101 "SequencePathModule.cs"
+#line 108 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_prepare_order_ranks(
     const float* values,
     int count,
     unsigned char* scratch,
     MathBlockSlot* output);
 
-#line 344 "SequencePathModule.cs"
+#line 351 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rebalance_heaps(
     int* lower_heap,
     int* lower_count,
@@ -783,14 +783,14 @@ __device__ void mathblocks_sequence_rebalance_heaps(
     int* kinds,
     const int* ranks);
 
-#line 525 "SequencePathModule.cs"
+#line 532 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_recurrence_value(
     const float* values,
     int count,
     float threshold,
     float* value);
 
-#line 399 "SequencePathModule.cs"
+#line 406 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rolling_extreme(
     const float* values,
     int count,
@@ -799,29 +799,29 @@ __device__ void mathblocks_sequence_rolling_extreme(
     int* deque,
     bool minimum);
 
-#line 426 "SequencePathModule.cs"
+#line 433 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rolling_sum(
     const float* values,
     int count,
     int width,
     float* result);
 
-#line 67 "SequencePathModule.cs"
-__device__ void mathblocks_sequence_set_matrix_shape(
+#line 72 "SequencePathModule.cs"
+__device__ bool mathblocks_sequence_set_matrix_shape(
     MathBlockSlot* output,
     int rows,
     int columns);
 
-#line 55 "SequencePathModule.cs"
-__device__ void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count);
+#line 58 "SequencePathModule.cs"
+__device__ bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count);
 
-#line 545 "SequencePathModule.cs"
+#line 552 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_sign_change_value(
     const float* values,
     int count,
     bool differenced);
 
-#line 503 "SequencePathModule.cs"
+#line 510 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_variation_value(
     const float* values,
     int count,
@@ -829,136 +829,136 @@ __device__ bool mathblocks_sequence_variation_value(
     bool absolute,
     float* value);
 
-#line 478 "SequencePathModule.cs"
+#line 485 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_decline_value(
     const float* values,
     int count,
     bool relative,
     float* value)
-#line 484 "SequencePathModule.cs"
+#line 491 "SequencePathModule.cs"
 {
-#line 485 "SequencePathModule.cs"
+#line 492 "SequencePathModule.cs"
     if (((count) <= (0)))
     {
-#line 486 "SequencePathModule.cs"
+#line 493 "SequencePathModule.cs"
         return false;
     }
-#line 487 "SequencePathModule.cs"
+#line 494 "SequencePathModule.cs"
     float maximum = (values)[0];
-#line 488 "SequencePathModule.cs"
+#line 495 "SequencePathModule.cs"
     float decline = 0.0f;
-#line 489 "SequencePathModule.cs"
+#line 496 "SequencePathModule.cs"
     {
-#line 489 "SequencePathModule.cs"
+#line 496 "SequencePathModule.cs"
         int index = 1;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 490 "SequencePathModule.cs"
+#line 497 "SequencePathModule.cs"
             {
-#line 492 "SequencePathModule.cs"
-#line 492 "SequencePathModule.cs"
+#line 499 "SequencePathModule.cs"
+#line 499 "SequencePathModule.cs"
                 float* csharp2cuda_temp_1 = &(maximum);
-#line 492 "SequencePathModule.cs"
+#line 499 "SequencePathModule.cs"
                 float csharp2cuda_temp_2 = (values)[index];
                 (*(csharp2cuda_temp_1) = mathblocks_maximum(maximum, csharp2cuda_temp_2));
-#line 493 "SequencePathModule.cs"
+#line 500 "SequencePathModule.cs"
                 float csharp2cuda_temp_3;
-#line 493 "SequencePathModule.cs"
+#line 500 "SequencePathModule.cs"
                 if ((!(relative)))
                 {
-#line 494 "SequencePathModule.cs"
+#line 501 "SequencePathModule.cs"
                     float csharp2cuda_temp_4 = (values)[index];
-#line 493 "SequencePathModule.cs"
+#line 500 "SequencePathModule.cs"
                     csharp2cuda_temp_3 = __fsub_rn(maximum, csharp2cuda_temp_4);
                 }
                 else
                 {
-#line 495 "SequencePathModule.cs"
+#line 502 "SequencePathModule.cs"
                     float csharp2cuda_temp_5 = (values)[index];
-#line 493 "SequencePathModule.cs"
+#line 500 "SequencePathModule.cs"
                     csharp2cuda_temp_3 = __fdiv_rn(__fsub_rn(maximum, csharp2cuda_temp_5), maximum);
                 }
-#line 493 "SequencePathModule.cs"
+#line 500 "SequencePathModule.cs"
                 float candidate = csharp2cuda_temp_3;
-#line 496 "SequencePathModule.cs"
-#line 496 "SequencePathModule.cs"
+#line 503 "SequencePathModule.cs"
+#line 503 "SequencePathModule.cs"
                 float* csharp2cuda_temp_6 = &(decline);
                 (*(csharp2cuda_temp_6) = mathblocks_maximum(decline, candidate));
             }
-#line 489 "SequencePathModule.cs"
+#line 496 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 498 "SequencePathModule.cs"
-#line 498 "SequencePathModule.cs"
+#line 505 "SequencePathModule.cs"
+#line 505 "SequencePathModule.cs"
     float* csharp2cuda_temp_7 = value;
     (*(csharp2cuda_temp_7) = decline);
-#line 499 "SequencePathModule.cs"
+#line 506 "SequencePathModule.cs"
     return isfinite(decline);
 }
 
-#line 444 "SequencePathModule.cs"
+#line 451 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_first_passage_value(
     const float* values,
     int count,
     float threshold,
     bool at_or_above)
-#line 450 "SequencePathModule.cs"
+#line 457 "SequencePathModule.cs"
 {
-#line 451 "SequencePathModule.cs"
+#line 458 "SequencePathModule.cs"
     int result_index = -1;
-#line 452 "SequencePathModule.cs"
+#line 459 "SequencePathModule.cs"
     {
-#line 452 "SequencePathModule.cs"
+#line 459 "SequencePathModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 453 "SequencePathModule.cs"
+#line 460 "SequencePathModule.cs"
             {
-#line 454 "SequencePathModule.cs"
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                 bool csharp2cuda_temp_1;
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                 if (at_or_above)
                 {
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                     float csharp2cuda_temp_2 = (values)[index];
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                     csharp2cuda_temp_1 = ((csharp2cuda_temp_2) >= (threshold));
                 }
                 else
                 {
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                     float csharp2cuda_temp_3 = (values)[index];
-#line 454 "SequencePathModule.cs"
+#line 461 "SequencePathModule.cs"
                     csharp2cuda_temp_1 = ((csharp2cuda_temp_3) <= (threshold));
                 }
                 if (csharp2cuda_temp_1)
-#line 455 "SequencePathModule.cs"
+#line 462 "SequencePathModule.cs"
                 {
-#line 456 "SequencePathModule.cs"
-#line 456 "SequencePathModule.cs"
+#line 463 "SequencePathModule.cs"
+#line 463 "SequencePathModule.cs"
                     int* csharp2cuda_temp_4 = &(result_index);
                     (*(csharp2cuda_temp_4) = index);
-#line 457 "SequencePathModule.cs"
+#line 464 "SequencePathModule.cs"
                     break;
                 }
             }
-#line 452 "SequencePathModule.cs"
+#line 459 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 460 "SequencePathModule.cs"
+#line 467 "SequencePathModule.cs"
     return ((float)(result_index));
 }
 
-#line 278 "SequencePathModule.cs"
+#line 285 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_insert(
     int* heap,
     int* count,
@@ -968,62 +968,62 @@ __device__ void mathblocks_sequence_heap_insert(
     int* kinds,
     const int* ranks,
     bool maximum)
-#line 288 "SequencePathModule.cs"
+#line 295 "SequencePathModule.cs"
 {
-#line 289 "SequencePathModule.cs"
+#line 296 "SequencePathModule.cs"
     int* csharp2cuda_temp_0 = count;
-#line 289 "SequencePathModule.cs"
+#line 296 "SequencePathModule.cs"
     int position = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-#line 290 "SequencePathModule.cs"
-#line 290 "SequencePathModule.cs"
+#line 297 "SequencePathModule.cs"
+#line 297 "SequencePathModule.cs"
     int* csharp2cuda_temp_1 = &((heap)[position]);
     (*(csharp2cuda_temp_1) = item);
-#line 291 "SequencePathModule.cs"
-#line 291 "SequencePathModule.cs"
+#line 298 "SequencePathModule.cs"
+#line 298 "SequencePathModule.cs"
     int* csharp2cuda_temp_2 = &((positions)[item]);
     (*(csharp2cuda_temp_2) = position);
-#line 292 "SequencePathModule.cs"
-#line 292 "SequencePathModule.cs"
+#line 299 "SequencePathModule.cs"
+#line 299 "SequencePathModule.cs"
     int* csharp2cuda_temp_3 = &((kinds)[item]);
     (*(csharp2cuda_temp_3) = kind);
-#line 293 "SequencePathModule.cs"
+#line 300 "SequencePathModule.cs"
     mathblocks_sequence_heap_sift_up(heap, position, positions, ranks, maximum);
 }
 
-#line 207 "SequencePathModule.cs"
+#line 214 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_heap_precedes(
     int left,
     int right,
     const int* ranks,
     bool maximum)
-#line 213 "SequencePathModule.cs"
+#line 220 "SequencePathModule.cs"
 {
-#line 214 "SequencePathModule.cs"
-#line 214 "SequencePathModule.cs"
+#line 221 "SequencePathModule.cs"
+#line 221 "SequencePathModule.cs"
     bool csharp2cuda_temp_0;
-#line 214 "SequencePathModule.cs"
+#line 221 "SequencePathModule.cs"
     if (maximum)
     {
-#line 215 "SequencePathModule.cs"
+#line 222 "SequencePathModule.cs"
         int csharp2cuda_temp_1 = (ranks)[left];
-#line 215 "SequencePathModule.cs"
+#line 222 "SequencePathModule.cs"
         int csharp2cuda_temp_2 = (ranks)[right];
-#line 214 "SequencePathModule.cs"
+#line 221 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_temp_1) > (csharp2cuda_temp_2));
     }
     else
     {
-#line 216 "SequencePathModule.cs"
+#line 223 "SequencePathModule.cs"
         int csharp2cuda_temp_3 = (ranks)[left];
-#line 216 "SequencePathModule.cs"
+#line 223 "SequencePathModule.cs"
         int csharp2cuda_temp_4 = (ranks)[right];
-#line 214 "SequencePathModule.cs"
+#line 221 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_temp_3) < (csharp2cuda_temp_4));
     }
     return csharp2cuda_temp_0;
 }
 
-#line 301 "SequencePathModule.cs"
+#line 308 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_remove(
     int* heap,
     int* count,
@@ -1032,75 +1032,75 @@ __device__ void mathblocks_sequence_heap_remove(
     int* kinds,
     const int* ranks,
     bool maximum)
-#line 310 "SequencePathModule.cs"
+#line 317 "SequencePathModule.cs"
 {
-#line 311 "SequencePathModule.cs"
+#line 318 "SequencePathModule.cs"
     int position = (positions)[item];
-#line 312 "SequencePathModule.cs"
+#line 319 "SequencePathModule.cs"
     int* csharp2cuda_temp_0 = count;
-#line 312 "SequencePathModule.cs"
+#line 319 "SequencePathModule.cs"
     int csharp2cuda_temp_1 = csharp2cuda_i32_pre_decrement(*(csharp2cuda_temp_0));
-#line 312 "SequencePathModule.cs"
+#line 319 "SequencePathModule.cs"
     int replacement = (heap)[csharp2cuda_temp_1];
-#line 313 "SequencePathModule.cs"
-#line 313 "SequencePathModule.cs"
+#line 320 "SequencePathModule.cs"
+#line 320 "SequencePathModule.cs"
     int* csharp2cuda_temp_2 = &((kinds)[item]);
     (*(csharp2cuda_temp_2) = csharp2cuda_i32_neg(1));
-#line 314 "SequencePathModule.cs"
-#line 314 "SequencePathModule.cs"
+#line 321 "SequencePathModule.cs"
+#line 321 "SequencePathModule.cs"
     int* csharp2cuda_temp_3 = &((positions)[item]);
     (*(csharp2cuda_temp_3) = csharp2cuda_i32_neg(1));
-#line 315 "SequencePathModule.cs"
-#line 315 "SequencePathModule.cs"
+#line 322 "SequencePathModule.cs"
+#line 322 "SequencePathModule.cs"
     int csharp2cuda_temp_4 = *(count);
     if (((position) >= (csharp2cuda_temp_4)))
     {
-#line 316 "SequencePathModule.cs"
+#line 323 "SequencePathModule.cs"
         return;
     }
-#line 317 "SequencePathModule.cs"
-#line 317 "SequencePathModule.cs"
+#line 324 "SequencePathModule.cs"
+#line 324 "SequencePathModule.cs"
     int* csharp2cuda_temp_5 = &((heap)[position]);
     (*(csharp2cuda_temp_5) = replacement);
-#line 318 "SequencePathModule.cs"
-#line 318 "SequencePathModule.cs"
+#line 325 "SequencePathModule.cs"
+#line 325 "SequencePathModule.cs"
     int* csharp2cuda_temp_6 = &((positions)[replacement]);
     (*(csharp2cuda_temp_6) = position);
-#line 319 "SequencePathModule.cs"
-#line 319 "SequencePathModule.cs"
+#line 326 "SequencePathModule.cs"
+#line 326 "SequencePathModule.cs"
     bool csharp2cuda_temp_7;
-#line 319 "SequencePathModule.cs"
+#line 326 "SequencePathModule.cs"
     if (((position) > (0)))
     {
-#line 320 "SequencePathModule.cs"
+#line 327 "SequencePathModule.cs"
         int csharp2cuda_temp_8 = (heap)[position];
-#line 321 "SequencePathModule.cs"
+#line 328 "SequencePathModule.cs"
         int csharp2cuda_temp_9 = (heap)[csharp2cuda_i32_shr(csharp2cuda_i32_sub(position, 1), 1)];
-#line 319 "SequencePathModule.cs"
+#line 326 "SequencePathModule.cs"
         csharp2cuda_temp_7 = mathblocks_sequence_heap_precedes(csharp2cuda_temp_8, csharp2cuda_temp_9, ranks, maximum);
     }
     else
     {
-#line 319 "SequencePathModule.cs"
+#line 326 "SequencePathModule.cs"
         csharp2cuda_temp_7 = false;
     }
     if (csharp2cuda_temp_7)
-#line 324 "SequencePathModule.cs"
+#line 331 "SequencePathModule.cs"
     {
-#line 325 "SequencePathModule.cs"
+#line 332 "SequencePathModule.cs"
         mathblocks_sequence_heap_sift_up(heap, position, positions, ranks, maximum);
     }
     else
-#line 333 "SequencePathModule.cs"
+#line 340 "SequencePathModule.cs"
     {
-#line 334 "SequencePathModule.cs"
-#line 336 "SequencePathModule.cs"
+#line 341 "SequencePathModule.cs"
+#line 343 "SequencePathModule.cs"
         int csharp2cuda_temp_10 = *(count);
         mathblocks_sequence_heap_sift_down(heap, csharp2cuda_temp_10, position, positions, ranks, maximum);
     }
 }
 
-#line 243 "SequencePathModule.cs"
+#line 250 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_sift_down(
     int* heap,
     int count,
@@ -1108,330 +1108,330 @@ __device__ void mathblocks_sequence_heap_sift_down(
     int* positions,
     const int* ranks,
     bool maximum)
-#line 251 "SequencePathModule.cs"
+#line 258 "SequencePathModule.cs"
 {
-#line 252 "SequencePathModule.cs"
+#line 259 "SequencePathModule.cs"
     while (true)
     {
         if (!(true))
             break;
-#line 253 "SequencePathModule.cs"
+#line 260 "SequencePathModule.cs"
         {
-#line 254 "SequencePathModule.cs"
+#line 261 "SequencePathModule.cs"
             int left = csharp2cuda_i32_add(csharp2cuda_i32_mul(position, 2), 1);
-#line 255 "SequencePathModule.cs"
+#line 262 "SequencePathModule.cs"
             if (((left) >= (count)))
             {
-#line 256 "SequencePathModule.cs"
+#line 263 "SequencePathModule.cs"
                 return;
             }
-#line 257 "SequencePathModule.cs"
+#line 264 "SequencePathModule.cs"
             int right = csharp2cuda_i32_add(left, 1);
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
             bool csharp2cuda_temp_0;
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
             if (((right) < (count)))
             {
-#line 259 "SequencePathModule.cs"
+#line 266 "SequencePathModule.cs"
                 int csharp2cuda_temp_1 = (heap)[right];
-#line 260 "SequencePathModule.cs"
+#line 267 "SequencePathModule.cs"
                 int csharp2cuda_temp_2 = (heap)[left];
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
                 csharp2cuda_temp_0 = mathblocks_sequence_heap_precedes(csharp2cuda_temp_1, csharp2cuda_temp_2, ranks, maximum);
             }
             else
             {
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
                 csharp2cuda_temp_0 = false;
             }
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
             int csharp2cuda_temp_3;
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
             if (csharp2cuda_temp_0)
             {
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
                 csharp2cuda_temp_3 = right;
             }
             else
             {
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
                 csharp2cuda_temp_3 = left;
             }
-#line 258 "SequencePathModule.cs"
+#line 265 "SequencePathModule.cs"
             int selected = csharp2cuda_temp_3;
-#line 265 "SequencePathModule.cs"
-#line 266 "SequencePathModule.cs"
+#line 272 "SequencePathModule.cs"
+#line 273 "SequencePathModule.cs"
             int csharp2cuda_temp_4 = (heap)[selected];
-#line 267 "SequencePathModule.cs"
+#line 274 "SequencePathModule.cs"
             int csharp2cuda_temp_5 = (heap)[position];
-#line 265 "SequencePathModule.cs"
+#line 272 "SequencePathModule.cs"
             bool csharp2cuda_temp_6 = mathblocks_sequence_heap_precedes(csharp2cuda_temp_4, csharp2cuda_temp_5, ranks, maximum);
             if ((!(csharp2cuda_temp_6)))
-#line 270 "SequencePathModule.cs"
+#line 277 "SequencePathModule.cs"
             {
-#line 271 "SequencePathModule.cs"
+#line 278 "SequencePathModule.cs"
                 return;
             }
-#line 273 "SequencePathModule.cs"
+#line 280 "SequencePathModule.cs"
             mathblocks_sequence_heap_swap(heap, position, selected, positions);
-#line 274 "SequencePathModule.cs"
-#line 274 "SequencePathModule.cs"
+#line 281 "SequencePathModule.cs"
+#line 281 "SequencePathModule.cs"
             int* csharp2cuda_temp_7 = &(position);
             (*(csharp2cuda_temp_7) = selected);
         }
     }
 }
 
-#line 219 "SequencePathModule.cs"
+#line 226 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_sift_up(
     int* heap,
     int position,
     int* positions,
     const int* ranks,
     bool maximum)
-#line 226 "SequencePathModule.cs"
+#line 233 "SequencePathModule.cs"
 {
-#line 227 "SequencePathModule.cs"
+#line 234 "SequencePathModule.cs"
     while (true)
     {
         if (!(((position) > (0))))
             break;
-#line 228 "SequencePathModule.cs"
+#line 235 "SequencePathModule.cs"
         {
-#line 229 "SequencePathModule.cs"
+#line 236 "SequencePathModule.cs"
             int parent = csharp2cuda_i32_shr(csharp2cuda_i32_sub(position, 1), 1);
-#line 230 "SequencePathModule.cs"
-#line 231 "SequencePathModule.cs"
+#line 237 "SequencePathModule.cs"
+#line 238 "SequencePathModule.cs"
             int csharp2cuda_temp_0 = (heap)[position];
-#line 232 "SequencePathModule.cs"
+#line 239 "SequencePathModule.cs"
             int csharp2cuda_temp_1 = (heap)[parent];
-#line 230 "SequencePathModule.cs"
+#line 237 "SequencePathModule.cs"
             bool csharp2cuda_temp_2 = mathblocks_sequence_heap_precedes(csharp2cuda_temp_0, csharp2cuda_temp_1, ranks, maximum);
             if ((!(csharp2cuda_temp_2)))
-#line 235 "SequencePathModule.cs"
+#line 242 "SequencePathModule.cs"
             {
-#line 236 "SequencePathModule.cs"
+#line 243 "SequencePathModule.cs"
                 break;
             }
-#line 238 "SequencePathModule.cs"
+#line 245 "SequencePathModule.cs"
             mathblocks_sequence_heap_swap(heap, position, parent, positions);
-#line 239 "SequencePathModule.cs"
-#line 239 "SequencePathModule.cs"
+#line 246 "SequencePathModule.cs"
+#line 246 "SequencePathModule.cs"
             int* csharp2cuda_temp_3 = &(position);
             (*(csharp2cuda_temp_3) = parent);
         }
     }
 }
 
-#line 193 "SequencePathModule.cs"
+#line 200 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_heap_swap(
     int* heap,
     int left,
     int right,
     int* positions)
-#line 199 "SequencePathModule.cs"
+#line 206 "SequencePathModule.cs"
 {
-#line 200 "SequencePathModule.cs"
+#line 207 "SequencePathModule.cs"
     int value = (heap)[left];
-#line 201 "SequencePathModule.cs"
-#line 201 "SequencePathModule.cs"
+#line 208 "SequencePathModule.cs"
+#line 208 "SequencePathModule.cs"
     int* csharp2cuda_temp_0 = &((heap)[left]);
-#line 201 "SequencePathModule.cs"
+#line 208 "SequencePathModule.cs"
     int csharp2cuda_temp_1 = (heap)[right];
     (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
-#line 202 "SequencePathModule.cs"
-#line 202 "SequencePathModule.cs"
+#line 209 "SequencePathModule.cs"
+#line 209 "SequencePathModule.cs"
     int* csharp2cuda_temp_2 = &((heap)[right]);
     (*(csharp2cuda_temp_2) = value);
-#line 203 "SequencePathModule.cs"
-#line 203 "SequencePathModule.cs"
+#line 210 "SequencePathModule.cs"
+#line 210 "SequencePathModule.cs"
     int csharp2cuda_temp_3 = (heap)[left];
-#line 203 "SequencePathModule.cs"
+#line 210 "SequencePathModule.cs"
     int* csharp2cuda_temp_4 = &((positions)[csharp2cuda_temp_3]);
     (*(csharp2cuda_temp_4) = left);
-#line 204 "SequencePathModule.cs"
-#line 204 "SequencePathModule.cs"
+#line 211 "SequencePathModule.cs"
+#line 211 "SequencePathModule.cs"
     int csharp2cuda_temp_5 = (heap)[right];
-#line 204 "SequencePathModule.cs"
+#line 211 "SequencePathModule.cs"
     int* csharp2cuda_temp_6 = &((positions)[csharp2cuda_temp_5]);
     (*(csharp2cuda_temp_6) = right);
 }
 
-#line 95 "SequencePathModule.cs"
+#line 102 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_is_power_of_two(int value)
-#line 97 "SequencePathModule.cs"
+#line 104 "SequencePathModule.cs"
 {
-#line 98 "SequencePathModule.cs"
-#line 98 "SequencePathModule.cs"
+#line 105 "SequencePathModule.cs"
+#line 105 "SequencePathModule.cs"
     bool csharp2cuda_temp_0;
-#line 98 "SequencePathModule.cs"
+#line 105 "SequencePathModule.cs"
     if (((value) > (0)))
     {
-#line 98 "SequencePathModule.cs"
+#line 105 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_i32_and(value, csharp2cuda_i32_sub(value, 1))) == (0));
     }
     else
     {
-#line 98 "SequencePathModule.cs"
+#line 105 "SequencePathModule.cs"
         csharp2cuda_temp_0 = false;
     }
     return csharp2cuda_temp_0;
 }
 
-#line 463 "SequencePathModule.cs"
+#line 470 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_longest_run_value(
     const int* values,
     int count)
-#line 467 "SequencePathModule.cs"
+#line 474 "SequencePathModule.cs"
 {
-#line 468 "SequencePathModule.cs"
+#line 475 "SequencePathModule.cs"
     int maximum = 0;
-#line 469 "SequencePathModule.cs"
+#line 476 "SequencePathModule.cs"
     int current = 0;
-#line 470 "SequencePathModule.cs"
+#line 477 "SequencePathModule.cs"
     {
-#line 470 "SequencePathModule.cs"
+#line 477 "SequencePathModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 471 "SequencePathModule.cs"
+#line 478 "SequencePathModule.cs"
             {
-#line 472 "SequencePathModule.cs"
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                 int* csharp2cuda_temp_1 = &(current);
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                 bool csharp2cuda_temp_2 = (values)[index];
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                 int csharp2cuda_temp_3;
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                 if (csharp2cuda_temp_2)
                 {
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                     csharp2cuda_temp_3 = csharp2cuda_i32_add(current, 1);
                 }
                 else
                 {
-#line 472 "SequencePathModule.cs"
+#line 479 "SequencePathModule.cs"
                     csharp2cuda_temp_3 = 0;
                 }
                 (*(csharp2cuda_temp_1) = csharp2cuda_temp_3);
-#line 473 "SequencePathModule.cs"
-#line 473 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
                 int* csharp2cuda_temp_4 = &(maximum);
-#line 473 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
                 int csharp2cuda_temp_5;
-#line 473 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
                 if (((maximum) > (current)))
                 {
-#line 473 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = maximum;
                 }
                 else
                 {
-#line 473 "SequencePathModule.cs"
+#line 480 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = current;
                 }
                 (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
             }
-#line 470 "SequencePathModule.cs"
+#line 477 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 475 "SequencePathModule.cs"
+#line 482 "SequencePathModule.cs"
     return ((float)(maximum));
 }
 
-#line 568 "SequencePathModule.cs"
+#line 575 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset(float value, int* result)
-#line 570 "SequencePathModule.cs"
+#line 577 "SequencePathModule.cs"
 {
-#line 571 "SequencePathModule.cs"
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
     bool csharp2cuda_temp_0;
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
     if (!(((value) != (truncf(value)))))
     {
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((value) > (2.1474836E+09f));
     }
     else
     {
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
         csharp2cuda_temp_0 = true;
     }
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
     bool csharp2cuda_temp_1;
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
     if (!(csharp2cuda_temp_0))
     {
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
         csharp2cuda_temp_1 = ((value) < ((-(2.1474836E+09f))));
     }
     else
     {
-#line 571 "SequencePathModule.cs"
+#line 578 "SequencePathModule.cs"
         csharp2cuda_temp_1 = true;
     }
     if (csharp2cuda_temp_1)
     {
-#line 572 "SequencePathModule.cs"
+#line 579 "SequencePathModule.cs"
         return false;
     }
-#line 573 "SequencePathModule.cs"
-#line 573 "SequencePathModule.cs"
+#line 580 "SequencePathModule.cs"
+#line 580 "SequencePathModule.cs"
     int* csharp2cuda_temp_2 = result;
     (*(csharp2cuda_temp_2) = csharp2cuda_f64_to_i32(value));
-#line 574 "SequencePathModule.cs"
+#line 581 "SequencePathModule.cs"
     return true;
 }
 
-#line 578 "SequencePathModule.cs"
+#line 585 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset_reachable(
     const float* counts,
     int count,
     int row,
     long long offset)
-#line 584 "SequencePathModule.cs"
+#line 591 "SequencePathModule.cs"
 {
-#line 585 "SequencePathModule.cs"
+#line 592 "SequencePathModule.cs"
     long long target = csharp2cuda_i64_add(((long long)(row)), offset);
-#line 586 "SequencePathModule.cs"
-#line 586 "SequencePathModule.cs"
+#line 593 "SequencePathModule.cs"
+#line 593 "SequencePathModule.cs"
     bool csharp2cuda_temp_0;
-#line 586 "SequencePathModule.cs"
+#line 593 "SequencePathModule.cs"
     if (!(((target) < (((long long)(0))))))
     {
-#line 586 "SequencePathModule.cs"
+#line 593 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((target) >= (((long long)(count))));
     }
     else
     {
-#line 586 "SequencePathModule.cs"
+#line 593 "SequencePathModule.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 587 "SequencePathModule.cs"
+#line 594 "SequencePathModule.cs"
         return false;
     }
-#line 588 "SequencePathModule.cs"
+#line 595 "SequencePathModule.cs"
     if (((offset) < (((long long)(0)))))
     {
-#line 589 "SequencePathModule.cs"
-#line 589 "SequencePathModule.cs"
+#line 596 "SequencePathModule.cs"
+#line 596 "SequencePathModule.cs"
         float csharp2cuda_temp_1 = (counts)[row];
         return ((csharp2cuda_temp_1) >= (((float)(csharp2cuda_i64_neg(offset)))));
     }
-#line 590 "SequencePathModule.cs"
-#line 590 "SequencePathModule.cs"
+#line 597 "SequencePathModule.cs"
+#line 597 "SequencePathModule.cs"
     float csharp2cuda_temp_2 = (counts)[csharp2cuda_i32_from_bits(target)];
     return ((csharp2cuda_temp_2) >= (((float)(offset))));
 }
 
-#line 596 "SequencePathModule.cs"
+#line 603 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_offset_row(
     int kind,
     const float* values,
@@ -1443,5897 +1443,6031 @@ __device__ bool mathblocks_sequence_offset_row(
     int end,
     float no_match,
     float* result)
-#line 608 "SequencePathModule.cs"
+#line 615 "SequencePathModule.cs"
 {
-#line 609 "SequencePathModule.cs"
-#line 609 "SequencePathModule.cs"
+#line 616 "SequencePathModule.cs"
+#line 616 "SequencePathModule.cs"
     float* csharp2cuda_temp_0 = result;
     (*(csharp2cuda_temp_0) = 0.0f);
-#line 610 "SequencePathModule.cs"
+#line 617 "SequencePathModule.cs"
     if (((kind) == (0)))
-#line 611 "SequencePathModule.cs"
+#line 618 "SequencePathModule.cs"
     {
-#line 612 "SequencePathModule.cs"
+#line 619 "SequencePathModule.cs"
         {
-#line 612 "SequencePathModule.cs"
+#line 619 "SequencePathModule.cs"
             long long offset = ((long long)(start));
             while (true)
             {
                 if (!(((offset) <= (((long long)(end))))))
                     break;
-#line 613 "SequencePathModule.cs"
+#line 620 "SequencePathModule.cs"
                 {
-#line 614 "SequencePathModule.cs"
-#line 614 "SequencePathModule.cs"
+#line 621 "SequencePathModule.cs"
+#line 621 "SequencePathModule.cs"
                     bool csharp2cuda_temp_2 = mathblocks_sequence_offset_reachable(counts, count, row, offset);
                     if ((!(csharp2cuda_temp_2)))
                     {
-#line 615 "SequencePathModule.cs"
+#line 622 "SequencePathModule.cs"
                         return false;
                     }
-#line 616 "SequencePathModule.cs"
+#line 623 "SequencePathModule.cs"
                     int target = csharp2cuda_i32_from_bits(csharp2cuda_i64_add(((long long)(row)), offset));
-#line 617 "SequencePathModule.cs"
-#line 617 "SequencePathModule.cs"
+#line 624 "SequencePathModule.cs"
+#line 624 "SequencePathModule.cs"
                     bool csharp2cuda_temp_3 = (values_valid)[target];
                     if ((!(csharp2cuda_temp_3)))
                     {
-#line 618 "SequencePathModule.cs"
+#line 625 "SequencePathModule.cs"
                         return false;
                     }
-#line 619 "SequencePathModule.cs"
-#line 619 "SequencePathModule.cs"
+#line 626 "SequencePathModule.cs"
+#line 626 "SequencePathModule.cs"
                     float csharp2cuda_temp_4 = (values)[target];
                     if (((csharp2cuda_temp_4) != (0.0f)))
-#line 620 "SequencePathModule.cs"
+#line 627 "SequencePathModule.cs"
                     {
-#line 621 "SequencePathModule.cs"
-#line 621 "SequencePathModule.cs"
+#line 628 "SequencePathModule.cs"
+#line 628 "SequencePathModule.cs"
                         float* csharp2cuda_temp_5 = result;
                         (*(csharp2cuda_temp_5) = ((float)(offset)));
-#line 622 "SequencePathModule.cs"
+#line 629 "SequencePathModule.cs"
                         return true;
                     }
                 }
-#line 612 "SequencePathModule.cs"
+#line 619 "SequencePathModule.cs"
                 long long* csharp2cuda_temp_1 = &(offset);
                 csharp2cuda_i64_post_increment(*(csharp2cuda_temp_1));
             }
         }
-#line 625 "SequencePathModule.cs"
-#line 625 "SequencePathModule.cs"
+#line 632 "SequencePathModule.cs"
+#line 632 "SequencePathModule.cs"
         float* csharp2cuda_temp_6 = result;
         (*(csharp2cuda_temp_6) = no_match);
-#line 626 "SequencePathModule.cs"
+#line 633 "SequencePathModule.cs"
         return true;
     }
-#line 628 "SequencePathModule.cs"
+#line 635 "SequencePathModule.cs"
     long long before = 0LL;
-#line 629 "SequencePathModule.cs"
+#line 636 "SequencePathModule.cs"
     if (((start) < (0)))
     {
-#line 630 "SequencePathModule.cs"
-#line 630 "SequencePathModule.cs"
+#line 637 "SequencePathModule.cs"
+#line 637 "SequencePathModule.cs"
         long long* csharp2cuda_temp_7 = &(before);
         (*(csharp2cuda_temp_7) = csharp2cuda_i64_neg(((long long)(start))));
     }
-#line 631 "SequencePathModule.cs"
+#line 638 "SequencePathModule.cs"
     long long after = 0LL;
-#line 632 "SequencePathModule.cs"
+#line 639 "SequencePathModule.cs"
     if (((end) > (0)))
     {
-#line 633 "SequencePathModule.cs"
-#line 633 "SequencePathModule.cs"
+#line 640 "SequencePathModule.cs"
+#line 640 "SequencePathModule.cs"
         long long* csharp2cuda_temp_8 = &(after);
         (*(csharp2cuda_temp_8) = ((long long)(end)));
     }
-#line 634 "SequencePathModule.cs"
-#line 634 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
     bool csharp2cuda_temp_9;
-#line 634 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
     if (!(((csharp2cuda_i64_add(((long long)(row)), ((long long)(start)))) < (((long long)(0))))))
     {
-#line 634 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
         float csharp2cuda_temp_10 = (counts)[row];
-#line 634 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
         csharp2cuda_temp_9 = ((csharp2cuda_temp_10) < (((float)(before))));
     }
     else
     {
-#line 634 "SequencePathModule.cs"
+#line 641 "SequencePathModule.cs"
         csharp2cuda_temp_9 = true;
     }
     if (csharp2cuda_temp_9)
     {
-#line 635 "SequencePathModule.cs"
+#line 642 "SequencePathModule.cs"
         return false;
     }
-#line 636 "SequencePathModule.cs"
+#line 643 "SequencePathModule.cs"
     long long last = csharp2cuda_i64_add(((long long)(row)), after);
-#line 637 "SequencePathModule.cs"
-#line 637 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
     bool csharp2cuda_temp_11;
-#line 637 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
     if (!(((last) >= (((long long)(count))))))
     {
-#line 637 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
         float csharp2cuda_temp_12 = (counts)[csharp2cuda_i32_from_bits(last)];
-#line 637 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
         csharp2cuda_temp_11 = ((csharp2cuda_temp_12) < (((float)(after))));
     }
     else
     {
-#line 637 "SequencePathModule.cs"
+#line 644 "SequencePathModule.cs"
         csharp2cuda_temp_11 = true;
     }
     if (csharp2cuda_temp_11)
     {
-#line 638 "SequencePathModule.cs"
+#line 645 "SequencePathModule.cs"
         return false;
     }
-#line 639 "SequencePathModule.cs"
+#line 646 "SequencePathModule.cs"
     long long first = csharp2cuda_i64_add(((long long)(row)), ((long long)(start)));
-#line 640 "SequencePathModule.cs"
+#line 647 "SequencePathModule.cs"
     float accumulator = 0.0f;
-#line 641 "SequencePathModule.cs"
+#line 648 "SequencePathModule.cs"
     {
-#line 641 "SequencePathModule.cs"
+#line 648 "SequencePathModule.cs"
         long long index = first;
         while (true)
         {
             if (!(((index) <= (csharp2cuda_i64_add(((long long)(row)), ((long long)(end)))))))
                 break;
-#line 642 "SequencePathModule.cs"
+#line 649 "SequencePathModule.cs"
             {
-#line 643 "SequencePathModule.cs"
-#line 643 "SequencePathModule.cs"
+#line 650 "SequencePathModule.cs"
+#line 650 "SequencePathModule.cs"
                 bool csharp2cuda_temp_14 = (values_valid)[csharp2cuda_i32_from_bits(index)];
                 if ((!(csharp2cuda_temp_14)))
                 {
-#line 644 "SequencePathModule.cs"
+#line 651 "SequencePathModule.cs"
                     return false;
                 }
-#line 645 "SequencePathModule.cs"
+#line 652 "SequencePathModule.cs"
                 if (((kind) == (1)))
-#line 646 "SequencePathModule.cs"
+#line 653 "SequencePathModule.cs"
                 {
-#line 647 "SequencePathModule.cs"
-#line 647 "SequencePathModule.cs"
+#line 654 "SequencePathModule.cs"
+#line 654 "SequencePathModule.cs"
                     float* csharp2cuda_temp_15 = &(accumulator);
-#line 647 "SequencePathModule.cs"
+#line 654 "SequencePathModule.cs"
                     float csharp2cuda_temp_16 = *(csharp2cuda_temp_15);
-#line 647 "SequencePathModule.cs"
+#line 654 "SequencePathModule.cs"
                     float csharp2cuda_temp_17 = (values)[csharp2cuda_i32_from_bits(index)];
                     (*(csharp2cuda_temp_15) = __fadd_rn(csharp2cuda_temp_16, csharp2cuda_temp_17));
-#line 648 "SequencePathModule.cs"
+#line 655 "SequencePathModule.cs"
                     if ((!(isfinite(accumulator))))
                     {
-#line 649 "SequencePathModule.cs"
+#line 656 "SequencePathModule.cs"
                         return false;
                     }
                 }
                 else
                 {
-#line 651 "SequencePathModule.cs"
+#line 658 "SequencePathModule.cs"
                     if (((index) == (first)))
-#line 652 "SequencePathModule.cs"
+#line 659 "SequencePathModule.cs"
                     {
-#line 653 "SequencePathModule.cs"
-#line 653 "SequencePathModule.cs"
+#line 660 "SequencePathModule.cs"
+#line 660 "SequencePathModule.cs"
                         float* csharp2cuda_temp_18 = &(accumulator);
-#line 653 "SequencePathModule.cs"
+#line 660 "SequencePathModule.cs"
                         float csharp2cuda_temp_19 = (values)[csharp2cuda_i32_from_bits(index)];
                         (*(csharp2cuda_temp_18) = csharp2cuda_temp_19);
                     }
                     else
-#line 656 "SequencePathModule.cs"
+#line 663 "SequencePathModule.cs"
                     {
-#line 657 "SequencePathModule.cs"
-#line 657 "SequencePathModule.cs"
+#line 664 "SequencePathModule.cs"
+#line 664 "SequencePathModule.cs"
                         float* csharp2cuda_temp_20 = &(accumulator);
-#line 657 "SequencePathModule.cs"
+#line 664 "SequencePathModule.cs"
                         float csharp2cuda_temp_21 = (values)[csharp2cuda_i32_from_bits(index)];
                         (*(csharp2cuda_temp_20) = csharp2cuda_f32_maximum(accumulator, csharp2cuda_temp_21));
                     }
                 }
             }
-#line 641 "SequencePathModule.cs"
+#line 648 "SequencePathModule.cs"
             long long* csharp2cuda_temp_13 = &(index);
             csharp2cuda_i64_post_increment(*(csharp2cuda_temp_13));
         }
     }
-#line 660 "SequencePathModule.cs"
-#line 660 "SequencePathModule.cs"
+#line 667 "SequencePathModule.cs"
+#line 667 "SequencePathModule.cs"
     float* csharp2cuda_temp_22 = result;
     (*(csharp2cuda_temp_22) = accumulator);
-#line 661 "SequencePathModule.cs"
+#line 668 "SequencePathModule.cs"
     return true;
 }
 
-#line 669 "SequencePathModule.cs"
+#line 676 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_offsets(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 675 "SequencePathModule.cs"
-{
-#line 676 "SequencePathModule.cs"
-    int thread = threadIdx.x;
-#line 677 "SequencePathModule.cs"
-    MathBlockSlot* csharp2cuda_temp_0 = (inputs)[0];
-#line 677 "SequencePathModule.cs"
-    const MathBlockSlot* series = csharp2cuda_temp_0;
-#line 678 "SequencePathModule.cs"
-    MathBlockSlot* csharp2cuda_temp_1 = (inputs)[1];
-#line 678 "SequencePathModule.cs"
-    const MathBlockSlot* flags = csharp2cuda_temp_1;
-#line 679 "SequencePathModule.cs"
-    MathBlockSlot* csharp2cuda_temp_2 = (inputs)[2];
-#line 679 "SequencePathModule.cs"
-    const MathBlockSlot* counts_slot = csharp2cuda_temp_2;
-#line 680 "SequencePathModule.cs"
-    MathBlockSlot* csharp2cuda_temp_3 = (inputs)[3];
-#line 680 "SequencePathModule.cs"
-    const MathBlockSlot* start_slot = csharp2cuda_temp_3;
-#line 681 "SequencePathModule.cs"
-    MathBlockSlot* csharp2cuda_temp_4 = (inputs)[4];
-#line 681 "SequencePathModule.cs"
-    const MathBlockSlot* end_slot = csharp2cuda_temp_4;
 #line 682 "SequencePathModule.cs"
-    int kind = csharp2cuda_i32_div(csharp2cuda_i32_sub(opcode, 37), 2);
+{
 #line 683 "SequencePathModule.cs"
-    bool validity = ((csharp2cuda_i32_and(opcode, 1)) == (0));
+    int thread = threadIdx.x;
 #line 684 "SequencePathModule.cs"
-    int start = 0;
+    MathBlockSlot* csharp2cuda_temp_0 = (inputs)[0];
+#line 684 "SequencePathModule.cs"
+    const MathBlockSlot* series = csharp2cuda_temp_0;
 #line 685 "SequencePathModule.cs"
-    int end = 0;
+    MathBlockSlot* csharp2cuda_temp_1 = (inputs)[1];
+#line 685 "SequencePathModule.cs"
+    const MathBlockSlot* flags = csharp2cuda_temp_1;
 #line 686 "SequencePathModule.cs"
-    float csharp2cuda_temp_5 = (start_slot)->scalar_value;
+    MathBlockSlot* csharp2cuda_temp_2 = (inputs)[2];
 #line 686 "SequencePathModule.cs"
-    int* csharp2cuda_temp_6 = &(start);
-#line 686 "SequencePathModule.cs"
-    bool offsets_valid = mathblocks_sequence_offset(csharp2cuda_temp_5, csharp2cuda_temp_6);
+    const MathBlockSlot* counts_slot = csharp2cuda_temp_2;
 #line 687 "SequencePathModule.cs"
+    MathBlockSlot* csharp2cuda_temp_3 = (inputs)[3];
+#line 687 "SequencePathModule.cs"
+    const MathBlockSlot* start_slot = csharp2cuda_temp_3;
+#line 688 "SequencePathModule.cs"
+    MathBlockSlot* csharp2cuda_temp_4 = (inputs)[4];
+#line 688 "SequencePathModule.cs"
+    const MathBlockSlot* end_slot = csharp2cuda_temp_4;
+#line 689 "SequencePathModule.cs"
+    int kind = csharp2cuda_i32_div(csharp2cuda_i32_sub(opcode, 37), 2);
+#line 690 "SequencePathModule.cs"
+    bool validity = ((csharp2cuda_i32_and(opcode, 1)) == (0));
+#line 691 "SequencePathModule.cs"
+    int start = 0;
+#line 692 "SequencePathModule.cs"
+    int end = 0;
+#line 693 "SequencePathModule.cs"
+    float csharp2cuda_temp_5 = (start_slot)->scalar_value;
+#line 693 "SequencePathModule.cs"
+    int* csharp2cuda_temp_6 = &(start);
+#line 693 "SequencePathModule.cs"
+    bool offsets_valid = mathblocks_sequence_offset(csharp2cuda_temp_5, csharp2cuda_temp_6);
+#line 694 "SequencePathModule.cs"
     if (offsets_valid)
     {
-#line 688 "SequencePathModule.cs"
-#line 688 "SequencePathModule.cs"
+#line 695 "SequencePathModule.cs"
+#line 695 "SequencePathModule.cs"
         bool* csharp2cuda_temp_7 = &(offsets_valid);
-#line 688 "SequencePathModule.cs"
+#line 695 "SequencePathModule.cs"
         float csharp2cuda_temp_8 = (end_slot)->scalar_value;
-#line 688 "SequencePathModule.cs"
+#line 695 "SequencePathModule.cs"
         int* csharp2cuda_temp_9 = &(end);
-#line 688 "SequencePathModule.cs"
+#line 695 "SequencePathModule.cs"
         bool csharp2cuda_temp_10 = mathblocks_sequence_offset(csharp2cuda_temp_8, csharp2cuda_temp_9);
         (*(csharp2cuda_temp_7) = csharp2cuda_temp_10);
     }
-#line 689 "SequencePathModule.cs"
+#line 696 "SequencePathModule.cs"
     if (offsets_valid)
     {
-#line 690 "SequencePathModule.cs"
-#line 690 "SequencePathModule.cs"
+#line 697 "SequencePathModule.cs"
+#line 697 "SequencePathModule.cs"
         bool* csharp2cuda_temp_11 = &(offsets_valid);
         (*(csharp2cuda_temp_11) = ((start) <= (end)));
     }
-#line 691 "SequencePathModule.cs"
+#line 698 "SequencePathModule.cs"
     if (((thread) == (0)))
-#line 692 "SequencePathModule.cs"
+#line 699 "SequencePathModule.cs"
     {
-#line 693 "SequencePathModule.cs"
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         int* csharp2cuda_temp_12 = &((output)->valid);
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         bool csharp2cuda_temp_13 = (series)->valid;
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         bool csharp2cuda_temp_14;
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         if (csharp2cuda_temp_13)
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_14 = (flags)->valid;
         }
         else
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_14 = false;
         }
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         bool csharp2cuda_temp_15;
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         if (csharp2cuda_temp_14)
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_15 = (counts_slot)->valid;
         }
         else
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_15 = false;
         }
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         bool csharp2cuda_temp_16;
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         if (csharp2cuda_temp_15)
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_16 = (start_slot)->valid;
         }
         else
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_16 = false;
         }
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         bool csharp2cuda_temp_17;
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
         if (csharp2cuda_temp_16)
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_17 = (end_slot)->valid;
         }
         else
         {
-#line 693 "SequencePathModule.cs"
+#line 700 "SequencePathModule.cs"
             csharp2cuda_temp_17 = false;
         }
         (*(csharp2cuda_temp_12) = csharp2cuda_temp_17);
-#line 694 "SequencePathModule.cs"
+#line 701 "SequencePathModule.cs"
         {
-#line 694 "SequencePathModule.cs"
+#line 701 "SequencePathModule.cs"
             int index = 5;
             while (true)
             {
                 if (!(((index) < (input_count))))
                     break;
-#line 695 "SequencePathModule.cs"
+#line 702 "SequencePathModule.cs"
                 {
-#line 696 "SequencePathModule.cs"
+#line 703 "SequencePathModule.cs"
                     MathBlockSlot* csharp2cuda_temp_19 = (inputs)[index];
-#line 696 "SequencePathModule.cs"
+#line 703 "SequencePathModule.cs"
                     const MathBlockSlot* extra = csharp2cuda_temp_19;
-#line 697 "SequencePathModule.cs"
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                     int* csharp2cuda_temp_20 = &((output)->valid);
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                     bool csharp2cuda_temp_21 = (output)->valid;
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                     bool csharp2cuda_temp_22;
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                     if (csharp2cuda_temp_21)
                     {
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                         csharp2cuda_temp_22 = (extra)->valid;
                     }
                     else
                     {
-#line 697 "SequencePathModule.cs"
+#line 704 "SequencePathModule.cs"
                         csharp2cuda_temp_22 = false;
                     }
                     (*(csharp2cuda_temp_20) = csharp2cuda_temp_22);
                 }
-#line 694 "SequencePathModule.cs"
+#line 701 "SequencePathModule.cs"
                 int* csharp2cuda_temp_18 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_18));
             }
         }
-#line 699 "SequencePathModule.cs"
-#line 699 "SequencePathModule.cs"
-        int csharp2cuda_temp_23 = (series)->count;
-        mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_23);
-#line 700 "SequencePathModule.cs"
-#line 700 "SequencePathModule.cs"
-        int csharp2cuda_temp_24 = (flags)->count;
-#line 700 "SequencePathModule.cs"
-        int csharp2cuda_temp_25 = (series)->count;
-#line 700 "SequencePathModule.cs"
-        bool csharp2cuda_temp_26;
-#line 700 "SequencePathModule.cs"
-        if (!(((csharp2cuda_temp_24) != (csharp2cuda_temp_25))))
-        {
-#line 700 "SequencePathModule.cs"
-            int csharp2cuda_temp_27 = (counts_slot)->count;
-#line 700 "SequencePathModule.cs"
-            int csharp2cuda_temp_28 = (series)->count;
-#line 700 "SequencePathModule.cs"
-            csharp2cuda_temp_26 = ((csharp2cuda_temp_27) != (csharp2cuda_temp_28));
-        }
-        else
-        {
-#line 700 "SequencePathModule.cs"
-            csharp2cuda_temp_26 = true;
-        }
-#line 700 "SequencePathModule.cs"
-        bool csharp2cuda_temp_29;
-#line 700 "SequencePathModule.cs"
-        if (!(csharp2cuda_temp_26))
-        {
-#line 700 "SequencePathModule.cs"
-            csharp2cuda_temp_29 = (!(offsets_valid));
-        }
-        else
-        {
-#line 700 "SequencePathModule.cs"
-            csharp2cuda_temp_29 = true;
-        }
-        if (csharp2cuda_temp_29)
-        {
-#line 701 "SequencePathModule.cs"
-#line 701 "SequencePathModule.cs"
-            int* csharp2cuda_temp_30 = &((output)->valid);
-            (*(csharp2cuda_temp_30) = 0);
-        }
     }
-#line 703 "SequencePathModule.cs"
-    __syncthreads();
-#line 704 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_31 = (series)->data_pointer;
-#line 704 "SequencePathModule.cs"
-    const float* values = ((float*)(csharp2cuda_temp_31));
-#line 705 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_32 = (flags)->data_pointer;
-#line 705 "SequencePathModule.cs"
-    const int* values_valid = ((int*)(csharp2cuda_temp_32));
-#line 706 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_33 = (counts_slot)->data_pointer;
-#line 706 "SequencePathModule.cs"
-    const float* counts = ((float*)(csharp2cuda_temp_33));
 #line 707 "SequencePathModule.cs"
+#line 707 "SequencePathModule.cs"
+    int csharp2cuda_temp_23 = (series)->count;
+#line 707 "SequencePathModule.cs"
+    bool csharp2cuda_temp_24 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_23);
+    if ((!(csharp2cuda_temp_24)))
     {
-#line 707 "SequencePathModule.cs"
+#line 708 "SequencePathModule.cs"
+        return;
+    }
+#line 709 "SequencePathModule.cs"
+#line 709 "SequencePathModule.cs"
+    bool csharp2cuda_temp_25;
+#line 709 "SequencePathModule.cs"
+    if (((thread) == (0)))
+    {
+#line 709 "SequencePathModule.cs"
+        int csharp2cuda_temp_26 = (flags)->count;
+#line 709 "SequencePathModule.cs"
+        int csharp2cuda_temp_27 = (series)->count;
+#line 709 "SequencePathModule.cs"
+        bool csharp2cuda_temp_28;
+#line 709 "SequencePathModule.cs"
+        if (!(((csharp2cuda_temp_26) != (csharp2cuda_temp_27))))
+        {
+#line 709 "SequencePathModule.cs"
+            int csharp2cuda_temp_29 = (counts_slot)->count;
+#line 709 "SequencePathModule.cs"
+            int csharp2cuda_temp_30 = (series)->count;
+#line 709 "SequencePathModule.cs"
+            csharp2cuda_temp_28 = ((csharp2cuda_temp_29) != (csharp2cuda_temp_30));
+        }
+        else
+        {
+#line 709 "SequencePathModule.cs"
+            csharp2cuda_temp_28 = true;
+        }
+#line 709 "SequencePathModule.cs"
+        bool csharp2cuda_temp_31;
+#line 709 "SequencePathModule.cs"
+        if (!(csharp2cuda_temp_28))
+        {
+#line 709 "SequencePathModule.cs"
+            csharp2cuda_temp_31 = (!(offsets_valid));
+        }
+        else
+        {
+#line 709 "SequencePathModule.cs"
+            csharp2cuda_temp_31 = true;
+        }
+#line 709 "SequencePathModule.cs"
+        csharp2cuda_temp_25 = csharp2cuda_temp_31;
+    }
+    else
+    {
+#line 709 "SequencePathModule.cs"
+        csharp2cuda_temp_25 = false;
+    }
+    if (csharp2cuda_temp_25)
+    {
+#line 710 "SequencePathModule.cs"
+#line 710 "SequencePathModule.cs"
+        int* csharp2cuda_temp_32 = &((output)->valid);
+        (*(csharp2cuda_temp_32) = 0);
+    }
+#line 711 "SequencePathModule.cs"
+    __syncthreads();
+#line 712 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_33 = (series)->data_pointer;
+#line 712 "SequencePathModule.cs"
+    const float* values = ((float*)(csharp2cuda_temp_33));
+#line 713 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_34 = (flags)->data_pointer;
+#line 713 "SequencePathModule.cs"
+    const int* values_valid = ((int*)(csharp2cuda_temp_34));
+#line 714 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_35 = (counts_slot)->data_pointer;
+#line 714 "SequencePathModule.cs"
+    const float* counts = ((float*)(csharp2cuda_temp_35));
+#line 715 "SequencePathModule.cs"
+    {
+#line 715 "SequencePathModule.cs"
         int index = thread;
         while (true)
         {
-#line 707 "SequencePathModule.cs"
-            bool csharp2cuda_temp_36 = (output)->valid;
-#line 707 "SequencePathModule.cs"
-            bool csharp2cuda_temp_37;
-#line 707 "SequencePathModule.cs"
-            if (csharp2cuda_temp_36)
+#line 715 "SequencePathModule.cs"
+            bool csharp2cuda_temp_38 = (output)->valid;
+#line 715 "SequencePathModule.cs"
+            bool csharp2cuda_temp_39;
+#line 715 "SequencePathModule.cs"
+            if (csharp2cuda_temp_38)
             {
-#line 707 "SequencePathModule.cs"
-                int csharp2cuda_temp_38 = (series)->count;
-#line 707 "SequencePathModule.cs"
-                csharp2cuda_temp_37 = ((index) < (csharp2cuda_temp_38));
+#line 715 "SequencePathModule.cs"
+                int csharp2cuda_temp_40 = (series)->count;
+#line 715 "SequencePathModule.cs"
+                csharp2cuda_temp_39 = ((index) < (csharp2cuda_temp_40));
             }
             else
             {
-#line 707 "SequencePathModule.cs"
-                csharp2cuda_temp_37 = false;
+#line 715 "SequencePathModule.cs"
+                csharp2cuda_temp_39 = false;
             }
-            if (!(csharp2cuda_temp_37))
+            if (!(csharp2cuda_temp_39))
                 break;
-#line 708 "SequencePathModule.cs"
+#line 716 "SequencePathModule.cs"
             {
-#line 709 "SequencePathModule.cs"
-#line 709 "SequencePathModule.cs"
-                float csharp2cuda_temp_39 = (counts)[index];
-#line 709 "SequencePathModule.cs"
-                bool csharp2cuda_temp_40;
-#line 709 "SequencePathModule.cs"
-                if (!((!(((csharp2cuda_temp_39) >= (0.0f))))))
+#line 717 "SequencePathModule.cs"
+#line 717 "SequencePathModule.cs"
+                float csharp2cuda_temp_41 = (counts)[index];
+#line 717 "SequencePathModule.cs"
+                bool csharp2cuda_temp_42;
+#line 717 "SequencePathModule.cs"
+                if (!((!(((csharp2cuda_temp_41) >= (0.0f))))))
                 {
-#line 709 "SequencePathModule.cs"
-                    float csharp2cuda_temp_41 = (counts)[index];
-#line 709 "SequencePathModule.cs"
-                    float csharp2cuda_temp_42 = (counts)[index];
-#line 709 "SequencePathModule.cs"
-                    csharp2cuda_temp_40 = ((csharp2cuda_temp_41) != (truncf(csharp2cuda_temp_42)));
+#line 717 "SequencePathModule.cs"
+                    float csharp2cuda_temp_43 = (counts)[index];
+#line 717 "SequencePathModule.cs"
+                    float csharp2cuda_temp_44 = (counts)[index];
+#line 717 "SequencePathModule.cs"
+                    csharp2cuda_temp_42 = ((csharp2cuda_temp_43) != (truncf(csharp2cuda_temp_44)));
                 }
                 else
                 {
-#line 709 "SequencePathModule.cs"
-                    csharp2cuda_temp_40 = true;
+#line 717 "SequencePathModule.cs"
+                    csharp2cuda_temp_42 = true;
                 }
-                if (csharp2cuda_temp_40)
+                if (csharp2cuda_temp_42)
                 {
-#line 710 "SequencePathModule.cs"
+#line 718 "SequencePathModule.cs"
                     atomicExch(&((output)->valid), 0);
                 }
             }
-#line 707 "SequencePathModule.cs"
-            int* csharp2cuda_temp_34 = &(index);
-#line 707 "SequencePathModule.cs"
-            int csharp2cuda_temp_35 = *(csharp2cuda_temp_34);
-            (*(csharp2cuda_temp_34) = csharp2cuda_i32_add(csharp2cuda_temp_35, blockDim.x));
+#line 715 "SequencePathModule.cs"
+            int* csharp2cuda_temp_36 = &(index);
+#line 715 "SequencePathModule.cs"
+            int csharp2cuda_temp_37 = *(csharp2cuda_temp_36);
+            (*(csharp2cuda_temp_36) = csharp2cuda_i32_add(csharp2cuda_temp_37, blockDim.x));
         }
     }
-#line 712 "SequencePathModule.cs"
+#line 720 "SequencePathModule.cs"
     __syncthreads();
-#line 713 "SequencePathModule.cs"
-#line 713 "SequencePathModule.cs"
-    bool csharp2cuda_temp_43 = (output)->valid;
-    if ((!(csharp2cuda_temp_43)))
+#line 721 "SequencePathModule.cs"
+#line 721 "SequencePathModule.cs"
+    bool csharp2cuda_temp_45 = (output)->valid;
+    if ((!(csharp2cuda_temp_45)))
     {
-#line 714 "SequencePathModule.cs"
+#line 722 "SequencePathModule.cs"
         return;
     }
-#line 716 "SequencePathModule.cs"
+#line 724 "SequencePathModule.cs"
     float no_match = 0.0f;
-#line 717 "SequencePathModule.cs"
+#line 725 "SequencePathModule.cs"
     float fill = 0.0f;
-#line 718 "SequencePathModule.cs"
+#line 726 "SequencePathModule.cs"
     if ((!(validity)))
-#line 719 "SequencePathModule.cs"
+#line 727 "SequencePathModule.cs"
     {
-#line 720 "SequencePathModule.cs"
-        MathBlockSlot* csharp2cuda_temp_44 = (inputs)[csharp2cuda_i32_sub(input_count, 1)];
-#line 720 "SequencePathModule.cs"
-        const MathBlockSlot* fill_slot = csharp2cuda_temp_44;
-#line 721 "SequencePathModule.cs"
-#line 721 "SequencePathModule.cs"
-        float* csharp2cuda_temp_45 = &(fill);
-#line 721 "SequencePathModule.cs"
-        float csharp2cuda_temp_46 = (fill_slot)->scalar_value;
-        (*(csharp2cuda_temp_45) = csharp2cuda_temp_46);
-#line 722 "SequencePathModule.cs"
+#line 728 "SequencePathModule.cs"
+        MathBlockSlot* csharp2cuda_temp_46 = (inputs)[csharp2cuda_i32_sub(input_count, 1)];
+#line 728 "SequencePathModule.cs"
+        const MathBlockSlot* fill_slot = csharp2cuda_temp_46;
+#line 729 "SequencePathModule.cs"
+#line 729 "SequencePathModule.cs"
+        float* csharp2cuda_temp_47 = &(fill);
+#line 729 "SequencePathModule.cs"
+        float csharp2cuda_temp_48 = (fill_slot)->scalar_value;
+        (*(csharp2cuda_temp_47) = csharp2cuda_temp_48);
+#line 730 "SequencePathModule.cs"
         if (((kind) == (0)))
-#line 723 "SequencePathModule.cs"
+#line 731 "SequencePathModule.cs"
         {
-#line 724 "SequencePathModule.cs"
-            MathBlockSlot* csharp2cuda_temp_47 = (inputs)[5];
-#line 724 "SequencePathModule.cs"
-            const MathBlockSlot* no_match_slot = csharp2cuda_temp_47;
-#line 725 "SequencePathModule.cs"
-#line 725 "SequencePathModule.cs"
-            float* csharp2cuda_temp_48 = &(no_match);
-#line 725 "SequencePathModule.cs"
-            float csharp2cuda_temp_49 = (no_match_slot)->scalar_value;
-            (*(csharp2cuda_temp_48) = csharp2cuda_temp_49);
+#line 732 "SequencePathModule.cs"
+            MathBlockSlot* csharp2cuda_temp_49 = (inputs)[5];
+#line 732 "SequencePathModule.cs"
+            const MathBlockSlot* no_match_slot = csharp2cuda_temp_49;
+#line 733 "SequencePathModule.cs"
+#line 733 "SequencePathModule.cs"
+            float* csharp2cuda_temp_50 = &(no_match);
+#line 733 "SequencePathModule.cs"
+            float csharp2cuda_temp_51 = (no_match_slot)->scalar_value;
+            (*(csharp2cuda_temp_50) = csharp2cuda_temp_51);
         }
     }
-#line 728 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_50 = (output)->data_pointer;
-#line 728 "SequencePathModule.cs"
-    float* result = ((float*)(csharp2cuda_temp_50));
-#line 729 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_51 = (output)->data_pointer;
-#line 729 "SequencePathModule.cs"
-    int* boolean_result = ((int*)(csharp2cuda_temp_51));
-#line 730 "SequencePathModule.cs"
+#line 736 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_52 = (output)->data_pointer;
+#line 736 "SequencePathModule.cs"
+    float* result = ((float*)(csharp2cuda_temp_52));
+#line 737 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_53 = (output)->data_pointer;
+#line 737 "SequencePathModule.cs"
+    int* boolean_result = ((int*)(csharp2cuda_temp_53));
+#line 738 "SequencePathModule.cs"
     {
-#line 730 "SequencePathModule.cs"
+#line 738 "SequencePathModule.cs"
         int row = thread;
         while (true)
         {
-#line 730 "SequencePathModule.cs"
-            int csharp2cuda_temp_54 = (series)->count;
-            if (!(((row) < (csharp2cuda_temp_54))))
+#line 738 "SequencePathModule.cs"
+            int csharp2cuda_temp_56 = (series)->count;
+            if (!(((row) < (csharp2cuda_temp_56))))
                 break;
-#line 731 "SequencePathModule.cs"
+#line 739 "SequencePathModule.cs"
             {
-#line 732 "SequencePathModule.cs"
+#line 740 "SequencePathModule.cs"
                 float value = 0.0f;
-#line 734 "SequencePathModule.cs"
-                int csharp2cuda_temp_55 = (series)->count;
-#line 734 "SequencePathModule.cs"
-                float* csharp2cuda_temp_56 = &(value);
-#line 733 "SequencePathModule.cs"
-                bool row_valid = mathblocks_sequence_offset_row(kind, values, values_valid, counts, csharp2cuda_temp_55, row, start, end, no_match, csharp2cuda_temp_56);
-#line 735 "SequencePathModule.cs"
+#line 742 "SequencePathModule.cs"
+                int csharp2cuda_temp_57 = (series)->count;
+#line 742 "SequencePathModule.cs"
+                float* csharp2cuda_temp_58 = &(value);
+#line 741 "SequencePathModule.cs"
+                bool row_valid = mathblocks_sequence_offset_row(kind, values, values_valid, counts, csharp2cuda_temp_57, row, start, end, no_match, csharp2cuda_temp_58);
+#line 743 "SequencePathModule.cs"
                 if (validity)
                 {
-#line 736 "SequencePathModule.cs"
-#line 736 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_57 = &((boolean_result)[row]);
-                    (*(csharp2cuda_temp_57) = row_valid);
+#line 744 "SequencePathModule.cs"
+#line 744 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_59 = &((boolean_result)[row]);
+                    (*(csharp2cuda_temp_59) = row_valid);
                 }
                 else
                 {
-#line 738 "SequencePathModule.cs"
-#line 738 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_58 = &((result)[row]);
-#line 738 "SequencePathModule.cs"
-                    float csharp2cuda_temp_59;
-#line 738 "SequencePathModule.cs"
+#line 746 "SequencePathModule.cs"
+#line 746 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_60 = &((result)[row]);
+#line 746 "SequencePathModule.cs"
+                    float csharp2cuda_temp_61;
+#line 746 "SequencePathModule.cs"
                     if (row_valid)
                     {
-#line 738 "SequencePathModule.cs"
-                        csharp2cuda_temp_59 = value;
+#line 746 "SequencePathModule.cs"
+                        csharp2cuda_temp_61 = value;
                     }
                     else
                     {
-#line 738 "SequencePathModule.cs"
-                        csharp2cuda_temp_59 = fill;
+#line 746 "SequencePathModule.cs"
+                        csharp2cuda_temp_61 = fill;
                     }
-                    (*(csharp2cuda_temp_58) = csharp2cuda_temp_59);
+                    (*(csharp2cuda_temp_60) = csharp2cuda_temp_61);
                 }
             }
-#line 730 "SequencePathModule.cs"
-            int* csharp2cuda_temp_52 = &(row);
-#line 730 "SequencePathModule.cs"
-            int csharp2cuda_temp_53 = *(csharp2cuda_temp_52);
-            (*(csharp2cuda_temp_52) = csharp2cuda_i32_add(csharp2cuda_temp_53, blockDim.x));
+#line 738 "SequencePathModule.cs"
+            int* csharp2cuda_temp_54 = &(row);
+#line 738 "SequencePathModule.cs"
+            int csharp2cuda_temp_55 = *(csharp2cuda_temp_54);
+            (*(csharp2cuda_temp_54) = csharp2cuda_i32_add(csharp2cuda_temp_55, blockDim.x));
         }
     }
 }
 
-#line 84 "SequencePathModule.cs"
+#line 91 "SequencePathModule.cs"
 __device__ unsigned long long mathblocks_sequence_order_key(float value)
-#line 86 "SequencePathModule.cs"
+#line 93 "SequencePathModule.cs"
 {
-#line 87 "SequencePathModule.cs"
+#line 94 "SequencePathModule.cs"
     unsigned long long bits = ((unsigned long long)(__float_as_int(value)));
-#line 88 "SequencePathModule.cs"
+#line 95 "SequencePathModule.cs"
     if (((value) == (0.0f)))
     {
-#line 89 "SequencePathModule.cs"
-#line 89 "SequencePathModule.cs"
+#line 96 "SequencePathModule.cs"
+#line 96 "SequencePathModule.cs"
         unsigned long long* csharp2cuda_temp_0 = &(bits);
         (*(csharp2cuda_temp_0) = 0ull);
     }
-#line 90 "SequencePathModule.cs"
-#line 90 "SequencePathModule.cs"
+#line 97 "SequencePathModule.cs"
+#line 97 "SequencePathModule.cs"
     unsigned long long csharp2cuda_temp_1;
-#line 90 "SequencePathModule.cs"
+#line 97 "SequencePathModule.cs"
     if (((((bits) & (9223372036854775808ull))) != (0ull)))
     {
-#line 90 "SequencePathModule.cs"
+#line 97 "SequencePathModule.cs"
         csharp2cuda_temp_1 = (~(bits));
     }
     else
     {
-#line 90 "SequencePathModule.cs"
+#line 97 "SequencePathModule.cs"
         csharp2cuda_temp_1 = ((bits) ^ (9223372036854775808ull));
     }
     return csharp2cuda_temp_1;
 }
 
-#line 742 "SequencePathModule.cs"
+#line 750 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_path_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 748 "SequencePathModule.cs"
+#line 756 "SequencePathModule.cs"
 {
-#line 749 "SequencePathModule.cs"
+#line 757 "SequencePathModule.cs"
     int thread = threadIdx.x;
-#line 750 "SequencePathModule.cs"
+#line 758 "SequencePathModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 750 "SequencePathModule.cs"
+#line 758 "SequencePathModule.cs"
     if (((input_count) > (0)))
     {
-#line 750 "SequencePathModule.cs"
+#line 758 "SequencePathModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 750 "SequencePathModule.cs"
+#line 758 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 750 "SequencePathModule.cs"
+#line 758 "SequencePathModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 751 "SequencePathModule.cs"
+#line 759 "SequencePathModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 751 "SequencePathModule.cs"
+#line 759 "SequencePathModule.cs"
     if (((input_count) > (1)))
     {
-#line 751 "SequencePathModule.cs"
+#line 759 "SequencePathModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 751 "SequencePathModule.cs"
+#line 759 "SequencePathModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 751 "SequencePathModule.cs"
+#line 759 "SequencePathModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 752 "SequencePathModule.cs"
+#line 760 "SequencePathModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 752 "SequencePathModule.cs"
+#line 760 "SequencePathModule.cs"
     if (((input_count) > (2)))
     {
-#line 752 "SequencePathModule.cs"
+#line 760 "SequencePathModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 752 "SequencePathModule.cs"
+#line 760 "SequencePathModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 752 "SequencePathModule.cs"
+#line 760 "SequencePathModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 753 "SequencePathModule.cs"
+#line 761 "SequencePathModule.cs"
     if (((thread) == (0)))
-#line 754 "SequencePathModule.cs"
+#line 762 "SequencePathModule.cs"
     {
-#line 755 "SequencePathModule.cs"
-#line 755 "SequencePathModule.cs"
+#line 763 "SequencePathModule.cs"
+#line 763 "SequencePathModule.cs"
         float* csharp2cuda_temp_3 = &((output)->scalar_value);
         (*(csharp2cuda_temp_3) = 0.0f);
-#line 756 "SequencePathModule.cs"
-#line 756 "SequencePathModule.cs"
+#line 764 "SequencePathModule.cs"
+#line 764 "SequencePathModule.cs"
         int* csharp2cuda_temp_4 = &((output)->boolean_value);
         (*(csharp2cuda_temp_4) = 0);
-#line 757 "SequencePathModule.cs"
-#line 757 "SequencePathModule.cs"
+#line 765 "SequencePathModule.cs"
+#line 765 "SequencePathModule.cs"
         int* csharp2cuda_temp_5 = &((output)->rows);
         (*(csharp2cuda_temp_5) = 0);
-#line 758 "SequencePathModule.cs"
-#line 758 "SequencePathModule.cs"
+#line 766 "SequencePathModule.cs"
+#line 766 "SequencePathModule.cs"
         int* csharp2cuda_temp_6 = &((output)->count);
         (*(csharp2cuda_temp_6) = 0);
-#line 759 "SequencePathModule.cs"
-#line 759 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
         int* csharp2cuda_temp_7 = &((output)->valid);
-#line 759 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
         bool csharp2cuda_temp_8;
-#line 759 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
         if (!(((((void*)(first))) == (((void*)(nullptr))))))
         {
-#line 759 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
             csharp2cuda_temp_8 = (first)->valid;
         }
         else
         {
-#line 759 "SequencePathModule.cs"
+#line 767 "SequencePathModule.cs"
             csharp2cuda_temp_8 = true;
         }
         (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 760 "SequencePathModule.cs"
+#line 768 "SequencePathModule.cs"
         if (((((void*)(second))) != (((void*)(nullptr)))))
         {
-#line 761 "SequencePathModule.cs"
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
             int* csharp2cuda_temp_9 = &((output)->valid);
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
             bool csharp2cuda_temp_10 = (output)->valid;
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
             bool csharp2cuda_temp_11;
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
             if (csharp2cuda_temp_10)
             {
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
                 csharp2cuda_temp_11 = (second)->valid;
             }
             else
             {
-#line 761 "SequencePathModule.cs"
+#line 769 "SequencePathModule.cs"
                 csharp2cuda_temp_11 = false;
             }
             (*(csharp2cuda_temp_9) = csharp2cuda_temp_11);
         }
-#line 762 "SequencePathModule.cs"
+#line 770 "SequencePathModule.cs"
         if (((((void*)(third))) != (((void*)(nullptr)))))
         {
-#line 763 "SequencePathModule.cs"
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
             int* csharp2cuda_temp_12 = &((output)->valid);
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
             bool csharp2cuda_temp_13 = (output)->valid;
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
             bool csharp2cuda_temp_14;
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
             if (csharp2cuda_temp_13)
             {
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
                 csharp2cuda_temp_14 = (third)->valid;
             }
             else
             {
-#line 763 "SequencePathModule.cs"
+#line 771 "SequencePathModule.cs"
                 csharp2cuda_temp_14 = false;
             }
             (*(csharp2cuda_temp_12) = csharp2cuda_temp_14);
         }
     }
-#line 765 "SequencePathModule.cs"
+#line 773 "SequencePathModule.cs"
     __syncthreads();
-#line 766 "SequencePathModule.cs"
-#line 766 "SequencePathModule.cs"
+#line 774 "SequencePathModule.cs"
+#line 774 "SequencePathModule.cs"
     bool csharp2cuda_temp_15 = (output)->valid;
     if ((!(csharp2cuda_temp_15)))
     {
-#line 767 "SequencePathModule.cs"
+#line 775 "SequencePathModule.cs"
         return;
     }
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
     float* csharp2cuda_temp_16;
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
         csharp2cuda_temp_16 = ((float*)(nullptr));
     }
     else
     {
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
         unsigned long long csharp2cuda_temp_17 = (first)->data_pointer;
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
         csharp2cuda_temp_16 = ((float*)(csharp2cuda_temp_17));
     }
-#line 769 "SequencePathModule.cs"
+#line 777 "SequencePathModule.cs"
     const float* a = csharp2cuda_temp_16;
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
     float* csharp2cuda_temp_18;
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
         csharp2cuda_temp_18 = ((float*)(nullptr));
     }
     else
     {
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
         unsigned long long csharp2cuda_temp_19 = (second)->data_pointer;
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
         csharp2cuda_temp_18 = ((float*)(csharp2cuda_temp_19));
     }
-#line 770 "SequencePathModule.cs"
+#line 778 "SequencePathModule.cs"
     const float* b = csharp2cuda_temp_18;
-#line 771 "SequencePathModule.cs"
+#line 779 "SequencePathModule.cs"
     int* csharp2cuda_temp_20;
-#line 771 "SequencePathModule.cs"
+#line 779 "SequencePathModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 771 "SequencePathModule.cs"
+#line 779 "SequencePathModule.cs"
         csharp2cuda_temp_20 = ((int*)(nullptr));
     }
     else
     {
-#line 771 "SequencePathModule.cs"
+#line 779 "SequencePathModule.cs"
         unsigned long long csharp2cuda_temp_21 = (first)->data_pointer;
-#line 771 "SequencePathModule.cs"
+#line 779 "SequencePathModule.cs"
         csharp2cuda_temp_20 = ((int*)(csharp2cuda_temp_21));
     }
-#line 771 "SequencePathModule.cs"
-    const int* boolean_a = csharp2cuda_temp_20;
-#line 772 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_22 = (output)->data_pointer;
-#line 772 "SequencePathModule.cs"
-    float* result = ((float*)(csharp2cuda_temp_22));
-#line 773 "SequencePathModule.cs"
-    unsigned long long csharp2cuda_temp_23 = (output)->scratch_pointer;
-#line 773 "SequencePathModule.cs"
-    float* scratch = ((float*)(csharp2cuda_temp_23));
 #line 779 "SequencePathModule.cs"
-    if (((opcode) == (0)))
+    const int* boolean_a = csharp2cuda_temp_20;
 #line 780 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_22 = (output)->data_pointer;
+#line 780 "SequencePathModule.cs"
+    float* result = ((float*)(csharp2cuda_temp_22));
+#line 781 "SequencePathModule.cs"
+    unsigned long long csharp2cuda_temp_23 = (output)->scratch_pointer;
+#line 781 "SequencePathModule.cs"
+    float* scratch = ((float*)(csharp2cuda_temp_23));
+#line 787 "SequencePathModule.cs"
+    if (((opcode) == (0)))
+#line 788 "SequencePathModule.cs"
     {
-#line 781 "SequencePathModule.cs"
+#line 789 "SequencePathModule.cs"
         int csharp2cuda_temp_24 = (first)->count;
-#line 781 "SequencePathModule.cs"
+#line 789 "SequencePathModule.cs"
         int csharp2cuda_temp_25 = (second)->count;
-#line 781 "SequencePathModule.cs"
+#line 789 "SequencePathModule.cs"
         int convolution_count = csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_temp_24, csharp2cuda_temp_25), 1);
-#line 782 "SequencePathModule.cs"
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
         int csharp2cuda_temp_26 = (first)->count;
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
         bool csharp2cuda_temp_27;
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
         if (((csharp2cuda_temp_26) > (0)))
         {
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
             int csharp2cuda_temp_28 = (second)->count;
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
             csharp2cuda_temp_27 = ((csharp2cuda_temp_28) > (0));
         }
         else
         {
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
             csharp2cuda_temp_27 = false;
         }
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
         bool csharp2cuda_temp_29;
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
         if (csharp2cuda_temp_27)
         {
-#line 782 "SequencePathModule.cs"
-            int csharp2cuda_temp_30 = (output)->capacity;
-#line 782 "SequencePathModule.cs"
-            csharp2cuda_temp_29 = ((convolution_count) <= (csharp2cuda_temp_30));
+#line 790 "SequencePathModule.cs"
+            csharp2cuda_temp_29 = mathblocks_result_fits(output, ((long long)(convolution_count)));
         }
         else
         {
-#line 782 "SequencePathModule.cs"
+#line 790 "SequencePathModule.cs"
             csharp2cuda_temp_29 = false;
         }
         if (csharp2cuda_temp_29)
-#line 783 "SequencePathModule.cs"
+#line 791 "SequencePathModule.cs"
         {
-#line 784 "SequencePathModule.cs"
+#line 792 "SequencePathModule.cs"
             {
-#line 784 "SequencePathModule.cs"
+#line 792 "SequencePathModule.cs"
                 int output_index = thread;
                 while (true)
                 {
                     if (!(((output_index) < (convolution_count))))
                         break;
-#line 785 "SequencePathModule.cs"
+#line 793 "SequencePathModule.cs"
                     {
-#line 786 "SequencePathModule.cs"
-                        int csharp2cuda_temp_33 = (second)->count;
-#line 786 "SequencePathModule.cs"
-                        int low = csharp2cuda_i32_sub(output_index, csharp2cuda_i32_sub(csharp2cuda_temp_33, 1));
-#line 787 "SequencePathModule.cs"
-                        int csharp2cuda_temp_34;
-#line 787 "SequencePathModule.cs"
+#line 794 "SequencePathModule.cs"
+                        int csharp2cuda_temp_32 = (second)->count;
+#line 794 "SequencePathModule.cs"
+                        int low = csharp2cuda_i32_sub(output_index, csharp2cuda_i32_sub(csharp2cuda_temp_32, 1));
+#line 795 "SequencePathModule.cs"
+                        int csharp2cuda_temp_33;
+#line 795 "SequencePathModule.cs"
                         if (((low) > (0)))
                         {
-#line 787 "SequencePathModule.cs"
-                            csharp2cuda_temp_34 = low;
+#line 795 "SequencePathModule.cs"
+                            csharp2cuda_temp_33 = low;
                         }
                         else
                         {
-#line 787 "SequencePathModule.cs"
-                            csharp2cuda_temp_34 = 0;
+#line 795 "SequencePathModule.cs"
+                            csharp2cuda_temp_33 = 0;
                         }
-#line 787 "SequencePathModule.cs"
-                        int left_start = csharp2cuda_temp_34;
-#line 788 "SequencePathModule.cs"
-                        int csharp2cuda_temp_35 = (first)->count;
-#line 788 "SequencePathModule.cs"
-                        int csharp2cuda_temp_36;
-#line 788 "SequencePathModule.cs"
-                        if (((output_index) < (csharp2cuda_i32_sub(csharp2cuda_temp_35, 1))))
+#line 795 "SequencePathModule.cs"
+                        int left_start = csharp2cuda_temp_33;
+#line 796 "SequencePathModule.cs"
+                        int csharp2cuda_temp_34 = (first)->count;
+#line 796 "SequencePathModule.cs"
+                        int csharp2cuda_temp_35;
+#line 796 "SequencePathModule.cs"
+                        if (((output_index) < (csharp2cuda_i32_sub(csharp2cuda_temp_34, 1))))
                         {
-#line 788 "SequencePathModule.cs"
-                            csharp2cuda_temp_36 = output_index;
+#line 796 "SequencePathModule.cs"
+                            csharp2cuda_temp_35 = output_index;
                         }
                         else
                         {
-#line 788 "SequencePathModule.cs"
-                            int csharp2cuda_temp_37 = (first)->count;
-#line 788 "SequencePathModule.cs"
-                            csharp2cuda_temp_36 = csharp2cuda_i32_sub(csharp2cuda_temp_37, 1);
+#line 796 "SequencePathModule.cs"
+                            int csharp2cuda_temp_36 = (first)->count;
+#line 796 "SequencePathModule.cs"
+                            csharp2cuda_temp_35 = csharp2cuda_i32_sub(csharp2cuda_temp_36, 1);
                         }
-#line 788 "SequencePathModule.cs"
-                        int left_end = csharp2cuda_temp_36;
-#line 789 "SequencePathModule.cs"
+#line 796 "SequencePathModule.cs"
+                        int left_end = csharp2cuda_temp_35;
+#line 797 "SequencePathModule.cs"
                         float sum = 0.0f;
-#line 790 "SequencePathModule.cs"
+#line 798 "SequencePathModule.cs"
                         {
-#line 790 "SequencePathModule.cs"
+#line 798 "SequencePathModule.cs"
                             int left = left_start;
                             while (true)
                             {
                                 if (!(((left) <= (left_end))))
                                     break;
-#line 791 "SequencePathModule.cs"
-#line 791 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_39 = &(sum);
-#line 791 "SequencePathModule.cs"
-                                float csharp2cuda_temp_40 = *(csharp2cuda_temp_39);
-#line 791 "SequencePathModule.cs"
-                                float csharp2cuda_temp_41 = (a)[left];
-#line 791 "SequencePathModule.cs"
-                                float csharp2cuda_temp_42 = (b)[csharp2cuda_i32_sub(output_index, left)];
-                                (*(csharp2cuda_temp_39) = __fadd_rn(csharp2cuda_temp_40, __fmul_rn(csharp2cuda_temp_41, csharp2cuda_temp_42)));
-#line 790 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_38 = &(left);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_38));
+#line 799 "SequencePathModule.cs"
+#line 799 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_38 = &(sum);
+#line 799 "SequencePathModule.cs"
+                                float csharp2cuda_temp_39 = *(csharp2cuda_temp_38);
+#line 799 "SequencePathModule.cs"
+                                float csharp2cuda_temp_40 = (a)[left];
+#line 799 "SequencePathModule.cs"
+                                float csharp2cuda_temp_41 = (b)[csharp2cuda_i32_sub(output_index, left)];
+                                (*(csharp2cuda_temp_38) = __fadd_rn(csharp2cuda_temp_39, __fmul_rn(csharp2cuda_temp_40, csharp2cuda_temp_41)));
+#line 798 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_37 = &(left);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_37));
                             }
                         }
-#line 792 "SequencePathModule.cs"
-#line 792 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_43 = &((result)[output_index]);
-                        (*(csharp2cuda_temp_43) = sum);
+#line 800 "SequencePathModule.cs"
+#line 800 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_42 = &((result)[output_index]);
+                        (*(csharp2cuda_temp_42) = sum);
                     }
-#line 784 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_31 = &(output_index);
-#line 784 "SequencePathModule.cs"
-                    int csharp2cuda_temp_32 = *(csharp2cuda_temp_31);
-                    (*(csharp2cuda_temp_31) = csharp2cuda_i32_add(csharp2cuda_temp_32, blockDim.x));
+#line 792 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_30 = &(output_index);
+#line 792 "SequencePathModule.cs"
+                    int csharp2cuda_temp_31 = *(csharp2cuda_temp_30);
+                    (*(csharp2cuda_temp_30) = csharp2cuda_i32_add(csharp2cuda_temp_31, blockDim.x));
                 }
             }
         }
-#line 795 "SequencePathModule.cs"
+#line 803 "SequencePathModule.cs"
         __syncthreads();
     }
-#line 798 "SequencePathModule.cs"
+#line 806 "SequencePathModule.cs"
     switch (opcode)
     {
-#line 800 "SequencePathModule.cs"
+#line 808 "SequencePathModule.cs"
         case 0:
-#line 801 "SequencePathModule.cs"
+#line 809 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 802 "SequencePathModule.cs"
+#line 810 "SequencePathModule.cs"
             {
-#line 803 "SequencePathModule.cs"
-                int csharp2cuda_temp_44 = (first)->count;
-#line 803 "SequencePathModule.cs"
-                int csharp2cuda_temp_45 = (second)->count;
-#line 803 "SequencePathModule.cs"
-                int count = csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_temp_44, csharp2cuda_temp_45), 1);
-#line 804 "SequencePathModule.cs"
-                mathblocks_sequence_set_vector_shape(output, count);
-#line 805 "SequencePathModule.cs"
-#line 805 "SequencePathModule.cs"
+#line 811 "SequencePathModule.cs"
+                int csharp2cuda_temp_43 = (first)->count;
+#line 811 "SequencePathModule.cs"
+                int csharp2cuda_temp_44 = (second)->count;
+#line 811 "SequencePathModule.cs"
+                int count = csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_temp_43, csharp2cuda_temp_44), 1);
+#line 812 "SequencePathModule.cs"
+#line 812 "SequencePathModule.cs"
+                bool csharp2cuda_temp_45 = mathblocks_sequence_set_vector_shape(output, count);
+                if ((!(csharp2cuda_temp_45)))
+                {
+#line 813 "SequencePathModule.cs"
+                    break;
+                }
+#line 814 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                 int csharp2cuda_temp_46 = (first)->count;
-#line 805 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                 bool csharp2cuda_temp_47;
-#line 805 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                 if (!(((csharp2cuda_temp_46) <= (0))))
                 {
-#line 805 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                     int csharp2cuda_temp_48 = (second)->count;
-#line 805 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                     csharp2cuda_temp_47 = ((csharp2cuda_temp_48) <= (0));
                 }
                 else
                 {
-#line 805 "SequencePathModule.cs"
+#line 814 "SequencePathModule.cs"
                     csharp2cuda_temp_47 = true;
                 }
                 if (csharp2cuda_temp_47)
                 {
-#line 806 "SequencePathModule.cs"
-#line 806 "SequencePathModule.cs"
+#line 815 "SequencePathModule.cs"
+#line 815 "SequencePathModule.cs"
                     int* csharp2cuda_temp_49 = &((output)->valid);
                     (*(csharp2cuda_temp_49) = 0);
                 }
-#line 810 "SequencePathModule.cs"
+#line 819 "SequencePathModule.cs"
                 bool finite = true;
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                 {
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                         bool csharp2cuda_temp_51 = (output)->valid;
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                         bool csharp2cuda_temp_52;
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                         if (csharp2cuda_temp_51)
                         {
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                             csharp2cuda_temp_52 = ((index) < (count));
                         }
                         else
                         {
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                             csharp2cuda_temp_52 = false;
                         }
                         if (!(csharp2cuda_temp_52))
                             break;
-#line 812 "SequencePathModule.cs"
-#line 812 "SequencePathModule.cs"
+#line 821 "SequencePathModule.cs"
+#line 821 "SequencePathModule.cs"
                         float csharp2cuda_temp_53 = (result)[index];
                         if ((!(isfinite(csharp2cuda_temp_53))))
                         {
-#line 813 "SequencePathModule.cs"
-#line 813 "SequencePathModule.cs"
+#line 822 "SequencePathModule.cs"
+#line 822 "SequencePathModule.cs"
                             bool* csharp2cuda_temp_54 = &(finite);
                             (*(csharp2cuda_temp_54) = false);
                         }
-#line 811 "SequencePathModule.cs"
+#line 820 "SequencePathModule.cs"
                         int* csharp2cuda_temp_50 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_50));
                     }
                 }
-#line 814 "SequencePathModule.cs"
+#line 823 "SequencePathModule.cs"
                 if (finite)
                 {
-#line 815 "SequencePathModule.cs"
+#line 824 "SequencePathModule.cs"
                     break;
                 }
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                 {
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                         bool csharp2cuda_temp_56 = (output)->valid;
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                         bool csharp2cuda_temp_57;
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                         if (csharp2cuda_temp_56)
                         {
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                             csharp2cuda_temp_57 = ((index) < (count));
                         }
                         else
                         {
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                             csharp2cuda_temp_57 = false;
                         }
                         if (!(csharp2cuda_temp_57))
                             break;
-#line 817 "SequencePathModule.cs"
-#line 817 "SequencePathModule.cs"
+#line 826 "SequencePathModule.cs"
+#line 826 "SequencePathModule.cs"
                         float* csharp2cuda_temp_58 = &((result)[index]);
                         (*(csharp2cuda_temp_58) = 0.0f);
-#line 816 "SequencePathModule.cs"
+#line 825 "SequencePathModule.cs"
                         int* csharp2cuda_temp_55 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_55));
                     }
                 }
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                 {
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                     int left = 0;
                     while (true)
                     {
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                         bool csharp2cuda_temp_60 = (output)->valid;
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                         bool csharp2cuda_temp_61;
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                         if (csharp2cuda_temp_60)
                         {
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                             int csharp2cuda_temp_62 = (first)->count;
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                             csharp2cuda_temp_61 = ((left) < (csharp2cuda_temp_62));
                         }
                         else
                         {
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                             csharp2cuda_temp_61 = false;
                         }
                         if (!(csharp2cuda_temp_61))
                             break;
-#line 819 "SequencePathModule.cs"
+#line 828 "SequencePathModule.cs"
                         {
-#line 820 "SequencePathModule.cs"
+#line 829 "SequencePathModule.cs"
                             {
-#line 820 "SequencePathModule.cs"
+#line 829 "SequencePathModule.cs"
                                 int right = 0;
                                 while (true)
                                 {
-#line 820 "SequencePathModule.cs"
+#line 829 "SequencePathModule.cs"
                                     int csharp2cuda_temp_64 = (second)->count;
                                     if (!(((right) < (csharp2cuda_temp_64))))
                                         break;
-#line 821 "SequencePathModule.cs"
+#line 830 "SequencePathModule.cs"
                                     {
-#line 822 "SequencePathModule.cs"
-#line 822 "SequencePathModule.cs"
+#line 831 "SequencePathModule.cs"
+#line 831 "SequencePathModule.cs"
                                         float* csharp2cuda_temp_65 = &((result)[csharp2cuda_i32_add(left, right)]);
-#line 822 "SequencePathModule.cs"
+#line 831 "SequencePathModule.cs"
                                         float csharp2cuda_temp_66 = *(csharp2cuda_temp_65);
-#line 822 "SequencePathModule.cs"
+#line 831 "SequencePathModule.cs"
                                         float csharp2cuda_temp_67 = (a)[left];
-#line 822 "SequencePathModule.cs"
+#line 831 "SequencePathModule.cs"
                                         float csharp2cuda_temp_68 = (b)[right];
                                         (*(csharp2cuda_temp_65) = __fadd_rn(csharp2cuda_temp_66, __fmul_rn(csharp2cuda_temp_67, csharp2cuda_temp_68)));
-#line 823 "SequencePathModule.cs"
-#line 823 "SequencePathModule.cs"
+#line 832 "SequencePathModule.cs"
+#line 832 "SequencePathModule.cs"
                                         float csharp2cuda_temp_69 = (result)[csharp2cuda_i32_add(left, right)];
                                         if ((!(isfinite(csharp2cuda_temp_69))))
                                         {
-#line 824 "SequencePathModule.cs"
-#line 824 "SequencePathModule.cs"
+#line 833 "SequencePathModule.cs"
+#line 833 "SequencePathModule.cs"
                                             int* csharp2cuda_temp_70 = &((output)->valid);
                                             (*(csharp2cuda_temp_70) = 0);
                                         }
                                     }
-#line 820 "SequencePathModule.cs"
+#line 829 "SequencePathModule.cs"
                                     int* csharp2cuda_temp_63 = &(right);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_63));
                                 }
                             }
                         }
-#line 818 "SequencePathModule.cs"
+#line 827 "SequencePathModule.cs"
                         int* csharp2cuda_temp_59 = &(left);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_59));
                     }
                 }
             }
-#line 828 "SequencePathModule.cs"
+#line 837 "SequencePathModule.cs"
             break;
-#line 829 "SequencePathModule.cs"
+#line 838 "SequencePathModule.cs"
         case 1:
-#line 830 "SequencePathModule.cs"
+#line 839 "SequencePathModule.cs"
             {
-#line 831 "SequencePathModule.cs"
+#line 840 "SequencePathModule.cs"
                 int lag = 0;
-#line 832 "SequencePathModule.cs"
-                if (((thread) == (0)))
-#line 833 "SequencePathModule.cs"
+#line 841 "SequencePathModule.cs"
+#line 841 "SequencePathModule.cs"
+                float csharp2cuda_temp_71 = (second)->scalar_value;
+#line 841 "SequencePathModule.cs"
+                int* csharp2cuda_temp_72 = &(lag);
+#line 841 "SequencePathModule.cs"
+                bool csharp2cuda_temp_73 = mathblocks_sequence_positive_integer(csharp2cuda_temp_71, csharp2cuda_temp_72);
+#line 841 "SequencePathModule.cs"
+                bool csharp2cuda_temp_74;
+#line 841 "SequencePathModule.cs"
+                if (!((!(csharp2cuda_temp_73))))
                 {
-#line 834 "SequencePathModule.cs"
-#line 834 "SequencePathModule.cs"
-                    float csharp2cuda_temp_71 = (second)->scalar_value;
-#line 834 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_72 = &(lag);
-#line 834 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_73 = mathblocks_sequence_positive_integer(csharp2cuda_temp_71, csharp2cuda_temp_72);
-#line 834 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_74;
-#line 834 "SequencePathModule.cs"
-                    if (!((!(csharp2cuda_temp_73))))
+#line 841 "SequencePathModule.cs"
+                    int csharp2cuda_temp_75 = (first)->count;
+#line 841 "SequencePathModule.cs"
+                    csharp2cuda_temp_74 = ((lag) >= (csharp2cuda_temp_75));
+                }
+                else
+                {
+#line 841 "SequencePathModule.cs"
+                    csharp2cuda_temp_74 = true;
+                }
+                if (csharp2cuda_temp_74)
+#line 842 "SequencePathModule.cs"
+                {
+#line 843 "SequencePathModule.cs"
+                    if (((thread) == (0)))
                     {
-#line 834 "SequencePathModule.cs"
-                        int csharp2cuda_temp_75 = (first)->count;
-#line 834 "SequencePathModule.cs"
-                        csharp2cuda_temp_74 = ((lag) >= (csharp2cuda_temp_75));
-                    }
-                    else
-                    {
-#line 834 "SequencePathModule.cs"
-                        csharp2cuda_temp_74 = true;
-                    }
-                    if (csharp2cuda_temp_74)
-                    {
-#line 835 "SequencePathModule.cs"
-#line 835 "SequencePathModule.cs"
+#line 843 "SequencePathModule.cs"
+#line 843 "SequencePathModule.cs"
                         int* csharp2cuda_temp_76 = &((output)->valid);
                         (*(csharp2cuda_temp_76) = 0);
                     }
-                    else
-                    {
-#line 837 "SequencePathModule.cs"
-#line 837 "SequencePathModule.cs"
-                        int csharp2cuda_temp_77 = (first)->count;
-                        mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_sub(csharp2cuda_temp_77, lag));
-                    }
-#line 838 "SequencePathModule.cs"
-#line 838 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_78 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_78) = ((float)(lag)));
+#line 844 "SequencePathModule.cs"
+                    break;
                 }
-#line 840 "SequencePathModule.cs"
-                __syncthreads();
-#line 841 "SequencePathModule.cs"
-#line 841 "SequencePathModule.cs"
-                int* csharp2cuda_temp_79 = &(lag);
-#line 841 "SequencePathModule.cs"
-                float csharp2cuda_temp_80 = (output)->scalar_value;
-                (*(csharp2cuda_temp_79) = csharp2cuda_f64_to_i32(csharp2cuda_temp_80));
-#line 842 "SequencePathModule.cs"
+#line 846 "SequencePathModule.cs"
+#line 846 "SequencePathModule.cs"
+                int csharp2cuda_temp_77 = (first)->count;
+#line 846 "SequencePathModule.cs"
+                bool csharp2cuda_temp_78 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_sub(csharp2cuda_temp_77, lag));
+                if ((!(csharp2cuda_temp_78)))
                 {
-#line 842 "SequencePathModule.cs"
+#line 847 "SequencePathModule.cs"
+                    break;
+                }
+#line 848 "SequencePathModule.cs"
+                if (((thread) == (0)))
+                {
+#line 848 "SequencePathModule.cs"
+#line 848 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_79 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_79) = ((float)(lag)));
+                }
+#line 849 "SequencePathModule.cs"
+                __syncthreads();
+#line 850 "SequencePathModule.cs"
+                {
+#line 850 "SequencePathModule.cs"
                     int index = thread;
                     while (true)
                     {
-#line 842 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_83 = (output)->valid;
-#line 842 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_84;
-#line 842 "SequencePathModule.cs"
-                        if (csharp2cuda_temp_83)
+#line 850 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_82 = (output)->valid;
+#line 850 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_83;
+#line 850 "SequencePathModule.cs"
+                        if (csharp2cuda_temp_82)
                         {
-#line 842 "SequencePathModule.cs"
-                            int csharp2cuda_temp_85 = (output)->count;
-#line 842 "SequencePathModule.cs"
-                            csharp2cuda_temp_84 = ((index) < (csharp2cuda_temp_85));
+#line 850 "SequencePathModule.cs"
+                            int csharp2cuda_temp_84 = (output)->count;
+#line 850 "SequencePathModule.cs"
+                            csharp2cuda_temp_83 = ((index) < (csharp2cuda_temp_84));
                         }
                         else
                         {
-#line 842 "SequencePathModule.cs"
-                            csharp2cuda_temp_84 = false;
+#line 850 "SequencePathModule.cs"
+                            csharp2cuda_temp_83 = false;
                         }
-                        if (!(csharp2cuda_temp_84))
+                        if (!(csharp2cuda_temp_83))
                             break;
-#line 843 "SequencePathModule.cs"
+#line 851 "SequencePathModule.cs"
                         {
-#line 844 "SequencePathModule.cs"
-#line 844 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_86 = &((result)[index]);
-#line 844 "SequencePathModule.cs"
-                            float csharp2cuda_temp_87 = (a)[csharp2cuda_i32_add(index, lag)];
-#line 844 "SequencePathModule.cs"
-                            float csharp2cuda_temp_88 = (a)[index];
-                            (*(csharp2cuda_temp_86) = __fsub_rn(csharp2cuda_temp_87, csharp2cuda_temp_88));
-#line 845 "SequencePathModule.cs"
-#line 845 "SequencePathModule.cs"
-                            float csharp2cuda_temp_89 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_89))))
+#line 852 "SequencePathModule.cs"
+#line 852 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_85 = &((result)[index]);
+#line 852 "SequencePathModule.cs"
+                            float csharp2cuda_temp_86 = (a)[csharp2cuda_i32_add(index, lag)];
+#line 852 "SequencePathModule.cs"
+                            float csharp2cuda_temp_87 = (a)[index];
+                            (*(csharp2cuda_temp_85) = __fsub_rn(csharp2cuda_temp_86, csharp2cuda_temp_87));
+#line 853 "SequencePathModule.cs"
+#line 853 "SequencePathModule.cs"
+                            float csharp2cuda_temp_88 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_88))))
                             {
-#line 845 "SequencePathModule.cs"
+#line 853 "SequencePathModule.cs"
                                 atomicExch(&((output)->valid), 0);
                             }
                         }
-#line 842 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_81 = &(index);
-#line 842 "SequencePathModule.cs"
-                        int csharp2cuda_temp_82 = *(csharp2cuda_temp_81);
-                        (*(csharp2cuda_temp_81) = csharp2cuda_i32_add(csharp2cuda_temp_82, blockDim.x));
+#line 850 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_80 = &(index);
+#line 850 "SequencePathModule.cs"
+                        int csharp2cuda_temp_81 = *(csharp2cuda_temp_80);
+                        (*(csharp2cuda_temp_80) = csharp2cuda_i32_add(csharp2cuda_temp_81, blockDim.x));
                     }
                 }
-#line 847 "SequencePathModule.cs"
+#line 855 "SequencePathModule.cs"
                 break;
             }
-#line 849 "SequencePathModule.cs"
+#line 857 "SequencePathModule.cs"
         case 2:
-#line 850 "SequencePathModule.cs"
+#line 858 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 851 "SequencePathModule.cs"
+#line 859 "SequencePathModule.cs"
             {
-#line 852 "SequencePathModule.cs"
+#line 860 "SequencePathModule.cs"
                 float alpha = (second)->scalar_value;
-#line 853 "SequencePathModule.cs"
-#line 853 "SequencePathModule.cs"
-                int csharp2cuda_temp_90 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_90);
-#line 854 "SequencePathModule.cs"
-#line 854 "SequencePathModule.cs"
+#line 861 "SequencePathModule.cs"
+#line 861 "SequencePathModule.cs"
+                int csharp2cuda_temp_89 = (first)->count;
+#line 861 "SequencePathModule.cs"
+                bool csharp2cuda_temp_90 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_89);
+                if ((!(csharp2cuda_temp_90)))
+                {
+#line 862 "SequencePathModule.cs"
+                    break;
+                }
+#line 863 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                 int csharp2cuda_temp_91 = (first)->count;
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                 bool csharp2cuda_temp_92;
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                 if (!(((csharp2cuda_temp_91) <= (0))))
                 {
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                     bool csharp2cuda_temp_93;
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                     if (((alpha) > (0.0f)))
                     {
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                         csharp2cuda_temp_93 = ((alpha) <= (1.0f));
                     }
                     else
                     {
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                         csharp2cuda_temp_93 = false;
                     }
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                     csharp2cuda_temp_92 = (!(csharp2cuda_temp_93));
                 }
                 else
                 {
-#line 854 "SequencePathModule.cs"
+#line 863 "SequencePathModule.cs"
                     csharp2cuda_temp_92 = true;
                 }
                 if (csharp2cuda_temp_92)
                 {
-#line 855 "SequencePathModule.cs"
-#line 855 "SequencePathModule.cs"
+#line 864 "SequencePathModule.cs"
+#line 864 "SequencePathModule.cs"
                     int* csharp2cuda_temp_94 = &((output)->valid);
                     (*(csharp2cuda_temp_94) = 0);
                 }
-#line 856 "SequencePathModule.cs"
+#line 865 "SequencePathModule.cs"
                 if ((output)->valid)
-#line 857 "SequencePathModule.cs"
+#line 866 "SequencePathModule.cs"
                 {
-#line 858 "SequencePathModule.cs"
-#line 858 "SequencePathModule.cs"
+#line 867 "SequencePathModule.cs"
+#line 867 "SequencePathModule.cs"
                     float* csharp2cuda_temp_95 = &((result)[0]);
-#line 858 "SequencePathModule.cs"
+#line 867 "SequencePathModule.cs"
                     float csharp2cuda_temp_96 = (a)[0];
                     (*(csharp2cuda_temp_95) = csharp2cuda_temp_96);
-#line 859 "SequencePathModule.cs"
+#line 868 "SequencePathModule.cs"
                     {
-#line 859 "SequencePathModule.cs"
+#line 868 "SequencePathModule.cs"
                         int index = 1;
                         while (true)
                         {
-#line 859 "SequencePathModule.cs"
+#line 868 "SequencePathModule.cs"
                             int csharp2cuda_temp_98 = (first)->count;
                             if (!(((index) < (csharp2cuda_temp_98))))
                                 break;
-#line 860 "SequencePathModule.cs"
+#line 869 "SequencePathModule.cs"
                             {
-#line 861 "SequencePathModule.cs"
-#line 861 "SequencePathModule.cs"
+#line 870 "SequencePathModule.cs"
+#line 870 "SequencePathModule.cs"
                                 float* csharp2cuda_temp_99 = &((result)[index]);
-#line 861 "SequencePathModule.cs"
+#line 870 "SequencePathModule.cs"
                                 float csharp2cuda_temp_100 = (a)[index];
-#line 861 "SequencePathModule.cs"
+#line 870 "SequencePathModule.cs"
                                 float csharp2cuda_temp_101 = (result)[csharp2cuda_i32_sub(index, 1)];
                                 (*(csharp2cuda_temp_99) = __fadd_rn(__fmul_rn(alpha, csharp2cuda_temp_100), __fmul_rn(__fsub_rn(1.0f, alpha), csharp2cuda_temp_101)));
-#line 862 "SequencePathModule.cs"
-#line 862 "SequencePathModule.cs"
+#line 871 "SequencePathModule.cs"
+#line 871 "SequencePathModule.cs"
                                 float csharp2cuda_temp_102 = (result)[index];
                                 if ((!(isfinite(csharp2cuda_temp_102))))
                                 {
-#line 863 "SequencePathModule.cs"
-#line 863 "SequencePathModule.cs"
+#line 872 "SequencePathModule.cs"
+#line 872 "SequencePathModule.cs"
                                     int* csharp2cuda_temp_103 = &((output)->valid);
                                     (*(csharp2cuda_temp_103) = 0);
                                 }
                             }
-#line 859 "SequencePathModule.cs"
+#line 868 "SequencePathModule.cs"
                             int* csharp2cuda_temp_97 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_97));
                         }
                     }
                 }
             }
-#line 867 "SequencePathModule.cs"
+#line 876 "SequencePathModule.cs"
             break;
-#line 868 "SequencePathModule.cs"
+#line 877 "SequencePathModule.cs"
         case 3:
         case 6:
-#line 870 "SequencePathModule.cs"
+#line 879 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 871 "SequencePathModule.cs"
+#line 880 "SequencePathModule.cs"
             {
-#line 872 "SequencePathModule.cs"
+#line 881 "SequencePathModule.cs"
                 int width = 0;
-#line 873 "SequencePathModule.cs"
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 float csharp2cuda_temp_104 = (second)->scalar_value;
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 int* csharp2cuda_temp_105 = &(width);
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 bool csharp2cuda_temp_106 = mathblocks_sequence_positive_integer(csharp2cuda_temp_104, csharp2cuda_temp_105);
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 bool csharp2cuda_temp_107;
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 if (!((!(csharp2cuda_temp_106))))
                 {
-#line 874 "SequencePathModule.cs"
+#line 883 "SequencePathModule.cs"
                     int csharp2cuda_temp_108 = (first)->count;
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                     csharp2cuda_temp_107 = ((width) > (csharp2cuda_temp_108));
                 }
                 else
                 {
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                     csharp2cuda_temp_107 = true;
                 }
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 bool csharp2cuda_temp_109;
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                 if (!(csharp2cuda_temp_107))
                 {
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                     csharp2cuda_temp_109 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 873 "SequencePathModule.cs"
+#line 882 "SequencePathModule.cs"
                     csharp2cuda_temp_109 = true;
                 }
                 if (csharp2cuda_temp_109)
-#line 875 "SequencePathModule.cs"
+#line 884 "SequencePathModule.cs"
                 {
-#line 876 "SequencePathModule.cs"
-#line 876 "SequencePathModule.cs"
+#line 885 "SequencePathModule.cs"
+#line 885 "SequencePathModule.cs"
                     int* csharp2cuda_temp_110 = &((output)->valid);
                     (*(csharp2cuda_temp_110) = 0);
                 }
                 else
-#line 879 "SequencePathModule.cs"
+#line 888 "SequencePathModule.cs"
                 {
-#line 880 "SequencePathModule.cs"
-#line 880 "SequencePathModule.cs"
+#line 889 "SequencePathModule.cs"
+#line 889 "SequencePathModule.cs"
                     int csharp2cuda_temp_111 = (first)->count;
-                    mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_111, width), 1));
-#line 881 "SequencePathModule.cs"
-                    int* deque = ((int*)(scratch));
-#line 882 "SequencePathModule.cs"
-                    int head = 0;
-#line 883 "SequencePathModule.cs"
-                    int tail = 0;
-#line 884 "SequencePathModule.cs"
+#line 889 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_112 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_111, width), 1));
+                    if ((!(csharp2cuda_temp_112)))
                     {
-#line 884 "SequencePathModule.cs"
+#line 890 "SequencePathModule.cs"
+                        break;
+                    }
+#line 891 "SequencePathModule.cs"
+                    int* deque = ((int*)(scratch));
+#line 892 "SequencePathModule.cs"
+                    int head = 0;
+#line 893 "SequencePathModule.cs"
+                    int tail = 0;
+#line 894 "SequencePathModule.cs"
+                    {
+#line 894 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 884 "SequencePathModule.cs"
-                            int csharp2cuda_temp_113 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_113))))
+#line 894 "SequencePathModule.cs"
+                            int csharp2cuda_temp_114 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_114))))
                                 break;
-#line 885 "SequencePathModule.cs"
+#line 895 "SequencePathModule.cs"
                             {
-#line 886 "SequencePathModule.cs"
+#line 896 "SequencePathModule.cs"
                                 while (true)
                                 {
-#line 886 "SequencePathModule.cs"
-                                    bool csharp2cuda_temp_114;
-#line 886 "SequencePathModule.cs"
+#line 896 "SequencePathModule.cs"
+                                    bool csharp2cuda_temp_115;
+#line 896 "SequencePathModule.cs"
                                     if (((head) < (tail)))
                                     {
-#line 886 "SequencePathModule.cs"
-                                        int csharp2cuda_temp_115 = (deque)[head];
-#line 886 "SequencePathModule.cs"
-                                        csharp2cuda_temp_114 = ((csharp2cuda_temp_115) <= (csharp2cuda_i32_sub(index, width)));
+#line 896 "SequencePathModule.cs"
+                                        int csharp2cuda_temp_116 = (deque)[head];
+#line 896 "SequencePathModule.cs"
+                                        csharp2cuda_temp_115 = ((csharp2cuda_temp_116) <= (csharp2cuda_i32_sub(index, width)));
                                     }
                                     else
                                     {
-#line 886 "SequencePathModule.cs"
-                                        csharp2cuda_temp_114 = false;
+#line 896 "SequencePathModule.cs"
+                                        csharp2cuda_temp_115 = false;
                                     }
-                                    if (!(csharp2cuda_temp_114))
+                                    if (!(csharp2cuda_temp_115))
                                         break;
-#line 887 "SequencePathModule.cs"
-#line 887 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_116 = &(head);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_116));
+#line 897 "SequencePathModule.cs"
+#line 897 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_117 = &(head);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_117));
                                 }
-#line 888 "SequencePathModule.cs"
+#line 898 "SequencePathModule.cs"
                                 while (true)
                                 {
-#line 888 "SequencePathModule.cs"
-                                    bool csharp2cuda_temp_117;
-#line 888 "SequencePathModule.cs"
+#line 898 "SequencePathModule.cs"
+                                    bool csharp2cuda_temp_118;
+#line 898 "SequencePathModule.cs"
                                     if (((head) < (tail)))
                                     {
-#line 888 "SequencePathModule.cs"
-                                        bool csharp2cuda_temp_118;
-#line 888 "SequencePathModule.cs"
+#line 898 "SequencePathModule.cs"
+                                        bool csharp2cuda_temp_119;
+#line 898 "SequencePathModule.cs"
                                         if (((opcode) == (6)))
                                         {
-#line 889 "SequencePathModule.cs"
-                                            int csharp2cuda_temp_119 = (deque)[csharp2cuda_i32_sub(tail, 1)];
-#line 889 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_120 = (a)[csharp2cuda_temp_119];
-#line 889 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_121 = (a)[index];
-#line 888 "SequencePathModule.cs"
-                                            csharp2cuda_temp_118 = ((csharp2cuda_temp_120) >= (csharp2cuda_temp_121));
+#line 899 "SequencePathModule.cs"
+                                            int csharp2cuda_temp_120 = (deque)[csharp2cuda_i32_sub(tail, 1)];
+#line 899 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_121 = (a)[csharp2cuda_temp_120];
+#line 899 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_122 = (a)[index];
+#line 898 "SequencePathModule.cs"
+                                            csharp2cuda_temp_119 = ((csharp2cuda_temp_121) >= (csharp2cuda_temp_122));
                                         }
                                         else
                                         {
-#line 890 "SequencePathModule.cs"
-                                            int csharp2cuda_temp_122 = (deque)[csharp2cuda_i32_sub(tail, 1)];
-#line 890 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_123 = (a)[csharp2cuda_temp_122];
-#line 890 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_124 = (a)[index];
-#line 888 "SequencePathModule.cs"
-                                            csharp2cuda_temp_118 = ((csharp2cuda_temp_123) <= (csharp2cuda_temp_124));
+#line 900 "SequencePathModule.cs"
+                                            int csharp2cuda_temp_123 = (deque)[csharp2cuda_i32_sub(tail, 1)];
+#line 900 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_124 = (a)[csharp2cuda_temp_123];
+#line 900 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_125 = (a)[index];
+#line 898 "SequencePathModule.cs"
+                                            csharp2cuda_temp_119 = ((csharp2cuda_temp_124) <= (csharp2cuda_temp_125));
                                         }
-#line 888 "SequencePathModule.cs"
-                                        csharp2cuda_temp_117 = csharp2cuda_temp_118;
+#line 898 "SequencePathModule.cs"
+                                        csharp2cuda_temp_118 = csharp2cuda_temp_119;
                                     }
                                     else
                                     {
-#line 888 "SequencePathModule.cs"
-                                        csharp2cuda_temp_117 = false;
+#line 898 "SequencePathModule.cs"
+                                        csharp2cuda_temp_118 = false;
                                     }
-                                    if (!(csharp2cuda_temp_117))
+                                    if (!(csharp2cuda_temp_118))
                                         break;
-#line 891 "SequencePathModule.cs"
+#line 901 "SequencePathModule.cs"
                                     {
-#line 892 "SequencePathModule.cs"
-#line 892 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_125 = &(tail);
-                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_125));
+#line 902 "SequencePathModule.cs"
+#line 902 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_126 = &(tail);
+                                        csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_126));
                                     }
                                 }
-#line 894 "SequencePathModule.cs"
-#line 894 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_126 = &(tail);
-#line 894 "SequencePathModule.cs"
-                                int csharp2cuda_temp_127 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_126));
-#line 894 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_128 = &((deque)[csharp2cuda_temp_127]);
-                                (*(csharp2cuda_temp_128) = index);
-#line 895 "SequencePathModule.cs"
+#line 904 "SequencePathModule.cs"
+#line 904 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_127 = &(tail);
+#line 904 "SequencePathModule.cs"
+                                int csharp2cuda_temp_128 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_127));
+#line 904 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_129 = &((deque)[csharp2cuda_temp_128]);
+                                (*(csharp2cuda_temp_129) = index);
+#line 905 "SequencePathModule.cs"
                                 if (((index) >= (csharp2cuda_i32_sub(width, 1))))
                                 {
-#line 896 "SequencePathModule.cs"
-#line 896 "SequencePathModule.cs"
-                                    float* csharp2cuda_temp_129 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_sub(index, width), 1)]);
-#line 896 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_130 = (deque)[head];
-#line 896 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_131 = (a)[csharp2cuda_temp_130];
-                                    (*(csharp2cuda_temp_129) = csharp2cuda_temp_131);
+#line 906 "SequencePathModule.cs"
+#line 906 "SequencePathModule.cs"
+                                    float* csharp2cuda_temp_130 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_sub(index, width), 1)]);
+#line 906 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_131 = (deque)[head];
+#line 906 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_132 = (a)[csharp2cuda_temp_131];
+                                    (*(csharp2cuda_temp_130) = csharp2cuda_temp_132);
                                 }
                             }
-#line 884 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_112 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_112));
+#line 894 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_113 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_113));
                         }
                     }
                 }
             }
-#line 900 "SequencePathModule.cs"
+#line 910 "SequencePathModule.cs"
             break;
-#line 901 "SequencePathModule.cs"
+#line 911 "SequencePathModule.cs"
         case 4:
         case 9:
-#line 903 "SequencePathModule.cs"
+#line 913 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 904 "SequencePathModule.cs"
-            {
-#line 905 "SequencePathModule.cs"
-                int width = 0;
-#line 906 "SequencePathModule.cs"
-#line 906 "SequencePathModule.cs"
-                float csharp2cuda_temp_132 = (second)->scalar_value;
-#line 906 "SequencePathModule.cs"
-                int* csharp2cuda_temp_133 = &(width);
-#line 906 "SequencePathModule.cs"
-                bool csharp2cuda_temp_134 = mathblocks_sequence_positive_integer(csharp2cuda_temp_132, csharp2cuda_temp_133);
-#line 906 "SequencePathModule.cs"
-                bool csharp2cuda_temp_135;
-#line 906 "SequencePathModule.cs"
-                if (!((!(csharp2cuda_temp_134))))
-                {
-#line 906 "SequencePathModule.cs"
-                    int csharp2cuda_temp_136 = (first)->count;
-#line 906 "SequencePathModule.cs"
-                    csharp2cuda_temp_135 = ((width) > (csharp2cuda_temp_136));
-                }
-                else
-                {
-#line 906 "SequencePathModule.cs"
-                    csharp2cuda_temp_135 = true;
-                }
-                if (csharp2cuda_temp_135)
-#line 907 "SequencePathModule.cs"
-                {
-#line 908 "SequencePathModule.cs"
-#line 908 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_137 = &((output)->valid);
-                    (*(csharp2cuda_temp_137) = 0);
-                }
-                else
-#line 911 "SequencePathModule.cs"
-                {
-#line 912 "SequencePathModule.cs"
-#line 912 "SequencePathModule.cs"
-                    int csharp2cuda_temp_138 = (first)->count;
-                    mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_138, width), 1));
-#line 913 "SequencePathModule.cs"
-#line 913 "SequencePathModule.cs"
-                    int csharp2cuda_temp_139 = (first)->count;
-                    mathblocks_sequence_rolling_sum(a, csharp2cuda_temp_139, width, result);
 #line 914 "SequencePathModule.cs"
-                    if (((opcode) == (4)))
+            {
 #line 915 "SequencePathModule.cs"
-                    {
+                int width = 0;
 #line 916 "SequencePathModule.cs"
+#line 916 "SequencePathModule.cs"
+                float csharp2cuda_temp_133 = (second)->scalar_value;
+#line 916 "SequencePathModule.cs"
+                int* csharp2cuda_temp_134 = &(width);
+#line 916 "SequencePathModule.cs"
+                bool csharp2cuda_temp_135 = mathblocks_sequence_positive_integer(csharp2cuda_temp_133, csharp2cuda_temp_134);
+#line 916 "SequencePathModule.cs"
+                bool csharp2cuda_temp_136;
+#line 916 "SequencePathModule.cs"
+                if (!((!(csharp2cuda_temp_135))))
+                {
+#line 916 "SequencePathModule.cs"
+                    int csharp2cuda_temp_137 = (first)->count;
+#line 916 "SequencePathModule.cs"
+                    csharp2cuda_temp_136 = ((width) > (csharp2cuda_temp_137));
+                }
+                else
+                {
+#line 916 "SequencePathModule.cs"
+                    csharp2cuda_temp_136 = true;
+                }
+                if (csharp2cuda_temp_136)
+#line 917 "SequencePathModule.cs"
+                {
+#line 918 "SequencePathModule.cs"
+#line 918 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_138 = &((output)->valid);
+                    (*(csharp2cuda_temp_138) = 0);
+                }
+                else
+#line 921 "SequencePathModule.cs"
+                {
+#line 922 "SequencePathModule.cs"
+#line 922 "SequencePathModule.cs"
+                    int csharp2cuda_temp_139 = (first)->count;
+#line 922 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_140 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_139, width), 1));
+                    if ((!(csharp2cuda_temp_140)))
+                    {
+#line 923 "SequencePathModule.cs"
+                        break;
+                    }
+#line 924 "SequencePathModule.cs"
+#line 924 "SequencePathModule.cs"
+                    int csharp2cuda_temp_141 = (first)->count;
+                    mathblocks_sequence_rolling_sum(a, csharp2cuda_temp_141, width, result);
+#line 925 "SequencePathModule.cs"
+                    if (((opcode) == (4)))
+#line 926 "SequencePathModule.cs"
+                    {
+#line 927 "SequencePathModule.cs"
                         float scale = __fdiv_rn(1.0f, ((float)(width)));
-#line 917 "SequencePathModule.cs"
+#line 928 "SequencePathModule.cs"
                         {
-#line 917 "SequencePathModule.cs"
+#line 928 "SequencePathModule.cs"
                             int index = 0;
                             while (true)
                             {
-#line 917 "SequencePathModule.cs"
-                                int csharp2cuda_temp_141 = (output)->count;
-                                if (!(((index) < (csharp2cuda_temp_141))))
+#line 928 "SequencePathModule.cs"
+                                int csharp2cuda_temp_143 = (output)->count;
+                                if (!(((index) < (csharp2cuda_temp_143))))
                                     break;
-#line 918 "SequencePathModule.cs"
-#line 918 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_142 = &((result)[index]);
-#line 918 "SequencePathModule.cs"
-                                float csharp2cuda_temp_143 = *(csharp2cuda_temp_142);
-                                (*(csharp2cuda_temp_142) = __fmul_rn(csharp2cuda_temp_143, scale));
-#line 917 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_140 = &(index);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_140));
+#line 929 "SequencePathModule.cs"
+#line 929 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_144 = &((result)[index]);
+#line 929 "SequencePathModule.cs"
+                                float csharp2cuda_temp_145 = *(csharp2cuda_temp_144);
+                                (*(csharp2cuda_temp_144) = __fmul_rn(csharp2cuda_temp_145, scale));
+#line 928 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_142 = &(index);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_142));
                             }
                         }
                     }
-#line 920 "SequencePathModule.cs"
+#line 931 "SequencePathModule.cs"
                     {
-#line 920 "SequencePathModule.cs"
+#line 931 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 920 "SequencePathModule.cs"
-                            int csharp2cuda_temp_145 = (output)->count;
-                            if (!(((index) < (csharp2cuda_temp_145))))
+#line 931 "SequencePathModule.cs"
+                            int csharp2cuda_temp_147 = (output)->count;
+                            if (!(((index) < (csharp2cuda_temp_147))))
                                 break;
-#line 921 "SequencePathModule.cs"
-#line 921 "SequencePathModule.cs"
-                            float csharp2cuda_temp_146 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_146))))
+#line 932 "SequencePathModule.cs"
+#line 932 "SequencePathModule.cs"
+                            float csharp2cuda_temp_148 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_148))))
                             {
-#line 921 "SequencePathModule.cs"
-#line 921 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_147 = &((output)->valid);
-                                (*(csharp2cuda_temp_147) = 0);
+#line 932 "SequencePathModule.cs"
+#line 932 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_149 = &((output)->valid);
+                                (*(csharp2cuda_temp_149) = 0);
                             }
-#line 920 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_144 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_144));
+#line 931 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_146 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_146));
                         }
                     }
                 }
             }
-#line 924 "SequencePathModule.cs"
+#line 935 "SequencePathModule.cs"
             break;
-#line 925 "SequencePathModule.cs"
+#line 936 "SequencePathModule.cs"
         case 5:
         case 7:
-#line 927 "SequencePathModule.cs"
+#line 938 "SequencePathModule.cs"
             {
-#line 928 "SequencePathModule.cs"
+#line 939 "SequencePathModule.cs"
                 int width = 0;
-#line 929 "SequencePathModule.cs"
-                float probability = 0.0f;
-#line 930 "SequencePathModule.cs"
-                if (((thread) == (0)))
-#line 931 "SequencePathModule.cs"
-                {
-#line 932 "SequencePathModule.cs"
-#line 932 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_148 = &(probability);
-#line 932 "SequencePathModule.cs"
-                    float csharp2cuda_temp_149;
-#line 932 "SequencePathModule.cs"
-                    if (((opcode) == (5)))
-                    {
-#line 932 "SequencePathModule.cs"
-                        csharp2cuda_temp_149 = 0.5f;
-                    }
-                    else
-                    {
-#line 932 "SequencePathModule.cs"
-                        csharp2cuda_temp_149 = (third)->scalar_value;
-                    }
-                    (*(csharp2cuda_temp_148) = csharp2cuda_temp_149);
-#line 933 "SequencePathModule.cs"
-#line 933 "SequencePathModule.cs"
-                    float csharp2cuda_temp_150 = (second)->scalar_value;
-#line 933 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_151 = &(width);
-#line 933 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_152 = mathblocks_sequence_positive_integer(csharp2cuda_temp_150, csharp2cuda_temp_151);
-#line 933 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_153;
-#line 933 "SequencePathModule.cs"
-                    if (!((!(csharp2cuda_temp_152))))
-                    {
-#line 934 "SequencePathModule.cs"
-                        int csharp2cuda_temp_154 = (first)->count;
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_153 = ((width) > (csharp2cuda_temp_154));
-                    }
-                    else
-                    {
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_153 = true;
-                    }
-#line 933 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_155;
-#line 933 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_153))
-                    {
-#line 934 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_156;
-#line 934 "SequencePathModule.cs"
-                        if (((probability) >= (0.0f)))
-                        {
-#line 934 "SequencePathModule.cs"
-                            csharp2cuda_temp_156 = ((probability) <= (1.0f));
-                        }
-                        else
-                        {
-#line 934 "SequencePathModule.cs"
-                            csharp2cuda_temp_156 = false;
-                        }
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_155 = (!(csharp2cuda_temp_156));
-                    }
-                    else
-                    {
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_155 = true;
-                    }
-#line 933 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_157;
-#line 933 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_155))
-                    {
-#line 935 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_158;
-#line 935 "SequencePathModule.cs"
-                        if (((width) > (1)))
-                        {
-#line 935 "SequencePathModule.cs"
-                            csharp2cuda_temp_158 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                        }
-                        else
-                        {
-#line 935 "SequencePathModule.cs"
-                            csharp2cuda_temp_158 = false;
-                        }
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_157 = csharp2cuda_temp_158;
-                    }
-                    else
-                    {
-#line 933 "SequencePathModule.cs"
-                        csharp2cuda_temp_157 = true;
-                    }
-                    if (csharp2cuda_temp_157)
-#line 936 "SequencePathModule.cs"
-                    {
-#line 937 "SequencePathModule.cs"
-#line 937 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_159 = &((output)->valid);
-                        (*(csharp2cuda_temp_159) = 0);
-                    }
-                    else
 #line 940 "SequencePathModule.cs"
-                    {
-#line 941 "SequencePathModule.cs"
-#line 941 "SequencePathModule.cs"
-                        int csharp2cuda_temp_160 = (first)->count;
-                        mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_160, width), 1));
-                    }
-#line 943 "SequencePathModule.cs"
-#line 943 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_161 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_161) = probability);
-#line 944 "SequencePathModule.cs"
-#line 944 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_162 = &((output)->boolean_value);
-                    (*(csharp2cuda_temp_162) = width);
-                }
-#line 946 "SequencePathModule.cs"
-                __syncthreads();
-#line 947 "SequencePathModule.cs"
-#line 947 "SequencePathModule.cs"
-                int* csharp2cuda_temp_163 = &(width);
-#line 947 "SequencePathModule.cs"
-                int csharp2cuda_temp_164 = (output)->boolean_value;
-                (*(csharp2cuda_temp_163) = csharp2cuda_temp_164);
-#line 948 "SequencePathModule.cs"
-#line 948 "SequencePathModule.cs"
-                float* csharp2cuda_temp_165 = &(probability);
-#line 948 "SequencePathModule.cs"
-                float csharp2cuda_temp_166 = (output)->scalar_value;
-                (*(csharp2cuda_temp_165) = csharp2cuda_temp_166);
-#line 950 "SequencePathModule.cs"
-                __syncthreads();
-#line 951 "SequencePathModule.cs"
-#line 951 "SequencePathModule.cs"
-                bool csharp2cuda_temp_167 = (output)->valid;
-                if ((!(csharp2cuda_temp_167)))
+                float csharp2cuda_temp_150;
+#line 940 "SequencePathModule.cs"
+                if (((opcode) == (5)))
                 {
-#line 952 "SequencePathModule.cs"
-                    break;
-                }
-#line 953 "SequencePathModule.cs"
-                if (((width) == (1)))
-#line 954 "SequencePathModule.cs"
-                {
-#line 955 "SequencePathModule.cs"
-                    {
-#line 955 "SequencePathModule.cs"
-                        int index = thread;
-                        while (true)
-                        {
-#line 955 "SequencePathModule.cs"
-                            int csharp2cuda_temp_170 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_170))))
-                                break;
-#line 956 "SequencePathModule.cs"
-#line 956 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_171 = &((result)[index]);
-#line 956 "SequencePathModule.cs"
-                            float csharp2cuda_temp_172 = (a)[index];
-                            (*(csharp2cuda_temp_171) = csharp2cuda_temp_172);
-#line 955 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_168 = &(index);
-#line 955 "SequencePathModule.cs"
-                            int csharp2cuda_temp_169 = *(csharp2cuda_temp_168);
-                            (*(csharp2cuda_temp_168) = csharp2cuda_i32_add(csharp2cuda_temp_169, blockDim.x));
-                        }
-                    }
-#line 957 "SequencePathModule.cs"
-                    __syncthreads();
-#line 958 "SequencePathModule.cs"
-                    if (((thread) == (0)))
-#line 959 "SequencePathModule.cs"
-                    {
-#line 960 "SequencePathModule.cs"
-#line 960 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_173 = &((output)->scalar_value);
-#line 960 "SequencePathModule.cs"
-                        int csharp2cuda_temp_174 = (first)->count;
-                        (*(csharp2cuda_temp_173) = ((float)(csharp2cuda_temp_174)));
-#line 961 "SequencePathModule.cs"
-#line 961 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_175 = &((output)->boolean_value);
-                        (*(csharp2cuda_temp_175) = 0);
-                    }
-#line 963 "SequencePathModule.cs"
-                    break;
-                }
-#line 965 "SequencePathModule.cs"
-#line 965 "SequencePathModule.cs"
-                bool csharp2cuda_temp_176;
-#line 965 "SequencePathModule.cs"
-                if (!(((probability) == (0.0f))))
-                {
-#line 965 "SequencePathModule.cs"
-                    csharp2cuda_temp_176 = ((probability) == (1.0f));
+#line 940 "SequencePathModule.cs"
+                    csharp2cuda_temp_150 = 0.5f;
                 }
                 else
                 {
+#line 940 "SequencePathModule.cs"
+                    csharp2cuda_temp_150 = (third)->scalar_value;
+                }
+#line 940 "SequencePathModule.cs"
+                float probability = csharp2cuda_temp_150;
+#line 941 "SequencePathModule.cs"
+#line 941 "SequencePathModule.cs"
+                float csharp2cuda_temp_151 = (second)->scalar_value;
+#line 941 "SequencePathModule.cs"
+                int* csharp2cuda_temp_152 = &(width);
+#line 941 "SequencePathModule.cs"
+                bool csharp2cuda_temp_153 = mathblocks_sequence_positive_integer(csharp2cuda_temp_151, csharp2cuda_temp_152);
+#line 941 "SequencePathModule.cs"
+                bool csharp2cuda_temp_154;
+#line 941 "SequencePathModule.cs"
+                if (!((!(csharp2cuda_temp_153))))
+                {
+#line 942 "SequencePathModule.cs"
+                    int csharp2cuda_temp_155 = (first)->count;
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_154 = ((width) > (csharp2cuda_temp_155));
+                }
+                else
+                {
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_154 = true;
+                }
+#line 941 "SequencePathModule.cs"
+                bool csharp2cuda_temp_156;
+#line 941 "SequencePathModule.cs"
+                if (!(csharp2cuda_temp_154))
+                {
+#line 942 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_157;
+#line 942 "SequencePathModule.cs"
+                    if (((probability) >= (0.0f)))
+                    {
+#line 942 "SequencePathModule.cs"
+                        csharp2cuda_temp_157 = ((probability) <= (1.0f));
+                    }
+                    else
+                    {
+#line 942 "SequencePathModule.cs"
+                        csharp2cuda_temp_157 = false;
+                    }
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_156 = (!(csharp2cuda_temp_157));
+                }
+                else
+                {
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_156 = true;
+                }
+#line 941 "SequencePathModule.cs"
+                bool csharp2cuda_temp_158;
+#line 941 "SequencePathModule.cs"
+                if (!(csharp2cuda_temp_156))
+                {
+#line 943 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_159;
+#line 943 "SequencePathModule.cs"
+                    if (((width) > (1)))
+                    {
+#line 943 "SequencePathModule.cs"
+                        csharp2cuda_temp_159 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    }
+                    else
+                    {
+#line 943 "SequencePathModule.cs"
+                        csharp2cuda_temp_159 = false;
+                    }
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_158 = csharp2cuda_temp_159;
+                }
+                else
+                {
+#line 941 "SequencePathModule.cs"
+                    csharp2cuda_temp_158 = true;
+                }
+                if (csharp2cuda_temp_158)
+#line 944 "SequencePathModule.cs"
+                {
+#line 945 "SequencePathModule.cs"
+                    if (((thread) == (0)))
+                    {
+#line 945 "SequencePathModule.cs"
+#line 945 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_160 = &((output)->valid);
+                        (*(csharp2cuda_temp_160) = 0);
+                    }
+#line 946 "SequencePathModule.cs"
+                    break;
+                }
+#line 948 "SequencePathModule.cs"
+#line 948 "SequencePathModule.cs"
+                int csharp2cuda_temp_161 = (first)->count;
+#line 948 "SequencePathModule.cs"
+                bool csharp2cuda_temp_162 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_161, width), 1));
+                if ((!(csharp2cuda_temp_162)))
+                {
+#line 949 "SequencePathModule.cs"
+                    break;
+                }
+#line 950 "SequencePathModule.cs"
+                if (((thread) == (0)))
+#line 951 "SequencePathModule.cs"
+                {
+#line 953 "SequencePathModule.cs"
+#line 953 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_163 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_163) = probability);
+#line 954 "SequencePathModule.cs"
+#line 954 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_164 = &((output)->boolean_value);
+                    (*(csharp2cuda_temp_164) = width);
+                }
+#line 956 "SequencePathModule.cs"
+                __syncthreads();
+#line 957 "SequencePathModule.cs"
+                if (((width) == (1)))
+#line 958 "SequencePathModule.cs"
+                {
+#line 959 "SequencePathModule.cs"
+                    {
+#line 959 "SequencePathModule.cs"
+                        int index = thread;
+                        while (true)
+                        {
+#line 959 "SequencePathModule.cs"
+                            int csharp2cuda_temp_167 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_167))))
+                                break;
+#line 960 "SequencePathModule.cs"
+#line 960 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_168 = &((result)[index]);
+#line 960 "SequencePathModule.cs"
+                            float csharp2cuda_temp_169 = (a)[index];
+                            (*(csharp2cuda_temp_168) = csharp2cuda_temp_169);
+#line 959 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_165 = &(index);
+#line 959 "SequencePathModule.cs"
+                            int csharp2cuda_temp_166 = *(csharp2cuda_temp_165);
+                            (*(csharp2cuda_temp_165) = csharp2cuda_i32_add(csharp2cuda_temp_166, blockDim.x));
+                        }
+                    }
+#line 961 "SequencePathModule.cs"
+                    __syncthreads();
+#line 962 "SequencePathModule.cs"
+                    if (((thread) == (0)))
+#line 963 "SequencePathModule.cs"
+                    {
+#line 964 "SequencePathModule.cs"
+#line 964 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_170 = &((output)->scalar_value);
+#line 964 "SequencePathModule.cs"
+                        int csharp2cuda_temp_171 = (first)->count;
+                        (*(csharp2cuda_temp_170) = ((float)(csharp2cuda_temp_171)));
 #line 965 "SequencePathModule.cs"
-                    csharp2cuda_temp_176 = true;
-                }
-                if (csharp2cuda_temp_176)
-#line 966 "SequencePathModule.cs"
-                {
+#line 965 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_172 = &((output)->boolean_value);
+                        (*(csharp2cuda_temp_172) = 0);
+                    }
 #line 967 "SequencePathModule.cs"
-                    if (((thread) == (0)))
-#line 968 "SequencePathModule.cs"
-                    {
+                    break;
+                }
 #line 969 "SequencePathModule.cs"
+#line 969 "SequencePathModule.cs"
+                bool csharp2cuda_temp_173;
+#line 969 "SequencePathModule.cs"
+                if (!(((probability) == (0.0f))))
+                {
+#line 969 "SequencePathModule.cs"
+                    csharp2cuda_temp_173 = ((probability) == (1.0f));
+                }
+                else
+                {
+#line 969 "SequencePathModule.cs"
+                    csharp2cuda_temp_173 = true;
+                }
+                if (csharp2cuda_temp_173)
+#line 970 "SequencePathModule.cs"
+                {
 #line 971 "SequencePathModule.cs"
-                        int csharp2cuda_temp_177 = (first)->count;
-                        mathblocks_sequence_rolling_extreme(a, csharp2cuda_temp_177, width, result, ((int*)(scratch)), ((probability) == (0.0f)));
-#line 976 "SequencePathModule.cs"
-#line 976 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_178 = &((output)->scalar_value);
-#line 977 "SequencePathModule.cs"
-                        int csharp2cuda_temp_179 = (first)->count;
-#line 977 "SequencePathModule.cs"
-                        int csharp2cuda_temp_180 = (output)->count;
-                        (*(csharp2cuda_temp_178) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_179)), ((long long)(3))), ((long long)(csharp2cuda_temp_180))))));
-#line 978 "SequencePathModule.cs"
-#line 978 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_181 = &((output)->boolean_value);
-                        (*(csharp2cuda_temp_181) = 0);
-                    }
-#line 980 "SequencePathModule.cs"
-                    __syncthreads();
-#line 981 "SequencePathModule.cs"
-                    break;
-                }
-#line 984 "SequencePathModule.cs"
-                unsigned char* order_scratch = ((unsigned char*)(scratch));
-#line 985 "SequencePathModule.cs"
-#line 987 "SequencePathModule.cs"
-                int csharp2cuda_temp_182 = (first)->count;
-                mathblocks_sequence_prepare_order_ranks(a, csharp2cuda_temp_182, order_scratch, output);
-#line 990 "SequencePathModule.cs"
-#line 990 "SequencePathModule.cs"
-                bool csharp2cuda_temp_183 = (output)->valid;
-                if ((!(csharp2cuda_temp_183)))
-                {
-#line 991 "SequencePathModule.cs"
-                    break;
-                }
-#line 992 "SequencePathModule.cs"
-                unsigned long long* first_keys = ((unsigned long long*)(order_scratch));
-#line 993 "SequencePathModule.cs"
-                int csharp2cuda_temp_184 = (first)->count;
-#line 993 "SequencePathModule.cs"
-                unsigned long long* second_keys = csharp2cuda_pointer_add(first_keys, csharp2cuda_temp_184);
-#line 994 "SequencePathModule.cs"
-                int csharp2cuda_temp_185 = (first)->count;
-#line 994 "SequencePathModule.cs"
-                int* first_indexes = ((int*)(csharp2cuda_pointer_add(second_keys, csharp2cuda_temp_185)));
-#line 995 "SequencePathModule.cs"
-                int csharp2cuda_temp_186 = (first)->count;
-#line 995 "SequencePathModule.cs"
-                int* second_indexes = csharp2cuda_pointer_add(first_indexes, csharp2cuda_temp_186);
-#line 996 "SequencePathModule.cs"
-                int csharp2cuda_temp_187 = (first)->count;
-#line 996 "SequencePathModule.cs"
-                int* ranks = csharp2cuda_pointer_add(second_indexes, csharp2cuda_temp_187);
-#line 997 "SequencePathModule.cs"
-                int csharp2cuda_temp_188 = (first)->count;
-#line 997 "SequencePathModule.cs"
-                int* lower_heap = csharp2cuda_pointer_add(ranks, csharp2cuda_temp_188);
-#line 998 "SequencePathModule.cs"
-                int* upper_heap = csharp2cuda_pointer_add(lower_heap, width);
-#line 999 "SequencePathModule.cs"
-                int* positions = csharp2cuda_pointer_add(upper_heap, width);
-#line 1000 "SequencePathModule.cs"
-                int csharp2cuda_temp_189 = (first)->count;
-#line 1000 "SequencePathModule.cs"
-                int* kinds = csharp2cuda_pointer_add(positions, csharp2cuda_temp_189);
-#line 1001 "SequencePathModule.cs"
-                float quantile_position = __fmul_rn(probability, ((float)(csharp2cuda_i32_sub(width, 1))));
-#line 1002 "SequencePathModule.cs"
-                int lower_index = csharp2cuda_f64_to_i32(floorf(quantile_position));
-#line 1003 "SequencePathModule.cs"
-                int upper_index = csharp2cuda_f64_to_i32(ceilf(quantile_position));
-#line 1004 "SequencePathModule.cs"
-                float weight = __fsub_rn(quantile_position, ((float)(lower_index)));
-#line 1006 "SequencePathModule.cs"
-#line 1006 "SequencePathModule.cs"
-                int csharp2cuda_temp_190 = (output)->count;
-                if (((csharp2cuda_temp_190) == (1)))
-#line 1007 "SequencePathModule.cs"
-                {
-#line 1008 "SequencePathModule.cs"
                     if (((thread) == (0)))
-#line 1009 "SequencePathModule.cs"
+#line 972 "SequencePathModule.cs"
                     {
-#line 1010 "SequencePathModule.cs"
-                        int csharp2cuda_temp_191 = (first_indexes)[lower_index];
-#line 1010 "SequencePathModule.cs"
-                        float lower_value = (a)[csharp2cuda_temp_191];
-#line 1011 "SequencePathModule.cs"
-                        int csharp2cuda_temp_192 = (first_indexes)[upper_index];
-#line 1011 "SequencePathModule.cs"
-                        float upper_value = (a)[csharp2cuda_temp_192];
-#line 1012 "SequencePathModule.cs"
-#line 1012 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_193 = &((result)[0]);
-                        (*(csharp2cuda_temp_193) = __fadd_rn(__fmul_rn(lower_value, __fsub_rn(1.0f, weight)), __fmul_rn(upper_value, weight)));
-#line 1013 "SequencePathModule.cs"
-#line 1013 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_194 = &((output)->valid);
-#line 1013 "SequencePathModule.cs"
-                        float csharp2cuda_temp_195 = (result)[0];
-                        (*(csharp2cuda_temp_194) = isfinite(csharp2cuda_temp_195));
-#line 1014 "SequencePathModule.cs"
-#line 1014 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_196 = &((output)->scalar_value);
-#line 1014 "SequencePathModule.cs"
-                        int csharp2cuda_temp_197 = (first)->count;
-                        (*(csharp2cuda_temp_196) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_197)), ((long long)(64))), ((long long)(2))))));
-#line 1015 "SequencePathModule.cs"
-#line 1015 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_198 = &((output)->boolean_value);
-                        (*(csharp2cuda_temp_198) = 64);
+#line 973 "SequencePathModule.cs"
+#line 975 "SequencePathModule.cs"
+                        int csharp2cuda_temp_174 = (first)->count;
+                        mathblocks_sequence_rolling_extreme(a, csharp2cuda_temp_174, width, result, ((int*)(scratch)), ((probability) == (0.0f)));
+#line 980 "SequencePathModule.cs"
+#line 980 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_175 = &((output)->scalar_value);
+#line 981 "SequencePathModule.cs"
+                        int csharp2cuda_temp_176 = (first)->count;
+#line 981 "SequencePathModule.cs"
+                        int csharp2cuda_temp_177 = (output)->count;
+                        (*(csharp2cuda_temp_175) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_176)), ((long long)(3))), ((long long)(csharp2cuda_temp_177))))));
+#line 982 "SequencePathModule.cs"
+#line 982 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_178 = &((output)->boolean_value);
+                        (*(csharp2cuda_temp_178) = 0);
                     }
-#line 1017 "SequencePathModule.cs"
+#line 984 "SequencePathModule.cs"
                     __syncthreads();
-#line 1018 "SequencePathModule.cs"
+#line 985 "SequencePathModule.cs"
                     break;
                 }
-#line 1021 "SequencePathModule.cs"
+#line 988 "SequencePathModule.cs"
+                unsigned char* order_scratch = ((unsigned char*)(scratch));
+#line 989 "SequencePathModule.cs"
+#line 991 "SequencePathModule.cs"
+                int csharp2cuda_temp_179 = (first)->count;
+                mathblocks_sequence_prepare_order_ranks(a, csharp2cuda_temp_179, order_scratch, output);
+#line 994 "SequencePathModule.cs"
+#line 994 "SequencePathModule.cs"
+                bool csharp2cuda_temp_180 = (output)->valid;
+                if ((!(csharp2cuda_temp_180)))
                 {
+#line 995 "SequencePathModule.cs"
+                    break;
+                }
+#line 996 "SequencePathModule.cs"
+                unsigned long long* first_keys = ((unsigned long long*)(order_scratch));
+#line 997 "SequencePathModule.cs"
+                int csharp2cuda_temp_181 = (first)->count;
+#line 997 "SequencePathModule.cs"
+                unsigned long long* second_keys = csharp2cuda_pointer_add(first_keys, csharp2cuda_temp_181);
+#line 998 "SequencePathModule.cs"
+                int csharp2cuda_temp_182 = (first)->count;
+#line 998 "SequencePathModule.cs"
+                int* first_indexes = ((int*)(csharp2cuda_pointer_add(second_keys, csharp2cuda_temp_182)));
+#line 999 "SequencePathModule.cs"
+                int csharp2cuda_temp_183 = (first)->count;
+#line 999 "SequencePathModule.cs"
+                int* second_indexes = csharp2cuda_pointer_add(first_indexes, csharp2cuda_temp_183);
+#line 1000 "SequencePathModule.cs"
+                int csharp2cuda_temp_184 = (first)->count;
+#line 1000 "SequencePathModule.cs"
+                int* ranks = csharp2cuda_pointer_add(second_indexes, csharp2cuda_temp_184);
+#line 1001 "SequencePathModule.cs"
+                int csharp2cuda_temp_185 = (first)->count;
+#line 1001 "SequencePathModule.cs"
+                int* lower_heap = csharp2cuda_pointer_add(ranks, csharp2cuda_temp_185);
+#line 1002 "SequencePathModule.cs"
+                int* upper_heap = csharp2cuda_pointer_add(lower_heap, width);
+#line 1003 "SequencePathModule.cs"
+                int* positions = csharp2cuda_pointer_add(upper_heap, width);
+#line 1004 "SequencePathModule.cs"
+                int csharp2cuda_temp_186 = (first)->count;
+#line 1004 "SequencePathModule.cs"
+                int* kinds = csharp2cuda_pointer_add(positions, csharp2cuda_temp_186);
+#line 1005 "SequencePathModule.cs"
+                float quantile_position = __fmul_rn(probability, ((float)(csharp2cuda_i32_sub(width, 1))));
+#line 1006 "SequencePathModule.cs"
+                int lower_index = csharp2cuda_f64_to_i32(floorf(quantile_position));
+#line 1007 "SequencePathModule.cs"
+                int upper_index = csharp2cuda_f64_to_i32(ceilf(quantile_position));
+#line 1008 "SequencePathModule.cs"
+                float weight = __fsub_rn(quantile_position, ((float)(lower_index)));
+#line 1010 "SequencePathModule.cs"
+#line 1010 "SequencePathModule.cs"
+                int csharp2cuda_temp_187 = (output)->count;
+                if (((csharp2cuda_temp_187) == (1)))
+#line 1011 "SequencePathModule.cs"
+                {
+#line 1012 "SequencePathModule.cs"
+                    if (((thread) == (0)))
+#line 1013 "SequencePathModule.cs"
+                    {
+#line 1014 "SequencePathModule.cs"
+                        int csharp2cuda_temp_188 = (first_indexes)[lower_index];
+#line 1014 "SequencePathModule.cs"
+                        float lower_value = (a)[csharp2cuda_temp_188];
+#line 1015 "SequencePathModule.cs"
+                        int csharp2cuda_temp_189 = (first_indexes)[upper_index];
+#line 1015 "SequencePathModule.cs"
+                        float upper_value = (a)[csharp2cuda_temp_189];
+#line 1016 "SequencePathModule.cs"
+#line 1016 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_190 = &((result)[0]);
+                        (*(csharp2cuda_temp_190) = __fadd_rn(__fmul_rn(lower_value, __fsub_rn(1.0f, weight)), __fmul_rn(upper_value, weight)));
+#line 1017 "SequencePathModule.cs"
+#line 1017 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_191 = &((output)->valid);
+#line 1017 "SequencePathModule.cs"
+                        float csharp2cuda_temp_192 = (result)[0];
+                        (*(csharp2cuda_temp_191) = isfinite(csharp2cuda_temp_192));
+#line 1018 "SequencePathModule.cs"
+#line 1018 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_193 = &((output)->scalar_value);
+#line 1018 "SequencePathModule.cs"
+                        int csharp2cuda_temp_194 = (first)->count;
+                        (*(csharp2cuda_temp_193) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_194)), ((long long)(64))), ((long long)(2))))));
+#line 1019 "SequencePathModule.cs"
+#line 1019 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_195 = &((output)->boolean_value);
+                        (*(csharp2cuda_temp_195) = 64);
+                    }
 #line 1021 "SequencePathModule.cs"
+                    __syncthreads();
+#line 1022 "SequencePathModule.cs"
+                    break;
+                }
+#line 1025 "SequencePathModule.cs"
+                {
+#line 1025 "SequencePathModule.cs"
                     int index = thread;
                     while (true)
                     {
-#line 1021 "SequencePathModule.cs"
-                        int csharp2cuda_temp_201 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_201))))
+#line 1025 "SequencePathModule.cs"
+                        int csharp2cuda_temp_198 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_198))))
                             break;
-#line 1022 "SequencePathModule.cs"
+#line 1026 "SequencePathModule.cs"
                         {
-#line 1023 "SequencePathModule.cs"
-#line 1023 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_202 = &((positions)[index]);
-                            (*(csharp2cuda_temp_202) = csharp2cuda_i32_neg(1));
-#line 1024 "SequencePathModule.cs"
-#line 1024 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_203 = &((kinds)[index]);
-                            (*(csharp2cuda_temp_203) = csharp2cuda_i32_neg(1));
+#line 1027 "SequencePathModule.cs"
+#line 1027 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_199 = &((positions)[index]);
+                            (*(csharp2cuda_temp_199) = csharp2cuda_i32_neg(1));
+#line 1028 "SequencePathModule.cs"
+#line 1028 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_200 = &((kinds)[index]);
+                            (*(csharp2cuda_temp_200) = csharp2cuda_i32_neg(1));
                         }
-#line 1021 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_199 = &(index);
-#line 1021 "SequencePathModule.cs"
-                        int csharp2cuda_temp_200 = *(csharp2cuda_temp_199);
-                        (*(csharp2cuda_temp_199) = csharp2cuda_i32_add(csharp2cuda_temp_200, blockDim.x));
+#line 1025 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_196 = &(index);
+#line 1025 "SequencePathModule.cs"
+                        int csharp2cuda_temp_197 = *(csharp2cuda_temp_196);
+                        (*(csharp2cuda_temp_196) = csharp2cuda_i32_add(csharp2cuda_temp_197, blockDim.x));
                     }
                 }
-#line 1026 "SequencePathModule.cs"
-                __syncthreads();
-#line 1027 "SequencePathModule.cs"
-                if (((thread) == (0)))
-#line 1028 "SequencePathModule.cs"
-                {
-#line 1029 "SequencePathModule.cs"
-                    int lower_count = 0;
 #line 1030 "SequencePathModule.cs"
-                    int upper_count = 0;
+                __syncthreads();
 #line 1031 "SequencePathModule.cs"
+                if (((thread) == (0)))
+#line 1032 "SequencePathModule.cs"
+                {
+#line 1033 "SequencePathModule.cs"
+                    int lower_count = 0;
+#line 1034 "SequencePathModule.cs"
+                    int upper_count = 0;
+#line 1035 "SequencePathModule.cs"
                     int target_lower_count = csharp2cuda_i32_add(lower_index, 1);
-#line 1032 "SequencePathModule.cs"
+#line 1036 "SequencePathModule.cs"
                     {
-#line 1032 "SequencePathModule.cs"
+#line 1036 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (width))))
                                 break;
-#line 1033 "SequencePathModule.cs"
+#line 1037 "SequencePathModule.cs"
                             {
-#line 1034 "SequencePathModule.cs"
-#line 1034 "SequencePathModule.cs"
-                                bool csharp2cuda_temp_205;
-#line 1034 "SequencePathModule.cs"
+#line 1038 "SequencePathModule.cs"
+#line 1038 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_202;
+#line 1038 "SequencePathModule.cs"
                                 if (((lower_count) == (0)))
                                 {
-#line 1034 "SequencePathModule.cs"
-                                    csharp2cuda_temp_205 = ((upper_count) == (0));
-                                }
-                                else
-                                {
-#line 1034 "SequencePathModule.cs"
-                                    csharp2cuda_temp_205 = false;
-                                }
-                                if (csharp2cuda_temp_205)
-#line 1035 "SequencePathModule.cs"
-                                {
-#line 1036 "SequencePathModule.cs"
 #line 1038 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_206 = &(lower_count);
-                                    mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_206, index, 0, positions, kinds, ranks, true);
+                                    csharp2cuda_temp_202 = ((upper_count) == (0));
                                 }
                                 else
                                 {
-#line 1046 "SequencePathModule.cs"
-                                    if (((lower_count) == (0)))
-#line 1047 "SequencePathModule.cs"
-                                    {
-#line 1048 "SequencePathModule.cs"
+#line 1038 "SequencePathModule.cs"
+                                    csharp2cuda_temp_202 = false;
+                                }
+                                if (csharp2cuda_temp_202)
+#line 1039 "SequencePathModule.cs"
+                                {
+#line 1040 "SequencePathModule.cs"
+#line 1042 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_203 = &(lower_count);
+                                    mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_203, index, 0, positions, kinds, ranks, true);
+                                }
+                                else
+                                {
 #line 1050 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_207 = &(upper_count);
-                                        mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_207, index, 1, positions, kinds, ranks, false);
+                                    if (((lower_count) == (0)))
+#line 1051 "SequencePathModule.cs"
+                                    {
+#line 1052 "SequencePathModule.cs"
+#line 1054 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_204 = &(upper_count);
+                                        mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_204, index, 1, positions, kinds, ranks, false);
                                     }
                                     else
                                     {
-#line 1058 "SequencePathModule.cs"
-#line 1058 "SequencePathModule.cs"
-                                        int csharp2cuda_temp_208 = (ranks)[index];
-#line 1058 "SequencePathModule.cs"
-                                        int csharp2cuda_temp_209 = (lower_heap)[0];
-#line 1058 "SequencePathModule.cs"
-                                        int csharp2cuda_temp_210 = (ranks)[csharp2cuda_temp_209];
-                                        if (((csharp2cuda_temp_208) <= (csharp2cuda_temp_210)))
-#line 1059 "SequencePathModule.cs"
-                                        {
-#line 1060 "SequencePathModule.cs"
 #line 1062 "SequencePathModule.cs"
-                                            int* csharp2cuda_temp_211 = &(lower_count);
-                                            mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_211, index, 0, positions, kinds, ranks, true);
+#line 1062 "SequencePathModule.cs"
+                                        int csharp2cuda_temp_205 = (ranks)[index];
+#line 1062 "SequencePathModule.cs"
+                                        int csharp2cuda_temp_206 = (lower_heap)[0];
+#line 1062 "SequencePathModule.cs"
+                                        int csharp2cuda_temp_207 = (ranks)[csharp2cuda_temp_206];
+                                        if (((csharp2cuda_temp_205) <= (csharp2cuda_temp_207)))
+#line 1063 "SequencePathModule.cs"
+                                        {
+#line 1064 "SequencePathModule.cs"
+#line 1066 "SequencePathModule.cs"
+                                            int* csharp2cuda_temp_208 = &(lower_count);
+                                            mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_208, index, 0, positions, kinds, ranks, true);
                                         }
                                         else
-#line 1071 "SequencePathModule.cs"
+#line 1075 "SequencePathModule.cs"
                                         {
-#line 1072 "SequencePathModule.cs"
-#line 1074 "SequencePathModule.cs"
-                                            int* csharp2cuda_temp_212 = &(upper_count);
-                                            mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_212, index, 1, positions, kinds, ranks, false);
+#line 1076 "SequencePathModule.cs"
+#line 1078 "SequencePathModule.cs"
+                                            int* csharp2cuda_temp_209 = &(upper_count);
+                                            mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_209, index, 1, positions, kinds, ranks, false);
                                         }
                                     }
                                 }
-#line 1082 "SequencePathModule.cs"
-                                int csharp2cuda_temp_213;
-#line 1082 "SequencePathModule.cs"
+#line 1086 "SequencePathModule.cs"
+                                int csharp2cuda_temp_210;
+#line 1086 "SequencePathModule.cs"
                                 if (((target_lower_count) < (csharp2cuda_i32_add(index, 1))))
                                 {
-#line 1082 "SequencePathModule.cs"
-                                    csharp2cuda_temp_213 = target_lower_count;
+#line 1086 "SequencePathModule.cs"
+                                    csharp2cuda_temp_210 = target_lower_count;
                                 }
                                 else
                                 {
-#line 1082 "SequencePathModule.cs"
-                                    csharp2cuda_temp_213 = csharp2cuda_i32_add(index, 1);
+#line 1086 "SequencePathModule.cs"
+                                    csharp2cuda_temp_210 = csharp2cuda_i32_add(index, 1);
                                 }
-#line 1082 "SequencePathModule.cs"
-                                int active_target = csharp2cuda_temp_213;
-#line 1085 "SequencePathModule.cs"
-#line 1087 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_214 = &(lower_count);
+#line 1086 "SequencePathModule.cs"
+                                int active_target = csharp2cuda_temp_210;
 #line 1089 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_215 = &(upper_count);
-                                mathblocks_sequence_rebalance_heaps(lower_heap, csharp2cuda_temp_214, upper_heap, csharp2cuda_temp_215, active_target, positions, kinds, ranks);
+#line 1091 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_211 = &(lower_count);
+#line 1093 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_212 = &(upper_count);
+                                mathblocks_sequence_rebalance_heaps(lower_heap, csharp2cuda_temp_211, upper_heap, csharp2cuda_temp_212, active_target, positions, kinds, ranks);
                             }
-#line 1032 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_204 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_204));
+#line 1036 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_201 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_201));
                         }
                     }
-#line 1095 "SequencePathModule.cs"
+#line 1099 "SequencePathModule.cs"
                     {
-#line 1095 "SequencePathModule.cs"
+#line 1099 "SequencePathModule.cs"
                         int start = 0;
                         while (true)
                         {
-#line 1095 "SequencePathModule.cs"
-                            int csharp2cuda_temp_217 = (output)->count;
-                            if (!(((start) < (csharp2cuda_temp_217))))
+#line 1099 "SequencePathModule.cs"
+                            int csharp2cuda_temp_214 = (output)->count;
+                            if (!(((start) < (csharp2cuda_temp_214))))
                                 break;
-#line 1096 "SequencePathModule.cs"
+#line 1100 "SequencePathModule.cs"
                             {
-#line 1097 "SequencePathModule.cs"
-                                int csharp2cuda_temp_218 = (lower_heap)[0];
-#line 1097 "SequencePathModule.cs"
-                                float lower_value = (a)[csharp2cuda_temp_218];
-#line 1098 "SequencePathModule.cs"
-                                float csharp2cuda_temp_219;
-#line 1098 "SequencePathModule.cs"
+#line 1101 "SequencePathModule.cs"
+                                int csharp2cuda_temp_215 = (lower_heap)[0];
+#line 1101 "SequencePathModule.cs"
+                                float lower_value = (a)[csharp2cuda_temp_215];
+#line 1102 "SequencePathModule.cs"
+                                float csharp2cuda_temp_216;
+#line 1102 "SequencePathModule.cs"
                                 if (((lower_index) == (upper_index)))
                                 {
-#line 1098 "SequencePathModule.cs"
-                                    csharp2cuda_temp_219 = lower_value;
+#line 1102 "SequencePathModule.cs"
+                                    csharp2cuda_temp_216 = lower_value;
                                 }
                                 else
                                 {
-#line 1100 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_220 = (upper_heap)[0];
-#line 1098 "SequencePathModule.cs"
-                                    csharp2cuda_temp_219 = (a)[csharp2cuda_temp_220];
+#line 1104 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_217 = (upper_heap)[0];
+#line 1102 "SequencePathModule.cs"
+                                    csharp2cuda_temp_216 = (a)[csharp2cuda_temp_217];
                                 }
-#line 1098 "SequencePathModule.cs"
-                                float upper_value = csharp2cuda_temp_219;
-#line 1101 "SequencePathModule.cs"
-#line 1101 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_221 = &((result)[start]);
-                                (*(csharp2cuda_temp_221) = __fadd_rn(__fmul_rn(lower_value, __fsub_rn(1.0f, weight)), __fmul_rn(upper_value, weight)));
 #line 1102 "SequencePathModule.cs"
-#line 1102 "SequencePathModule.cs"
-                                float csharp2cuda_temp_222 = (result)[start];
-                                if ((!(isfinite(csharp2cuda_temp_222))))
-#line 1103 "SequencePathModule.cs"
-                                {
-#line 1104 "SequencePathModule.cs"
-#line 1104 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_223 = &((output)->valid);
-                                    (*(csharp2cuda_temp_223) = 0);
+                                float upper_value = csharp2cuda_temp_216;
 #line 1105 "SequencePathModule.cs"
-                                    break;
-                                }
+#line 1105 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_218 = &((result)[start]);
+                                (*(csharp2cuda_temp_218) = __fadd_rn(__fmul_rn(lower_value, __fsub_rn(1.0f, weight)), __fmul_rn(upper_value, weight)));
+#line 1106 "SequencePathModule.cs"
+#line 1106 "SequencePathModule.cs"
+                                float csharp2cuda_temp_219 = (result)[start];
+                                if ((!(isfinite(csharp2cuda_temp_219))))
 #line 1107 "SequencePathModule.cs"
-#line 1107 "SequencePathModule.cs"
-                                int csharp2cuda_temp_224 = (output)->count;
-                                if (((csharp2cuda_i32_add(start, 1)) == (csharp2cuda_temp_224)))
                                 {
 #line 1108 "SequencePathModule.cs"
+#line 1108 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_220 = &((output)->valid);
+                                    (*(csharp2cuda_temp_220) = 0);
+#line 1109 "SequencePathModule.cs"
                                     break;
                                 }
-#line 1109 "SequencePathModule.cs"
-                                int outgoing = start;
-#line 1110 "SequencePathModule.cs"
-                                int incoming = csharp2cuda_i32_add(start, width);
 #line 1111 "SequencePathModule.cs"
 #line 1111 "SequencePathModule.cs"
-                                int csharp2cuda_temp_225 = (kinds)[outgoing];
-                                if (((csharp2cuda_temp_225) == (0)))
+                                int csharp2cuda_temp_221 = (output)->count;
+                                if (((csharp2cuda_i32_add(start, 1)) == (csharp2cuda_temp_221)))
+                                {
 #line 1112 "SequencePathModule.cs"
-                                {
+                                    break;
+                                }
 #line 1113 "SequencePathModule.cs"
+                                int outgoing = start;
+#line 1114 "SequencePathModule.cs"
+                                int incoming = csharp2cuda_i32_add(start, width);
 #line 1115 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_226 = &(lower_count);
-                                    mathblocks_sequence_heap_remove(lower_heap, csharp2cuda_temp_226, outgoing, positions, kinds, ranks, true);
+#line 1115 "SequencePathModule.cs"
+                                int csharp2cuda_temp_222 = (kinds)[outgoing];
+                                if (((csharp2cuda_temp_222) == (0)))
+#line 1116 "SequencePathModule.cs"
+                                {
+#line 1117 "SequencePathModule.cs"
+#line 1119 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_223 = &(lower_count);
+                                    mathblocks_sequence_heap_remove(lower_heap, csharp2cuda_temp_223, outgoing, positions, kinds, ranks, true);
                                 }
                                 else
-#line 1123 "SequencePathModule.cs"
+#line 1127 "SequencePathModule.cs"
                                 {
-#line 1124 "SequencePathModule.cs"
-#line 1126 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_227 = &(upper_count);
-                                    mathblocks_sequence_heap_remove(upper_heap, csharp2cuda_temp_227, outgoing, positions, kinds, ranks, false);
+#line 1128 "SequencePathModule.cs"
+#line 1130 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_224 = &(upper_count);
+                                    mathblocks_sequence_heap_remove(upper_heap, csharp2cuda_temp_224, outgoing, positions, kinds, ranks, false);
                                 }
-#line 1133 "SequencePathModule.cs"
-                                if (((lower_count) == (0)))
-#line 1134 "SequencePathModule.cs"
-                                {
-#line 1135 "SequencePathModule.cs"
 #line 1137 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_228 = &(upper_count);
-                                    mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_228, incoming, 1, positions, kinds, ranks, false);
+                                if (((lower_count) == (0)))
+#line 1138 "SequencePathModule.cs"
+                                {
+#line 1139 "SequencePathModule.cs"
+#line 1141 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_225 = &(upper_count);
+                                    mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_225, incoming, 1, positions, kinds, ranks, false);
                                 }
                                 else
                                 {
-#line 1145 "SequencePathModule.cs"
-#line 1145 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_229 = (ranks)[incoming];
-#line 1145 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_230 = (lower_heap)[0];
-#line 1145 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_231 = (ranks)[csharp2cuda_temp_230];
-                                    if (((csharp2cuda_temp_229) <= (csharp2cuda_temp_231)))
-#line 1146 "SequencePathModule.cs"
-                                    {
-#line 1147 "SequencePathModule.cs"
 #line 1149 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_232 = &(lower_count);
-                                        mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_232, incoming, 0, positions, kinds, ranks, true);
+#line 1149 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_226 = (ranks)[incoming];
+#line 1149 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_227 = (lower_heap)[0];
+#line 1149 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_228 = (ranks)[csharp2cuda_temp_227];
+                                    if (((csharp2cuda_temp_226) <= (csharp2cuda_temp_228)))
+#line 1150 "SequencePathModule.cs"
+                                    {
+#line 1151 "SequencePathModule.cs"
+#line 1153 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_229 = &(lower_count);
+                                        mathblocks_sequence_heap_insert(lower_heap, csharp2cuda_temp_229, incoming, 0, positions, kinds, ranks, true);
                                     }
                                     else
-#line 1158 "SequencePathModule.cs"
+#line 1162 "SequencePathModule.cs"
                                     {
-#line 1159 "SequencePathModule.cs"
-#line 1161 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_233 = &(upper_count);
-                                        mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_233, incoming, 1, positions, kinds, ranks, false);
+#line 1163 "SequencePathModule.cs"
+#line 1165 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_230 = &(upper_count);
+                                        mathblocks_sequence_heap_insert(upper_heap, csharp2cuda_temp_230, incoming, 1, positions, kinds, ranks, false);
                                     }
                                 }
-#line 1169 "SequencePathModule.cs"
-#line 1171 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_234 = &(lower_count);
 #line 1173 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_235 = &(upper_count);
-                                mathblocks_sequence_rebalance_heaps(lower_heap, csharp2cuda_temp_234, upper_heap, csharp2cuda_temp_235, target_lower_count, positions, kinds, ranks);
+#line 1175 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_231 = &(lower_count);
+#line 1177 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_232 = &(upper_count);
+                                mathblocks_sequence_rebalance_heaps(lower_heap, csharp2cuda_temp_231, upper_heap, csharp2cuda_temp_232, target_lower_count, positions, kinds, ranks);
                             }
-#line 1095 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_216 = &(start);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_216));
+#line 1099 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_213 = &(start);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_213));
                         }
                     }
-#line 1179 "SequencePathModule.cs"
+#line 1183 "SequencePathModule.cs"
                     int heap_height = 1;
-#line 1180 "SequencePathModule.cs"
+#line 1184 "SequencePathModule.cs"
                     {
-#line 1180 "SequencePathModule.cs"
+#line 1184 "SequencePathModule.cs"
                         int value = width;
                         while (true)
                         {
                             if (!(((value) > (1))))
                                 break;
-#line 1181 "SequencePathModule.cs"
-#line 1181 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_237 = &(heap_height);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_237));
-#line 1180 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_236 = &(value);
-                            (*(csharp2cuda_temp_236) = csharp2cuda_i32_shr(csharp2cuda_i32_add(value, 1), 1));
+#line 1185 "SequencePathModule.cs"
+#line 1185 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_234 = &(heap_height);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_234));
+#line 1184 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_233 = &(value);
+                            (*(csharp2cuda_temp_233) = csharp2cuda_i32_shr(csharp2cuda_i32_add(value, 1), 1));
                         }
                     }
-#line 1183 "SequencePathModule.cs"
-                    int csharp2cuda_temp_238 = (first)->count;
-#line 1182 "SequencePathModule.cs"
-                    long long heap_bound = csharp2cuda_i64_mul(csharp2cuda_i64_add(((long long)(width)), csharp2cuda_i64_mul(2LL, ((long long)(csharp2cuda_i32_sub(csharp2cuda_temp_238, width))))), ((long long)(heap_height)));
-#line 1184 "SequencePathModule.cs"
-                    int csharp2cuda_temp_239 = (output)->count;
-#line 1184 "SequencePathModule.cs"
-                    long long selection_bound = csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_239)), ((long long)(2)));
-#line 1185 "SequencePathModule.cs"
-#line 1185 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_240 = &((output)->scalar_value);
+#line 1187 "SequencePathModule.cs"
+                    int csharp2cuda_temp_235 = (first)->count;
 #line 1186 "SequencePathModule.cs"
-                    int csharp2cuda_temp_241 = (first)->count;
-                    (*(csharp2cuda_temp_240) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_241)), ((long long)(64))), heap_bound), selection_bound))));
-#line 1187 "SequencePathModule.cs"
-#line 1187 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_242 = &((output)->boolean_value);
-                    (*(csharp2cuda_temp_242) = 64);
-                }
+                    long long heap_bound = csharp2cuda_i64_mul(csharp2cuda_i64_add(((long long)(width)), csharp2cuda_i64_mul(2LL, ((long long)(csharp2cuda_i32_sub(csharp2cuda_temp_235, width))))), ((long long)(heap_height)));
+#line 1188 "SequencePathModule.cs"
+                    int csharp2cuda_temp_236 = (output)->count;
+#line 1188 "SequencePathModule.cs"
+                    long long selection_bound = csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_236)), ((long long)(2)));
 #line 1189 "SequencePathModule.cs"
-                __syncthreads();
+#line 1189 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_237 = &((output)->scalar_value);
 #line 1190 "SequencePathModule.cs"
+                    int csharp2cuda_temp_238 = (first)->count;
+                    (*(csharp2cuda_temp_237) = ((float)(csharp2cuda_i64_add(csharp2cuda_i64_add(csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_238)), ((long long)(64))), heap_bound), selection_bound))));
+#line 1191 "SequencePathModule.cs"
+#line 1191 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_239 = &((output)->boolean_value);
+                    (*(csharp2cuda_temp_239) = 64);
+                }
+#line 1193 "SequencePathModule.cs"
+                __syncthreads();
+#line 1194 "SequencePathModule.cs"
                 break;
             }
-#line 1192 "SequencePathModule.cs"
+#line 1196 "SequencePathModule.cs"
         case 8:
         case 10:
-#line 1194 "SequencePathModule.cs"
-            if (((thread) == (0)))
-#line 1195 "SequencePathModule.cs"
-            {
-#line 1196 "SequencePathModule.cs"
-                int width = 0;
-#line 1197 "SequencePathModule.cs"
-#line 1197 "SequencePathModule.cs"
-                float csharp2cuda_temp_243 = (second)->scalar_value;
-#line 1197 "SequencePathModule.cs"
-                int* csharp2cuda_temp_244 = &(width);
-#line 1197 "SequencePathModule.cs"
-                bool csharp2cuda_temp_245 = mathblocks_sequence_positive_integer(csharp2cuda_temp_243, csharp2cuda_temp_244);
-#line 1197 "SequencePathModule.cs"
-                bool csharp2cuda_temp_246;
-#line 1197 "SequencePathModule.cs"
-                if (!((!(csharp2cuda_temp_245))))
-                {
-#line 1197 "SequencePathModule.cs"
-                    int csharp2cuda_temp_247 = (first)->count;
-#line 1197 "SequencePathModule.cs"
-                    csharp2cuda_temp_246 = ((width) > (csharp2cuda_temp_247));
-                }
-                else
-                {
-#line 1197 "SequencePathModule.cs"
-                    csharp2cuda_temp_246 = true;
-                }
-                if (csharp2cuda_temp_246)
 #line 1198 "SequencePathModule.cs"
+            if (((thread) == (0)))
+#line 1199 "SequencePathModule.cs"
+            {
+#line 1200 "SequencePathModule.cs"
+                int width = 0;
+#line 1201 "SequencePathModule.cs"
+#line 1201 "SequencePathModule.cs"
+                float csharp2cuda_temp_240 = (second)->scalar_value;
+#line 1201 "SequencePathModule.cs"
+                int* csharp2cuda_temp_241 = &(width);
+#line 1201 "SequencePathModule.cs"
+                bool csharp2cuda_temp_242 = mathblocks_sequence_positive_integer(csharp2cuda_temp_240, csharp2cuda_temp_241);
+#line 1201 "SequencePathModule.cs"
+                bool csharp2cuda_temp_243;
+#line 1201 "SequencePathModule.cs"
+                if (!((!(csharp2cuda_temp_242))))
                 {
-#line 1199 "SequencePathModule.cs"
-#line 1199 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_248 = &((output)->valid);
-                    (*(csharp2cuda_temp_248) = 0);
+#line 1201 "SequencePathModule.cs"
+                    int csharp2cuda_temp_244 = (first)->count;
+#line 1201 "SequencePathModule.cs"
+                    csharp2cuda_temp_243 = ((width) > (csharp2cuda_temp_244));
                 }
                 else
+                {
+#line 1201 "SequencePathModule.cs"
+                    csharp2cuda_temp_243 = true;
+                }
+                if (csharp2cuda_temp_243)
 #line 1202 "SequencePathModule.cs"
                 {
 #line 1203 "SequencePathModule.cs"
 #line 1203 "SequencePathModule.cs"
-                    int csharp2cuda_temp_249 = (first)->count;
-                    mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_249, width), 1));
-#line 1204 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_245 = &((output)->valid);
+                    (*(csharp2cuda_temp_245) = 0);
+                }
+                else
+#line 1206 "SequencePathModule.cs"
+                {
+#line 1207 "SequencePathModule.cs"
+#line 1207 "SequencePathModule.cs"
+                    int csharp2cuda_temp_246 = (first)->count;
+#line 1207 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_247 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_i32_sub(csharp2cuda_temp_246, width), 1));
+                    if ((!(csharp2cuda_temp_247)))
                     {
-#line 1204 "SequencePathModule.cs"
+#line 1208 "SequencePathModule.cs"
+                        break;
+                    }
+#line 1209 "SequencePathModule.cs"
+                    {
+#line 1209 "SequencePathModule.cs"
                         int start = 0;
                         while (true)
                         {
-#line 1204 "SequencePathModule.cs"
-                            int csharp2cuda_temp_251 = (output)->count;
-                            if (!(((start) < (csharp2cuda_temp_251))))
+#line 1209 "SequencePathModule.cs"
+                            int csharp2cuda_temp_249 = (output)->count;
+                            if (!(((start) < (csharp2cuda_temp_249))))
                                 break;
-#line 1205 "SequencePathModule.cs"
-                            {
-#line 1206 "SequencePathModule.cs"
-                                float mean = 0.0f;
-#line 1207 "SequencePathModule.cs"
-                                {
-#line 1207 "SequencePathModule.cs"
-                                    int index = 0;
-                                    while (true)
-                                    {
-                                        if (!(((index) < (width))))
-                                            break;
-#line 1208 "SequencePathModule.cs"
-#line 1208 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_253 = &(mean);
-#line 1208 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_254 = *(csharp2cuda_temp_253);
-#line 1208 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_255 = (a)[csharp2cuda_i32_add(start, index)];
-                                        (*(csharp2cuda_temp_253) = __fadd_rn(csharp2cuda_temp_254, csharp2cuda_temp_255));
-#line 1207 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_252 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_252));
-                                    }
-                                }
-#line 1209 "SequencePathModule.cs"
-#line 1209 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_256 = &(mean);
-#line 1209 "SequencePathModule.cs"
-                                float csharp2cuda_temp_257 = *(csharp2cuda_temp_256);
-                                (*(csharp2cuda_temp_256) = __fdiv_rn(csharp2cuda_temp_257, ((float)(width))));
 #line 1210 "SequencePathModule.cs"
-                                float sum_squares = 0.0f;
+                            {
 #line 1211 "SequencePathModule.cs"
+                                float mean = 0.0f;
+#line 1212 "SequencePathModule.cs"
                                 {
-#line 1211 "SequencePathModule.cs"
+#line 1212 "SequencePathModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
                                         if (!(((index) < (width))))
                                             break;
+#line 1213 "SequencePathModule.cs"
+#line 1213 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_251 = &(mean);
+#line 1213 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_252 = *(csharp2cuda_temp_251);
+#line 1213 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_253 = (a)[csharp2cuda_i32_add(start, index)];
+                                        (*(csharp2cuda_temp_251) = __fadd_rn(csharp2cuda_temp_252, csharp2cuda_temp_253));
 #line 1212 "SequencePathModule.cs"
-                                        {
-#line 1213 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_259 = (a)[csharp2cuda_i32_add(start, index)];
-#line 1213 "SequencePathModule.cs"
-                                            float difference = __fsub_rn(csharp2cuda_temp_259, mean);
-#line 1214 "SequencePathModule.cs"
-#line 1214 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_260 = &(sum_squares);
-#line 1214 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_261 = *(csharp2cuda_temp_260);
-                                            (*(csharp2cuda_temp_260) = __fadd_rn(csharp2cuda_temp_261, __fmul_rn(difference, difference)));
-                                        }
-#line 1211 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_258 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_258));
+                                        int* csharp2cuda_temp_250 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_250));
                                     }
                                 }
+#line 1214 "SequencePathModule.cs"
+#line 1214 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_254 = &(mean);
+#line 1214 "SequencePathModule.cs"
+                                float csharp2cuda_temp_255 = *(csharp2cuda_temp_254);
+                                (*(csharp2cuda_temp_254) = __fdiv_rn(csharp2cuda_temp_255, ((float)(width))));
+#line 1215 "SequencePathModule.cs"
+                                float sum_squares = 0.0f;
 #line 1216 "SequencePathModule.cs"
-                                float csharp2cuda_temp_262 = __fdiv_rn(sum_squares, ((float)(width)));
+                                {
 #line 1216 "SequencePathModule.cs"
-                                float deviation = mathblocks_square_root(csharp2cuda_temp_262);
+                                    int index = 0;
+                                    while (true)
+                                    {
+                                        if (!(((index) < (width))))
+                                            break;
 #line 1217 "SequencePathModule.cs"
-#line 1217 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_263 = &((result)[start]);
-#line 1217 "SequencePathModule.cs"
-                                float csharp2cuda_temp_264;
-#line 1217 "SequencePathModule.cs"
+                                        {
+#line 1218 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_257 = (a)[csharp2cuda_i32_add(start, index)];
+#line 1218 "SequencePathModule.cs"
+                                            float difference = __fsub_rn(csharp2cuda_temp_257, mean);
+#line 1219 "SequencePathModule.cs"
+#line 1219 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_258 = &(sum_squares);
+#line 1219 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_259 = *(csharp2cuda_temp_258);
+                                            (*(csharp2cuda_temp_258) = __fadd_rn(csharp2cuda_temp_259, __fmul_rn(difference, difference)));
+                                        }
+#line 1216 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_256 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_256));
+                                    }
+                                }
+#line 1221 "SequencePathModule.cs"
+                                float csharp2cuda_temp_260 = __fdiv_rn(sum_squares, ((float)(width)));
+#line 1221 "SequencePathModule.cs"
+                                float deviation = mathblocks_square_root(csharp2cuda_temp_260);
+#line 1222 "SequencePathModule.cs"
+#line 1222 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_261 = &((result)[start]);
+#line 1222 "SequencePathModule.cs"
+                                float csharp2cuda_temp_262;
+#line 1222 "SequencePathModule.cs"
                                 if (((opcode) == (8)))
                                 {
-#line 1217 "SequencePathModule.cs"
-                                    csharp2cuda_temp_264 = deviation;
+#line 1222 "SequencePathModule.cs"
+                                    csharp2cuda_temp_262 = deviation;
                                 }
                                 else
                                 {
-#line 1217 "SequencePathModule.cs"
-                                    csharp2cuda_temp_264 = __fmul_rn(deviation, deviation);
+#line 1222 "SequencePathModule.cs"
+                                    csharp2cuda_temp_262 = __fmul_rn(deviation, deviation);
                                 }
-                                (*(csharp2cuda_temp_263) = csharp2cuda_temp_264);
-#line 1218 "SequencePathModule.cs"
-#line 1218 "SequencePathModule.cs"
-                                float csharp2cuda_temp_265 = (result)[start];
-                                if ((!(isfinite(csharp2cuda_temp_265))))
+                                (*(csharp2cuda_temp_261) = csharp2cuda_temp_262);
+#line 1223 "SequencePathModule.cs"
+#line 1223 "SequencePathModule.cs"
+                                float csharp2cuda_temp_263 = (result)[start];
+                                if ((!(isfinite(csharp2cuda_temp_263))))
                                 {
-#line 1219 "SequencePathModule.cs"
-#line 1219 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_266 = &((output)->valid);
-                                    (*(csharp2cuda_temp_266) = 0);
+#line 1224 "SequencePathModule.cs"
+#line 1224 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_264 = &((output)->valid);
+                                    (*(csharp2cuda_temp_264) = 0);
                                 }
                             }
-#line 1204 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_250 = &(start);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_250));
+#line 1209 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_248 = &(start);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_248));
                         }
                     }
                 }
             }
-#line 1223 "SequencePathModule.cs"
+#line 1228 "SequencePathModule.cs"
             break;
-#line 1224 "SequencePathModule.cs"
-        case 11:
-#line 1225 "SequencePathModule.cs"
-            if (((thread) == (0)))
-#line 1226 "SequencePathModule.cs"
-            {
-#line 1227 "SequencePathModule.cs"
-#line 1227 "SequencePathModule.cs"
-                int csharp2cuda_temp_267 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_267);
-#line 1228 "SequencePathModule.cs"
-#line 1228 "SequencePathModule.cs"
-                int csharp2cuda_temp_268 = (first)->count;
-#line 1228 "SequencePathModule.cs"
-                bool csharp2cuda_temp_269;
-#line 1228 "SequencePathModule.cs"
-                if (!((!(mathblocks_sequence_is_power_of_two(csharp2cuda_temp_268)))))
-                {
-#line 1228 "SequencePathModule.cs"
-                    csharp2cuda_temp_269 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                }
-                else
-                {
-#line 1228 "SequencePathModule.cs"
-                    csharp2cuda_temp_269 = true;
-                }
-                if (csharp2cuda_temp_269)
 #line 1229 "SequencePathModule.cs"
+        case 11:
+#line 1230 "SequencePathModule.cs"
+            if (((thread) == (0)))
+#line 1231 "SequencePathModule.cs"
+            {
+#line 1232 "SequencePathModule.cs"
+#line 1232 "SequencePathModule.cs"
+                int csharp2cuda_temp_265 = (first)->count;
+#line 1232 "SequencePathModule.cs"
+                bool csharp2cuda_temp_266 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_265);
+                if ((!(csharp2cuda_temp_266)))
                 {
-#line 1230 "SequencePathModule.cs"
-#line 1230 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_270 = &((output)->valid);
-                    (*(csharp2cuda_temp_270) = 0);
+#line 1233 "SequencePathModule.cs"
+                    break;
+                }
+#line 1234 "SequencePathModule.cs"
+#line 1234 "SequencePathModule.cs"
+                int csharp2cuda_temp_267 = (first)->count;
+#line 1234 "SequencePathModule.cs"
+                bool csharp2cuda_temp_268;
+#line 1234 "SequencePathModule.cs"
+                if (!((!(mathblocks_sequence_is_power_of_two(csharp2cuda_temp_267)))))
+                {
+#line 1234 "SequencePathModule.cs"
+                    csharp2cuda_temp_268 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
-#line 1233 "SequencePathModule.cs"
                 {
 #line 1234 "SequencePathModule.cs"
+                    csharp2cuda_temp_268 = true;
+                }
+                if (csharp2cuda_temp_268)
+#line 1235 "SequencePathModule.cs"
+                {
+#line 1236 "SequencePathModule.cs"
+#line 1236 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_269 = &((output)->valid);
+                    (*(csharp2cuda_temp_269) = 0);
+                }
+                else
+#line 1239 "SequencePathModule.cs"
+                {
+#line 1240 "SequencePathModule.cs"
                     {
-#line 1234 "SequencePathModule.cs"
+#line 1240 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1234 "SequencePathModule.cs"
-                            int csharp2cuda_temp_272 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_272))))
+#line 1240 "SequencePathModule.cs"
+                            int csharp2cuda_temp_271 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_271))))
                                 break;
-#line 1235 "SequencePathModule.cs"
-#line 1235 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_273 = &((result)[index]);
-#line 1235 "SequencePathModule.cs"
-                            float csharp2cuda_temp_274 = (a)[index];
-                            (*(csharp2cuda_temp_273) = csharp2cuda_temp_274);
-#line 1234 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_271 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_271));
+#line 1241 "SequencePathModule.cs"
+#line 1241 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_272 = &((result)[index]);
+#line 1241 "SequencePathModule.cs"
+                            float csharp2cuda_temp_273 = (a)[index];
+                            (*(csharp2cuda_temp_272) = csharp2cuda_temp_273);
+#line 1240 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_270 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_270));
                         }
                     }
-#line 1236 "SequencePathModule.cs"
+#line 1242 "SequencePathModule.cs"
                     int length = (first)->count;
-#line 1237 "SequencePathModule.cs"
+#line 1243 "SequencePathModule.cs"
                     float scale = __fdiv_rn(1.0f, mathblocks_square_root(2.0f));
-#line 1238 "SequencePathModule.cs"
+#line 1244 "SequencePathModule.cs"
                     while (true)
                     {
                         if (!(((length) > (1))))
                             break;
-#line 1239 "SequencePathModule.cs"
+#line 1245 "SequencePathModule.cs"
                         {
-#line 1240 "SequencePathModule.cs"
+#line 1246 "SequencePathModule.cs"
                             int half = csharp2cuda_i32_div(length, 2);
-#line 1241 "SequencePathModule.cs"
+#line 1247 "SequencePathModule.cs"
                             {
-#line 1241 "SequencePathModule.cs"
+#line 1247 "SequencePathModule.cs"
                                 int index = 0;
                                 while (true)
                                 {
                                     if (!(((index) < (half))))
                                         break;
-#line 1242 "SequencePathModule.cs"
+#line 1248 "SequencePathModule.cs"
                                     {
-#line 1243 "SequencePathModule.cs"
-#line 1243 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_276 = &((scratch)[index]);
-#line 1243 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_277 = (result)[csharp2cuda_i32_mul(2, index)];
-#line 1243 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_278 = (result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-                                        (*(csharp2cuda_temp_276) = __fmul_rn(__fadd_rn(csharp2cuda_temp_277, csharp2cuda_temp_278), scale));
-#line 1244 "SequencePathModule.cs"
-#line 1244 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_279 = &((scratch)[csharp2cuda_i32_add(half, index)]);
-#line 1244 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_280 = (result)[csharp2cuda_i32_mul(2, index)];
-#line 1244 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_281 = (result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-                                        (*(csharp2cuda_temp_279) = __fmul_rn(__fsub_rn(csharp2cuda_temp_280, csharp2cuda_temp_281), scale));
+#line 1249 "SequencePathModule.cs"
+#line 1249 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_275 = &((scratch)[index]);
+#line 1249 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_276 = (result)[csharp2cuda_i32_mul(2, index)];
+#line 1249 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_277 = (result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+                                        (*(csharp2cuda_temp_275) = __fmul_rn(__fadd_rn(csharp2cuda_temp_276, csharp2cuda_temp_277), scale));
+#line 1250 "SequencePathModule.cs"
+#line 1250 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_278 = &((scratch)[csharp2cuda_i32_add(half, index)]);
+#line 1250 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_279 = (result)[csharp2cuda_i32_mul(2, index)];
+#line 1250 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_280 = (result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+                                        (*(csharp2cuda_temp_278) = __fmul_rn(__fsub_rn(csharp2cuda_temp_279, csharp2cuda_temp_280), scale));
                                     }
-#line 1241 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_275 = &(index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_275));
+#line 1247 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_274 = &(index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_274));
                                 }
                             }
-#line 1246 "SequencePathModule.cs"
+#line 1252 "SequencePathModule.cs"
                             {
-#line 1246 "SequencePathModule.cs"
+#line 1252 "SequencePathModule.cs"
                                 int index = 0;
                                 while (true)
                                 {
                                     if (!(((index) < (length))))
                                         break;
-#line 1247 "SequencePathModule.cs"
-#line 1247 "SequencePathModule.cs"
-                                    float* csharp2cuda_temp_283 = &((result)[index]);
-#line 1247 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_284 = (scratch)[index];
-                                    (*(csharp2cuda_temp_283) = csharp2cuda_temp_284);
-#line 1246 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_282 = &(index);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_282));
+#line 1253 "SequencePathModule.cs"
+#line 1253 "SequencePathModule.cs"
+                                    float* csharp2cuda_temp_282 = &((result)[index]);
+#line 1253 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_283 = (scratch)[index];
+                                    (*(csharp2cuda_temp_282) = csharp2cuda_temp_283);
+#line 1252 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_281 = &(index);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_281));
                                 }
                             }
-#line 1248 "SequencePathModule.cs"
-#line 1248 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_285 = &(length);
-                            (*(csharp2cuda_temp_285) = half);
+#line 1254 "SequencePathModule.cs"
+#line 1254 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_284 = &(length);
+                            (*(csharp2cuda_temp_284) = half);
                         }
                     }
-#line 1250 "SequencePathModule.cs"
+#line 1256 "SequencePathModule.cs"
                     {
-#line 1250 "SequencePathModule.cs"
+#line 1256 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1250 "SequencePathModule.cs"
-                            int csharp2cuda_temp_287 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_287))))
+#line 1256 "SequencePathModule.cs"
+                            int csharp2cuda_temp_286 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_286))))
                                 break;
-#line 1251 "SequencePathModule.cs"
-#line 1251 "SequencePathModule.cs"
-                            float csharp2cuda_temp_288 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_288))))
+#line 1257 "SequencePathModule.cs"
+#line 1257 "SequencePathModule.cs"
+                            float csharp2cuda_temp_287 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_287))))
                             {
-#line 1251 "SequencePathModule.cs"
-#line 1251 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_289 = &((output)->valid);
-                                (*(csharp2cuda_temp_289) = 0);
+#line 1257 "SequencePathModule.cs"
+#line 1257 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_288 = &((output)->valid);
+                                (*(csharp2cuda_temp_288) = 0);
                             }
-#line 1250 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_286 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_286));
+#line 1256 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_285 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_285));
                         }
                     }
                 }
             }
-#line 1254 "SequencePathModule.cs"
+#line 1260 "SequencePathModule.cs"
             break;
-#line 1255 "SequencePathModule.cs"
+#line 1261 "SequencePathModule.cs"
         case 12:
-#line 1256 "SequencePathModule.cs"
+#line 1262 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1257 "SequencePathModule.cs"
+#line 1263 "SequencePathModule.cs"
             {
-#line 1258 "SequencePathModule.cs"
-#line 1258 "SequencePathModule.cs"
-                int csharp2cuda_temp_290 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_290);
-#line 1259 "SequencePathModule.cs"
-#line 1259 "SequencePathModule.cs"
+#line 1264 "SequencePathModule.cs"
+#line 1264 "SequencePathModule.cs"
+                int csharp2cuda_temp_289 = (first)->count;
+#line 1264 "SequencePathModule.cs"
+                bool csharp2cuda_temp_290 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_289);
+                if ((!(csharp2cuda_temp_290)))
+                {
+#line 1265 "SequencePathModule.cs"
+                    break;
+                }
+#line 1266 "SequencePathModule.cs"
+#line 1266 "SequencePathModule.cs"
                 int csharp2cuda_temp_291 = (first)->count;
                 if ((!(mathblocks_sequence_is_power_of_two(csharp2cuda_temp_291))))
-#line 1260 "SequencePathModule.cs"
+#line 1267 "SequencePathModule.cs"
                 {
-#line 1261 "SequencePathModule.cs"
-#line 1261 "SequencePathModule.cs"
+#line 1268 "SequencePathModule.cs"
+#line 1268 "SequencePathModule.cs"
                     int* csharp2cuda_temp_292 = &((output)->valid);
                     (*(csharp2cuda_temp_292) = 0);
                 }
                 else
-#line 1264 "SequencePathModule.cs"
+#line 1271 "SequencePathModule.cs"
                 {
-#line 1265 "SequencePathModule.cs"
+#line 1272 "SequencePathModule.cs"
                     {
-#line 1265 "SequencePathModule.cs"
+#line 1272 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1265 "SequencePathModule.cs"
+#line 1272 "SequencePathModule.cs"
                             int csharp2cuda_temp_294 = (first)->count;
                             if (!(((index) < (csharp2cuda_temp_294))))
                                 break;
-#line 1266 "SequencePathModule.cs"
-#line 1266 "SequencePathModule.cs"
+#line 1273 "SequencePathModule.cs"
+#line 1273 "SequencePathModule.cs"
                             float* csharp2cuda_temp_295 = &((result)[index]);
-#line 1266 "SequencePathModule.cs"
+#line 1273 "SequencePathModule.cs"
                             float csharp2cuda_temp_296 = (a)[index];
                             (*(csharp2cuda_temp_295) = csharp2cuda_temp_296);
-#line 1265 "SequencePathModule.cs"
+#line 1272 "SequencePathModule.cs"
                             int* csharp2cuda_temp_293 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_293));
                         }
                     }
-#line 1267 "SequencePathModule.cs"
+#line 1274 "SequencePathModule.cs"
                     {
-#line 1267 "SequencePathModule.cs"
+#line 1274 "SequencePathModule.cs"
                         int width = 1;
                         while (true)
                         {
-#line 1267 "SequencePathModule.cs"
+#line 1274 "SequencePathModule.cs"
                             int csharp2cuda_temp_299 = (first)->count;
                             if (!(((width) < (csharp2cuda_temp_299))))
                                 break;
-#line 1268 "SequencePathModule.cs"
+#line 1275 "SequencePathModule.cs"
                             {
-#line 1269 "SequencePathModule.cs"
+#line 1276 "SequencePathModule.cs"
                                 {
-#line 1269 "SequencePathModule.cs"
+#line 1276 "SequencePathModule.cs"
                                     int start = 0;
                                     while (true)
                                     {
-#line 1269 "SequencePathModule.cs"
+#line 1276 "SequencePathModule.cs"
                                         int csharp2cuda_temp_302 = (first)->count;
                                         if (!(((start) < (csharp2cuda_temp_302))))
                                             break;
-#line 1270 "SequencePathModule.cs"
+#line 1277 "SequencePathModule.cs"
                                         {
-#line 1271 "SequencePathModule.cs"
+#line 1278 "SequencePathModule.cs"
                                             {
-#line 1271 "SequencePathModule.cs"
+#line 1278 "SequencePathModule.cs"
                                                 int offset = 0;
                                                 while (true)
                                                 {
                                                     if (!(((offset) < (width))))
                                                         break;
-#line 1272 "SequencePathModule.cs"
+#line 1279 "SequencePathModule.cs"
                                                     {
-#line 1273 "SequencePathModule.cs"
+#line 1280 "SequencePathModule.cs"
                                                         float left = (result)[csharp2cuda_i32_add(start, offset)];
-#line 1274 "SequencePathModule.cs"
+#line 1281 "SequencePathModule.cs"
                                                         float right = (result)[csharp2cuda_i32_add(csharp2cuda_i32_add(start, width), offset)];
-#line 1275 "SequencePathModule.cs"
-#line 1275 "SequencePathModule.cs"
+#line 1282 "SequencePathModule.cs"
+#line 1282 "SequencePathModule.cs"
                                                         float* csharp2cuda_temp_304 = &((result)[csharp2cuda_i32_add(start, offset)]);
                                                         (*(csharp2cuda_temp_304) = __fadd_rn(left, right));
-#line 1276 "SequencePathModule.cs"
-#line 1276 "SequencePathModule.cs"
+#line 1283 "SequencePathModule.cs"
+#line 1283 "SequencePathModule.cs"
                                                         float* csharp2cuda_temp_305 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_add(start, width), offset)]);
                                                         (*(csharp2cuda_temp_305) = __fsub_rn(left, right));
                                                     }
-#line 1271 "SequencePathModule.cs"
+#line 1278 "SequencePathModule.cs"
                                                     int* csharp2cuda_temp_303 = &(offset);
                                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_303));
                                                 }
                                             }
                                         }
-#line 1269 "SequencePathModule.cs"
+#line 1276 "SequencePathModule.cs"
                                         int* csharp2cuda_temp_300 = &(start);
-#line 1269 "SequencePathModule.cs"
+#line 1276 "SequencePathModule.cs"
                                         int csharp2cuda_temp_301 = *(csharp2cuda_temp_300);
                                         (*(csharp2cuda_temp_300) = csharp2cuda_i32_add(csharp2cuda_temp_301, csharp2cuda_i32_mul(2, width)));
                                     }
                                 }
                             }
-#line 1267 "SequencePathModule.cs"
+#line 1274 "SequencePathModule.cs"
                             int* csharp2cuda_temp_297 = &(width);
-#line 1267 "SequencePathModule.cs"
+#line 1274 "SequencePathModule.cs"
                             int csharp2cuda_temp_298 = *(csharp2cuda_temp_297);
                             (*(csharp2cuda_temp_297) = csharp2cuda_i32_mul(csharp2cuda_temp_298, 2));
                         }
                     }
-#line 1280 "SequencePathModule.cs"
+#line 1287 "SequencePathModule.cs"
                     int csharp2cuda_temp_306 = (first)->count;
-#line 1280 "SequencePathModule.cs"
+#line 1287 "SequencePathModule.cs"
                     float scale = __fdiv_rn(1.0f, mathblocks_square_root(((float)(csharp2cuda_temp_306))));
-#line 1281 "SequencePathModule.cs"
+#line 1288 "SequencePathModule.cs"
                     {
-#line 1281 "SequencePathModule.cs"
+#line 1288 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1281 "SequencePathModule.cs"
+#line 1288 "SequencePathModule.cs"
                             int csharp2cuda_temp_308 = (first)->count;
                             if (!(((index) < (csharp2cuda_temp_308))))
                                 break;
-#line 1282 "SequencePathModule.cs"
+#line 1289 "SequencePathModule.cs"
                             {
-#line 1283 "SequencePathModule.cs"
-#line 1283 "SequencePathModule.cs"
+#line 1290 "SequencePathModule.cs"
+#line 1290 "SequencePathModule.cs"
                                 float* csharp2cuda_temp_309 = &((result)[index]);
-#line 1283 "SequencePathModule.cs"
+#line 1290 "SequencePathModule.cs"
                                 float csharp2cuda_temp_310 = *(csharp2cuda_temp_309);
                                 (*(csharp2cuda_temp_309) = __fmul_rn(csharp2cuda_temp_310, scale));
-#line 1284 "SequencePathModule.cs"
-#line 1284 "SequencePathModule.cs"
+#line 1291 "SequencePathModule.cs"
+#line 1291 "SequencePathModule.cs"
                                 float csharp2cuda_temp_311 = (result)[index];
                                 if ((!(isfinite(csharp2cuda_temp_311))))
                                 {
-#line 1284 "SequencePathModule.cs"
-#line 1284 "SequencePathModule.cs"
+#line 1291 "SequencePathModule.cs"
+#line 1291 "SequencePathModule.cs"
                                     int* csharp2cuda_temp_312 = &((output)->valid);
                                     (*(csharp2cuda_temp_312) = 0);
                                 }
                             }
-#line 1281 "SequencePathModule.cs"
+#line 1288 "SequencePathModule.cs"
                             int* csharp2cuda_temp_307 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_307));
                         }
                     }
                 }
             }
-#line 1288 "SequencePathModule.cs"
+#line 1295 "SequencePathModule.cs"
             break;
-#line 1289 "SequencePathModule.cs"
+#line 1296 "SequencePathModule.cs"
         case 13:
-#line 1290 "SequencePathModule.cs"
+#line 1297 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1291 "SequencePathModule.cs"
+#line 1298 "SequencePathModule.cs"
             {
-#line 1292 "SequencePathModule.cs"
-#line 1292 "SequencePathModule.cs"
+#line 1299 "SequencePathModule.cs"
+#line 1299 "SequencePathModule.cs"
                 int csharp2cuda_temp_313 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_313);
-#line 1293 "SequencePathModule.cs"
-                float sum = 0.0f;
-#line 1294 "SequencePathModule.cs"
+#line 1299 "SequencePathModule.cs"
+                bool csharp2cuda_temp_314 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_313);
+                if ((!(csharp2cuda_temp_314)))
                 {
-#line 1294 "SequencePathModule.cs"
+#line 1300 "SequencePathModule.cs"
+                    break;
+                }
+#line 1301 "SequencePathModule.cs"
+                float sum = 0.0f;
+#line 1302 "SequencePathModule.cs"
+                {
+#line 1302 "SequencePathModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 1294 "SequencePathModule.cs"
-                        int csharp2cuda_temp_315 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_315))))
+#line 1302 "SequencePathModule.cs"
+                        int csharp2cuda_temp_316 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_316))))
                             break;
-#line 1295 "SequencePathModule.cs"
+#line 1303 "SequencePathModule.cs"
                         {
-#line 1296 "SequencePathModule.cs"
-#line 1296 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_316 = &(sum);
-#line 1296 "SequencePathModule.cs"
-                            float csharp2cuda_temp_317 = *(csharp2cuda_temp_316);
-#line 1296 "SequencePathModule.cs"
-                            float csharp2cuda_temp_318 = (a)[index];
-#line 1296 "SequencePathModule.cs"
-                            float csharp2cuda_temp_319 = (second)->scalar_value;
-                            (*(csharp2cuda_temp_316) = __fadd_rn(csharp2cuda_temp_317, __fsub_rn(csharp2cuda_temp_318, csharp2cuda_temp_319)));
-#line 1297 "SequencePathModule.cs"
-#line 1297 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_320 = &((result)[index]);
-                            (*(csharp2cuda_temp_320) = sum);
-#line 1298 "SequencePathModule.cs"
+#line 1304 "SequencePathModule.cs"
+#line 1304 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_317 = &(sum);
+#line 1304 "SequencePathModule.cs"
+                            float csharp2cuda_temp_318 = *(csharp2cuda_temp_317);
+#line 1304 "SequencePathModule.cs"
+                            float csharp2cuda_temp_319 = (a)[index];
+#line 1304 "SequencePathModule.cs"
+                            float csharp2cuda_temp_320 = (second)->scalar_value;
+                            (*(csharp2cuda_temp_317) = __fadd_rn(csharp2cuda_temp_318, __fsub_rn(csharp2cuda_temp_319, csharp2cuda_temp_320)));
+#line 1305 "SequencePathModule.cs"
+#line 1305 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_321 = &((result)[index]);
+                            (*(csharp2cuda_temp_321) = sum);
+#line 1306 "SequencePathModule.cs"
                             if ((!(isfinite(sum))))
                             {
-#line 1299 "SequencePathModule.cs"
-#line 1299 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_321 = &((output)->valid);
-                                (*(csharp2cuda_temp_321) = 0);
+#line 1307 "SequencePathModule.cs"
+#line 1307 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_322 = &((output)->valid);
+                                (*(csharp2cuda_temp_322) = 0);
                             }
                         }
-#line 1294 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_314 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_314));
+#line 1302 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_315 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_315));
                     }
                 }
             }
-#line 1302 "SequencePathModule.cs"
+#line 1310 "SequencePathModule.cs"
             break;
-#line 1303 "SequencePathModule.cs"
+#line 1311 "SequencePathModule.cs"
         case 14:
-#line 1304 "SequencePathModule.cs"
+#line 1312 "SequencePathModule.cs"
             {
-#line 1305 "SequencePathModule.cs"
+#line 1313 "SequencePathModule.cs"
                 int rows_count = (first)->count;
-#line 1306 "SequencePathModule.cs"
+#line 1314 "SequencePathModule.cs"
                 int columns_count = (second)->count;
-#line 1307 "SequencePathModule.cs"
-#line 1307 "SequencePathModule.cs"
-                bool csharp2cuda_temp_322;
-#line 1307 "SequencePathModule.cs"
+#line 1315 "SequencePathModule.cs"
+#line 1315 "SequencePathModule.cs"
+                bool csharp2cuda_temp_323;
+#line 1315 "SequencePathModule.cs"
                 if (!(((rows_count) <= (0))))
                 {
-#line 1307 "SequencePathModule.cs"
-                    csharp2cuda_temp_322 = ((columns_count) <= (0));
+#line 1315 "SequencePathModule.cs"
+                    csharp2cuda_temp_323 = ((columns_count) <= (0));
                 }
                 else
                 {
-#line 1307 "SequencePathModule.cs"
-                    csharp2cuda_temp_322 = true;
-                }
-#line 1307 "SequencePathModule.cs"
-                bool csharp2cuda_temp_323;
-#line 1307 "SequencePathModule.cs"
-                if (!(csharp2cuda_temp_322))
-                {
-#line 1307 "SequencePathModule.cs"
-                    csharp2cuda_temp_323 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                }
-                else
-                {
-#line 1307 "SequencePathModule.cs"
+#line 1315 "SequencePathModule.cs"
                     csharp2cuda_temp_323 = true;
                 }
-                if (csharp2cuda_temp_323)
-#line 1308 "SequencePathModule.cs"
+#line 1315 "SequencePathModule.cs"
+                bool csharp2cuda_temp_324;
+#line 1315 "SequencePathModule.cs"
+                if (!(csharp2cuda_temp_323))
                 {
-#line 1309 "SequencePathModule.cs"
+#line 1315 "SequencePathModule.cs"
+                    csharp2cuda_temp_324 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 1315 "SequencePathModule.cs"
+                    csharp2cuda_temp_324 = true;
+                }
+                if (csharp2cuda_temp_324)
+#line 1316 "SequencePathModule.cs"
+                {
+#line 1317 "SequencePathModule.cs"
                     __syncthreads();
-#line 1310 "SequencePathModule.cs"
+#line 1318 "SequencePathModule.cs"
                     if (((thread) == (0)))
                     {
-#line 1311 "SequencePathModule.cs"
-#line 1311 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_324 = &((output)->valid);
-                        (*(csharp2cuda_temp_324) = 0);
+#line 1319 "SequencePathModule.cs"
+#line 1319 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_325 = &((output)->valid);
+                        (*(csharp2cuda_temp_325) = 0);
                     }
-#line 1312 "SequencePathModule.cs"
+#line 1320 "SequencePathModule.cs"
                     break;
                 }
-#line 1315 "SequencePathModule.cs"
+#line 1323 "SequencePathModule.cs"
                 float* diagonal_even = scratch;
-#line 1316 "SequencePathModule.cs"
+#line 1324 "SequencePathModule.cs"
                 float* diagonal_odd = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_add(columns_count, 1));
-#line 1317 "SequencePathModule.cs"
+#line 1325 "SequencePathModule.cs"
                 {
-#line 1317 "SequencePathModule.cs"
+#line 1325 "SequencePathModule.cs"
                     int diagonal = 2;
                     while (true)
                     {
                         if (!(((diagonal) <= (csharp2cuda_i32_add(rows_count, columns_count)))))
                             break;
-#line 1318 "SequencePathModule.cs"
+#line 1326 "SequencePathModule.cs"
                         {
-#line 1319 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_326;
-#line 1319 "SequencePathModule.cs"
-                            if (((csharp2cuda_i32_and(diagonal, 1)) == (0)))
-                            {
-#line 1319 "SequencePathModule.cs"
-                                csharp2cuda_temp_326 = diagonal_even;
-                            }
-                            else
-                            {
-#line 1319 "SequencePathModule.cs"
-                                csharp2cuda_temp_326 = diagonal_odd;
-                            }
-#line 1319 "SequencePathModule.cs"
-                            float* older = csharp2cuda_temp_326;
-#line 1320 "SequencePathModule.cs"
+#line 1327 "SequencePathModule.cs"
                             float* csharp2cuda_temp_327;
-#line 1320 "SequencePathModule.cs"
+#line 1327 "SequencePathModule.cs"
                             if (((csharp2cuda_i32_and(diagonal, 1)) == (0)))
                             {
-#line 1320 "SequencePathModule.cs"
-                                csharp2cuda_temp_327 = diagonal_odd;
-                            }
-                            else
-                            {
-#line 1320 "SequencePathModule.cs"
+#line 1327 "SequencePathModule.cs"
                                 csharp2cuda_temp_327 = diagonal_even;
                             }
-#line 1320 "SequencePathModule.cs"
-                            float* newer = csharp2cuda_temp_327;
-#line 1321 "SequencePathModule.cs"
-                            int csharp2cuda_temp_328;
-#line 1321 "SequencePathModule.cs"
+                            else
+                            {
+#line 1327 "SequencePathModule.cs"
+                                csharp2cuda_temp_327 = diagonal_odd;
+                            }
+#line 1327 "SequencePathModule.cs"
+                            float* older = csharp2cuda_temp_327;
+#line 1328 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_328;
+#line 1328 "SequencePathModule.cs"
+                            if (((csharp2cuda_i32_and(diagonal, 1)) == (0)))
+                            {
+#line 1328 "SequencePathModule.cs"
+                                csharp2cuda_temp_328 = diagonal_odd;
+                            }
+                            else
+                            {
+#line 1328 "SequencePathModule.cs"
+                                csharp2cuda_temp_328 = diagonal_even;
+                            }
+#line 1328 "SequencePathModule.cs"
+                            float* newer = csharp2cuda_temp_328;
+#line 1329 "SequencePathModule.cs"
+                            int csharp2cuda_temp_329;
+#line 1329 "SequencePathModule.cs"
                             if (((csharp2cuda_i32_sub(diagonal, rows_count)) > (1)))
                             {
-#line 1321 "SequencePathModule.cs"
-                                csharp2cuda_temp_328 = csharp2cuda_i32_sub(diagonal, rows_count);
+#line 1329 "SequencePathModule.cs"
+                                csharp2cuda_temp_329 = csharp2cuda_i32_sub(diagonal, rows_count);
                             }
                             else
                             {
-#line 1321 "SequencePathModule.cs"
-                                csharp2cuda_temp_328 = 1;
+#line 1329 "SequencePathModule.cs"
+                                csharp2cuda_temp_329 = 1;
                             }
-#line 1321 "SequencePathModule.cs"
-                            int low = csharp2cuda_temp_328;
-#line 1322 "SequencePathModule.cs"
-                            int csharp2cuda_temp_329;
-#line 1322 "SequencePathModule.cs"
+#line 1329 "SequencePathModule.cs"
+                            int low = csharp2cuda_temp_329;
+#line 1330 "SequencePathModule.cs"
+                            int csharp2cuda_temp_330;
+#line 1330 "SequencePathModule.cs"
                             if (((columns_count) < (csharp2cuda_i32_sub(diagonal, 1))))
                             {
-#line 1322 "SequencePathModule.cs"
-                                csharp2cuda_temp_329 = columns_count;
+#line 1330 "SequencePathModule.cs"
+                                csharp2cuda_temp_330 = columns_count;
                             }
                             else
                             {
-#line 1322 "SequencePathModule.cs"
-                                csharp2cuda_temp_329 = csharp2cuda_i32_sub(diagonal, 1);
+#line 1330 "SequencePathModule.cs"
+                                csharp2cuda_temp_330 = csharp2cuda_i32_sub(diagonal, 1);
                             }
-#line 1322 "SequencePathModule.cs"
-                            int high = csharp2cuda_temp_329;
-#line 1323 "SequencePathModule.cs"
+#line 1330 "SequencePathModule.cs"
+                            int high = csharp2cuda_temp_330;
+#line 1331 "SequencePathModule.cs"
                             {
-#line 1323 "SequencePathModule.cs"
+#line 1331 "SequencePathModule.cs"
                                 int top = high;
                                 while (true)
                                 {
                                     if (!(((top) >= (low))))
                                         break;
-#line 1324 "SequencePathModule.cs"
+#line 1332 "SequencePathModule.cs"
                                     {
-#line 1325 "SequencePathModule.cs"
+#line 1333 "SequencePathModule.cs"
                                         int right = csharp2cuda_i32_sub(top, thread);
-#line 1326 "SequencePathModule.cs"
+#line 1334 "SequencePathModule.cs"
                                         bool active = ((right) >= (low));
-#line 1327 "SequencePathModule.cs"
+#line 1335 "SequencePathModule.cs"
                                         float value = 0.0f;
-#line 1328 "SequencePathModule.cs"
+#line 1336 "SequencePathModule.cs"
                                         if (active)
-#line 1329 "SequencePathModule.cs"
+#line 1337 "SequencePathModule.cs"
                                         {
-#line 1330 "SequencePathModule.cs"
+#line 1338 "SequencePathModule.cs"
                                             int left = csharp2cuda_i32_sub(diagonal, right);
-#line 1331 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_332;
-#line 1331 "SequencePathModule.cs"
+#line 1339 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_333;
+#line 1339 "SequencePathModule.cs"
                                             if (((left) == (1)))
                                             {
-#line 1331 "SequencePathModule.cs"
-                                                csharp2cuda_temp_332 = mathblocks_positive_infinity();
-                                            }
-                                            else
-                                            {
-#line 1331 "SequencePathModule.cs"
-                                                csharp2cuda_temp_332 = (newer)[right];
-                                            }
-#line 1331 "SequencePathModule.cs"
-                                            float above = csharp2cuda_temp_332;
-#line 1332 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_333;
-#line 1332 "SequencePathModule.cs"
-                                            if (((right) == (1)))
-                                            {
-#line 1332 "SequencePathModule.cs"
+#line 1339 "SequencePathModule.cs"
                                                 csharp2cuda_temp_333 = mathblocks_positive_infinity();
                                             }
                                             else
                                             {
-#line 1332 "SequencePathModule.cs"
-                                                csharp2cuda_temp_333 = (newer)[csharp2cuda_i32_sub(right, 1)];
+#line 1339 "SequencePathModule.cs"
+                                                csharp2cuda_temp_333 = (newer)[right];
                                             }
-#line 1332 "SequencePathModule.cs"
-                                            float before = csharp2cuda_temp_333;
-#line 1333 "SequencePathModule.cs"
-                                            bool csharp2cuda_temp_334;
-#line 1333 "SequencePathModule.cs"
+#line 1339 "SequencePathModule.cs"
+                                            float above = csharp2cuda_temp_333;
+#line 1340 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_334;
+#line 1340 "SequencePathModule.cs"
+                                            if (((right) == (1)))
+                                            {
+#line 1340 "SequencePathModule.cs"
+                                                csharp2cuda_temp_334 = mathblocks_positive_infinity();
+                                            }
+                                            else
+                                            {
+#line 1340 "SequencePathModule.cs"
+                                                csharp2cuda_temp_334 = (newer)[csharp2cuda_i32_sub(right, 1)];
+                                            }
+#line 1340 "SequencePathModule.cs"
+                                            float before = csharp2cuda_temp_334;
+#line 1341 "SequencePathModule.cs"
+                                            bool csharp2cuda_temp_335;
+#line 1341 "SequencePathModule.cs"
                                             if (!(((left) == (1))))
                                             {
-#line 1333 "SequencePathModule.cs"
-                                                csharp2cuda_temp_334 = ((right) == (1));
+#line 1341 "SequencePathModule.cs"
+                                                csharp2cuda_temp_335 = ((right) == (1));
                                             }
                                             else
                                             {
-#line 1333 "SequencePathModule.cs"
-                                                csharp2cuda_temp_334 = true;
+#line 1341 "SequencePathModule.cs"
+                                                csharp2cuda_temp_335 = true;
                                             }
-#line 1333 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_335;
-#line 1333 "SequencePathModule.cs"
-                                            if (csharp2cuda_temp_334)
+#line 1341 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_336;
+#line 1341 "SequencePathModule.cs"
+                                            if (csharp2cuda_temp_335)
                                             {
-#line 1334 "SequencePathModule.cs"
-                                                bool csharp2cuda_temp_336;
-#line 1334 "SequencePathModule.cs"
+#line 1342 "SequencePathModule.cs"
+                                                bool csharp2cuda_temp_337;
+#line 1342 "SequencePathModule.cs"
                                                 if (((left) == (1)))
                                                 {
-#line 1334 "SequencePathModule.cs"
-                                                    csharp2cuda_temp_336 = ((right) == (1));
+#line 1342 "SequencePathModule.cs"
+                                                    csharp2cuda_temp_337 = ((right) == (1));
                                                 }
                                                 else
                                                 {
-#line 1334 "SequencePathModule.cs"
-                                                    csharp2cuda_temp_336 = false;
+#line 1342 "SequencePathModule.cs"
+                                                    csharp2cuda_temp_337 = false;
                                                 }
-#line 1334 "SequencePathModule.cs"
-                                                float csharp2cuda_temp_337;
-#line 1334 "SequencePathModule.cs"
-                                                if (csharp2cuda_temp_336)
+#line 1342 "SequencePathModule.cs"
+                                                float csharp2cuda_temp_338;
+#line 1342 "SequencePathModule.cs"
+                                                if (csharp2cuda_temp_337)
                                                 {
-#line 1334 "SequencePathModule.cs"
-                                                    csharp2cuda_temp_337 = 0.0f;
+#line 1342 "SequencePathModule.cs"
+                                                    csharp2cuda_temp_338 = 0.0f;
                                                 }
                                                 else
                                                 {
-#line 1334 "SequencePathModule.cs"
-                                                    csharp2cuda_temp_337 = mathblocks_positive_infinity();
+#line 1342 "SequencePathModule.cs"
+                                                    csharp2cuda_temp_338 = mathblocks_positive_infinity();
                                                 }
-#line 1333 "SequencePathModule.cs"
-                                                csharp2cuda_temp_335 = csharp2cuda_temp_337;
+#line 1341 "SequencePathModule.cs"
+                                                csharp2cuda_temp_336 = csharp2cuda_temp_338;
                                             }
                                             else
                                             {
-#line 1333 "SequencePathModule.cs"
-                                                csharp2cuda_temp_335 = (older)[csharp2cuda_i32_sub(right, 1)];
+#line 1341 "SequencePathModule.cs"
+                                                csharp2cuda_temp_336 = (older)[csharp2cuda_i32_sub(right, 1)];
                                             }
-#line 1333 "SequencePathModule.cs"
-                                            float corner = csharp2cuda_temp_335;
-#line 1336 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_338;
-#line 1336 "SequencePathModule.cs"
+#line 1341 "SequencePathModule.cs"
+                                            float corner = csharp2cuda_temp_336;
+#line 1344 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_339;
+#line 1344 "SequencePathModule.cs"
                                             if (((above) < (before)))
                                             {
-#line 1336 "SequencePathModule.cs"
-                                                csharp2cuda_temp_338 = above;
+#line 1344 "SequencePathModule.cs"
+                                                csharp2cuda_temp_339 = above;
                                             }
                                             else
                                             {
-#line 1336 "SequencePathModule.cs"
-                                                csharp2cuda_temp_338 = before;
+#line 1344 "SequencePathModule.cs"
+                                                csharp2cuda_temp_339 = before;
                                             }
-#line 1336 "SequencePathModule.cs"
-                                            float minimum = csharp2cuda_temp_338;
-#line 1337 "SequencePathModule.cs"
-#line 1337 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_339 = &(minimum);
-#line 1337 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_340;
-#line 1337 "SequencePathModule.cs"
+#line 1344 "SequencePathModule.cs"
+                                            float minimum = csharp2cuda_temp_339;
+#line 1345 "SequencePathModule.cs"
+#line 1345 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_340 = &(minimum);
+#line 1345 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_341;
+#line 1345 "SequencePathModule.cs"
                                             if (((minimum) < (corner)))
                                             {
-#line 1337 "SequencePathModule.cs"
-                                                csharp2cuda_temp_340 = minimum;
+#line 1345 "SequencePathModule.cs"
+                                                csharp2cuda_temp_341 = minimum;
                                             }
                                             else
                                             {
-#line 1337 "SequencePathModule.cs"
-                                                csharp2cuda_temp_340 = corner;
+#line 1345 "SequencePathModule.cs"
+                                                csharp2cuda_temp_341 = corner;
                                             }
-                                            (*(csharp2cuda_temp_339) = csharp2cuda_temp_340);
-#line 1338 "SequencePathModule.cs"
-#line 1338 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_341 = &(value);
-#line 1338 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_342 = (a)[csharp2cuda_i32_sub(left, 1)];
-#line 1338 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_343 = (b)[csharp2cuda_i32_sub(right, 1)];
-                                            (*(csharp2cuda_temp_341) = __fadd_rn(fabsf(__fsub_rn(csharp2cuda_temp_342, csharp2cuda_temp_343)), minimum));
+                                            (*(csharp2cuda_temp_340) = csharp2cuda_temp_341);
+#line 1346 "SequencePathModule.cs"
+#line 1346 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_342 = &(value);
+#line 1346 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_343 = (a)[csharp2cuda_i32_sub(left, 1)];
+#line 1346 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_344 = (b)[csharp2cuda_i32_sub(right, 1)];
+                                            (*(csharp2cuda_temp_342) = __fadd_rn(fabsf(__fsub_rn(csharp2cuda_temp_343, csharp2cuda_temp_344)), minimum));
                                         }
-#line 1340 "SequencePathModule.cs"
+#line 1348 "SequencePathModule.cs"
                                         __syncthreads();
-#line 1341 "SequencePathModule.cs"
+#line 1349 "SequencePathModule.cs"
                                         if (active)
                                         {
-#line 1342 "SequencePathModule.cs"
-#line 1342 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_344 = &((older)[right]);
-                                            (*(csharp2cuda_temp_344) = value);
+#line 1350 "SequencePathModule.cs"
+#line 1350 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_345 = &((older)[right]);
+                                            (*(csharp2cuda_temp_345) = value);
                                         }
-#line 1343 "SequencePathModule.cs"
+#line 1351 "SequencePathModule.cs"
                                         __syncthreads();
                                     }
-#line 1323 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_330 = &(top);
-#line 1323 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_331 = *(csharp2cuda_temp_330);
-                                    (*(csharp2cuda_temp_330) = csharp2cuda_i32_sub(csharp2cuda_temp_331, blockDim.x));
+#line 1331 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_331 = &(top);
+#line 1331 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_332 = *(csharp2cuda_temp_331);
+                                    (*(csharp2cuda_temp_331) = csharp2cuda_i32_sub(csharp2cuda_temp_332, blockDim.x));
                                 }
                             }
                         }
-#line 1317 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_325 = &(diagonal);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_325));
+#line 1325 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_326 = &(diagonal);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_326));
                     }
                 }
-#line 1347 "SequencePathModule.cs"
+#line 1355 "SequencePathModule.cs"
                 if (((thread) == (0)))
-#line 1348 "SequencePathModule.cs"
+#line 1356 "SequencePathModule.cs"
                 {
-#line 1349 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_345;
-#line 1349 "SequencePathModule.cs"
+#line 1357 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_346;
+#line 1357 "SequencePathModule.cs"
                     if (((csharp2cuda_i32_and(csharp2cuda_i32_add(rows_count, columns_count), 1)) == (0)))
                     {
-#line 1349 "SequencePathModule.cs"
-                        csharp2cuda_temp_345 = diagonal_even;
+#line 1357 "SequencePathModule.cs"
+                        csharp2cuda_temp_346 = diagonal_even;
                     }
                     else
                     {
-#line 1349 "SequencePathModule.cs"
-                        csharp2cuda_temp_345 = diagonal_odd;
+#line 1357 "SequencePathModule.cs"
+                        csharp2cuda_temp_346 = diagonal_odd;
                     }
-#line 1349 "SequencePathModule.cs"
-                    float* last = csharp2cuda_temp_345;
-#line 1350 "SequencePathModule.cs"
-#line 1350 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_346 = &((output)->scalar_value);
-#line 1350 "SequencePathModule.cs"
-                    float csharp2cuda_temp_347 = (last)[columns_count];
-                    (*(csharp2cuda_temp_346) = csharp2cuda_temp_347);
-#line 1351 "SequencePathModule.cs"
-#line 1351 "SequencePathModule.cs"
-                    float csharp2cuda_temp_348 = (output)->scalar_value;
-                    if ((!(isfinite(csharp2cuda_temp_348))))
+#line 1357 "SequencePathModule.cs"
+                    float* last = csharp2cuda_temp_346;
+#line 1358 "SequencePathModule.cs"
+#line 1358 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_347 = &((output)->scalar_value);
+#line 1358 "SequencePathModule.cs"
+                    float csharp2cuda_temp_348 = (last)[columns_count];
+                    (*(csharp2cuda_temp_347) = csharp2cuda_temp_348);
+#line 1359 "SequencePathModule.cs"
+#line 1359 "SequencePathModule.cs"
+                    float csharp2cuda_temp_349 = (output)->scalar_value;
+                    if ((!(isfinite(csharp2cuda_temp_349))))
                     {
-#line 1352 "SequencePathModule.cs"
-#line 1352 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_349 = &((output)->valid);
-                        (*(csharp2cuda_temp_349) = 0);
+#line 1360 "SequencePathModule.cs"
+#line 1360 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_350 = &((output)->valid);
+                        (*(csharp2cuda_temp_350) = 0);
                     }
                 }
             }
-#line 1355 "SequencePathModule.cs"
-            break;
-#line 1356 "SequencePathModule.cs"
-        case 15:
-#line 1357 "SequencePathModule.cs"
-            if (((thread) == (0)))
-#line 1358 "SequencePathModule.cs"
-            {
-#line 1359 "SequencePathModule.cs"
-#line 1359 "SequencePathModule.cs"
-                float* csharp2cuda_temp_350 = &((output)->scalar_value);
-#line 1361 "SequencePathModule.cs"
-                int csharp2cuda_temp_351 = (first)->count;
-#line 1362 "SequencePathModule.cs"
-                float csharp2cuda_temp_352 = (second)->scalar_value;
 #line 1363 "SequencePathModule.cs"
-                int csharp2cuda_temp_353 = (third)->boolean_value;
-#line 1359 "SequencePathModule.cs"
-                float csharp2cuda_temp_354 = mathblocks_sequence_first_passage_value(a, csharp2cuda_temp_351, csharp2cuda_temp_352, ((csharp2cuda_temp_353) != (0)));
-                (*(csharp2cuda_temp_350) = csharp2cuda_temp_354);
-            }
-#line 1365 "SequencePathModule.cs"
             break;
-#line 1366 "SequencePathModule.cs"
-        case 16:
-#line 1367 "SequencePathModule.cs"
+#line 1364 "SequencePathModule.cs"
+        case 15:
+#line 1365 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1368 "SequencePathModule.cs"
+#line 1366 "SequencePathModule.cs"
             {
+#line 1367 "SequencePathModule.cs"
+#line 1367 "SequencePathModule.cs"
+                float* csharp2cuda_temp_351 = &((output)->scalar_value);
 #line 1369 "SequencePathModule.cs"
-                float lower = (second)->scalar_value;
+                int csharp2cuda_temp_352 = (first)->count;
 #line 1370 "SequencePathModule.cs"
-                float upper = (third)->scalar_value;
+                float csharp2cuda_temp_353 = (second)->scalar_value;
 #line 1371 "SequencePathModule.cs"
-#line 1371 "SequencePathModule.cs"
-                int csharp2cuda_temp_355 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_355);
-#line 1372 "SequencePathModule.cs"
-                if ((!(((lower) < (upper)))))
+                int csharp2cuda_temp_354 = (third)->boolean_value;
+#line 1367 "SequencePathModule.cs"
+                float csharp2cuda_temp_355 = mathblocks_sequence_first_passage_value(a, csharp2cuda_temp_352, csharp2cuda_temp_353, ((csharp2cuda_temp_354) != (0)));
+                (*(csharp2cuda_temp_351) = csharp2cuda_temp_355);
+            }
 #line 1373 "SequencePathModule.cs"
+            break;
+#line 1374 "SequencePathModule.cs"
+        case 16:
+#line 1375 "SequencePathModule.cs"
+            if (((thread) == (0)))
+#line 1376 "SequencePathModule.cs"
+            {
+#line 1377 "SequencePathModule.cs"
+                float lower = (second)->scalar_value;
+#line 1378 "SequencePathModule.cs"
+                float upper = (third)->scalar_value;
+#line 1379 "SequencePathModule.cs"
+#line 1379 "SequencePathModule.cs"
+                int csharp2cuda_temp_356 = (first)->count;
+#line 1379 "SequencePathModule.cs"
+                bool csharp2cuda_temp_357 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_356);
+                if ((!(csharp2cuda_temp_357)))
                 {
-#line 1374 "SequencePathModule.cs"
-#line 1374 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_356 = &((output)->valid);
-                    (*(csharp2cuda_temp_356) = 0);
+#line 1380 "SequencePathModule.cs"
+                    break;
+                }
+#line 1381 "SequencePathModule.cs"
+                if ((!(((lower) < (upper)))))
+#line 1382 "SequencePathModule.cs"
+                {
+#line 1383 "SequencePathModule.cs"
+#line 1383 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_358 = &((output)->valid);
+                    (*(csharp2cuda_temp_358) = 0);
                 }
                 else
-#line 1377 "SequencePathModule.cs"
+#line 1386 "SequencePathModule.cs"
                 {
-#line 1378 "SequencePathModule.cs"
+#line 1387 "SequencePathModule.cs"
                     float state = 0.0f;
-#line 1379 "SequencePathModule.cs"
+#line 1388 "SequencePathModule.cs"
                     {
-#line 1379 "SequencePathModule.cs"
+#line 1388 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1379 "SequencePathModule.cs"
-                            int csharp2cuda_temp_358 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_358))))
+#line 1388 "SequencePathModule.cs"
+                            int csharp2cuda_temp_360 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_360))))
                                 break;
-#line 1380 "SequencePathModule.cs"
+#line 1389 "SequencePathModule.cs"
                             {
-#line 1381 "SequencePathModule.cs"
-#line 1381 "SequencePathModule.cs"
-                                float csharp2cuda_temp_359 = (a)[index];
-                                if (((csharp2cuda_temp_359) >= (upper)))
+#line 1390 "SequencePathModule.cs"
+#line 1390 "SequencePathModule.cs"
+                                float csharp2cuda_temp_361 = (a)[index];
+                                if (((csharp2cuda_temp_361) >= (upper)))
                                 {
-#line 1382 "SequencePathModule.cs"
-#line 1382 "SequencePathModule.cs"
-                                    float* csharp2cuda_temp_360 = &(state);
-                                    (*(csharp2cuda_temp_360) = 1.0f);
+#line 1391 "SequencePathModule.cs"
+#line 1391 "SequencePathModule.cs"
+                                    float* csharp2cuda_temp_362 = &(state);
+                                    (*(csharp2cuda_temp_362) = 1.0f);
                                 }
                                 else
                                 {
-#line 1383 "SequencePathModule.cs"
-#line 1383 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_361 = (a)[index];
-                                    if (((csharp2cuda_temp_361) <= (lower)))
+#line 1392 "SequencePathModule.cs"
+#line 1392 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_363 = (a)[index];
+                                    if (((csharp2cuda_temp_363) <= (lower)))
                                     {
-#line 1384 "SequencePathModule.cs"
-#line 1384 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_362 = &(state);
-                                        (*(csharp2cuda_temp_362) = (-(1.0f)));
+#line 1393 "SequencePathModule.cs"
+#line 1393 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_364 = &(state);
+                                        (*(csharp2cuda_temp_364) = (-(1.0f)));
                                     }
                                 }
-#line 1385 "SequencePathModule.cs"
-#line 1385 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_363 = &((result)[index]);
-                                (*(csharp2cuda_temp_363) = state);
+#line 1394 "SequencePathModule.cs"
+#line 1394 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_365 = &((result)[index]);
+                                (*(csharp2cuda_temp_365) = state);
                             }
-#line 1379 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_357 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_357));
+#line 1388 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_359 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_359));
                         }
                     }
                 }
             }
-#line 1389 "SequencePathModule.cs"
+#line 1398 "SequencePathModule.cs"
             break;
-#line 1390 "SequencePathModule.cs"
+#line 1399 "SequencePathModule.cs"
         case 17:
-#line 1391 "SequencePathModule.cs"
-            if (((thread) == (0)))
-#line 1392 "SequencePathModule.cs"
-            {
-#line 1393 "SequencePathModule.cs"
-                int csharp2cuda_temp_364 = (first)->count;
-#line 1393 "SequencePathModule.cs"
-                int csharp2cuda_temp_365;
-#line 1393 "SequencePathModule.cs"
-                if (((csharp2cuda_temp_364) == (0)))
-                {
-#line 1393 "SequencePathModule.cs"
-                    csharp2cuda_temp_365 = 0;
-                }
-                else
-                {
-#line 1393 "SequencePathModule.cs"
-                    int csharp2cuda_temp_366 = (first)->count;
-#line 1393 "SequencePathModule.cs"
-                    csharp2cuda_temp_365 = csharp2cuda_i32_sub(csharp2cuda_i32_mul(2, csharp2cuda_temp_366), 1);
-                }
-#line 1393 "SequencePathModule.cs"
-                int rows = csharp2cuda_temp_365;
-#line 1394 "SequencePathModule.cs"
-                mathblocks_sequence_set_matrix_shape(output, rows, 2);
-#line 1395 "SequencePathModule.cs"
-#line 1395 "SequencePathModule.cs"
-                int csharp2cuda_temp_367 = (first)->count;
-                if (((csharp2cuda_temp_367) <= (0)))
-#line 1396 "SequencePathModule.cs"
-                {
-#line 1397 "SequencePathModule.cs"
-#line 1397 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_368 = &((output)->valid);
-                    (*(csharp2cuda_temp_368) = 0);
-                }
-                else
 #line 1400 "SequencePathModule.cs"
+            if (((thread) == (0)))
+#line 1401 "SequencePathModule.cs"
+            {
+#line 1402 "SequencePathModule.cs"
+                int csharp2cuda_temp_366 = (first)->count;
+#line 1402 "SequencePathModule.cs"
+                int csharp2cuda_temp_367;
+#line 1402 "SequencePathModule.cs"
+                if (((csharp2cuda_temp_366) == (0)))
                 {
-#line 1401 "SequencePathModule.cs"
-#line 1401 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_369 = &((result)[0]);
-#line 1401 "SequencePathModule.cs"
-                    float csharp2cuda_temp_370 = (a)[0];
-                    (*(csharp2cuda_temp_369) = csharp2cuda_temp_370);
 #line 1402 "SequencePathModule.cs"
+                    csharp2cuda_temp_367 = 0;
+                }
+                else
+                {
 #line 1402 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_371 = &((result)[1]);
+                    int csharp2cuda_temp_368 = (first)->count;
 #line 1402 "SequencePathModule.cs"
-                    float csharp2cuda_temp_372 = (a)[0];
-                    (*(csharp2cuda_temp_371) = csharp2cuda_temp_372);
+                    csharp2cuda_temp_367 = csharp2cuda_i32_sub(csharp2cuda_i32_mul(2, csharp2cuda_temp_368), 1);
+                }
+#line 1402 "SequencePathModule.cs"
+                int rows = csharp2cuda_temp_367;
 #line 1403 "SequencePathModule.cs"
+#line 1403 "SequencePathModule.cs"
+                bool csharp2cuda_temp_369 = mathblocks_sequence_set_matrix_shape(output, rows, 2);
+                if ((!(csharp2cuda_temp_369)))
+                {
+#line 1404 "SequencePathModule.cs"
+                    break;
+                }
+#line 1405 "SequencePathModule.cs"
+#line 1405 "SequencePathModule.cs"
+                int csharp2cuda_temp_370 = (first)->count;
+                if (((csharp2cuda_temp_370) <= (0)))
+#line 1406 "SequencePathModule.cs"
+                {
+#line 1407 "SequencePathModule.cs"
+#line 1407 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_371 = &((output)->valid);
+                    (*(csharp2cuda_temp_371) = 0);
+                }
+                else
+#line 1410 "SequencePathModule.cs"
+                {
+#line 1411 "SequencePathModule.cs"
+#line 1411 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_372 = &((result)[0]);
+#line 1411 "SequencePathModule.cs"
+                    float csharp2cuda_temp_373 = (a)[0];
+                    (*(csharp2cuda_temp_372) = csharp2cuda_temp_373);
+#line 1412 "SequencePathModule.cs"
+#line 1412 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_374 = &((result)[1]);
+#line 1412 "SequencePathModule.cs"
+                    float csharp2cuda_temp_375 = (a)[0];
+                    (*(csharp2cuda_temp_374) = csharp2cuda_temp_375);
+#line 1413 "SequencePathModule.cs"
                     int row = 0;
-#line 1404 "SequencePathModule.cs"
+#line 1414 "SequencePathModule.cs"
                     {
-#line 1404 "SequencePathModule.cs"
+#line 1414 "SequencePathModule.cs"
                         int index = 1;
                         while (true)
                         {
-#line 1404 "SequencePathModule.cs"
-                            int csharp2cuda_temp_374 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_374))))
+#line 1414 "SequencePathModule.cs"
+                            int csharp2cuda_temp_377 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_377))))
                                 break;
-#line 1405 "SequencePathModule.cs"
+#line 1415 "SequencePathModule.cs"
                             {
-#line 1406 "SequencePathModule.cs"
-#line 1406 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_375 = &(row);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_375));
-#line 1407 "SequencePathModule.cs"
-#line 1407 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_376 = &((result)[csharp2cuda_i32_mul(row, 2)]);
-#line 1407 "SequencePathModule.cs"
-                                float csharp2cuda_temp_377 = (a)[index];
-                                (*(csharp2cuda_temp_376) = csharp2cuda_temp_377);
-#line 1408 "SequencePathModule.cs"
-#line 1408 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_378 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, 2), 1)]);
-#line 1408 "SequencePathModule.cs"
-                                float csharp2cuda_temp_379 = (a)[csharp2cuda_i32_sub(index, 1)];
-                                (*(csharp2cuda_temp_378) = csharp2cuda_temp_379);
-#line 1409 "SequencePathModule.cs"
-#line 1409 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_380 = &(row);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_380));
-#line 1410 "SequencePathModule.cs"
-#line 1410 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_381 = &((result)[csharp2cuda_i32_mul(row, 2)]);
-#line 1410 "SequencePathModule.cs"
-                                float csharp2cuda_temp_382 = (a)[index];
+#line 1416 "SequencePathModule.cs"
+#line 1416 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_378 = &(row);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_378));
+#line 1417 "SequencePathModule.cs"
+#line 1417 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_379 = &((result)[csharp2cuda_i32_mul(row, 2)]);
+#line 1417 "SequencePathModule.cs"
+                                float csharp2cuda_temp_380 = (a)[index];
+                                (*(csharp2cuda_temp_379) = csharp2cuda_temp_380);
+#line 1418 "SequencePathModule.cs"
+#line 1418 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_381 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, 2), 1)]);
+#line 1418 "SequencePathModule.cs"
+                                float csharp2cuda_temp_382 = (a)[csharp2cuda_i32_sub(index, 1)];
                                 (*(csharp2cuda_temp_381) = csharp2cuda_temp_382);
-#line 1411 "SequencePathModule.cs"
-#line 1411 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_383 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, 2), 1)]);
-#line 1411 "SequencePathModule.cs"
-                                float csharp2cuda_temp_384 = (a)[index];
-                                (*(csharp2cuda_temp_383) = csharp2cuda_temp_384);
+#line 1419 "SequencePathModule.cs"
+#line 1419 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_383 = &(row);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_383));
+#line 1420 "SequencePathModule.cs"
+#line 1420 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_384 = &((result)[csharp2cuda_i32_mul(row, 2)]);
+#line 1420 "SequencePathModule.cs"
+                                float csharp2cuda_temp_385 = (a)[index];
+                                (*(csharp2cuda_temp_384) = csharp2cuda_temp_385);
+#line 1421 "SequencePathModule.cs"
+#line 1421 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_386 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, 2), 1)]);
+#line 1421 "SequencePathModule.cs"
+                                float csharp2cuda_temp_387 = (a)[index];
+                                (*(csharp2cuda_temp_386) = csharp2cuda_temp_387);
                             }
-#line 1404 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_373 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_373));
+#line 1414 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_376 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_376));
                         }
                     }
                 }
-            }
-#line 1415 "SequencePathModule.cs"
-            break;
-#line 1416 "SequencePathModule.cs"
-        case 18:
-#line 1417 "SequencePathModule.cs"
-            if (((thread) == (0)))
-            {
-#line 1418 "SequencePathModule.cs"
-#line 1418 "SequencePathModule.cs"
-                float* csharp2cuda_temp_385 = &((output)->scalar_value);
-#line 1418 "SequencePathModule.cs"
-                int csharp2cuda_temp_386 = (first)->count;
-#line 1418 "SequencePathModule.cs"
-                float csharp2cuda_temp_387 = mathblocks_sequence_longest_run_value(boolean_a, csharp2cuda_temp_386);
-                (*(csharp2cuda_temp_385) = csharp2cuda_temp_387);
-            }
-#line 1419 "SequencePathModule.cs"
-            break;
-#line 1420 "SequencePathModule.cs"
-        case 19:
-        case 20:
-#line 1422 "SequencePathModule.cs"
-#line 1422 "SequencePathModule.cs"
-            bool csharp2cuda_temp_388;
-#line 1422 "SequencePathModule.cs"
-            if (((thread) == (0)))
-            {
-#line 1423 "SequencePathModule.cs"
-                int csharp2cuda_temp_389 = (first)->count;
-#line 1423 "SequencePathModule.cs"
-                float* csharp2cuda_temp_390 = &((output)->scalar_value);
-#line 1423 "SequencePathModule.cs"
-                bool csharp2cuda_temp_391 = mathblocks_sequence_decline_value(a, csharp2cuda_temp_389, ((opcode) == (20)), csharp2cuda_temp_390);
-#line 1422 "SequencePathModule.cs"
-                csharp2cuda_temp_388 = (!(csharp2cuda_temp_391));
-            }
-            else
-            {
-#line 1422 "SequencePathModule.cs"
-                csharp2cuda_temp_388 = false;
-            }
-            if (csharp2cuda_temp_388)
-            {
-#line 1424 "SequencePathModule.cs"
-#line 1424 "SequencePathModule.cs"
-                int* csharp2cuda_temp_392 = &((output)->valid);
-                (*(csharp2cuda_temp_392) = 0);
             }
 #line 1425 "SequencePathModule.cs"
             break;
 #line 1426 "SequencePathModule.cs"
-        case 21:
-        case 22:
-        case 29:
-#line 1429 "SequencePathModule.cs"
-#line 1429 "SequencePathModule.cs"
-            bool csharp2cuda_temp_393;
-#line 1429 "SequencePathModule.cs"
+        case 18:
+#line 1427 "SequencePathModule.cs"
             if (((thread) == (0)))
             {
-#line 1432 "SequencePathModule.cs"
-                int csharp2cuda_temp_394 = (first)->count;
-#line 1433 "SequencePathModule.cs"
-                float csharp2cuda_temp_395;
-#line 1433 "SequencePathModule.cs"
-                if (((opcode) == (22)))
-                {
-#line 1433 "SequencePathModule.cs"
-                    csharp2cuda_temp_395 = 2.0f;
-                }
-                else
-                {
-#line 1433 "SequencePathModule.cs"
-                    float csharp2cuda_temp_396;
-#line 1433 "SequencePathModule.cs"
-                    if (((((void*)(second))) == (((void*)(nullptr)))))
-                    {
-#line 1433 "SequencePathModule.cs"
-                        csharp2cuda_temp_396 = 1.0f;
-                    }
-                    else
-                    {
-#line 1433 "SequencePathModule.cs"
-                        csharp2cuda_temp_396 = (second)->scalar_value;
-                    }
-#line 1433 "SequencePathModule.cs"
-                    csharp2cuda_temp_395 = csharp2cuda_temp_396;
-                }
-#line 1435 "SequencePathModule.cs"
-                float* csharp2cuda_temp_397 = &((output)->scalar_value);
-#line 1430 "SequencePathModule.cs"
-                bool csharp2cuda_temp_398 = mathblocks_sequence_variation_value(a, csharp2cuda_temp_394, csharp2cuda_temp_395, ((opcode) == (29)), csharp2cuda_temp_397);
+#line 1428 "SequencePathModule.cs"
+#line 1428 "SequencePathModule.cs"
+                float* csharp2cuda_temp_388 = &((output)->scalar_value);
+#line 1428 "SequencePathModule.cs"
+                int csharp2cuda_temp_389 = (first)->count;
+#line 1428 "SequencePathModule.cs"
+                float csharp2cuda_temp_390 = mathblocks_sequence_longest_run_value(boolean_a, csharp2cuda_temp_389);
+                (*(csharp2cuda_temp_388) = csharp2cuda_temp_390);
+            }
 #line 1429 "SequencePathModule.cs"
-                csharp2cuda_temp_393 = (!(csharp2cuda_temp_398));
+            break;
+#line 1430 "SequencePathModule.cs"
+        case 19:
+        case 20:
+#line 1432 "SequencePathModule.cs"
+#line 1432 "SequencePathModule.cs"
+            bool csharp2cuda_temp_391;
+#line 1432 "SequencePathModule.cs"
+            if (((thread) == (0)))
+            {
+#line 1433 "SequencePathModule.cs"
+                int csharp2cuda_temp_392 = (first)->count;
+#line 1433 "SequencePathModule.cs"
+                float* csharp2cuda_temp_393 = &((output)->scalar_value);
+#line 1433 "SequencePathModule.cs"
+                bool csharp2cuda_temp_394 = mathblocks_sequence_decline_value(a, csharp2cuda_temp_392, ((opcode) == (20)), csharp2cuda_temp_393);
+#line 1432 "SequencePathModule.cs"
+                csharp2cuda_temp_391 = (!(csharp2cuda_temp_394));
             }
             else
             {
-#line 1429 "SequencePathModule.cs"
-                csharp2cuda_temp_393 = false;
+#line 1432 "SequencePathModule.cs"
+                csharp2cuda_temp_391 = false;
             }
-            if (csharp2cuda_temp_393)
+            if (csharp2cuda_temp_391)
             {
-#line 1436 "SequencePathModule.cs"
-#line 1436 "SequencePathModule.cs"
-                int* csharp2cuda_temp_399 = &((output)->valid);
-                (*(csharp2cuda_temp_399) = 0);
+#line 1434 "SequencePathModule.cs"
+#line 1434 "SequencePathModule.cs"
+                int* csharp2cuda_temp_395 = &((output)->valid);
+                (*(csharp2cuda_temp_395) = 0);
             }
-#line 1437 "SequencePathModule.cs"
+#line 1435 "SequencePathModule.cs"
             break;
-#line 1438 "SequencePathModule.cs"
-        case 23:
+#line 1436 "SequencePathModule.cs"
+        case 21:
+        case 22:
+        case 29:
 #line 1439 "SequencePathModule.cs"
 #line 1439 "SequencePathModule.cs"
-            bool csharp2cuda_temp_400;
+            bool csharp2cuda_temp_396;
 #line 1439 "SequencePathModule.cs"
             if (((thread) == (0)))
             {
 #line 1442 "SequencePathModule.cs"
-                int csharp2cuda_temp_401 = (first)->count;
+                int csharp2cuda_temp_397 = (first)->count;
 #line 1443 "SequencePathModule.cs"
-                float csharp2cuda_temp_402 = (second)->scalar_value;
-#line 1444 "SequencePathModule.cs"
-                float* csharp2cuda_temp_403 = &((output)->scalar_value);
+                float csharp2cuda_temp_398;
+#line 1443 "SequencePathModule.cs"
+                if (((opcode) == (22)))
+                {
+#line 1443 "SequencePathModule.cs"
+                    csharp2cuda_temp_398 = 2.0f;
+                }
+                else
+                {
+#line 1443 "SequencePathModule.cs"
+                    float csharp2cuda_temp_399;
+#line 1443 "SequencePathModule.cs"
+                    if (((((void*)(second))) == (((void*)(nullptr)))))
+                    {
+#line 1443 "SequencePathModule.cs"
+                        csharp2cuda_temp_399 = 1.0f;
+                    }
+                    else
+                    {
+#line 1443 "SequencePathModule.cs"
+                        csharp2cuda_temp_399 = (second)->scalar_value;
+                    }
+#line 1443 "SequencePathModule.cs"
+                    csharp2cuda_temp_398 = csharp2cuda_temp_399;
+                }
+#line 1445 "SequencePathModule.cs"
+                float* csharp2cuda_temp_400 = &((output)->scalar_value);
 #line 1440 "SequencePathModule.cs"
-                bool csharp2cuda_temp_404 = mathblocks_sequence_recurrence_value(a, csharp2cuda_temp_401, csharp2cuda_temp_402, csharp2cuda_temp_403);
+                bool csharp2cuda_temp_401 = mathblocks_sequence_variation_value(a, csharp2cuda_temp_397, csharp2cuda_temp_398, ((opcode) == (29)), csharp2cuda_temp_400);
 #line 1439 "SequencePathModule.cs"
-                csharp2cuda_temp_400 = (!(csharp2cuda_temp_404));
+                csharp2cuda_temp_396 = (!(csharp2cuda_temp_401));
             }
             else
             {
 #line 1439 "SequencePathModule.cs"
-                csharp2cuda_temp_400 = false;
+                csharp2cuda_temp_396 = false;
             }
-            if (csharp2cuda_temp_400)
+            if (csharp2cuda_temp_396)
             {
-#line 1445 "SequencePathModule.cs"
-#line 1445 "SequencePathModule.cs"
-                int* csharp2cuda_temp_405 = &((output)->valid);
-                (*(csharp2cuda_temp_405) = 0);
-            }
 #line 1446 "SequencePathModule.cs"
-            break;
+#line 1446 "SequencePathModule.cs"
+                int* csharp2cuda_temp_402 = &((output)->valid);
+                (*(csharp2cuda_temp_402) = 0);
+            }
 #line 1447 "SequencePathModule.cs"
-        case 24:
+            break;
 #line 1448 "SequencePathModule.cs"
-            if (((thread) == (0)))
+        case 23:
 #line 1449 "SequencePathModule.cs"
+#line 1449 "SequencePathModule.cs"
+            bool csharp2cuda_temp_403;
+#line 1449 "SequencePathModule.cs"
+            if (((thread) == (0)))
             {
-#line 1450 "SequencePathModule.cs"
-#line 1450 "SequencePathModule.cs"
-                int csharp2cuda_temp_406 = (first)->count;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_406);
-#line 1451 "SequencePathModule.cs"
-#line 1451 "SequencePathModule.cs"
-                int csharp2cuda_temp_407 = (first)->count;
-                if (((csharp2cuda_temp_407) <= (0)))
 #line 1452 "SequencePathModule.cs"
+                int csharp2cuda_temp_404 = (first)->count;
+#line 1453 "SequencePathModule.cs"
+                float csharp2cuda_temp_405 = (second)->scalar_value;
+#line 1454 "SequencePathModule.cs"
+                float* csharp2cuda_temp_406 = &((output)->scalar_value);
+#line 1450 "SequencePathModule.cs"
+                bool csharp2cuda_temp_407 = mathblocks_sequence_recurrence_value(a, csharp2cuda_temp_404, csharp2cuda_temp_405, csharp2cuda_temp_406);
+#line 1449 "SequencePathModule.cs"
+                csharp2cuda_temp_403 = (!(csharp2cuda_temp_407));
+            }
+            else
+            {
+#line 1449 "SequencePathModule.cs"
+                csharp2cuda_temp_403 = false;
+            }
+            if (csharp2cuda_temp_403)
+            {
+#line 1455 "SequencePathModule.cs"
+#line 1455 "SequencePathModule.cs"
+                int* csharp2cuda_temp_408 = &((output)->valid);
+                (*(csharp2cuda_temp_408) = 0);
+            }
+#line 1456 "SequencePathModule.cs"
+            break;
+#line 1457 "SequencePathModule.cs"
+        case 24:
+#line 1458 "SequencePathModule.cs"
+            if (((thread) == (0)))
+#line 1459 "SequencePathModule.cs"
+            {
+#line 1460 "SequencePathModule.cs"
+#line 1460 "SequencePathModule.cs"
+                int csharp2cuda_temp_409 = (first)->count;
+#line 1460 "SequencePathModule.cs"
+                bool csharp2cuda_temp_410 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_409);
+                if ((!(csharp2cuda_temp_410)))
                 {
-#line 1453 "SequencePathModule.cs"
-#line 1453 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_408 = &((output)->valid);
-                    (*(csharp2cuda_temp_408) = 0);
+#line 1461 "SequencePathModule.cs"
+                    break;
+                }
+#line 1462 "SequencePathModule.cs"
+#line 1462 "SequencePathModule.cs"
+                int csharp2cuda_temp_411 = (first)->count;
+                if (((csharp2cuda_temp_411) <= (0)))
+#line 1463 "SequencePathModule.cs"
+                {
+#line 1464 "SequencePathModule.cs"
+#line 1464 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_412 = &((output)->valid);
+                    (*(csharp2cuda_temp_412) = 0);
                 }
                 else
-#line 1456 "SequencePathModule.cs"
+#line 1467 "SequencePathModule.cs"
                 {
-#line 1457 "SequencePathModule.cs"
+#line 1468 "SequencePathModule.cs"
                     float cumulative = 0.0f;
-#line 1458 "SequencePathModule.cs"
+#line 1469 "SequencePathModule.cs"
                     float minimum = 0.0f;
-#line 1459 "SequencePathModule.cs"
+#line 1470 "SequencePathModule.cs"
                     {
-#line 1459 "SequencePathModule.cs"
+#line 1470 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1459 "SequencePathModule.cs"
-                            int csharp2cuda_temp_410 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_410))))
+#line 1470 "SequencePathModule.cs"
+                            int csharp2cuda_temp_414 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_414))))
                                 break;
-#line 1460 "SequencePathModule.cs"
+#line 1471 "SequencePathModule.cs"
                             {
-#line 1461 "SequencePathModule.cs"
-#line 1461 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_411 = &(cumulative);
-#line 1461 "SequencePathModule.cs"
-                                float csharp2cuda_temp_412 = *(csharp2cuda_temp_411);
-#line 1461 "SequencePathModule.cs"
-                                float csharp2cuda_temp_413 = (a)[index];
-                                (*(csharp2cuda_temp_411) = __fadd_rn(csharp2cuda_temp_412, csharp2cuda_temp_413));
-#line 1462 "SequencePathModule.cs"
-#line 1462 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_414 = &(minimum);
-#line 1462 "SequencePathModule.cs"
-                                float csharp2cuda_temp_415;
-#line 1462 "SequencePathModule.cs"
+#line 1472 "SequencePathModule.cs"
+#line 1472 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_415 = &(cumulative);
+#line 1472 "SequencePathModule.cs"
+                                float csharp2cuda_temp_416 = *(csharp2cuda_temp_415);
+#line 1472 "SequencePathModule.cs"
+                                float csharp2cuda_temp_417 = (a)[index];
+                                (*(csharp2cuda_temp_415) = __fadd_rn(csharp2cuda_temp_416, csharp2cuda_temp_417));
+#line 1473 "SequencePathModule.cs"
+#line 1473 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_418 = &(minimum);
+#line 1473 "SequencePathModule.cs"
+                                float csharp2cuda_temp_419;
+#line 1473 "SequencePathModule.cs"
                                 if (((minimum) < (cumulative)))
                                 {
-#line 1462 "SequencePathModule.cs"
-                                    csharp2cuda_temp_415 = minimum;
+#line 1473 "SequencePathModule.cs"
+                                    csharp2cuda_temp_419 = minimum;
                                 }
                                 else
                                 {
-#line 1462 "SequencePathModule.cs"
-                                    csharp2cuda_temp_415 = cumulative;
+#line 1473 "SequencePathModule.cs"
+                                    csharp2cuda_temp_419 = cumulative;
                                 }
-                                (*(csharp2cuda_temp_414) = csharp2cuda_temp_415);
-#line 1463 "SequencePathModule.cs"
-#line 1463 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_416 = &((result)[index]);
-                                (*(csharp2cuda_temp_416) = __fsub_rn(cumulative, minimum));
-#line 1464 "SequencePathModule.cs"
-#line 1464 "SequencePathModule.cs"
-                                float csharp2cuda_temp_417 = (result)[index];
-                                if ((!(isfinite(csharp2cuda_temp_417))))
+                                (*(csharp2cuda_temp_418) = csharp2cuda_temp_419);
+#line 1474 "SequencePathModule.cs"
+#line 1474 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_420 = &((result)[index]);
+                                (*(csharp2cuda_temp_420) = __fsub_rn(cumulative, minimum));
+#line 1475 "SequencePathModule.cs"
+#line 1475 "SequencePathModule.cs"
+                                float csharp2cuda_temp_421 = (result)[index];
+                                if ((!(isfinite(csharp2cuda_temp_421))))
                                 {
-#line 1465 "SequencePathModule.cs"
-#line 1465 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_418 = &((output)->valid);
-                                    (*(csharp2cuda_temp_418) = 0);
+#line 1476 "SequencePathModule.cs"
+#line 1476 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_422 = &((output)->valid);
+                                    (*(csharp2cuda_temp_422) = 0);
                                 }
                             }
-#line 1459 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_409 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_409));
+#line 1470 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_413 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_413));
                         }
                     }
                 }
             }
-#line 1469 "SequencePathModule.cs"
+#line 1480 "SequencePathModule.cs"
             break;
-#line 1470 "SequencePathModule.cs"
+#line 1481 "SequencePathModule.cs"
         case 25:
-#line 1471 "SequencePathModule.cs"
+#line 1482 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1472 "SequencePathModule.cs"
+#line 1483 "SequencePathModule.cs"
             {
-#line 1473 "SequencePathModule.cs"
-                unsigned long long csharp2cuda_temp_419 = (output)->data_pointer;
-#line 1473 "SequencePathModule.cs"
-                MathBlockSequencePathRun* runs = ((MathBlockSequencePathRun*)(csharp2cuda_temp_419));
-#line 1474 "SequencePathModule.cs"
-#line 1474 "SequencePathModule.cs"
-                int csharp2cuda_temp_420 = (first)->count;
-                if (((csharp2cuda_temp_420) == (0)))
-#line 1475 "SequencePathModule.cs"
+#line 1484 "SequencePathModule.cs"
+                unsigned long long csharp2cuda_temp_423 = (output)->data_pointer;
+#line 1484 "SequencePathModule.cs"
+                MathBlockSequencePathRun* runs = ((MathBlockSequencePathRun*)(csharp2cuda_temp_423));
+#line 1485 "SequencePathModule.cs"
+#line 1485 "SequencePathModule.cs"
+                int csharp2cuda_temp_424 = (first)->count;
+                if (((csharp2cuda_temp_424) == (0)))
+#line 1486 "SequencePathModule.cs"
                 {
-#line 1476 "SequencePathModule.cs"
-#line 1476 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_421 = &((output)->count);
-                    (*(csharp2cuda_temp_421) = 0);
-#line 1477 "SequencePathModule.cs"
-#line 1477 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_422 = &((output)->rows);
-                    (*(csharp2cuda_temp_422) = 0);
+#line 1487 "SequencePathModule.cs"
+#line 1487 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_425 = &((output)->count);
+                    (*(csharp2cuda_temp_425) = 0);
+#line 1488 "SequencePathModule.cs"
+#line 1488 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_426 = &((output)->rows);
+                    (*(csharp2cuda_temp_426) = 0);
                 }
                 else
-#line 1480 "SequencePathModule.cs"
+#line 1491 "SequencePathModule.cs"
                 {
-#line 1481 "SequencePathModule.cs"
+#line 1492 "SequencePathModule.cs"
                     int start = 0;
-#line 1482 "SequencePathModule.cs"
+#line 1493 "SequencePathModule.cs"
                     int count = 0;
-#line 1483 "SequencePathModule.cs"
+#line 1494 "SequencePathModule.cs"
                     {
-#line 1483 "SequencePathModule.cs"
+#line 1494 "SequencePathModule.cs"
                         int index = 1;
                         while (true)
                         {
-#line 1483 "SequencePathModule.cs"
-                            int csharp2cuda_temp_424 = (first)->count;
-                            if (!(((index) <= (csharp2cuda_temp_424))))
+#line 1494 "SequencePathModule.cs"
+                            int csharp2cuda_temp_428 = (first)->count;
+                            if (!(((index) <= (csharp2cuda_temp_428))))
                                 break;
-#line 1484 "SequencePathModule.cs"
+#line 1495 "SequencePathModule.cs"
                             {
-#line 1485 "SequencePathModule.cs"
-#line 1485 "SequencePathModule.cs"
-                                int csharp2cuda_temp_425 = (first)->count;
-#line 1485 "SequencePathModule.cs"
-                                bool csharp2cuda_temp_426;
-#line 1485 "SequencePathModule.cs"
-                                if (((index) < (csharp2cuda_temp_425)))
+#line 1496 "SequencePathModule.cs"
+#line 1496 "SequencePathModule.cs"
+                                int csharp2cuda_temp_429 = (first)->count;
+#line 1496 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_430;
+#line 1496 "SequencePathModule.cs"
+                                if (((index) < (csharp2cuda_temp_429)))
                                 {
-#line 1485 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_427 = (a)[index];
-#line 1485 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_428 = (a)[start];
-#line 1485 "SequencePathModule.cs"
-                                    csharp2cuda_temp_426 = ((csharp2cuda_temp_427) == (csharp2cuda_temp_428));
+#line 1496 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_431 = (a)[index];
+#line 1496 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_432 = (a)[start];
+#line 1496 "SequencePathModule.cs"
+                                    csharp2cuda_temp_430 = ((csharp2cuda_temp_431) == (csharp2cuda_temp_432));
                                 }
                                 else
                                 {
-#line 1485 "SequencePathModule.cs"
-                                    csharp2cuda_temp_426 = false;
+#line 1496 "SequencePathModule.cs"
+                                    csharp2cuda_temp_430 = false;
                                 }
-                                if (csharp2cuda_temp_426)
+                                if (csharp2cuda_temp_430)
                                 {
-#line 1486 "SequencePathModule.cs"
+#line 1497 "SequencePathModule.cs"
                                     goto csharp2cuda_for_continue_34;
                                 }
-#line 1487 "SequencePathModule.cs"
-#line 1487 "SequencePathModule.cs"
-                                int csharp2cuda_temp_429 = (output)->capacity;
-                                if (((count) >= (csharp2cuda_temp_429)))
-#line 1488 "SequencePathModule.cs"
+#line 1498 "SequencePathModule.cs"
+#line 1498 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_433 = mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(count)), ((long long)(1))));
+                                if ((!(csharp2cuda_temp_433)))
+#line 1499 "SequencePathModule.cs"
                                 {
-#line 1489 "SequencePathModule.cs"
-#line 1489 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_430 = &((output)->count);
-#line 1489 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_431 = (output)->capacity;
-#line 1489 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_432;
-#line 1489 "SequencePathModule.cs"
-                                    if (((csharp2cuda_temp_431) == (2147483647)))
+#line 1500 "SequencePathModule.cs"
+#line 1500 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_434 = &((output)->count);
+#line 1500 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_435 = (output)->capacity;
+#line 1500 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_436;
+#line 1500 "SequencePathModule.cs"
+                                    if (((csharp2cuda_temp_435) == (2147483647)))
                                     {
-#line 1489 "SequencePathModule.cs"
-                                        csharp2cuda_temp_432 = csharp2cuda_i32_neg(1);
+#line 1500 "SequencePathModule.cs"
+                                        csharp2cuda_temp_436 = csharp2cuda_i32_neg(1);
                                     }
                                     else
                                     {
-#line 1491 "SequencePathModule.cs"
-                                        int csharp2cuda_temp_433 = (output)->capacity;
-#line 1489 "SequencePathModule.cs"
-                                        csharp2cuda_temp_432 = csharp2cuda_i32_add(csharp2cuda_temp_433, 1);
+#line 1502 "SequencePathModule.cs"
+                                        int csharp2cuda_temp_437 = (output)->capacity;
+#line 1500 "SequencePathModule.cs"
+                                        csharp2cuda_temp_436 = csharp2cuda_i32_add(csharp2cuda_temp_437, 1);
                                     }
-                                    (*(csharp2cuda_temp_430) = csharp2cuda_temp_432);
-#line 1492 "SequencePathModule.cs"
-#line 1492 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_434 = &((output)->rows);
-#line 1492 "SequencePathModule.cs"
-                                    int csharp2cuda_temp_435 = (output)->count;
-                                    (*(csharp2cuda_temp_434) = csharp2cuda_temp_435);
-#line 1493 "SequencePathModule.cs"
-#line 1493 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_436 = &((output)->valid);
-                                    (*(csharp2cuda_temp_436) = 0);
-#line 1494 "SequencePathModule.cs"
+                                    (*(csharp2cuda_temp_434) = csharp2cuda_temp_436);
+#line 1503 "SequencePathModule.cs"
+#line 1503 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_438 = &((output)->rows);
+#line 1503 "SequencePathModule.cs"
+                                    int csharp2cuda_temp_439 = (output)->count;
+                                    (*(csharp2cuda_temp_438) = csharp2cuda_temp_439);
+#line 1504 "SequencePathModule.cs"
+#line 1504 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_440 = &((output)->valid);
+                                    (*(csharp2cuda_temp_440) = 0);
+#line 1505 "SequencePathModule.cs"
                                     break;
                                 }
-#line 1496 "SequencePathModule.cs"
-#line 1496 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_437 = &(((runs)[count]).start);
-                                (*(csharp2cuda_temp_437) = start);
-#line 1497 "SequencePathModule.cs"
-#line 1497 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_438 = &(((runs)[count]).length);
-                                (*(csharp2cuda_temp_438) = csharp2cuda_i32_sub(index, start));
-#line 1498 "SequencePathModule.cs"
-#line 1498 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_439 = &(((runs)[count]).value);
-#line 1498 "SequencePathModule.cs"
-                                float csharp2cuda_temp_440 = (a)[start];
-                                (*(csharp2cuda_temp_439) = csharp2cuda_temp_440);
-#line 1499 "SequencePathModule.cs"
-#line 1499 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_441 = &(count);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_441));
-#line 1500 "SequencePathModule.cs"
-#line 1500 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_442 = &(start);
-                                (*(csharp2cuda_temp_442) = index);
+#line 1507 "SequencePathModule.cs"
+#line 1507 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_441 = &(((runs)[count]).start);
+                                (*(csharp2cuda_temp_441) = start);
+#line 1508 "SequencePathModule.cs"
+#line 1508 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_442 = &(((runs)[count]).length);
+                                (*(csharp2cuda_temp_442) = csharp2cuda_i32_sub(index, start));
+#line 1509 "SequencePathModule.cs"
+#line 1509 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_443 = &(((runs)[count]).value);
+#line 1509 "SequencePathModule.cs"
+                                float csharp2cuda_temp_444 = (a)[start];
+                                (*(csharp2cuda_temp_443) = csharp2cuda_temp_444);
+#line 1510 "SequencePathModule.cs"
+#line 1510 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_445 = &(count);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_445));
+#line 1511 "SequencePathModule.cs"
+#line 1511 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_446 = &(start);
+                                (*(csharp2cuda_temp_446) = index);
                             }
                             csharp2cuda_for_continue_34:
-#line 1483 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_423 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_423));
+#line 1494 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_427 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_427));
                         }
                     }
-#line 1502 "SequencePathModule.cs"
+#line 1513 "SequencePathModule.cs"
                     if ((output)->valid)
-#line 1503 "SequencePathModule.cs"
+#line 1514 "SequencePathModule.cs"
                     {
-#line 1504 "SequencePathModule.cs"
-#line 1504 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_443 = &((output)->count);
-                        (*(csharp2cuda_temp_443) = count);
-#line 1505 "SequencePathModule.cs"
-#line 1505 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_444 = &((output)->rows);
-                        (*(csharp2cuda_temp_444) = count);
+#line 1515 "SequencePathModule.cs"
+#line 1515 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_447 = &((output)->count);
+                        (*(csharp2cuda_temp_447) = count);
+#line 1516 "SequencePathModule.cs"
+#line 1516 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_448 = &((output)->rows);
+                        (*(csharp2cuda_temp_448) = count);
                     }
                 }
             }
-#line 1509 "SequencePathModule.cs"
+#line 1520 "SequencePathModule.cs"
             break;
-#line 1510 "SequencePathModule.cs"
+#line 1521 "SequencePathModule.cs"
         case 26:
-#line 1511 "SequencePathModule.cs"
+#line 1522 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1512 "SequencePathModule.cs"
+#line 1523 "SequencePathModule.cs"
             {
-#line 1513 "SequencePathModule.cs"
-#line 1513 "SequencePathModule.cs"
-                int csharp2cuda_temp_445 = (first)->columns;
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_445);
-#line 1514 "SequencePathModule.cs"
-#line 1514 "SequencePathModule.cs"
-                int csharp2cuda_temp_446 = (first)->rows;
-                if (((csharp2cuda_temp_446) <= (0)))
-#line 1515 "SequencePathModule.cs"
+#line 1524 "SequencePathModule.cs"
+#line 1524 "SequencePathModule.cs"
+                int csharp2cuda_temp_449 = (first)->columns;
+#line 1524 "SequencePathModule.cs"
+                bool csharp2cuda_temp_450 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_temp_449);
+                if ((!(csharp2cuda_temp_450)))
                 {
-#line 1516 "SequencePathModule.cs"
-#line 1516 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_447 = &((output)->valid);
-                    (*(csharp2cuda_temp_447) = 0);
+#line 1525 "SequencePathModule.cs"
+                    break;
+                }
+#line 1526 "SequencePathModule.cs"
+#line 1526 "SequencePathModule.cs"
+                int csharp2cuda_temp_451 = (first)->rows;
+                if (((csharp2cuda_temp_451) <= (0)))
+#line 1527 "SequencePathModule.cs"
+                {
+#line 1528 "SequencePathModule.cs"
+#line 1528 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_452 = &((output)->valid);
+                    (*(csharp2cuda_temp_452) = 0);
                 }
                 else
-#line 1519 "SequencePathModule.cs"
+#line 1531 "SequencePathModule.cs"
                 {
-#line 1520 "SequencePathModule.cs"
+#line 1532 "SequencePathModule.cs"
                     {
-#line 1520 "SequencePathModule.cs"
+#line 1532 "SequencePathModule.cs"
                         int column = 0;
                         while (true)
                         {
-#line 1520 "SequencePathModule.cs"
-                            int csharp2cuda_temp_449 = (first)->columns;
-                            if (!(((column) < (csharp2cuda_temp_449))))
+#line 1532 "SequencePathModule.cs"
+                            int csharp2cuda_temp_454 = (first)->columns;
+                            if (!(((column) < (csharp2cuda_temp_454))))
                                 break;
-#line 1521 "SequencePathModule.cs"
+#line 1533 "SequencePathModule.cs"
                             {
-#line 1522 "SequencePathModule.cs"
-#line 1522 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_450 = &((result)[column]);
-#line 1522 "SequencePathModule.cs"
-                                int csharp2cuda_temp_451 = (first)->rows;
-#line 1522 "SequencePathModule.cs"
-                                int csharp2cuda_temp_452 = (first)->columns;
-#line 1522 "SequencePathModule.cs"
-                                float csharp2cuda_temp_453 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(csharp2cuda_temp_451, 1), csharp2cuda_temp_452), column)];
-#line 1522 "SequencePathModule.cs"
-                                float csharp2cuda_temp_454 = (a)[column];
-                                (*(csharp2cuda_temp_450) = __fsub_rn(csharp2cuda_temp_453, csharp2cuda_temp_454));
-#line 1523 "SequencePathModule.cs"
-#line 1523 "SequencePathModule.cs"
-                                float csharp2cuda_temp_455 = (result)[column];
-                                if ((!(isfinite(csharp2cuda_temp_455))))
+#line 1534 "SequencePathModule.cs"
+#line 1534 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_455 = &((result)[column]);
+#line 1534 "SequencePathModule.cs"
+                                int csharp2cuda_temp_456 = (first)->rows;
+#line 1534 "SequencePathModule.cs"
+                                int csharp2cuda_temp_457 = (first)->columns;
+#line 1534 "SequencePathModule.cs"
+                                float csharp2cuda_temp_458 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(csharp2cuda_temp_456, 1), csharp2cuda_temp_457), column)];
+#line 1534 "SequencePathModule.cs"
+                                float csharp2cuda_temp_459 = (a)[column];
+                                (*(csharp2cuda_temp_455) = __fsub_rn(csharp2cuda_temp_458, csharp2cuda_temp_459));
+#line 1535 "SequencePathModule.cs"
+#line 1535 "SequencePathModule.cs"
+                                float csharp2cuda_temp_460 = (result)[column];
+                                if ((!(isfinite(csharp2cuda_temp_460))))
                                 {
-#line 1523 "SequencePathModule.cs"
-#line 1523 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_456 = &((output)->valid);
-                                    (*(csharp2cuda_temp_456) = 0);
+#line 1535 "SequencePathModule.cs"
+#line 1535 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_461 = &((output)->valid);
+                                    (*(csharp2cuda_temp_461) = 0);
                                 }
                             }
-#line 1520 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_448 = &(column);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_448));
+#line 1532 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_453 = &(column);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_453));
                         }
                     }
                 }
             }
-#line 1527 "SequencePathModule.cs"
-            break;
-#line 1528 "SequencePathModule.cs"
-        case 27:
-#line 1529 "SequencePathModule.cs"
-            if (((thread) == (0)))
-#line 1530 "SequencePathModule.cs"
-            {
-#line 1531 "SequencePathModule.cs"
-                int dimension = (first)->columns;
-#line 1532 "SequencePathModule.cs"
-                int count = csharp2cuda_i32_mul(csharp2cuda_i32_mul(dimension, dimension), dimension);
-#line 1533 "SequencePathModule.cs"
-                mathblocks_sequence_set_vector_shape(output, count);
-#line 1534 "SequencePathModule.cs"
-#line 1534 "SequencePathModule.cs"
-                int csharp2cuda_temp_457 = (first)->rows;
-#line 1534 "SequencePathModule.cs"
-                bool csharp2cuda_temp_458;
-#line 1534 "SequencePathModule.cs"
-                if (!(((csharp2cuda_temp_457) < (1))))
-                {
-#line 1534 "SequencePathModule.cs"
-                    csharp2cuda_temp_458 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                }
-                else
-                {
-#line 1534 "SequencePathModule.cs"
-                    csharp2cuda_temp_458 = true;
-                }
-                if (csharp2cuda_temp_458)
-#line 1535 "SequencePathModule.cs"
-                {
-#line 1536 "SequencePathModule.cs"
-#line 1536 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_459 = &((output)->valid);
-                    (*(csharp2cuda_temp_459) = 0);
-                }
-                else
 #line 1539 "SequencePathModule.cs"
-                {
+            break;
 #line 1540 "SequencePathModule.cs"
-                    float* level_one = scratch;
+        case 27:
 #line 1541 "SequencePathModule.cs"
-                    float* level_two = csharp2cuda_pointer_add(scratch, dimension);
+            if (((thread) == (0)))
 #line 1542 "SequencePathModule.cs"
+            {
+#line 1543 "SequencePathModule.cs"
+                int dimension = (first)->columns;
+#line 1545 "SequencePathModule.cs"
+                long long square = csharp2cuda_i64_mul(((long long)(dimension)), ((long long)(dimension)));
+#line 1546 "SequencePathModule.cs"
+                long long csharp2cuda_temp_462;
+#line 1546 "SequencePathModule.cs"
+                if (((square) > (2147483647LL)))
+                {
+#line 1546 "SequencePathModule.cs"
+                    csharp2cuda_temp_462 = csharp2cuda_i64_neg(1LL);
+                }
+                else
+                {
+#line 1546 "SequencePathModule.cs"
+                    csharp2cuda_temp_462 = csharp2cuda_i64_mul(square, ((long long)(dimension)));
+                }
+#line 1546 "SequencePathModule.cs"
+                long long cells = csharp2cuda_temp_462;
+#line 1547 "SequencePathModule.cs"
+                int csharp2cuda_temp_463;
+#line 1547 "SequencePathModule.cs"
+                if (((cells) > (2147483647LL)))
+                {
+#line 1547 "SequencePathModule.cs"
+                    csharp2cuda_temp_463 = csharp2cuda_i32_neg(1);
+                }
+                else
+                {
+#line 1547 "SequencePathModule.cs"
+                    csharp2cuda_temp_463 = csharp2cuda_i32_from_bits(cells);
+                }
+#line 1547 "SequencePathModule.cs"
+                int count = csharp2cuda_temp_463;
+#line 1548 "SequencePathModule.cs"
+#line 1548 "SequencePathModule.cs"
+                bool csharp2cuda_temp_464 = mathblocks_sequence_set_vector_shape(output, count);
+                if ((!(csharp2cuda_temp_464)))
+                {
+#line 1549 "SequencePathModule.cs"
+                    break;
+                }
+#line 1550 "SequencePathModule.cs"
+#line 1550 "SequencePathModule.cs"
+                int csharp2cuda_temp_465 = (first)->rows;
+#line 1550 "SequencePathModule.cs"
+                bool csharp2cuda_temp_466;
+#line 1550 "SequencePathModule.cs"
+                if (!(((csharp2cuda_temp_465) < (1))))
+                {
+#line 1550 "SequencePathModule.cs"
+                    csharp2cuda_temp_466 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 1550 "SequencePathModule.cs"
+                    csharp2cuda_temp_466 = true;
+                }
+                if (csharp2cuda_temp_466)
+#line 1551 "SequencePathModule.cs"
+                {
+#line 1552 "SequencePathModule.cs"
+#line 1552 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_467 = &((output)->valid);
+                    (*(csharp2cuda_temp_467) = 0);
+                }
+                else
+#line 1555 "SequencePathModule.cs"
+                {
+#line 1556 "SequencePathModule.cs"
+                    float* level_one = scratch;
+#line 1557 "SequencePathModule.cs"
+                    float* level_two = csharp2cuda_pointer_add(scratch, dimension);
+#line 1558 "SequencePathModule.cs"
                     float* increment = csharp2cuda_pointer_add(level_two, csharp2cuda_i32_mul(dimension, dimension));
-#line 1543 "SequencePathModule.cs"
+#line 1559 "SequencePathModule.cs"
                     {
-#line 1543 "SequencePathModule.cs"
+#line 1559 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (dimension))))
                                 break;
-#line 1544 "SequencePathModule.cs"
-#line 1544 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_461 = &((level_one)[index]);
-                            (*(csharp2cuda_temp_461) = 0.0f);
-#line 1543 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_460 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_460));
+#line 1560 "SequencePathModule.cs"
+#line 1560 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_469 = &((level_one)[index]);
+                            (*(csharp2cuda_temp_469) = 0.0f);
+#line 1559 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_468 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_468));
                         }
                     }
-#line 1545 "SequencePathModule.cs"
+#line 1561 "SequencePathModule.cs"
                     {
-#line 1545 "SequencePathModule.cs"
+#line 1561 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (csharp2cuda_i32_mul(dimension, dimension)))))
                                 break;
-#line 1546 "SequencePathModule.cs"
-#line 1546 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_463 = &((level_two)[index]);
-                            (*(csharp2cuda_temp_463) = 0.0f);
-#line 1545 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_462 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_462));
+#line 1562 "SequencePathModule.cs"
+#line 1562 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_471 = &((level_two)[index]);
+                            (*(csharp2cuda_temp_471) = 0.0f);
+#line 1561 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_470 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_470));
                         }
                     }
-#line 1547 "SequencePathModule.cs"
+#line 1563 "SequencePathModule.cs"
                     {
-#line 1547 "SequencePathModule.cs"
+#line 1563 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (count))))
                                 break;
-#line 1548 "SequencePathModule.cs"
-#line 1548 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_465 = &((result)[index]);
-                            (*(csharp2cuda_temp_465) = 0.0f);
-#line 1547 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_464 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_464));
+#line 1564 "SequencePathModule.cs"
+#line 1564 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_473 = &((result)[index]);
+                            (*(csharp2cuda_temp_473) = 0.0f);
+#line 1563 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_472 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_472));
                         }
                     }
-#line 1549 "SequencePathModule.cs"
+#line 1565 "SequencePathModule.cs"
                     {
-#line 1549 "SequencePathModule.cs"
+#line 1565 "SequencePathModule.cs"
                         int row = 1;
                         while (true)
                         {
-#line 1549 "SequencePathModule.cs"
-                            int csharp2cuda_temp_467 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_467))))
+#line 1565 "SequencePathModule.cs"
+                            int csharp2cuda_temp_475 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_475))))
                                 break;
-#line 1550 "SequencePathModule.cs"
+#line 1566 "SequencePathModule.cs"
                             {
-#line 1551 "SequencePathModule.cs"
+#line 1567 "SequencePathModule.cs"
                                 {
-#line 1551 "SequencePathModule.cs"
+#line 1567 "SequencePathModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
                                         if (!(((index) < (dimension))))
                                             break;
-#line 1552 "SequencePathModule.cs"
-#line 1552 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_469 = &((increment)[index]);
-#line 1552 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_470 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, dimension), index)];
-#line 1552 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_471 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, 1), dimension), index)];
-                                        (*(csharp2cuda_temp_469) = __fsub_rn(csharp2cuda_temp_470, csharp2cuda_temp_471));
-#line 1551 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_468 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_468));
+#line 1568 "SequencePathModule.cs"
+#line 1568 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_477 = &((increment)[index]);
+#line 1568 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_478 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, dimension), index)];
+#line 1568 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_479 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, 1), dimension), index)];
+                                        (*(csharp2cuda_temp_477) = __fsub_rn(csharp2cuda_temp_478, csharp2cuda_temp_479));
+#line 1567 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_476 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_476));
                                     }
                                 }
-#line 1553 "SequencePathModule.cs"
+#line 1569 "SequencePathModule.cs"
                                 {
-#line 1553 "SequencePathModule.cs"
+#line 1569 "SequencePathModule.cs"
                                     int left = 0;
                                     while (true)
                                     {
                                         if (!(((left) < (dimension))))
                                             break;
-#line 1554 "SequencePathModule.cs"
+#line 1570 "SequencePathModule.cs"
                                         {
-#line 1555 "SequencePathModule.cs"
+#line 1571 "SequencePathModule.cs"
                                             {
-#line 1555 "SequencePathModule.cs"
+#line 1571 "SequencePathModule.cs"
                                                 int middle = 0;
                                                 while (true)
                                                 {
                                                     if (!(((middle) < (dimension))))
                                                         break;
-#line 1556 "SequencePathModule.cs"
+#line 1572 "SequencePathModule.cs"
                                                     {
-#line 1557 "SequencePathModule.cs"
+#line 1573 "SequencePathModule.cs"
                                                         {
-#line 1557 "SequencePathModule.cs"
+#line 1573 "SequencePathModule.cs"
                                                             int right = 0;
                                                             while (true)
                                                             {
                                                                 if (!(((right) < (dimension))))
                                                                     break;
-#line 1558 "SequencePathModule.cs"
+#line 1574 "SequencePathModule.cs"
                                                                 {
-#line 1559 "SequencePathModule.cs"
+#line 1575 "SequencePathModule.cs"
                                                                     int target = csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), middle), dimension), right);
-#line 1560 "SequencePathModule.cs"
-#line 1560 "SequencePathModule.cs"
-                                                                    float* csharp2cuda_temp_475 = &((result)[target]);
-#line 1560 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_476 = *(csharp2cuda_temp_475);
-#line 1561 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_477 = (level_two)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), middle)];
-#line 1561 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_478 = (increment)[right];
-#line 1562 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_479 = (level_one)[left];
-#line 1562 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_480 = (increment)[middle];
-#line 1562 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_481 = (increment)[right];
-#line 1562 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_482 = __fdiv_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_479, csharp2cuda_temp_480), csharp2cuda_temp_481), 2.0f);
-#line 1563 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_483 = (increment)[left];
-#line 1563 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_484 = (increment)[middle];
-#line 1563 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_485 = (increment)[right];
-#line 1563 "SequencePathModule.cs"
-                                                                    float csharp2cuda_temp_486 = __fdiv_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_483, csharp2cuda_temp_484), csharp2cuda_temp_485), 6.0f);
-                                                                    (*(csharp2cuda_temp_475) = __fadd_rn(csharp2cuda_temp_476, __fadd_rn(__fadd_rn(__fmul_rn(csharp2cuda_temp_477, csharp2cuda_temp_478), csharp2cuda_temp_482), csharp2cuda_temp_486)));
+#line 1576 "SequencePathModule.cs"
+#line 1576 "SequencePathModule.cs"
+                                                                    float* csharp2cuda_temp_483 = &((result)[target]);
+#line 1576 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_484 = *(csharp2cuda_temp_483);
+#line 1577 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_485 = (level_two)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), middle)];
+#line 1577 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_486 = (increment)[right];
+#line 1578 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_487 = (level_one)[left];
+#line 1578 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_488 = (increment)[middle];
+#line 1578 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_489 = (increment)[right];
+#line 1578 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_490 = __fdiv_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_487, csharp2cuda_temp_488), csharp2cuda_temp_489), 2.0f);
+#line 1579 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_491 = (increment)[left];
+#line 1579 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_492 = (increment)[middle];
+#line 1579 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_493 = (increment)[right];
+#line 1579 "SequencePathModule.cs"
+                                                                    float csharp2cuda_temp_494 = __fdiv_rn(__fmul_rn(__fmul_rn(csharp2cuda_temp_491, csharp2cuda_temp_492), csharp2cuda_temp_493), 6.0f);
+                                                                    (*(csharp2cuda_temp_483) = __fadd_rn(csharp2cuda_temp_484, __fadd_rn(__fadd_rn(__fmul_rn(csharp2cuda_temp_485, csharp2cuda_temp_486), csharp2cuda_temp_490), csharp2cuda_temp_494)));
                                                                 }
-#line 1557 "SequencePathModule.cs"
-                                                                int* csharp2cuda_temp_474 = &(right);
-                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_474));
+#line 1573 "SequencePathModule.cs"
+                                                                int* csharp2cuda_temp_482 = &(right);
+                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_482));
                                                             }
                                                         }
-#line 1565 "SequencePathModule.cs"
-#line 1565 "SequencePathModule.cs"
-                                                        float* csharp2cuda_temp_487 = &((level_two)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), middle)]);
-#line 1565 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_488 = *(csharp2cuda_temp_487);
-#line 1566 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_489 = (level_one)[left];
-#line 1566 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_490 = (increment)[middle];
-#line 1567 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_491 = (increment)[left];
-#line 1567 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_492 = (increment)[middle];
-#line 1567 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_493 = __fdiv_rn(__fmul_rn(csharp2cuda_temp_491, csharp2cuda_temp_492), 2.0f);
-                                                        (*(csharp2cuda_temp_487) = __fadd_rn(csharp2cuda_temp_488, __fadd_rn(__fmul_rn(csharp2cuda_temp_489, csharp2cuda_temp_490), csharp2cuda_temp_493)));
+#line 1581 "SequencePathModule.cs"
+#line 1581 "SequencePathModule.cs"
+                                                        float* csharp2cuda_temp_495 = &((level_two)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), middle)]);
+#line 1581 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_496 = *(csharp2cuda_temp_495);
+#line 1582 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_497 = (level_one)[left];
+#line 1582 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_498 = (increment)[middle];
+#line 1583 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_499 = (increment)[left];
+#line 1583 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_500 = (increment)[middle];
+#line 1583 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_501 = __fdiv_rn(__fmul_rn(csharp2cuda_temp_499, csharp2cuda_temp_500), 2.0f);
+                                                        (*(csharp2cuda_temp_495) = __fadd_rn(csharp2cuda_temp_496, __fadd_rn(__fmul_rn(csharp2cuda_temp_497, csharp2cuda_temp_498), csharp2cuda_temp_501)));
                                                     }
-#line 1555 "SequencePathModule.cs"
-                                                    int* csharp2cuda_temp_473 = &(middle);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_473));
+#line 1571 "SequencePathModule.cs"
+                                                    int* csharp2cuda_temp_481 = &(middle);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_481));
                                                 }
                                             }
-#line 1569 "SequencePathModule.cs"
-#line 1569 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_494 = &((level_one)[left]);
-#line 1569 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_495 = *(csharp2cuda_temp_494);
-#line 1569 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_496 = (increment)[left];
-                                            (*(csharp2cuda_temp_494) = __fadd_rn(csharp2cuda_temp_495, csharp2cuda_temp_496));
+#line 1585 "SequencePathModule.cs"
+#line 1585 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_502 = &((level_one)[left]);
+#line 1585 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_503 = *(csharp2cuda_temp_502);
+#line 1585 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_504 = (increment)[left];
+                                            (*(csharp2cuda_temp_502) = __fadd_rn(csharp2cuda_temp_503, csharp2cuda_temp_504));
                                         }
-#line 1553 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_472 = &(left);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_472));
+#line 1569 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_480 = &(left);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_480));
                                     }
                                 }
                             }
-#line 1549 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_466 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_466));
+#line 1565 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_474 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_474));
                         }
                     }
-#line 1572 "SequencePathModule.cs"
+#line 1588 "SequencePathModule.cs"
                     {
-#line 1572 "SequencePathModule.cs"
+#line 1588 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (count))))
                                 break;
-#line 1573 "SequencePathModule.cs"
-#line 1573 "SequencePathModule.cs"
-                            float csharp2cuda_temp_498 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_498))))
+#line 1589 "SequencePathModule.cs"
+#line 1589 "SequencePathModule.cs"
+                            float csharp2cuda_temp_506 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_506))))
                             {
-#line 1573 "SequencePathModule.cs"
-#line 1573 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_499 = &((output)->valid);
-                                (*(csharp2cuda_temp_499) = 0);
+#line 1589 "SequencePathModule.cs"
+#line 1589 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_507 = &((output)->valid);
+                                (*(csharp2cuda_temp_507) = 0);
                             }
-#line 1572 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_497 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_497));
+#line 1588 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_505 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_505));
                         }
                     }
                 }
             }
-#line 1576 "SequencePathModule.cs"
+#line 1592 "SequencePathModule.cs"
             break;
-#line 1577 "SequencePathModule.cs"
+#line 1593 "SequencePathModule.cs"
         case 28:
-#line 1578 "SequencePathModule.cs"
+#line 1594 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1579 "SequencePathModule.cs"
+#line 1595 "SequencePathModule.cs"
             {
-#line 1580 "SequencePathModule.cs"
+#line 1596 "SequencePathModule.cs"
                 int dimension = (first)->columns;
-#line 1581 "SequencePathModule.cs"
-                mathblocks_sequence_set_matrix_shape(output, dimension, dimension);
-#line 1582 "SequencePathModule.cs"
-                if (((((void*)(scratch))) == (((void*)(nullptr)))))
-#line 1583 "SequencePathModule.cs"
+#line 1597 "SequencePathModule.cs"
+#line 1597 "SequencePathModule.cs"
+                bool csharp2cuda_temp_508 = mathblocks_sequence_set_matrix_shape(output, dimension, dimension);
+                if ((!(csharp2cuda_temp_508)))
                 {
-#line 1584 "SequencePathModule.cs"
-#line 1584 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_500 = &((output)->valid);
-                    (*(csharp2cuda_temp_500) = 0);
+#line 1598 "SequencePathModule.cs"
+                    break;
+                }
+#line 1599 "SequencePathModule.cs"
+                if (((((void*)(scratch))) == (((void*)(nullptr)))))
+#line 1600 "SequencePathModule.cs"
+                {
+#line 1601 "SequencePathModule.cs"
+#line 1601 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_509 = &((output)->valid);
+                    (*(csharp2cuda_temp_509) = 0);
                 }
                 else
-#line 1587 "SequencePathModule.cs"
+#line 1604 "SequencePathModule.cs"
                 {
-#line 1588 "SequencePathModule.cs"
+#line 1605 "SequencePathModule.cs"
                     float* cumulative = scratch;
-#line 1589 "SequencePathModule.cs"
+#line 1606 "SequencePathModule.cs"
                     float* increment = csharp2cuda_pointer_add(scratch, dimension);
-#line 1590 "SequencePathModule.cs"
+#line 1607 "SequencePathModule.cs"
                     {
-#line 1590 "SequencePathModule.cs"
+#line 1607 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (dimension))))
                                 break;
-#line 1591 "SequencePathModule.cs"
-#line 1591 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_502 = &((cumulative)[index]);
-                            (*(csharp2cuda_temp_502) = 0.0f);
-#line 1590 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_501 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_501));
+#line 1608 "SequencePathModule.cs"
+#line 1608 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_511 = &((cumulative)[index]);
+                            (*(csharp2cuda_temp_511) = 0.0f);
+#line 1607 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_510 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_510));
                         }
                     }
-#line 1592 "SequencePathModule.cs"
+#line 1609 "SequencePathModule.cs"
                     {
-#line 1592 "SequencePathModule.cs"
+#line 1609 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (csharp2cuda_i32_mul(dimension, dimension)))))
                                 break;
-#line 1593 "SequencePathModule.cs"
-#line 1593 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_504 = &((result)[index]);
-                            (*(csharp2cuda_temp_504) = 0.0f);
-#line 1592 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_503 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_503));
+#line 1610 "SequencePathModule.cs"
+#line 1610 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_513 = &((result)[index]);
+                            (*(csharp2cuda_temp_513) = 0.0f);
+#line 1609 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_512 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_512));
                         }
                     }
-#line 1594 "SequencePathModule.cs"
+#line 1611 "SequencePathModule.cs"
                     {
-#line 1594 "SequencePathModule.cs"
+#line 1611 "SequencePathModule.cs"
                         int row = 1;
                         while (true)
                         {
-#line 1594 "SequencePathModule.cs"
-                            int csharp2cuda_temp_506 = (first)->rows;
-                            if (!(((row) < (csharp2cuda_temp_506))))
+#line 1611 "SequencePathModule.cs"
+                            int csharp2cuda_temp_515 = (first)->rows;
+                            if (!(((row) < (csharp2cuda_temp_515))))
                                 break;
-#line 1595 "SequencePathModule.cs"
+#line 1612 "SequencePathModule.cs"
                             {
-#line 1596 "SequencePathModule.cs"
+#line 1613 "SequencePathModule.cs"
                                 {
-#line 1596 "SequencePathModule.cs"
+#line 1613 "SequencePathModule.cs"
                                     int column = 0;
                                     while (true)
                                     {
                                         if (!(((column) < (dimension))))
                                             break;
-#line 1597 "SequencePathModule.cs"
-#line 1597 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_508 = &((increment)[column]);
-#line 1597 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_509 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, dimension), column)];
-#line 1597 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_510 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, 1), dimension), column)];
-                                        (*(csharp2cuda_temp_508) = __fsub_rn(csharp2cuda_temp_509, csharp2cuda_temp_510));
-#line 1596 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_507 = &(column);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_507));
+#line 1614 "SequencePathModule.cs"
+#line 1614 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_517 = &((increment)[column]);
+#line 1614 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_518 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, dimension), column)];
+#line 1614 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_519 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, 1), dimension), column)];
+                                        (*(csharp2cuda_temp_517) = __fsub_rn(csharp2cuda_temp_518, csharp2cuda_temp_519));
+#line 1613 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_516 = &(column);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_516));
                                     }
                                 }
-#line 1598 "SequencePathModule.cs"
+#line 1615 "SequencePathModule.cs"
                                 {
-#line 1598 "SequencePathModule.cs"
+#line 1615 "SequencePathModule.cs"
                                     int left = 0;
                                     while (true)
                                     {
                                         if (!(((left) < (dimension))))
                                             break;
-#line 1599 "SequencePathModule.cs"
+#line 1616 "SequencePathModule.cs"
                                         {
-#line 1600 "SequencePathModule.cs"
+#line 1617 "SequencePathModule.cs"
                                             {
-#line 1600 "SequencePathModule.cs"
+#line 1617 "SequencePathModule.cs"
                                                 int right = 0;
                                                 while (true)
                                                 {
                                                     if (!(((right) < (dimension))))
                                                         break;
-#line 1601 "SequencePathModule.cs"
+#line 1618 "SequencePathModule.cs"
                                                     {
-#line 1602 "SequencePathModule.cs"
-#line 1602 "SequencePathModule.cs"
-                                                        float* csharp2cuda_temp_513 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), right)]);
-#line 1602 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_514 = *(csharp2cuda_temp_513);
-#line 1603 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_515 = (cumulative)[left];
-#line 1603 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_516 = (increment)[right];
-#line 1604 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_517 = (increment)[left];
-#line 1604 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_518 = (increment)[right];
-                                                        (*(csharp2cuda_temp_513) = __fadd_rn(csharp2cuda_temp_514, __fadd_rn(__fmul_rn(csharp2cuda_temp_515, csharp2cuda_temp_516), __fmul_rn(__fmul_rn(0.5f, csharp2cuda_temp_517), csharp2cuda_temp_518))));
+#line 1619 "SequencePathModule.cs"
+#line 1619 "SequencePathModule.cs"
+                                                        float* csharp2cuda_temp_522 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, dimension), right)]);
+#line 1619 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_523 = *(csharp2cuda_temp_522);
+#line 1620 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_524 = (cumulative)[left];
+#line 1620 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_525 = (increment)[right];
+#line 1621 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_526 = (increment)[left];
+#line 1621 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_527 = (increment)[right];
+                                                        (*(csharp2cuda_temp_522) = __fadd_rn(csharp2cuda_temp_523, __fadd_rn(__fmul_rn(csharp2cuda_temp_524, csharp2cuda_temp_525), __fmul_rn(__fmul_rn(0.5f, csharp2cuda_temp_526), csharp2cuda_temp_527))));
                                                     }
-#line 1600 "SequencePathModule.cs"
-                                                    int* csharp2cuda_temp_512 = &(right);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_512));
+#line 1617 "SequencePathModule.cs"
+                                                    int* csharp2cuda_temp_521 = &(right);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_521));
                                                 }
                                             }
                                         }
-#line 1598 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_511 = &(left);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_511));
+#line 1615 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_520 = &(left);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_520));
                                     }
                                 }
-#line 1607 "SequencePathModule.cs"
+#line 1624 "SequencePathModule.cs"
                                 {
-#line 1607 "SequencePathModule.cs"
+#line 1624 "SequencePathModule.cs"
                                     int column = 0;
                                     while (true)
                                     {
                                         if (!(((column) < (dimension))))
                                             break;
-#line 1608 "SequencePathModule.cs"
-#line 1608 "SequencePathModule.cs"
-                                        float* csharp2cuda_temp_520 = &((cumulative)[column]);
-#line 1608 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_521 = *(csharp2cuda_temp_520);
-#line 1608 "SequencePathModule.cs"
-                                        float csharp2cuda_temp_522 = (increment)[column];
-                                        (*(csharp2cuda_temp_520) = __fadd_rn(csharp2cuda_temp_521, csharp2cuda_temp_522));
-#line 1607 "SequencePathModule.cs"
-                                        int* csharp2cuda_temp_519 = &(column);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_519));
+#line 1625 "SequencePathModule.cs"
+#line 1625 "SequencePathModule.cs"
+                                        float* csharp2cuda_temp_529 = &((cumulative)[column]);
+#line 1625 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_530 = *(csharp2cuda_temp_529);
+#line 1625 "SequencePathModule.cs"
+                                        float csharp2cuda_temp_531 = (increment)[column];
+                                        (*(csharp2cuda_temp_529) = __fadd_rn(csharp2cuda_temp_530, csharp2cuda_temp_531));
+#line 1624 "SequencePathModule.cs"
+                                        int* csharp2cuda_temp_528 = &(column);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_528));
                                     }
                                 }
                             }
-#line 1594 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_505 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_505));
+#line 1611 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_514 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_514));
                         }
                     }
-#line 1610 "SequencePathModule.cs"
+#line 1627 "SequencePathModule.cs"
                     {
-#line 1610 "SequencePathModule.cs"
+#line 1627 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (csharp2cuda_i32_mul(dimension, dimension)))))
                                 break;
-#line 1611 "SequencePathModule.cs"
-#line 1611 "SequencePathModule.cs"
-                            float csharp2cuda_temp_524 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_524))))
+#line 1628 "SequencePathModule.cs"
+#line 1628 "SequencePathModule.cs"
+                            float csharp2cuda_temp_533 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_533))))
                             {
-#line 1611 "SequencePathModule.cs"
-#line 1611 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_525 = &((output)->valid);
-                                (*(csharp2cuda_temp_525) = 0);
+#line 1628 "SequencePathModule.cs"
+#line 1628 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_534 = &((output)->valid);
+                                (*(csharp2cuda_temp_534) = 0);
                             }
-#line 1610 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_523 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_523));
+#line 1627 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_532 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_532));
                         }
                     }
                 }
             }
-#line 1614 "SequencePathModule.cs"
+#line 1631 "SequencePathModule.cs"
             break;
-#line 1615 "SequencePathModule.cs"
+#line 1632 "SequencePathModule.cs"
         case 30:
         case 31:
-#line 1617 "SequencePathModule.cs"
+#line 1634 "SequencePathModule.cs"
             if (((thread) == (0)))
             {
-#line 1618 "SequencePathModule.cs"
-#line 1618 "SequencePathModule.cs"
-                float* csharp2cuda_temp_526 = &((output)->scalar_value);
-#line 1618 "SequencePathModule.cs"
-                int csharp2cuda_temp_527 = (first)->count;
-#line 1618 "SequencePathModule.cs"
-                float csharp2cuda_temp_528 = mathblocks_sequence_sign_change_value(a, csharp2cuda_temp_527, ((opcode) == (30)));
-                (*(csharp2cuda_temp_526) = csharp2cuda_temp_528);
+#line 1635 "SequencePathModule.cs"
+#line 1635 "SequencePathModule.cs"
+                float* csharp2cuda_temp_535 = &((output)->scalar_value);
+#line 1635 "SequencePathModule.cs"
+                int csharp2cuda_temp_536 = (first)->count;
+#line 1635 "SequencePathModule.cs"
+                float csharp2cuda_temp_537 = mathblocks_sequence_sign_change_value(a, csharp2cuda_temp_536, ((opcode) == (30)));
+                (*(csharp2cuda_temp_535) = csharp2cuda_temp_537);
             }
-#line 1619 "SequencePathModule.cs"
+#line 1636 "SequencePathModule.cs"
             break;
-#line 1620 "SequencePathModule.cs"
+#line 1637 "SequencePathModule.cs"
         case 32:
-#line 1621 "SequencePathModule.cs"
+#line 1638 "SequencePathModule.cs"
             if (((thread) == (0)))
-#line 1622 "SequencePathModule.cs"
+#line 1639 "SequencePathModule.cs"
             {
-#line 1623 "SequencePathModule.cs"
+#line 1640 "SequencePathModule.cs"
                 int state_count = 0;
-#line 1624 "SequencePathModule.cs"
-#line 1624 "SequencePathModule.cs"
-                float csharp2cuda_temp_529 = (second)->scalar_value;
-#line 1624 "SequencePathModule.cs"
-                int* csharp2cuda_temp_530 = &(state_count);
-#line 1624 "SequencePathModule.cs"
-                bool csharp2cuda_temp_531 = mathblocks_sequence_positive_integer(csharp2cuda_temp_529, csharp2cuda_temp_530);
-#line 1624 "SequencePathModule.cs"
-                bool csharp2cuda_temp_532;
-#line 1624 "SequencePathModule.cs"
-                if (!((!(csharp2cuda_temp_531))))
+#line 1641 "SequencePathModule.cs"
+#line 1641 "SequencePathModule.cs"
+                float csharp2cuda_temp_538 = (second)->scalar_value;
+#line 1641 "SequencePathModule.cs"
+                int* csharp2cuda_temp_539 = &(state_count);
+#line 1641 "SequencePathModule.cs"
+                bool csharp2cuda_temp_540 = mathblocks_sequence_positive_integer(csharp2cuda_temp_538, csharp2cuda_temp_539);
+#line 1641 "SequencePathModule.cs"
+                bool csharp2cuda_temp_541;
+#line 1641 "SequencePathModule.cs"
+                if (!((!(csharp2cuda_temp_540))))
                 {
-#line 1624 "SequencePathModule.cs"
-                    csharp2cuda_temp_532 = ((state_count) > (mathblocks_limit_state_count()));
+#line 1641 "SequencePathModule.cs"
+                    csharp2cuda_temp_541 = ((state_count) > (mathblocks_limit_state_count()));
                 }
                 else
                 {
-#line 1624 "SequencePathModule.cs"
-                    csharp2cuda_temp_532 = true;
+#line 1641 "SequencePathModule.cs"
+                    csharp2cuda_temp_541 = true;
                 }
-                if (csharp2cuda_temp_532)
-#line 1625 "SequencePathModule.cs"
+                if (csharp2cuda_temp_541)
+#line 1642 "SequencePathModule.cs"
                 {
-#line 1626 "SequencePathModule.cs"
-#line 1626 "SequencePathModule.cs"
-                    int* csharp2cuda_temp_533 = &((output)->valid);
-                    (*(csharp2cuda_temp_533) = 0);
+#line 1643 "SequencePathModule.cs"
+#line 1643 "SequencePathModule.cs"
+                    int* csharp2cuda_temp_542 = &((output)->valid);
+                    (*(csharp2cuda_temp_542) = 0);
                 }
                 else
-#line 1629 "SequencePathModule.cs"
+#line 1646 "SequencePathModule.cs"
                 {
-#line 1630 "SequencePathModule.cs"
-                    mathblocks_sequence_set_matrix_shape(output, state_count, state_count);
-#line 1631 "SequencePathModule.cs"
+#line 1647 "SequencePathModule.cs"
+#line 1647 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_543 = mathblocks_sequence_set_matrix_shape(output, state_count, state_count);
+                    if ((!(csharp2cuda_temp_543)))
                     {
-#line 1631 "SequencePathModule.cs"
+#line 1648 "SequencePathModule.cs"
+                        break;
+                    }
+#line 1649 "SequencePathModule.cs"
+                    {
+#line 1649 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1631 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_535 = (output)->valid;
-#line 1631 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_536;
-#line 1631 "SequencePathModule.cs"
-                            if (csharp2cuda_temp_535)
+#line 1649 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_545 = (output)->valid;
+#line 1649 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_546;
+#line 1649 "SequencePathModule.cs"
+                            if (csharp2cuda_temp_545)
                             {
-#line 1631 "SequencePathModule.cs"
-                                int csharp2cuda_temp_537 = (output)->count;
-#line 1631 "SequencePathModule.cs"
-                                csharp2cuda_temp_536 = ((index) < (csharp2cuda_temp_537));
+#line 1649 "SequencePathModule.cs"
+                                int csharp2cuda_temp_547 = (output)->count;
+#line 1649 "SequencePathModule.cs"
+                                csharp2cuda_temp_546 = ((index) < (csharp2cuda_temp_547));
                             }
                             else
                             {
-#line 1631 "SequencePathModule.cs"
-                                csharp2cuda_temp_536 = false;
+#line 1649 "SequencePathModule.cs"
+                                csharp2cuda_temp_546 = false;
                             }
-                            if (!(csharp2cuda_temp_536))
+                            if (!(csharp2cuda_temp_546))
                                 break;
-#line 1632 "SequencePathModule.cs"
-#line 1632 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_538 = &((result)[index]);
-                            (*(csharp2cuda_temp_538) = 0.0f);
-#line 1631 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_534 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_534));
+#line 1650 "SequencePathModule.cs"
+#line 1650 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_548 = &((result)[index]);
+                            (*(csharp2cuda_temp_548) = 0.0f);
+#line 1649 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_544 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_544));
                         }
                     }
-#line 1633 "SequencePathModule.cs"
+#line 1651 "SequencePathModule.cs"
                     {
-#line 1633 "SequencePathModule.cs"
+#line 1651 "SequencePathModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1633 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_540 = (output)->valid;
-#line 1633 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_541;
-#line 1633 "SequencePathModule.cs"
-                            if (csharp2cuda_temp_540)
+#line 1651 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_550 = (output)->valid;
+#line 1651 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_551;
+#line 1651 "SequencePathModule.cs"
+                            if (csharp2cuda_temp_550)
                             {
-#line 1633 "SequencePathModule.cs"
-                                int csharp2cuda_temp_542 = (first)->count;
-#line 1633 "SequencePathModule.cs"
-                                csharp2cuda_temp_541 = ((index) < (csharp2cuda_temp_542));
+#line 1651 "SequencePathModule.cs"
+                                int csharp2cuda_temp_552 = (first)->count;
+#line 1651 "SequencePathModule.cs"
+                                csharp2cuda_temp_551 = ((index) < (csharp2cuda_temp_552));
                             }
                             else
                             {
-#line 1633 "SequencePathModule.cs"
-                                csharp2cuda_temp_541 = false;
+#line 1651 "SequencePathModule.cs"
+                                csharp2cuda_temp_551 = false;
                             }
-                            if (!(csharp2cuda_temp_541))
+                            if (!(csharp2cuda_temp_551))
                                 break;
-#line 1634 "SequencePathModule.cs"
+#line 1652 "SequencePathModule.cs"
                             {
-#line 1635 "SequencePathModule.cs"
+#line 1653 "SequencePathModule.cs"
                                 int state = 0;
-#line 1636 "SequencePathModule.cs"
-#line 1636 "SequencePathModule.cs"
-                                float csharp2cuda_temp_543 = (a)[index];
-#line 1636 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_544 = &(state);
-#line 1636 "SequencePathModule.cs"
-                                bool csharp2cuda_temp_545 = mathblocks_nonnegative_integer(csharp2cuda_temp_543, csharp2cuda_temp_544);
-#line 1636 "SequencePathModule.cs"
-                                bool csharp2cuda_temp_546;
-#line 1636 "SequencePathModule.cs"
-                                if (!((!(csharp2cuda_temp_545))))
+#line 1654 "SequencePathModule.cs"
+#line 1654 "SequencePathModule.cs"
+                                float csharp2cuda_temp_553 = (a)[index];
+#line 1654 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_554 = &(state);
+#line 1654 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_555 = mathblocks_nonnegative_integer(csharp2cuda_temp_553, csharp2cuda_temp_554);
+#line 1654 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_556;
+#line 1654 "SequencePathModule.cs"
+                                if (!((!(csharp2cuda_temp_555))))
                                 {
-#line 1636 "SequencePathModule.cs"
-                                    csharp2cuda_temp_546 = ((state) >= (state_count));
+#line 1654 "SequencePathModule.cs"
+                                    csharp2cuda_temp_556 = ((state) >= (state_count));
                                 }
                                 else
                                 {
-#line 1636 "SequencePathModule.cs"
-                                    csharp2cuda_temp_546 = true;
+#line 1654 "SequencePathModule.cs"
+                                    csharp2cuda_temp_556 = true;
                                 }
-                                if (csharp2cuda_temp_546)
+                                if (csharp2cuda_temp_556)
                                 {
-#line 1637 "SequencePathModule.cs"
-#line 1637 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_547 = &((output)->valid);
-                                    (*(csharp2cuda_temp_547) = 0);
+#line 1655 "SequencePathModule.cs"
+#line 1655 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_557 = &((output)->valid);
+                                    (*(csharp2cuda_temp_557) = 0);
                                 }
                             }
-#line 1633 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_539 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_539));
+#line 1651 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_549 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_549));
                         }
                     }
-#line 1639 "SequencePathModule.cs"
+#line 1657 "SequencePathModule.cs"
                     {
-#line 1639 "SequencePathModule.cs"
+#line 1657 "SequencePathModule.cs"
                         int index = 1;
                         while (true)
                         {
-#line 1639 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_549 = (output)->valid;
-#line 1639 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_550;
-#line 1639 "SequencePathModule.cs"
-                            if (csharp2cuda_temp_549)
+#line 1657 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_559 = (output)->valid;
+#line 1657 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_560;
+#line 1657 "SequencePathModule.cs"
+                            if (csharp2cuda_temp_559)
                             {
-#line 1639 "SequencePathModule.cs"
-                                int csharp2cuda_temp_551 = (first)->count;
-#line 1639 "SequencePathModule.cs"
-                                csharp2cuda_temp_550 = ((index) < (csharp2cuda_temp_551));
+#line 1657 "SequencePathModule.cs"
+                                int csharp2cuda_temp_561 = (first)->count;
+#line 1657 "SequencePathModule.cs"
+                                csharp2cuda_temp_560 = ((index) < (csharp2cuda_temp_561));
                             }
                             else
                             {
-#line 1639 "SequencePathModule.cs"
-                                csharp2cuda_temp_550 = false;
+#line 1657 "SequencePathModule.cs"
+                                csharp2cuda_temp_560 = false;
                             }
-                            if (!(csharp2cuda_temp_550))
+                            if (!(csharp2cuda_temp_560))
                                 break;
-#line 1640 "SequencePathModule.cs"
-#line 1640 "SequencePathModule.cs"
-                            float csharp2cuda_temp_552 = (a)[csharp2cuda_i32_sub(index, 1)];
-#line 1640 "SequencePathModule.cs"
-                            float csharp2cuda_temp_553 = (a)[index];
-#line 1640 "SequencePathModule.cs"
-                            float* csharp2cuda_temp_554 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_f64_to_i32(csharp2cuda_temp_552), state_count), csharp2cuda_f64_to_i32(csharp2cuda_temp_553))]);
-#line 1640 "SequencePathModule.cs"
-                            float csharp2cuda_temp_555 = *(csharp2cuda_temp_554);
-                            (*(csharp2cuda_temp_554) = __fadd_rn(csharp2cuda_temp_555, 1.0f));
-#line 1639 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_548 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_548));
+#line 1658 "SequencePathModule.cs"
+#line 1658 "SequencePathModule.cs"
+                            float csharp2cuda_temp_562 = (a)[csharp2cuda_i32_sub(index, 1)];
+#line 1658 "SequencePathModule.cs"
+                            float csharp2cuda_temp_563 = (a)[index];
+#line 1658 "SequencePathModule.cs"
+                            float* csharp2cuda_temp_564 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_f64_to_i32(csharp2cuda_temp_562), state_count), csharp2cuda_f64_to_i32(csharp2cuda_temp_563))]);
+#line 1658 "SequencePathModule.cs"
+                            float csharp2cuda_temp_565 = *(csharp2cuda_temp_564);
+                            (*(csharp2cuda_temp_564) = __fadd_rn(csharp2cuda_temp_565, 1.0f));
+#line 1657 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_558 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_558));
                         }
                     }
                 }
             }
-#line 1643 "SequencePathModule.cs"
+#line 1661 "SequencePathModule.cs"
             break;
-#line 1650 "SequencePathModule.cs"
+#line 1668 "SequencePathModule.cs"
         case 33:
         case 34:
         case 35:
         case 36:
-#line 1654 "SequencePathModule.cs"
+#line 1672 "SequencePathModule.cs"
             {
-#line 1655 "SequencePathModule.cs"
+#line 1673 "SequencePathModule.cs"
                 bool shift_forward = ((opcode) < (35));
-#line 1656 "SequencePathModule.cs"
-                int csharp2cuda_temp_556 = csharp2cuda_i32_rem(opcode, 2);
-#line 1656 "SequencePathModule.cs"
-                bool shift_sibling = ((csharp2cuda_temp_556) == (0));
-#line 1657 "SequencePathModule.cs"
-                MathBlockSlot* csharp2cuda_temp_557;
-#line 1657 "SequencePathModule.cs"
+#line 1674 "SequencePathModule.cs"
+                int csharp2cuda_temp_566 = csharp2cuda_i32_rem(opcode, 2);
+#line 1674 "SequencePathModule.cs"
+                bool shift_sibling = ((csharp2cuda_temp_566) == (0));
+#line 1675 "SequencePathModule.cs"
+                MathBlockSlot* csharp2cuda_temp_567;
+#line 1675 "SequencePathModule.cs"
                 if (((input_count) > (3)))
                 {
-#line 1657 "SequencePathModule.cs"
-                    csharp2cuda_temp_557 = (inputs)[3];
+#line 1675 "SequencePathModule.cs"
+                    csharp2cuda_temp_567 = (inputs)[3];
                 }
                 else
                 {
-#line 1657 "SequencePathModule.cs"
-                    csharp2cuda_temp_557 = ((MathBlockSlot*)(nullptr));
+#line 1675 "SequencePathModule.cs"
+                    csharp2cuda_temp_567 = ((MathBlockSlot*)(nullptr));
                 }
-#line 1657 "SequencePathModule.cs"
-                const MathBlockSlot* shift_offset_input = csharp2cuda_temp_557;
-#line 1658 "SequencePathModule.cs"
-                MathBlockSlot* csharp2cuda_temp_558;
-#line 1658 "SequencePathModule.cs"
+#line 1675 "SequencePathModule.cs"
+                const MathBlockSlot* shift_offset_input = csharp2cuda_temp_567;
+#line 1676 "SequencePathModule.cs"
+                MathBlockSlot* csharp2cuda_temp_568;
+#line 1676 "SequencePathModule.cs"
                 if (((input_count) > (4)))
                 {
-#line 1658 "SequencePathModule.cs"
-                    csharp2cuda_temp_558 = (inputs)[4];
+#line 1676 "SequencePathModule.cs"
+                    csharp2cuda_temp_568 = (inputs)[4];
                 }
                 else
                 {
-#line 1658 "SequencePathModule.cs"
-                    csharp2cuda_temp_558 = ((MathBlockSlot*)(nullptr));
+#line 1676 "SequencePathModule.cs"
+                    csharp2cuda_temp_568 = ((MathBlockSlot*)(nullptr));
                 }
-#line 1658 "SequencePathModule.cs"
-                const MathBlockSlot* shift_fill_input = csharp2cuda_temp_558;
-#line 1659 "SequencePathModule.cs"
-                unsigned long long csharp2cuda_temp_559 = (second)->data_pointer;
-#line 1659 "SequencePathModule.cs"
-                const int* shift_flags = ((int*)(csharp2cuda_temp_559));
-#line 1660 "SequencePathModule.cs"
-                unsigned long long csharp2cuda_temp_560 = (third)->data_pointer;
-#line 1660 "SequencePathModule.cs"
-                const float* shift_counts = ((float*)(csharp2cuda_temp_560));
-#line 1661 "SequencePathModule.cs"
-                unsigned long long csharp2cuda_temp_561 = (output)->data_pointer;
-#line 1661 "SequencePathModule.cs"
-                int* shift_boolean = ((int*)(csharp2cuda_temp_561));
-#line 1662 "SequencePathModule.cs"
+#line 1676 "SequencePathModule.cs"
+                const MathBlockSlot* shift_fill_input = csharp2cuda_temp_568;
+#line 1677 "SequencePathModule.cs"
+                unsigned long long csharp2cuda_temp_569 = (second)->data_pointer;
+#line 1677 "SequencePathModule.cs"
+                const int* shift_flags = ((int*)(csharp2cuda_temp_569));
+#line 1678 "SequencePathModule.cs"
+                unsigned long long csharp2cuda_temp_570 = (third)->data_pointer;
+#line 1678 "SequencePathModule.cs"
+                const float* shift_counts = ((float*)(csharp2cuda_temp_570));
+#line 1679 "SequencePathModule.cs"
+                unsigned long long csharp2cuda_temp_571 = (output)->data_pointer;
+#line 1679 "SequencePathModule.cs"
+                int* shift_boolean = ((int*)(csharp2cuda_temp_571));
+#line 1680 "SequencePathModule.cs"
                 int shift_rows = (first)->count;
-#line 1663 "SequencePathModule.cs"
-                if (((thread) == (0)))
-#line 1664 "SequencePathModule.cs"
+#line 1681 "SequencePathModule.cs"
+#line 1681 "SequencePathModule.cs"
+                bool csharp2cuda_temp_572 = mathblocks_sequence_set_vector_shape(output, shift_rows);
+                if ((!(csharp2cuda_temp_572)))
                 {
-#line 1665 "SequencePathModule.cs"
-                    mathblocks_sequence_set_vector_shape(output, shift_rows);
-#line 1666 "SequencePathModule.cs"
-                    float csharp2cuda_temp_562;
-#line 1666 "SequencePathModule.cs"
+#line 1682 "SequencePathModule.cs"
+                    break;
+                }
+#line 1683 "SequencePathModule.cs"
+                if (((thread) == (0)))
+#line 1684 "SequencePathModule.cs"
+                {
+#line 1685 "SequencePathModule.cs"
+                    float csharp2cuda_temp_573;
+#line 1685 "SequencePathModule.cs"
                     if (((((void*)(shift_offset_input))) == (((void*)(nullptr)))))
                     {
-#line 1666 "SequencePathModule.cs"
-                        csharp2cuda_temp_562 = 0.0f;
+#line 1685 "SequencePathModule.cs"
+                        csharp2cuda_temp_573 = 0.0f;
                     }
                     else
                     {
-#line 1666 "SequencePathModule.cs"
-                        csharp2cuda_temp_562 = (shift_offset_input)->scalar_value;
+#line 1685 "SequencePathModule.cs"
+                        csharp2cuda_temp_573 = (shift_offset_input)->scalar_value;
                     }
-#line 1666 "SequencePathModule.cs"
-                    float shift_offset_value = csharp2cuda_temp_562;
-#line 1667 "SequencePathModule.cs"
-#line 1667 "SequencePathModule.cs"
-                    int csharp2cuda_temp_563;
-#line 1667 "SequencePathModule.cs"
+#line 1685 "SequencePathModule.cs"
+                    float shift_offset_value = csharp2cuda_temp_573;
+#line 1686 "SequencePathModule.cs"
+#line 1686 "SequencePathModule.cs"
+                    int csharp2cuda_temp_574;
+#line 1686 "SequencePathModule.cs"
                     if (shift_sibling)
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_563 = 4;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_574 = 4;
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_563 = 5;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_574 = 5;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_564;
-#line 1667 "SequencePathModule.cs"
-                    if (!(((input_count) != (csharp2cuda_temp_563))))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_575;
+#line 1686 "SequencePathModule.cs"
+                    if (!(((input_count) != (csharp2cuda_temp_574))))
                     {
-#line 1667 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_565 = (shift_offset_input)->valid;
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_564 = (!(csharp2cuda_temp_565));
+#line 1686 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_576 = (shift_offset_input)->valid;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_575 = (!(csharp2cuda_temp_576));
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_564 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_575 = true;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_566;
-#line 1667 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_564))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_577;
+#line 1686 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_575))
                     {
-#line 1667 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_567;
-#line 1667 "SequencePathModule.cs"
+#line 1686 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_578;
+#line 1686 "SequencePathModule.cs"
                         if ((!(shift_sibling)))
                         {
-#line 1667 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_568 = (shift_fill_input)->valid;
-#line 1667 "SequencePathModule.cs"
-                            csharp2cuda_temp_567 = (!(csharp2cuda_temp_568));
+#line 1686 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_579 = (shift_fill_input)->valid;
+#line 1686 "SequencePathModule.cs"
+                            csharp2cuda_temp_578 = (!(csharp2cuda_temp_579));
                         }
                         else
                         {
-#line 1667 "SequencePathModule.cs"
-                            csharp2cuda_temp_567 = false;
+#line 1686 "SequencePathModule.cs"
+                            csharp2cuda_temp_578 = false;
                         }
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_566 = csharp2cuda_temp_567;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_577 = csharp2cuda_temp_578;
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_566 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_577 = true;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_569;
-#line 1667 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_566))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_580;
+#line 1686 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_577))
                     {
-#line 1668 "SequencePathModule.cs"
-                        int csharp2cuda_temp_570 = (second)->count;
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_569 = ((csharp2cuda_temp_570) != (shift_rows));
+#line 1687 "SequencePathModule.cs"
+                        int csharp2cuda_temp_581 = (second)->count;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_580 = ((csharp2cuda_temp_581) != (shift_rows));
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_569 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_580 = true;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_571;
-#line 1667 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_569))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_582;
+#line 1686 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_580))
                     {
-#line 1668 "SequencePathModule.cs"
-                        int csharp2cuda_temp_572 = (third)->count;
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_571 = ((csharp2cuda_temp_572) != (shift_rows));
+#line 1687 "SequencePathModule.cs"
+                        int csharp2cuda_temp_583 = (third)->count;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_582 = ((csharp2cuda_temp_583) != (shift_rows));
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_571 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_582 = true;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_573;
-#line 1667 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_571))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_584;
+#line 1686 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_582))
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_573 = (!(((shift_offset_value) >= (1.0f))));
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_584 = (!(((shift_offset_value) >= (1.0f))));
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_573 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_584 = true;
                     }
-#line 1667 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_574;
-#line 1667 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_573))
+#line 1686 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_585;
+#line 1686 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_584))
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_574 = ((shift_offset_value) != (truncf(shift_offset_value)));
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_585 = ((shift_offset_value) != (truncf(shift_offset_value)));
                     }
                     else
                     {
-#line 1667 "SequencePathModule.cs"
-                        csharp2cuda_temp_574 = true;
+#line 1686 "SequencePathModule.cs"
+                        csharp2cuda_temp_585 = true;
                     }
-                    if (csharp2cuda_temp_574)
+                    if (csharp2cuda_temp_585)
                     {
-#line 1670 "SequencePathModule.cs"
-#line 1670 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_575 = &((output)->valid);
-                        (*(csharp2cuda_temp_575) = 0);
+#line 1689 "SequencePathModule.cs"
+#line 1689 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_586 = &((output)->valid);
+                        (*(csharp2cuda_temp_586) = 0);
                     }
-#line 1671 "SequencePathModule.cs"
-#line 1671 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_576 = &((output)->scalar_value);
-#line 1671 "SequencePathModule.cs"
-                    float csharp2cuda_temp_577;
-#line 1671 "SequencePathModule.cs"
+#line 1690 "SequencePathModule.cs"
+#line 1690 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_587 = &((output)->scalar_value);
+#line 1690 "SequencePathModule.cs"
+                    float csharp2cuda_temp_588;
+#line 1690 "SequencePathModule.cs"
                     if (((shift_offset_value) < (((float)(shift_rows)))))
                     {
-#line 1671 "SequencePathModule.cs"
-                        csharp2cuda_temp_577 = shift_offset_value;
+#line 1690 "SequencePathModule.cs"
+                        csharp2cuda_temp_588 = shift_offset_value;
                     }
                     else
                     {
-#line 1671 "SequencePathModule.cs"
-                        csharp2cuda_temp_577 = ((float)(shift_rows));
+#line 1690 "SequencePathModule.cs"
+                        csharp2cuda_temp_588 = ((float)(shift_rows));
                     }
-                    (*(csharp2cuda_temp_576) = csharp2cuda_temp_577);
-                }
-#line 1673 "SequencePathModule.cs"
-                __syncthreads();
-#line 1674 "SequencePathModule.cs"
-                {
-#line 1674 "SequencePathModule.cs"
-                    int shift_index = thread;
-                    while (true)
-                    {
-#line 1674 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_580 = (output)->valid;
-#line 1674 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_581;
-#line 1674 "SequencePathModule.cs"
-                        if (csharp2cuda_temp_580)
-                        {
-#line 1674 "SequencePathModule.cs"
-                            csharp2cuda_temp_581 = ((shift_index) < (shift_rows));
-                        }
-                        else
-                        {
-#line 1674 "SequencePathModule.cs"
-                            csharp2cuda_temp_581 = false;
-                        }
-                        if (!(csharp2cuda_temp_581))
-                            break;
-#line 1675 "SequencePathModule.cs"
-                        {
-#line 1676 "SequencePathModule.cs"
-                            float shift_count_value = (shift_counts)[shift_index];
-#line 1677 "SequencePathModule.cs"
-#line 1677 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_582;
-#line 1677 "SequencePathModule.cs"
-                            if (!((!(((shift_count_value) >= (0.0f))))))
-                            {
-#line 1677 "SequencePathModule.cs"
-                                csharp2cuda_temp_582 = ((shift_count_value) != (truncf(shift_count_value)));
-                            }
-                            else
-                            {
-#line 1677 "SequencePathModule.cs"
-                                csharp2cuda_temp_582 = true;
-                            }
-#line 1677 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_583;
-#line 1677 "SequencePathModule.cs"
-                            if (!(csharp2cuda_temp_582))
-                            {
-#line 1677 "SequencePathModule.cs"
-                                csharp2cuda_temp_583 = (!(isfinite(shift_count_value)));
-                            }
-                            else
-                            {
-#line 1677 "SequencePathModule.cs"
-                                csharp2cuda_temp_583 = true;
-                            }
-                            if (csharp2cuda_temp_583)
-                            {
-#line 1678 "SequencePathModule.cs"
-                                atomicExch(&((output)->valid), 0);
-                            }
-                        }
-#line 1674 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_578 = &(shift_index);
-#line 1674 "SequencePathModule.cs"
-                        int csharp2cuda_temp_579 = *(csharp2cuda_temp_578);
-                        (*(csharp2cuda_temp_578) = csharp2cuda_i32_add(csharp2cuda_temp_579, blockDim.x));
-                    }
-                }
-#line 1680 "SequencePathModule.cs"
-                __syncthreads();
-#line 1681 "SequencePathModule.cs"
-                float csharp2cuda_temp_584 = (output)->scalar_value;
-#line 1681 "SequencePathModule.cs"
-                int shift_offset = csharp2cuda_f64_to_i32(csharp2cuda_temp_584);
-#line 1682 "SequencePathModule.cs"
-                float shift_fill = 0.0f;
-#line 1683 "SequencePathModule.cs"
-#line 1683 "SequencePathModule.cs"
-                bool csharp2cuda_temp_585 = (output)->valid;
-#line 1683 "SequencePathModule.cs"
-                bool csharp2cuda_temp_586;
-#line 1683 "SequencePathModule.cs"
-                if (csharp2cuda_temp_585)
-                {
-#line 1683 "SequencePathModule.cs"
-                    csharp2cuda_temp_586 = (!(shift_sibling));
-                }
-                else
-                {
-#line 1683 "SequencePathModule.cs"
-                    csharp2cuda_temp_586 = false;
-                }
-                if (csharp2cuda_temp_586)
-                {
-#line 1684 "SequencePathModule.cs"
-#line 1684 "SequencePathModule.cs"
-                    float* csharp2cuda_temp_587 = &(shift_fill);
-#line 1684 "SequencePathModule.cs"
-                    float csharp2cuda_temp_588 = (shift_fill_input)->scalar_value;
                     (*(csharp2cuda_temp_587) = csharp2cuda_temp_588);
                 }
-#line 1685 "SequencePathModule.cs"
+#line 1692 "SequencePathModule.cs"
+                __syncthreads();
+#line 1693 "SequencePathModule.cs"
                 {
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                     int shift_index = thread;
                     while (true)
                     {
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                         bool csharp2cuda_temp_591 = (output)->valid;
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                         bool csharp2cuda_temp_592;
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                         if (csharp2cuda_temp_591)
                         {
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                             csharp2cuda_temp_592 = ((shift_index) < (shift_rows));
                         }
                         else
                         {
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                             csharp2cuda_temp_592 = false;
                         }
                         if (!(csharp2cuda_temp_592))
                             break;
-#line 1686 "SequencePathModule.cs"
+#line 1694 "SequencePathModule.cs"
                         {
-#line 1687 "SequencePathModule.cs"
-                            bool shift_available = false;
-#line 1688 "SequencePathModule.cs"
-                            int shift_source = 0;
-#line 1689 "SequencePathModule.cs"
-                            if (shift_forward)
-#line 1690 "SequencePathModule.cs"
+#line 1695 "SequencePathModule.cs"
+                            float shift_count_value = (shift_counts)[shift_index];
+#line 1696 "SequencePathModule.cs"
+#line 1696 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_593;
+#line 1696 "SequencePathModule.cs"
+                            if (!((!(((shift_count_value) >= (0.0f))))))
                             {
-#line 1691 "SequencePathModule.cs"
-                                if (((shift_index) < (csharp2cuda_i32_sub(shift_rows, shift_offset))))
-#line 1692 "SequencePathModule.cs"
-                                {
-#line 1693 "SequencePathModule.cs"
-#line 1693 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_593 = &(shift_source);
-                                    (*(csharp2cuda_temp_593) = csharp2cuda_i32_add(shift_index, shift_offset));
-#line 1694 "SequencePathModule.cs"
-#line 1694 "SequencePathModule.cs"
-                                    bool* csharp2cuda_temp_594 = &(shift_available);
-#line 1694 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_595 = (shift_counts)[shift_source];
-#line 1694 "SequencePathModule.cs"
-                                    bool csharp2cuda_temp_596;
-#line 1694 "SequencePathModule.cs"
-                                    if (((csharp2cuda_temp_595) >= (((float)(shift_offset)))))
-                                    {
-#line 1694 "SequencePathModule.cs"
-                                        csharp2cuda_temp_596 = (shift_flags)[shift_source];
-                                    }
-                                    else
-                                    {
-#line 1694 "SequencePathModule.cs"
-                                        csharp2cuda_temp_596 = false;
-                                    }
-                                    (*(csharp2cuda_temp_594) = csharp2cuda_temp_596);
-                                }
+#line 1696 "SequencePathModule.cs"
+                                csharp2cuda_temp_593 = ((shift_count_value) != (truncf(shift_count_value)));
                             }
                             else
+                            {
+#line 1696 "SequencePathModule.cs"
+                                csharp2cuda_temp_593 = true;
+                            }
+#line 1696 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_594;
+#line 1696 "SequencePathModule.cs"
+                            if (!(csharp2cuda_temp_593))
+                            {
+#line 1696 "SequencePathModule.cs"
+                                csharp2cuda_temp_594 = (!(isfinite(shift_count_value)));
+                            }
+                            else
+                            {
+#line 1696 "SequencePathModule.cs"
+                                csharp2cuda_temp_594 = true;
+                            }
+                            if (csharp2cuda_temp_594)
                             {
 #line 1697 "SequencePathModule.cs"
-                                if (((shift_index) >= (shift_offset)))
-#line 1698 "SequencePathModule.cs"
-                                {
-#line 1699 "SequencePathModule.cs"
-#line 1699 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_597 = &(shift_source);
-                                    (*(csharp2cuda_temp_597) = csharp2cuda_i32_sub(shift_index, shift_offset));
-#line 1700 "SequencePathModule.cs"
-#line 1700 "SequencePathModule.cs"
-                                    bool* csharp2cuda_temp_598 = &(shift_available);
-#line 1700 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_599 = (shift_counts)[shift_index];
-#line 1700 "SequencePathModule.cs"
-                                    bool csharp2cuda_temp_600;
-#line 1700 "SequencePathModule.cs"
-                                    if (((csharp2cuda_temp_599) >= (((float)(shift_offset)))))
-                                    {
-#line 1700 "SequencePathModule.cs"
-                                        csharp2cuda_temp_600 = (shift_flags)[shift_source];
-                                    }
-                                    else
-                                    {
-#line 1700 "SequencePathModule.cs"
-                                        csharp2cuda_temp_600 = false;
-                                    }
-                                    (*(csharp2cuda_temp_598) = csharp2cuda_temp_600);
-                                }
-                            }
-#line 1702 "SequencePathModule.cs"
-                            if (shift_sibling)
-                            {
-#line 1703 "SequencePathModule.cs"
-#line 1703 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_601 = &((shift_boolean)[shift_index]);
-                                (*(csharp2cuda_temp_601) = shift_available);
-                            }
-                            else
-                            {
-#line 1705 "SequencePathModule.cs"
-#line 1705 "SequencePathModule.cs"
-                                float* csharp2cuda_temp_602 = &((result)[shift_index]);
-#line 1705 "SequencePathModule.cs"
-                                float csharp2cuda_temp_603;
-#line 1705 "SequencePathModule.cs"
-                                if (shift_available)
-                                {
-#line 1705 "SequencePathModule.cs"
-                                    csharp2cuda_temp_603 = (a)[shift_source];
-                                }
-                                else
-                                {
-#line 1705 "SequencePathModule.cs"
-                                    csharp2cuda_temp_603 = shift_fill;
-                                }
-                                (*(csharp2cuda_temp_602) = csharp2cuda_temp_603);
+                                atomicExch(&((output)->valid), 0);
                             }
                         }
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                         int* csharp2cuda_temp_589 = &(shift_index);
-#line 1685 "SequencePathModule.cs"
+#line 1693 "SequencePathModule.cs"
                         int csharp2cuda_temp_590 = *(csharp2cuda_temp_589);
                         (*(csharp2cuda_temp_589) = csharp2cuda_i32_add(csharp2cuda_temp_590, blockDim.x));
                     }
                 }
+#line 1699 "SequencePathModule.cs"
+                __syncthreads();
+#line 1700 "SequencePathModule.cs"
+                float csharp2cuda_temp_595 = (output)->scalar_value;
+#line 1700 "SequencePathModule.cs"
+                int shift_offset = csharp2cuda_f64_to_i32(csharp2cuda_temp_595);
+#line 1701 "SequencePathModule.cs"
+                float shift_fill = 0.0f;
+#line 1702 "SequencePathModule.cs"
+#line 1702 "SequencePathModule.cs"
+                bool csharp2cuda_temp_596 = (output)->valid;
+#line 1702 "SequencePathModule.cs"
+                bool csharp2cuda_temp_597;
+#line 1702 "SequencePathModule.cs"
+                if (csharp2cuda_temp_596)
+                {
+#line 1702 "SequencePathModule.cs"
+                    csharp2cuda_temp_597 = (!(shift_sibling));
+                }
+                else
+                {
+#line 1702 "SequencePathModule.cs"
+                    csharp2cuda_temp_597 = false;
+                }
+                if (csharp2cuda_temp_597)
+                {
+#line 1703 "SequencePathModule.cs"
+#line 1703 "SequencePathModule.cs"
+                    float* csharp2cuda_temp_598 = &(shift_fill);
+#line 1703 "SequencePathModule.cs"
+                    float csharp2cuda_temp_599 = (shift_fill_input)->scalar_value;
+                    (*(csharp2cuda_temp_598) = csharp2cuda_temp_599);
+                }
+#line 1704 "SequencePathModule.cs"
+                {
+#line 1704 "SequencePathModule.cs"
+                    int shift_index = thread;
+                    while (true)
+                    {
+#line 1704 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_602 = (output)->valid;
+#line 1704 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_603;
+#line 1704 "SequencePathModule.cs"
+                        if (csharp2cuda_temp_602)
+                        {
+#line 1704 "SequencePathModule.cs"
+                            csharp2cuda_temp_603 = ((shift_index) < (shift_rows));
+                        }
+                        else
+                        {
+#line 1704 "SequencePathModule.cs"
+                            csharp2cuda_temp_603 = false;
+                        }
+                        if (!(csharp2cuda_temp_603))
+                            break;
+#line 1705 "SequencePathModule.cs"
+                        {
+#line 1706 "SequencePathModule.cs"
+                            bool shift_available = false;
 #line 1707 "SequencePathModule.cs"
+                            int shift_source = 0;
+#line 1708 "SequencePathModule.cs"
+                            if (shift_forward)
+#line 1709 "SequencePathModule.cs"
+                            {
+#line 1710 "SequencePathModule.cs"
+                                if (((shift_index) < (csharp2cuda_i32_sub(shift_rows, shift_offset))))
+#line 1711 "SequencePathModule.cs"
+                                {
+#line 1712 "SequencePathModule.cs"
+#line 1712 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_604 = &(shift_source);
+                                    (*(csharp2cuda_temp_604) = csharp2cuda_i32_add(shift_index, shift_offset));
+#line 1713 "SequencePathModule.cs"
+#line 1713 "SequencePathModule.cs"
+                                    bool* csharp2cuda_temp_605 = &(shift_available);
+#line 1713 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_606 = (shift_counts)[shift_source];
+#line 1713 "SequencePathModule.cs"
+                                    bool csharp2cuda_temp_607;
+#line 1713 "SequencePathModule.cs"
+                                    if (((csharp2cuda_temp_606) >= (((float)(shift_offset)))))
+                                    {
+#line 1713 "SequencePathModule.cs"
+                                        csharp2cuda_temp_607 = (shift_flags)[shift_source];
+                                    }
+                                    else
+                                    {
+#line 1713 "SequencePathModule.cs"
+                                        csharp2cuda_temp_607 = false;
+                                    }
+                                    (*(csharp2cuda_temp_605) = csharp2cuda_temp_607);
+                                }
+                            }
+                            else
+                            {
+#line 1716 "SequencePathModule.cs"
+                                if (((shift_index) >= (shift_offset)))
+#line 1717 "SequencePathModule.cs"
+                                {
+#line 1718 "SequencePathModule.cs"
+#line 1718 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_608 = &(shift_source);
+                                    (*(csharp2cuda_temp_608) = csharp2cuda_i32_sub(shift_index, shift_offset));
+#line 1719 "SequencePathModule.cs"
+#line 1719 "SequencePathModule.cs"
+                                    bool* csharp2cuda_temp_609 = &(shift_available);
+#line 1719 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_610 = (shift_counts)[shift_index];
+#line 1719 "SequencePathModule.cs"
+                                    bool csharp2cuda_temp_611;
+#line 1719 "SequencePathModule.cs"
+                                    if (((csharp2cuda_temp_610) >= (((float)(shift_offset)))))
+                                    {
+#line 1719 "SequencePathModule.cs"
+                                        csharp2cuda_temp_611 = (shift_flags)[shift_source];
+                                    }
+                                    else
+                                    {
+#line 1719 "SequencePathModule.cs"
+                                        csharp2cuda_temp_611 = false;
+                                    }
+                                    (*(csharp2cuda_temp_609) = csharp2cuda_temp_611);
+                                }
+                            }
+#line 1721 "SequencePathModule.cs"
+                            if (shift_sibling)
+                            {
+#line 1722 "SequencePathModule.cs"
+#line 1722 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_612 = &((shift_boolean)[shift_index]);
+                                (*(csharp2cuda_temp_612) = shift_available);
+                            }
+                            else
+                            {
+#line 1724 "SequencePathModule.cs"
+#line 1724 "SequencePathModule.cs"
+                                float* csharp2cuda_temp_613 = &((result)[shift_index]);
+#line 1724 "SequencePathModule.cs"
+                                float csharp2cuda_temp_614;
+#line 1724 "SequencePathModule.cs"
+                                if (shift_available)
+                                {
+#line 1724 "SequencePathModule.cs"
+                                    csharp2cuda_temp_614 = (a)[shift_source];
+                                }
+                                else
+                                {
+#line 1724 "SequencePathModule.cs"
+                                    csharp2cuda_temp_614 = shift_fill;
+                                }
+                                (*(csharp2cuda_temp_613) = csharp2cuda_temp_614);
+                            }
+                        }
+#line 1704 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_600 = &(shift_index);
+#line 1704 "SequencePathModule.cs"
+                        int csharp2cuda_temp_601 = *(csharp2cuda_temp_600);
+                        (*(csharp2cuda_temp_600) = csharp2cuda_i32_add(csharp2cuda_temp_601, blockDim.x));
+                    }
+                }
+#line 1726 "SequencePathModule.cs"
                 break;
             }
-#line 1709 "SequencePathModule.cs"
+#line 1728 "SequencePathModule.cs"
         case 37:
         case 38:
         case 39:
         case 40:
         case 41:
         case 42:
-#line 1715 "SequencePathModule.cs"
+#line 1734 "SequencePathModule.cs"
             mathblocks_sequence_offsets(opcode, inputs, input_count, output);
-#line 1716 "SequencePathModule.cs"
+#line 1735 "SequencePathModule.cs"
             break;
-#line 1724 "SequencePathModule.cs"
+#line 1743 "SequencePathModule.cs"
         case 43:
         case 44:
-#line 1726 "SequencePathModule.cs"
+#line 1745 "SequencePathModule.cs"
             {
-#line 1727 "SequencePathModule.cs"
-                MathBlockSlot* csharp2cuda_temp_604;
-#line 1727 "SequencePathModule.cs"
+#line 1746 "SequencePathModule.cs"
+                MathBlockSlot* csharp2cuda_temp_615;
+#line 1746 "SequencePathModule.cs"
                 if (((input_count) > (3)))
                 {
-#line 1727 "SequencePathModule.cs"
-                    csharp2cuda_temp_604 = (inputs)[3];
+#line 1746 "SequencePathModule.cs"
+                    csharp2cuda_temp_615 = (inputs)[3];
                 }
                 else
                 {
-#line 1727 "SequencePathModule.cs"
-                    csharp2cuda_temp_604 = ((MathBlockSlot*)(nullptr));
+#line 1746 "SequencePathModule.cs"
+                    csharp2cuda_temp_615 = ((MathBlockSlot*)(nullptr));
                 }
-#line 1727 "SequencePathModule.cs"
-                const MathBlockSlot* start_slot = csharp2cuda_temp_604;
-#line 1728 "SequencePathModule.cs"
-                MathBlockSlot* csharp2cuda_temp_605;
-#line 1728 "SequencePathModule.cs"
+#line 1746 "SequencePathModule.cs"
+                const MathBlockSlot* start_slot = csharp2cuda_temp_615;
+#line 1747 "SequencePathModule.cs"
+                MathBlockSlot* csharp2cuda_temp_616;
+#line 1747 "SequencePathModule.cs"
                 if (((input_count) > (4)))
                 {
-#line 1728 "SequencePathModule.cs"
-                    csharp2cuda_temp_605 = (inputs)[4];
+#line 1747 "SequencePathModule.cs"
+                    csharp2cuda_temp_616 = (inputs)[4];
                 }
                 else
                 {
-#line 1728 "SequencePathModule.cs"
-                    csharp2cuda_temp_605 = ((MathBlockSlot*)(nullptr));
+#line 1747 "SequencePathModule.cs"
+                    csharp2cuda_temp_616 = ((MathBlockSlot*)(nullptr));
                 }
-#line 1728 "SequencePathModule.cs"
-                const MathBlockSlot* end_slot = csharp2cuda_temp_605;
-#line 1729 "SequencePathModule.cs"
-                MathBlockSlot* csharp2cuda_temp_606;
-#line 1729 "SequencePathModule.cs"
+#line 1747 "SequencePathModule.cs"
+                const MathBlockSlot* end_slot = csharp2cuda_temp_616;
+#line 1748 "SequencePathModule.cs"
+                MathBlockSlot* csharp2cuda_temp_617;
+#line 1748 "SequencePathModule.cs"
                 if (((input_count) > (5)))
                 {
-#line 1729 "SequencePathModule.cs"
-                    csharp2cuda_temp_606 = (inputs)[5];
+#line 1748 "SequencePathModule.cs"
+                    csharp2cuda_temp_617 = (inputs)[5];
                 }
                 else
                 {
-#line 1729 "SequencePathModule.cs"
-                    csharp2cuda_temp_606 = ((MathBlockSlot*)(nullptr));
+#line 1748 "SequencePathModule.cs"
+                    csharp2cuda_temp_617 = ((MathBlockSlot*)(nullptr));
                 }
-#line 1729 "SequencePathModule.cs"
-                const MathBlockSlot* fill_slot = csharp2cuda_temp_606;
-#line 1730 "SequencePathModule.cs"
-                int* csharp2cuda_temp_607;
-#line 1730 "SequencePathModule.cs"
+#line 1748 "SequencePathModule.cs"
+                const MathBlockSlot* fill_slot = csharp2cuda_temp_617;
+#line 1749 "SequencePathModule.cs"
+                int* csharp2cuda_temp_618;
+#line 1749 "SequencePathModule.cs"
                 if (((((void*)(second))) == (((void*)(nullptr)))))
                 {
-#line 1730 "SequencePathModule.cs"
-                    csharp2cuda_temp_607 = ((int*)(nullptr));
+#line 1749 "SequencePathModule.cs"
+                    csharp2cuda_temp_618 = ((int*)(nullptr));
                 }
                 else
                 {
-#line 1730 "SequencePathModule.cs"
-                    unsigned long long csharp2cuda_temp_608 = (second)->data_pointer;
-#line 1730 "SequencePathModule.cs"
-                    csharp2cuda_temp_607 = ((int*)(csharp2cuda_temp_608));
+#line 1749 "SequencePathModule.cs"
+                    unsigned long long csharp2cuda_temp_619 = (second)->data_pointer;
+#line 1749 "SequencePathModule.cs"
+                    csharp2cuda_temp_618 = ((int*)(csharp2cuda_temp_619));
                 }
-#line 1730 "SequencePathModule.cs"
-                const int* available = csharp2cuda_temp_607;
-#line 1731 "SequencePathModule.cs"
-                float* csharp2cuda_temp_609;
-#line 1731 "SequencePathModule.cs"
+#line 1749 "SequencePathModule.cs"
+                const int* available = csharp2cuda_temp_618;
+#line 1750 "SequencePathModule.cs"
+                float* csharp2cuda_temp_620;
+#line 1750 "SequencePathModule.cs"
                 if (((((void*)(third))) == (((void*)(nullptr)))))
                 {
-#line 1731 "SequencePathModule.cs"
-                    csharp2cuda_temp_609 = ((float*)(nullptr));
+#line 1750 "SequencePathModule.cs"
+                    csharp2cuda_temp_620 = ((float*)(nullptr));
                 }
                 else
                 {
-#line 1731 "SequencePathModule.cs"
-                    unsigned long long csharp2cuda_temp_610 = (third)->data_pointer;
-#line 1731 "SequencePathModule.cs"
-                    csharp2cuda_temp_609 = ((float*)(csharp2cuda_temp_610));
+#line 1750 "SequencePathModule.cs"
+                    unsigned long long csharp2cuda_temp_621 = (third)->data_pointer;
+#line 1750 "SequencePathModule.cs"
+                    csharp2cuda_temp_620 = ((float*)(csharp2cuda_temp_621));
                 }
-#line 1731 "SequencePathModule.cs"
-                const float* counts = csharp2cuda_temp_609;
-#line 1732 "SequencePathModule.cs"
-                unsigned long long csharp2cuda_temp_611 = (output)->data_pointer;
-#line 1732 "SequencePathModule.cs"
-                int* flags = ((int*)(csharp2cuda_temp_611));
-#line 1733 "SequencePathModule.cs"
+#line 1750 "SequencePathModule.cs"
+                const float* counts = csharp2cuda_temp_620;
+#line 1751 "SequencePathModule.cs"
+                unsigned long long csharp2cuda_temp_622 = (output)->data_pointer;
+#line 1751 "SequencePathModule.cs"
+                int* flags = ((int*)(csharp2cuda_temp_622));
+#line 1752 "SequencePathModule.cs"
                 if (((thread) == (0)))
-#line 1734 "SequencePathModule.cs"
+#line 1753 "SequencePathModule.cs"
                 {
-#line 1735 "SequencePathModule.cs"
+#line 1754 "SequencePathModule.cs"
                     int count = (first)->count;
-#line 1736 "SequencePathModule.cs"
+#line 1755 "SequencePathModule.cs"
                     float start = (start_slot)->scalar_value;
-#line 1737 "SequencePathModule.cs"
+#line 1756 "SequencePathModule.cs"
                     float end = (end_slot)->scalar_value;
-#line 1738 "SequencePathModule.cs"
+#line 1757 "SequencePathModule.cs"
                     float fill = 0.0f;
-#line 1739 "SequencePathModule.cs"
+#line 1758 "SequencePathModule.cs"
                     if (((opcode) == (43)))
                     {
-#line 1740 "SequencePathModule.cs"
-#line 1740 "SequencePathModule.cs"
-                        float* csharp2cuda_temp_612 = &(fill);
-#line 1740 "SequencePathModule.cs"
-                        float csharp2cuda_temp_613 = (fill_slot)->scalar_value;
-                        (*(csharp2cuda_temp_612) = csharp2cuda_temp_613);
+#line 1759 "SequencePathModule.cs"
+#line 1759 "SequencePathModule.cs"
+                        float* csharp2cuda_temp_623 = &(fill);
+#line 1759 "SequencePathModule.cs"
+                        float csharp2cuda_temp_624 = (fill_slot)->scalar_value;
+                        (*(csharp2cuda_temp_623) = csharp2cuda_temp_624);
                     }
-#line 1741 "SequencePathModule.cs"
-                    mathblocks_sequence_set_vector_shape(output, count);
-#line 1742 "SequencePathModule.cs"
-#line 1742 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_614 = (start_slot)->valid;
-#line 1742 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_615;
-#line 1742 "SequencePathModule.cs"
-                    if (!((!(csharp2cuda_temp_614))))
+#line 1760 "SequencePathModule.cs"
+#line 1760 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_625 = mathblocks_sequence_set_vector_shape(output, count);
+                    if ((!(csharp2cuda_temp_625)))
                     {
-#line 1742 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_616 = (end_slot)->valid;
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_615 = (!(csharp2cuda_temp_616));
+#line 1761 "SequencePathModule.cs"
+                        break;
+                    }
+#line 1762 "SequencePathModule.cs"
+#line 1762 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_626 = (start_slot)->valid;
+#line 1762 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_627;
+#line 1762 "SequencePathModule.cs"
+                    if (!((!(csharp2cuda_temp_626))))
+                    {
+#line 1762 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_628 = (end_slot)->valid;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_627 = (!(csharp2cuda_temp_628));
                     }
                     else
                     {
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_615 = true;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_627 = true;
                     }
-#line 1742 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_617;
-#line 1742 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_615))
+#line 1762 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_629;
+#line 1762 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_627))
                     {
-#line 1742 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_618;
-#line 1742 "SequencePathModule.cs"
+#line 1762 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_630;
+#line 1762 "SequencePathModule.cs"
                         if (((opcode) == (43)))
                         {
-#line 1742 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_619 = (fill_slot)->valid;
-#line 1742 "SequencePathModule.cs"
-                            csharp2cuda_temp_618 = (!(csharp2cuda_temp_619));
+#line 1762 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_631 = (fill_slot)->valid;
+#line 1762 "SequencePathModule.cs"
+                            csharp2cuda_temp_630 = (!(csharp2cuda_temp_631));
                         }
                         else
                         {
-#line 1742 "SequencePathModule.cs"
-                            csharp2cuda_temp_618 = false;
+#line 1762 "SequencePathModule.cs"
+                            csharp2cuda_temp_630 = false;
                         }
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_617 = csharp2cuda_temp_618;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_629 = csharp2cuda_temp_630;
                     }
                     else
                     {
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_617 = true;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_629 = true;
                     }
-#line 1742 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_620;
-#line 1742 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_617))
+#line 1762 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_632;
+#line 1762 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_629))
                     {
-#line 1743 "SequencePathModule.cs"
-                        int csharp2cuda_temp_621 = (second)->count;
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_620 = ((csharp2cuda_temp_621) != (count));
+#line 1763 "SequencePathModule.cs"
+                        int csharp2cuda_temp_633 = (second)->count;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_632 = ((csharp2cuda_temp_633) != (count));
                     }
                     else
                     {
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_620 = true;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_632 = true;
                     }
-#line 1742 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_622;
-#line 1742 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_620))
+#line 1762 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_634;
+#line 1762 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_632))
                     {
-#line 1743 "SequencePathModule.cs"
-                        int csharp2cuda_temp_623 = (third)->count;
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_622 = ((csharp2cuda_temp_623) != (count));
+#line 1763 "SequencePathModule.cs"
+                        int csharp2cuda_temp_635 = (third)->count;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_634 = ((csharp2cuda_temp_635) != (count));
                     }
                     else
                     {
-#line 1742 "SequencePathModule.cs"
-                        csharp2cuda_temp_622 = true;
+#line 1762 "SequencePathModule.cs"
+                        csharp2cuda_temp_634 = true;
                     }
-                    if (csharp2cuda_temp_622)
-#line 1744 "SequencePathModule.cs"
+                    if (csharp2cuda_temp_634)
+#line 1764 "SequencePathModule.cs"
                     {
-#line 1745 "SequencePathModule.cs"
-#line 1745 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_624 = &((output)->valid);
-                        (*(csharp2cuda_temp_624) = 0);
+#line 1765 "SequencePathModule.cs"
+#line 1765 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_636 = &((output)->valid);
+                        (*(csharp2cuda_temp_636) = 0);
                     }
-#line 1747 "SequencePathModule.cs"
-#line 1747 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_625;
-#line 1747 "SequencePathModule.cs"
+#line 1767 "SequencePathModule.cs"
+#line 1767 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_637;
+#line 1767 "SequencePathModule.cs"
                     if (!((!(isfinite(start)))))
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_625 = (!(isfinite(end)));
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_637 = (!(isfinite(end)));
                     }
                     else
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_625 = true;
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_637 = true;
                     }
-#line 1747 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_626;
-#line 1747 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_625))
+#line 1767 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_638;
+#line 1767 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_637))
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_626 = ((start) != (floorf(start)));
-                    }
-                    else
-                    {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_626 = true;
-                    }
-#line 1747 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_627;
-#line 1747 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_626))
-                    {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_627 = ((end) != (floorf(end)));
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_638 = ((start) != (floorf(start)));
                     }
                     else
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_627 = true;
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_638 = true;
                     }
-#line 1747 "SequencePathModule.cs"
-                    bool csharp2cuda_temp_628;
-#line 1747 "SequencePathModule.cs"
-                    if (!(csharp2cuda_temp_627))
+#line 1767 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_639;
+#line 1767 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_638))
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_628 = ((start) > (end));
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_639 = ((end) != (floorf(end)));
                     }
                     else
                     {
-#line 1747 "SequencePathModule.cs"
-                        csharp2cuda_temp_628 = true;
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_639 = true;
                     }
-                    if (csharp2cuda_temp_628)
-#line 1749 "SequencePathModule.cs"
+#line 1767 "SequencePathModule.cs"
+                    bool csharp2cuda_temp_640;
+#line 1767 "SequencePathModule.cs"
+                    if (!(csharp2cuda_temp_639))
                     {
-#line 1750 "SequencePathModule.cs"
-#line 1750 "SequencePathModule.cs"
-                        int* csharp2cuda_temp_629 = &((output)->valid);
-                        (*(csharp2cuda_temp_629) = 0);
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_640 = ((start) > (end));
                     }
-#line 1752 "SequencePathModule.cs"
+                    else
                     {
-#line 1752 "SequencePathModule.cs"
+#line 1767 "SequencePathModule.cs"
+                        csharp2cuda_temp_640 = true;
+                    }
+                    if (csharp2cuda_temp_640)
+#line 1769 "SequencePathModule.cs"
+                    {
+#line 1770 "SequencePathModule.cs"
+#line 1770 "SequencePathModule.cs"
+                        int* csharp2cuda_temp_641 = &((output)->valid);
+                        (*(csharp2cuda_temp_641) = 0);
+                    }
+#line 1772 "SequencePathModule.cs"
+                    {
+#line 1772 "SequencePathModule.cs"
                         int row = 0;
                         while (true)
                         {
-#line 1752 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_631 = (output)->valid;
-#line 1752 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_632;
-#line 1752 "SequencePathModule.cs"
-                            if (csharp2cuda_temp_631)
+#line 1772 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_643 = (output)->valid;
+#line 1772 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_644;
+#line 1772 "SequencePathModule.cs"
+                            if (csharp2cuda_temp_643)
                             {
-#line 1752 "SequencePathModule.cs"
-                                csharp2cuda_temp_632 = ((row) < (count));
+#line 1772 "SequencePathModule.cs"
+                                csharp2cuda_temp_644 = ((row) < (count));
                             }
                             else
                             {
-#line 1752 "SequencePathModule.cs"
-                                csharp2cuda_temp_632 = false;
+#line 1772 "SequencePathModule.cs"
+                                csharp2cuda_temp_644 = false;
                             }
-                            if (!(csharp2cuda_temp_632))
+                            if (!(csharp2cuda_temp_644))
                                 break;
-#line 1753 "SequencePathModule.cs"
-#line 1753 "SequencePathModule.cs"
-                            float csharp2cuda_temp_633 = (counts)[row];
-#line 1753 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_634;
-#line 1753 "SequencePathModule.cs"
-                            if (!((!(isfinite(csharp2cuda_temp_633)))))
+#line 1773 "SequencePathModule.cs"
+#line 1773 "SequencePathModule.cs"
+                            float csharp2cuda_temp_645 = (counts)[row];
+#line 1773 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_646;
+#line 1773 "SequencePathModule.cs"
+                            if (!((!(isfinite(csharp2cuda_temp_645)))))
                             {
-#line 1753 "SequencePathModule.cs"
-                                float csharp2cuda_temp_635 = (counts)[row];
-#line 1753 "SequencePathModule.cs"
-                                csharp2cuda_temp_634 = ((csharp2cuda_temp_635) < (0.0f));
+#line 1773 "SequencePathModule.cs"
+                                float csharp2cuda_temp_647 = (counts)[row];
+#line 1773 "SequencePathModule.cs"
+                                csharp2cuda_temp_646 = ((csharp2cuda_temp_647) < (0.0f));
                             }
                             else
                             {
-#line 1753 "SequencePathModule.cs"
-                                csharp2cuda_temp_634 = true;
+#line 1773 "SequencePathModule.cs"
+                                csharp2cuda_temp_646 = true;
                             }
-#line 1753 "SequencePathModule.cs"
-                            bool csharp2cuda_temp_636;
-#line 1753 "SequencePathModule.cs"
-                            if (!(csharp2cuda_temp_634))
+#line 1773 "SequencePathModule.cs"
+                            bool csharp2cuda_temp_648;
+#line 1773 "SequencePathModule.cs"
+                            if (!(csharp2cuda_temp_646))
                             {
-#line 1753 "SequencePathModule.cs"
-                                float csharp2cuda_temp_637 = (counts)[row];
-#line 1753 "SequencePathModule.cs"
-                                float csharp2cuda_temp_638 = (counts)[row];
-#line 1753 "SequencePathModule.cs"
-                                csharp2cuda_temp_636 = ((csharp2cuda_temp_637) != (floorf(csharp2cuda_temp_638)));
+#line 1773 "SequencePathModule.cs"
+                                float csharp2cuda_temp_649 = (counts)[row];
+#line 1773 "SequencePathModule.cs"
+                                float csharp2cuda_temp_650 = (counts)[row];
+#line 1773 "SequencePathModule.cs"
+                                csharp2cuda_temp_648 = ((csharp2cuda_temp_649) != (floorf(csharp2cuda_temp_650)));
                             }
                             else
                             {
-#line 1753 "SequencePathModule.cs"
-                                csharp2cuda_temp_636 = true;
+#line 1773 "SequencePathModule.cs"
+                                csharp2cuda_temp_648 = true;
                             }
-                            if (csharp2cuda_temp_636)
+                            if (csharp2cuda_temp_648)
                             {
-#line 1754 "SequencePathModule.cs"
-#line 1754 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_639 = &((output)->valid);
-                                (*(csharp2cuda_temp_639) = 0);
+#line 1774 "SequencePathModule.cs"
+#line 1774 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_651 = &((output)->valid);
+                                (*(csharp2cuda_temp_651) = 0);
                             }
-#line 1752 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_630 = &(row);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_630));
+#line 1772 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_642 = &(row);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_642));
                         }
                     }
-#line 1755 "SequencePathModule.cs"
+#line 1775 "SequencePathModule.cs"
                     int segment_start = 0;
-#line 1756 "SequencePathModule.cs"
+#line 1776 "SequencePathModule.cs"
                     while (true)
                     {
-#line 1756 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_640 = (output)->valid;
-#line 1756 "SequencePathModule.cs"
-                        bool csharp2cuda_temp_641;
-#line 1756 "SequencePathModule.cs"
-                        if (csharp2cuda_temp_640)
+#line 1776 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_652 = (output)->valid;
+#line 1776 "SequencePathModule.cs"
+                        bool csharp2cuda_temp_653;
+#line 1776 "SequencePathModule.cs"
+                        if (csharp2cuda_temp_652)
                         {
-#line 1756 "SequencePathModule.cs"
-                            csharp2cuda_temp_641 = ((segment_start) < (count));
+#line 1776 "SequencePathModule.cs"
+                            csharp2cuda_temp_653 = ((segment_start) < (count));
                         }
                         else
                         {
-#line 1756 "SequencePathModule.cs"
-                            csharp2cuda_temp_641 = false;
+#line 1776 "SequencePathModule.cs"
+                            csharp2cuda_temp_653 = false;
                         }
-                        if (!(csharp2cuda_temp_641))
+                        if (!(csharp2cuda_temp_653))
                             break;
-#line 1757 "SequencePathModule.cs"
+#line 1777 "SequencePathModule.cs"
                         {
-#line 1758 "SequencePathModule.cs"
+#line 1778 "SequencePathModule.cs"
                             int segment_end = csharp2cuda_i32_add(segment_start, 1);
-#line 1759 "SequencePathModule.cs"
+#line 1779 "SequencePathModule.cs"
                             while (true)
                             {
-#line 1759 "SequencePathModule.cs"
-                                bool csharp2cuda_temp_642;
-#line 1759 "SequencePathModule.cs"
+#line 1779 "SequencePathModule.cs"
+                                bool csharp2cuda_temp_654;
+#line 1779 "SequencePathModule.cs"
                                 if (((segment_end) < (count)))
                                 {
-#line 1759 "SequencePathModule.cs"
-                                    float csharp2cuda_temp_643 = (counts)[segment_end];
-#line 1759 "SequencePathModule.cs"
-                                    csharp2cuda_temp_642 = ((csharp2cuda_temp_643) != (0.0f));
+#line 1779 "SequencePathModule.cs"
+                                    float csharp2cuda_temp_655 = (counts)[segment_end];
+#line 1779 "SequencePathModule.cs"
+                                    csharp2cuda_temp_654 = ((csharp2cuda_temp_655) != (0.0f));
                                 }
                                 else
                                 {
-#line 1759 "SequencePathModule.cs"
-                                    csharp2cuda_temp_642 = false;
+#line 1779 "SequencePathModule.cs"
+                                    csharp2cuda_temp_654 = false;
                                 }
-                                if (!(csharp2cuda_temp_642))
+                                if (!(csharp2cuda_temp_654))
                                     break;
-#line 1760 "SequencePathModule.cs"
-#line 1760 "SequencePathModule.cs"
-                                int* csharp2cuda_temp_644 = &(segment_end);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_644));
+#line 1780 "SequencePathModule.cs"
+#line 1780 "SequencePathModule.cs"
+                                int* csharp2cuda_temp_656 = &(segment_end);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_656));
                             }
-#line 1761 "SequencePathModule.cs"
+#line 1781 "SequencePathModule.cs"
                             int low_position = segment_start;
-#line 1762 "SequencePathModule.cs"
+#line 1782 "SequencePathModule.cs"
                             float low_sum = 0.0f;
-#line 1763 "SequencePathModule.cs"
+#line 1783 "SequencePathModule.cs"
                             int low_missing = 0;
-#line 1764 "SequencePathModule.cs"
+#line 1784 "SequencePathModule.cs"
                             int high_position = segment_start;
-#line 1765 "SequencePathModule.cs"
+#line 1785 "SequencePathModule.cs"
                             float high_sum = 0.0f;
-#line 1766 "SequencePathModule.cs"
+#line 1786 "SequencePathModule.cs"
                             int high_missing = 0;
-#line 1767 "SequencePathModule.cs"
+#line 1787 "SequencePathModule.cs"
                             {
-#line 1767 "SequencePathModule.cs"
+#line 1787 "SequencePathModule.cs"
                                 int row = segment_start;
                                 while (true)
                                 {
                                     if (!(((row) < (segment_end))))
                                         break;
-#line 1768 "SequencePathModule.cs"
+#line 1788 "SequencePathModule.cs"
                                     {
-#line 1769 "SequencePathModule.cs"
+#line 1789 "SequencePathModule.cs"
                                         float low = __fadd_rn(((float)(row)), start);
-#line 1770 "SequencePathModule.cs"
+#line 1790 "SequencePathModule.cs"
                                         float high = __fadd_rn(((float)(row)), end);
-#line 1771 "SequencePathModule.cs"
+#line 1791 "SequencePathModule.cs"
                                         bool row_valid = false;
-#line 1772 "SequencePathModule.cs"
+#line 1792 "SequencePathModule.cs"
                                         float difference = 0.0f;
-#line 1773 "SequencePathModule.cs"
-#line 1773 "SequencePathModule.cs"
-                                        bool csharp2cuda_temp_646;
-#line 1773 "SequencePathModule.cs"
+#line 1793 "SequencePathModule.cs"
+#line 1793 "SequencePathModule.cs"
+                                        bool csharp2cuda_temp_658;
+#line 1793 "SequencePathModule.cs"
                                         if (((low) >= (((float)(segment_start)))))
                                         {
-#line 1773 "SequencePathModule.cs"
-                                            csharp2cuda_temp_646 = ((high) < (((float)(segment_end))));
+#line 1793 "SequencePathModule.cs"
+                                            csharp2cuda_temp_658 = ((high) < (((float)(segment_end))));
                                         }
                                         else
                                         {
-#line 1773 "SequencePathModule.cs"
-                                            csharp2cuda_temp_646 = false;
+#line 1793 "SequencePathModule.cs"
+                                            csharp2cuda_temp_658 = false;
                                         }
-                                        if (csharp2cuda_temp_646)
-#line 1774 "SequencePathModule.cs"
+                                        if (csharp2cuda_temp_658)
+#line 1794 "SequencePathModule.cs"
                                         {
-#line 1775 "SequencePathModule.cs"
+#line 1795 "SequencePathModule.cs"
                                             int low_target = csharp2cuda_f64_to_i32(low);
-#line 1776 "SequencePathModule.cs"
+#line 1796 "SequencePathModule.cs"
                                             int high_target = csharp2cuda_i32_add(csharp2cuda_f64_to_i32(high), 1);
-#line 1777 "SequencePathModule.cs"
+#line 1797 "SequencePathModule.cs"
                                             while (true)
                                             {
                                                 if (!(((low_position) < (low_target))))
                                                     break;
-#line 1778 "SequencePathModule.cs"
+#line 1798 "SequencePathModule.cs"
                                                 {
-#line 1779 "SequencePathModule.cs"
-#line 1779 "SequencePathModule.cs"
-                                                    int csharp2cuda_temp_647 = (available)[low_position];
-                                                    if (((csharp2cuda_temp_647) != (0)))
+#line 1799 "SequencePathModule.cs"
+#line 1799 "SequencePathModule.cs"
+                                                    int csharp2cuda_temp_659 = (available)[low_position];
+                                                    if (((csharp2cuda_temp_659) != (0)))
                                                     {
-#line 1780 "SequencePathModule.cs"
-#line 1780 "SequencePathModule.cs"
-                                                        float* csharp2cuda_temp_648 = &(low_sum);
-#line 1780 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_649 = *(csharp2cuda_temp_648);
-#line 1780 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_650 = (a)[low_position];
-                                                        (*(csharp2cuda_temp_648) = __fadd_rn(csharp2cuda_temp_649, csharp2cuda_temp_650));
+#line 1800 "SequencePathModule.cs"
+#line 1800 "SequencePathModule.cs"
+                                                        float* csharp2cuda_temp_660 = &(low_sum);
+#line 1800 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_661 = *(csharp2cuda_temp_660);
+#line 1800 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_662 = (a)[low_position];
+                                                        (*(csharp2cuda_temp_660) = __fadd_rn(csharp2cuda_temp_661, csharp2cuda_temp_662));
                                                     }
                                                     else
                                                     {
-#line 1782 "SequencePathModule.cs"
-#line 1782 "SequencePathModule.cs"
-                                                        int* csharp2cuda_temp_651 = &(low_missing);
-                                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_651));
+#line 1802 "SequencePathModule.cs"
+#line 1802 "SequencePathModule.cs"
+                                                        int* csharp2cuda_temp_663 = &(low_missing);
+                                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_663));
                                                     }
-#line 1783 "SequencePathModule.cs"
-#line 1783 "SequencePathModule.cs"
-                                                    int* csharp2cuda_temp_652 = &(low_position);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_652));
+#line 1803 "SequencePathModule.cs"
+#line 1803 "SequencePathModule.cs"
+                                                    int* csharp2cuda_temp_664 = &(low_position);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_664));
                                                 }
                                             }
-#line 1785 "SequencePathModule.cs"
+#line 1805 "SequencePathModule.cs"
                                             while (true)
                                             {
                                                 if (!(((high_position) < (high_target))))
                                                     break;
-#line 1786 "SequencePathModule.cs"
+#line 1806 "SequencePathModule.cs"
                                                 {
-#line 1787 "SequencePathModule.cs"
-#line 1787 "SequencePathModule.cs"
-                                                    int csharp2cuda_temp_653 = (available)[high_position];
-                                                    if (((csharp2cuda_temp_653) != (0)))
+#line 1807 "SequencePathModule.cs"
+#line 1807 "SequencePathModule.cs"
+                                                    int csharp2cuda_temp_665 = (available)[high_position];
+                                                    if (((csharp2cuda_temp_665) != (0)))
                                                     {
-#line 1788 "SequencePathModule.cs"
-#line 1788 "SequencePathModule.cs"
-                                                        float* csharp2cuda_temp_654 = &(high_sum);
-#line 1788 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_655 = *(csharp2cuda_temp_654);
-#line 1788 "SequencePathModule.cs"
-                                                        float csharp2cuda_temp_656 = (a)[high_position];
-                                                        (*(csharp2cuda_temp_654) = __fadd_rn(csharp2cuda_temp_655, csharp2cuda_temp_656));
+#line 1808 "SequencePathModule.cs"
+#line 1808 "SequencePathModule.cs"
+                                                        float* csharp2cuda_temp_666 = &(high_sum);
+#line 1808 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_667 = *(csharp2cuda_temp_666);
+#line 1808 "SequencePathModule.cs"
+                                                        float csharp2cuda_temp_668 = (a)[high_position];
+                                                        (*(csharp2cuda_temp_666) = __fadd_rn(csharp2cuda_temp_667, csharp2cuda_temp_668));
                                                     }
                                                     else
                                                     {
-#line 1790 "SequencePathModule.cs"
-#line 1790 "SequencePathModule.cs"
-                                                        int* csharp2cuda_temp_657 = &(high_missing);
-                                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_657));
+#line 1810 "SequencePathModule.cs"
+#line 1810 "SequencePathModule.cs"
+                                                        int* csharp2cuda_temp_669 = &(high_missing);
+                                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_669));
                                                     }
-#line 1791 "SequencePathModule.cs"
-#line 1791 "SequencePathModule.cs"
-                                                    int* csharp2cuda_temp_658 = &(high_position);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_658));
+#line 1811 "SequencePathModule.cs"
+#line 1811 "SequencePathModule.cs"
+                                                    int* csharp2cuda_temp_670 = &(high_position);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_670));
                                                 }
                                             }
-#line 1793 "SequencePathModule.cs"
-#line 1793 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_659 = &(difference);
-                                            (*(csharp2cuda_temp_659) = __fsub_rn(high_sum, low_sum));
-#line 1794 "SequencePathModule.cs"
-#line 1794 "SequencePathModule.cs"
-                                            bool* csharp2cuda_temp_660 = &(row_valid);
-#line 1794 "SequencePathModule.cs"
-                                            bool csharp2cuda_temp_661;
-#line 1794 "SequencePathModule.cs"
+#line 1813 "SequencePathModule.cs"
+#line 1813 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_671 = &(difference);
+                                            (*(csharp2cuda_temp_671) = __fsub_rn(high_sum, low_sum));
+#line 1814 "SequencePathModule.cs"
+#line 1814 "SequencePathModule.cs"
+                                            bool* csharp2cuda_temp_672 = &(row_valid);
+#line 1814 "SequencePathModule.cs"
+                                            bool csharp2cuda_temp_673;
+#line 1814 "SequencePathModule.cs"
                                             if (((low_missing) == (high_missing)))
                                             {
-#line 1794 "SequencePathModule.cs"
-                                                csharp2cuda_temp_661 = isfinite(difference);
+#line 1814 "SequencePathModule.cs"
+                                                csharp2cuda_temp_673 = isfinite(difference);
                                             }
                                             else
                                             {
-#line 1794 "SequencePathModule.cs"
-                                                csharp2cuda_temp_661 = false;
+#line 1814 "SequencePathModule.cs"
+                                                csharp2cuda_temp_673 = false;
                                             }
-                                            (*(csharp2cuda_temp_660) = csharp2cuda_temp_661);
+                                            (*(csharp2cuda_temp_672) = csharp2cuda_temp_673);
                                         }
-#line 1796 "SequencePathModule.cs"
+#line 1816 "SequencePathModule.cs"
                                         if (((opcode) == (44)))
                                         {
-#line 1797 "SequencePathModule.cs"
-#line 1797 "SequencePathModule.cs"
-                                            int* csharp2cuda_temp_662 = &((flags)[row]);
-#line 1797 "SequencePathModule.cs"
-                                            int csharp2cuda_temp_663;
-#line 1797 "SequencePathModule.cs"
+#line 1817 "SequencePathModule.cs"
+#line 1817 "SequencePathModule.cs"
+                                            int* csharp2cuda_temp_674 = &((flags)[row]);
+#line 1817 "SequencePathModule.cs"
+                                            int csharp2cuda_temp_675;
+#line 1817 "SequencePathModule.cs"
                                             if (row_valid)
                                             {
-#line 1797 "SequencePathModule.cs"
-                                                csharp2cuda_temp_663 = 1;
+#line 1817 "SequencePathModule.cs"
+                                                csharp2cuda_temp_675 = 1;
                                             }
                                             else
                                             {
-#line 1797 "SequencePathModule.cs"
-                                                csharp2cuda_temp_663 = 0;
+#line 1817 "SequencePathModule.cs"
+                                                csharp2cuda_temp_675 = 0;
                                             }
-                                            (*(csharp2cuda_temp_662) = csharp2cuda_temp_663);
+                                            (*(csharp2cuda_temp_674) = csharp2cuda_temp_675);
                                         }
                                         else
                                         {
-#line 1799 "SequencePathModule.cs"
-#line 1799 "SequencePathModule.cs"
-                                            float* csharp2cuda_temp_664 = &((result)[row]);
-#line 1799 "SequencePathModule.cs"
-                                            float csharp2cuda_temp_665;
-#line 1799 "SequencePathModule.cs"
+#line 1819 "SequencePathModule.cs"
+#line 1819 "SequencePathModule.cs"
+                                            float* csharp2cuda_temp_676 = &((result)[row]);
+#line 1819 "SequencePathModule.cs"
+                                            float csharp2cuda_temp_677;
+#line 1819 "SequencePathModule.cs"
                                             if (row_valid)
                                             {
-#line 1799 "SequencePathModule.cs"
-                                                csharp2cuda_temp_665 = difference;
+#line 1819 "SequencePathModule.cs"
+                                                csharp2cuda_temp_677 = difference;
                                             }
                                             else
                                             {
-#line 1799 "SequencePathModule.cs"
-                                                csharp2cuda_temp_665 = fill;
+#line 1819 "SequencePathModule.cs"
+                                                csharp2cuda_temp_677 = fill;
                                             }
-                                            (*(csharp2cuda_temp_664) = csharp2cuda_temp_665);
+                                            (*(csharp2cuda_temp_676) = csharp2cuda_temp_677);
                                         }
                                     }
-#line 1767 "SequencePathModule.cs"
-                                    int* csharp2cuda_temp_645 = &(row);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_645));
+#line 1787 "SequencePathModule.cs"
+                                    int* csharp2cuda_temp_657 = &(row);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_657));
                                 }
                             }
-#line 1801 "SequencePathModule.cs"
-#line 1801 "SequencePathModule.cs"
-                            int* csharp2cuda_temp_666 = &(segment_start);
-                            (*(csharp2cuda_temp_666) = segment_end);
+#line 1821 "SequencePathModule.cs"
+#line 1821 "SequencePathModule.cs"
+                            int* csharp2cuda_temp_678 = &(segment_start);
+                            (*(csharp2cuda_temp_678) = segment_end);
                         }
                     }
                 }
-#line 1804 "SequencePathModule.cs"
+#line 1824 "SequencePathModule.cs"
                 break;
             }
     }
 }
 
-#line 49 "SequencePathModule.cs"
+#line 52 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_positive_integer(float value, int* result)
-#line 51 "SequencePathModule.cs"
+#line 54 "SequencePathModule.cs"
 {
-#line 52 "SequencePathModule.cs"
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
     bool csharp2cuda_temp_0 = mathblocks_nonnegative_integer(value, result);
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
     bool csharp2cuda_temp_1;
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
     if (csharp2cuda_temp_0)
     {
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
         int csharp2cuda_temp_2 = *(result);
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) > (0));
     }
     else
     {
-#line 52 "SequencePathModule.cs"
+#line 55 "SequencePathModule.cs"
         csharp2cuda_temp_1 = false;
     }
     return csharp2cuda_temp_1;
 }
 
-#line 101 "SequencePathModule.cs"
+#line 108 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_prepare_order_ranks(
     const float* values,
     int count,
     unsigned char* scratch,
     MathBlockSlot* output)
-#line 107 "SequencePathModule.cs"
-{
-#line 108 "SequencePathModule.cs"
-    int thread = threadIdx.x;
-#line 109 "SequencePathModule.cs"
-    unsigned long long* first_keys = ((unsigned long long*)(scratch));
-#line 110 "SequencePathModule.cs"
-    unsigned long long* second_keys = csharp2cuda_pointer_add(first_keys, count);
-#line 111 "SequencePathModule.cs"
-    int* first_indexes = ((int*)(csharp2cuda_pointer_add(second_keys, count)));
-#line 112 "SequencePathModule.cs"
-    int* second_indexes = csharp2cuda_pointer_add(first_indexes, count);
-#line 113 "SequencePathModule.cs"
-    int* ranks = csharp2cuda_pointer_add(second_indexes, count);
 #line 114 "SequencePathModule.cs"
-    int* lower_heap = csharp2cuda_pointer_add(ranks, count);
+{
 #line 115 "SequencePathModule.cs"
-    int csharp2cuda_temp_0 = (output)->boolean_value;
-#line 115 "SequencePathModule.cs"
-    int* upper_heap = csharp2cuda_pointer_add(lower_heap, csharp2cuda_temp_0);
+    int thread = threadIdx.x;
 #line 116 "SequencePathModule.cs"
-    int csharp2cuda_temp_1 = (output)->boolean_value;
-#line 116 "SequencePathModule.cs"
-    int* positions = csharp2cuda_pointer_add(upper_heap, csharp2cuda_temp_1);
+    unsigned long long* first_keys = ((unsigned long long*)(scratch));
 #line 117 "SequencePathModule.cs"
-    int* kinds = csharp2cuda_pointer_add(positions, count);
+    unsigned long long* second_keys = csharp2cuda_pointer_add(first_keys, count);
+#line 118 "SequencePathModule.cs"
+    int* first_indexes = ((int*)(csharp2cuda_pointer_add(second_keys, count)));
+#line 119 "SequencePathModule.cs"
+    int* second_indexes = csharp2cuda_pointer_add(first_indexes, count);
+#line 120 "SequencePathModule.cs"
+    int* ranks = csharp2cuda_pointer_add(second_indexes, count);
 #line 121 "SequencePathModule.cs"
-    const int virtual_lanes = 128;
+    int* lower_heap = csharp2cuda_pointer_add(ranks, count);
 #line 122 "SequencePathModule.cs"
-    int* zero_counts = csharp2cuda_pointer_add(kinds, count);
+    int csharp2cuda_temp_0 = (output)->boolean_value;
+#line 122 "SequencePathModule.cs"
+    int* upper_heap = csharp2cuda_pointer_add(lower_heap, csharp2cuda_temp_0);
 #line 123 "SequencePathModule.cs"
+    int csharp2cuda_temp_1 = (output)->boolean_value;
+#line 123 "SequencePathModule.cs"
+    int* positions = csharp2cuda_pointer_add(upper_heap, csharp2cuda_temp_1);
+#line 124 "SequencePathModule.cs"
+    int* kinds = csharp2cuda_pointer_add(positions, count);
+#line 128 "SequencePathModule.cs"
+    const int virtual_lanes = 128;
+#line 129 "SequencePathModule.cs"
+    int* zero_counts = csharp2cuda_pointer_add(kinds, count);
+#line 130 "SequencePathModule.cs"
     int* zero_prefix = csharp2cuda_pointer_add(zero_counts, virtual_lanes);
-#line 125 "SequencePathModule.cs"
+#line 132 "SequencePathModule.cs"
     {
-#line 125 "SequencePathModule.cs"
+#line 132 "SequencePathModule.cs"
         int index = thread;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 126 "SequencePathModule.cs"
+#line 133 "SequencePathModule.cs"
             {
-#line 127 "SequencePathModule.cs"
-#line 127 "SequencePathModule.cs"
+#line 134 "SequencePathModule.cs"
+#line 134 "SequencePathModule.cs"
                 float csharp2cuda_temp_4 = (values)[index];
                 if ((!(isfinite(csharp2cuda_temp_4))))
                 {
-#line 128 "SequencePathModule.cs"
+#line 135 "SequencePathModule.cs"
                     atomicExch(&((output)->valid), 0);
                 }
-#line 129 "SequencePathModule.cs"
-#line 129 "SequencePathModule.cs"
+#line 136 "SequencePathModule.cs"
+#line 136 "SequencePathModule.cs"
                 unsigned long long* csharp2cuda_temp_5 = &((first_keys)[index]);
-#line 129 "SequencePathModule.cs"
+#line 136 "SequencePathModule.cs"
                 float csharp2cuda_temp_6 = (values)[index];
                 (*(csharp2cuda_temp_5) = mathblocks_sequence_order_key(csharp2cuda_temp_6));
-#line 130 "SequencePathModule.cs"
-#line 130 "SequencePathModule.cs"
+#line 137 "SequencePathModule.cs"
+#line 137 "SequencePathModule.cs"
                 int* csharp2cuda_temp_7 = &((first_indexes)[index]);
                 (*(csharp2cuda_temp_7) = index);
             }
-#line 125 "SequencePathModule.cs"
+#line 132 "SequencePathModule.cs"
             int* csharp2cuda_temp_2 = &(index);
-#line 125 "SequencePathModule.cs"
+#line 132 "SequencePathModule.cs"
             int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
             (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, blockDim.x));
         }
     }
-#line 132 "SequencePathModule.cs"
+#line 139 "SequencePathModule.cs"
     __syncthreads();
-#line 133 "SequencePathModule.cs"
-#line 133 "SequencePathModule.cs"
+#line 140 "SequencePathModule.cs"
+#line 140 "SequencePathModule.cs"
     bool csharp2cuda_temp_8 = (output)->valid;
     if ((!(csharp2cuda_temp_8)))
     {
-#line 134 "SequencePathModule.cs"
+#line 141 "SequencePathModule.cs"
         return;
     }
-#line 136 "SequencePathModule.cs"
+#line 143 "SequencePathModule.cs"
     unsigned long long* source_keys = first_keys;
-#line 137 "SequencePathModule.cs"
+#line 144 "SequencePathModule.cs"
     unsigned long long* destination_keys = second_keys;
-#line 138 "SequencePathModule.cs"
+#line 145 "SequencePathModule.cs"
     int* source_indexes = first_indexes;
-#line 139 "SequencePathModule.cs"
+#line 146 "SequencePathModule.cs"
     int* destination_indexes = second_indexes;
-#line 140 "SequencePathModule.cs"
+#line 147 "SequencePathModule.cs"
     {
-#line 140 "SequencePathModule.cs"
+#line 147 "SequencePathModule.cs"
         int bit = 0;
         while (true)
         {
             if (!(((bit) < (64))))
                 break;
-#line 141 "SequencePathModule.cs"
+#line 148 "SequencePathModule.cs"
             {
-#line 142 "SequencePathModule.cs"
+#line 149 "SequencePathModule.cs"
                 {
-#line 142 "SequencePathModule.cs"
+#line 149 "SequencePathModule.cs"
                     int lane = thread;
                     while (true)
                     {
                         if (!(((lane) < (virtual_lanes))))
                             break;
-#line 143 "SequencePathModule.cs"
+#line 150 "SequencePathModule.cs"
                         {
-#line 144 "SequencePathModule.cs"
+#line 151 "SequencePathModule.cs"
                             long long csharp2cuda_temp_12 = csharp2cuda_i64_div(csharp2cuda_i64_mul(((long long)(count)), ((long long)(lane))), ((long long)(virtual_lanes)));
-#line 144 "SequencePathModule.cs"
+#line 151 "SequencePathModule.cs"
                             int begin = csharp2cuda_i32_from_bits(csharp2cuda_temp_12);
-#line 145 "SequencePathModule.cs"
+#line 152 "SequencePathModule.cs"
                             long long csharp2cuda_temp_13 = csharp2cuda_i64_div(csharp2cuda_i64_mul(((long long)(count)), ((long long)(csharp2cuda_i32_add(lane, 1)))), ((long long)(virtual_lanes)));
-#line 145 "SequencePathModule.cs"
+#line 152 "SequencePathModule.cs"
                             int end = csharp2cuda_i32_from_bits(csharp2cuda_temp_13);
-#line 146 "SequencePathModule.cs"
+#line 153 "SequencePathModule.cs"
                             int zeros = 0;
-#line 147 "SequencePathModule.cs"
+#line 154 "SequencePathModule.cs"
                             {
-#line 147 "SequencePathModule.cs"
+#line 154 "SequencePathModule.cs"
                                 int index = begin;
                                 while (true)
                                 {
                                     if (!(((index) < (end))))
                                         break;
-#line 148 "SequencePathModule.cs"
-#line 148 "SequencePathModule.cs"
+#line 155 "SequencePathModule.cs"
+#line 155 "SequencePathModule.cs"
                                     unsigned long long csharp2cuda_temp_15 = (source_keys)[index];
                                     if (((((csharp2cuda_u64_shr(csharp2cuda_temp_15, bit)) & (1ull))) == (0ull)))
                                     {
-#line 149 "SequencePathModule.cs"
-#line 149 "SequencePathModule.cs"
+#line 156 "SequencePathModule.cs"
+#line 156 "SequencePathModule.cs"
                                         int* csharp2cuda_temp_16 = &(zeros);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_16));
                                     }
-#line 147 "SequencePathModule.cs"
+#line 154 "SequencePathModule.cs"
                                     int* csharp2cuda_temp_14 = &(index);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_14));
                                 }
                             }
-#line 150 "SequencePathModule.cs"
-#line 150 "SequencePathModule.cs"
+#line 157 "SequencePathModule.cs"
+#line 157 "SequencePathModule.cs"
                             int* csharp2cuda_temp_17 = &((zero_counts)[lane]);
                             (*(csharp2cuda_temp_17) = zeros);
                         }
-#line 142 "SequencePathModule.cs"
+#line 149 "SequencePathModule.cs"
                         int* csharp2cuda_temp_10 = &(lane);
-#line 142 "SequencePathModule.cs"
+#line 149 "SequencePathModule.cs"
                         int csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
                         (*(csharp2cuda_temp_10) = csharp2cuda_i32_add(csharp2cuda_temp_11, blockDim.x));
                     }
                 }
-#line 152 "SequencePathModule.cs"
+#line 159 "SequencePathModule.cs"
                 __syncthreads();
-#line 153 "SequencePathModule.cs"
+#line 160 "SequencePathModule.cs"
                 if (((thread) == (0)))
-#line 154 "SequencePathModule.cs"
+#line 161 "SequencePathModule.cs"
                 {
-#line 155 "SequencePathModule.cs"
+#line 162 "SequencePathModule.cs"
                     int prefix = 0;
-#line 156 "SequencePathModule.cs"
+#line 163 "SequencePathModule.cs"
                     {
-#line 156 "SequencePathModule.cs"
+#line 163 "SequencePathModule.cs"
                         int lane = 0;
                         while (true)
                         {
                             if (!(((lane) < (virtual_lanes))))
                                 break;
-#line 157 "SequencePathModule.cs"
+#line 164 "SequencePathModule.cs"
                             {
-#line 158 "SequencePathModule.cs"
-#line 158 "SequencePathModule.cs"
+#line 165 "SequencePathModule.cs"
+#line 165 "SequencePathModule.cs"
                                 int* csharp2cuda_temp_19 = &((zero_prefix)[lane]);
                                 (*(csharp2cuda_temp_19) = prefix);
-#line 159 "SequencePathModule.cs"
-#line 159 "SequencePathModule.cs"
+#line 166 "SequencePathModule.cs"
+#line 166 "SequencePathModule.cs"
                                 int* csharp2cuda_temp_20 = &(prefix);
-#line 159 "SequencePathModule.cs"
+#line 166 "SequencePathModule.cs"
                                 int csharp2cuda_temp_21 = *(csharp2cuda_temp_20);
-#line 159 "SequencePathModule.cs"
+#line 166 "SequencePathModule.cs"
                                 int csharp2cuda_temp_22 = (zero_counts)[lane];
                                 (*(csharp2cuda_temp_20) = csharp2cuda_i32_add(csharp2cuda_temp_21, csharp2cuda_temp_22));
                             }
-#line 156 "SequencePathModule.cs"
+#line 163 "SequencePathModule.cs"
                             int* csharp2cuda_temp_18 = &(lane);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_18));
                         }
                     }
-#line 161 "SequencePathModule.cs"
-#line 161 "SequencePathModule.cs"
+#line 168 "SequencePathModule.cs"
+#line 168 "SequencePathModule.cs"
                     int* csharp2cuda_temp_23 = &((output)->columns);
                     (*(csharp2cuda_temp_23) = prefix);
                 }
-#line 163 "SequencePathModule.cs"
+#line 170 "SequencePathModule.cs"
                 __syncthreads();
-#line 164 "SequencePathModule.cs"
+#line 171 "SequencePathModule.cs"
                 {
-#line 164 "SequencePathModule.cs"
+#line 171 "SequencePathModule.cs"
                     int lane = thread;
                     while (true)
                     {
                         if (!(((lane) < (virtual_lanes))))
                             break;
-#line 165 "SequencePathModule.cs"
+#line 172 "SequencePathModule.cs"
                         {
-#line 166 "SequencePathModule.cs"
+#line 173 "SequencePathModule.cs"
                             long long csharp2cuda_temp_26 = csharp2cuda_i64_div(csharp2cuda_i64_mul(((long long)(count)), ((long long)(lane))), ((long long)(virtual_lanes)));
-#line 166 "SequencePathModule.cs"
+#line 173 "SequencePathModule.cs"
                             int begin = csharp2cuda_i32_from_bits(csharp2cuda_temp_26);
-#line 167 "SequencePathModule.cs"
+#line 174 "SequencePathModule.cs"
                             long long csharp2cuda_temp_27 = csharp2cuda_i64_div(csharp2cuda_i64_mul(((long long)(count)), ((long long)(csharp2cuda_i32_add(lane, 1)))), ((long long)(virtual_lanes)));
-#line 167 "SequencePathModule.cs"
+#line 174 "SequencePathModule.cs"
                             int end = csharp2cuda_i32_from_bits(csharp2cuda_temp_27);
-#line 168 "SequencePathModule.cs"
+#line 175 "SequencePathModule.cs"
                             int zero_destination = (zero_prefix)[lane];
-#line 169 "SequencePathModule.cs"
+#line 176 "SequencePathModule.cs"
                             int csharp2cuda_temp_28 = (output)->columns;
-#line 169 "SequencePathModule.cs"
+#line 176 "SequencePathModule.cs"
                             int one_destination = csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_temp_28, begin), zero_destination);
-#line 170 "SequencePathModule.cs"
+#line 177 "SequencePathModule.cs"
                             {
-#line 170 "SequencePathModule.cs"
+#line 177 "SequencePathModule.cs"
                                 int index = begin;
                                 while (true)
                                 {
                                     if (!(((index) < (end))))
                                         break;
-#line 171 "SequencePathModule.cs"
+#line 178 "SequencePathModule.cs"
                                     {
-#line 172 "SequencePathModule.cs"
+#line 179 "SequencePathModule.cs"
                                         unsigned long long key = (source_keys)[index];
-#line 173 "SequencePathModule.cs"
+#line 180 "SequencePathModule.cs"
                                         int csharp2cuda_temp_30;
-#line 173 "SequencePathModule.cs"
+#line 180 "SequencePathModule.cs"
                                         if (((((csharp2cuda_u64_shr(key, bit)) & (1ull))) == (0ull)))
                                         {
-#line 174 "SequencePathModule.cs"
+#line 181 "SequencePathModule.cs"
                                             int* csharp2cuda_temp_31 = &(zero_destination);
-#line 173 "SequencePathModule.cs"
+#line 180 "SequencePathModule.cs"
                                             csharp2cuda_temp_30 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_31));
                                         }
                                         else
                                         {
-#line 175 "SequencePathModule.cs"
+#line 182 "SequencePathModule.cs"
                                             int* csharp2cuda_temp_32 = &(one_destination);
-#line 173 "SequencePathModule.cs"
+#line 180 "SequencePathModule.cs"
                                             csharp2cuda_temp_30 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_32));
                                         }
-#line 173 "SequencePathModule.cs"
+#line 180 "SequencePathModule.cs"
                                         int destination = csharp2cuda_temp_30;
-#line 176 "SequencePathModule.cs"
-#line 176 "SequencePathModule.cs"
+#line 183 "SequencePathModule.cs"
+#line 183 "SequencePathModule.cs"
                                         unsigned long long* csharp2cuda_temp_33 = &((destination_keys)[destination]);
                                         (*(csharp2cuda_temp_33) = key);
-#line 177 "SequencePathModule.cs"
-#line 177 "SequencePathModule.cs"
+#line 184 "SequencePathModule.cs"
+#line 184 "SequencePathModule.cs"
                                         int* csharp2cuda_temp_34 = &((destination_indexes)[destination]);
-#line 177 "SequencePathModule.cs"
+#line 184 "SequencePathModule.cs"
                                         int csharp2cuda_temp_35 = (source_indexes)[index];
                                         (*(csharp2cuda_temp_34) = csharp2cuda_temp_35);
                                     }
-#line 170 "SequencePathModule.cs"
+#line 177 "SequencePathModule.cs"
                                     int* csharp2cuda_temp_29 = &(index);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_29));
                                 }
                             }
                         }
-#line 164 "SequencePathModule.cs"
+#line 171 "SequencePathModule.cs"
                         int* csharp2cuda_temp_24 = &(lane);
-#line 164 "SequencePathModule.cs"
+#line 171 "SequencePathModule.cs"
                         int csharp2cuda_temp_25 = *(csharp2cuda_temp_24);
                         (*(csharp2cuda_temp_24) = csharp2cuda_i32_add(csharp2cuda_temp_25, blockDim.x));
                     }
                 }
-#line 180 "SequencePathModule.cs"
+#line 187 "SequencePathModule.cs"
                 __syncthreads();
-#line 181 "SequencePathModule.cs"
+#line 188 "SequencePathModule.cs"
                 unsigned long long* key_swap = source_keys;
-#line 182 "SequencePathModule.cs"
-#line 182 "SequencePathModule.cs"
+#line 189 "SequencePathModule.cs"
+#line 189 "SequencePathModule.cs"
                 unsigned long long** csharp2cuda_temp_36 = &(source_keys);
                 (*(csharp2cuda_temp_36) = destination_keys);
-#line 183 "SequencePathModule.cs"
-#line 183 "SequencePathModule.cs"
+#line 190 "SequencePathModule.cs"
+#line 190 "SequencePathModule.cs"
                 unsigned long long** csharp2cuda_temp_37 = &(destination_keys);
                 (*(csharp2cuda_temp_37) = key_swap);
-#line 184 "SequencePathModule.cs"
+#line 191 "SequencePathModule.cs"
                 int* index_swap = source_indexes;
-#line 185 "SequencePathModule.cs"
-#line 185 "SequencePathModule.cs"
+#line 192 "SequencePathModule.cs"
+#line 192 "SequencePathModule.cs"
                 int** csharp2cuda_temp_38 = &(source_indexes);
                 (*(csharp2cuda_temp_38) = destination_indexes);
-#line 186 "SequencePathModule.cs"
-#line 186 "SequencePathModule.cs"
+#line 193 "SequencePathModule.cs"
+#line 193 "SequencePathModule.cs"
                 int** csharp2cuda_temp_39 = &(destination_indexes);
                 (*(csharp2cuda_temp_39) = index_swap);
             }
-#line 140 "SequencePathModule.cs"
+#line 147 "SequencePathModule.cs"
             int* csharp2cuda_temp_9 = &(bit);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
         }
     }
-#line 188 "SequencePathModule.cs"
+#line 195 "SequencePathModule.cs"
     {
-#line 188 "SequencePathModule.cs"
+#line 195 "SequencePathModule.cs"
         int index = thread;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 189 "SequencePathModule.cs"
-#line 189 "SequencePathModule.cs"
+#line 196 "SequencePathModule.cs"
+#line 196 "SequencePathModule.cs"
             int csharp2cuda_temp_42 = (source_indexes)[index];
-#line 189 "SequencePathModule.cs"
+#line 196 "SequencePathModule.cs"
             int* csharp2cuda_temp_43 = &((ranks)[csharp2cuda_temp_42]);
             (*(csharp2cuda_temp_43) = index);
-#line 188 "SequencePathModule.cs"
+#line 195 "SequencePathModule.cs"
             int* csharp2cuda_temp_40 = &(index);
-#line 188 "SequencePathModule.cs"
+#line 195 "SequencePathModule.cs"
             int csharp2cuda_temp_41 = *(csharp2cuda_temp_40);
             (*(csharp2cuda_temp_40) = csharp2cuda_i32_add(csharp2cuda_temp_41, blockDim.x));
         }
     }
-#line 190 "SequencePathModule.cs"
+#line 197 "SequencePathModule.cs"
     __syncthreads();
 }
 
-#line 344 "SequencePathModule.cs"
+#line 351 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rebalance_heaps(
     int* lower_heap,
     int* lower_count,
@@ -7343,124 +7477,124 @@ __device__ void mathblocks_sequence_rebalance_heaps(
     int* positions,
     int* kinds,
     const int* ranks)
-#line 354 "SequencePathModule.cs"
+#line 361 "SequencePathModule.cs"
 {
-#line 355 "SequencePathModule.cs"
+#line 362 "SequencePathModule.cs"
     while (true)
     {
-#line 355 "SequencePathModule.cs"
+#line 362 "SequencePathModule.cs"
         int csharp2cuda_temp_0 = *(lower_count);
         if (!(((csharp2cuda_temp_0) > (target_lower_count))))
             break;
-#line 356 "SequencePathModule.cs"
+#line 363 "SequencePathModule.cs"
         {
-#line 357 "SequencePathModule.cs"
+#line 364 "SequencePathModule.cs"
             int item = (lower_heap)[0];
-#line 358 "SequencePathModule.cs"
+#line 365 "SequencePathModule.cs"
             mathblocks_sequence_heap_remove(lower_heap, lower_count, item, positions, kinds, ranks, true);
-#line 366 "SequencePathModule.cs"
+#line 373 "SequencePathModule.cs"
             mathblocks_sequence_heap_insert(upper_heap, upper_count, item, 1, positions, kinds, ranks, false);
         }
     }
-#line 376 "SequencePathModule.cs"
+#line 383 "SequencePathModule.cs"
     while (true)
     {
-#line 376 "SequencePathModule.cs"
+#line 383 "SequencePathModule.cs"
         int csharp2cuda_temp_1 = *(lower_count);
         if (!(((csharp2cuda_temp_1) < (target_lower_count))))
             break;
-#line 377 "SequencePathModule.cs"
+#line 384 "SequencePathModule.cs"
         {
-#line 378 "SequencePathModule.cs"
+#line 385 "SequencePathModule.cs"
             int item = (upper_heap)[0];
-#line 379 "SequencePathModule.cs"
+#line 386 "SequencePathModule.cs"
             mathblocks_sequence_heap_remove(upper_heap, upper_count, item, positions, kinds, ranks, false);
-#line 387 "SequencePathModule.cs"
+#line 394 "SequencePathModule.cs"
             mathblocks_sequence_heap_insert(lower_heap, lower_count, item, 0, positions, kinds, ranks, true);
         }
     }
 }
 
-#line 525 "SequencePathModule.cs"
+#line 532 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_recurrence_value(
     const float* values,
     int count,
     float threshold,
     float* value)
-#line 531 "SequencePathModule.cs"
+#line 538 "SequencePathModule.cs"
 {
-#line 532 "SequencePathModule.cs"
-#line 532 "SequencePathModule.cs"
+#line 539 "SequencePathModule.cs"
+#line 539 "SequencePathModule.cs"
     bool csharp2cuda_temp_0;
-#line 532 "SequencePathModule.cs"
+#line 539 "SequencePathModule.cs"
     if (!(((count) <= (0))))
     {
-#line 532 "SequencePathModule.cs"
+#line 539 "SequencePathModule.cs"
         csharp2cuda_temp_0 = ((threshold) < (0.0f));
     }
     else
     {
-#line 532 "SequencePathModule.cs"
+#line 539 "SequencePathModule.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 533 "SequencePathModule.cs"
+#line 540 "SequencePathModule.cs"
         return false;
     }
-#line 534 "SequencePathModule.cs"
+#line 541 "SequencePathModule.cs"
     long long recurrent = ((long long)(0));
-#line 535 "SequencePathModule.cs"
+#line 542 "SequencePathModule.cs"
     long long total = csharp2cuda_i64_mul(((long long)(count)), ((long long)(count)));
-#line 536 "SequencePathModule.cs"
+#line 543 "SequencePathModule.cs"
     {
-#line 536 "SequencePathModule.cs"
+#line 543 "SequencePathModule.cs"
         int left = 0;
         while (true)
         {
             if (!(((left) < (count))))
                 break;
-#line 537 "SequencePathModule.cs"
+#line 544 "SequencePathModule.cs"
             {
-#line 537 "SequencePathModule.cs"
+#line 544 "SequencePathModule.cs"
                 int right = 0;
                 while (true)
                 {
                     if (!(((right) < (count))))
                         break;
-#line 538 "SequencePathModule.cs"
-#line 538 "SequencePathModule.cs"
+#line 545 "SequencePathModule.cs"
+#line 545 "SequencePathModule.cs"
                     float csharp2cuda_temp_3 = (values)[left];
-#line 538 "SequencePathModule.cs"
+#line 545 "SequencePathModule.cs"
                     float csharp2cuda_temp_4 = (values)[right];
                     if (((fabsf(__fsub_rn(csharp2cuda_temp_3, csharp2cuda_temp_4))) <= (threshold)))
                     {
-#line 539 "SequencePathModule.cs"
-#line 539 "SequencePathModule.cs"
+#line 546 "SequencePathModule.cs"
+#line 546 "SequencePathModule.cs"
                         long long* csharp2cuda_temp_5 = &(recurrent);
                         csharp2cuda_i64_post_increment(*(csharp2cuda_temp_5));
                     }
-#line 537 "SequencePathModule.cs"
+#line 544 "SequencePathModule.cs"
                     int* csharp2cuda_temp_2 = &(right);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
                 }
             }
-#line 536 "SequencePathModule.cs"
+#line 543 "SequencePathModule.cs"
             int* csharp2cuda_temp_1 = &(left);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
         }
     }
-#line 540 "SequencePathModule.cs"
-#line 540 "SequencePathModule.cs"
+#line 547 "SequencePathModule.cs"
+#line 547 "SequencePathModule.cs"
     float* csharp2cuda_temp_6 = value;
-#line 540 "SequencePathModule.cs"
+#line 547 "SequencePathModule.cs"
     float csharp2cuda_temp_7 = __fdiv_rn(((float)(recurrent)), ((float)(total)));
     (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
-#line 541 "SequencePathModule.cs"
+#line 548 "SequencePathModule.cs"
     return true;
 }
 
-#line 399 "SequencePathModule.cs"
+#line 406 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rolling_extreme(
     const float* values,
     int count,
@@ -7468,501 +7602,496 @@ __device__ void mathblocks_sequence_rolling_extreme(
     float* result,
     int* deque,
     bool minimum)
-#line 407 "SequencePathModule.cs"
+#line 414 "SequencePathModule.cs"
 {
-#line 408 "SequencePathModule.cs"
+#line 415 "SequencePathModule.cs"
     int head = 0;
-#line 409 "SequencePathModule.cs"
+#line 416 "SequencePathModule.cs"
     int tail = 0;
-#line 410 "SequencePathModule.cs"
+#line 417 "SequencePathModule.cs"
     {
-#line 410 "SequencePathModule.cs"
+#line 417 "SequencePathModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 411 "SequencePathModule.cs"
+#line 418 "SequencePathModule.cs"
             {
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                 while (true)
                 {
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                     bool csharp2cuda_temp_1;
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                     if (((head) < (tail)))
                     {
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                         int csharp2cuda_temp_2 = (deque)[head];
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) <= (csharp2cuda_i32_sub(index, width)));
                     }
                     else
                     {
-#line 412 "SequencePathModule.cs"
+#line 419 "SequencePathModule.cs"
                         csharp2cuda_temp_1 = false;
                     }
                     if (!(csharp2cuda_temp_1))
                         break;
-#line 413 "SequencePathModule.cs"
-#line 413 "SequencePathModule.cs"
+#line 420 "SequencePathModule.cs"
+#line 420 "SequencePathModule.cs"
                     int* csharp2cuda_temp_3 = &(head);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
                 }
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                 while (true)
                 {
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                     bool csharp2cuda_temp_4;
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                     if (((head) < (tail)))
                     {
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                         bool csharp2cuda_temp_5;
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                         if (minimum)
                         {
-#line 415 "SequencePathModule.cs"
+#line 422 "SequencePathModule.cs"
                             int csharp2cuda_temp_6 = (deque)[csharp2cuda_i32_sub(tail, 1)];
-#line 415 "SequencePathModule.cs"
+#line 422 "SequencePathModule.cs"
                             float csharp2cuda_temp_7 = (values)[csharp2cuda_temp_6];
-#line 415 "SequencePathModule.cs"
+#line 422 "SequencePathModule.cs"
                             float csharp2cuda_temp_8 = (values)[index];
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                             csharp2cuda_temp_5 = ((csharp2cuda_temp_7) > (csharp2cuda_temp_8));
                         }
                         else
                         {
-#line 416 "SequencePathModule.cs"
+#line 423 "SequencePathModule.cs"
                             int csharp2cuda_temp_9 = (deque)[csharp2cuda_i32_sub(tail, 1)];
-#line 416 "SequencePathModule.cs"
+#line 423 "SequencePathModule.cs"
                             float csharp2cuda_temp_10 = (values)[csharp2cuda_temp_9];
-#line 416 "SequencePathModule.cs"
+#line 423 "SequencePathModule.cs"
                             float csharp2cuda_temp_11 = (values)[index];
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                             csharp2cuda_temp_5 = ((csharp2cuda_temp_10) < (csharp2cuda_temp_11));
                         }
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                         csharp2cuda_temp_4 = csharp2cuda_temp_5;
                     }
                     else
                     {
-#line 414 "SequencePathModule.cs"
+#line 421 "SequencePathModule.cs"
                         csharp2cuda_temp_4 = false;
                     }
                     if (!(csharp2cuda_temp_4))
                         break;
-#line 417 "SequencePathModule.cs"
+#line 424 "SequencePathModule.cs"
                     {
-#line 418 "SequencePathModule.cs"
-#line 418 "SequencePathModule.cs"
+#line 425 "SequencePathModule.cs"
+#line 425 "SequencePathModule.cs"
                         int* csharp2cuda_temp_12 = &(tail);
                         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_12));
                     }
                 }
-#line 420 "SequencePathModule.cs"
-#line 420 "SequencePathModule.cs"
+#line 427 "SequencePathModule.cs"
+#line 427 "SequencePathModule.cs"
                 int* csharp2cuda_temp_13 = &(tail);
-#line 420 "SequencePathModule.cs"
+#line 427 "SequencePathModule.cs"
                 int csharp2cuda_temp_14 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_13));
-#line 420 "SequencePathModule.cs"
+#line 427 "SequencePathModule.cs"
                 int* csharp2cuda_temp_15 = &((deque)[csharp2cuda_temp_14]);
                 (*(csharp2cuda_temp_15) = index);
-#line 421 "SequencePathModule.cs"
+#line 428 "SequencePathModule.cs"
                 if (((index) >= (csharp2cuda_i32_sub(width, 1))))
                 {
-#line 422 "SequencePathModule.cs"
-#line 422 "SequencePathModule.cs"
+#line 429 "SequencePathModule.cs"
+#line 429 "SequencePathModule.cs"
                     float* csharp2cuda_temp_16 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_sub(index, width), 1)]);
-#line 422 "SequencePathModule.cs"
+#line 429 "SequencePathModule.cs"
                     int csharp2cuda_temp_17 = (deque)[head];
-#line 422 "SequencePathModule.cs"
+#line 429 "SequencePathModule.cs"
                     float csharp2cuda_temp_18 = (values)[csharp2cuda_temp_17];
                     (*(csharp2cuda_temp_16) = csharp2cuda_temp_18);
                 }
             }
-#line 410 "SequencePathModule.cs"
+#line 417 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
 }
 
-#line 426 "SequencePathModule.cs"
+#line 433 "SequencePathModule.cs"
 __device__ void mathblocks_sequence_rolling_sum(
     const float* values,
     int count,
     int width,
     float* result)
-#line 432 "SequencePathModule.cs"
+#line 439 "SequencePathModule.cs"
 {
-#line 433 "SequencePathModule.cs"
+#line 440 "SequencePathModule.cs"
     float sum = 0.0f;
-#line 434 "SequencePathModule.cs"
+#line 441 "SequencePathModule.cs"
     {
-#line 434 "SequencePathModule.cs"
+#line 441 "SequencePathModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (width))))
                 break;
-#line 435 "SequencePathModule.cs"
-#line 435 "SequencePathModule.cs"
+#line 442 "SequencePathModule.cs"
+#line 442 "SequencePathModule.cs"
             float* csharp2cuda_temp_1 = &(sum);
-#line 435 "SequencePathModule.cs"
+#line 442 "SequencePathModule.cs"
             float csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 435 "SequencePathModule.cs"
+#line 442 "SequencePathModule.cs"
             float csharp2cuda_temp_3 = (values)[index];
             (*(csharp2cuda_temp_1) = __fadd_rn(csharp2cuda_temp_2, csharp2cuda_temp_3));
-#line 434 "SequencePathModule.cs"
+#line 441 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 436 "SequencePathModule.cs"
-#line 436 "SequencePathModule.cs"
+#line 443 "SequencePathModule.cs"
+#line 443 "SequencePathModule.cs"
     float* csharp2cuda_temp_4 = &((result)[0]);
     (*(csharp2cuda_temp_4) = sum);
-#line 437 "SequencePathModule.cs"
+#line 444 "SequencePathModule.cs"
     {
-#line 437 "SequencePathModule.cs"
+#line 444 "SequencePathModule.cs"
         int index = width;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 438 "SequencePathModule.cs"
+#line 445 "SequencePathModule.cs"
             {
-#line 439 "SequencePathModule.cs"
-#line 439 "SequencePathModule.cs"
+#line 446 "SequencePathModule.cs"
+#line 446 "SequencePathModule.cs"
                 float* csharp2cuda_temp_6 = &(sum);
-#line 439 "SequencePathModule.cs"
+#line 446 "SequencePathModule.cs"
                 float csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 439 "SequencePathModule.cs"
+#line 446 "SequencePathModule.cs"
                 float csharp2cuda_temp_8 = (values)[index];
-#line 439 "SequencePathModule.cs"
+#line 446 "SequencePathModule.cs"
                 float csharp2cuda_temp_9 = (values)[csharp2cuda_i32_sub(index, width)];
                 (*(csharp2cuda_temp_6) = __fadd_rn(csharp2cuda_temp_7, __fsub_rn(csharp2cuda_temp_8, csharp2cuda_temp_9)));
-#line 440 "SequencePathModule.cs"
-#line 440 "SequencePathModule.cs"
+#line 447 "SequencePathModule.cs"
+#line 447 "SequencePathModule.cs"
                 float* csharp2cuda_temp_10 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_sub(index, width), 1)]);
                 (*(csharp2cuda_temp_10) = sum);
             }
-#line 437 "SequencePathModule.cs"
+#line 444 "SequencePathModule.cs"
             int* csharp2cuda_temp_5 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
         }
     }
 }
 
-#line 67 "SequencePathModule.cs"
-__device__ void mathblocks_sequence_set_matrix_shape(
+#line 72 "SequencePathModule.cs"
+__device__ bool mathblocks_sequence_set_matrix_shape(
     MathBlockSlot* output,
     int rows,
     int columns)
-#line 72 "SequencePathModule.cs"
+#line 77 "SequencePathModule.cs"
 {
-#line 73 "SequencePathModule.cs"
-    long long count = csharp2cuda_i64_mul(((long long)(rows)), ((long long)(columns)));
-#line 74 "SequencePathModule.cs"
-#line 74 "SequencePathModule.cs"
-    int* csharp2cuda_temp_0 = &((output)->rows);
-    (*(csharp2cuda_temp_0) = rows);
-#line 75 "SequencePathModule.cs"
-#line 75 "SequencePathModule.cs"
-    int* csharp2cuda_temp_1 = &((output)->columns);
-    (*(csharp2cuda_temp_1) = columns);
-#line 76 "SequencePathModule.cs"
-#line 76 "SequencePathModule.cs"
-    int* csharp2cuda_temp_2 = &((output)->count);
-#line 76 "SequencePathModule.cs"
-    int csharp2cuda_temp_3;
-#line 76 "SequencePathModule.cs"
-    if (((count) > (2147483647LL)))
-    {
-#line 76 "SequencePathModule.cs"
-        csharp2cuda_temp_3 = csharp2cuda_i32_neg(1);
-    }
-    else
-    {
-#line 76 "SequencePathModule.cs"
-        csharp2cuda_temp_3 = csharp2cuda_i32_from_bits(count);
-    }
-    (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
-#line 77 "SequencePathModule.cs"
-#line 77 "SequencePathModule.cs"
-    bool csharp2cuda_temp_4;
-#line 77 "SequencePathModule.cs"
-    if (!(((rows) < (0))))
-    {
-#line 77 "SequencePathModule.cs"
-        csharp2cuda_temp_4 = ((columns) < (0));
-    }
-    else
-    {
-#line 77 "SequencePathModule.cs"
-        csharp2cuda_temp_4 = true;
-    }
-#line 77 "SequencePathModule.cs"
-    bool csharp2cuda_temp_5;
-#line 77 "SequencePathModule.cs"
-    if (!(csharp2cuda_temp_4))
-    {
-#line 77 "SequencePathModule.cs"
-        int csharp2cuda_temp_6 = (output)->capacity;
-#line 77 "SequencePathModule.cs"
-        csharp2cuda_temp_5 = ((count) > (((long long)(csharp2cuda_temp_6))));
-    }
-    else
-    {
-#line 77 "SequencePathModule.cs"
-        csharp2cuda_temp_5 = true;
-    }
-    if (csharp2cuda_temp_5)
 #line 78 "SequencePathModule.cs"
+    long long count = csharp2cuda_i64_mul(((long long)(rows)), ((long long)(columns)));
+#line 79 "SequencePathModule.cs"
+    bool csharp2cuda_temp_0;
+#line 79 "SequencePathModule.cs"
+    if (((rows) >= (0)))
     {
 #line 79 "SequencePathModule.cs"
-#line 79 "SequencePathModule.cs"
-        int* csharp2cuda_temp_7 = &((output)->valid);
-        (*(csharp2cuda_temp_7) = 0);
-#line 80 "SequencePathModule.cs"
-        return;
-    }
-}
-
-#line 55 "SequencePathModule.cs"
-__device__ void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count)
-#line 57 "SequencePathModule.cs"
-{
-#line 58 "SequencePathModule.cs"
-#line 58 "SequencePathModule.cs"
-    int* csharp2cuda_temp_0 = &((output)->rows);
-    (*(csharp2cuda_temp_0) = count);
-#line 59 "SequencePathModule.cs"
-#line 59 "SequencePathModule.cs"
-    int* csharp2cuda_temp_1 = &((output)->count);
-    (*(csharp2cuda_temp_1) = count);
-#line 60 "SequencePathModule.cs"
-#line 60 "SequencePathModule.cs"
-    bool csharp2cuda_temp_2;
-#line 60 "SequencePathModule.cs"
-    if (!(((count) < (0))))
-    {
-#line 60 "SequencePathModule.cs"
-        int csharp2cuda_temp_3 = (output)->capacity;
-#line 60 "SequencePathModule.cs"
-        csharp2cuda_temp_2 = ((count) > (csharp2cuda_temp_3));
+        csharp2cuda_temp_0 = ((columns) >= (0));
     }
     else
     {
-#line 60 "SequencePathModule.cs"
-        csharp2cuda_temp_2 = true;
+#line 79 "SequencePathModule.cs"
+        csharp2cuda_temp_0 = false;
     }
-    if (csharp2cuda_temp_2)
-#line 61 "SequencePathModule.cs"
+#line 79 "SequencePathModule.cs"
+    bool csharp2cuda_temp_1;
+#line 79 "SequencePathModule.cs"
+    if (csharp2cuda_temp_0)
     {
-#line 62 "SequencePathModule.cs"
-#line 62 "SequencePathModule.cs"
-        int* csharp2cuda_temp_4 = &((output)->valid);
-        (*(csharp2cuda_temp_4) = 0);
-#line 63 "SequencePathModule.cs"
-        return;
+#line 79 "SequencePathModule.cs"
+        csharp2cuda_temp_1 = mathblocks_result_fits(output, count);
     }
+    else
+    {
+#line 79 "SequencePathModule.cs"
+        csharp2cuda_temp_1 = false;
+    }
+#line 79 "SequencePathModule.cs"
+    bool fits = csharp2cuda_temp_1;
+#line 80 "SequencePathModule.cs"
+    if (((threadIdx.x) == (0)))
+#line 81 "SequencePathModule.cs"
+    {
+#line 82 "SequencePathModule.cs"
+#line 82 "SequencePathModule.cs"
+        int* csharp2cuda_temp_2 = &((output)->rows);
+        (*(csharp2cuda_temp_2) = rows);
+#line 83 "SequencePathModule.cs"
+#line 83 "SequencePathModule.cs"
+        int* csharp2cuda_temp_3 = &((output)->columns);
+        (*(csharp2cuda_temp_3) = columns);
+#line 84 "SequencePathModule.cs"
+#line 84 "SequencePathModule.cs"
+        int* csharp2cuda_temp_4 = &((output)->count);
+#line 84 "SequencePathModule.cs"
+        int csharp2cuda_temp_5;
+#line 84 "SequencePathModule.cs"
+        if (((count) > (2147483647LL)))
+        {
+#line 84 "SequencePathModule.cs"
+            csharp2cuda_temp_5 = csharp2cuda_i32_neg(1);
+        }
+        else
+        {
+#line 84 "SequencePathModule.cs"
+            csharp2cuda_temp_5 = csharp2cuda_i32_from_bits(count);
+        }
+        (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
+#line 85 "SequencePathModule.cs"
+        if ((!(fits)))
+        {
+#line 86 "SequencePathModule.cs"
+#line 86 "SequencePathModule.cs"
+            int* csharp2cuda_temp_6 = &((output)->valid);
+            (*(csharp2cuda_temp_6) = 0);
+        }
+    }
+#line 88 "SequencePathModule.cs"
+    return fits;
 }
 
-#line 545 "SequencePathModule.cs"
+#line 58 "SequencePathModule.cs"
+__device__ bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count)
+#line 60 "SequencePathModule.cs"
+{
+#line 61 "SequencePathModule.cs"
+    bool fits = mathblocks_result_fits(output, ((long long)(count)));
+#line 62 "SequencePathModule.cs"
+    if (((threadIdx.x) == (0)))
+#line 63 "SequencePathModule.cs"
+    {
+#line 64 "SequencePathModule.cs"
+#line 64 "SequencePathModule.cs"
+        int* csharp2cuda_temp_0 = &((output)->rows);
+        (*(csharp2cuda_temp_0) = count);
+#line 65 "SequencePathModule.cs"
+#line 65 "SequencePathModule.cs"
+        int* csharp2cuda_temp_1 = &((output)->count);
+        (*(csharp2cuda_temp_1) = count);
+#line 66 "SequencePathModule.cs"
+        if ((!(fits)))
+        {
+#line 67 "SequencePathModule.cs"
+#line 67 "SequencePathModule.cs"
+            int* csharp2cuda_temp_2 = &((output)->valid);
+            (*(csharp2cuda_temp_2) = 0);
+        }
+    }
+#line 69 "SequencePathModule.cs"
+    return fits;
+}
+
+#line 552 "SequencePathModule.cs"
 __device__ float mathblocks_sequence_sign_change_value(
     const float* values,
     int count,
     bool differenced)
-#line 550 "SequencePathModule.cs"
+#line 557 "SequencePathModule.cs"
 {
-#line 551 "SequencePathModule.cs"
+#line 558 "SequencePathModule.cs"
     int changes = 0;
-#line 552 "SequencePathModule.cs"
+#line 559 "SequencePathModule.cs"
     int previous = 0;
-#line 553 "SequencePathModule.cs"
+#line 560 "SequencePathModule.cs"
     int csharp2cuda_temp_0;
-#line 553 "SequencePathModule.cs"
+#line 560 "SequencePathModule.cs"
     if (differenced)
     {
-#line 553 "SequencePathModule.cs"
+#line 560 "SequencePathModule.cs"
         csharp2cuda_temp_0 = 1;
     }
     else
     {
-#line 553 "SequencePathModule.cs"
+#line 560 "SequencePathModule.cs"
         csharp2cuda_temp_0 = 0;
     }
-#line 553 "SequencePathModule.cs"
+#line 560 "SequencePathModule.cs"
     int start = csharp2cuda_temp_0;
-#line 554 "SequencePathModule.cs"
+#line 561 "SequencePathModule.cs"
     {
-#line 554 "SequencePathModule.cs"
+#line 561 "SequencePathModule.cs"
         int index = start;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 555 "SequencePathModule.cs"
+#line 562 "SequencePathModule.cs"
             {
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                 float csharp2cuda_temp_2;
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                 if (differenced)
                 {
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                     float csharp2cuda_temp_3 = (values)[index];
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                     float csharp2cuda_temp_4 = (values)[csharp2cuda_i32_sub(index, 1)];
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                     csharp2cuda_temp_2 = __fsub_rn(csharp2cuda_temp_3, csharp2cuda_temp_4);
                 }
                 else
                 {
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                     csharp2cuda_temp_2 = (values)[index];
                 }
-#line 556 "SequencePathModule.cs"
+#line 563 "SequencePathModule.cs"
                 float difference = csharp2cuda_temp_2;
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                 int csharp2cuda_temp_5;
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                 if (((difference) > (0.0f)))
                 {
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = 1;
                 }
                 else
                 {
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                     int csharp2cuda_temp_6;
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                     if (((difference) < (0.0f)))
                     {
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                         csharp2cuda_temp_6 = csharp2cuda_i32_neg(1);
                     }
                     else
                     {
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                         csharp2cuda_temp_6 = 0;
                     }
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = csharp2cuda_temp_6;
                 }
-#line 557 "SequencePathModule.cs"
+#line 564 "SequencePathModule.cs"
                 int current = csharp2cuda_temp_5;
-#line 558 "SequencePathModule.cs"
+#line 565 "SequencePathModule.cs"
                 if (((current) == (0)))
                 {
-#line 559 "SequencePathModule.cs"
+#line 566 "SequencePathModule.cs"
                     goto csharp2cuda_for_continue_0;
                 }
-#line 560 "SequencePathModule.cs"
-#line 560 "SequencePathModule.cs"
+#line 567 "SequencePathModule.cs"
+#line 567 "SequencePathModule.cs"
                 bool csharp2cuda_temp_7;
-#line 560 "SequencePathModule.cs"
+#line 567 "SequencePathModule.cs"
                 if (((previous) != (0)))
                 {
-#line 560 "SequencePathModule.cs"
+#line 567 "SequencePathModule.cs"
                     csharp2cuda_temp_7 = ((current) != (previous));
                 }
                 else
                 {
-#line 560 "SequencePathModule.cs"
+#line 567 "SequencePathModule.cs"
                     csharp2cuda_temp_7 = false;
                 }
                 if (csharp2cuda_temp_7)
                 {
-#line 561 "SequencePathModule.cs"
-#line 561 "SequencePathModule.cs"
+#line 568 "SequencePathModule.cs"
+#line 568 "SequencePathModule.cs"
                     int* csharp2cuda_temp_8 = &(changes);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_8));
                 }
-#line 562 "SequencePathModule.cs"
-#line 562 "SequencePathModule.cs"
+#line 569 "SequencePathModule.cs"
+#line 569 "SequencePathModule.cs"
                 int* csharp2cuda_temp_9 = &(previous);
                 (*(csharp2cuda_temp_9) = current);
             }
             csharp2cuda_for_continue_0:
-#line 554 "SequencePathModule.cs"
+#line 561 "SequencePathModule.cs"
             int* csharp2cuda_temp_1 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
         }
     }
-#line 564 "SequencePathModule.cs"
+#line 571 "SequencePathModule.cs"
     return ((float)(changes));
 }
 
-#line 503 "SequencePathModule.cs"
+#line 510 "SequencePathModule.cs"
 __device__ bool mathblocks_sequence_variation_value(
     const float* values,
     int count,
     float order,
     bool absolute,
     float* value)
-#line 510 "SequencePathModule.cs"
+#line 517 "SequencePathModule.cs"
 {
-#line 511 "SequencePathModule.cs"
+#line 518 "SequencePathModule.cs"
     if (((count) <= (0)))
     {
-#line 512 "SequencePathModule.cs"
+#line 519 "SequencePathModule.cs"
         return false;
     }
-#line 513 "SequencePathModule.cs"
+#line 520 "SequencePathModule.cs"
     if ((!(((order) > (0.0f)))))
     {
-#line 514 "SequencePathModule.cs"
+#line 521 "SequencePathModule.cs"
         return false;
     }
-#line 515 "SequencePathModule.cs"
+#line 522 "SequencePathModule.cs"
     float total = 0.0f;
-#line 516 "SequencePathModule.cs"
+#line 523 "SequencePathModule.cs"
     {
-#line 516 "SequencePathModule.cs"
+#line 523 "SequencePathModule.cs"
         int index = 1;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 517 "SequencePathModule.cs"
+#line 524 "SequencePathModule.cs"
             {
-#line 518 "SequencePathModule.cs"
+#line 525 "SequencePathModule.cs"
                 float csharp2cuda_temp_1 = (values)[index];
-#line 518 "SequencePathModule.cs"
+#line 525 "SequencePathModule.cs"
                 float csharp2cuda_temp_2 = (values)[csharp2cuda_i32_sub(index, 1)];
-#line 518 "SequencePathModule.cs"
+#line 525 "SequencePathModule.cs"
                 float change = fabsf(__fsub_rn(csharp2cuda_temp_1, csharp2cuda_temp_2));
-#line 519 "SequencePathModule.cs"
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                 float* csharp2cuda_temp_3 = &(total);
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                 float csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                 float csharp2cuda_temp_5;
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                 if (absolute)
                 {
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = change;
                 }
                 else
                 {
-#line 519 "SequencePathModule.cs"
+#line 526 "SequencePathModule.cs"
                     csharp2cuda_temp_5 = mathblocks_power(change, order);
                 }
                 (*(csharp2cuda_temp_3) = __fadd_rn(csharp2cuda_temp_4, csharp2cuda_temp_5));
             }
-#line 516 "SequencePathModule.cs"
+#line 523 "SequencePathModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 521 "SequencePathModule.cs"
-#line 521 "SequencePathModule.cs"
+#line 528 "SequencePathModule.cs"
+#line 528 "SequencePathModule.cs"
     float* csharp2cuda_temp_6 = value;
     (*(csharp2cuda_temp_6) = total);
-#line 522 "SequencePathModule.cs"
+#line 529 "SequencePathModule.cs"
     return isfinite(total);
 }
