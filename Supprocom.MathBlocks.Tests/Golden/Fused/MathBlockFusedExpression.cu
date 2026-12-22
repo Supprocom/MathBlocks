@@ -122,6 +122,7 @@ __device__ void mathblocks_fused_<fused-fingerprint>(
     if (!isfinite(n17)) invalid |= 0x1000ULL;
     const int r17 = r16;
     // node 18 vector.power@1
+    if (!isfinite(n3)) invalid |= 0x2000ULL;
     const float n18 = mathblocks_power(n15, n3);
     if (!isfinite(n18)) invalid |= 0x2000ULL;
     const int r18 = r15;
@@ -175,6 +176,7 @@ __device__ void mathblocks_fused_<fused-fingerprint>(
     if (!isfinite(n32)) invalid |= 0x8000000ULL;
     const int r32 = r31 & r30;
     // node 34 elementwise.scalar.arc-tangent-2@1
+    if (!isfinite(n3)) invalid |= 0x10000000ULL;
     float v34 = 0.0f;
     bool g34 = true;
     const int k34 = isfinite(n32) && isfinite(n3) && mathblocks_elementwise_row_value(mathblocks_elementwise_source_opcode(8), n32, n3, 0.0f, &v34, &g34);
