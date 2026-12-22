@@ -414,6 +414,12 @@ public static partial class MathBlockFormulaInterchange
             RegisterElementId(element, result, state);
             return result;
         }
+        if (TryParseFormulaNumberConstant(element, out var numberConstant))
+        {
+            var result = state.Builder.Constant(numberConstant);
+            RegisterElementId(element, result, state);
+            return result;
+        }
         if (IsFormulaApplication(element))
             return ParseApplication(element, state, format, depth);
 
@@ -1199,6 +1205,71 @@ public static partial class MathBlockFormulaInterchange
                 throw new FormatException("A formula Boolean vector is invalid.");
         }
         return MathBlockValue.BooleanVector(values);
+    }
+
+    /// <summary>
+    /// The constants pi, e, the Euler constant and the imaginary unit: the element, the nums1 symbol as a csymbol or an OpenMath symbol.
+    /// A real constant is its exact value rounded once to a 32-bit float.
+    /// </summary>
+    private static bool TryParseFormulaNumberConstant(FormulaXmlElement element, out MathBlockValue value)
+    {
+        value = default;
+        string name;
+        if (string.Equals(element.NamespaceName, MathMlNamespace, StringComparison.Ordinal) &&
+            element.Children.Length == 0 && IsFormulaWhitespace(element.Text) &&
+            (string.Equals(element.LocalName, "pi", StringComparison.Ordinal) ||
+             string.Equals(element.LocalName, "exponentiale", StringComparison.Ordinal) ||
+             string.Equals(element.LocalName, "eulergamma", StringComparison.Ordinal) ||
+             string.Equals(element.LocalName, "imaginaryi", StringComparison.Ordinal)))
+        {
+            name = element.LocalName switch
+            {
+                "pi" => "pi",
+                "exponentiale" => "e",
+                "eulergamma" => "gamma",
+                _ => "i"
+            };
+            RequireOwnDefinition(element, new MathBlockFormulaSymbol(OfficialContentDictionaryBase, "nums1", name));
+        }
+        else if (IsFormulaElement(element, "csymbol", MathMlNamespace) || IsFormulaElement(element, "OMS", OpenMathNamespace))
+        {
+            MathBlockFormulaSymbol symbol;
+            try
+            {
+                symbol = ParseFormulaSymbol(element, 0, false);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+            if (!string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal) ||
+                !string.Equals(symbol.Dictionary, "nums1", StringComparison.Ordinal))
+            {
+                return false;
+            }
+            name = symbol.Name;
+        }
+        else
+        {
+            return false;
+        }
+        switch (name)
+        {
+            case "pi":
+                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x40490FDB));
+                return true;
+            case "e":
+                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x402DF854));
+                return true;
+            case "gamma":
+                value = MathBlockValue.Scalar(BitConverter.Int32BitsToSingle(0x3F13C468));
+                return true;
+            case "i":
+                value = MathBlockValue.Complex(new MathBlockComplexValue(0f, 1f));
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static bool TryParseFormulaBoolean(
