@@ -557,13 +557,13 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 5:
-                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
-                        break;
                     if (vertex_count <= 0)
                     {
                         output->valid = 0;
                         break;
                     }
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
                     // One vertex needs no scratch (the plan gives it none): the potential is 0.
                     if (vertex_count == 1)
                     {
@@ -683,9 +683,7 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 9:
-                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
-                        break;
-                    if (vertex_count <= 0 || scratch == null)
+                    if (vertex_count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -700,6 +698,17 @@ internal static unsafe class GraphModule
                         output->valid = 0;
                         break;
                     }
+                    for (int index = 0; output->valid && index < first->count; index++)
+                        if (edges[index].weight < 0.0f) output->valid = 0;
+                    if (!output->valid)
+                        break;
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
+                    if (scratch == null)
+                    {
+                        output->valid = 0;
+                        break;
+                    }
                     float* outgoing = scratch;
                     float* next = scratch + vertex_count;
                     for (int vertex = 0; vertex < vertex_count; vertex++)
@@ -708,14 +717,7 @@ internal static unsafe class GraphModule
                         outgoing[vertex] = 0.0f;
                     }
                     for (int index = 0; index < first->count; index++)
-                    {
-                        if (edges[index].weight < 0.0f)
-                        {
-                            output->valid = 0;
-                            break;
-                        }
                         outgoing[edges[index].from] += edges[index].weight;
-                    }
                     for (int iteration = 0; output->valid && iteration < iterations; iteration++)
                     {
                         for (int vertex = 0; vertex < vertex_count; vertex++)
@@ -780,16 +782,20 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 14:
-                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
-                        break;
-                    if (scratch == null)
+                {
+                    int source = 0;
+                    if (!mathblocks_nonnegative_integer(second->scalar_value, &source) || source >= vertex_count)
                     {
                         output->valid = 0;
                         break;
                     }
-                {
-                    int source = 0;
-                    if (!mathblocks_nonnegative_integer(second->scalar_value, &source) || source >= vertex_count)
+                    for (int index = 0; output->valid && index < first->count; index++)
+                        if (edges[index].weight < 0.0f) output->valid = 0;
+                    if (!output->valid)
+                        break;
+                    if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                        break;
+                    if (scratch == null)
                     {
                         output->valid = 0;
                         break;
@@ -816,11 +822,6 @@ internal static unsafe class GraphModule
                         visited[vertex] = 1;
                         for (int index = 0; index < first->count; index++)
                         {
-                            if (edges[index].weight < 0.0f)
-                            {
-                                output->valid = 0;
-                                break;
-                            }
                             int neighbor = edges[index].from == vertex
                                 ? edges[index].to
                                 : edges[index].to == vertex
