@@ -1025,6 +1025,11 @@ public static partial class MathBlockOpenMath
         {
             throw InvalidFormat("An OpenMath node has incompatible types.", exception);
         }
+        catch (ArithmeticException exception)
+        {
+            // A unit exponent of the result leaves the int32 range.
+            throw InvalidFormat("An OpenMath node has incompatible types.", exception);
+        }
     }
 
     private static void ParseOutput(
