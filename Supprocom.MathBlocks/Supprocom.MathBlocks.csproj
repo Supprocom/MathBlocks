@@ -6,8 +6,8 @@
     <RootNamespace>Supprocom.MathBlocks</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Supprocom.MathBlocks</PackageId>
-    <Version>0.7.4</Version>
-    <AssemblyVersion>0.7.4.0</AssemblyVersion>
+    <Version>0.7.5</Version>
+    <AssemblyVersion>0.7.5.0</AssemblyVersion>
     <Authors>Supprocom</Authors>
     <Company>Supprocom</Company>
     <Copyright>Copyright (C) 2026 mkn8rn</Copyright>
@@ -20,7 +20,32 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mathematics;openmath;mathml;content-mathml;operation-contract;computation-graph;coreclr;cuda;deterministic;numerics</PackageTags>
     <PackageReleaseNotes>Dual-licensed: Commercial or AGPL-3.0. The Supprocom Commercial License 4.0 comes with a subscription (https://supprocom.mkn8rn.com/); see the COMMERCIAL-LICENSE file.
-Security support until December 2031</PackageReleaseNotes>
+Security support until December 2031
+
+Formula import with explicit input types now also reads:
+- max and min of scalar values, the square root, the logarithm to base 10, 2 or e, remainder and factorial
+- the constants pi, e, the Euler constant gamma and the imaginary unit
+- e-notation and rational numbers, and OpenMath integers in hexadecimal or with white space between the digits
+- numbers such as .5 or 5. in a number with a base attribute
+- symbols named by a definitionURL without a cd attribute
+These numbers are read in one pass, however many digits they have.
+The message for a refused document now says more about the root element, operator, variable and types.
+
+Changed results on CPU and CUDA:
+- matrix.spectral-norm gives the norm of a matrix with large entries, where the result was invalid. Norms of matrices with entries of about 1e9 or more can differ from 0.7.4.
+- The symmetric eigenvalue operations (all, largest, smallest) and graph.algebraic-connectivity scale large entries or weights (about 1e18 and above). Their results for such input can differ from 0.7.4.
+- A NaN or infinite matrix entry gives NaN for every symmetric eigenvalue.
+
+Changed results on CUDA, which now match the CPU:
+- Empty vectors and matrices can be used in compiled programs and give the CPU's results wherever the shapes fit together.
+- path.turning-point-count and path.zero-crossing-count of an empty path are invalid.
+- A NaN or infinite scalar input gives an invalid result. A fused expression sets the mask bit of an elementwise operation, or of the exponent of vector.power, that takes such an input.
+- The largest or smallest symmetric eigenvalue is valid when that eigenvalue is finite.
+- A matrix result with no rows or columns, or with an entry that is not finite, is returned instead of throwing when it is read.
+
+graph.triangle-count: time and memory depend on the number of edges, not of vertices, on CPU and CUDA. Graphs with more than 46,340 vertices no longer throw OverflowException on the CPU. A count above 2,147,483,647 triangles gave a wrong number; it is now an OverflowException on the CPU and an invalid result on CUDA.
+
+Compile your CUDA kernels again with 0.7.5 and rebuild your application.</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

@@ -1,7 +1,7 @@
 # MathBlocks Development Guide
 
 This guide covers prerequisites, the CUDA requirement, source builds, tests,
-package boundaries, and repository hygiene for MathBlocks 0.7.4.
+package boundaries, and repository hygiene for MathBlocks 0.7.5.
 
 ## Source-only repository
 
