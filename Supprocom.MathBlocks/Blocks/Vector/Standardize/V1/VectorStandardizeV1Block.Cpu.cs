@@ -24,8 +24,8 @@ public static partial class MathBlockVectorMath
             destination[index] = (destination[index] - mean) / deviation;
     }
 
-    // The deviation Standardize divides by: the square root of the population variance around mean, or NaN when
-    // the variance is not finite.
+    // The deviation Standardize divides by: the square root of the population variance around mean. On the scaled
+    // values of finite inputs the variance cannot overflow, and an infinite or NaN input makes it NaN.
     internal static float StandardizeDeviation(ReadOnlySpan<float> values, float mean)
     {
         var variance = 0f;
@@ -36,7 +36,7 @@ public static partial class MathBlockVectorMath
         }
 
         variance /= values.Length;
-        return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+        return Math.Sqrt(variance);
     }
 
     // The same deviation, and the largest magnitude of the rounded numerators fl(values[i] - mean) that the
@@ -57,7 +57,7 @@ public static partial class MathBlockVectorMath
 
         maxNumerator = float.IsNaN(variance) ? Math.NaN : largest;
         variance /= values.Length;
-        return Math.IsFinite(variance) ? Math.Sqrt(variance) : Math.NaN;
+        return Math.Sqrt(variance);
     }
 
     // True when every element fl(numerator / deviation) of a standardized window is finite, decided from the

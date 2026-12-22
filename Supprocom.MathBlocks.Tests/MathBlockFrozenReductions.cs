@@ -194,16 +194,21 @@ internal static class MathBlockFrozenReductions
         return numerator / Sum(weights);
     }
 
-    // The values times the power of two that keeps their squared deviations in range, written out apart from the library:
-    // 1 when the largest magnitude is in [2^-30, 2^47); else it brings the magnitude into that range. A NaN or infinity
-    // gives the scale NaN.
+    private static int SquarePower(IReadOnlyList<float> values)
+    {
+        var largest = values.Select(MathF.Abs).Where(magnitude => !float.IsNaN(magnitude)).DefaultIfEmpty(0f).Max();
+        if (float.IsInfinity(largest))
+            return 0;
+        var exponent = largest == 0f ? -127 : Math.Max(-127, MathF.ILogB(largest));
+        return exponent >= 16 ? 15 - exponent : exponent < -7 ? -exponent : 0;
+    }
+
+    // The values times the power of two that keeps the powers of their deviations in range, written out apart from the
+    // library: 1 when the largest magnitude is in [2^-7, 2^16), or NaN or infinite; else it brings the magnitude into
+    // that range.
     private static float[] SquareScaled(IReadOnlyList<float> values)
     {
-        var finite = values.All(float.IsFinite);
-        var largest = finite && values.Count > 0 ? values.Max(MathF.Abs) : 0f;
-        var exponent = largest == 0f ? -127 : Math.Max(-127, MathF.ILogB(largest));
-        var power = exponent >= 47 ? 46 - exponent : exponent < -30 ? -exponent : 0;
-        var scale = finite ? MathF.ScaleB(1f, power) : float.NaN;
+        var scale = MathF.ScaleB(1f, SquarePower(values));
         return [.. values.Select(value => value * scale)];
     }
 

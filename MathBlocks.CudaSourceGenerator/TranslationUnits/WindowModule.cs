@@ -452,10 +452,9 @@ internal static unsafe class WindowModule
     {
         if (count <= 0)
             return false;
-        // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, but without
-        // its branch on the variance (an overflowed variance makes the deviation NaN there; here it makes the window
-        // invalid) and without a return at the first quotient that is not finite, so that every row takes the same path
-        // whatever the values. The variance is never negative, so the square root is that of mathblocks_square_root.
+        // The moments of mathblocks_vector_standardize_moments with the same operations in the same order, and without a
+        // return at the first quotient that is not finite, so that every row takes the same path whatever the values. The
+        // variance is never negative, so the square root is that of mathblocks_square_root.
         float scale = mathblocks_square_values_scale(values, count);
         float mean = mathblocks_scaled_sum(values, count, scale) / count;
         float variance = 0.0f;
@@ -466,7 +465,7 @@ internal static unsafe class WindowModule
         }
         variance /= count;
         float deviation = MathF.Sqrt(variance);
-        bool finite = float.IsFinite(variance);
+        bool finite = true;
         for (int index = 0; index < count; index++)
             if (!float.IsFinite((values[index] * scale - mean) / deviation))
                 finite = false;

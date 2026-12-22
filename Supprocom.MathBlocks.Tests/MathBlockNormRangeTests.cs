@@ -37,6 +37,15 @@ public sealed class MathBlockNormRangeTests
         AssertBits(0f, MathBlockVectorMath.L2Norm([]));
     }
 
+    /// <summary>Verifies an infinite or NaN value runs through the unchanged formula: the compensated sum of an infinity is NaN.</summary>
+    [Fact]
+    public void NonFiniteValuesRunThroughTheFormula()
+    {
+        Assert.True(float.IsNaN(MathBlockVectorMath.L2Norm([float.PositiveInfinity, 1f])));
+        Assert.True(float.IsNaN(MathBlockVectorMath.L2Norm([float.NaN, 1f])));
+        Assert.True(float.IsNaN(MathBlockStatistics.RootMeanSquare([float.NegativeInfinity])));
+    }
+
     /// <summary>Verifies ordinary values keep the bits of the plain formula.</summary>
     [Fact]
     public void OrdinaryValuesKeepThePlainBits()
