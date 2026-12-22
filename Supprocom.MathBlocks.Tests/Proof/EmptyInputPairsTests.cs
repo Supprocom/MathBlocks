@@ -102,6 +102,17 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>One vertex with two self-loops, and the regression graph: the potential is 0 for one vertex.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void HodgePotentialAgreesOnOneVertex()
+    {
+        var failures = new List<string>();
+        Check("graph.hodge-potential@1", [MathBlockValue.Graph(new MathBlockGraph(1, [new(0, 0, 1f), new(0, 0, 2f)]))], failures);
+        Check("graph.hodge-potential@1", [MathBlockValue.Graph(new MathBlockGraph(1, []))], failures);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     /// <summary>A plan made for an empty input refuses a larger input when it is uploaded, and nothing is written.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
