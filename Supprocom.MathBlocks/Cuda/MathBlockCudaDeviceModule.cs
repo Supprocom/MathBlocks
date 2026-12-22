@@ -114,7 +114,7 @@ public static class MathBlockCudaDeviceModule
     /// <c>__device__</c> variable, and it declares <c>mathblocks_square_root</c>, which the module's unit defines, so a relocatable consumer unit links to the
     /// module's definition. It is the same text the module source carries, and it does not depend on the domain options.
     /// </remarks>
-    public static string ConsumerRowFunctionSource { get; } = MathBlockCudaDevicePrelude.RowFunctions.ReplaceLineEndings("\n");
+    public static string ConsumerRowFunctionSource { get; } = (MathBlockCudaFlushToZeroGuard.Text + MathBlockCudaDevicePrelude.RowFunctions).ReplaceLineEndings("\n");
 
     /// <summary>Gets the SHA-256 fingerprint, in upper-case hexadecimal, of the UTF-8 bytes of <see cref="ConsumerRowFunctionSource"/>.</summary>
     public static string ConsumerRowFunctionSourceFingerprint { get; } = MathBlockCudaContractHash.Create(ConsumerRowFunctionSource);
