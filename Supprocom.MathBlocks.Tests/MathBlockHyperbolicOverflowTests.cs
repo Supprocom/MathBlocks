@@ -12,6 +12,12 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     private const float Upper = 88.8f;
     private const int Stride = 7;
 
+    // A sweep runs its floats in chunks side by side. A chunk stops at its first failing float, and the first failing float of the lowest chunk
+    // is then asserted.
+    private const int Chunks = 64;
+
+    private static readonly ParallelOptions Sweep = new() { MaxDegreeOfParallelism = 4 };
+
     /// <summary>
     /// Verifies the hyperbolic sine is bit-identical to the old formula where that was finite: every float of +-[70, 88.8], and every 7th float of
     /// +-[0, 70] (every float would take several minutes).
@@ -96,32 +102,58 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
 
     private void VerifyBitIdentity(string name, Func<float, float> old, Func<float, float> current)
     {
+        var stop = BitConverter.SingleToInt32Bits(Upper);
+        var full = BitConverter.SingleToInt32Bits(FullRangeFrom);
+        // The floats are every Stride-th from 0 below full, then every float from the first stride step that reaches full.
+        var strided = (full + Stride - 1L) / Stride;
+        var everyFrom = strided * Stride;
+        var count = strided + (stop - everyFrom + 1);
+        var chunks = new (long Identical, long Rescued, long Skipped, float? Differing)[Chunks];
+        Parallel.For(0, Chunks, Sweep, chunk =>
+        {
+            long sameHere = 0;
+            long rescuedHere = 0;
+            long skippedHere = 0;
+            float? differing = null;
+            var end = count * (chunk + 1) / Chunks;
+            for (var index = count * chunk / Chunks; index < end && differing is null; index++)
+            {
+                var x = BitConverter.Int32BitsToSingle((int)(index < strided ? index * Stride : everyFrom + (index - strided)));
+                for (var sign = 0; sign < 2 && differing is null; sign++)
+                {
+                    var value = sign == 0 ? x : -x;
+                    var before = old(value);
+                    var after = current(value);
+                    if (float.IsFinite(before))
+                    {
+                        if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
+                            differing = value;
+                        sameHere++;
+                    }
+                    else if (float.IsFinite(after))
+                    {
+                        rescuedHere++;
+                    }
+                    else
+                    {
+                        skippedHere++;
+                    }
+                }
+            }
+
+            chunks[chunk] = (sameHere, rescuedHere, skippedHere, differing);
+        });
+
         long identical = 0;
         long rescued = 0;
         long skipped = 0;
-        var stop = BitConverter.SingleToInt32Bits(Upper);
-        var full = BitConverter.SingleToInt32Bits(FullRangeFrom);
-        for (var bits = 0; bits <= stop; bits += bits < full ? Stride : 1)
+        foreach (var chunk in chunks)
         {
-            var x = BitConverter.Int32BitsToSingle(bits);
-            foreach (var value in new[] { x, -x })
-            {
-                var before = old(value);
-                var after = current(value);
-                if (float.IsFinite(before))
-                {
-                    Assert.Equal(BitConverter.SingleToInt32Bits(before), BitConverter.SingleToInt32Bits(after));
-                    identical++;
-                }
-                else if (float.IsFinite(after))
-                {
-                    rescued++;
-                }
-                else
-                {
-                    skipped++;
-                }
-            }
+            if (chunk.Differing is { } value)
+                Assert.Equal(BitConverter.SingleToInt32Bits(old(value)), BitConverter.SingleToInt32Bits(current(value)));
+            identical += chunk.Identical;
+            rescued += chunk.Rescued;
+            skipped += chunk.Skipped;
         }
 
         Assert.True(identical > 0);
@@ -130,34 +162,79 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
 
     private void VerifyEdgeAccuracy(string name, Func<float, float> function, Func<double, double> reference)
     {
+        var first = BitConverter.SingleToInt32Bits(88.7f);
+        var last = BitConverter.SingleToInt32Bits(89.5f);
+        var count = last - first + 1L;
+        var bound = 4 * Math.Pow(2, -23);
+        var chunks = new (long Finite, long Infinite, double MaxError, float? Failing)[Chunks];
+        Parallel.For(0, Chunks, Sweep, chunk =>
+        {
+            var largestHere = 0d;
+            long finiteHere = 0;
+            long infiniteHere = 0;
+            float? failing = null;
+            var end = count * (chunk + 1) / Chunks;
+            for (var index = count * chunk / Chunks; index < end && failing is null; index++)
+            {
+                var x = BitConverter.Int32BitsToSingle((int)(first + index));
+                for (var sign = 0; sign < 2 && failing is null; sign++)
+                {
+                    var value = sign == 0 ? x : -x;
+                    var expected = reference(value);
+                    var actual = function(value);
+                    if (Math.Abs(expected) <= float.MaxValue)
+                    {
+                        var error = Math.Abs(actual - expected) / Math.Abs(expected);
+                        if (float.IsFinite(actual) && error <= bound)
+                        {
+                            largestHere = Math.Max(largestHere, error);
+                            finiteHere++;
+                        }
+                        else
+                        {
+                            failing = value;
+                        }
+                    }
+                    else if (float.IsInfinity(actual) && Math.Sign(actual) == Math.Sign(expected))
+                    {
+                        infiniteHere++;
+                    }
+                    else
+                    {
+                        failing = value;
+                    }
+                }
+            }
+
+            chunks[chunk] = (finiteHere, infiniteHere, largestHere, failing);
+        });
+
         var maxError = 0d;
         long finiteCount = 0;
         long infiniteCount = 0;
-        var first = BitConverter.SingleToInt32Bits(88.7f);
-        var last = BitConverter.SingleToInt32Bits(89.5f);
-        for (var bits = first; bits <= last; bits++)
+        foreach (var chunk in chunks)
         {
-            var x = BitConverter.Int32BitsToSingle(bits);
-            foreach (var value in new[] { x, -x })
-            {
-                var expected = reference(value);
-                var actual = function(value);
-                if (Math.Abs(expected) <= float.MaxValue)
-                {
-                    Assert.True(float.IsFinite(actual), $"{name}({value:R}) must be finite");
-                    var error = Math.Abs(actual - expected) / Math.Abs(expected);
-                    maxError = Math.Max(maxError, error);
-                    Assert.True(error <= 4 * Math.Pow(2, -23), $"{name}({value:R}) error {error:R}");
-                    finiteCount++;
-                }
-                else
-                {
-                    Assert.True(float.IsInfinity(actual) && Math.Sign(actual) == Math.Sign(expected), $"{name}({value:R}) must be an infinity of the sign of {expected:R}");
-                    infiniteCount++;
-                }
-            }
+            if (chunk.Failing is { } value)
+                AssertEdgeValue(name, value, function(value), reference(value));
+            maxError = Math.Max(maxError, chunk.MaxError);
+            finiteCount += chunk.Finite;
+            infiniteCount += chunk.Infinite;
         }
 
         output.WriteLine($"{name}: {finiteCount} finite and {infiniteCount} infinite floats of +-[88.7, 89.5]; max relative error {maxError:R} = {maxError / Math.Pow(2, -23):F3} * 2^-23.");
+    }
+
+    private static void AssertEdgeValue(string name, float value, float actual, double expected)
+    {
+        if (Math.Abs(expected) <= float.MaxValue)
+        {
+            Assert.True(float.IsFinite(actual), $"{name}({value:R}) must be finite");
+            var error = Math.Abs(actual - expected) / Math.Abs(expected);
+            Assert.True(error <= 4 * Math.Pow(2, -23), $"{name}({value:R}) error {error:R}");
+        }
+        else
+        {
+            Assert.True(float.IsInfinity(actual) && Math.Sign(actual) == Math.Sign(expected), $"{name}({value:R}) must be an infinity of the sign of {expected:R}");
+        }
     }
 }
