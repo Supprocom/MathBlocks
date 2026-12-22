@@ -3,6 +3,10 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
+    // UGG override: UGG7001
+    // Why: a chosen margin: with every entry below 2^60 no sum that a rotation forms comes near the largest single, about 2^128. A Gram matrix
+    // holds squares of entries, so its entries take half the exponent.
+    internal const int SymmetricScaleLimit = 60, GramScaleLimit = SymmetricScaleLimit / 2;
 
     /// <summary>Multiplies two compatible matrices.</summary>
     public static MathBlockMatrix Multiply(MathBlockMatrix left, MathBlockMatrix right)
@@ -97,7 +101,7 @@ public static partial class MathBlockLinearAlgebra
         var size = matrix.Rows;
         var values = matrix.ToArray();
         // Entries of 2^60 and more are scaled down, so that no step of a rotation overflows; the eigenvalues are scaled back.
-        var scale = PowerOfTwoScale(values, 60);
+        var scale = PowerOfTwoScale(values, SymmetricScaleLimit);
         if (float.IsNaN(scale))
         {
             converged = true;

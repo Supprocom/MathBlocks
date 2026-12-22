@@ -16,7 +16,7 @@ public static partial class MathBlockAdvanced
     {
         nonconverged = false;
         // The Gram matrix holds sums of squares: entries of 2^30 and more are scaled down, and the norm is scaled back.
-        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(matrix.Span, 30);
+        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(matrix.Span, MathBlockLinearAlgebra.GramScaleLimit);
         if (float.IsNaN(scale))
             return float.NaN;
         if (scale != 1f)
