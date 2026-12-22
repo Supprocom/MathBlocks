@@ -7,4 +7,17 @@ public sealed class MatrixInverseV1BlockTests
     [Fact]
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("matrix.inverse@1");
+
+    /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
+    [Fact]
+    public void ATallMatrixIsRefusedWithoutWorkingMemory()
+    {
+        const int rows = 100_000;
+        var matrix = new MathBlockMatrix(rows, 1, new float[rows]);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        Assert.Throws<ArgumentException>(() => MathBlockLinearAlgebra.TryInverse(matrix, out _));
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
+    }
 }

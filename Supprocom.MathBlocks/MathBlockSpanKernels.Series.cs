@@ -986,7 +986,7 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var right = inputs[1].AsVector().Span;
             var size = matrix.Rows;
-            if (right.Length < size)
+            if (matrix.Columns != size || right.Length != size)
                 return Invalid(context);
             var augmented = FloatScratchA(size * (size + 1));
             var solution = FloatScratchB(size);

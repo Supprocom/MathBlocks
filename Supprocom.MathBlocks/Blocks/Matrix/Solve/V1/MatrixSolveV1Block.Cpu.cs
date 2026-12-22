@@ -3,12 +3,16 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
-    /// <summary>Computes the <c>matrix.solve@1</c> mathematical operation.</summary>
+    /// <summary>Computes the <c>matrix.solve@1</c> mathematical operation. A matrix that is not square, or a right side whose length is not the number of rows, is an <see cref="ArgumentException"/>.</summary>
     public static bool TrySolve(MathBlockMatrix matrix, IReadOnlyList<float> right, out float[] solution)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         ArgumentNullException.ThrowIfNull(right);
         var size = matrix.Rows;
+        if (matrix.Columns != size)
+            throw new ArgumentException("The matrix must be square.", nameof(matrix));
+        if (right.Count != size)
+            throw new ArgumentException("The right side must have one entry per row of the matrix.", nameof(right));
         var augmented = new float[size * (size + 1)];
         for (var row = 0; row < size; row++)
         {
