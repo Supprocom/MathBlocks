@@ -1218,7 +1218,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         {
             throw new FormatException(message);
         }
-        return value;
+        // An integer has no sign of zero: "-0" is the integer 0, not negative zero.
+        return value == 0f ? 0f : value;
     }
 
     private static float ParseFormulaHexDouble(string text)
