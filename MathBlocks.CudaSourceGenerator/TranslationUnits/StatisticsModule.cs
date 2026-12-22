@@ -25,6 +25,9 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -921,8 +924,7 @@ internal static unsafe class StatisticsModule
                     break;
                 }
                 case 19:
-                    output->scalar_value = mathblocks_square_root(
-                        mathblocks_compensated_product_sum(a, a, first->count) / first->count);
+                    output->scalar_value = mathblocks_root_mean_square(a, first->count);
                     break;
                 case 23:
                 {

@@ -38,6 +38,12 @@ internal static unsafe class WindowModule
     private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -580,8 +586,7 @@ internal static unsafe class WindowModule
                 break;
             }
             case 17:
-                *value = mathblocks_square_root(
-                    mathblocks_compensated_product_sum(a, a, count) / count);
+                *value = mathblocks_root_mean_square(a, count);
                 break;
             case 21:
             {
@@ -685,7 +690,7 @@ internal static unsafe class WindowModule
                 *value = mathblocks_compensated_absolute_sum(a, count);
                 break;
             case 46:
-                *value = mathblocks_square_root(mathblocks_compensated_product_sum(a, a, count));
+                *value = mathblocks_l2_norm(a, count);
                 break;
             case 47:
             case 48:

@@ -58,7 +58,7 @@ internal static unsafe class MatrixModule
     private static float mathblocks_binary_logarithm(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
+    private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
@@ -714,8 +714,7 @@ internal static unsafe class MatrixModule
         {
             if (thread == 0)
             {
-                output->scalar_value = mathblocks_square_root(
-                    mathblocks_compensated_product_sum(a, a, first->count));
+                output->scalar_value = mathblocks_l2_norm(a, first->count);
                 if (!float.IsFinite(output->scalar_value)) output->valid = 0;
             }
             return;

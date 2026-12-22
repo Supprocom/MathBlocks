@@ -114,6 +114,67 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
+    // The device copy of MathBlockSquareScale.Of: the power of two that the values of a square root of a sum of squares are
+    // multiplied by and the root is divided by; 1 for ordinary data, NaN for a NaN or infinite largest magnitude.
+    [CudaDevice]
+    private static float mathblocks_square_scale(float largest)
+    {
+        if (!float.IsFinite(largest))
+            return mathblocks_quiet_nan();
+        // The device copies of MathBlockBits32.ExponentShift and Bias and of the exponents of MathBlockSquareScale.
+        const int ExponentShift = 23, Bias = 127, HighExponent = 47, LowExponent = -30;
+        int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
+        int power = exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
+    }
+
+    // The scale of the largest magnitude of all values; a NaN stays the largest once it is taken.
+    [CudaDevice]
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count)
+    {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            if (magnitude > largest || float.IsNaN(magnitude))
+                largest = magnitude;
+        }
+        return mathblocks_square_scale(largest);
+    }
+
+    // mathblocks_compensated_product_sum of the scaled values with themselves.
+    [CudaDevice]
+    private static float mathblocks_scaled_square_sum([CudaReadOnly] float* values, int count, float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float scaled = values[index] * scale;
+            float value = scaled * scaled;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value)
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count)
+    {
+        float scale = mathblocks_square_values_scale(values, count);
+        return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale)) / scale;
+    }
+
+    [CudaDevice]
+    private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count)
+    {
+        float scale = mathblocks_square_values_scale(values, count);
+        return mathblocks_square_root(mathblocks_scaled_square_sum(values, count, scale) / count) / scale;
+    }
+
     [CudaDevice]
     private static float mathblocks_compensated_absolute_sum([CudaReadOnly] float* values, int count)
     {
@@ -834,7 +895,7 @@ internal static unsafe class VectorModule
                 {
                     float norm = opcode == 17
                         ? mathblocks_compensated_absolute_sum(a, first->count)
-                        : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
+                        : mathblocks_l2_norm(a, first->count);
                     output->scalar_value = norm;
                     if (!float.IsFinite(norm)) output->valid = 0;
                 }
@@ -916,7 +977,7 @@ internal static unsafe class VectorModule
                 {
                     output->scalar_value = opcode == 28
                         ? mathblocks_compensated_absolute_sum(a, first->count)
-                        : mathblocks_square_root(mathblocks_compensated_product_sum(a, a, first->count));
+                        : mathblocks_l2_norm(a, first->count);
                     // CoreCLR scales by 1 / norm and checks the finite result rows: an empty input gives a valid empty
                     // vector, a zero norm gives an infinity or NaN row (invalid in the row loop), and an infinite
                     // norm scales every row to zero (valid). No validity is decided from the norm here.
