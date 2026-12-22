@@ -19,13 +19,7 @@ public static partial class MathBlockStatistics
         var rightScale = MathBlockSquareScale.Of(right[..left.Length]);
         var leftVariance = ScaledPopulationVariance(left, leftScale);
         var rightVariance = ScaledPopulationVariance(right[..left.Length], rightScale);
-        // A moment that is not finite (from a value that is not finite) would give a finite zero; the result is then not
-        // finite (invalid).
-        if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-            return Math.NaN;
         var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        return Math.IsFinite(denominator)
-            ? ScaledPopulationCovariance(left, right, leftScale, rightScale) / denominator
-            : Math.NaN;
+        return ScaledPopulationCovariance(left, right, leftScale, rightScale) / denominator;
     }
 }

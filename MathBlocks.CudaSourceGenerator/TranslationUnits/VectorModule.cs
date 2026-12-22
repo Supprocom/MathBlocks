@@ -114,34 +114,21 @@ internal static unsafe class VectorModule
         return sum + correction;
     }
 
-    // The device copy of MathBlockSquareScale.Power: the binary exponent of the scale of a sum of squares or of fourth powers
-    // for a largest magnitude; 0 for ordinary data and for a NaN or infinite largest magnitude.
+    // The device copy of MathBlockSquareScale.Of: the power of two of a sum of squares or of fourth powers for a largest
+    // magnitude; 1 for ordinary data and for a NaN or infinite largest magnitude.
     [CudaDevice]
-    private static int mathblocks_square_power(float largest)
+    private static float mathblocks_square_scale(float largest)
     {
         // The device copies of MathBlockBits32.ExponentShift and Bias and of the exponents of MathBlockSquareScale.
         const int ExponentShift = 23, Bias = 127, HighExponent = 16, LowExponent = -7;
         int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
-        return exponent > Bias ? 0 : exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
-    }
-
-    // 2^power for a power that mathblocks_square_power returns.
-    [CudaDevice]
-    private static float mathblocks_square_power_of_two(int power)
-    {
-        const int ExponentShift = 23, Bias = 127;
+        int power = exponent > Bias ? 0 : exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
         return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
     }
 
+    // The scale for the largest magnitude of all values.
     [CudaDevice]
-    private static float mathblocks_square_scale(float largest)
-    {
-        return mathblocks_square_power_of_two(mathblocks_square_power(largest));
-    }
-
-    // The power for the largest magnitude of all values.
-    [CudaDevice]
-    private static int mathblocks_square_values_power([CudaReadOnly] float* values, int count)
+    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count)
     {
         float largest = 0.0f;
         for (int index = 0; index < count; index++)
@@ -149,13 +136,7 @@ internal static unsafe class VectorModule
             float magnitude = MathF.Abs(values[index]);
             largest = magnitude > largest ? magnitude : largest;
         }
-        return mathblocks_square_power(largest);
-    }
-
-    [CudaDevice]
-    private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count)
-    {
-        return mathblocks_square_power_of_two(mathblocks_square_values_power(values, count));
+        return mathblocks_square_scale(largest);
     }
 
     // mathblocks_compensated_product_sum of the scaled values with themselves.

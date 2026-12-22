@@ -28,18 +28,6 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static int mathblocks_square_power(float largest) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_square_power_of_two(int power) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static int mathblocks_square_values_power([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_scale_binary(float value, int exponent) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -136,61 +124,39 @@ internal static unsafe class StatisticsModule
         return sum / count;
     }
 
-    // The population or sample covariance: each side has its own scale, and both are taken out in one rounding.
     [CudaDevice]
-    private static float mathblocks_statistics_covariance(
+    private static float mathblocks_statistics_population_covariance(
         [CudaReadOnly] float* left,
         [CudaReadOnly] float* right,
-        int count,
-        bool sample)
+        int count)
     {
-        int left_power = mathblocks_square_values_power(left, count);
-        int right_power = mathblocks_square_values_power(right, count);
-        float covariance = mathblocks_statistics_scaled_covariance(
-            left, right, count, mathblocks_square_power_of_two(left_power), mathblocks_square_power_of_two(right_power));
-        if (sample)
-            covariance = covariance * count / (count - 1.0f);
-        return mathblocks_scale_binary(covariance, -(left_power + right_power));
+        return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
     }
 
-    // covariance / variance, or NaN (invalid) when the variance overflowed: dividing by an infinity would give a finite zero.
-    [CudaDevice]
-    private static float mathblocks_statistics_quotient_by_variance(float covariance, float variance)
-    {
-        if (!float.IsFinite(variance))
-            return mathblocks_quiet_nan();
-        return covariance / variance;
-    }
-
-    // The slope of x times x_scale and y times y_scale.
+    // MathBlockStatistics.ScaledLinearSlope: the slope of y against x times x_scale.
     [CudaDevice]
     private static float mathblocks_statistics_scaled_slope(
         [CudaReadOnly] float* x,
         [CudaReadOnly] float* y,
         int count,
-        float x_scale,
-        float y_scale)
+        float x_scale)
     {
-        return mathblocks_statistics_quotient_by_variance(
-            mathblocks_statistics_scaled_covariance(x, y, count, x_scale, y_scale),
-            mathblocks_statistics_scaled_variance(x, count, x_scale));
+        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, 1.0f) /
+            mathblocks_statistics_scaled_variance(x, count, x_scale);
     }
 
-    // MathBlockStatistics.LinearSlope: the slope of the scaled values, moved by the difference of the two exponents.
+    // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
     [CudaDevice]
     private static float mathblocks_statistics_linear_slope(
         [CudaReadOnly] float* x,
         [CudaReadOnly] float* y,
         int count)
     {
-        int x_power = mathblocks_square_values_power(x, count);
-        int y_power = mathblocks_square_values_power(y, count);
-        float slope = mathblocks_statistics_scaled_slope(
-            x, y, count, mathblocks_square_power_of_two(x_power), mathblocks_square_power_of_two(y_power));
-        return mathblocks_scale_binary(slope, x_power - y_power);
+        float x_scale = mathblocks_square_values_scale(x, count);
+        return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
     }
 
-    // MathBlockStatistics.LinearIntercept: the intercept of the scaled values, divided by the scale of y.
+    // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
     [CudaDevice]
     private static float mathblocks_statistics_linear_intercept(
         [CudaReadOnly] float* x,
@@ -198,26 +164,20 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale = mathblocks_square_values_scale(x, count);
-        float y_scale = mathblocks_square_values_scale(y, count);
-        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale, y_scale);
+        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
         float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
-        float y_mean = mathblocks_scaled_sum(y, count, y_scale) / count;
-        return (y_mean - slope * x_mean) / y_scale;
+        return mathblocks_statistics_mean(y, count) - slope * x_mean;
     }
 
-    // covariance / (sd(left) * sd(right)), or NaN (invalid) when a variance or the product of the two standard deviations overflowed.
+    // covariance / (sd(left) * sd(right)).
     [CudaDevice]
     private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance)
     {
-        if (!float.IsFinite(left_variance) || !float.IsFinite(right_variance))
-            return mathblocks_quiet_nan();
         float denominator = mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance);
-        if (!float.IsFinite(denominator))
-            return mathblocks_quiet_nan();
         return covariance / denominator;
     }
 
-    // The distance correlation from the three moments, or NaN (invalid) when a moment or the product of the two variances overflowed.
+    // The distance correlation from the three moments.
     [CudaDevice]
     private static float mathblocks_statistics_distance_correlation_value(
         float covariance_square,
@@ -225,9 +185,6 @@ internal static unsafe class StatisticsModule
         float right_variance_square)
     {
         float denominator = mathblocks_square_root(left_variance_square * right_variance_square);
-        if (!float.IsFinite(covariance_square) || !float.IsFinite(left_variance_square) ||
-            !float.IsFinite(right_variance_square) || !float.IsFinite(denominator))
-            return mathblocks_quiet_nan();
         return mathblocks_square_root(covariance_square / denominator);
     }
 
@@ -676,23 +633,6 @@ internal static unsafe class StatisticsModule
         return slope_count;
     }
 
-    // The scale power of one column of a row-major matrix.
-    [CudaDevice]
-    private static int mathblocks_statistics_column_power(
-        [CudaReadOnly] float* values,
-        int rows,
-        int columns,
-        int column)
-    {
-        float largest = 0.0f;
-        for (int row = 0; row < rows; row++)
-        {
-            float magnitude = MathF.Abs(values[row * columns + column]);
-            largest = magnitude > largest ? magnitude : largest;
-        }
-        return mathblocks_square_power(largest);
-    }
-
     [CudaDevice(Name = "mathblocks_statistics_dispatch")]
     private static void mathblocks_statistics(
         int opcode,
@@ -865,26 +805,21 @@ internal static unsafe class StatisticsModule
                     }
                     for (int column = 0; column < columns; column++)
                     {
-                        float scale = mathblocks_square_power_of_two(mathblocks_statistics_column_power(a, rows, columns, column));
                         scratch[column] = 0.0f;
                         for (int row = 0; row < rows; row++)
-                            scratch[column] += a[row * columns + column] * scale / rows;
+                            scratch[column] += a[row * columns + column] / rows;
                     }
                     for (int left = 0; left < columns; left++)
                     {
-                        int left_power = mathblocks_statistics_column_power(a, rows, columns, left);
-                        float left_scale = mathblocks_square_power_of_two(left_power);
                         for (int right = left; right < columns; right++)
                         {
-                            int right_power = mathblocks_statistics_column_power(a, rows, columns, right);
-                            float right_scale = mathblocks_square_power_of_two(right_power);
                             float sum = 0.0f;
                             for (int row = 0; row < rows; row++)
                             {
-                                sum += (a[row * columns + left] * left_scale - scratch[left]) *
-                                       (a[row * columns + right] * right_scale - scratch[right]);
+                                sum += (a[row * columns + left] - scratch[left]) *
+                                       (a[row * columns + right] - scratch[right]);
                             }
-                            float covariance = mathblocks_scale_binary(sum / rows, -(left_power + right_power));
+                            float covariance = sum / rows;
                             result[left * columns + right] = covariance;
                             result[right * columns + left] = covariance;
                             if (!float.IsFinite(covariance)) output->valid = 0;
@@ -982,7 +917,10 @@ internal static unsafe class StatisticsModule
                     }
                     if (opcode == 12 || opcode == 20)
                     {
-                        output->scalar_value = mathblocks_statistics_covariance(a, b, first->count, opcode == 20);
+                        float covariance = mathblocks_statistics_population_covariance(a, b, first->count);
+                        output->scalar_value = opcode == 12
+                            ? covariance
+                            : covariance * first->count / (first->count - 1.0f);
                     }
                     else if (opcode == 9)
                     {

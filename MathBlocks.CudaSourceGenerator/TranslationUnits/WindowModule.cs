@@ -50,7 +50,7 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_variance([CudaReadOnly] float* values, int count, bool sample) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count, bool sample) => throw new NotSupportedException();
+    private static float mathblocks_statistics_population_covariance([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_linear_slope([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count) => throw new NotSupportedException();
@@ -528,7 +528,10 @@ internal static unsafe class WindowModule
                     return false;
                 if (source == 10 || source == 18)
                 {
-                    *value = mathblocks_statistics_covariance(a, b, count, source == 18);
+                    float covariance = mathblocks_statistics_population_covariance(a, b, count);
+                    *value = source == 10
+                        ? covariance
+                        : covariance * count / (count - 1.0f);
                 }
                 else if (source == 7)
                 {

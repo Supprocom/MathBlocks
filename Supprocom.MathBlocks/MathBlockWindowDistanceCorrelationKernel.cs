@@ -41,8 +41,6 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         leftVarianceSquare /= squareCount;
         rightVarianceSquare /= squareCount;
         var denominator = Math.Sqrt(leftVarianceSquare * rightVarianceSquare);
-        if (!Math.IsFinite(covarianceSquare) || !Math.IsFinite(leftVarianceSquare) || !Math.IsFinite(rightVarianceSquare) || !Math.IsFinite(denominator))
-            return Math.NaN;
         return Math.Sqrt(covarianceSquare / denominator);
     }
 

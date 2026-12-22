@@ -328,6 +328,8 @@ public sealed partial class MathBlockCudaWorkerTests
             ["extension.whitney/zero-lipschitz-overflowing-distance"] = () => Standalone(
                 "extension.whitney", Values(-3.38e38f, 0f), Values(5f, -3f), Values(3.38e38f), MathBlockValue.Scalar(0f)),
             // The remaining overflow victims, invalid on both sides.
+            ["complex.divide/divisor-overflow"] = () => Standalone(
+                "complex.divide", MathBlockValue.Complex(new Complex(1f, 1f)), MathBlockValue.Complex(new Complex(1e25f, 1e25f))),
             ["geometry.contains-point/crossing-overflow"] = () => Standalone(
                 "geometry.contains-point",
                 PointValues((-1e25f, -1e25f), (1e25f, -1e25f), (1e25f, 1e25f)), PointValues((8.18e24f, 7.5e24f))),

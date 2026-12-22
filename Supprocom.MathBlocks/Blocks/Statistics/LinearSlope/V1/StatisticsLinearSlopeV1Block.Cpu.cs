@@ -11,21 +11,15 @@ public static partial class MathBlockStatistics
         return LinearSlopeSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
     }
 
-    // The span form of LinearSlope, shared with the window kernels: the slope of the scaled values, moved by the difference
-    // of the two exponents in one rounding.
+    // The span form of LinearSlope, shared with the window kernels. Only x, which enters squared, is scaled: the slope
+    // against the scaled x, times that scale.
     internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
-        var xPower = MathBlockSquareScale.Power(x);
-        var yPower = MathBlockSquareScale.Power(y[..x.Length]);
-        var slope = ScaledLinearSlope(x, y, MathBlockSquareScale.OfPower(xPower), MathBlockSquareScale.OfPower(yPower));
-        return Math.ScaleB(slope, xPower - yPower);
+        var xScale = MathBlockSquareScale.Of(x);
+        return ScaledLinearSlope(x, y, xScale) * xScale;
     }
 
-    // The slope of the values times their scales. A variance that is not finite (from a value that is not finite) would give
-    // a finite zero slope; the result is not finite instead.
-    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale, float yScale)
-    {
-        var variance = ScaledPopulationVariance(x, xScale);
-        return Math.IsFinite(variance) ? ScaledPopulationCovariance(x, y, xScale, yScale) / variance : Math.NaN;
-    }
+    // The slope of y against x times xScale.
+    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale) =>
+        ScaledPopulationCovariance(x, y, xScale, 1f) / ScaledPopulationVariance(x, xScale);
 }

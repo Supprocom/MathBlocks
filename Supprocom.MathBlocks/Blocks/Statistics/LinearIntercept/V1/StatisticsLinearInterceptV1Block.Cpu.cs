@@ -11,15 +11,13 @@ public static partial class MathBlockStatistics
         return LinearInterceptSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
     }
 
-    // The span form of LinearIntercept, shared with the window kernels: the intercept of the scaled values, divided by the
-    // scale of y.
+    // The span form of LinearIntercept, shared with the window kernels: the slope and the mean of the scaled x, whose
+    // product does not depend on the scale.
     internal static float LinearInterceptSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
         var xScale = MathBlockSquareScale.Of(x);
-        var yScale = MathBlockSquareScale.Of(y[..x.Length]);
-        var slope = ScaledLinearSlope(x, y, xScale, yScale);
+        var slope = ScaledLinearSlope(x, y, xScale);
         var xMean = MathBlockSquareScale.ScaledSum(x, xScale) / x.Length;
-        var yMean = MathBlockSquareScale.ScaledSum(y[..x.Length], yScale) / x.Length;
-        return (yMean - slope * xMean) / yScale;
+        return MathBlockVectorMath.MeanSpan(y[..x.Length]) - slope * xMean;
     }
 }

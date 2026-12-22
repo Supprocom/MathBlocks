@@ -17,11 +17,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
 
         var leftVariance = MathBlockStatistics.PopulationVarianceSpan(leftRanks);
         var rightVariance = MathBlockStatistics.PopulationVarianceSpan(rightRanks);
-        if (!Math.IsFinite(leftVariance) || !Math.IsFinite(rightVariance))
-            return Math.NaN;
         var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        if (!Math.IsFinite(denominator))
-            return Math.NaN;
         var leftMean = MathBlockVectorMath.SumSpan(leftRanks) / count;
         var rightMean = MathBlockVectorMath.SumSpan(rightRanks) / count;
         var covariance = 0f;

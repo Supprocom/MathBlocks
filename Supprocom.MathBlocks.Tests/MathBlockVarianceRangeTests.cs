@@ -2,7 +2,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Variances and covariances whose sums of squares leave the float range.</summary>
+/// <summary>Variances whose sums of squares leave the float range, and covariances, which are not scaled.</summary>
 public sealed class MathBlockVarianceRangeTests
 {
     private static readonly float[] Left = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];
@@ -19,12 +19,9 @@ public sealed class MathBlockVarianceRangeTests
         var expected = MathF.ScaleB(1f, 122);
         AssertBits(expected, MathBlockStatistics.PopulationVariance(values));
         AssertBits(MathF.ScaleB(64f / 63f, 122), MathBlockStatistics.SampleVariance(values));
-        AssertBits(expected, MathBlockStatistics.PopulationCovariance(values, values));
-        AssertBits(MathF.ScaleB(64f / 63f, 122), MathBlockStatistics.SampleCovariance(values, values));
-        AssertBits(expected, MathBlockStatistics.CovarianceMatrix(new MathBlockMatrix(64, 1, values))[0, 0]);
     }
 
-    /// <summary>Verifies f(x * 2^k) is f(x) * 2^2k, and each side of a covariance moves it by its own power.</summary>
+    /// <summary>Verifies f(x * 2^k) is f(x) * 2^2k.</summary>
     [Fact]
     public void ScalingTheValuesScalesTheVariance()
     {
@@ -33,16 +30,6 @@ public sealed class MathBlockVarianceRangeTests
             var scaled = Scale(Left, k);
             AssertBits(MathF.ScaleB(MathBlockStatistics.PopulationVariance(Left), 2 * k), MathBlockStatistics.PopulationVariance(scaled));
             AssertBits(MathF.ScaleB(MathBlockStatistics.SampleVariance(Left), 2 * k), MathBlockStatistics.SampleVariance(scaled));
-        }
-
-        foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(-100, 100), (100, -100), (-60, -60), (60, 40)])
-        {
-            AssertBits(
-                MathF.ScaleB(MathBlockStatistics.PopulationCovariance(Left, Right), k + j),
-                MathBlockStatistics.PopulationCovariance(Scale(Left, k), Scale(Right, j)));
-            AssertBits(
-                MathF.ScaleB(MathBlockStatistics.SampleCovariance(Left, Right), k + j),
-                MathBlockStatistics.SampleCovariance(Scale(Left, k), Scale(Right, j)));
         }
     }
 

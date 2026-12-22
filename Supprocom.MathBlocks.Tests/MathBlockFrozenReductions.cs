@@ -132,14 +132,12 @@ internal static class MathBlockFrozenReductions
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        var scaledLeft = SquareScaled(left);
-        var scaledRight = SquareScaled(right);
-        var leftMean = Mean(scaledLeft);
-        var rightMean = Mean(scaledRight);
+        var leftMean = Mean(left);
+        var rightMean = Mean(right);
         var sum = 0f;
-        for (var index = 0; index < scaledLeft.Length; index++)
-            sum += (scaledLeft[index] - leftMean) * (scaledRight[index] - rightMean);
-        return MathF.ScaleB(sum / scaledLeft.Length, -(SquarePower(left) + SquarePower(right)));
+        for (var index = 0; index < left.Count; index++)
+            sum += (left[index] - leftMean) * (right[index] - rightMean);
+        return sum / left.Count;
     }
 
     public static float PopulationSkewness(IReadOnlyList<float> values)

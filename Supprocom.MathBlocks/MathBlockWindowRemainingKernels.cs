@@ -249,7 +249,7 @@ internal static class MathBlockWindowRemainingKernels
         protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) => form switch
         {
             Form.PopulationCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right),
-            Form.SampleCovariance => MathBlockStatistics.SampleCovarianceSpan(left, right),
+            Form.SampleCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right) * left.Length / (left.Length - 1f),
             Form.PearsonCorrelation => MathBlockStatistics.PearsonCorrelationSpan(left, right),
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
             Form.LinearSlope => MathBlockStatistics.LinearSlopeSpan(left, right),

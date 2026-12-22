@@ -11,28 +11,22 @@ internal static class MathBlockSquareScale
     // Why: the two exponents follow from the range of IEEE single and from a count below 2^31, as the lines above say.
     private const int HighExponent = 16, LowExponent = -7;
 
-    // The binary exponent of the scale for a largest magnitude. Zero and subnormal values have the exponent -127 here, so their power is 127;
-    // an infinity and a NaN have the exponent 128, above that of every finite value.
-    internal static int Power(float largest)
+    // The scale for a largest magnitude. Zero and subnormal values have the exponent -127 here, so their power is 127; an
+    // infinity and a NaN have the exponent 128, above that of every finite value.
+    internal static float Of(float largest)
     {
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
-        return exponent > MathBlockBits32.Bias ? 0 : exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        var power = exponent > MathBlockBits32.Bias ? 0 : exponent >= HighExponent ? HighExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
+        return BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + power) << MathBlockBits32.ExponentShift);
     }
 
-    internal static int Power(ReadOnlySpan<float> values)
+    internal static float Of(ReadOnlySpan<float> values)
     {
         var largest = 0f;
         foreach (var value in values)
             largest = Larger(largest, value);
-        return Power(largest);
+        return Of(largest);
     }
-
-    // 2^power for a power that Power returns.
-    internal static float OfPower(int power) => BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + power) << MathBlockBits32.ExponentShift);
-
-    internal static float Of(float largest) => OfPower(Power(largest));
-
-    internal static float Of(ReadOnlySpan<float> values) => OfPower(Power(values));
 
     // The larger of largest and the magnitude of value. A NaN is passed over: it makes the result of the formula NaN under every scale.
     internal static float Larger(float largest, float value)

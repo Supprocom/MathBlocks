@@ -8,19 +8,9 @@ public static partial class MathBlockLinearAlgebra
     {
         ArgumentNullException.ThrowIfNull(observations);
         var means = new float[observations.Columns];
-        var powers = new int[observations.Columns];
-        var scales = new float[observations.Columns];
         for (var column = 0; column < observations.Columns; column++)
-        {
-            var largest = 0f;
             for (var row = 0; row < observations.Rows; row++)
-                largest = MathBlockSquareScale.Larger(largest, observations[row, column]);
-            powers[column] = MathBlockSquareScale.Power(largest);
-            scales[column] = MathBlockSquareScale.OfPower(powers[column]);
-            for (var row = 0; row < observations.Rows; row++)
-                means[column] += observations[row, column] * scales[column] / observations.Rows;
-        }
-
+                means[column] += observations[row, column] / observations.Rows;
         var result = new float[observations.Columns * observations.Columns];
         for (var left = 0; left < observations.Columns; left++)
         {
@@ -28,8 +18,8 @@ public static partial class MathBlockLinearAlgebra
             {
                 var sum = 0f;
                 for (var row = 0; row < observations.Rows; row++)
-                    sum += (observations[row, left] * scales[left] - means[left]) * (observations[row, right] * scales[right] - means[right]);
-                var covariance = Math.ScaleB(sum / observations.Rows, -(powers[left] + powers[right]));
+                    sum += (observations[row, left] - means[left]) * (observations[row, right] - means[right]);
+                var covariance = sum / observations.Rows;
                 result[left * observations.Columns + right] = covariance;
                 result[right * observations.Columns + left] = covariance;
             }
