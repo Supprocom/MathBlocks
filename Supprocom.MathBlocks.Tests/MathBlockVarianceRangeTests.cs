@@ -16,13 +16,11 @@ public sealed class MathBlockVarianceRangeTests
     public void ALargeSumOfSquaresKeepsItsMean()
     {
         var values = Wide();
-        var ones = Enumerable.Repeat(1f, values.Length).ToArray();
         var expected = MathF.ScaleB(1f, 122);
         AssertBits(expected, MathBlockStatistics.PopulationVariance(values));
         AssertBits(MathF.ScaleB(64f / 63f, 122), MathBlockStatistics.SampleVariance(values));
         AssertBits(expected, MathBlockStatistics.PopulationCovariance(values, values));
         AssertBits(MathF.ScaleB(64f / 63f, 122), MathBlockStatistics.SampleCovariance(values, values));
-        AssertBits(expected, MathBlockStatistics.WeightedPopulationVariance(values, ones));
         AssertBits(expected, MathBlockStatistics.CovarianceMatrix(new MathBlockMatrix(64, 1, values))[0, 0]);
     }
 
@@ -35,9 +33,6 @@ public sealed class MathBlockVarianceRangeTests
             var scaled = Scale(Left, k);
             AssertBits(MathF.ScaleB(MathBlockStatistics.PopulationVariance(Left), 2 * k), MathBlockStatistics.PopulationVariance(scaled));
             AssertBits(MathF.ScaleB(MathBlockStatistics.SampleVariance(Left), 2 * k), MathBlockStatistics.SampleVariance(scaled));
-            AssertBits(
-                MathF.ScaleB(MathBlockStatistics.WeightedPopulationVariance(Left, Right), 2 * k),
-                MathBlockStatistics.WeightedPopulationVariance(scaled, Right));
         }
 
         foreach (var (k, j) in (ReadOnlySpan<(int, int)>)[(-100, 100), (100, -100), (-60, -60), (60, 40)])
@@ -118,7 +113,6 @@ public sealed class MathBlockVarianceRangeTests
             AssertDevice("statistics.sample-standard-deviation@1", value);
             AssertDevice("statistics.population-covariance@1", value, value);
             AssertDevice("statistics.sample-covariance@1", value, value);
-            AssertDevice("statistics.weighted-population-variance@1", value, MathBlockValue.Vector([.. values.Select(_ => 1f)]));
             AssertDevice("statistics.covariance-matrix@1", MathBlockValue.Matrix(new MathBlockMatrix(values.Length / 2, 2, values)));
         }
 

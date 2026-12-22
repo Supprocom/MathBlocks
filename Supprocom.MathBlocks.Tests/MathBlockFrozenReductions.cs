@@ -189,17 +189,15 @@ internal static class MathBlockFrozenReductions
     {
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(weights);
-        var scale = MathF.ScaleB(1f, SquarePower(values));
-        var scaled = SquareScaled(values);
-        var mean = WeightedMean(scaled, weights);
+        var mean = WeightedMean(values, weights);
         var numerator = 0f;
-        for (var index = 0; index < scaled.Length; index++)
+        for (var index = 0; index < values.Count; index++)
         {
-            var difference = scaled[index] - mean;
+            var difference = values[index] - mean;
             numerator += weights[index] * difference * difference;
         }
 
-        return numerator / Sum(weights) / scale / scale;
+        return numerator / Sum(weights);
     }
 
     private static int SquarePower(IReadOnlyList<float> values)

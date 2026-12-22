@@ -602,28 +602,6 @@ internal static unsafe class StatisticsModule
         return float.IsFinite(*value);
     }
 
-    // mathblocks_compensated_product_sum of the values times scale and the weights.
-    [CudaDevice]
-    private static float mathblocks_statistics_scaled_product_sum(
-        [CudaReadOnly] float* values,
-        [CudaReadOnly] float* weights,
-        int count,
-        float scale)
-    {
-        float sum = 0.0f;
-        float correction = 0.0f;
-        for (int index = 0; index < count; index++)
-        {
-            float value = values[index] * scale * weights[index];
-            float next = sum + value;
-            correction += MathF.Abs(sum) >= MathF.Abs(value)
-                ? sum - next + value
-                : value - next + sum;
-            sum = next;
-        }
-        return sum + correction;
-    }
-
     [CudaDevice]
     private static bool mathblocks_statistics_weighted_value(
         [CudaReadOnly] float* values,
@@ -634,21 +612,20 @@ internal static unsafe class StatisticsModule
         float* value)
     {
         float weight_sum = mathblocks_compensated_sum(weights, weight_count);
+        float mean = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
         if (!variance)
         {
-            *value = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
+            *value = mean;
         }
         else
         {
-            float scale = mathblocks_square_values_scale(values, count);
-            float mean = mathblocks_statistics_scaled_product_sum(values, weights, count, scale) / weight_sum;
             float numerator = 0.0f;
             for (int index = 0; index < count; index++)
             {
-                float difference = values[index] * scale - mean;
+                float difference = values[index] - mean;
                 numerator += weights[index] * difference * difference;
             }
-            *value = numerator / weight_sum / scale / scale;
+            *value = numerator / weight_sum;
         }
         return float.IsFinite(*value);
     }
