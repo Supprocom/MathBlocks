@@ -1,6 +1,7 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -56,7 +57,7 @@ public sealed class MathBlockSquareRootOptionsTests
         var expected = MathBlockCatalog.Standard.Get("vector.square-root", 1).Evaluate([MathBlockValue.Vector(x)]).AsVector().ToArray();
         var compiled = MathBlockNvrtcWithOptions.Compile(
             MathBlockCudaDeviceModule.ComposeSource(Kernel),
-            "--gpu-architecture=compute_86", "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
+            ArchitectureOption("compute_86"), "--fmad=false", "--prec-div=true", "--prec-sqrt=" + precSqrt);
         Assert.True(compiled.Code == 0, compiled.Log);
         var actual = Run(compiled.Ptx, x, out var validRows);
         var differing = 0;
@@ -66,6 +67,13 @@ public sealed class MathBlockSquareRootOptionsTests
         Assert.True(differing == 0, $"--prec-sqrt={precSqrt}: {differing} of {Count} rows differ from CoreCLR; {validRows} rows valid.");
         Assert.Equal(Count, validRows);
     }
+
+    // The option that names the architecture, as the library writes it.
+    private static string ArchitectureOption(string architecture) =>
+        (string)typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
+            .GetMethod("ArchitectureOption", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [architecture])!;
 
     private static float[] Run(byte[] ptx, float[] x, out int validRows)
     {

@@ -8,7 +8,7 @@ public sealed class CombinatoricsFactorialV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("combinatorics.factorial@1");
 
-    /// <summary>Checks that every value from -3 to 200 has the bits of the product over every factor.</summary>
+    /// <summary>Checks that every value from -3 to 200 has the bits of the product of all the integers up to it.</summary>
     [Fact]
     [Trait("Category", "CostGuard")]
     public void ValuesMatchTheProductOverEveryFactor()
@@ -35,7 +35,7 @@ public sealed class CombinatoricsFactorialV1BlockTests
         Assert.True(float.IsPositiveInfinity(actual));
     }
 
-    // The product of every factor from 2 to the value, as Factorial computed it. Used only for small values.
+    // The product of every integer from 2 to the value, as Factorial computed it. Used only for small values.
     private static float ProductOverEveryFactor(int value)
     {
         var result = 1f;

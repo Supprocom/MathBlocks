@@ -19,7 +19,10 @@ internal static class MathBlockCudaTestPtx
     internal static byte[] Compile(string consumerSource, string sourceName)
     {
         var key = MathBlockCudaTestModuleCache.Key(MathBlockCudaDeviceModule.ComposeSource(consumerSource), sourceName, CompileOptions.Value);
-        var entry = Compiled.GetOrAdd(key, _ => new Lazy<byte[]>(() => ReadOrCompile(key, consumerSource, sourceName)));
+        var entry = Compiled.GetOrAdd(
+            key,
+            static (name, source) => new Lazy<byte[]>(() => ReadOrCompile(name, source.consumerSource, source.sourceName)),
+            (consumerSource, sourceName));
         try
         {
             return entry.Value;
