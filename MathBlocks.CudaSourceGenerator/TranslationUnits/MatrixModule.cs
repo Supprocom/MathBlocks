@@ -1030,7 +1030,13 @@ internal static unsafe class MatrixModule
 
         if (opcode == 30)
         {
-            output->boolean_value = first->rows == first->columns && scratch != null &&
+            // As every operation that needs scratch.
+            if (first->rows == first->columns && first->rows > 0 && scratch == null)
+            {
+                output->valid = 0;
+                return;
+            }
+            output->boolean_value = first->rows == first->columns &&
                 mathblocks_matrix_is_positive_definite(a, first->rows, scratch);
             return;
         }
