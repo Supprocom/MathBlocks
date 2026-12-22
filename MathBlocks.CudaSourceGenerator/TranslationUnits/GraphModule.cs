@@ -103,6 +103,186 @@ internal static unsafe class GraphModule
                 edges[index] = source[index];
     }
 
+    // The count keys ascending, merged between keys and buffer (count keys each). The sorted keys end in keys.
+    [CudaDevice]
+    private static void mathblocks_graph_sort_keys(long* keys, long* buffer, int count)
+    {
+        long* source = keys;
+        long* target = buffer;
+        for (int width = 1; width < count; width += width)
+        {
+            for (int start = 0; start < count; start += width + width)
+            {
+                int middle = start + width < count ? start + width : count;
+                int end = middle + width < count ? middle + width : count;
+                int left = start;
+                int right = middle;
+                int position = start;
+                while (left < middle && right < end)
+                {
+                    if (source[right] < source[left])
+                        target[position++] = source[right++];
+                    else
+                        target[position++] = source[left++];
+                }
+                while (left < middle)
+                    target[position++] = source[left++];
+                while (right < end)
+                    target[position++] = source[right++];
+            }
+            long* sorted = target;
+            target = source;
+            source = sorted;
+        }
+        if (source != keys)
+            for (int index = 0; index < count; index++)
+                keys[index] = source[index];
+    }
+
+    // The position of a value that is among the count ascending ids.
+    [CudaDevice]
+    private static int mathblocks_graph_id_position([CudaReadOnly] int* ids, int count, int value)
+    {
+        int low = 0;
+        int high = count - 1;
+        while (low < high)
+        {
+            int middle = low + (high - low) / 2;
+            if (ids[middle] < value)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        return low;
+    }
+
+    // Each pair of connected vertices once, without direction, repeats or loops, as (first << 32) + second, ascending.
+    [CudaDevice]
+    private static int mathblocks_graph_connected_pairs(
+        [CudaReadOnly] MathBlockGraphKernelEdge* edges,
+        int edge_count,
+        long* pairs,
+        long* buffer)
+    {
+        int count = 0;
+        for (int index = 0; index < edge_count; index++)
+        {
+            int from = edges[index].from;
+            int to = edges[index].to;
+            if (from == to)
+                continue;
+            long low = from < to ? from : to;
+            long high = from < to ? to : from;
+            pairs[count++] = (low << 32) + high;
+        }
+        mathblocks_graph_sort_keys(pairs, buffer, count);
+        int distinct = 0;
+        for (int index = 0; index < count; index++)
+        {
+            long pair = pairs[index];
+            if (distinct == 0 || pairs[distinct - 1] != pair)
+                pairs[distinct++] = pair;
+        }
+        return distinct;
+    }
+
+    // The vertices that have an edge, ascending: the first ends of the pairs merged with the second ends, which swapped holds sorted.
+    [CudaDevice]
+    private static int mathblocks_graph_end_ids(
+        [CudaReadOnly] long* pairs,
+        [CudaReadOnly] long* swapped,
+        int pair_count,
+        int* ids)
+    {
+        int count = 0;
+        int left = 0;
+        int right = 0;
+        while (left < pair_count || right < pair_count)
+        {
+            int low = left < pair_count ? (int)(pairs[left] >> 32) : 2147483647;
+            int high = right < pair_count ? (int)(swapped[right] >> 32) : 2147483647;
+            int next = low < high ? low : high;
+            ids[count++] = next;
+            while (left < pair_count && (int)(pairs[left] >> 32) == next)
+                left++;
+            while (right < pair_count && (int)(swapped[right] >> 32) == next)
+                right++;
+        }
+        return count;
+    }
+
+    // As on CoreCLR: each edge points from the vertex with fewer neighbours to the one with more (a tie from the lower to the higher), and
+    // the triangles of an edge are the neighbours its two ends share. The scratch has 3 * edge_count + 1 units of eight bytes: the pairs,
+    // the merge buffer (then the ids), and the pairs with their ends swapped (then the degrees and the list starts).
+    [CudaDevice]
+    private static long mathblocks_graph_triangle_count(
+        [CudaReadOnly] MathBlockGraphKernelEdge* edges,
+        int edge_count,
+        long* scratch)
+    {
+        long* pairs = scratch;
+        long* buffer = pairs + edge_count;
+        long* swapped = buffer + edge_count;
+        int pair_count = mathblocks_graph_connected_pairs(edges, edge_count, pairs, buffer);
+        for (int index = 0; index < pair_count; index++)
+            swapped[index] = ((pairs[index] & 4294967295L) << 32) + (pairs[index] >> 32);
+        mathblocks_graph_sort_keys(swapped, buffer, pair_count);
+        int* ids = (int*)buffer;
+        int id_count = mathblocks_graph_end_ids(pairs, swapped, pair_count, ids);
+
+        int* degrees = (int*)swapped;
+        for (int vertex = 0; vertex <= id_count; vertex++)
+            degrees[vertex] = 0;
+        for (int index = 0; index < pair_count; index++)
+        {
+            int one = mathblocks_graph_id_position(ids, id_count, (int)(pairs[index] >> 32));
+            int two = mathblocks_graph_id_position(ids, id_count, (int)(pairs[index] & 4294967295L));
+            pairs[index] = ((long)one << 32) + two;
+            degrees[one]++;
+            degrees[two]++;
+        }
+        for (int index = 0; index < pair_count; index++)
+        {
+            int one = (int)(pairs[index] >> 32);
+            int two = (int)(pairs[index] & 4294967295L);
+            if (degrees[one] > degrees[two])
+                pairs[index] = ((long)two << 32) + one;
+        }
+        // Sorted again, the neighbours of a vertex stand together and ascend.
+        mathblocks_graph_sort_keys(pairs, buffer, pair_count);
+
+        int* starts = degrees;
+        for (int vertex = 0; vertex <= id_count; vertex++)
+            starts[vertex] = 0;
+        for (int index = 0; index < pair_count; index++)
+            starts[(int)(pairs[index] >> 32) + 1]++;
+        for (int vertex = 0; vertex < id_count; vertex++)
+            starts[vertex + 1] += starts[vertex];
+
+        long count = 0L;
+        for (int index = 0; index < pair_count; index++)
+        {
+            int one = (int)(pairs[index] >> 32);
+            int two = (int)(pairs[index] & 4294967295L);
+            int left = starts[one];
+            int left_end = starts[one + 1];
+            int right = starts[two];
+            int right_end = starts[two + 1];
+            while (left < left_end && right < right_end)
+            {
+                int left_neighbor = (int)(pairs[left] & 4294967295L);
+                int right_neighbor = (int)(pairs[right] & 4294967295L);
+                if (left_neighbor == right_neighbor)
+                    count++;
+                if (left_neighbor <= right_neighbor)
+                    left++;
+                if (left_neighbor >= right_neighbor)
+                    right++;
+            }
+        }
+        return count;
+    }
+
     [CudaDevice]
     private static int mathblocks_graph_component_count(
         [CudaReadOnly] MathBlockGraphKernelEdge* edges,
@@ -589,25 +769,11 @@ internal static unsafe class GraphModule
                         break;
                     }
                 {
-                    int* adjacency = (int*)scratch;
-                    for (int index = 0; index < vertex_count * vertex_count; index++)
-                        adjacency[index] = 0;
-                    for (int index = 0; index < first->count; index++)
-                    {
-                        adjacency[edges[index].from * vertex_count + edges[index].to] = 1;
-                        adjacency[edges[index].to * vertex_count + edges[index].from] = 1;
-                    }
-                    int count = 0;
-                    for (int one = 0; one < vertex_count; one++)
-                        for (int two = one + 1; two < vertex_count; two++)
-                            for (int three = two + 1; three < vertex_count; three++)
-                                if (Cuda.Bool(adjacency[one * vertex_count + two]) &&
-                                    Cuda.Bool(adjacency[one * vertex_count + three]) &&
-                                    Cuda.Bool(adjacency[two * vertex_count + three]))
-                                {
-                                    count++;
-                                }
-                    output->scalar_value = (float)count;
+                    long count = mathblocks_graph_triangle_count(edges, first->count, (long*)scratch);
+                    if (count > 2147483647L)
+                        output->valid = 0;
+                    else
+                        output->scalar_value = (float)count;
                     break;
                 }
                 case 14:
