@@ -315,12 +315,12 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* values,
         [CudaReadOnly] float* weights,
         int count,
+        int weight_count,
         bool variance,
         float* value)
     {
-        if (count <= 0)
-            return false;
-        float weight_sum = mathblocks_compensated_sum(weights, count);
+        // As on CoreCLR: the weights are summed over their own count, the products and the deviations run over the count of the values.
+        float weight_sum = mathblocks_compensated_sum(weights, weight_count);
         float mean = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
         if (!variance)
         {
@@ -773,11 +773,12 @@ internal static unsafe class StatisticsModule
                 }
                 case 25:
                 case 26:
-                    if (first->count != second->count ||
+                    if ((first->count != second->count && first->count != 0) ||
                         !mathblocks_statistics_weighted_value(
                             a,
                             b,
                             first->count,
+                            second->count,
                             opcode == 26,
                             &output->scalar_value))
                         output->valid = 0;

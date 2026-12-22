@@ -10,6 +10,18 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// </summary>
 public sealed class EmptyInputPairsTests
 {
+    private static readonly (int First, int Second)[] Pairs = [(0, 0), (0, 3), (3, 0), (2, 4), (4, 2)];
+
+    private static readonly string[] OneVector =
+    [
+        "vector.arg-maximum@1", "vector.arg-minimum@1", "vector.standardize@1", "shape.is-completely-monotone@1"
+    ];
+
+    private static readonly string[] TwoVectors =
+    [
+        "vector.dot@1", "statistics.weighted-mean@1", "statistics.weighted-population-variance@1", "order.majorizes@1",
+        "matrix.outer-product@1", "matrix.stack-rows@1", "vector.concatenate@1"
+    ];
 
     private static readonly string[] OneGraph =
     [
@@ -17,6 +29,36 @@ public sealed class EmptyInputPairsTests
         "graph.minimum-spanning-forest@1", "graph.page-rank@1", "graph.to-directed-adjacency@1", "graph.triangle-count@1",
         "graph.undirected-adjacency-matrix@1", "graph.undirected-laplacian@1", "graph.weighted-degree@1"
     ];
+
+    /// <summary>One vector of 0 or 3 elements.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void OneVectorOperationsAgreeOnAnEmptyVector()
+    {
+        var failures = new List<string>();
+        foreach (var identity in OneVector)
+        {
+            foreach (var length in new[] { 0, 3 })
+                Check(identity, [Vector(identity, 0, length)], failures);
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>Two vectors of the lengths (0,0), (0,3), (3,0), (2,4) and (4,2).</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void TwoVectorOperationsAgreeOnEmptyAndMismatchedPairs()
+    {
+        var failures = new List<string>();
+        foreach (var identity in TwoVectors)
+        {
+            foreach (var (first, second) in Pairs)
+                Check(identity, [Vector(identity, 0, first), Vector(identity, 1, second)], failures);
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
 
     /// <summary>A graph without vertices, and without edges, with every other argument as in the regression case.</summary>
     [Fact]
@@ -32,6 +74,56 @@ public sealed class EmptyInputPairsTests
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>The graph and the vector of hodge-residual-norm: vertices, with and without edges, against vectors of 0, 2 and the vertex count.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void HodgeResidualNormAgreesOnEmptyAndMismatchedPairs()
+    {
+        var failures = new List<string>();
+        MathBlockGraphEdge[] edges = [new(0, 1, 1f), new(1, 2, 2f)];
+        foreach (var vertices in new[] { 0, 3, 5 })
+        {
+            foreach (var withEdges in new[] { false, true })
+            {
+                if (vertices < 3 && withEdges)
+                    continue;
+                foreach (var length in new[] { 0, 2, 3, 4 })
+                {
+                    var graph = MathBlockValue.Graph(new MathBlockGraph(vertices, withEdges ? edges : []));
+                    var vector = MathBlockValue.Vector(Enumerable.Range(0, length).Select(index => (float)(index * index)));
+                    Check("graph.hodge-residual-norm@1", [graph, vector], failures);
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>A plan made for an empty input refuses a larger input when it is uploaded, and nothing is written.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void APlanForAnEmptyInputRefusesALargerInput()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var empty = MathBlockValue.Vector([]);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var input = builder.Input("x", empty.Type);
+        _ = builder.Output("result", builder.Apply("vector.standardize", 1, input));
+        var program = builder.Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = empty };
+        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
+        var larger = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Vector([1f, 2f, 3f]) };
+        _ = Assert.ThrowsAny<Exception>(() => compiled.UploadInputs(larger));
+    }
+
+    private static MathBlockValue Vector(string identity, int index, int length)
+    {
+        var template = MathBlockCudaDeviceModule.GetOperation(identity).RegressionCases[0].Inputs[index];
+        var values = Enumerable.Range(0, length).Select(position => (float)(position + 1) + (position * 0.5f));
+        // Strictly decreasing values for the shape test (a completely monotone sequence), positive for the weights and the paths.
+        return MathBlockValue.Vector(string.Equals(identity, "shape.is-completely-monotone@1", StringComparison.Ordinal) ? values.Reverse() : values, template.Type.Unit);
     }
 
     // The registered block as a program on CoreCLR against the same program on CUDA.
