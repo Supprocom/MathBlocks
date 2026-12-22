@@ -151,7 +151,7 @@ public sealed partial class MathBlockIndependenceTests
         var document = XDocument.Load(projectPath);
         var readme = File.ReadAllText(Path.Combine(root, "README.md"));
 
-        Assert.Equal("0.3.2", document.Descendants("Version").Single().Value);
+        Assert.Equal("0.3.2.1", document.Descendants("Version").Single().Value);
         Assert.Equal("AGPL-3.0-only", document.Descendants("PackageLicenseExpression").Single().Value);
         Assert.Contains(
             "Migrates CUDA source generation to exact Supprocom.CSharp2CUDA 0.2.1",
@@ -161,7 +161,7 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("## Operation contract", readme, StringComparison.Ordinal);
         Assert.Contains("## CUDA composition", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.3.2",
+            "dotnet add package Supprocom.MathBlocks --version 0.3.2.1",
             readme,
             StringComparison.Ordinal);
         Assert.DoesNotContain("## Resident typed program search", readme, StringComparison.Ordinal);
