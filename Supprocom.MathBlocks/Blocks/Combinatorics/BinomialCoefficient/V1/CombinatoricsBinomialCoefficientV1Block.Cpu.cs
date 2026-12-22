@@ -42,7 +42,12 @@ public static partial class MathBlockProbability
     {
         var result = 1f;
         for (var index = 1; index <= k; index++)
+        {
             result = result * ((float)(n - k + index) / index);
+            // Every quotient is at least 1, so +Infinity stays +Infinity.
+            if (float.IsInfinity(result))
+                break;
+        }
         return result;
     }
 }
