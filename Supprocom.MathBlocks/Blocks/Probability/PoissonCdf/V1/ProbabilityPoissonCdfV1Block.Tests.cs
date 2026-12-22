@@ -77,6 +77,33 @@ public sealed class ProbabilityPoissonCdfV1BlockTests
         Assert.True(compared > 100);
     }
 
+    /// <summary>
+    /// Checks that the sum returns at the largest count and a rate above every index. There neither early stop applies, so only the
+    /// counter's end leaves the loop. The call runs on a background thread so that the test ends if the call does not.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "CostGuard")]
+    public void TheSumReturnsAtTheLargestCount()
+    {
+        var actual = float.NaN;
+        var thread = new Thread(() => actual = MathBlockAdvanced.PoissonCdf(2147483648f, int.MaxValue)) { IsBackground = true };
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "PoissonCdf(2147483648, int.MaxValue) did not return.");
+        Assert.False(float.IsNaN(actual));
+    }
+
+    /// <summary>Checks that a negative rate has no value at the largest count, without going through the terms.</summary>
+    [Fact]
+    [Trait("Category", "CostGuard")]
+    public void ANegativeRateHasNoValueAtTheLargestCount()
+    {
+        var actual = 0f;
+        var thread = new Thread(() => actual = MathBlockAdvanced.PoissonCdf(-1f, int.MaxValue)) { IsBackground = true };
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "PoissonCdf(-1, int.MaxValue) did not return.");
+        Assert.True(float.IsNaN(actual));
+    }
+
     // The sum of the terms in index order with only the exponent cut at -104, as PoissonCdf summed them before it stopped on an unchanged sum.
     private static float PoissonCdfOverEveryTerm(float rate, int count)
     {
