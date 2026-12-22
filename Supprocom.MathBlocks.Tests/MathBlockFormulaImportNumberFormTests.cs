@@ -126,6 +126,80 @@ public sealed class MathBlockFormulaImportNumberFormTests
         return value;
     }
 
+    /// <summary>
+    /// Verifies e-notation and rational numbers of a million digits at and next to a half-way point. The time limit is wide; it
+    /// only separates one pass over the digits from work that grows with their square.
+    /// </summary>
+    [Fact]
+    public void AMillionDigitsInTheTwoPartNumbersAreReadInOnePass()
+    {
+        const int length = 1_000_000;
+        // 1 + 2^-24, half way between 1 and the next float
+        var significand = "1.000000059604644775390625" + new string('0', length);
+        var common = new string('7', length);
+        var numerator = Times(common, 16_777_217);
+        var denominator = Times(common, 16_777_216);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(1f, Cn(" type=\"e-notation\"", $"{significand}<sep/>0"));
+        Assert.Equal(1.00000012f, Cn(" type=\"e-notation\"", $"{significand}1<sep/>0"));
+        Assert.Equal(0f, Cn(" type=\"e-notation\"", $"1<sep/>-{common}"));
+        Assert.Equal(100f, Cn(" type=\"e-notation\"", $"1<sep/>{new string('0', length)}2"));
+        Assert.Equal(1f, Cn(" type=\"rational\"", $"{numerator}<sep/>{denominator}"));
+        Assert.Equal(1.00000012f, Cn(" type=\"rational\"", $"{numerator}1<sep/>{denominator}0"));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"Reading took {watch.Elapsed}.");
+    }
+
+    /// <summary>Verifies long rational and e-notation numbers at, just below and just above half-way points of random floats.</summary>
+    [Fact]
+    public void LongTwoPartNumbersNextToRandomHalfwayPointsRoundToTheRightSide()
+    {
+        var random = new Random(20261224);
+        for (var round = 0; round < 1500; round++)
+        {
+            var bits = (round % 3) switch
+            {
+                0 => random.Next(0, 3),
+                1 => random.Next(0, 0x01000000),
+                _ => random.Next(0, 0x7F7FFFFF)
+            };
+            var side = random.Next(-1, 2);
+            var expected = side < 0 || (side == 0 && (bits & 1) == 0) ? bits : bits + 1;
+            var field = bits >> 23;
+            var mantissa = field == 0 ? bits : (bits & 0x7FFFFF) | 0x800000;
+            var exponent = Math.Max(field, 1) - 151;
+            var halfway = (BigInteger)((2 * mantissa) + 1);
+            var numerator = exponent >= 0 ? halfway << exponent : halfway;
+            var denominator = exponent >= 0 ? BigInteger.One : BigInteger.One << -exponent;
+            var factor = BigInteger.Pow(10, 70 + random.Next(100)) + random.Next(1, 1000);
+            Assert.Equal(
+                expected,
+                Bits(Cn(" type=\"rational\"", $"{(numerator * factor) + side}<sep/>{denominator * factor}")));
+
+            // the same point in decimal, which ends: halfway * 2^exponent = halfway * 5^-exponent / 10^-exponent
+            var places = Math.Max(0, -exponent);
+            var scaled = exponent >= 0 ? numerator : halfway * BigInteger.Pow(5, places);
+            var padding = 70 + random.Next(100);
+            var decimalValue = (scaled * BigInteger.Pow(10, padding)) + side;
+            Assert.Equal(expected, Bits(Cn(" type=\"e-notation\"", $"{decimalValue}<sep/>-{places + padding}")));
+        }
+    }
+
+    private static string Times(string digits, int factor)
+    {
+        var result = new char[digits.Length + 10];
+        var position = result.Length;
+        var carry = 0L;
+        for (var index = digits.Length - 1; index >= 0; index--)
+        {
+            carry += (long)(digits[index] - '0') * factor;
+            result[--position] = (char)('0' + (carry % 10));
+            carry /= 10;
+        }
+        for (; carry != 0; carry /= 10)
+            result[--position] = (char)('0' + (carry % 10));
+        return new string(result, position, result.Length - position);
+    }
+
     /// <summary>Verifies the refusals for rationals.</summary>
     [Theory]
     [InlineData("1<sep/>0", "denominator")]
