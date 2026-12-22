@@ -22,9 +22,9 @@ public static partial class MathBlockFormulaInterchange
     private const int FirstRoundingDigits = 64;
 
     // UGG override: UGG7001
-    // Why: an e-notation exponent is cut to this either way, which keeps fraction digits minus exponent inside an int; a value that far out is
-    // zero or too large for a float unless its significand has nearly this many digits.
-    private const int ExponentClamp = 1_000_000_000;
+    // Why: an e-notation exponent is cut to this either way. It is more than the fraction digits of the longest .NET string (0x3FFFFFDF) and the range
+    // of a float together, so a value that far out stays too large or zero.
+    private const long ExponentClamp = 4L * int.MaxValue;
 
     // UGG override: UGG7001
     // Why: base 2 logarithms of values certain to be too large or to round to zero: the largest single is below 2^128 and half of the smallest
@@ -1570,7 +1570,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
     private static float RoundDigits(
         List<int> digits,
-        int fractionDigits,
+        long fractionDigits,
         int radix,
         bool negative,
         bool keepNegativeZero,
@@ -1607,7 +1607,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
                 $"An e-notation number is invalid: the exponent '{exponentText}' is not an integer (text '{shown}').");
         }
         var limit = new BigInteger(ExponentClamp);
-        var clamped = (int)BigInteger.Min(limit, BigInteger.Max(-limit, exponent));
+        var clamped = (long)BigInteger.Min(limit, BigInteger.Max(-limit, exponent));
         return RoundDigits(digits, fractionDigits - clamped, DecimalRadix, negative, true, shown, DecimalRadix.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -1690,11 +1690,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         List<int> digits,
         int start,
         int significant,
-        int fractionDigits,
+        long fractionDigits,
         int radix,
         string text,
         string baseText)
     {
+        // fractionDigits holds an e-notation exponent too, so it and the scale are longs; past the two cut-offs both fit an int.
         // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
         // upper bound given by the first K digits round to the same float, every longer text rounds to it too; otherwise K doubles.
         var log2Radix = Math.Log2(radix);
@@ -1719,8 +1720,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             {
                 return RequireFiniteSingle(
                     fractionDigits >= 0
-                        ? RoundRatio(head, BigInteger.Pow(radix, fractionDigits))
-                        : RoundRatio(head * BigInteger.Pow(radix, -fractionDigits), BigInteger.One),
+                        ? RoundRatio(head, BigInteger.Pow(radix, (int)fractionDigits))
+                        : RoundRatio(head * BigInteger.Pow(radix, (int)-fractionDigits), BigInteger.One),
                     text,
                     baseText);
             }
@@ -1729,7 +1730,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             BigInteger denominator;
             if (scale >= 0)
             {
-                var factor = BigInteger.Pow(radix, scale);
+                var factor = BigInteger.Pow(radix, (int)scale);
                 numeratorLow = head * factor;
                 numeratorHigh = (head + BigInteger.One) * factor;
                 denominator = BigInteger.One;
@@ -1738,7 +1739,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             {
                 numeratorLow = head;
                 numeratorHigh = head + BigInteger.One;
-                denominator = BigInteger.Pow(radix, -scale);
+                denominator = BigInteger.Pow(radix, (int)-scale);
             }
             var low = RoundRatio(numeratorLow, denominator);
             var high = RoundRatio(numeratorHigh, denominator);
