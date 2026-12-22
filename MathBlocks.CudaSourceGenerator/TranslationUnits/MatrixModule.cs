@@ -323,8 +323,10 @@ internal static unsafe class MatrixModule
     {
         if (!float.IsFinite(largest))
             return mathblocks_quiet_nan();
-        int exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
-        return exponent < limit ? 1.0f : BitConverter.Int32BitsToSingle((127 + limit - 1 - exponent) << 23);
+        // The device copies of MathBlockBits32.ExponentShift and Bias; this unit is translated alone.
+        const int ExponentShift = 23, Bias = 127;
+        int exponent = (BitConverter.SingleToInt32Bits(largest) >> ExponentShift) - Bias;
+        return exponent < limit ? 1.0f : BitConverter.Int32BitsToSingle((Bias + limit - 1 - exponent) << ExponentShift);
     }
 
     // The scale of the largest magnitude of all values; a NaN stays the largest once it is taken.
