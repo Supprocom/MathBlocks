@@ -288,11 +288,11 @@ internal static class MathBlockLimitCatalog
         yield return new("domain.maximum-state-count", nameof(MathBlockDomainOptions.MaximumStateCount), "states",
             1, MathBlockDomainOptions.MaximumSquareMatrixSizeInIntBytes, d => d.MaximumStateCount,
             ["state.transition-counts@1"],
-            "the count matrix holds n x n doubles addressed with int byte offsets, so n is at most 16,383");
+            "the limit counts 8 bytes per value so that n x n values fit int byte offsets, while the values are 32-bit floats, so n is at most 16,383");
         yield return new("domain.maximum-generated-vector-length", nameof(MathBlockDomainOptions.MaximumGeneratedVectorLength), "elements",
             1, MathBlockDomainOptions.MaximumVectorLengthInIntBytes, d => d.MaximumGeneratedVectorLength,
             ["vector.repeat@1", "vector.linspace@1"],
-            "the output holds 8-byte values addressed with int byte offsets, so its length is at most 268,435,455");
+            "the limit counts 8 bytes per value so that the values fit int byte offsets, while the values are 32-bit floats, so its length is at most 268,435,455");
         yield return new("domain.maximum-submodular-set-function-values", nameof(MathBlockDomainOptions.MaximumSubmodularSetFunctionValues), "values",
             1, MathBlockDomainOptions.MaximumSetFunctionValuesInArray, d => d.MaximumSubmodularSetFunctionValues,
             ["capacity.is-submodular@1"],
@@ -316,7 +316,7 @@ internal static class MathBlockLimitCatalog
         yield return new("domain.maximum-matrix-size", nameof(MathBlockDomainOptions.MaximumMatrixSize), rows,
             1, MathBlockDomainOptions.MaximumSquareMatrixSizeInIntBytes, d => d.MaximumMatrixSize,
             ["matrix.identity@1"],
-            "the matrix holds n x n doubles addressed with int byte offsets, so n is at most 16,383");
+            "the limit counts 8 bytes per value so that n x n values fit int byte offsets, while the values are 32-bit floats, so n is at most 16,383");
         yield return new("domain.maximum-iteration-count", nameof(MathBlockDomainOptions.MaximumIterationCount), "iterations",
             1, int.MaxValue, d => d.MaximumIterationCount,
             ["matrix.perron-vector@1", "matrix.perron-value@1", "matrix.spectral-norm@1", "markov.stationary-distribution@1", "graph.page-rank@1", "transport.sinkhorn-coupling@1"],

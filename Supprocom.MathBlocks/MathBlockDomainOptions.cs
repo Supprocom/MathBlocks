@@ -8,7 +8,7 @@ public sealed class MathBlockDomainOptions
 {
     // The largest int such that a count of 8-byte values fits int byte offsets: (2^31 - 1) / 8.
     internal const int MaximumVectorLengthInIntBytes = 268_435_455;
-    // The largest square matrix whose n * n doubles fit int byte offsets: floor(sqrt((2^31 - 1) / 8)).
+    // The largest square matrix whose n * n values of 8 bytes fit int byte offsets: floor(sqrt((2^31 - 1) / 8)).
     internal const int MaximumSquareMatrixSizeInIntBytes = 16_383;
     // The largest power of two that is a valid .NET array length (Array.MaxLength is 2,147,483,591).
     internal const int MaximumSetFunctionValuesInArray = 1 << 30;
@@ -23,10 +23,10 @@ public sealed class MathBlockDomainOptions
     /// <summary>Gets the largest size of an explicit subset enumeration: the matrix rows of <c>matrix.principal-minors</c>, the values of <c>combinatorics.nonempty-subset-sums</c> and the matrix rows of <c>transport.minimum-assignment</c>. The range is 1 to 26: the scratch holds 2^n values addressed with int byte offsets.</summary>
     public int MaximumExplicitSubsetSize { get; init; } = 20;
 
-    /// <summary>Gets the largest state count of <c>state.transition-counts</c>. The range is 1 to 16,383: the count matrix holds n * n doubles addressed with int byte offsets.</summary>
+    /// <summary>Gets the largest state count of <c>state.transition-counts</c>. The range is 1 to 16,383: the limit counts 8 bytes per value so that n * n values fit int byte offsets, while the values are 32-bit floats.</summary>
     public int MaximumStateCount { get; init; } = 4_096;
 
-    /// <summary>Gets the largest output length of <c>vector.repeat</c> and <c>vector.linspace</c>. The range is 1 to 268,435,455: the vector holds 8-byte values addressed with int byte offsets.</summary>
+    /// <summary>Gets the largest output length of <c>vector.repeat</c> and <c>vector.linspace</c>. The range is 1 to 268,435,455: the limit counts 8 bytes per value so that the values fit int byte offsets, while the values are 32-bit floats.</summary>
     public int MaximumGeneratedVectorLength { get; init; } = 1_000_000;
 
     /// <summary>Gets the largest set-function length of <c>capacity.is-submodular</c>. The range is 1 to 2^30: the length is a power of two and a .NET array length.</summary>
@@ -44,7 +44,7 @@ public sealed class MathBlockDomainOptions
     /// <summary>Gets the largest row and column count of <c>matrix.is-totally-nonnegative</c>. The range is 1 to 30: a row or column subset is a bit mask in an int.</summary>
     public int MaximumTotallyNonnegativeSize { get; init; } = 8;
 
-    /// <summary>Gets the largest size of <c>matrix.identity</c>. The range is 1 to 16,383: the matrix holds n * n doubles addressed with int byte offsets.</summary>
+    /// <summary>Gets the largest size of <c>matrix.identity</c>. The range is 1 to 16,383: the limit counts 8 bytes per value so that n * n values fit int byte offsets, while the values are 32-bit floats.</summary>
     public int MaximumMatrixSize { get; init; } = 4_096;
 
     /// <summary>Gets the largest iteration count of <c>matrix.perron-vector</c>, <c>matrix.perron-value</c>, <c>matrix.spectral-norm</c>, <c>markov.stationary-distribution</c>, <c>graph.page-rank</c> and <c>transport.sinkhorn-coupling</c>. The range is 1 to 2,147,483,647: the count and its loop counter are ints.</summary>
@@ -77,14 +77,14 @@ public sealed class MathBlockDomainOptions
     internal void Validate()
     {
         Require(MaximumExplicitSubsetSize, 1, MaximumExplicitSubsetSizeInScratch, nameof(MaximumExplicitSubsetSize), "the explicit-subset scratch holds 2^n values addressed with int byte offsets");
-        Require(MaximumStateCount, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumStateCount), "the count matrix holds n * n doubles addressed with int byte offsets");
-        Require(MaximumGeneratedVectorLength, 1, MaximumVectorLengthInIntBytes, nameof(MaximumGeneratedVectorLength), "the vector holds 8-byte values addressed with int byte offsets");
+        Require(MaximumStateCount, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumStateCount), "the limit counts 8 bytes per value so that n * n values fit int byte offsets, while the values are 32-bit floats");
+        Require(MaximumGeneratedVectorLength, 1, MaximumVectorLengthInIntBytes, nameof(MaximumGeneratedVectorLength), "the limit counts 8 bytes per value so that the values fit int byte offsets, while the values are 32-bit floats");
         Require(MaximumSubmodularSetFunctionValues, 1, MaximumSetFunctionValuesInArray, nameof(MaximumSubmodularSetFunctionValues), "the set-function length is a power of two and a .NET array length");
         Require(MaximumShapleyCoalitionValues, 1, MaximumSetFunctionValuesInArray, nameof(MaximumShapleyCoalitionValues), "the coalition-value length is a power of two and a .NET array length");
         Require(MaximumChoquetPlayerCount, 1, MaximumMaskWidth, nameof(MaximumChoquetPlayerCount), "a coalition is a bit mask in an int");
         Require(MaximumMaximalMinorColumns, 1, MaximumMaskWidth, nameof(MaximumMaximalMinorColumns), "a column subset is a bit mask in an int");
         Require(MaximumTotallyNonnegativeSize, 1, MaximumMaskWidth, nameof(MaximumTotallyNonnegativeSize), "a row or column subset is a bit mask in an int");
-        Require(MaximumMatrixSize, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumMatrixSize), "the matrix holds n * n doubles addressed with int byte offsets");
+        Require(MaximumMatrixSize, 1, MaximumSquareMatrixSizeInIntBytes, nameof(MaximumMatrixSize), "the limit counts 8 bytes per value so that n * n values fit int byte offsets, while the values are 32-bit floats");
         Require(MaximumIterationCount, 1, int.MaxValue, nameof(MaximumIterationCount), "the count and its loop counter are ints");
         Require(IncompleteBetaMaximumIterations, 1, int.MaxValue - 1, nameof(IncompleteBetaMaximumIterations), "the loop counter is an int that must not wrap");
         if (!(IncompleteBetaTolerance >= 0f && IncompleteBetaTolerance <= 1f))

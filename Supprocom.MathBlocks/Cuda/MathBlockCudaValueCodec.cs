@@ -8,17 +8,17 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition value.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
-        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f32,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
         invalid=valid:0,count:0,payload:none
-        scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
+        scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
-        complex=payload:[real:f64,imaginary:f64],count:1,rows:0,columns:0
-        vector=payload:f64[count],rows:count,columns:0
+        complex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0
+        vector=payload:f32[count],rows:count,columns:0
         boolean-vector=payload:i32[count],rows:count,columns:0
-        matrix=payload:f64[rows*columns],count:rows*columns
-        complex-vector=payload:[real:f64,imaginary:f64][count],rows:count,columns:0
-        complex-matrix=payload:[real:f64,imaginary:f64][rows*columns],count:rows*columns
-        point-set=payload:[x:f64,y:f64][count],rows:count,columns:0
+        matrix=payload:f32[rows*columns],count:rows*columns
+        complex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:0
+        complex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns
+        point-set=payload:[x:f32,y:f32][count],rows:count,columns:0
         graph=payload:graph-edge[count],rows:vertex-count,columns:0
         run-set=payload:run[count],rows:count,columns:0
         header-count=static-matrix-product|complex-one|declared-capacity
