@@ -18,6 +18,10 @@ namespace Supprocom.MathBlocks;
 // the absent count of the window slides by one slot per row (an integer, so it is exact). The mask only selects.
 internal static unsafe class MathBlockMaskedWindow
 {
+    // UGG override: UGG7001
+    // Why: a step of one row, for which the decay is the smoothing factor itself and is not recomputed.
+    private const int OneRowStep = 1;
+
     internal const int ExponentialMovingAverageKind = 0;
     internal const int CumulativeSumKind = 1;
     internal const int CumulativeDeviationKind = 2;
@@ -80,7 +84,7 @@ internal static unsafe class MathBlockMaskedWindow
             var a = 1f;
             if (kind == ExponentialMovingAverageKind)
                 a = decayTable[delta < maxMissing + 1 ? delta : maxMissing + 1];
-            var c = delta == 1 ? first : 1f - a;
+            var c = delta == OneRowStep ? first : 1f - a;
             var average = reseed ? value : c * value + a * state;
 
             // The other kinds run from today's initial state (0) at a seed.

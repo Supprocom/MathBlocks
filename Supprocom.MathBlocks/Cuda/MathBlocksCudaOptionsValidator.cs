@@ -41,7 +41,7 @@ internal static class MathBlocksCudaOptionsValidator
                 $"MathBlocksCudaOptions.{BudgetOption} is {Format(options.WindowScratchBudgetBytes)}; it must be at most {Format(int.MaxValue)} bytes: " +
                 "the scratch of a launch is addressed with int byte offsets (the program arena offsets and the window kernel's per-thread slice index, thread * capacity).");
         }
-        if (options.WindowScratchBudgetBytes < 1)
+        if (options.WindowScratchBudgetBytes < MathBlockSampleSizes.Single)
         {
             throw Range(
                 BudgetOption,
@@ -117,7 +117,7 @@ internal static class MathBlocksCudaOptionsValidator
 
     private static void AtLeastOne(long value, string option, string cause)
     {
-        if (value >= 1)
+        if (value >= MathBlockSampleSizes.Single)
             return;
         throw Range(option, value, $"MathBlocksCudaOptions.{option} is {Format(value)}; it must be at least 1: {cause}.");
     }

@@ -38,7 +38,7 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector().Span;
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > 1 ? inputs[3].AsScalar() : 0f;
+        var second = parameters > MathBlockSampleSizes.Single ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Length;
@@ -64,11 +64,11 @@ internal static unsafe class MathBlockMaskedExpansion
     {
         if (presentCount != count)
             return false;
-        if (kind == ExponentialMovingAverage && !(first > 0f && first <= 1f))
+        if (kind == ExponentialMovingAverage && !(first > 0f && first <= MathBlockBounds.UnitMaximum))
             return false;
         if (kind == Hysteresis && !(first < second))
             return false;
-        if (!float.IsFinite(widthValue) || !(widthValue >= 1f) || widthValue != Math.Truncate(widthValue))
+        if (!float.IsFinite(widthValue) || !(widthValue >= MathBlockBounds.UnitMinimum) || widthValue != Math.Truncate(widthValue))
             return false;
         return missingValue >= 0f && missingValue == Math.Truncate(missingValue) && missingValue < widthValue;
     }
@@ -255,17 +255,17 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector();
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > 1 ? inputs[3].AsScalar() : 0f;
+        var second = parameters > MathBlockSampleSizes.Single ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Count;
         if (present.Count != count)
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The series and its presence differ in length.");
-        if (kind == ExponentialMovingAverage && !(first > 0f && first <= 1f))
+        if (kind == ExponentialMovingAverage && !(first > 0f && first <= MathBlockBounds.UnitMaximum))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The smoothing input is outside the operation domain.");
         if (kind == Hysteresis && !(first < second))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The lower threshold must be less than the upper threshold.");
-        if (!float.IsFinite(widthValue) || !(widthValue >= 1f) || widthValue != Math.Truncate(widthValue))
+        if (!float.IsFinite(widthValue) || !(widthValue >= MathBlockBounds.UnitMinimum) || widthValue != Math.Truncate(widthValue))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The width is not an integer of at least 1.");
         if (!(missingValue >= 0f) || missingValue != Math.Truncate(missingValue) || !(missingValue < widthValue))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The maximum missing is not an integer below the width.");

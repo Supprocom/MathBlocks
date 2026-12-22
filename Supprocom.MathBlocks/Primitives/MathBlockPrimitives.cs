@@ -147,7 +147,7 @@ internal static class MathBlockPrimitives
     public static bool IsNaN(float value) =>
         MathBlockImplementationChoices.IsNaNSingle == MathBlockImplementation.Hardware ? float.IsNaN(value) : MathBlockBits32.IsNaN(value);
 
-    public static bool IsPositiveInfinity(float value) => ToBits(value) == 0x7f80_0000u;
+    public static bool IsPositiveInfinity(float value) => ToBits(value) == MathBlockBits32.ExponentMask;
 
     public static int FloorLog2(uint value)
     {

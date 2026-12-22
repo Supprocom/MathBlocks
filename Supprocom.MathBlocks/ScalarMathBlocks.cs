@@ -4,6 +4,14 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockScalar
 {
+    // UGG override: UGG7001
+    // Why: the range splits of the arctangent, sine, exponential and logarithm reductions and the largest exponent field of a normal single.
+    private const float TangentThreeEighthsPi = 2.4142135623730950488f, TangentEighthPi = 0.4142135623730950488f, QuarterPi = 0.78539816339744830962f,
+        ExponentialOverflow = 88.72283905206835f, ExponentialUnderflow = -103.97208065307015f, SquareRootHalf = 0.70710678118654752440f;
+
+    // UGG override: UGG7001
+    // Why: 254 is the exponent field of the largest finite single; a result beyond it is scaled by the general path.
+    private const uint LargestNormalExponentField = 254u;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float DeterministicArcTangent(float value)
@@ -14,12 +22,12 @@ public static partial class MathBlockScalar
         var sign = value < 0f ? -1f : 1f;
         var x = Math.Abs(value);
         var offset = 0f;
-        if (x > 2.4142135623730950488f)
+        if (x > TangentThreeEighthsPi)
         {
             offset = Math.PI / 2f;
             x = -1f / x;
         }
-        else if (x > 0.4142135623730950488f)
+        else if (x > TangentEighthPi)
         {
             offset = Math.PI / 4f;
             x = (x - 1f) / (x + 1f);
@@ -52,7 +60,7 @@ public static partial class MathBlockScalar
         var high = (float)((count >> 12) << 12);
         var low = (float)(count & 4095);
         var leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
-        var correction = (leading > 0.78539816339744830962f ? 1 : 0) - (leading < -0.78539816339744830962f ? 1 : 0);
+        var correction = (leading > QuarterPi ? 1 : 0) - (leading < -QuarterPi ? 1 : 0);
         return count + correction;
     }
 
@@ -156,16 +164,16 @@ public static partial class MathBlockScalar
     private static float DeterministicExponential(float value)
     {
         // Above the logarithm of the largest single the result is infinite; below the logarithm of half the smallest subnormal it is zero.
-        if (value > 88.72283905206835f)
+        if (value > ExponentialOverflow)
             return Math.PositiveInfinity;
-        if (value < -103.97208065307015f)
+        if (value < ExponentialUnderflow)
             return 0f;
 
         var result = ReduceExponential(value, out var exponent);
         // The result is e^r for |r| of at most 0.35, so it is NaN or a normal number between 0.7 and 1.42. When its exponent field plus the count stays in 1..254 the product is the same sign and significand with the field moved: one
         // integer add, the normal branch of ScaleB. Every other case (subnormal or overflowing product, NaN, infinity) is ScaleB itself.
         var bits = MathBlockBits32.ToBits(result);
-        if ((uint)((int)((bits >> MathBlockBits32.ExponentShift) & 0xffu) + exponent - 1) < 254u)
+        if ((uint)((int)((bits >> MathBlockBits32.ExponentShift) & 0xffu) + exponent - 1) < LargestNormalExponentField)
             return MathBlockBits32.FromBits(bits + ((uint)exponent << MathBlockBits32.ExponentShift));
         return Math.ScaleB(result, exponent);
     }
@@ -199,7 +207,7 @@ public static partial class MathBlockScalar
         var negative = (bits & MathBlockBits32.SignMask) != 0u;
         if (exponent < 0)
             return negative && (bits & MathBlockBits32.MagnitudeMask) != 0u ? -1 : 0;
-        if (exponent >= 23)
+        if (exponent >= MathBlockBits32.ExponentShift)
             return 0;
         var significand = (bits & MathBlockBits32.MantissaMask) | MathBlockBits32.ImplicitBit;
         var shift = 23 - exponent;
@@ -221,7 +229,7 @@ public static partial class MathBlockScalar
         // value = reduced * 2^exponent with reduced in [0.5, 1), read from the exponent and significand fields. The value is positive and finite here, so
         // this is exactly ILogB(value) + 1 and the exact scaling of the value by 2^-exponent (no rounding, subnormals included).
         var reduced = MathBlockBits32.Frexp(value, out var exponent);
-        if (reduced < 0.70710678118654752440f)
+        if (reduced < SquareRootHalf)
         {
             exponent--;
             reduced = 2f * reduced - 1f;

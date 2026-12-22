@@ -10,8 +10,18 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockBits32
 {
     public const uint SignMask = 0x8000_0000u;
-    public const int ExponentShift = 23;
+    // UGG override: UGG7001
+    // Why: the fields of the IEEE format: its fraction width, the exponent field of infinity and of the smallest normal value, and the right shift
+    // from which no bit of a significand is left to round.
+    public const int
+        ExponentShift = 23,
+        ExponentFieldMax = 0xff,
+        SmallestNormalField = 1,
+        ShiftedOut = ExponentShift + 2;
     public const int Bias = 127;
+    // UGG override: UGG7001
+    // Why: the bits of the single values 1/2 and 1.
+    public const uint HalfBits = 0x3f00_0000u, OneBits = 0x3f80_0000u;
     // The binary exponent of the smallest subnormal value.
     public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
     // UGG override: UGG7001
@@ -154,7 +164,7 @@ internal static class MathBlockBits32
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
         if (exponent < 0)
             return FromBits(bits & SignMask);
-        if (exponent >= 23)
+        if (exponent >= ExponentShift)
             return value;
         var fractionMask = (1u << (23 - exponent)) - 1u;
         return FromBits(bits & ~fractionMask);
@@ -164,7 +174,7 @@ internal static class MathBlockBits32
     {
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
-        if (exponent >= 23)
+        if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0u;
         if (exponent < 0)
@@ -186,7 +196,7 @@ internal static class MathBlockBits32
     {
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
-        if (exponent >= 23)
+        if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0u;
         if (exponent < 0)
@@ -210,12 +220,12 @@ internal static class MathBlockBits32
         var bits = ToBits(value);
         var sign = bits & SignMask;
         var exponent = (int)((bits >> ExponentShift) & 0xffu) - Bias;
-        if (exponent >= 23)
+        if (exponent >= ExponentShift)
             return value;
         if (exponent < 0)
         {
             // Below 0.5 and exactly 0.5 the result is zero (0 is even); above 0.5 and below 1 it is 1.
-            return FromBits(exponent == -1 && (bits & MagnitudeMask) > 0x3f00_0000u ? sign | 0x3f80_0000u : sign);
+            return FromBits(exponent == -1 && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
         }
 
         var unit = 1u << (23 - exponent);
@@ -234,7 +244,7 @@ internal static class MathBlockBits32
     {
         var magnitude = ToBits(value) & MagnitudeMask;
         var field = (int)(magnitude >> ExponentShift);
-        if (field == 0xff)
+        if (field == ExponentFieldMax)
             return int.MaxValue;
         if (field != 0)
             return field - Bias;
@@ -266,15 +276,15 @@ internal static class MathBlockBits32
         }
 
         var target = biased + exponent;
-        if (target >= 0xffL)
+        if (target >= ExponentFieldMax)
             return FromBits(sign | ExponentMask);
-        if (target >= 1L)
+        if (target >= SmallestNormalField)
             return FromBits(sign | ((uint)target << ExponentShift) | (significand & MantissaMask));
 
         // Below 2^-126 the last bit is 2^-149: keep significand >> (1 - target) and round the bits shifted out. At a shift of 25 or more the value is
         // below half of 2^-149 and rounds to zero.
         var right = 1L - target;
-        if (right >= 25L)
+        if (right >= ShiftedOut)
             return FromBits(sign);
         var count = (int)right;
         var quotient = significand >> count;

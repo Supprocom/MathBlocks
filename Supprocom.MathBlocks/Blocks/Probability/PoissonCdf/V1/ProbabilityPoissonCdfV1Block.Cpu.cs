@@ -2,6 +2,10 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
+    // UGG override: UGG7001
+    // Why: the natural exponent below which a single Poisson term rounds to zero.
+    private const float NegligibleExponent = -104f;
+
     /// <summary>Computes the <c>probability.poisson-cdf@1</c> mathematical operation.</summary>
     public static float PoissonCdf(float rate, int count)
     {
@@ -13,14 +17,14 @@ public static partial class MathBlockAdvanced
         var logRate = MathBlockScalar.NaturalLogarithm(rate);
         float Exponent(int index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
         var peak = rate < count ? (int)rate : count;
-        if (Exponent(peak) < -104f)
+        if (Exponent(peak) < NegligibleExponent)
             return 0f;
         var first = 0;
         var high = peak;
         while (first < high)
         {
             var middle = first + (high - first) / 2;
-            if (Exponent(middle) >= -104f)
+            if (Exponent(middle) >= NegligibleExponent)
                 high = middle;
             else
                 first = middle + 1;
@@ -30,7 +34,7 @@ public static partial class MathBlockAdvanced
         for (var index = first; index <= count; index++)
         {
             var exponent = Exponent(index);
-            if (index > rate && exponent < -104f)
+            if (index > rate && exponent < NegligibleExponent)
                 break;
             // Past the peak the terms only fall, so once one leaves the sum unchanged every later one does too.
             var nextSum = sum + MathBlockScalar.Exponential(exponent);

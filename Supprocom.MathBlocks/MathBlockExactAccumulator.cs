@@ -262,10 +262,10 @@ internal sealed class MathBlockExactAccumulator
             significand = 1L << 23;
             least++;
         }
-        if (significand >= 1L << 23)
+        if (significand >= MathBlockBits32.ImplicitBit)
         {
             var biased = least + 150;
-            if (biased >= 255)
+            if (biased >= MathBlockBits32.ExponentFieldMax)
                 return float.PositiveInfinity;
             return BitConverter.Int32BitsToSingle((biased << 23) | (int)(significand - (1L << 23)));
         }

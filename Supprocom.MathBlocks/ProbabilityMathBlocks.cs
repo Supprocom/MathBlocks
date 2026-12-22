@@ -24,6 +24,8 @@ public static partial class MathBlockProbability
         float tolerance,
         out bool converged)
     {
+        // UGG override: UGG7001
+        // Why: the smallest denominator of Lentz's continued fraction; a smaller one is replaced by it so the division stays finite.
         const float minimum = 1e-30f;
         converged = false;
         var qab = left + right;

@@ -24,7 +24,7 @@ public sealed class MathBlockCudaOperationContract
         Family = family;
         Opcode = opcode;
         NativeBlockSize = nativeBlockSize;
-        ExecutionBehavior = nativeBlockSize == 1
+        ExecutionBehavior = nativeBlockSize == MathBlockSampleSizes.Single
             ? MathBlockCudaExecutionBehavior.SingleThread
             : MathBlockCudaExecutionBehavior.CooperativeBlock;
         OperandTypeRule = $"{operation.Identity}/operand-type";
@@ -392,7 +392,7 @@ public sealed class MathBlockCudaOperationContract
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, MathBlockSampleSizes.Single);
         var options = blockSize == MathBlockCudaDeviceModule.DispatcherBlockSize
             ? MathBlocksCudaOptions.Default
             : new MathBlocksCudaOptions { BlockSize = blockSize };
