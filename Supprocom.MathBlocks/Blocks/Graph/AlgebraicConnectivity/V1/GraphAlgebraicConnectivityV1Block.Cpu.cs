@@ -13,6 +13,15 @@ public static partial class MathBlockGraphMath
         ArgumentNullException.ThrowIfNull(graph);
         if (graph.VertexCount <= 1)
             return 0f;
-        return MathBlockLinearAlgebra.SymmetricEigenvalues(UndirectedLaplacian(graph), domain)?[1];
+        // The scale is chosen from the weights.
+        var largest = 0f;
+        foreach (var edge in graph)
+        {
+            var magnitude = Math.Abs(edge.Weight);
+            if (magnitude > largest || float.IsNaN(magnitude))
+                largest = magnitude;
+        }
+        var scale = MathBlockLinearAlgebra.PowerOfTwoScale(largest, 60);
+        return MathBlockLinearAlgebra.SymmetricEigenvalues(UndirectedLaplacian(graph, scale), domain)?[1] / scale;
     }
 }
