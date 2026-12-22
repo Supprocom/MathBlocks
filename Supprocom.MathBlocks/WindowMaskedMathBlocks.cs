@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Supprocom.MathBlocks;
 
 /// <summary>
@@ -39,7 +41,7 @@ internal static class WindowMaskedMathBlocks
 
     internal static MathBlockOperation[] Operations => operations.Value;
 
-    internal static bool TryGetEntry(MathBlockOperation operation, out MathBlockMaskedWindowForm form, out bool validity)
+    internal static bool TryGetEntry(MathBlockOperation operation, [NotNullWhen(true)] out MathBlockMaskedWindowForm? form, out bool validity)
     {
         var all = entries.Value;
         for (var index = 0; index < all.Length; index++)
@@ -52,7 +54,7 @@ internal static class WindowMaskedMathBlocks
             return true;
         }
 
-        form = null!;
+        form = null;
         validity = false;
         return false;
     }

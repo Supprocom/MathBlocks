@@ -272,13 +272,13 @@ internal sealed class MathBlockElementwiseForm
             if (source.UnaryDomainKernel is { } unaryDomain)
                 RunUnaryDomainRows(unaryDomain, first, firstIsVector, c0, count, fill, values, valid, domain);
             else
-                RunUnaryRows(source.UnaryKernel!, first, firstIsVector, c0, count, fill, values, valid);
+                RunUnaryRows(source.RowUnaryKernel, first, firstIsVector, c0, count, fill, values, valid);
             return;
         }
 
         if (arity == 2)
         {
-            var binary = source.BinaryKernel!;
+            var binary = source.RowBinaryKernel;
             if (MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)
             {
                 var kind = binary.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? Extremum.Minimum
@@ -295,7 +295,7 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        RunTernaryDomainRows(source.TernaryDomainKernel!, first, second, third, firstIsVector, secondIsVector, thirdIsVector, c0, c1, c2, count, fill, values, valid, domain);
+        RunTernaryDomainRows(source.RowTernaryKernel, first, second, third, firstIsVector, secondIsVector, thirdIsVector, c0, c1, c2, count, fill, values, valid, domain);
     }
 
     private static void RunUnaryRows(

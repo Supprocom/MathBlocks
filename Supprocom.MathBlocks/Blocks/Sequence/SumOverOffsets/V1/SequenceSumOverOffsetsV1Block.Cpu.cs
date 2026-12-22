@@ -88,7 +88,7 @@ public static partial class MathBlockVectorMath
         var fillBlock = Vector128.Create(fill);
         ref var origin = ref MemoryMarshal.GetReference(x);
         ref var output = ref MemoryMarshal.GetReference(values);
-        ref var flags = ref Unsafe.As<bool, byte>(ref MemoryMarshal.GetReference(rowValid));
+        ref var flags = ref MathBlockFlagBytes.Of(ref MemoryMarshal.GetReference(rowValid));
         for (; row + 28L <= lastBlock; row += 32)
         {
             var at = (nuint)(row + (long)start);
@@ -132,7 +132,7 @@ public static partial class MathBlockVectorMath
     private static void StoreFiniteSums(ref byte flags, ref float output, int row, Vector128<float> sum, Vector128<float> limit, Vector128<float> fill)
     {
         ref var cell = ref Unsafe.Add(ref flags, row);
-        var valid = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(Unsafe.ReadUnaligned<uint>(ref cell)).AsByte())).AsInt32();
+        var valid = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(MathBlockFlagBytes.Read<uint>(ref cell)).AsByte())).AsInt32();
         var keep = Vector128.GreaterThan(valid, Vector128<int>.Zero).AsSingle() & Vector128.LessThanOrEqual(Vector128.Abs(sum), limit);
         Vector128.ConditionalSelect(keep, sum, fill).StoreUnsafe(ref output, (nuint)row);
         Unsafe.WriteUnaligned(ref cell, Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(PrefixValidityPatterns), (int)keep.ExtractMostSignificantBits()));

@@ -1,10 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
     /// <summary>Computes the <c>matrix.inverse@1</c> mathematical operation.</summary>
-    public static bool TryInverse(MathBlockMatrix matrix, out MathBlockMatrix? inverse)
+    public static bool TryInverse(MathBlockMatrix matrix, [NotNullWhen(true)] out MathBlockMatrix? inverse)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         var size = matrix.Rows;

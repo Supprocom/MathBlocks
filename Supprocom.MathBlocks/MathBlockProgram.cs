@@ -31,7 +31,7 @@ public sealed class MathBlockProgram
         {
             var node = nodes[index];
             if (node.Kind == MathBlockProgramBuilder.NodeKind.Input)
-                discoveredInputs.Add(node.Name!, node.Type);
+                discoveredInputs.Add(node.InputName, node.Type);
         }
         inputTypes = discoveredInputs;
 
@@ -110,7 +110,7 @@ public sealed class MathBlockProgram
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
-                    if (!inputs.TryGetValue(node.Name!, out var input))
+                    if (!inputs.TryGetValue(node.InputName, out var input))
                         throw new KeyNotFoundException($"Program input '{node.Name}' is missing.");
                     if (!node.Type.Accepts(input.Type))
                         throw new InvalidOperationException(
@@ -145,7 +145,7 @@ public sealed class MathBlockProgram
     internal MathBlockValue PlannedOutput(int nodeIndex, MathBlockValue value) =>
         value.IsValid || nodes[nodeIndex].Kind != MathBlockProgramBuilder.NodeKind.Operation || value.Type == nodes[nodeIndex].Type
             ? value
-            : MathBlockValue.Invalid(nodes[nodeIndex].Type, value.InvalidReason!);
+            : MathBlockValue.Invalid(nodes[nodeIndex].Type, value.RequiredReason);
 
     private static int[][] CreateOperationLevels(Node[] source)
     {
@@ -197,7 +197,7 @@ public sealed class MathBlockProgram
                     AppendValue(builder, node.Value);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Operation:
-                    builder.Append('|').Append(node.Operation!.Identity).Append('|');
+                    builder.Append('|').Append(node.AppliedOperation.Identity).Append('|');
                     foreach (var input in node.Inputs)
                         builder.Append(input).Append(',');
                     break;

@@ -157,7 +157,7 @@ internal static class MathBlockFusedCudaSource
         string[] arguments)
     {
         var node = Number(step.Node);
-        var sourceArity = step.Lift!.Source.Arity;
+        var sourceArity = step.ElementwiseLift.Source.Arity;
         var sourceArguments = new string[MathBlockFusedOperations.CudaRowSourceSlots];
         for (var index = 0; index < sourceArguments.Length; index++)
             sourceArguments[index] = index < sourceArity ? arguments[index] : "0.0f";

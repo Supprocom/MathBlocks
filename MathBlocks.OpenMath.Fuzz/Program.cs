@@ -61,7 +61,7 @@ static void ExerciseOpenMath(byte[] source)
 
     if (contiguous.Succeeded)
     {
-        var result = contiguous.Result!;
+        var result = Present(contiguous.Result);
         Require(MathBlockOpenMath.ValidateProgram(result.Program).IsValid);
         var canonical = MathBlockOpenMath.NormalizeUtf8(source, options);
         Require(
@@ -132,7 +132,7 @@ static void ExerciseFormulaInterchange(byte[] source)
 
         if (contiguous.Succeeded)
         {
-            var result = contiguous.Result!;
+            var result = Present(contiguous.Result);
             var canonical = MathBlockFormulaInterchange.ExportUtf8(
                 result.Program,
                 result.OutputName,
@@ -218,15 +218,15 @@ static void CheckEquivalent(
     Require(expected.Succeeded == actual.Succeeded);
     if (expected.Succeeded)
     {
-        Require(string.Equals(expected.Result!.Program.Fingerprint, actual.Result!.Program.Fingerprint, StringComparison.Ordinal));
-        Require(expected.Result.Operations.Count == actual.Result.Operations.Count);
+        Require(string.Equals(Present(expected.Result).Program.Fingerprint, Present(actual.Result).Program.Fingerprint, StringComparison.Ordinal));
+        Require(Present(expected.Result).Operations.Count == Present(actual.Result).Operations.Count);
         Require(
-            expected.Result.OperationOccurrences.Count ==
-            actual.Result.OperationOccurrences.Count);
+            Present(expected.Result).OperationOccurrences.Count ==
+            Present(actual.Result).OperationOccurrences.Count);
     }
     else
     {
-        Require(expected.Diagnostic!.Code == actual.Diagnostic!.Code);
+        Require(Present(expected.Diagnostic).Code == Present(actual.Diagnostic).Code);
     }
 }
 
@@ -238,13 +238,13 @@ static void CheckFormulaEquivalent(
     Require(expected.Succeeded == actual.Succeeded);
     if (expected.Succeeded)
     {
-        Require(string.Equals(expected.Result!.Program.Fingerprint, actual.Result!.Program.Fingerprint, StringComparison.Ordinal));
-        Require(string.Equals(expected.Result.OutputName, actual.Result.OutputName, StringComparison.Ordinal));
-        Require(expected.Result.Format == actual.Result.Format);
+        Require(string.Equals(Present(expected.Result).Program.Fingerprint, Present(actual.Result).Program.Fingerprint, StringComparison.Ordinal));
+        Require(string.Equals(Present(expected.Result).OutputName, Present(actual.Result).OutputName, StringComparison.Ordinal));
+        Require(Present(expected.Result).Format == Present(actual.Result).Format);
     }
     else
     {
-        Require(expected.Diagnostic!.Code == actual.Diagnostic!.Code);
+        Require(Present(expected.Diagnostic).Code == Present(actual.Diagnostic).Code);
     }
 }
 
@@ -255,7 +255,7 @@ static void CheckValidation(
     Require(attempt.Succeeded == validation.IsValid);
     Require(validation.IsValid == (validation.Diagnostic is null));
     if (!validation.IsValid)
-        Require(attempt.Diagnostic!.Code == validation.Diagnostic!.Code);
+        Require(Present(attempt.Diagnostic).Code == Present(validation.Diagnostic).Code);
 }
 
 static ReadOnlySequence<byte> CreateSequence(byte[] source, int maximumSegment)
@@ -272,11 +272,16 @@ static ReadOnlySequence<byte> CreateSequence(byte[] source, int maximumSegment)
         if (first is null)
             first = segment;
         else
-            last!.Append(segment);
+            Present(last).Append(segment);
         last = segment;
     }
-    return new ReadOnlySequence<byte>(first!, 0, last!, last!.Memory.Length);
+    return new ReadOnlySequence<byte>(Present(first), 0, Present(last), Present(last).Memory.Length);
 }
+
+// UGG override: UGG4003
+// Why: each caller has already required that the attempt succeeded, or failed, which sets the value asked for.
+static T Present<T>(T? value)
+    where T : class => value!;
 
 static void Require(bool condition)
 {

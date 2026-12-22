@@ -57,6 +57,7 @@ internal static class MathBlockImplementationChoices
     }
 
     /// <summary>Reads the table's text and gives the choices of one CPU, keyed by function and precision, for the CoreCLR route.</summary>
+    [UnnecessaryGuardGuard.GuardBoundary]
     internal static Dictionary<string, MathBlockImplementation> ParseRows(string json, string target)
     {
         var rows = new Dictionary<string, MathBlockImplementation>(StringComparer.Ordinal);

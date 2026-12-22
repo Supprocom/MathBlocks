@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -111,7 +112,7 @@ public sealed class MathBlockFormulaProfileDescriptor
     /// <summary>Gets this profile's mapping for an exact operation instance.</summary>
     public bool TryGetOperationMapping(
         MathBlockOperation? operation,
-        out MathBlockFormulaOperationMapping? mapping)
+        [NotNullWhen(true)] out MathBlockFormulaOperationMapping? mapping)
     {
         mapping = null;
         if (operation is null || !byOperation.TryGetValue(operation, out var found))

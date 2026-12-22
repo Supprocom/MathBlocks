@@ -99,7 +99,7 @@ public static partial class MathBlockFormulaInterchange
         bool highest)
     {
         if (profile.TryGetOperationMapping(operation, out var mapping))
-            return mapping!;
+            return mapping;
         var target = string.Concat(
             "MathBlocks Formula Interchange Profile ",
             profile.ProfileVersion);

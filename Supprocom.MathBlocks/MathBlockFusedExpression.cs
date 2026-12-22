@@ -68,11 +68,11 @@ public sealed class MathBlockFusedExpression
         CudaFunctionName = "mathblocks_fused_" + Fingerprint;
         CudaKernelName = CudaFunctionName + "_kernel";
         VectorInputNames = Array.AsReadOnly(MathBlockCollectionPrimitives.Map(
-            vectorInputNodes, node => program.Nodes[node].Name!));
+            vectorInputNodes, node => program.Nodes[node].InputName));
         var scalarInputs = new List<string>();
         foreach (var node in scalarNodes)
             if (program.Nodes[node].Kind == MathBlockProgramBuilder.NodeKind.Input)
-                scalarInputs.Add(program.Nodes[node].Name!);
+                scalarInputs.Add(program.Nodes[node].InputName);
         ScalarInputNames = scalarInputs.AsReadOnly();
         OutputNames = Array.AsReadOnly(MathBlockCollectionPrimitives.MapIndexed(
             outputNodes, (_, index) => program.GetOutputName(index)));
@@ -271,7 +271,7 @@ public sealed class MathBlockFusedExpression
         {
             if (contexts[stepIndex] is { NonConverged: > 0 } context)
             {
-                var identity = program.Nodes[steps[stepIndex].Node].Operation!.Identity;
+                var identity = program.Nodes[steps[stepIndex].Node].AppliedOperation.Identity;
                 counts[identity] = counts.GetValueOrDefault(identity) + context.NonConverged;
             }
         }
@@ -336,7 +336,7 @@ public sealed class MathBlockFusedExpression
     private static Step CreateStep(MathBlockProgram program, int index, MathBlockFusedKind[] kinds)
     {
         var node = program.Nodes[index];
-        var operation = node.Operation!;
+        var operation = node.AppliedOperation;
         var identity = operation.Identity;
         MathBlockCausality causality;
         try
@@ -380,7 +380,7 @@ public sealed class MathBlockFusedExpression
         MathBlockFusedKind[] kinds)
     {
         var node = program.Nodes[index];
-        if (!ElementwiseMathBlocks.TryGetLift(node.Operation!, out var lift))
+        if (!ElementwiseMathBlocks.TryGetLift(node.AppliedOperation, out var lift))
             throw new ArgumentException(
                 $"Operation node {index} ({fused.Identity}) has no elementwise lift.", nameof(program));
         var sourceArity = lift.Source.Arity;
@@ -409,7 +409,7 @@ public sealed class MathBlockFusedExpression
     {
         var node = program.Nodes[index];
         return new ArgumentException(
-            $"Operation node {index} ({node.Operation!.Identity}) input {argument} (node {node.Inputs[argument]}) " +
+            $"Operation node {index} ({node.AppliedOperation.Identity}) input {argument} (node {node.Inputs[argument]}) " +
             $"has kind {program.Nodes[node.Inputs[argument]].Type.Kind}, which its fused row form does not take.",
             nameof(program));
     }
@@ -578,6 +578,8 @@ public sealed class MathBlockFusedExpression
             {
                 var step = steps[stepIndex];
                 if (step.Lift is not null)
+                    // UGG override: UGG4003
+                    // Why: an elementwise step has a domain context; it is made with the steps.
                     EvaluateElementwiseStep(step, rowArguments[stepIndex], number, flag, rowValid, contexts[stepIndex]!);
                 else if (!EvaluateStep(step, number, flag, complex, rowValid))
                     mask |= 1ul << stepIndex;
@@ -586,9 +588,13 @@ public sealed class MathBlockFusedExpression
             for (var index = 0; index < outputNodes.Length; index++)
             {
                 var node = outputNodes[index];
+                // UGG override: UGG4002
+                // Why: a column is a float or a bool array, by the kind of its output node.
                 if (columns[index] is float[] numbers)
                     numbers[row] = number[node];
                 else
+                    // UGG override: UGG4002
+                    // Why: a column is a float or a bool array, by the kind of its output node.
                     ((bool[])columns[index])[row] = flag[node];
                 validityColumns[index][row] = rowValid[node];
             }
@@ -653,8 +659,8 @@ public sealed class MathBlockFusedExpression
         var arguments = step.Arguments;
         var node = step.Node;
         for (var argument = 0; argument < rowArguments.Length; argument++)
-            rowArguments[argument] = MathBlockValue.Scalar(number[arguments[argument]], step.ArgumentUnits![argument]);
-        var computed = step.Lift!.EvaluateRow(rowArguments, out var value, domain);
+            rowArguments[argument] = MathBlockValue.Scalar(number[arguments[argument]], step.SourceUnits[argument]);
+        var computed = step.ElementwiseLift.EvaluateRow(rowArguments, out var value, domain);
         var valid = true;
         foreach (var argument in arguments)
             valid &= rowValid[argument];
@@ -703,7 +709,7 @@ public sealed class MathBlockFusedExpression
                 if (firstInvalid < 0 && !valid[node.Inputs[argument]])
                     firstInvalid = node.Inputs[argument];
             }
-            var resolved = node.Operation!.ResolveOutputType(argumentTypes);
+            var resolved = node.AppliedOperation.ResolveOutputType(argumentTypes);
             if (firstInvalid >= 0)
             {
                 types[index] = resolved;
@@ -735,10 +741,16 @@ public sealed class MathBlockFusedExpression
             if (nodes[node].Kind != MathBlockProgramBuilder.NodeKind.Operation)
                 output = values[node];
             else if (!valid[node])
+                // UGG override: UGG4003
+                // Why: a node that is not valid got its reason in the pass above.
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
+            // UGG override: UGG4002
+            // Why: a column is a float or a bool array, by the kind of its output node.
             else if (columns[index] is float[] numbers)
                 output = MathBlockValue.Vector(numbers, types[node].Unit, true);
             else
+                // UGG override: UGG4002
+                // Why: a column is a float or a bool array, by the kind of its output node.
                 output = MathBlockValue.BooleanVector((bool[])columns[index], true);
             outputs.Add(OutputNames[index], output);
             validityOutputs.Add(OutputNames[index], CreateValidity(node, validity, rows, validityColumns[index]));
@@ -796,5 +808,13 @@ public sealed class MathBlockFusedExpression
         // The lift of an elementwise form or sibling, and the units of its source arguments; null otherwise.
         public MathBlockElementwiseForm? Lift { get; }
         public MathBlockUnit[]? ArgumentUnits { get; }
+
+        // UGG override: UGG4003
+        // Why: only an elementwise step is asked for its lift, and it is made with one.
+        public MathBlockElementwiseForm ElementwiseLift => Lift!;
+
+        // UGG override: UGG4003
+        // Why: only an elementwise step is asked for its units, and it is made with them.
+        public MathBlockUnit[] SourceUnits => ArgumentUnits!;
     }
 }

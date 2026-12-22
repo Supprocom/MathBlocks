@@ -47,8 +47,8 @@ public static class MathBlockTypeSignatures
     public static void WriteTable(out int[] offsets, out int[] rows)
     {
         var state = table.Value;
-        offsets = (int[])state.Offsets.Clone();
-        rows = (int[])state.Rows.Clone();
+        offsets = [.. state.Offsets];
+        rows = [.. state.Rows];
     }
 
     /// <summary>Resolves an output type, throwing for inputs the signature does not accept.</summary>

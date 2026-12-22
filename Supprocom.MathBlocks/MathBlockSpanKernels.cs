@@ -454,7 +454,7 @@ internal static partial class MathBlockSpanKernels
             if (source.UnaryDomainKernel is { } unaryDomain && !ReferenceEquals(options, MathBlockDomainOptions.Default))
                 RunUnaryDomainElementwiseRows(unaryDomain, inputs[0].AsVector().Span, context, fill, mode, output, rowValid);
             else
-                RunUnaryElementwiseRows(source.UnaryKernel!, inputs[0].AsVector().Span, fill, mode, output, rowValid);
+                RunUnaryElementwiseRows(source.RowUnaryKernel, inputs[0].AsVector().Span, fill, mode, output, rowValid);
             return;
         }
 
@@ -462,14 +462,14 @@ internal static partial class MathBlockSpanKernels
         {
             var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
             var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
-            RunBinaryElementwiseRows(source.BinaryKernel!, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
+            RunBinaryElementwiseRows(source.RowBinaryKernel, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
             return;
         }
 
         var v0IsVector = ReadArgument(in inputs[0], out var v0, out var c0);
         var v1IsVector = ReadArgument(in inputs[1], out var v1, out var c1);
         var v2IsVector = ReadArgument(in inputs[2], out var v2, out var c2);
-        RunTernaryDomainElementwiseRows(source.TernaryDomainKernel!, v0, c0, v0IsVector, v1, c1, v1IsVector, v2, c2, v2IsVector, context, fill, mode, output, rowValid);
+        RunTernaryDomainElementwiseRows(source.RowTernaryKernel, v0, c0, v0IsVector, v1, c1, v1IsVector, v2, c2, v2IsVector, context, fill, mode, output, rowValid);
     }
 
     private static bool TryGetDirectTranscendentalUnary(

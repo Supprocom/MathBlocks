@@ -85,7 +85,7 @@ public sealed class MathBlocksCoreCLRWorker
         {
             if (nonConverged[nodeIndex] != 0)
             {
-                var identity = program.Nodes[nodeIndex].Operation!.Identity;
+                var identity = program.Nodes[nodeIndex].AppliedOperation.Identity;
                 counts[identity] = counts.GetValueOrDefault(identity) + nonConverged[nodeIndex];
             }
         }
@@ -103,7 +103,7 @@ public sealed class MathBlocksCoreCLRWorker
         for (var inputIndex = 0; inputIndex < arguments.Length; inputIndex++)
             arguments[inputIndex] = values[node.Inputs[inputIndex]];
         var context = new MathBlockDomainContext(domainOptions);
-        values[nodeIndex] = node.Operation!.Evaluate(arguments, context);
+        values[nodeIndex] = node.AppliedOperation.Evaluate(arguments, context);
         nonConverged[nodeIndex] = context.NonConverged;
     }
 }

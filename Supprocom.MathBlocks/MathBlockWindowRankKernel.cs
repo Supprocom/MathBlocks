@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.vector.rank (LastRow lift): the average 1-based rank of window[^1] in window, computed in O(w)
@@ -18,8 +16,8 @@ internal sealed class MathBlockWindowRankKernel : MathBlockWindowSliceKernel
             var current = window[index];
             var isLower = current < last;
             var isEqual = current == last;
-            lower += Unsafe.As<bool, byte>(ref isLower);
-            equal += Unsafe.As<bool, byte>(ref isEqual);
+            lower += MathBlockFlagBytes.Of(ref isLower);
+            equal += MathBlockFlagBytes.Of(ref isEqual);
         }
 
         var end = lower + equal;
