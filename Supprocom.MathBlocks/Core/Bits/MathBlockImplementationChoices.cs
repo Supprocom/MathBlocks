@@ -10,6 +10,14 @@ namespace Supprocom.MathBlocks;
 /// </summary>
 internal static class MathBlockImplementationChoices
 {
+    // UGG override: UGG7001
+    // Why: the CPUID leaves of the brand string: the highest extended leaf query and the three leaves that hold the string.
+    private const uint HighestExtendedLeaf = 0x8000_0000u, FirstBrandLeaf = 0x8000_0002u, LastBrandLeaf = 0x8000_0004u;
+
+    // UGG override: UGG7001
+    // Why: the layout of those leaves: three leaves of four registers of four bytes, in the order eax, ebx, ecx, edx.
+    private const int BrandLeaves = 3, RegisterBytes = sizeof(uint), LeafBytes = 4 * RegisterBytes, EcxRegister = 2, EdxRegister = 3;
+
     private const string ResourceName = "Supprocom.MathBlocks.MathBlockImplementationChoices.json";
 
     private static readonly string TargetName = DetectTarget();
@@ -40,16 +48,16 @@ internal static class MathBlockImplementationChoices
     /// </summary>
     internal static string DetectTarget()
     {
-        if (!X86Base.IsSupported || X86Base.CpuId(unchecked((int)0x8000_0000u), 0).Eax < unchecked((int)0x8000_0004u))
+        if (!X86Base.IsSupported || X86Base.CpuId(unchecked((int)HighestExtendedLeaf), 0).Eax < unchecked((int)LastBrandLeaf))
             return "unknown";
-        var bytes = new byte[48];
-        for (var leaf = 0; leaf < 3; leaf++)
+        var bytes = new byte[BrandLeaves * LeafBytes];
+        for (var leaf = 0; leaf < BrandLeaves; leaf++)
         {
-            var (eax, ebx, ecx, edx) = X86Base.CpuId(unchecked((int)0x8000_0002u) + leaf, 0);
-            BitConverter.TryWriteBytes(bytes.AsSpan(leaf * 16, 4), eax);
-            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 4, 4), ebx);
-            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 8, 4), ecx);
-            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * 16) + 12, 4), edx);
+            var (eax, ebx, ecx, edx) = X86Base.CpuId(unchecked((int)FirstBrandLeaf) + leaf, 0);
+            BitConverter.TryWriteBytes(bytes.AsSpan(leaf * LeafBytes, RegisterBytes), eax);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * LeafBytes) + RegisterBytes, RegisterBytes), ebx);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * LeafBytes) + (EcxRegister * RegisterBytes), RegisterBytes), ecx);
+            BitConverter.TryWriteBytes(bytes.AsSpan((leaf * LeafBytes) + (EdxRegister * RegisterBytes), RegisterBytes), edx);
         }
 
         var words = System.Text.Encoding.ASCII.GetString(bytes).Replace('\0', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -57,6 +65,7 @@ internal static class MathBlockImplementationChoices
     }
 
     /// <summary>Reads the table's text and gives the choices of one CPU, keyed by function and precision, for the CoreCLR route.</summary>
+    [UnnecessaryGuardGuard.GuardBoundary]
     internal static Dictionary<string, MathBlockImplementation> ParseRows(string json, string target)
     {
         var rows = new Dictionary<string, MathBlockImplementation>(StringComparer.Ordinal);

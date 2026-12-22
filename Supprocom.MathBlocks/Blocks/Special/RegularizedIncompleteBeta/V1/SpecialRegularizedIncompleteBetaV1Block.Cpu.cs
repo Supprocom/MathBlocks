@@ -19,7 +19,7 @@ public static partial class MathBlockProbability
         converged = true;
         if (x == 0f)
             return 0f;
-        if (x == 1f)
+        if (x == MathBlockBounds.UnitMaximum)
             return 1f;
         var front = MathBlockScalar.Exponential(LogGamma(left + right) - LogGamma(left) - LogGamma(right) + left * MathBlockScalar.NaturalLogarithm(x) + right * MathBlockScalar.LogOnePlus(-x));
         return x < (left + 1f) / (left + right + 2f)

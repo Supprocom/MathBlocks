@@ -3,6 +3,10 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
+    // UGG override: UGG7001
+    // Why: scaling and squaring halves the matrix until its norm is at most this.
+    private const float ScalingNorm = 1f;
+
     /// <summary>Computes the <c>matrix.exponential@1</c> mathematical operation.</summary>
     public static MathBlockMatrix MatrixExponential(MathBlockMatrix matrix) => MatrixExponential(matrix, MathBlockDomainOptions.Default.MatrixExponentialTaylorTerms);
 
@@ -31,7 +35,7 @@ public static partial class MathBlockAdvanced
             trace += matrix[index, index];
         if (trace / matrix.Rows > 88.72283905206835f + 0.5f * (MathBlockScalar.BinaryLogarithm(matrix.Rows) * 0.693147180559945309417f))
             return new MathBlockMatrix(matrix.Rows, matrix.Columns, MathBlockCollectionPrimitives.Repeat(float.NaN, matrix.Rows * matrix.Columns), true);
-        var scaling = norm > 1f ? Math.Max(0, (int)Math.Ceiling(MathBlockScalar.BinaryLogarithm(norm))) : 0;
+        var scaling = norm > ScalingNorm ? Math.Max(0, (int)Math.Ceiling(MathBlockScalar.BinaryLogarithm(norm))) : 0;
         var scaled = MathBlockLinearAlgebra.Scale(matrix, MathBlockScalar.Power(2f, -scaling));
         var result = MathBlockLinearAlgebra.Identity(matrix.Rows);
         var term = MathBlockLinearAlgebra.Identity(matrix.Rows);

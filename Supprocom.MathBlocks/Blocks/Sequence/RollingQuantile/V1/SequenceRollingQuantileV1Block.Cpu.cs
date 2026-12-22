@@ -7,7 +7,7 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = new float[values.Count - width + 1];
-        if (width == 1)
+        if (width == MathBlockSampleSizes.Single)
         {
             for (var index = 0; index < result.Length; index++)
                 result[index] = values[index];

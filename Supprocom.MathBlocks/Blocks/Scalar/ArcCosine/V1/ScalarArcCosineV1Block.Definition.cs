@@ -8,7 +8,7 @@ internal static partial class ScalarMathBlocks
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.NotSeries;
         internal static MathBlockOperation Create()
         {
-            var operations = new List<MathBlockOperation>(1);
+            var operations = new List<MathBlockOperation>();
             AddDimensionlessUnary(operations, "scalar.arc-cosine", MathBlockScalar.ArcCosine, -1f, Math.PI);
             return operations[0];
         }

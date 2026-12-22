@@ -9,6 +9,14 @@ internal static class MathBlocksCudaOptionsValidator
 {
     private const string BudgetOption = nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes);
 
+    // UGG override: UGG7001
+    // Why: a window scratch budget is at least one byte (1).
+    private const int SmallestBudgetBytes = 1;
+
+    // UGG override: UGG7001
+    // Why: the options that AtLeastOne checks count things a launch needs at least one (1) of.
+    private const int SmallestOptionValue = 1;
+
     // The domain options of a program; null is the defaults. An option outside its range throws ArgumentOutOfRangeException.
     internal static MathBlockDomainOptions RequireDomain(MathBlockDomainOptions? domainOptions)
     {
@@ -41,7 +49,7 @@ internal static class MathBlocksCudaOptionsValidator
                 $"MathBlocksCudaOptions.{BudgetOption} is {Format(options.WindowScratchBudgetBytes)}; it must be at most {Format(int.MaxValue)} bytes: " +
                 "the scratch of a launch is addressed with int byte offsets (the program arena offsets and the window kernel's per-thread slice index, thread * capacity).");
         }
-        if (options.WindowScratchBudgetBytes < 1)
+        if (options.WindowScratchBudgetBytes < SmallestBudgetBytes)
         {
             throw Range(
                 BudgetOption,
@@ -117,7 +125,7 @@ internal static class MathBlocksCudaOptionsValidator
 
     private static void AtLeastOne(long value, string option, string cause)
     {
-        if (value >= 1)
+        if (value >= SmallestOptionValue)
             return;
         throw Range(option, value, $"MathBlocksCudaOptions.{option} is {Format(value)}; it must be at least 1: {cause}.");
     }

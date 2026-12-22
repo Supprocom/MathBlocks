@@ -93,7 +93,7 @@ internal static class MathBlockWindowSelection
         Span<float> values,
         Span<bool> valid)
     {
-        if (probability is not (>= 0f and <= 1f))
+        if (probability is not (>= 0f and <= MathBlockBounds.UnitMaximum))
         {
             MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
             return;
@@ -103,7 +103,7 @@ internal static class MathBlockWindowSelection
         if (count < width)
             return;
 
-        if (width == 1)
+        if (width == MathBlockSampleSizes.Single)
         {
             if (!values.IsEmpty)
                 x[..count].CopyTo(values);

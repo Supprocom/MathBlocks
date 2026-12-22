@@ -39,6 +39,8 @@ public readonly struct MathBlockValue
     /// A Boolean value and a Boolean vector hold no numbers; they are reported as Single and are accepted by an evaluation of either precision. The
     /// other kinds (complex values, point sets, graphs and run sets) exist in Single only.
     /// </remarks>
+    // UGG override: UGG4002
+    // Why: the payload type is what marks a value as double precision; every other payload is single.
     public MathBlockPrecision Precision => reference is DoublePayload or MathBlockDoubleVector or MathBlockDoubleMatrix
         ? MathBlockPrecision.Double
         : MathBlockPrecision.Single;
@@ -248,7 +250,7 @@ public readonly struct MathBlockValue
     {
         RequirePrecision(MathBlockPrecision.Double, nameof(AsScalar));
         RequireValid(MathBlockValueKind.Scalar);
-        return ((DoublePayload)reference!).Value;
+        return RequireReference<DoublePayload>(MathBlockValueKind.Scalar).Value;
     }
 
     /// <summary>Gets the vector payload of a <see cref="MathBlockPrecision.Double"/> value, requiring a valid vector type.</summary>
@@ -364,7 +366,10 @@ public readonly struct MathBlockValue
         var a = left < 0d ? -left : left;
         var b = right < 0d ? -right : right;
         var larger = a > b ? a : b;
-        return larger > 1d ? larger : 1d;
+        // UGG override: UGG7001
+        // Why: the comparison is relative to the larger magnitude, and absolute below one.
+        const double AbsoluteScale = 1d;
+        return larger > AbsoluteScale ? larger : AbsoluteScale;
     }
 
     // A value's accessor of the other precision is a mistake, not an empty value.
@@ -377,6 +382,10 @@ public readonly struct MathBlockValue
         }
     }
 
+    // UGG override: UGG4003
+    // Why: only an invalid value is asked for its reason, and every invalid value is made with one.
+    internal string RequiredReason => InvalidReason!;
+
     private T Require<T>(MathBlockValueKind kind, T value)
     {
         RequireValid(kind);
@@ -386,6 +395,8 @@ public readonly struct MathBlockValue
     private T RequireReference<T>(MathBlockValueKind kind) where T : class
     {
         RequireValid(kind);
+        // UGG override: UGG4002
+        // Why: a payload of another type throws on the next line.
         return reference as T
             ?? throw new InvalidOperationException("The MathBlock value has no compatible reference value.");
     }

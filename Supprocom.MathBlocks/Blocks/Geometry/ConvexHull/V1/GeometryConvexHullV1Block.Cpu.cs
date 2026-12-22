@@ -9,13 +9,13 @@ public static partial class MathBlockGeometry
             points,
             CompareHullPoints,
             (left, right) => left.X == right.X && left.Y == right.Y);
-        if (sorted.Length <= 1)
+        if (sorted.Length <= MathBlockSampleSizes.Single)
             return sorted;
         var hull = new MathBlockPoint[2 * sorted.Length];
         var count = 0;
         for (var index = 0; index < sorted.Length; index++)
         {
-            while (count >= 2 && IsNotLeftTurn(hull[count - 2], hull[count - 1], sorted[index]))
+            while (count >= MathBlockSampleSizes.Pair && IsNotLeftTurn(hull[count - 2], hull[count - 1], sorted[index]))
                 count--;
             hull[count++] = sorted[index];
         }

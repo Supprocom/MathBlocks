@@ -2,6 +2,10 @@ namespace Supprocom.MathBlocks;
 
 internal static partial class ProbabilityMathBlocks
 {
+    // UGG override: UGG7001
+    // Why: the joint distribution and the sizes of its three variables.
+    private const int InputCount = 4;
+
     internal static class InformationConditionalMutualInformationV1Block
     {
         internal const string Identity = "information.conditional-mutual-information@1";
@@ -10,11 +14,11 @@ internal static partial class ProbabilityMathBlocks
         private static MathBlockOperation CreateConditionalMutualInformation()
         {
             var joint = MathBlockValue.Vector([0.25f, 0.25f, 0.25f, 0.25f]);
-            return MathBlockOperationFactory.Create("information.conditional-mutual-information", 4, types =>
+            return MathBlockOperationFactory.Create("information.conditional-mutual-information", InputCount, types =>
             {
                 MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
                 MathBlockTypeRules.RequireDimensionless(types[0]);
-                for (var index = 1; index < 4; index++)
+                for (var index = 1; index < InputCount; index++)
                 {
                     MathBlockTypeRules.RequireKind(types[index], MathBlockValueKind.Scalar);
                     MathBlockTypeRules.RequireDimensionless(types[index]);

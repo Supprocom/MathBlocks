@@ -8,6 +8,10 @@ namespace Supprocom.MathBlocks.Cuda;
 // invalid validity inputs are passed as zero-filled buffers.
 internal static class MathBlockFusedCudaRunner
 {
+    // UGG override: UGG7001
+    // Why: the invalid mask is one 64-bit word, and the fused kernel takes seven parameters.
+    private const int InvalidMaskWords = 1, KernelParameterCount = 7;
+
     // The launch-to-synchronize time of each case of the latest run, in milliseconds.
     public static IReadOnlyList<float> LaunchMilliseconds { get; private set; } = [];
 
@@ -149,7 +153,7 @@ internal static class MathBlockFusedCudaRunner
         var scalarTable = allocations.Upload(scalars);
         var outputTable = allocations.Upload(outputPointers);
         var outputValidityTable = allocations.Upload(outputValidityPointers);
-        var mask = allocations.Upload(new ulong[1]);
+        var mask = allocations.Upload(new ulong[InvalidMaskWords]);
         var rowCount = (long)rows;
         var wantedBlocks = rows > 0 ? ((long)rows + options.FusedBlockSize - 1L) / options.FusedBlockSize : 0L;
         var blocks = Math.Min(options.FusedMaximumBlocks, wantedBlocks);
@@ -168,7 +172,7 @@ internal static class MathBlockFusedCudaRunner
                 : Download<int>(outputPointers[index], rows);
             validityOutputs[index] = Download<int>(outputValidityPointers[index], rows);
         }
-        var invalidMask = Download<ulong>(mask, 1)[0];
+        var invalidMask = Download<ulong>(mask, InvalidMaskWords)[0];
         var nonConverged = ReadCounters(counters);
         var result = expression.CreateCudaResult(inputs, validity, outputs, validityOutputs, invalidMask);
         result.NonConvergedEvaluations = nonConverged;
@@ -219,7 +223,7 @@ internal static class MathBlockFusedCudaRunner
         ulong outputValidityTable,
         ulong mask)
     {
-        var parameters = stackalloc IntPtr[7];
+        var parameters = stackalloc IntPtr[KernelParameterCount];
         parameters[0] = (IntPtr)(&inputTable);
         parameters[1] = (IntPtr)(&scalarTable);
         parameters[2] = (IntPtr)(&validityTable);

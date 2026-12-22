@@ -11,6 +11,45 @@ namespace Supprocom.MathBlocks;
 // NaN gives the canonical NaN (0x7ff8000000000000); lgamma is +infinity at zero, at the negative integers and at the infinities.
 internal static class MathBlockDoubleSpecial
 {
+    // UGG override: UGG7001
+    // Why: the high words of the range ends of fdlibm s_erf.c.
+    private const int
+        ErfPolynomialEnd = 0x3feb0000,
+        ErfScaledProductEnd = 0x00800000,
+        ErfNearOneEnd = 0x3ff40000,
+        ErfSaturation = 0x40180000,
+        ErfTailSplit = 0x4006DB6E;
+
+    // UGG override: UGG7001
+    // Why: the high words of the range ends of fdlibm e_lgamma_r.c: 1/4, 0.9 and the splits around it, 2^-70, 2^52, 8 and 2^58.
+    private const int
+        SinePiSmall = 0x3fd00000,
+        GammaNineTenths = 0x3feccccc,
+        GammaNearOneSplit = 0x3FE76944,
+        GammaMiddleSplit = 0x3FCDA661,
+        GammaNearTwoSplit = 0x3FFBB4C3,
+        GammaUpperMiddleSplit = 0x3FF3B4C4,
+        GammaTiny = 0x3b900000,
+        GammaIntegers = 0x43300000,
+        GammaEight = 0x40200000,
+        GammaAsymptotic = 0x43900000;
+
+    // UGG override: UGG7001
+    // Why: the last octant of each branch of sin_pi.
+    private const int
+        SinePiCosineOctant = 2,
+        SinePiSineOctant = 4,
+        SinePiNegatedCosineOctant = 6;
+
+    // UGG override: UGG7001
+    // Why: the integer parts from which the product of lgamma over [2, 8) takes each further factor.
+    private const int
+        FirstFactorPart = 3,
+        SecondFactorPart = 4,
+        ThirdFactorPart = 5,
+        FourthFactorPart = 6,
+        FifthFactorPart = 7;
+
     // s_erf.c
     private const double ErfErx = 8.45062911510467529297e-01;
     private const double ErfEfx = 1.28379167095512586316e-01;
@@ -140,14 +179,14 @@ internal static class MathBlockDoubleSpecial
             return MathBlockDoubleWords.QuietNaN();
         var hx = MathBlockDoubleWords.High(value);
         var ix = hx & 0x7fffffff;
-        if (ix >= 0x7ff00000)
+        if (ix >= MathBlockDoubleHighWords.Infinity)
             return hx >= 0 ? 1.0 : -1.0;
         var x = value;
-        if (ix < 0x3feb0000)
+        if (ix < ErfPolynomialEnd)
         {
-            if (ix < 0x3e300000)
+            if (ix < MathBlockDoubleHighWords.TwoToMinus28)
             {
-                if (ix < 0x00800000)
+                if (ix < ErfScaledProductEnd)
                     return 0.125 * (8.0 * x + ErfEfx8 * x);
                 return x + ErfEfx * x;
             }
@@ -159,7 +198,7 @@ internal static class MathBlockDoubleSpecial
             return x + x * y0;
         }
 
-        if (ix < 0x3ff40000)
+        if (ix < ErfNearOneEnd)
         {
             var s1 = MathBlockBits64.Abs(x) - 1.0;
             var p = ErfPa0 + s1 * (ErfPa1 + s1 * (ErfPa2 + s1 * (ErfPa3 + s1 * (ErfPa4 + s1 * (ErfPa5 + s1 * ErfPa6)))));
@@ -167,13 +206,13 @@ internal static class MathBlockDoubleSpecial
             return hx >= 0 ? ErfErx + p / q : -ErfErx - p / q;
         }
 
-        if (ix >= 0x40180000)
+        if (ix >= ErfSaturation)
             return hx >= 0 ? 1.0 : -1.0;
         x = MathBlockBits64.Abs(x);
         var s = 1.0 / (x * x);
         double rr;
         double ss;
-        if (ix < 0x4006DB6E)
+        if (ix < ErfTailSplit)
         {
             rr = ErfRa0 + s * (ErfRa1 + s * (ErfRa2 + s * (ErfRa3 + s * (ErfRa4 + s * (ErfRa5 + s * (ErfRa6 + s * ErfRa7))))));
             ss = 1.0 + s * (ErfSa1 + s * (ErfSa2 + s * (ErfSa3 + s * (ErfSa4 + s * (ErfSa5 + s * (ErfSa6 + s * (ErfSa7 + s * ErfSa8)))))));
@@ -203,7 +242,7 @@ internal static class MathBlockDoubleSpecial
     {
         var ix = 0x7fffffff & MathBlockDoubleWords.High(x);
         double tail;
-        if (ix < 0x3fd00000)
+        if (ix < SinePiSmall)
         {
             var small = PiTimes(x, out tail);
             return MathBlockDoubleTrigonometric.KernelSine(small, tail, 1);
@@ -218,14 +257,14 @@ internal static class MathBlockDoubleSpecial
             y = 2.0 * (y - MathBlockBits64.Floor(y));
             n = (int)(y * 4.0);
         }
-        else if (ix >= 0x43400000)
+        else if (ix >= MathBlockDoubleHighWords.TwoTo53)
         {
             y = 0.0;
             n = 0;
         }
         else
         {
-            if (ix < 0x43300000)
+            if (ix < GammaIntegers)
                 z = y + GammaTwo52;
             n = (int)(MathBlockDoubleWords.Low(z) & 1u);
             y = n;
@@ -235,19 +274,19 @@ internal static class MathBlockDoubleSpecial
         double argument;
         if (n == 0)
             argument = y;
-        else if (n <= 2)
+        else if (n <= SinePiCosineOctant)
             argument = 0.5 - y;
-        else if (n <= 4)
+        else if (n <= SinePiSineOctant)
             argument = 1.0 - y;
-        else if (n <= 6)
+        else if (n <= SinePiNegatedCosineOctant)
             argument = y - 1.5;
         else
             argument = y - 2.0;
         var high = PiTimes(argument, out tail);
         double result;
-        if (n == 0 || (n > 2 && n <= 4) || n > 6)
+        if (n == 0 || (n > SinePiCosineOctant && n <= SinePiSineOctant) || n > SinePiNegatedCosineOctant)
             result = MathBlockDoubleTrigonometric.KernelSine(high, tail, 1);
-        else if (n <= 2)
+        else if (n <= SinePiCosineOctant)
             result = MathBlockDoubleTrigonometric.KernelCosine(high, tail);
         else
             result = -MathBlockDoubleTrigonometric.KernelCosine(high, tail);
@@ -260,15 +299,15 @@ internal static class MathBlockDoubleSpecial
         double r;
         double y;
         int i;
-        if (ix <= 0x3feccccc)
+        if (ix <= GammaNineTenths)
         {
             r = -MathBlockDoubleTranscendental.NaturalLogarithm(x);
-            if (ix >= 0x3FE76944)
+            if (ix >= GammaNearOneSplit)
             {
                 y = 1.0 - x;
                 i = 0;
             }
-            else if (ix >= 0x3FCDA661)
+            else if (ix >= GammaMiddleSplit)
             {
                 y = x - (GammaTc - 1.0);
                 i = 1;
@@ -282,12 +321,12 @@ internal static class MathBlockDoubleSpecial
         else
         {
             r = 0.0;
-            if (ix >= 0x3FFBB4C3)
+            if (ix >= GammaNearTwoSplit)
             {
                 y = 2.0 - x;
                 i = 0;
             }
-            else if (ix >= 0x3FF3B4C4)
+            else if (ix >= GammaUpperMiddleSplit)
             {
                 y = x - GammaTc;
                 i = 1;
@@ -336,15 +375,15 @@ internal static class MathBlockDoubleSpecial
         var q = 1.0 + y * (GammaR1 + y * (GammaR2 + y * (GammaR3 + y * (GammaR4 + y * (GammaR5 + y * GammaR6)))));
         var r = 0.5 * y + p / q;
         var z = 1.0;
-        if (i >= 7)
+        if (i >= FifthFactorPart)
             z *= y + 6.0;
-        if (i >= 6)
+        if (i >= FourthFactorPart)
             z *= y + 5.0;
-        if (i >= 5)
+        if (i >= ThirdFactorPart)
             z *= y + 4.0;
-        if (i >= 4)
+        if (i >= SecondFactorPart)
             z *= y + 3.0;
-        if (i >= 3)
+        if (i >= FirstFactorPart)
         {
             z *= y + 2.0;
             r += MathBlockDoubleTranscendental.NaturalLogarithm(z);
@@ -362,16 +401,16 @@ internal static class MathBlockDoubleSpecial
         var hx = MathBlockDoubleWords.High(x);
         var lx = (int)MathBlockDoubleWords.Low(x);
         var ix = hx & 0x7fffffff;
-        if (ix >= 0x7ff00000)
+        if (ix >= MathBlockDoubleHighWords.Infinity)
             return MathBlockDoubleWords.PositiveInfinity();
         if ((ix | lx) == 0)
             return MathBlockDoubleWords.PositiveInfinity();
-        if (ix < 0x3b900000)
+        if (ix < GammaTiny)
             return hx < 0 ? -MathBlockDoubleTranscendental.NaturalLogarithm(-x) : -MathBlockDoubleTranscendental.NaturalLogarithm(x);
         var nadj = 0.0;
         if (hx < 0)
         {
-            if (ix >= 0x43300000)
+            if (ix >= GammaIntegers)
                 return MathBlockDoubleWords.PositiveInfinity();
             var t = SinePi(x);
             if (t == 0.0)
@@ -395,15 +434,15 @@ internal static class MathBlockDoubleSpecial
         {
             r = 0.0;
         }
-        else if (ix < 0x40000000)
+        else if (ix < MathBlockDoubleHighWords.Two)
         {
             r = LogGammaBelowTwo(x, ix);
         }
-        else if (ix < 0x40200000)
+        else if (ix < GammaEight)
         {
             r = LogGammaBelowEight(x);
         }
-        else if (ix < 0x43900000)
+        else if (ix < GammaAsymptotic)
         {
             var t = MathBlockDoubleTranscendental.NaturalLogarithm(x);
             var z = 1.0 / x;

@@ -29,7 +29,7 @@ internal static class MathBlockTypeSignatureCatalog
 
     private static Dictionary<string, MathBlockTypeSignature> CreateTable()
     {
-        var entries = new List<MathBlockTypeSignature>(277);
+        var entries = new List<MathBlockTypeSignature>();
         entries.AddRange(Entries1());
         entries.AddRange(Entries2());
         entries.AddRange(Entries3());

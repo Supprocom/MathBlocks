@@ -6,7 +6,7 @@ public static partial class MathBlockVectorMath
     public static float[] Linspace(float start, float end, int count)
     {
         var result = new float[count];
-        if (count == 1)
+        if (count == MathBlockSampleSizes.Single)
         {
             result[0] = start;
             return result;

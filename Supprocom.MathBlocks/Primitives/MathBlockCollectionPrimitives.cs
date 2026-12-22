@@ -18,7 +18,8 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
-        var result = new T[4];
+        const int InitialCapacity = 4;
+        var result = new T[InitialCapacity];
         var count = 0;
         foreach (var value in values)
         {
@@ -135,7 +136,7 @@ internal static class MathBlockCollectionPrimitives
         Func<T, T, bool> equal)
     {
         var sorted = SortedCopy(values, comparison);
-        if (sorted.Length < 2)
+        if (sorted.Length < MathBlockSampleSizes.Pair)
             return sorted;
         var count = 1;
         for (var index = 1; index < sorted.Length; index++)
@@ -162,7 +163,7 @@ internal static class MathBlockCollectionPrimitives
 
     public static void StableMergeSort<T>(T[] values, Comparison<T> comparison)
     {
-        if (values.Length < 2)
+        if (values.Length < MathBlockSampleSizes.Pair)
             return;
         StableMergeSort(values, new T[values.Length], comparison);
     }
@@ -174,7 +175,7 @@ internal static class MathBlockCollectionPrimitives
 
     internal static void StableMergeSort<T>(Span<T> values, Span<T> scratch, Comparison<T> comparison)
     {
-        if (values.Length < 2)
+        if (values.Length < MathBlockSampleSizes.Pair)
             return;
         var width = 1;
         while (true)
@@ -373,7 +374,7 @@ internal static class MathBlockCollectionPrimitives
     internal static long StableSortFloatsCountingInversions(Span<float> values, Span<float> scratch)
     {
         var count = values.Length;
-        if (count < 2)
+        if (count < MathBlockSampleSizes.Pair)
             return 0L;
 
         long inversions = 0;
@@ -447,7 +448,7 @@ internal static class MathBlockCollectionPrimitives
 
     internal static void SortFloatsAscending(Span<float> values, Span<float> scratch)
     {
-        if (values.Length < 2)
+        if (values.Length < MathBlockSampleSizes.Pair)
             return;
         var width = 1;
         while (true)

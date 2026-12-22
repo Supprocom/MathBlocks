@@ -174,9 +174,9 @@ public static class MathBlockCudaValueCodec
                     : capacity,
             Capacity = capacity
         };
-        *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
+        *View<MathBlockCudaSlotDescriptor>(arena, slotOffset) = slot;
         if (valid && precision == MathBlockPrecision.Double)
-            *(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
+            *View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
     }
 
     // The header count of a matrix slot is rows * columns. A matrix whose shape is known only at run time (matrix.identity@1,
@@ -230,13 +230,13 @@ public static class MathBlockCudaValueCodec
         };
         if (value.IsValid && count != 0)
             WritePayload(arena, payloadOffset, value, count);
-        *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
+        *View<MathBlockCudaSlotDescriptor>(arena, slotOffset) = slot;
         // The slot reserves 8 bytes for the scalar cell: a Single value is the float of the descriptor, a Double value is the whole 8 bytes, so a
         // Double slot keeps its valid flag after the boolean value.
         if (value.IsValid && value.Precision == MathBlockPrecision.Double)
-            *(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
+            *View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
         if (value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar && value.Precision == MathBlockPrecision.Double)
-            *(double*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset) = value.AsDoubleScalar();
+            *View<double>(arena, slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset) = value.AsDoubleScalar();
     }
 
     /// <summary>Reads a formula or typed MathBlocks program from the supplied document.</summary>
@@ -258,7 +258,7 @@ public static class MathBlockCudaValueCodec
     {
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
-        var slot = *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset);
+        var slot = *View<MathBlockCudaSlotDescriptor>(arena, slotOffset);
         if (precision == MathBlockPrecision.Double)
             return ReadDoubleValue(arena, slotOffset, payloadOffset, type, slot);
         if (slot.Valid == 0)
@@ -313,7 +313,7 @@ public static class MathBlockCudaValueCodec
         MathBlockType type,
         MathBlockCudaSlotDescriptor slot)
     {
-        if (*(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0)
+        if (*View<int>(arena, slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0)
             return MathBlockValue.InvalidDouble(type, "The CUDA result is invalid.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
             throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
@@ -321,7 +321,7 @@ public static class MathBlockCudaValueCodec
         {
             case MathBlockValueKind.Scalar:
                 return MathBlockValue.Scalar(
-                    *(double*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset),
+                    *View<double>(arena, slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset),
                     type.Unit);
             case MathBlockValueKind.Boolean:
                 return MathBlockValue.Boolean(slot.BooleanValue != 0);
@@ -344,7 +344,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (double*)((byte*)arena + payloadOffset);
+        var source = View<double>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = source[index];
         return values;
@@ -352,7 +352,7 @@ public static class MathBlockCudaValueCodec
 
     private static unsafe void WriteDoublePayload(IntPtr arena, int payloadOffset, MathBlockValue value, int count)
     {
-        var destination = (double*)((byte*)arena + payloadOffset);
+        var destination = View<double>(arena, payloadOffset);
         if (value.Type.Kind == MathBlockValueKind.Vector)
         {
             var source = value.AsDoubleVector();
@@ -371,7 +371,7 @@ public static class MathBlockCudaValueCodec
 
     private static unsafe void WriteSinglePayload(IntPtr arena, int payloadOffset, MathBlockValue value, int count)
     {
-        var destination = (float*)((byte*)arena + payloadOffset);
+        var destination = View<float>(arena, payloadOffset);
         if (value.Type.Kind == MathBlockValueKind.Vector)
         {
             var source = value.AsVector();
@@ -406,21 +406,21 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
         {
             var source = value.AsBooleanVector();
-            var destination = (int*)((byte*)arena + payloadOffset);
+            var destination = View<int>(arena, payloadOffset);
             for (var index = 0; index < count; index++)
                 destination[index] = source[index] ? 1 : 0;
         }
         else if (value.Type.Kind == MathBlockValueKind.Complex)
         {
             var source = value.AsComplex();
-            var destination = (float*)((byte*)arena + payloadOffset);
+            var destination = View<float>(arena, payloadOffset);
             destination[0] = source.Real;
             destination[1] = source.Imaginary;
         }
         else if (value.Type.Kind is MathBlockValueKind.ComplexVector or
                  MathBlockValueKind.ComplexMatrix)
         {
-            var destination = (float*)((byte*)arena + payloadOffset);
+            var destination = View<float>(arena, payloadOffset);
             if (value.Type.Kind == MathBlockValueKind.ComplexVector)
             {
                 var source = value.AsComplexVector();
@@ -447,7 +447,7 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.PointSet)
         {
             var source = value.AsPointSet();
-            var destination = (float*)((byte*)arena + payloadOffset);
+            var destination = View<float>(arena, payloadOffset);
             for (var index = 0; index < count; index++)
             {
                 destination[index * 2] = source[index].X;
@@ -457,7 +457,7 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.Graph)
         {
             var source = value.AsGraph();
-            var destination = (MathBlockCudaGraphEdgeDescriptor*)((byte*)arena + payloadOffset);
+            var destination = View<MathBlockCudaGraphEdgeDescriptor>(arena, payloadOffset);
             for (var index = 0; index < count; index++)
             {
                 destination[index] = new MathBlockCudaGraphEdgeDescriptor
@@ -471,7 +471,7 @@ public static class MathBlockCudaValueCodec
         else if (value.Type.Kind == MathBlockValueKind.RunSet)
         {
             var source = value.AsRunSet();
-            var destination = (MathBlockCudaRunDescriptor*)((byte*)arena + payloadOffset);
+            var destination = View<MathBlockCudaRunDescriptor>(arena, payloadOffset);
             for (var index = 0; index < count; index++)
             {
                 destination[index] = new MathBlockCudaRunDescriptor
@@ -519,7 +519,7 @@ public static class MathBlockCudaValueCodec
     private static unsafe Complex ReadComplex(IntPtr arena, int payloadOffset)
     {
         RequirePayload(payloadOffset);
-        var source = (float*)((byte*)arena + payloadOffset);
+        var source = View<float>(arena, payloadOffset);
         return new Complex(source[0], source[1]);
     }
 
@@ -529,7 +529,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (float*)((byte*)arena + payloadOffset);
+        var source = View<float>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new Complex(source[index * 2], source[index * 2 + 1]);
         return values;
@@ -541,7 +541,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (float*)((byte*)arena + payloadOffset);
+        var source = View<float>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new MathBlockPoint(source[index * 2], source[index * 2 + 1]);
         return values;
@@ -556,7 +556,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (MathBlockCudaGraphEdgeDescriptor*)((byte*)arena + payloadOffset);
+        var source = View<MathBlockCudaGraphEdgeDescriptor>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new MathBlockGraphEdge(source[index].From, source[index].To, source[index].Weight);
         return values;
@@ -568,7 +568,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (MathBlockCudaRunDescriptor*)((byte*)arena + payloadOffset);
+        var source = View<MathBlockCudaRunDescriptor>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = new MathBlockRun(source[index].Start, source[index].Length, source[index].Value);
         return values;
@@ -580,7 +580,7 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (float*)((byte*)arena + payloadOffset);
+        var source = View<float>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = source[index];
         return values;
@@ -592,11 +592,16 @@ public static class MathBlockCudaValueCodec
         if (count == 0)
             return values;
         RequirePayload(payloadOffset);
-        var source = (int*)((byte*)arena + payloadOffset);
+        var source = View<int>(arena, payloadOffset);
         for (var index = 0; index < count; index++)
             values[index] = source[index] != 0;
         return values;
     }
+
+    // The arena is the caller's block of device memory; every typed view of it is made here.
+    [UnnecessaryGuardGuard.GuardBoundary]
+    internal static unsafe T* View<T>(IntPtr arena, int byteOffset)
+        where T : unmanaged => (T*)((byte*)arena + byteOffset);
 
     private static void RequireArena(IntPtr arena)
     {

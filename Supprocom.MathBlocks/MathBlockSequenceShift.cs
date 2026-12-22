@@ -28,7 +28,7 @@ internal static class MathBlockSequenceShift
     // The sample: a series of three chained rows, a gap, one row with unavailable x, a series start and a tail.
     private static MathBlockValue[] CreateSample(bool validity)
     {
-        var inputs = new List<MathBlockValue>(5)
+        var inputs = new List<MathBlockValue>
         {
             MathBlockValue.Vector([10f, 20f, 30f, 40f, 50f, 60f]),
             MathBlockValue.BooleanVector([true, true, false, true, false, true]),
@@ -82,7 +82,7 @@ internal static class MathBlockSequenceShift
         var count = x.Count;
         if (flags.Count != count || counts.Count != count)
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The series, its availability and its counts differ in length.");
-        if (!(offset >= 1f) || offset != Math.Truncate(offset))
+        if (!(offset >= MathBlockBounds.UnitMinimum) || offset != Math.Truncate(offset))
             return MathBlockOperationFactory.Invalid(resolver, inputs, "The offset is not an integer of at least 1.");
         var countSpan = counts.Span;
         for (var index = 0; index < countSpan.Length; index++)

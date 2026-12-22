@@ -646,6 +646,8 @@ internal sealed class MathBlockMaskedWindowForm
                             flagBuffers[index][gathered] = buffer;
                             wrapped[index][gathered] = MathBlockValue.BooleanVector(buffer, true);
                         }
+                        // UGG override: UGG4003
+                        // Why: a series with a flag target has its flag series; both are set together.
                         GatherFlags(flagSeries[index]!, start, offsets, gathered, flagTargets[index]);
                         for (var slot = 0; slot < gathered; slot++)
                             buffer[slot] = flagTargets[index][slot] != 0;
@@ -685,7 +687,7 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid)
     {
         var deque = new int[width];
-        var rowValues = values ?? new float[1];
+        var rowValues = values ?? new float[MathBlockSampleSizes.Single];
         var rowFlags = new int[valid is null ? 1 : count];
         fixed (float* x = series)
         fixed (int* mask = presenceInts)

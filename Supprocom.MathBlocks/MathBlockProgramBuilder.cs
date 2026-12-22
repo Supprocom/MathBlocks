@@ -102,6 +102,8 @@ public sealed class MathBlockProgramBuilder
             Name = name;
             Value = value;
             Operation = operation;
+            // UGG override: UGG3103
+            // Why: input and constant nodes take no inputs, so their factories leave the list unset and it is empty.
             Inputs = inputs ?? [];
         }
 
@@ -111,6 +113,14 @@ public sealed class MathBlockProgramBuilder
         public MathBlockValue Value { get; }
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
+
+        // UGG override: UGG4003
+        // Why: only an operation node is asked for its operation, and its factory takes a non-null one.
+        public MathBlockOperation AppliedOperation => Operation!;
+
+        // UGG override: UGG4003
+        // Why: only an input node is asked for its name, and its factory takes a non-null one.
+        public string InputName => Name!;
 
         public static NodeDefinition Input(string name, MathBlockType type) => new(NodeKind.Input, type, name);
         public static NodeDefinition Constant(MathBlockValue value) => new(NodeKind.Constant, value.Type, value: value);

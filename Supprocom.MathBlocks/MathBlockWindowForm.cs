@@ -55,6 +55,8 @@ internal sealed class MathBlockWindowForm
             return new MathBlockEvaluation(false, 0, context.NonConverged);
         var fill = validityForm ? 0f : inputs[source.Arity + 1].AsScalar();
         MathBlockSpanKernels.RequireLength(output, count);
+        // UGG override: UGG4002
+        // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
         var list = listBuffers ??= new MathBlockValue[8][];

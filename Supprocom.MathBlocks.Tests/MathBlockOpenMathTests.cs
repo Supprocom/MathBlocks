@@ -249,6 +249,23 @@ public sealed class MathBlockOpenMathTests
         Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(wrongGroup));
     }
 
+    /// <summary>Verifies import rejects a float that is not finite as a single.</summary>
+    [Theory]
+    [InlineData("7FF0000000000000")]
+    [InlineData("FFF0000000000000")]
+    [InlineData("7FF8000000000000")]
+    [InlineData("47F0000000000000")]
+    public void ImportRejectsAFloatThatIsNotFiniteAsASingle(string hexadecimal)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var value = builder.Constant(MathBlockValue.Scalar(1.5f));
+        var source = MathBlockOpenMath.Export(builder.Output("value", value).Build());
+        var replaced = source.Replace("3FF8000000000000", hexadecimal, StringComparison.Ordinal);
+
+        Assert.NotEqual(source, replaced);
+        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(replaced));
+    }
+
     /// <summary>Verifies export is stable across repeated calls.</summary>
     [Fact]
     public void ExportIsStableAcrossRepeatedCalls()

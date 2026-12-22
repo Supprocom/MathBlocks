@@ -8,7 +8,7 @@ internal sealed class MathBlockWindowKendallTauBKernel : MathBlockWindowPairSlic
     protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
-        if (count <= 1)
+        if (count <= MathBlockSampleSizes.Single)
             return float.NaN;
         if (count <= 24)
             return MathBlockStatistics.KendallTauBSmallSpan(left, right);

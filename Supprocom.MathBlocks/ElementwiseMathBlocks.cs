@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks;
@@ -129,8 +130,8 @@ internal static class ElementwiseMathBlocks
     // the same row function.
     private static readonly ConditionalWeakTable<MathBlockOperation, MathBlockElementwiseForm> lifts = new();
 
-    internal static bool TryGetLift(MathBlockOperation operation, out MathBlockElementwiseForm form) =>
-        lifts.TryGetValue(operation, out form!);
+    internal static bool TryGetLift(MathBlockOperation operation, [NotNullWhen(true)] out MathBlockElementwiseForm? form) =>
+        lifts.TryGetValue(operation, out form);
 
     internal static MathBlockOperation[] CreateOperations()
     {

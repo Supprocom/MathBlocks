@@ -11,11 +11,13 @@ public static partial class MathBlockOpenMath
     {
         var validationOptions = CreateValidationOptions(options);
         if (source is null)
+            // UGG override: UGG4003
+            // Why: a null source gives a failed attempt, which has a diagnostic.
             return InvalidValidation(NullSourceAttempt().Diagnostic!);
         var attempt = TryImport(source, validationOptions);
         if (!attempt.Succeeded)
-            return InvalidValidation(attempt.Diagnostic!);
-        var canonical = ExportCore(attempt.Result!.Program, attempt.Result.Profile);
+            return InvalidValidation(attempt.Diagnostic);
+        var canonical = ExportCore(attempt.Result.Program, attempt.Result.Profile);
         var difference = FindDifference(source.AsSpan(), canonical.AsSpan());
         return ValidValidation(difference, MathBlockOpenMathDifferenceUnit.Character);
     }
@@ -28,8 +30,8 @@ public static partial class MathBlockOpenMath
         var validationOptions = CreateValidationOptions(options);
         var attempt = TryImportUtf8(source, validationOptions);
         if (!attempt.Succeeded)
-            return InvalidValidation(attempt.Diagnostic!);
-        var canonical = ExportUtf8Core(attempt.Result!.Program, attempt.Result.Profile);
+            return InvalidValidation(attempt.Diagnostic);
+        var canonical = ExportUtf8Core(attempt.Result.Program, attempt.Result.Profile);
         var difference = FindDifference(source, canonical);
         return ValidValidation(difference, MathBlockOpenMathDifferenceUnit.Byte);
     }
@@ -42,8 +44,8 @@ public static partial class MathBlockOpenMath
         var validationOptions = CreateValidationOptions(options);
         var attempt = TryImportUtf8(source, validationOptions);
         if (!attempt.Succeeded)
-            return InvalidValidation(attempt.Diagnostic!);
-        var canonical = ExportUtf8Core(attempt.Result!.Program, attempt.Result.Profile);
+            return InvalidValidation(attempt.Diagnostic);
+        var canonical = ExportUtf8Core(attempt.Result.Program, attempt.Result.Profile);
         var difference = FindDifference(source, canonical);
         return ValidValidation(difference, MathBlockOpenMathDifferenceUnit.Byte);
     }
@@ -262,8 +264,8 @@ public static partial class MathBlockOpenMath
             return new MathBlockOpenMathDiagnostic(
                 MathBlockOpenMathDiagnosticCode.OperationOutsideProfile,
                 exception.Message,
-                nodeIndex: exception.Data[DiagnosticNodeKey] as int?,
-                operationIdentifier: exception.Data[DiagnosticOperationKey] as string);
+                nodeIndex: TryReadDiagnostic<int>(exception, DiagnosticNodeKey, out var node) ? node : null,
+                operationIdentifier: TryReadDiagnostic<string>(exception, DiagnosticOperationKey, out var operation) ? operation : null);
         }
         var code = exception.Message switch
         {

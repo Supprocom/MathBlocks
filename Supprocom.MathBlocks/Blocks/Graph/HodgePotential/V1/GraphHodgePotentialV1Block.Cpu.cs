@@ -7,7 +7,7 @@ public static partial class MathBlockGraphMath
     {
         ArgumentNullException.ThrowIfNull(graph);
         potential = new float[graph.VertexCount];
-        if (graph.VertexCount == 1)
+        if (graph.VertexCount == MathBlockSampleSizes.Single)
             return true;
         var reducedSize = graph.VertexCount - 1;
         var matrixValues = new float[reducedSize * reducedSize];

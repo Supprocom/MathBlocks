@@ -193,7 +193,7 @@ internal static partial class VectorMathBlocks
             if (count <= 0 || constants[1] is not { } constant)
                 return type;
             var width = constant.AsScalar();
-            if (width < 1f || width > count || width != Math.Truncate(width))
+            if (width < MathBlockBounds.UnitMinimum || width > count || width != Math.Truncate(width))
                 return type;
             var rows = count - (int)width + retainedRows;
             return rows > 0 ? type with { Rows = rows } : type;

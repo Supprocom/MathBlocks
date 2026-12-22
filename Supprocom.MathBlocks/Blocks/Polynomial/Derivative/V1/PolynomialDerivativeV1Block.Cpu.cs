@@ -7,7 +7,7 @@ public static partial class MathBlockPolynomial
     public static float[] Derivative(IReadOnlyList<float> coefficients)
     {
         ArgumentNullException.ThrowIfNull(coefficients);
-        if (coefficients.Count <= 1)
+        if (coefficients.Count <= MathBlockSampleSizes.Single)
             return [0f];
         var result = new float[coefficients.Count - 1];
         for (var index = 1; index < coefficients.Count; index++)

@@ -134,8 +134,12 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
 
+        // UGG override: UGG4003
+        // Why: the option is a full path to a file, so it has a directory.
         Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedCuda)!);
         File.WriteAllBytes(options.GeneratedCuda, fullBytes);
+        // UGG override: UGG4003
+        // Why: the option is a full path to a file, so it has a directory.
         Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedSource)!);
         File.WriteAllText(options.GeneratedSource, CreateGeneratedSource(fullBytes), new UTF8Encoding(false));
         WriteProtocolLine($"source-bytes={fullBytes.Length}");
@@ -210,6 +214,8 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         WriteUnitEvidence(options.EvidenceRoot, "TypeRule", source);
         AssertExact("TypeRule", source, NormalizeLineEndings(golden));
         var sourceBytes = Encoding.UTF8.GetBytes(source);
+        // UGG override: UGG4003
+        // Why: the option is a full path to a file, so it has a directory.
         Directory.CreateDirectory(Path.GetDirectoryName(options.GeneratedTypeRuleSource)!);
         File.WriteAllText(
             options.GeneratedTypeRuleSource,
@@ -328,7 +334,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     builder.Append("\\n");
                     break;
                 default:
-                    if (character < ' ')
+                    // JSON escapes every control character, and the space is the first character that is not one.
+                    const char FirstPrintable = ' ';
+                    if (character < FirstPrintable)
                         builder.Append("\\u").Append(((int)character).ToString("X4", CultureInfo.InvariantCulture));
                     else
                         builder.Append(character);

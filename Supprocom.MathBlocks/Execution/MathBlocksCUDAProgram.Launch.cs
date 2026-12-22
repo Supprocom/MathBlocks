@@ -5,6 +5,10 @@ namespace Supprocom.MathBlocks.Cuda;
 // Launch: the grid, the kernel binding and the window launch geometry of every operation node.
 public sealed partial class MathBlocksCUDAProgram
 {
+    // UGG override: UGG7001
+    // Why: a launch has at least one block (1), even when the budget holds less than one.
+    private const int FewestBlocks = 1;
+
     // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of the block size, with the
     // rows striped over at most MaximumGridX blocks and no scratch.
     private static RowStripedPlan ResolveRowStripedLaunch(
@@ -116,7 +120,7 @@ public sealed partial class MathBlocksCUDAProgram
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var exact = widthValue.AsScalar();
-            width = exact >= 1f && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
             plannedWidth = width;
         }
         else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
@@ -151,7 +155,7 @@ public sealed partial class MathBlocksCUDAProgram
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
         var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
-        var gridX = budgetBlocks < 1L ? 1L : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
+        var gridX = budgetBlocks < FewestBlocks ? FewestBlocks : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
         var bytes = blockBytes * gridX;
         var clampedBy = gridX >= wantedBlocks
             ? null
@@ -241,7 +245,7 @@ public sealed partial class MathBlocksCUDAProgram
                 continue;
             var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
             kernels[node.Index] = kernel;
-            if (kernel.BlockX == 1u && options.BlockSize != 1)
+            if (kernel.BlockX == MathBlockCudaOperationContract.SingleThreadBlockSize && options.BlockSize != MathBlockCudaOperationContract.SingleThreadBlockSize)
                 continue;
             foreach (var function in kernel.SplitFunction != IntPtr.Zero
                 ? new[] { kernel.Function, kernel.SplitFunction }
@@ -298,7 +302,7 @@ public sealed partial class MathBlocksCUDAProgram
 
     internal static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
     {
-        if (inputCount <= 0 || windowWidth <= 1)
+        if (inputCount <= 0 || windowWidth <= MathBlockSampleSizes.Single)
             return 0;
         if (windowWidth > inputCount)
         {

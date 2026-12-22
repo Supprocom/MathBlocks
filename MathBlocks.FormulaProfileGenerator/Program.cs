@@ -85,7 +85,7 @@ Console.WriteLine(
 return 0;
 
 static MathBlockFormulaProfileDescriptor PublishedProfile(int version) =>
-    version == 1 ? MathBlockFormulaInterchange.Profile : MathBlockFormulaInterchange.Profile2;
+    version == FormulaProfileArtifacts.FirstProfileVersion ? MathBlockFormulaInterchange.Profile : MathBlockFormulaInterchange.Profile2;
 
 static MathBlockProgram CreateSampleProgram()
 {

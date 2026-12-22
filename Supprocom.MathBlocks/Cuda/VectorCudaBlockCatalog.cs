@@ -19,16 +19,51 @@ internal static class VectorCudaBlockCatalog
     // boolean reductions combine with exact integer atomics. Every other vector operation combines rows in an order
     // (sums, products, scans, norms, sorts, extremes, compaction) or writes one value, and stays on one block with its
     // order unchanged. The cases are those of mathblocks_vector_phase with a row loop.
-    internal static bool IsRowParallel(int opcode) => opcode switch
-    {
-        0 or 1 or 2 or 3 or 6 or 9 or 11 or 12 or 13 or 15 or 20 or 21 or 26 or 27 or 28 or 29 or 31 or 32 or 33 or 36
-            or 37 or 38 or 39 or 40 or 41 or 42 or 44 or 45 or 47 or 50 or 51 or 52 or 53 or 54 or 55 or 57 => true,
-        _ => false
-    };
+    private static readonly HashSet<int> rowParallelOpcodes =
+    [
+        VectorAbsoluteV1BlockCuda.Feature.Opcode,
+        VectorAddScalarV1BlockCuda.Feature.Opcode,
+        VectorAddV1BlockCuda.Feature.Opcode,
+        VectorAppendV1BlockCuda.Feature.Opcode,
+        VectorConcatenateV1BlockCuda.Feature.Opcode,
+        VectorDivideV1BlockCuda.Feature.Opcode,
+        VectorEqualV1BlockCuda.Feature.Opcode,
+        VectorExponentialV1BlockCuda.Feature.Opcode,
+        VectorGatherV1BlockCuda.Feature.Opcode,
+        VectorGreaterThanV1BlockCuda.Feature.Opcode,
+        VectorLessThanV1BlockCuda.Feature.Opcode,
+        VectorLinspaceV1BlockCuda.Feature.Opcode,
+        VectorMultiplyV1BlockCuda.Feature.Opcode,
+        VectorNaturalLogarithmV1BlockCuda.Feature.Opcode,
+        VectorNormalizeL1V1BlockCuda.Feature.Opcode,
+        VectorNormalizeL2V1BlockCuda.Feature.Opcode,
+        VectorPositivePartV1BlockCuda.Feature.Opcode,
+        VectorPowerV1BlockCuda.Feature.Opcode,
+        VectorPrependV1BlockCuda.Feature.Opcode,
+        VectorRankV1BlockCuda.Feature.Opcode,
+        VectorRepeatV1BlockCuda.Feature.Opcode,
+        VectorReverseV1BlockCuda.Feature.Opcode,
+        VectorScaleV1BlockCuda.Feature.Opcode,
+        VectorSelectV1BlockCuda.Feature.Opcode,
+        VectorSignV1BlockCuda.Feature.Opcode,
+        VectorSliceV1BlockCuda.Feature.Opcode,
+        VectorSquareRootV1BlockCuda.Feature.Opcode,
+        VectorSquareV1BlockCuda.Feature.Opcode,
+        VectorSubtractV1BlockCuda.Feature.Opcode,
+        BooleanVectorAllV1BlockCuda.Feature.Opcode,
+        BooleanVectorAndV1BlockCuda.Feature.Opcode,
+        BooleanVectorAnyV1BlockCuda.Feature.Opcode,
+        BooleanVectorNotV1BlockCuda.Feature.Opcode,
+        BooleanVectorOrV1BlockCuda.Feature.Opcode,
+        BooleanVectorTrueCountV1BlockCuda.Feature.Opcode,
+        BooleanVectorXorV1BlockCuda.Feature.Opcode,
+    ];
+
+    internal static bool IsRowParallel(int opcode) => rowParallelOpcodes.Contains(opcode);
 
     // The count of true rows is an integer sum in the counter of the output; its conversion to the float result needs
     // every row done, so it runs as a third node.
-    internal static bool HasTail(int opcode) => opcode == 55;
+    internal static bool HasTail(int opcode) => opcode == BooleanVectorTrueCountV1BlockCuda.Feature.Opcode;
 
     // The rows a split operation strides over: the largest planned capacity of its output and its inputs, which no
     // count of any of its row loops exceeds. It depends on the plan only, never on the data.

@@ -6,6 +6,10 @@ namespace Supprocom.MathBlocks;
 // arrive as a vector plus a Boolean vector of validity; counts[t] is the number of contiguous rows before row t.
 internal static partial class VectorMathBlocks
 {
+    // UGG override: UGG7001
+    // Why: the positions of the two size arguments of the offset operations.
+    private const int FirstSizeArgument = 3, LastSizeArgument = 4;
+
     private const string OffsetRowCountsDiffer = "The input row counts must be equal.";
     private const string OffsetCountsInvalid = "The contiguity counts must be non-negative integers.";
     private const string OffsetRangeInvalid = "The offsets must be integers with start not above end.";
@@ -84,7 +88,7 @@ internal static partial class VectorMathBlocks
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.BooleanVector);
         MathBlockTypeRules.RequireKind(types[2], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireDimensionless(types[2]);
-        for (var index = 3; index <= 4; index++)
+        for (var index = FirstSizeArgument; index <= LastSizeArgument; index++)
             MathBlockGuard.RequireDimensionlessScalar(types[index]);
         if (!validity && kind == OffsetKind.FirstTrue)
         {

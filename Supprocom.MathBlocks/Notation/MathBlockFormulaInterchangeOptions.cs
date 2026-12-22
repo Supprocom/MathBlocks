@@ -38,9 +38,13 @@ public sealed class MathBlockFormulaInterchangeOptions
 
     internal MathBlockOpenMathImportOptions OpenMathOptions => OpenMath ?? MathBlockOpenMathImportOptions.Default;
 
+    // UGG override: UGG7001
+    // Why: each of these limits counts something a document has at least one of; a smaller value would refuse every document.
+    private const int MinimumLimit = 1;
+
     private static void RequireRange(int value, int maximum, string name, string limit)
     {
-        if (value < 1 || value > maximum)
+        if (value < MinimumLimit || value > maximum)
         {
             throw new ArgumentOutOfRangeException(
                 name,

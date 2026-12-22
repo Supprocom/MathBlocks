@@ -290,7 +290,7 @@ public static partial class MathBlockFormulaInterchange
         RequireFormat(format);
         if (source.Length == 0)
             throw new FormatException("The formula source is empty.");
-        if (source.Length > MaximumDocumentCharacters)
+        if (source.Length > MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters)
             throw new FormatException("The formula source exceeds the character limit.");
         return ImportCore(source, format, CreateCandidates(profiles), MathBlockFormulaInterchangeOptions.Default);
     }
@@ -314,7 +314,7 @@ public static partial class MathBlockFormulaInterchange
         {
             throw new FormatException("The formula exact annotation is invalid.", exception);
         }
-        if (imported.Program.OutputCount != 1)
+        if (imported.Program.OutputCount != MathBlockInterchangeShapes.AnnotationOutputCount)
             throw new FormatException("A formula annotation must contain exactly one output.");
         var outputName = imported.Program.GetOutputName(0);
         var canonical = ExportSelection(
@@ -718,6 +718,8 @@ public static partial class MathBlockFormulaInterchange
         }
         try
         {
+            // UGG override: UGG4003
+            // Why: the check of the arguments above leaves a non-null output name here.
             _ = ExportCore(program, outputName!, format, profile);
             return new MathBlockFormulaValidationResult(true, null);
         }
@@ -748,10 +750,13 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
+    // Characters or bytes taken from a caller-owned source in one read.
+    private const int ReadChunkSize = 8192;
+
     private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new StringBuilder();
-        var buffer = new char[8192];
+        var buffer = new char[ReadChunkSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -769,7 +774,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new StringBuilder();
-        var buffer = new char[8192];
+        var buffer = new char[ReadChunkSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -785,7 +790,7 @@ public static partial class MathBlockFormulaInterchange
     private static byte[] ReadBytes(Stream source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[8192];
+        var buffer = new byte[ReadChunkSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -803,7 +808,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[8192];
+        var buffer = new byte[ReadChunkSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -899,7 +904,7 @@ public static partial class MathBlockFormulaInterchange
             indexes[index] = node.Kind switch
             {
                 MathBlockProgramBuilder.NodeKind.Input =>
-                    builder.Input(node.Name!, node.Type),
+                    builder.Input(node.InputName, node.Type),
                 MathBlockProgramBuilder.NodeKind.Constant =>
                     builder.Constant(node.Value),
                 MathBlockProgramBuilder.NodeKind.Operation =>
@@ -932,9 +937,12 @@ public static partial class MathBlockFormulaInterchange
             if (FindReachableOperationOutside(nodes, reachable, highest) < 0)
                 return highest;
         }
-        var outside = FindReachableOperationOutside(nodes, reachable, highest!);
-        _ = RequireMapping(highest!, nodes[outside].Operation, true);
-        return highest!;
+        // UGG override: UGG4003
+        // Why: the loop over the profiles runs at least once, so a profile has been tried.
+        var tried = highest!;
+        var outside = FindReachableOperationOutside(nodes, reachable, tried);
+        _ = RequireMapping(tried, nodes[outside].Operation, true);
+        return tried;
     }
 
     private static MathBlockFormulaProfileDescriptor RequireReachableProfile(
@@ -1074,7 +1082,7 @@ public static partial class MathBlockFormulaInterchange
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
-                    WriteVariable(writer, frame.NodeIndex, node.Name!, format);
+                    WriteVariable(writer, frame.NodeIndex, node.InputName, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Constant:
                     WriteValue(writer, selection.Profile, frame.NodeIndex, node.Value, format);

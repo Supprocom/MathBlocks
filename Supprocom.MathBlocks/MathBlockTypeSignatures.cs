@@ -11,6 +11,9 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public static class MathBlockTypeSignatures
 {
+    // Up to this many operands the device layout is built on the stack.
+    private const int MaximumStackOperands = 8;
+
     /// <summary>The size in bytes of the CUDA <c>MathBlockDeviceType</c>: eleven int32 values with no padding.</summary>
     public const int DeviceTypeSize = 44;
     /// <summary>The kind value of an invalid type on CUDA.</summary>
@@ -44,8 +47,8 @@ public static class MathBlockTypeSignatures
     public static void WriteTable(out int[] offsets, out int[] rows)
     {
         var state = table.Value;
-        offsets = (int[])state.Offsets.Clone();
-        rows = (int[])state.Rows.Clone();
+        offsets = [.. state.Offsets];
+        rows = [.. state.Rows];
     }
 
     /// <summary>Resolves an output type, throwing for inputs the signature does not accept.</summary>
@@ -128,8 +131,8 @@ public static class MathBlockTypeSignatures
         out MathBlockType output)
     {
         var count = inputs.Length;
-        Span<MathBlockTypeRuleModule.MathBlockDeviceType> buffer = count <= 8
-            ? stackalloc MathBlockTypeRuleModule.MathBlockDeviceType[8]
+        Span<MathBlockTypeRuleModule.MathBlockDeviceType> buffer = count <= MaximumStackOperands
+            ? stackalloc MathBlockTypeRuleModule.MathBlockDeviceType[MaximumStackOperands]
             : new MathBlockTypeRuleModule.MathBlockDeviceType[count];
         for (var index = 0; index < count; index++)
             buffer[index] = ToDevice(inputs[index]);
