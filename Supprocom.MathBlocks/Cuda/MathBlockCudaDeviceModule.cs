@@ -12,7 +12,7 @@ public static class MathBlockCudaDeviceModule
         LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Gets the abi version value.</summary>
-    public const int AbiVersion = 2;
+    public const int AbiVersion = 3;
     /// <summary>Gets the default threads per block of the dispatcher, the value the ABI fingerprint and <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue})"/> use.</summary>
     /// <remarks>The dispatcher accepts any block size from 1 up to the CUDA device maximum with the same results; plan the scratch with <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> when launching another size.</remarks>
     public const int DispatcherBlockSize = 128;
@@ -31,6 +31,12 @@ public static class MathBlockCudaDeviceModule
     /// same array. Read it with <c>cuModuleGetGlobal</c> after a launch, and zero it before.
     /// </remarks>
     public const string NonConvergenceCountsSymbol = "mathblocks_nonconvergence_counts";
+    /// <summary>The name of the module-global <c>int</c> constant that holds <see cref="AbiVersion"/> in every kernel source this library composes.</summary>
+    /// <remarks>
+    /// Look the symbol up in the loaded module with <c>cuModuleGetGlobal</c>, before the first launch, and compare its value with <see cref="AbiVersion"/>. A kernel compiled from an
+    /// older version has no such symbol, and a kernel from another version holds another value. The constant is found in a module whose kernels never use it.
+    /// </remarks>
+    public const string AbiVersionSymbol = "mathblocks_abi_version";
     /// <summary>The name of the module-global table of binomial coefficients, <see cref="BinomialTableEntryCount"/> single-precision values.</summary>
     /// <remarks>
     /// The table holds <c>C(n, k)</c> for <c>0 &lt;= k &lt;= n &lt;= 1023</c> on the symmetric half <c>k &lt;= n / 2</c>: row <c>n</c> starts at entry

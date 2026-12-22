@@ -8,14 +8,18 @@ public static class MathBlockCudaSlotLayout
     /// <summary>Gets the scalar value offset value.</summary>
     /// <remarks>The scalar cell is 8 bytes (up to <see cref="DataPointerOffset"/>): a <see cref="MathBlockPrecision.Single"/> value holds a float in its first 4 bytes, a <see cref="MathBlockPrecision.Double"/> value holds a double in all 8. No offset depends on the precision.</remarks>
     public const int ScalarValueOffset = 0;
+    /// <summary>Gets the offset of the valid flag: the 4 bytes after the scalar value.</summary>
+    public const int ValidOffset = 4;
     /// <summary>Gets the data pointer offset value.</summary>
     public const int DataPointerOffset = 8;
     /// <summary>Gets the scratch pointer offset value.</summary>
     public const int ScratchPointerOffset = 16;
     /// <summary>Gets the boolean value offset value.</summary>
     public const int BooleanValueOffset = 24;
-    /// <summary>Gets the valid offset value.</summary>
-    public const int ValidOffset = 28;
+    /// <summary>Gets the offset of the reserved 4 bytes. A host writes 0 there and the dispatcher writes 0 there in every output.</summary>
+    public const int ReservedOffset = 28;
+    // A Double slot's scalar fills offsets 0 to 7, so its valid flag is here.
+    internal const int DoubleValidOffset = ReservedOffset;
     /// <summary>Gets the rows offset value.</summary>
     public const int RowsOffset = 32;
     /// <summary>Gets the columns offset value.</summary>

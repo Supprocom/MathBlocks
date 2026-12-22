@@ -420,6 +420,14 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuModuleUnload(IntPtr module);
 
+        [DllImport("nvcuda.dll", EntryPoint = "cuModuleGetGlobal_v2", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi,
+            BestFitMapping = false, ThrowOnUnmappableChar = true)]
+        public static extern int cuModuleGetGlobal(
+            out ulong devicePointer,
+            out UIntPtr bytes,
+            IntPtr module,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
 

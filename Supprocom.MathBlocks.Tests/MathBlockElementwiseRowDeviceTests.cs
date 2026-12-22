@@ -26,7 +26,7 @@ public sealed class MathBlockElementwiseRowDeviceTests
             slot->boolean_value = 0;
             slot->valid = valid;
             slot->rows = data ? rows : 0;
-            slot->columns = 0;
+            slot->columns = data ? 1 : 0;
             slot->count = data ? rows : 0;
             slot->capacity = rows;
         }

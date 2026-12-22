@@ -8,15 +8,15 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
-        slot=scalar:f32,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
         complex=payload:[real:f32,imaginary:f32],count:1,rows:0,columns:0
-        vector=payload:f32[count],rows:count,columns:0
-        boolean-vector=payload:i32[count],rows:count,columns:0
+        vector=payload:f32[count],rows:count,columns:1
+        boolean-vector=payload:i32[count],rows:count,columns:1
         matrix=payload:f32[rows*columns],count:rows*columns
-        complex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:0
+        complex-vector=payload:[real:f32,imaginary:f32][count],rows:count,columns:1
         complex-matrix=payload:[real:f32,imaginary:f32][rows*columns],count:rows*columns
         point-set=payload:[x:f32,y:f32][count],rows:count,columns:0
         graph=payload:graph-edge[count],rows:vertex-count,columns:0
@@ -34,8 +34,8 @@ public static class MathBlockCudaValueCodec
         scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
         complex=single-only
-        vector=payload:f64[count],rows:count,columns:0
-        boolean-vector=payload:i32[count],rows:count,columns:0
+        vector=payload:f64[count],rows:count,columns:1
+        boolean-vector=payload:i32[count],rows:count,columns:1
         matrix=payload:f64[rows*columns],count:rows*columns
         complex-vector=single-only
         complex-matrix=single-only
@@ -152,7 +152,7 @@ public static class MathBlockCudaValueCodec
             ScratchPointer = scratchPointer,
             Valid = valid ? 1 : 0,
             Rows = type.Rows,
-            Columns = type.Columns,
+            Columns = GetColumns(type),
             Count = type.Kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix &&
                     type.Rows > 0 &&
                     type.Columns > 0
@@ -208,7 +208,7 @@ public static class MathBlockCudaValueCodec
                 value.AsBoolean()
                     ? 1
                     : 0,
-            Valid = value.IsValid ? 1 : 0,
+            Valid = value.IsValid && value.Precision == MathBlockPrecision.Single ? 1 : 0,
             Rows = GetRows(value, count),
             Columns = GetColumns(value),
             Count = count,
@@ -217,7 +217,10 @@ public static class MathBlockCudaValueCodec
         if (value.IsValid && count != 0)
             WritePayload(arena, payloadOffset, value, count);
         *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
-        // The slot reserves 8 bytes for the scalar cell: a Single value is the float of the descriptor, a Double value is the whole 8 bytes.
+        // The slot reserves 8 bytes for the scalar cell: a Single value is the float of the descriptor, a Double value is the whole 8 bytes, so a
+        // Double slot keeps its valid flag after the boolean value.
+        if (value.IsValid && value.Precision == MathBlockPrecision.Double)
+            *(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
         if (value.IsValid && value.Type.Kind == MathBlockValueKind.Scalar && value.Precision == MathBlockPrecision.Double)
             *(double*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.ScalarValueOffset) = value.AsDoubleScalar();
     }
@@ -245,7 +248,7 @@ public static class MathBlockCudaValueCodec
         if (precision == MathBlockPrecision.Double)
             return ReadDoubleValue(arena, slotOffset, payloadOffset, type, slot);
         if (slot.Valid == 0)
-            return MathBlockValue.Invalid(type, "The CUDA result is invalid.");
+            return MathBlockValue.Invalid(type, "The CUDA result is invalid. If every result of a kernel is invalid, the kernel was compiled with another MathBlocks version: compile the kernel again with the MathBlocks version the application uses.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
             throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
         return type.Kind switch
@@ -296,7 +299,7 @@ public static class MathBlockCudaValueCodec
         MathBlockType type,
         MathBlockCudaSlotDescriptor slot)
     {
-        if (slot.Valid == 0)
+        if (*(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) == 0)
             return MathBlockValue.InvalidDouble(type, "The CUDA result is invalid.");
         if (slot.Count < 0 || slot.Count > slot.Capacity)
             throw new InvalidOperationException("The CUDA result count exceeds its arena capacity.");
@@ -481,15 +484,21 @@ public static class MathBlockCudaValueCodec
         };
     }
 
+    // A vector says it is a vector: columns is 1, empty or not. A scalar has 0, a matrix its own count.
+    private static int GetColumns(MathBlockType type) =>
+        type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector or MathBlockValueKind.ComplexVector
+            ? 1
+            : type.Columns;
+
     private static int GetColumns(MathBlockValue value)
     {
         if (!value.IsValid)
-            return value.Type.Columns;
+            return GetColumns(value.Type);
         return value.Type.Kind switch
         {
             MathBlockValueKind.Matrix => value.Precision == MathBlockPrecision.Double ? value.AsDoubleMatrix().Columns : value.AsMatrix().Columns,
             MathBlockValueKind.ComplexMatrix => value.AsComplexMatrix().Columns,
-            _ => 0
+            _ => GetColumns(value.Type)
         };
     }
 

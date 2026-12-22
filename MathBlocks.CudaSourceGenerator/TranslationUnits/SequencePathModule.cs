@@ -13,10 +13,11 @@ internal static unsafe class SequencePathModule
     public struct MathBlockSlot
     {
         public float scalar_value;
+        public CudaInt32 valid;
         public ulong data_pointer;
         public ulong scratch_pointer;
         public CudaInt32 boolean_value;
-        public CudaInt32 valid;
+        public int reserved;
         public int rows;
         public int columns;
         public int count;
@@ -55,7 +56,6 @@ internal static unsafe class SequencePathModule
     private static void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count)
     {
         output->rows = count;
-        output->columns = 0;
         output->count = count;
         if (count < 0 || count > output->capacity)
         {
@@ -187,9 +187,6 @@ internal static unsafe class SequencePathModule
         }
         for (int index = thread; index < count; index += Cuda.BlockDim.X)
             ranks[source_indexes[index]] = index;
-        Cuda.SyncThreads();
-        if (thread == 0)
-            output->columns = 0;
         Cuda.SyncThreads();
     }
 
@@ -857,7 +854,6 @@ internal static unsafe class SequencePathModule
             output->scalar_value = 0.0f;
             output->boolean_value = 0;
             output->rows = 0;
-            output->columns = 0;
             output->count = 0;
             output->valid = first == null || first->valid;
             if (second != null)

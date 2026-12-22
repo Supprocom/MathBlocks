@@ -92,21 +92,6 @@ public sealed partial class MathBlocksCUDAProgram
         return node;
     }
 
-    // An elementwise kernel receives the kinds of its arguments in the opcode; every other kernel receives the
-    // contract opcode.
-    private static int ResolveDispatchOpcode(
-        MathBlockProgramNode node,
-        int opcode,
-        MathBlockCudaPayloadLayout payloadLayout)
-    {
-        if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
-            return opcode;
-        var inputTypes = new MathBlockType[node.Inputs.Count];
-        for (var index = 0; index < inputTypes.Length; index++)
-            inputTypes[index] = payloadLayout.ResolvedTypes[node.Inputs[index]];
-        return ElementwiseCudaBlockCatalog.DispatchOpcode(opcode, inputTypes);
-    }
-
     // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread
     // (WindowCudaBlockCatalog.RowsPerThread). Each thread owns ScratchCapacity values for the planned width, so
     // ScratchBytes = ScratchCapacity * ElementBytes * threads (4 in Single, 8 in Double). The width is the exact width input (a constant or prototype);

@@ -41,23 +41,13 @@ public sealed class MathBlockElementwiseCudaPlanTests
                 operation.Identifier.StartsWith("elementwise", StringComparison.Ordinal)));
     }
 
-    /// <summary>
-    /// Verifies the dispatched opcode adds 128 times the mask of vector arguments to the contract opcode, and the
-    /// grid has one thread per row in blocks of 128, at least one block and at most 65,535.
-    /// </summary>
+    /// <summary>Verifies the grid has one thread per row in blocks of 128, at least one block and at most 65,535.</summary>
     [Fact]
-    public void ElementwiseCUDAOpcodeCarriesTheArgumentMaskAndTheGridCoversTheRows()
+    public void ElementwiseCUDAGridCoversTheRows()
     {
-        var dispatchOpcode = Catalog.GetMethod("DispatchOpcode", BindingFlags.NonPublic | BindingFlags.Static)!;
         var gridX = Catalog.GetMethod("GridX", BindingFlags.NonPublic | BindingFlags.Static)!;
-        int Opcode(int opcode, params MathBlockType[] types) => (int)dispatchOpcode.Invoke(null, [opcode, types])!;
         int Grid(int rows) => (int)gridX.Invoke(null, [rows])!;
-        var vector = MathBlockType.Vector(default, 5);
-        var scalar = MathBlockType.Scalar();
 
-        Assert.Equal(24 + 128 * 5, Opcode(24, vector, scalar, vector, scalar));
-        Assert.Equal(25 + 128 * 2, Opcode(25, scalar, vector, scalar));
-        Assert.Equal(80 + 128 * 7, Opcode(80, vector, vector, vector, scalar));
         Assert.Equal(1, Grid(0));
         Assert.Equal(1, Grid(128));
         Assert.Equal(2, Grid(129));

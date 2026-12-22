@@ -154,7 +154,6 @@ public sealed partial class MathBlocksCUDAProgram
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
-                var dispatchOpcode = ResolveDispatchOpcode(node, kernel.Opcode, payloadLayout);
                 var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, uploadNode);
                 var vectorRows = ResolveSplitRows(node, kernel, payloadLayout, options);
                 if (vectorRows > 0)
@@ -165,16 +164,16 @@ public sealed partial class MathBlocksCUDAProgram
                     // consumers of the operation on the last, so no block reads or clears validity before the header
                     // is written and nothing reads the result before every row is done.
                     var head = AddKernelNode(
-                        createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers, node.Inputs.Count,
+                        createdGraph, kernel.SplitFunction, 1, kernel.BlockX, kernel.Opcode, inputPointers, node.Inputs.Count,
                         output, VectorCudaBlockCatalog.HeadPhase, dependencies, arguments, node.OperationIdentity);
                     plannedGraphNodes[node.Index] = AddKernelNode(
                         createdGraph, kernel.SplitFunction,
                         (uint)VectorCudaBlockCatalog.GridX(vectorRows, options.BlockSize, options.MaximumGridX), kernel.BlockX,
-                        dispatchOpcode, inputPointers, node.Inputs.Count, output, VectorCudaBlockCatalog.RowsPhase,
+                        kernel.Opcode, inputPointers, node.Inputs.Count, output, VectorCudaBlockCatalog.RowsPhase,
                         [head], arguments, node.OperationIdentity);
                     if (VectorCudaBlockCatalog.HasTail(kernel.Opcode))
                         plannedGraphNodes[node.Index] = AddKernelNode(
-                            createdGraph, kernel.SplitFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                            createdGraph, kernel.SplitFunction, 1, kernel.BlockX, kernel.Opcode, inputPointers,
                             node.Inputs.Count, output, VectorCudaBlockCatalog.TailPhase,
                             [plannedGraphNodes[node.Index]], arguments, node.OperationIdentity);
                     continue;
@@ -185,13 +184,13 @@ public sealed partial class MathBlocksCUDAProgram
                     // A window operation: the head (one block) writes the header, valid included, once; the rows (a grid)
                     // only clear validity, so each depends on the head and no block clears before valid is written.
                     var windowHead = AddKernelNode(
-                        createdGraph, kernel.HeadFunction, 1, kernel.BlockX, dispatchOpcode, inputPointers,
+                        createdGraph, kernel.HeadFunction, 1, kernel.BlockX, kernel.Opcode, inputPointers,
                         node.Inputs.Count, output, launch.ScratchCapacity, dependencies, arguments, node.OperationIdentity);
                     dependencies = [windowHead];
                 }
 
                 plannedGraphNodes[node.Index] = AddKernelNode(
-                    createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, dispatchOpcode, inputPointers,
+                    createdGraph, kernel.Function, (uint)launch.GridX, kernel.BlockX, kernel.Opcode, inputPointers,
                     node.Inputs.Count, output, kernel.ScratchCapacityArgument ? launch.ScratchCapacity : null,
                     dependencies, arguments, node.OperationIdentity);
             }

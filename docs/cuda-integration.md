@@ -19,7 +19,10 @@ same checked shape, capacity, and scratch authority used by CUDA execution.
 
 ## Slot and value ABI
 
-`MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot.
+`MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
+reserved: a host writes 0 there and the dispatcher writes 0 there in every output. A kernel and a host from different
+MathBlocks versions therefore refuse each other: every result is invalid, and `ReadValue` says so in the reason text.
+In Double precision the scalar value fills offsets 0 to 7, and the `valid` flag stays at offset 28.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
 using internal types.
 
@@ -27,6 +30,10 @@ The ABI fingerprint binds the dispatcher signature, slot layout, graph-edge
 layout, run layout, versioned value-codec schema, codec implementation, device
 source, and complete operation table. Consumers must reject stored state when
 its ABI fingerprint differs from the loaded package.
+
+Before the first launch, look up the module global `mathblocks_abi_version` (`MathBlockCudaDeviceModule.AbiVersionSymbol`)
+with `cuModuleGetGlobal` in the loaded module and compare its value with `MathBlockCudaDeviceModule.AbiVersion`. A kernel
+compiled from an older version has no such symbol.
 
 ## Consumer-owned kernels
 
@@ -98,7 +105,7 @@ bits, shape, type, unit, and invalid state.
 
 A compiled CUDA program sizes its outputs from its prototype inputs; an execution whose result needs more than that planned capacity returns an invalid value, where CoreCLR computes it. Compile with a prototype that covers the largest shapes you'll execute.
 
-On CUDA, a consumer kernel that calls mathblocks_operation_dispatch for an elementwise form with the public Opcode gets an invalid result when a vector argument is empty; MathBlocksCUDAWorker is not affected.
+On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 
 ## Fingerprints
 

@@ -5,9 +5,9 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies without a device that the generated elementwise dispatcher derives the argument kinds from the input slots.</summary>
 public sealed class MathBlockElementwiseDispatchSourceTests
 {
-    /// <summary>Verifies the device source derives the mask, uses it when the opcode carries none, and rejects a slot the passed mask leaves clear.</summary>
+    /// <summary>Verifies the device source takes the argument kinds from the input slots' columns, and no longer from the count or from mask bits of the opcode.</summary>
     [Fact]
-    public void ElementwiseDispatcherDerivesTheMaskFromTheInputSlots()
+    public void ElementwiseDispatcherTakesTheArgumentKindsFromTheColumnsOfTheInputSlots()
     {
         var source = MathBlockCudaDeviceModule.Source;
         var start = source.IndexOf("mathblocks_elementwise_run(", StringComparison.Ordinal);
@@ -17,11 +17,10 @@ public sealed class MathBlockElementwiseDispatchSourceTests
         Assert.True(end > 0, "The publish call is missing.");
         body = body[..end];
 
-        Assert.Contains("int mask = csharp2cuda_i32_div(opcode, 128);", body, StringComparison.Ordinal);
         Assert.Contains("mathblocks_elementwise_decode(opcode,", body, StringComparison.Ordinal);
-        Assert.Contains("int derived_mask = 0;", body, StringComparison.Ordinal);
-        Assert.Contains("((passed_mask) == (0))", body, StringComparison.Ordinal);
-        Assert.Contains("(csharp2cuda_i32_and(derived_mask, csharp2cuda_i32_not(mask))) == (0)", body, StringComparison.Ordinal);
+        Assert.Contains("columns", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("passed_mask", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("derived_mask", body, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the public elementwise opcodes carry no mask bits, so a consumer dispatches them with the base opcode.</summary>

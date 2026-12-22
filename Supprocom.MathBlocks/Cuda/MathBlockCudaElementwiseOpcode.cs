@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks.Cuda;
 
-// The opcode of an elementwise form or sibling: 2 * source + sibling, plus the mask of vector arguments (bit k set when argument k is a vector).
+// The opcode of an elementwise form or sibling: 2 * source + sibling, plus the mask bits that earlier versions added (bit k set when argument k is a vector) and the kernel ignores.
 // A source below 64 keeps the encoding of every earlier version: 2 * source + sibling + 128 * mask, below 1024 for every mask 0 to 7. A larger
 // source is 1024 + (2 * source + sibling) + 65536 * mask. The kernel decodes the same way (ElementwiseModule.cs), and the two sides share these constants.
 internal static class MathBlockCudaElementwiseOpcode
