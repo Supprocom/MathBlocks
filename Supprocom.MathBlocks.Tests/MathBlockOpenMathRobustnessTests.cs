@@ -48,6 +48,20 @@ public sealed class MathBlockOpenMathRobustnessTests
         Assert.False(MathBlockOpenMath.TryImport(overflowing).Succeeded);
     }
 
+    /// <summary>Verifies the value-element limit counts the vertices of a graph as well as its edges.</summary>
+    [Fact]
+    public void ValueElementLimitCountsTheVerticesOfAGraph()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var graph = builder.Constant(MathBlockValue.Graph(new MathBlockGraph(3, [new(0, 1, 1f), new(1, 2, 1f)])));
+        var text = MathBlockOpenMath.Export(builder.Output("result", graph).Build());
+
+        Assert.True(MathBlockOpenMath.TryImport(text, new MathBlockOpenMathImportOptions { MaximumValueElements = 5 }).Succeeded);
+        AssertCode(
+            MathBlockOpenMath.TryImport(text, new MathBlockOpenMathImportOptions { MaximumValueElements = 4 }),
+            MathBlockOpenMathDiagnosticCode.ValueElementLimitExceeded);
+    }
+
     /// <summary>Verifies utf 8 reader rejects each malformed sequence class.</summary>
     [Fact]
     public void UTF8ReaderRejectsEachMalformedSequenceClass()
