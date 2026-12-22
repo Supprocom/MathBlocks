@@ -316,7 +316,9 @@ internal static unsafe class ComplexModule
                 if (count <= 0 || count != second->count || output->count > output->capacity)
                     output->valid = 0;
             }
-            for (int index = thread; index < count; index += Cuda.BlockDim.X)
+            // The two vectors are read only while they have the same count; the result is already invalid otherwise.
+            Cuda.SyncThreads();
+            for (int index = thread; output->valid && index < count; index += Cuda.BlockDim.X)
             {
                 if (mathblocks_complex_magnitude(complex_first[index]) >= 1.0f ||
                     mathblocks_complex_magnitude(complex_second[index]) > 1.0f)

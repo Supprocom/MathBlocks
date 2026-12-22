@@ -449,7 +449,7 @@ internal static unsafe class ProbabilityModule
                         else
                             first = middle + 1;
                     }
-                    for (int index = first; index <= count; index++)
+                    for (long index = first; index <= count; index++)
                     {
                         float exponent = -rate + index * log_rate - mathblocks_probability_log_gamma(index + 1.0f);
                         if (index > rate && exponent < -104.0f)
@@ -464,15 +464,13 @@ internal static unsafe class ProbabilityModule
             }
             else
             {
-                for (int index = count; index <= count; index++)
-                {
-                    float probability = rate == 0.0f
-                        ? (index == 0 ? 1.0f : 0.0f)
-                        : mathblocks_exponential(
-                            -rate + index * mathblocks_natural_logarithm(rate) -
-                            mathblocks_probability_log_gamma(index + 1.0f));
-                    sum += probability;
-                }
+                // One term, at index count. (A loop from count to count would never end at int.MaxValue, where the counter wraps.)
+                float probability = rate == 0.0f
+                    ? (count == 0 ? 1.0f : 0.0f)
+                    : mathblocks_exponential(
+                        -rate + count * mathblocks_natural_logarithm(rate) -
+                        mathblocks_probability_log_gamma(count + 1.0f));
+                sum += probability;
             }
             *value = sum;
             return float.IsFinite(sum);
