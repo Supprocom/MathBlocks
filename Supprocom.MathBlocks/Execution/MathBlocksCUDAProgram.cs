@@ -932,6 +932,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         var capacities = new int[nodes.Count];
         var shapeRows = new int[nodes.Count];
         var shapeColumns = new int[nodes.Count];
+        var shapeKnown = new bool[nodes.Count];
         var exactValues = new MathBlockValue?[nodes.Count];
         var candidateTypes = new MathBlockType[nodes.Count];
         var alwaysInvalid = new bool[nodes.Count];
@@ -964,8 +965,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                         $"CUDA payload capacity for producer node {producerIndex} is unavailable for node {node.Index}.");
                 }
                 inputCapacities[inputIndex] = capacities[producerIndex];
-                inputShapeRows[inputIndex] = shapeRows[producerIndex];
-                inputShapeColumns[inputIndex] = shapeColumns[producerIndex];
+                inputShapeRows[inputIndex] = ViewRows(candidateTypes[producerIndex].Kind, shapeRows[producerIndex], shapeKnown[producerIndex]);
+                inputShapeColumns[inputIndex] = ViewColumns(candidateTypes[producerIndex].Kind, shapeColumns[producerIndex], shapeKnown[producerIndex]);
                 inputExactValues[inputIndex] = exactValues[producerIndex];
                 inputTypes[inputIndex] = candidateTypes[producerIndex];
             }
@@ -1017,13 +1018,14 @@ public sealed class MathBlocksCUDAProgram : IDisposable
                     inputShapeColumns,
                     prototypeInputs,
                     inputShapeOverrides,
-                    sizeValues);
+                    sizeValues,
+                    inputTypes);
                 exactValue = ResolveExactValue(node, prototypeInputs, inputExactValues);
                 if (node.Kind == MathBlockProgramNodeKind.Operation &&
                     ((WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity) &&
-                        WindowSeriesLengthsDiffer(inputTypes, inputShapeRows)) ||
+                        WindowSeriesLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows))) ||
                      (ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity) &&
-                        ElementwiseCudaBlockCatalog.VectorLengthsDiffer(inputTypes, inputShapeRows))))
+                        ElementwiseCudaBlockCatalog.VectorLengthsDiffer(inputTypes, KnownOrZero(inputShapeRows)))))
                 {
                     shape = default;
                 }
@@ -1058,6 +1060,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             capacities[node.Index] = capacity;
             shapeRows[node.Index] = shape.Rows;
             shapeColumns[node.Index] = shape.Columns;
+            shapeKnown[node.Index] = shape.Known;
             candidateTypes[node.Index] = resolvedType;
             exactValues[node.Index] = exactValue;
             published[node.Index] = true;
@@ -1072,7 +1075,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             shapeColumns,
             exactValues,
             candidateTypes,
-            alwaysInvalid);
+            alwaysInvalid,
+            shapeKnown);
     }
 
 #pragma warning restore MA0051
@@ -1793,7 +1797,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         IReadOnlyList<int> inputShapeColumns,
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         IReadOnlyDictionary<string, MathBlockCudaShapeAuthority>? inputShapeOverrides,
-        IReadOnlyList<MathBlockValue?> inputExactValues)
+        IReadOnlyList<MathBlockValue?> inputExactValues,
+        IReadOnlyList<MathBlockType> inputTypes)
     {
         if (node.Kind == MathBlockProgramNodeKind.Constant)
         {
@@ -1835,8 +1840,49 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             if (columns == 0)
                 columns = inferred.Columns;
         }
-        return CompleteShapeAuthority(node, capacity, rows, columns);
+        var authority = CompleteShapeAuthority(node, capacity, rows, columns);
+        // A size that no value gave is known only through an operation whose inputs are known and whose result does not take its size at run time;
+        // an input without a prototype or an override is known only when its type fixes the size.
+        return node.Kind switch
+        {
+            MathBlockProgramNodeKind.Operation => authority with
+            {
+                Known = IsSizeKnown(node.OperationIdentity!, inputTypes, inputShapeRows, inputExactValues)
+            },
+            MathBlockProgramNodeKind.Input => authority with { Known = node.Type.Rows > 0 },
+            _ => authority
+        };
     }
+
+    // A slice, a repetition and a linear space have the size their count argument gives, when a value gives it. A concatenation and an
+    // operation whose result does not take its size at run time have a known size when every input with a size has one.
+    private static bool IsSizeKnown(
+        string identity,
+        IReadOnlyList<MathBlockType> inputTypes,
+        IReadOnlyList<int> inputShapeRows,
+        IReadOnlyList<MathBlockValue?> inputExactValues)
+    {
+        if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal))
+            return TryGetExactNonnegativeInteger(inputExactValues, 2, out _);
+        if (string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal))
+            return TryGetExactNonnegativeInteger(inputExactValues, 1, out _);
+        if (HasRuntimeShape(identity) && !string.Equals(identity, "vector.concatenate@1", StringComparison.Ordinal))
+            return false;
+        return inputTypes.Select((type, index) => !HasSize(type.Kind) || inputShapeRows[index] >= 0).All(known => known);
+    }
+
+    // The size of an input as the planner reads it: a size above 0 is used as it always was, wherever it comes from; a size of 0 is a size only
+    // when it is known (an empty value), else it is unknown (-1) and refused where a size is needed. Scalars, Booleans and complex numbers have no size.
+    private const int UnknownShape = -1;
+
+    private static bool HasSize(MathBlockValueKind kind) => kind is not (MathBlockValueKind.Scalar or MathBlockValueKind.Boolean or MathBlockValueKind.Complex);
+
+    private static int ViewRows(MathBlockValueKind kind, int rows, bool known) => rows > 0 || (known && HasSize(kind)) ? rows : UnknownShape;
+
+    private static int ViewColumns(MathBlockValueKind kind, int columns, bool known) =>
+        columns > 0 || (known && kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix) ? columns : UnknownShape;
+
+    private static int[] KnownOrZero(int[] shape) => [.. shape.Select(size => Math.Max(size, 0))];
 
     private static MathBlockCudaShapeAuthority ResolveOperationShapeAuthority(
         MathBlockProgramNode node,
@@ -1983,7 +2029,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         IReadOnlyList<int> inputShapeRows)
     {
         var rows = inputShapeRows[inputIndex];
-        if (rows <= 0)
+        if (rows < 0)
         {
             throw new InvalidOperationException(
                 $"CUDA row authority for input {inputIndex} of node {node.Index} is unavailable.");
@@ -1997,7 +2043,7 @@ public sealed class MathBlocksCUDAProgram : IDisposable
         IReadOnlyList<int> inputShapeColumns)
     {
         var columns = inputShapeColumns[inputIndex];
-        if (columns <= 0)
+        if (columns < 0)
         {
             throw new InvalidOperationException(
                 $"CUDA column authority for input {inputIndex} of node {node.Index} is unavailable.");
@@ -2142,8 +2188,8 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             var input = node.Inputs[index];
             inputTypes[index] = nodes[input].Type;
             inputCapacities[index] = payloadLayout.Capacities[input];
-            inputShapeRows[index] = payloadLayout.ShapeRows[input];
-            inputShapeColumns[index] = payloadLayout.ShapeColumns[input];
+            inputShapeRows[index] = ViewRows(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeRows[input], payloadLayout.ShapeKnown[input]);
+            inputShapeColumns[index] = ViewColumns(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeColumns[input], payloadLayout.ShapeKnown[input]);
         }
         if (((string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) || string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal))) &&
             node.Inputs.Count is >= 2 &&
@@ -2214,11 +2260,11 @@ public sealed class MathBlocksCUDAProgram : IDisposable
             long firstCount = inputCapacities[0];
             long rows = inputShapeRows[0];
             long columns = inputShapeColumns[0];
-            if (RequiresScratchRows(identity) && rows <= 0)
+            if (RequiresScratchRows(identity) && rows < 0)
                 throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
-            if (RequiresScratchColumns(identity) && columns <= 0)
+            if (RequiresScratchColumns(identity) && columns < 0)
                 throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-            var doubleCount = ResolveScratchDoubles(identity, firstCount, rows, columns, inputCapacities, domainOptions);
+            var doubleCount = ResolveScratchDoubles(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities, domainOptions);
             if (doubleCount != 0)
                 return ToScratchBytes(identity, doubleCount, firstCount);
         }
