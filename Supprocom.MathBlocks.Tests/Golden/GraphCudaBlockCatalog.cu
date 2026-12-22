@@ -541,7 +541,8 @@ __device__ void mathblocks_graph_dispatch(
             }
             case 3:
             case 15:
-                mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                    break;
                 for (int index = 0; index < vertex_count; csharp2cuda_i32_post_increment(index))
                     result[index] = 0.0;
                 for (int index = 0; index < first->count; csharp2cuda_i32_post_increment(index))
@@ -565,7 +566,7 @@ __device__ void mathblocks_graph_dispatch(
                     for (int column = 0; column < first->columns; csharp2cuda_i32_post_increment(column))
                         if (row != column && matrix[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, first->columns), column)] != 0.0)
                         {
-                            if (edge_count >= output->capacity)
+                            if (!mathblocks_result_fits(output, csharp2cuda_i64_add((long long)edge_count, 1)))
                             {
                                 output->count = output->capacity == 2147483647
                                     ? -1
@@ -584,7 +585,8 @@ __device__ void mathblocks_graph_dispatch(
                 break;
             }
             case 5:
-                mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                    break;
                 if (vertex_count <= 0 || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -697,14 +699,20 @@ __device__ void mathblocks_graph_dispatch(
                         parent[right] = left;
                         rank[left]++;
                     }
-                    selected[csharp2cuda_i32_post_increment(selected_count)] = work[index];
+                    // The count is the size of the whole result.
+                    if (mathblocks_result_fits(output, csharp2cuda_i64_add((long long)selected_count, 1)))
+                        selected[selected_count] = work[index];
+                    csharp2cuda_i32_post_increment(selected_count);
                 }
                 output->rows = vertex_count;
                 output->count = selected_count;
+                if (!mathblocks_result_fits(output, selected_count))
+                    output->valid = 0;
                 break;
             }
             case 9:
-                mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                    break;
                 if (vertex_count <= 0 || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -758,7 +766,8 @@ __device__ void mathblocks_graph_dispatch(
             case 10:
             case 12:
             case 13:
-                mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count);
+                if (!mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count))
+                    break;
                 for (int index = 0; index < csharp2cuda_i32_mul(vertex_count, vertex_count); csharp2cuda_i32_post_increment(index))
                     result[index] = 0.0;
                 for (int index = 0; index < first->count; csharp2cuda_i32_post_increment(index))
@@ -813,7 +822,8 @@ __device__ void mathblocks_graph_dispatch(
                 break;
             }
             case 14:
-                mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
+                    break;
                 if (scratch == nullptr)
                 {
                     output->valid = 0;

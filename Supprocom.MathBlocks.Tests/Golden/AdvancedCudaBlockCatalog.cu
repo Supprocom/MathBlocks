@@ -501,7 +501,8 @@ __device__ void mathblocks_advanced_dispatch(
                         }
                 break;
             case 2:
-                mathblocks_sequence_set_vector_shape(output, first->count);
+                if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                    break;
                 if (!mathblocks_advanced_power_of_two(first->count))
                 {
                     output->valid = 0;
@@ -522,7 +523,8 @@ __device__ void mathblocks_advanced_dispatch(
                 }
             {
                 int player_count = mathblocks_advanced_log_two(first->count);
-                mathblocks_sequence_set_vector_shape(output, player_count);
+                if (!mathblocks_sequence_set_vector_shape(output, player_count))
+                    break;
                 double denominator = mathblocks_advanced_factorial(player_count);
                 for (int player = 0; player < player_count; csharp2cuda_i32_post_increment(player))
                 {
@@ -543,7 +545,8 @@ __device__ void mathblocks_advanced_dispatch(
             }
             case 4:
             case 5:
-                mathblocks_sequence_set_vector_shape(output, third->count);
+                if (!mathblocks_sequence_set_vector_shape(output, third->count))
+                    break;
                 if (first->count <= 0 || first->count != second->count || fourth->scalar_value < 0.0)
                 {
                     output->valid = 0;
@@ -582,7 +585,8 @@ __device__ void mathblocks_advanced_dispatch(
                 break;
             }
             case 7:
-                mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(first->count, 1));
+                if (!mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(first->count, 1)))
+                    break;
                 if (first->count <= 0)
                 {
                     output->valid = 0;
@@ -633,7 +637,8 @@ __device__ void mathblocks_advanced_dispatch(
                 break;
             }
             case 9:
-                mathblocks_sequence_set_vector_shape(output, first->rows);
+                if (!mathblocks_sequence_set_vector_shape(output, first->rows))
+                    break;
                 if (!mathblocks_advanced_transition(a, first->rows, first->columns) || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -661,7 +666,8 @@ __device__ void mathblocks_advanced_dispatch(
                 break;
             }
             case 10:
-                mathblocks_sequence_set_vector_shape(output, first->count);
+                if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                    break;
                 if (first->count <= 0 || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -746,7 +752,8 @@ __device__ void mathblocks_advanced_dispatch(
             }
             case 13:
             case 16:
-                mathblocks_sequence_set_vector_shape(output, first->count);
+                if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                    break;
                 if (first->count <= 0 || scratch == nullptr)
                 {
                     output->valid = 0;
@@ -817,7 +824,8 @@ __device__ void mathblocks_advanced_dispatch(
                         output->boolean_value = 0;
                 break;
             case 17:
-                mathblocks_sequence_set_vector_shape(output, first->count);
+                if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                    break;
                 if (!mathblocks_advanced_distribution(a, first->count))
                 {
                     output->valid = 0;
@@ -833,7 +841,8 @@ __device__ void mathblocks_advanced_dispatch(
                 break;
             }
             case 18:
-                mathblocks_sequence_set_vector_shape(output, first->count);
+                if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                    break;
                 if (first->count != second->count)
                 {
                     output->valid = 0;

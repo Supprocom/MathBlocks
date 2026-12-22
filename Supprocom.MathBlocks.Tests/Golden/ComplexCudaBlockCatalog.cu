@@ -343,7 +343,7 @@ __device__ MathBlockComplexValue mathblocks_complex_power(
     MathBlockComplexValue exponent);
 __device__ MathBlockComplexValue mathblocks_complex_from_polar(double magnitude, double phase);
 __device__ bool mathblocks_complex_finite(MathBlockComplexValue value);
-__device__ void mathblocks_complex_shape(MathBlockSlot* output, int count);
+__device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count);
 __device__ void mathblocks_complex_dispatch(
     int opcode,
     const MathBlockSlot* const* inputs,
@@ -462,13 +462,18 @@ __device__ bool mathblocks_complex_finite(MathBlockComplexValue value)
     return isfinite(value.real) && isfinite(value.imaginary);
 }
 
-__device__ void mathblocks_complex_shape(MathBlockSlot* output, int count)
+__device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count)
 {
-    output->rows = count;
-    output->columns = 0;
-    output->count = count;
-    if (count < 0 || count > output->capacity)
-        output->valid = 0;
+    bool fits = mathblocks_result_fits(output, count);
+    if (threadIdx.x == 0)
+    {
+        output->rows = count;
+        output->columns = 0;
+        output->count = count;
+        if (!fits)
+            output->valid = 0;
+    }
+    return fits;
 }
 
 __device__ void mathblocks_complex_dispatch(
@@ -553,6 +558,12 @@ __device__ void mathblocks_complex_dispatch(
         output->rows = 0;
         output->columns = 0;
         output->count = 1;
+        // A complex scalar takes one element of the output.
+        if (!mathblocks_result_fits(output, 1))
+        {
+            output->valid = 0;
+            return;
+        }
         result[0] = value;
         if (!mathblocks_complex_finite(value)) output->valid = 0;
         return;
@@ -560,9 +571,10 @@ __device__ void mathblocks_complex_dispatch(
 
     if (opcode == 14)
     {
+        if (!mathblocks_complex_shape(output, first->count))
+            return;
         if (thread == 0)
         {
-            mathblocks_complex_shape(output, first->count);
             if (first->count != second->count) output->valid = 0;
         }
         __syncthreads();
@@ -575,7 +587,8 @@ __device__ void mathblocks_complex_dispatch(
 
     if (opcode >= 15 && opcode <= 17)
     {
-        if (thread == 0) mathblocks_complex_shape(output, first->count);
+        if (!mathblocks_complex_shape(output, first->count))
+            return;
         __syncthreads();
         double* projected = (double*)output->data_pointer;
         for (int index = thread; output->valid && index < first->count; csharp2cuda_i32_add_assign(index, blockDim.x))
@@ -590,15 +603,23 @@ __device__ void mathblocks_complex_dispatch(
     if (opcode == 18)
     {
         int count = first->count;
+        long long cells = csharp2cuda_i64_mul((long long)count, count);
         if (thread == 0)
         {
             output->rows = count;
             output->columns = count;
-            output->count = csharp2cuda_i32_mul(count, count);
-            if (count <= 0 || count != second->count || output->count > output->capacity)
+            output->count = cells > 2147483647LL ? -1 : csharp2cuda_i32_from_bits((unsigned int)(cells));
+            if (count <= 0 || count != second->count)
                 output->valid = 0;
         }
-        for (int index = thread; index < count; csharp2cuda_i32_add_assign(index, blockDim.x))
+        if (!mathblocks_result_fits(output, cells))
+        {
+            if (thread == 0) output->valid = 0;
+            return;
+        }
+        // The shape check above holds for the whole block before an element is read.
+        __syncthreads();
+        for (int index = thread; output->valid && index < count; csharp2cuda_i32_add_assign(index, blockDim.x))
         {
             if (mathblocks_complex_magnitude(complex_first[index]) >= 1.0 ||
                 mathblocks_complex_magnitude(complex_second[index]) > 1.0)
@@ -630,9 +651,10 @@ __device__ void mathblocks_complex_dispatch(
 
     if (opcode == 19)
     {
+        if (!mathblocks_complex_shape(output, first->count))
+            return;
         if (thread == 0)
         {
-            mathblocks_complex_shape(output, first->count);
             if (first->count <= 0) output->valid = 0;
         }
         __syncthreads();
@@ -658,9 +680,10 @@ __device__ void mathblocks_complex_dispatch(
 
     if (opcode == 20)
     {
+        if (!mathblocks_complex_shape(output, first->count))
+            return;
         if (thread == 0)
         {
-            mathblocks_complex_shape(output, first->count);
             if (first->count <= 0) output->valid = 0;
         }
         __syncthreads();

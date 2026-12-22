@@ -598,7 +598,8 @@ __device__ void mathblocks_geometry_dispatch(
         switch (opcode)
         {
             case 0:
-                mathblocks_sequence_set_vector_shape(output, 3);
+                if (!mathblocks_sequence_set_vector_shape(output, 3))
+                    break;
                 if (first->count != 1 || second->count != 3)
                 {
                     output->valid = 0;
@@ -612,7 +613,7 @@ __device__ void mathblocks_geometry_dispatch(
             case 1:
                 output->rows = 1;
                 output->count = 1;
-                if (first->count <= 0 || output->capacity < 1)
+                if (first->count <= 0 || !mathblocks_result_fits(output, 1))
                 {
                     output->valid = 0;
                     break;
@@ -753,7 +754,7 @@ __device__ void mathblocks_geometry_dispatch(
                 }
                 output->rows = count;
                 output->count = count;
-                if (count > output->capacity)
+                if (!mathblocks_result_fits(output, count))
                 {
                     output->valid = 0;
                     break;
@@ -836,7 +837,7 @@ __device__ void mathblocks_geometry_dispatch(
                     {
                         if (!((adjacency[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)])!=0))
                             continue;
-                        if (edge_count >= output->capacity)
+                        if (!mathblocks_result_fits(output, csharp2cuda_i64_add((long long)edge_count, 1)))
                         {
                             output->count = output->capacity == 2147483647
                                 ? -1
@@ -958,7 +959,7 @@ __device__ void mathblocks_geometry_dispatch(
                         }
                         if (!empty)
                             continue;
-                        if (edge_count >= output->capacity)
+                        if (!mathblocks_result_fits(output, csharp2cuda_i64_add((long long)edge_count, 1)))
                         {
                             output->count = output->capacity == 2147483647
                                 ? -1
@@ -1141,7 +1142,7 @@ __device__ void mathblocks_geometry_dispatch(
             case 19:
                 output->rows = first->rows;
                 output->count = first->rows;
-                if (first->columns != 2 || first->rows > output->capacity)
+                if (first->columns != 2 || !mathblocks_result_fits(output, first->rows))
                 {
                     output->valid = 0;
                     break;
@@ -1150,7 +1151,8 @@ __device__ void mathblocks_geometry_dispatch(
                     result[index] = a[index];
                 break;
             case 20:
-                mathblocks_sequence_set_matrix_shape(output, first->count, 2);
+                if (!mathblocks_sequence_set_matrix_shape(output, first->count, 2))
+                    break;
                 if (first->count <= 0)
                 {
                     output->valid = 0;
@@ -1167,11 +1169,15 @@ __device__ void mathblocks_geometry_dispatch(
                 }
                 if (first->count == 1)
                 {
-                    mathblocks_sequence_set_vector_shape(output, 0);
+                    if (!mathblocks_sequence_set_vector_shape(output, 0))
+                        break;
                     break;
                 }
             {
                 int vertex_count = first->count;
+                // The points form a complete graph, so the tree has one edge per point after the first.
+                if (!mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_sub(vertex_count, 1)))
+                    break;
                 int edge_capacity = csharp2cuda_i32_div(csharp2cuda_i32_mul(vertex_count, (csharp2cuda_i32_sub(vertex_count, 1))), 2);
                 MathBlockGeometryEdge* edges = (MathBlockGeometryEdge*)scratch;
                 int edge_count = 0;
@@ -1219,7 +1225,6 @@ __device__ void mathblocks_geometry_dispatch(
                     }
                     result[csharp2cuda_i32_post_increment(selected)] = edges[index].weight;
                 }
-                mathblocks_sequence_set_vector_shape(output, selected);
                 break;
             }
         }

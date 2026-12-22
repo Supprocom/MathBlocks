@@ -311,7 +311,7 @@ static __device__ __forceinline__ long long csharp2cuda_i64_pre_decrement(long l
 static __device__ __forceinline__ long long csharp2cuda_i64_post_decrement(long long& target) { long long result = target; target = csharp2cuda_i64_sub(target, 1LL); return result; }
 #endif
 
-__device__ void mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns);
+__device__ bool mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns);
 __device__ bool mathblocks_matrix_compatible(
     const MathBlockSlot* left,
     const MathBlockSlot* right);
@@ -367,14 +367,19 @@ __device__ void mathblocks_matrix_dispatch(
     int input_count,
     MathBlockSlot* output);
 
-__device__ void mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns)
+__device__ bool mathblocks_matrix_shape(MathBlockSlot* output, int rows, int columns)
 {
     long long count = csharp2cuda_i64_mul((long long)rows, columns);
-    output->rows = rows;
-    output->columns = columns;
-    output->count = count > 2147483647LL ? -1 : csharp2cuda_i32_from_bits((unsigned int)(count));
-    if (rows <= 0 || columns <= 0 || count > (long long)(output->capacity))
-        output->valid = 0;
+    bool fits = rows > 0 && columns > 0 && mathblocks_result_fits(output, count);
+    if (threadIdx.x == 0)
+    {
+        output->rows = rows;
+        output->columns = columns;
+        output->count = count > 2147483647LL ? -1 : csharp2cuda_i32_from_bits((unsigned int)(count));
+        if (!fits)
+            output->valid = 0;
+    }
+    return fits;
 }
 
 __device__ bool mathblocks_matrix_compatible(
@@ -768,9 +773,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 0 || opcode == 10 || opcode == 22)
     {
+        if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, first->rows, first->columns);
             if (!mathblocks_matrix_compatible(first, second)) output->valid = 0;
         }
         __syncthreads();
@@ -787,9 +793,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 1)
     {
+        if (!mathblocks_matrix_shape(output, csharp2cuda_i32_add(first->rows, 1), first->columns))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, csharp2cuda_i32_add(first->rows, 1), first->columns);
             if (second->count != first->columns) output->valid = 0;
         }
         __syncthreads();
@@ -801,7 +808,8 @@ __device__ void mathblocks_matrix_dispatch(
     if (opcode == 2 || opcode == 18)
     {
         int count = opcode == 2 ? first->columns : first->rows;
-        if (thread == 0) mathblocks_set_vector_shape(output, count);
+        if (!mathblocks_set_vector_shape(output, count))
+            return;
         __syncthreads();
         for (int index = thread; output->valid && index < count; csharp2cuda_i32_add_assign(index, blockDim.x))
         {
@@ -828,9 +836,10 @@ __device__ void mathblocks_matrix_dispatch(
         bool valid_index = mathblocks_nonnegative_integer(second->scalar_value, &selected);
         int limit = opcode == 3 ? first->columns : first->rows;
         int count = opcode == 3 ? first->rows : first->columns;
+        if (!mathblocks_set_vector_shape(output, count))
+            return;
         if (thread == 0)
         {
-            mathblocks_set_vector_shape(output, count);
             if (!valid_index || selected >= limit) output->valid = 0;
         }
         __syncthreads();
@@ -843,9 +852,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 4)
     {
+        if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, first->rows, first->columns);
             if (!mathblocks_matrix_compatible(first, second) || first->rows != first->columns)
                 output->valid = 0;
         }
@@ -872,9 +882,10 @@ __device__ void mathblocks_matrix_dispatch(
     if (opcode == 5)
     {
         int size = first->count;
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, size, size);
             if (size <= 0) output->valid = 0;
         }
         __syncthreads();
@@ -890,7 +901,8 @@ __device__ void mathblocks_matrix_dispatch(
     if (opcode == 6)
     {
         int count = first->rows < first->columns ? first->rows : first->columns;
-        if (thread == 0) mathblocks_set_vector_shape(output, count);
+        if (!mathblocks_set_vector_shape(output, count))
+            return;
         __syncthreads();
         for (int index = thread; output->valid && index < count; csharp2cuda_i32_add_assign(index, blockDim.x))
             result[index] = a[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, first->columns), index)];
@@ -899,7 +911,8 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 7)
     {
-        if (thread == 0) mathblocks_set_vector_shape(output, first->count);
+        if (!mathblocks_set_vector_shape(output, first->count))
+            return;
         __syncthreads();
         for (int index = thread; output->valid && index < first->count; csharp2cuda_i32_add_assign(index, blockDim.x))
             result[index] = a[index];
@@ -920,7 +933,8 @@ __device__ void mathblocks_matrix_dispatch(
     if (opcode == 9)
     {
         int size = first->columns;
-        if (thread == 0) mathblocks_matrix_shape(output, size, size);
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         __syncthreads();
         for (int flat = thread; output->valid && flat < csharp2cuda_i32_mul(size, size); csharp2cuda_i32_add_assign(flat, blockDim.x))
         {
@@ -937,9 +951,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 11 || opcode == 23)
     {
+        if (!mathblocks_matrix_shape(output, first->count, second->count))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, first->count, second->count);
             if (first->count <= 0 || second->count <= 0 ||
                 (opcode == 11 ? a[csharp2cuda_i32_sub(first->count, 1)] != b[0] : a[0] != b[0]))
             {
@@ -968,9 +983,10 @@ __device__ void mathblocks_matrix_dispatch(
     {
         int size = 0;
         bool valid_size = mathblocks_nonnegative_integer(first->scalar_value, &size);
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, size, size);
             if (!valid_size || size <= 0 || size > 4096) output->valid = 0;
         }
         __syncthreads();
@@ -985,9 +1001,22 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 13)
     {
-        int rows = csharp2cuda_i32_mul(first->rows, second->rows);
-        int columns = csharp2cuda_i32_mul(first->columns, second->columns);
-        if (thread == 0) mathblocks_matrix_shape(output, rows, columns);
+        // Both sides are formed in 64 bits.
+        long long tall = csharp2cuda_i64_mul((long long)first->rows, second->rows);
+        long long wide = csharp2cuda_i64_mul((long long)first->columns, second->columns);
+        if (tall > 2147483647LL || wide > 2147483647LL)
+        {
+            if (thread == 0)
+            {
+                output->count = -1;
+                output->valid = 0;
+            }
+            return;
+        }
+        int rows = csharp2cuda_i32_from_bits((unsigned int)(tall));
+        int columns = csharp2cuda_i32_from_bits((unsigned int)(wide));
+        if (!mathblocks_matrix_shape(output, rows, columns))
+            return;
         __syncthreads();
         for (int flat = thread; output->valid && flat < csharp2cuda_i32_mul(rows, columns); csharp2cuda_i32_add_assign(flat, blockDim.x))
         {
@@ -1006,9 +1035,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 14)
     {
+        if (!mathblocks_set_vector_shape(output, first->rows))
+            return;
         if (thread == 0)
         {
-            mathblocks_set_vector_shape(output, first->rows);
             if (first->columns != second->count) output->valid = 0;
         }
         __syncthreads();
@@ -1025,9 +1055,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 15)
     {
+        if (!mathblocks_matrix_shape(output, first->rows, second->columns))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, first->rows, second->columns);
             if (first->columns != second->rows) output->valid = 0;
         }
         __syncthreads();
@@ -1046,7 +1077,8 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 16)
     {
-        if (thread == 0) mathblocks_matrix_shape(output, first->count, second->count);
+        if (!mathblocks_matrix_shape(output, first->count, second->count))
+            return;
         __syncthreads();
         for (int flat = thread; output->valid && flat < output->count; csharp2cuda_i32_add_assign(flat, blockDim.x))
         {
@@ -1064,9 +1096,10 @@ __device__ void mathblocks_matrix_dispatch(
         int columns = 0;
         bool valid_rows = mathblocks_nonnegative_integer(second->scalar_value, &rows);
         bool valid_columns = mathblocks_nonnegative_integer(third->scalar_value, &columns);
+        if (!mathblocks_matrix_shape(output, rows, columns))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, rows, columns);
             if (!valid_rows || !valid_columns || rows <= 0 || columns <= 0 ||
                 csharp2cuda_i64_mul((long long)rows, columns) != (long long)(first->count))
             {
@@ -1081,7 +1114,8 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 20)
     {
-        if (thread == 0) mathblocks_matrix_shape(output, first->rows, first->columns);
+        if (!mathblocks_matrix_shape(output, first->rows, first->columns))
+            return;
         __syncthreads();
         for (int index = thread; output->valid && index < first->count; csharp2cuda_i32_add_assign(index, blockDim.x))
         {
@@ -1093,9 +1127,10 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 21)
     {
+        if (!mathblocks_matrix_shape(output, 2, first->count))
+            return;
         if (thread == 0)
         {
-            mathblocks_matrix_shape(output, 2, first->count);
             if (first->count != second->count) output->valid = 0;
         }
         __syncthreads();
@@ -1127,7 +1162,8 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 25)
     {
-        if (thread == 0) mathblocks_matrix_shape(output, first->columns, first->rows);
+        if (!mathblocks_matrix_shape(output, first->columns, first->rows))
+            return;
         __syncthreads();
         for (int flat = thread; output->valid && flat < output->count; csharp2cuda_i32_add_assign(flat, blockDim.x))
         {
@@ -1162,7 +1198,8 @@ __device__ void mathblocks_matrix_dispatch(
             output->valid = 0;
             return;
         }
-        mathblocks_matrix_shape(output, size, size);
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         double norm = 0.0;
         for (int row = 0; row < size; csharp2cuda_i32_post_increment(row))
         {
@@ -1220,7 +1257,8 @@ __device__ void mathblocks_matrix_dispatch(
         }
         int size = first->rows;
         int count = first->count;
-        mathblocks_matrix_shape(output, size, size);
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         double* power = scratch;
         double* temporary = csharp2cuda_pointer_add(scratch, count);
         mathblocks_matrix_copy(a, power, count);
@@ -1255,7 +1293,8 @@ __device__ void mathblocks_matrix_dispatch(
             output->valid = 0;
             return;
         }
-        mathblocks_matrix_shape(output, size, size);
+        if (!mathblocks_matrix_shape(output, size, size))
+            return;
         double* augmented = scratch;
         double* solution = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(size, (csharp2cuda_i32_add(size, 1))));
         for (int column = 0; column < size; csharp2cuda_i32_post_increment(column))
@@ -1273,7 +1312,13 @@ __device__ void mathblocks_matrix_dispatch(
 
     if (opcode == 30)
     {
-        output->boolean_value = first->rows == first->columns && scratch != nullptr &&
+        // As every operation that needs scratch.
+        if (first->rows == first->columns && first->rows > 0 && scratch == nullptr)
+        {
+            output->valid = 0;
+            return;
+        }
+        output->boolean_value = first->rows == first->columns &&
             mathblocks_matrix_is_positive_definite(a, first->rows, scratch);
         return;
     }
@@ -1339,7 +1384,8 @@ __device__ void mathblocks_matrix_dispatch(
             output->valid = 0;
             return;
         }
-        if (opcode == 43) mathblocks_set_vector_shape(output, size);
+        if (opcode == 43 && !mathblocks_set_vector_shape(output, size))
+            return;
         mathblocks_matrix_symmetric_eigenvalues(a, size, scratch, eigenvalues);
         if (opcode == 33) output->scalar_value = eigenvalues[csharp2cuda_i32_sub(size, 1)];
         else if (opcode == 40) output->scalar_value = eigenvalues[0];
@@ -1371,12 +1417,17 @@ __device__ void mathblocks_matrix_dispatch(
                 column_mask,
                 first->rows,
                 submatrix);
-            result[csharp2cuda_i32_post_increment(output_index)] = mathblocks_matrix_determinant(
+            double minor = mathblocks_matrix_determinant(
                 submatrix,
                 first->rows,
                 work);
+            // The count is the size of the whole result.
+            if (mathblocks_result_fits(output, csharp2cuda_i64_add((long long)output_index, 1)))
+                result[output_index] = minor;
+            csharp2cuda_i32_post_increment(output_index);
         }
-        mathblocks_set_vector_shape(output, output_index);
+        if (!mathblocks_set_vector_shape(output, output_index))
+            return;
         return;
     }
 
@@ -1394,6 +1445,8 @@ __device__ void mathblocks_matrix_dispatch(
         for (int index = 0; index < first->count; csharp2cuda_i32_post_increment(index))
             if (a[index] < 0.0) output->valid = 0;
         if (!output->valid)
+            return;
+        if (opcode == 36 && !mathblocks_set_vector_shape(output, size))
             return;
         double* vector = opcode == 36 ? result : scratch;
         double* next = opcode == 36 ? scratch : csharp2cuda_pointer_add(scratch, size);
@@ -1415,7 +1468,6 @@ __device__ void mathblocks_matrix_dispatch(
         }
         if (opcode == 36)
         {
-            mathblocks_set_vector_shape(output, size);
             return;
         }
         for (int row = 0; row < size; csharp2cuda_i32_post_increment(row))
@@ -1445,7 +1497,8 @@ __device__ void mathblocks_matrix_dispatch(
             return;
         }
         int limit = csharp2cuda_i32_shl(1, size);
-        mathblocks_set_vector_shape(output, csharp2cuda_i32_sub(limit, 1));
+        if (!mathblocks_set_vector_shape(output, csharp2cuda_i32_sub(limit, 1)))
+            return;
         double* submatrix = scratch;
         double* work = csharp2cuda_pointer_add(scratch, first->count);
         for (int mask = 1; mask < limit; csharp2cuda_i32_post_increment(mask))
@@ -1551,7 +1604,8 @@ __device__ void mathblocks_matrix_dispatch(
                 product[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, retained), column)] = sum;
             }
         }
-        mathblocks_matrix_shape(output, retained, retained);
+        if (!mathblocks_matrix_shape(output, retained, retained))
+            return;
         for (int index = 0; index < csharp2cuda_i32_mul(retained, retained); csharp2cuda_i32_post_increment(index))
         {
             result[index] = leading[index] - product[index];
@@ -1568,7 +1622,8 @@ __device__ void mathblocks_matrix_dispatch(
             output->valid = 0;
             return;
         }
-        mathblocks_set_vector_shape(output, size);
+        if (!mathblocks_set_vector_shape(output, size))
+            return;
         if (!mathblocks_matrix_try_solve(a, b, size, scratch, result))
             output->valid = 0;
         return;
