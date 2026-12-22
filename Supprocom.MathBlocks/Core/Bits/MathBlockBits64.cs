@@ -12,6 +12,10 @@ internal static class MathBlockBits64
     public const ulong SignMask = 0x8000_0000_0000_0000ul;
     public const int ExponentShift = 52;
     public const int Bias = 1023;
+    // The exponent field with every bit set: the number is an infinity or a NaN.
+    public const int ExponentFieldMax = 0x7ff;
+    public const ulong HalfBits = 0x3fe0_0000_0000_0000ul;
+    public const ulong OneBits = 0x3ff0_0000_0000_0000ul;
     public const ulong ExponentMask = 0x7ff0_0000_0000_0000ul;
     public const ulong MantissaMask = 0x000f_ffff_ffff_fffful;
     public const ulong QuietNaNBit = 0x0008_0000_0000_0000ul;
@@ -154,7 +158,7 @@ internal static class MathBlockBits64
         var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
         if (exponent < 0)
             return FromBits(bits & SignMask);
-        if (exponent >= 52)
+        if (exponent >= ExponentShift)
             return value;
         var fractionMask = (1ul << (52 - exponent)) - 1ul;
         return FromBits(bits & ~fractionMask);
@@ -164,7 +168,7 @@ internal static class MathBlockBits64
     {
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
-        if (exponent >= 52)
+        if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0ul;
         if (exponent < 0)
@@ -186,14 +190,14 @@ internal static class MathBlockBits64
     {
         var bits = ToBits(value);
         var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
-        if (exponent >= 52)
+        if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0ul;
         if (exponent < 0)
         {
             if ((bits & MagnitudeMask) == 0ul)
                 return value;
-            return FromBits(negative ? SignMask : 0x3ff0_0000_0000_0000ul);
+            return FromBits(negative ? SignMask : OneBits);
         }
 
         var unit = 1ul << (52 - exponent);
@@ -210,12 +214,12 @@ internal static class MathBlockBits64
         var bits = ToBits(value);
         var sign = bits & SignMask;
         var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
-        if (exponent >= 52)
+        if (exponent >= ExponentShift)
             return value;
         if (exponent < 0)
         {
             // Below 0.5 and exactly 0.5 the result is zero (0 is even); above 0.5 and below 1 it is 1.
-            return FromBits(exponent == -1 && (bits & MagnitudeMask) > 0x3fe0_0000_0000_0000ul ? sign | 0x3ff0_0000_0000_0000ul : sign);
+            return FromBits(exponent == -1 && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
         }
 
         var unit = 1ul << (52 - exponent);
@@ -234,7 +238,7 @@ internal static class MathBlockBits64
     {
         var magnitude = ToBits(value) & MagnitudeMask;
         var field = (int)(magnitude >> ExponentShift);
-        if (field == 0x7ff)
+        if (field == ExponentFieldMax)
             return int.MaxValue;
         if (field != 0)
             return field - Bias;

@@ -12,6 +12,8 @@ internal static class MathBlockBits32
     public const uint SignMask = 0x8000_0000u;
     public const int ExponentShift = 23;
     public const int Bias = 127;
+    // The binary exponent of the smallest subnormal value.
+    public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
     public const uint ExponentMask = 0x7f80_0000u;
     public const uint MantissaMask = 0x007f_ffffu;
     public const uint QuietNaNBit = 0x0040_0000u;

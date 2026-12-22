@@ -245,7 +245,9 @@ internal sealed class MathBlockExactAccumulator
         while (((value[chunk] >> bit) & 1L) == 0L)
             bit--;
         var most = BaseExponent + 32 * chunk + bit;
-        var least = most - 23 < -149 ? -149 : most - 23;
+        var least = most - MathBlockBits32.ExponentShift < MathBlockBits32.SmallestSubnormalExponent
+            ? MathBlockBits32.SmallestSubnormalExponent
+            : most - MathBlockBits32.ExponentShift;
         var count = most - least + 1;
         var significand = count > 0 ? Bits(value, least, count) : 0L;
         var round = Bits(value, least - 1, 1) != 0L;
