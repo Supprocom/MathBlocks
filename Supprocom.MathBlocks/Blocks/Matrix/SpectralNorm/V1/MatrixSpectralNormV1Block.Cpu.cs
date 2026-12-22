@@ -14,6 +14,7 @@ public static partial class MathBlockAdvanced
     // its budget, and the result is then NaN.
     internal static float SpectralNorm(MathBlockMatrix matrix, MathBlockDomainContext domain, out bool nonconverged)
     {
+        ArgumentNullException.ThrowIfNull(matrix);
         nonconverged = false;
         // Large entries are scaled down, and the norm is scaled back.
         var scale = MathBlockLinearAlgebra.PowerOfTwoScale(matrix.Span, MathBlockLinearAlgebra.GramScaleLimit);
