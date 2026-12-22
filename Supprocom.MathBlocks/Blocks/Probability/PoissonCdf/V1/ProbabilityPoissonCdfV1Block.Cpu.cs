@@ -10,8 +10,13 @@ public static partial class MathBlockAdvanced
         // rises with the index up to the rate and falls after it. The exponent expression is PoissonPmf's.
         if (rate == 0f)
             return 1f;
+        // The sum to a negative count has no terms; a negative or non-finite rate has no value.
+        if (count < 0)
+            return 0f;
+        if (!float.IsFinite(rate) || rate < 0f)
+            return float.NaN;
         var logRate = Math.Log(rate);
-        float Exponent(int index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
+        float Exponent(long index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1f);
         var peak = rate < count ? (int)rate : count;
         if (Exponent(peak) < -104f)
             return 0f;
@@ -27,7 +32,8 @@ public static partial class MathBlockAdvanced
         }
 
         var sum = 0f;
-        for (var index = first; index <= count; index++)
+        // A 64-bit counter, as on the device.
+        for (long index = first; index <= count; index++)
         {
             var exponent = Exponent(index);
             if (index > rate && exponent < -104f)
