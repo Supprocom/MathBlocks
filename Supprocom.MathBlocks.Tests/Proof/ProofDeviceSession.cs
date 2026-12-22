@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -13,6 +14,11 @@ internal sealed class ProofDeviceSession : IDisposable
     private const int Block = 256;
     private const int MaximumGrid = 65_535;
 
+    // The package's NVRTC wrapper for the architecture of the device; with fusedMultiplyAdd true it passes NVRTC's own defaults (--fmad=true, --prec-div=true, --prec-sqrt=true).
+    private static readonly MethodInfo CompileWithContraction = typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
+        .GetMethod("CompilePtx", BindingFlags.Static | BindingFlags.Public, [typeof(string), typeof(string), typeof(bool)])!;
+
     private readonly List<ulong> buffers = [];
     private readonly List<IntPtr> host = [];
     private readonly IntPtr module;
@@ -22,6 +28,14 @@ internal sealed class ProofDeviceSession : IDisposable
     {
         Driver.Initialize();
         var ptx = MathBlockCudaDeviceModule.CompilePtx(source, name);
+        Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
+    }
+
+    /// <summary>Compiles the consumer source after the device module with the given fused multiply-add setting (NVRTC's default is on) and loads the result.</summary>
+    internal ProofDeviceSession(string source, string name, bool fusedMultiplyAdd)
+    {
+        Driver.Initialize();
+        var ptx = (byte[])CompileWithContraction.Invoke(null, [MathBlockCudaDeviceModule.ComposeSource(source), name, fusedMultiplyAdd])!;
         Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
     }
 
@@ -57,6 +71,24 @@ internal sealed class ProofDeviceSession : IDisposable
         {
             Marshal.FreeHGlobal(staging);
         }
+    }
+
+    /// <summary>Allocates a device buffer that holds the given device pointers, for a kernel that takes an array of pointers.</summary>
+    internal ulong UploadPointers(params ulong[] pointers)
+    {
+        var device = Allocate((long)pointers.Length * sizeof(ulong));
+        var staging = Marshal.AllocHGlobal(pointers.Length * sizeof(ulong));
+        try
+        {
+            for (var index = 0; index < pointers.Length; index++)
+                Marshal.WriteInt64(staging, index * sizeof(ulong), unchecked((long)pointers[index]));
+            Driver.Require(Driver.cuMemcpyHtoD(device, staging, new UIntPtr((ulong)pointers.Length * sizeof(ulong))), "cuMemcpyHtoD");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(staging);
+        }
+        return device;
     }
 
     /// <summary>Copies the first <paramref name="count"/> single-precision values of the device buffer back, as their bits (32 bits each, widened).</summary>
