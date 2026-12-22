@@ -342,7 +342,13 @@ public static partial class MathBlockFormulaInterchange
     {
         if (frames.Count != 0)
         {
-            frames.Peek().Children.Add(element);
+            var parent = frames.Peek();
+            parent.Children.Add(element);
+            if (string.Equals(element.LocalName, "sep", StringComparison.Ordinal) &&
+                string.Equals(element.NamespaceName, MathMlNamespace, StringComparison.Ordinal))
+            {
+                parent.SeparatorOffsets.Add(parent.Text.Length);
+            }
             return;
         }
         if (root is not null)
@@ -1312,8 +1318,12 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
     private static float ParseFormulaDouble(FormulaXmlElement element)
     {
-        if (element.Children.Length != 0)
+        if (element.Children.Length != 0 &&
+            !(IsFormulaElement(element, "cn", MathMlNamespace) &&
+              element.Children.All(child => IsFormulaElement(child, "sep", MathMlNamespace) && child.Children.Length == 0)))
+        {
             throw new FormatException("A formula number is invalid.");
+        }
         if (IsFormulaElement(element, "OMF", OpenMathNamespace))
         {
             RequireNoFormulaChildrenOrText(element);
@@ -1336,11 +1346,18 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         }
         var text = element.Text.Trim();
         if (IsFormulaElement(element, "OMI", OpenMathNamespace))
-            return ParseFormulaArbitraryInteger(text, "An OpenMath formula integer is invalid.");
+            return ParseOpenMathInteger(element.Text);
         if (!IsFormulaElement(element, "cn", MathMlNamespace))
             throw new FormatException("A formula number is invalid.");
         var type = GetFormulaAttribute(element, "type") ?? "real";
         var baseText = GetFormulaAttribute(element, "base");
+        var isENotation = string.Equals(type, "e-notation", StringComparison.Ordinal);
+        var isRational = string.Equals(type, "rational", StringComparison.Ordinal);
+        if (element.Children.Length != 0 && !isENotation && !isRational)
+        {
+            throw new FormatException(
+                $"The separator <sep/> is used only by e-notation and rational numbers, not by the type '{type}' (text '{string.Join("<sep/>", element.TextParts)}').");
+        }
         if (baseText is not null)
         {
             var radix = ParseFormulaRadix(baseText, text);
@@ -1354,6 +1371,10 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
                 return ParseFormulaRadixNumber(text, radix, string.Equals(type, "real", StringComparison.Ordinal), baseText);
             }
         }
+        if (isENotation)
+            return ParseENotation(element.TextParts, element.Children.Length);
+        if (isRational)
+            return ParseRational(element.TextParts, element.Children.Length);
         if (string.Equals(type, "hexdouble", StringComparison.Ordinal))
             return ParseFormulaHexDouble(text);
         if (string.Equals(type, "integer", StringComparison.Ordinal))
@@ -1392,49 +1413,168 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         return digit >= 0 && digit < radix ? digit : -1;
     }
 
-    /// <summary>Reads an integer or real number written in the given base and rounds the exact value once to a 32-bit float, ties to even.</summary>
-    private static float ParseFormulaRadixNumber(string text, int radix, bool allowFraction, string baseText)
+    private static bool TryReadRadixDigits(
+        string text,
+        int radix,
+        bool allowFraction,
+        out bool negative,
+        out List<int> digits,
+        out int fractionDigits)
     {
-        var failure = $"A Content MathML number is invalid: text '{text}' is not a {(allowFraction ? "real" : "integer")} number in base {radix} (base attribute '{baseText}').";
+        negative = false;
+        digits = new List<int>(text.Length);
+        fractionDigits = 0;
         var position = 0;
-        var negative = false;
         if (text.Length > 0 && text[0] is '+' or '-')
         {
             negative = text[0] == '-';
             position = 1;
         }
-        var digits = new List<int>(text.Length);
-        var fractionDigits = 0;
         var seenPoint = false;
-        var integerDigitCount = 0;
         for (; position < text.Length; position++)
         {
             var character = text[position];
             if (character == '.' && allowFraction && !seenPoint)
             {
-                if (integerDigitCount == 0)
-                    throw new FormatException(failure);
                 seenPoint = true;
                 continue;
             }
             var digit = RadixDigit(character, radix);
             if (digit < 0)
-                throw new FormatException(failure);
+                return false;
             digits.Add(digit);
             if (seenPoint)
                 fractionDigits++;
-            else
-                integerDigitCount++;
         }
-        if (integerDigitCount == 0 || (seenPoint && fractionDigits == 0))
-            throw new FormatException(failure);
+        return digits.Count > 0;
+    }
+
+    /// <summary>Reads an integer or real number written in the given base and rounds the exact value once to a 32-bit float, ties to even.</summary>
+    private static float ParseFormulaRadixNumber(string text, int radix, bool allowFraction, string baseText)
+    {
+        if (!TryReadRadixDigits(text, radix, allowFraction, out var negative, out var digits, out var fractionDigits))
+        {
+            throw new FormatException(
+                $"A Content MathML number is invalid: text '{text}' is not a {(allowFraction ? "real" : "integer")} number in base {radix} (base attribute '{baseText}').");
+        }
+        return RoundDigits(digits, fractionDigits, radix, negative, allowFraction, text, baseText);
+    }
+
+    private static float RoundDigits(
+        List<int> digits,
+        int fractionDigits,
+        int radix,
+        bool negative,
+        bool keepNegativeZero,
+        string text,
+        string baseText)
+    {
         var start = 0;
         while (start < digits.Count && digits[start] == 0)
             start++;
         if (start == digits.Count)
-            return negative && allowFraction ? -0f : 0f;
+            return negative && keepNegativeZero ? -0f : 0f;
         var bits = RoundRadixValue(digits, start, digits.Count - start, fractionDigits, radix, text, baseText);
         return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
+    }
+
+    private static float ParseENotation(string[] parts, int separators)
+    {
+        var shown = string.Join("<sep/>", parts);
+        if (separators != 1)
+        {
+            throw new FormatException(
+                $"An e-notation number needs one <sep/> between its significand and its exponent (text '{shown}').");
+        }
+        var significand = parts[0].Trim();
+        var exponentText = parts[1].Trim();
+        if (!TryReadRadixDigits(significand, 10, true, out var negative, out var digits, out var fractionDigits))
+        {
+            throw new FormatException(
+                $"An e-notation number is invalid: the significand '{significand}' is not a real number (text '{shown}').");
+        }
+        if (!BigInteger.TryParse(exponentText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent))
+        {
+            throw new FormatException(
+                $"An e-notation number is invalid: the exponent '{exponentText}' is not an integer (text '{shown}').");
+        }
+        var limit = new BigInteger(1_000_000_000);
+        var clamped = (int)BigInteger.Min(limit, BigInteger.Max(-limit, exponent));
+        return RoundDigits(digits, fractionDigits - clamped, 10, negative, true, shown, "10");
+    }
+
+    private static float ParseRational(string[] parts, int separators)
+    {
+        var shown = string.Join("<sep/>", parts);
+        if (separators != 1)
+        {
+            throw new FormatException(
+                $"A rational number needs two parts separated by one <sep/> (text '{shown}').");
+        }
+        var numeratorText = parts[0].Trim();
+        var denominatorText = parts[1].Trim();
+        if (!BigInteger.TryParse(numeratorText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var numerator))
+        {
+            throw new FormatException(
+                $"A rational number is invalid: the numerator '{numeratorText}' is not an integer (text '{shown}').");
+        }
+        if (!BigInteger.TryParse(denominatorText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var denominator))
+        {
+            throw new FormatException(
+                $"A rational number is invalid: the denominator '{denominatorText}' is not an integer (text '{shown}').");
+        }
+        if (denominator.IsZero)
+            throw new FormatException($"A rational number is invalid: the denominator is zero (text '{shown}').");
+        if (numerator.IsZero)
+            return 0f;
+        var negative = (numerator.Sign < 0) != (denominator.Sign < 0);
+        var bits = RequireFiniteSingle(RoundRatio(BigInteger.Abs(numerator), BigInteger.Abs(denominator)), shown, "10");
+        return BitConverter.Int32BitsToSingle(negative ? bits | int.MinValue : bits);
+    }
+
+    /// <summary>
+    /// Reads an OpenMath integer as the OpenMath schema writes it: an optional minus sign, then decimal digits or x and hexadecimal digits
+    /// (0-9, A-F), with white space allowed between the digits. The exact value is rounded once to a 32-bit float.
+    /// </summary>
+    private static float ParseOpenMathInteger(string content)
+    {
+        var text = content.Trim(' ', '\t', '\r', '\n');
+        var failure = $"An OpenMath formula integer is invalid: '{text}' is not a decimal integer or x followed by hexadecimal digits 0-9 and A-F.";
+        var position = 0;
+        var negative = false;
+        if (text.Length > 0 && text[0] is '-' or '+')
+        {
+            negative = text[0] == '-';
+            position = 1;
+        }
+        var hexadecimal = position < text.Length && text[position] == 'x';
+        if (hexadecimal)
+            position++;
+        var digits = new List<int>(text.Length);
+        for (; position < text.Length; position++)
+        {
+            var character = text[position];
+            if (character is ' ' or '\t' or '\r' or '\n')
+                continue;
+            var digit = character is >= '0' and <= '9'
+                ? character - '0'
+                : hexadecimal && character is >= 'A' and <= 'F'
+                    ? character - 'A' + 10
+                    : -1;
+            if (digit < 0)
+                throw new FormatException(failure);
+            digits.Add(digit);
+        }
+        if (digits.Count == 0)
+            throw new FormatException(failure);
+        try
+        {
+            return RoundDigits(digits, 0, hexadecimal ? 16 : 10, negative, false, text, hexadecimal ? "16" : "10");
+        }
+        catch (FormatException exception)
+        {
+            throw new FormatException($"An OpenMath formula integer is invalid: {exception.Message}", exception);
+        }
     }
 
     private static int RoundRadixValue(
@@ -1462,12 +1602,19 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
             if (lowEstimate > 130)
             {
                 throw new FormatException(
-                    $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
+                    $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
             }
             if (highEstimate < -160)
                 return 0;
             if (tail == 0)
-                return RequireFiniteSingle(RoundRatio(head, BigInteger.Pow(radix, fractionDigits)), text, baseText);
+            {
+                return RequireFiniteSingle(
+                    fractionDigits >= 0
+                        ? RoundRatio(head, BigInteger.Pow(radix, fractionDigits))
+                        : RoundRatio(head * BigInteger.Pow(radix, -fractionDigits), BigInteger.One),
+                    text,
+                    baseText);
+            }
             BigInteger numeratorLow;
             BigInteger numeratorHigh;
             BigInteger denominator;
@@ -1501,7 +1648,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (bits == SingleInfinityBits)
         {
             throw new FormatException(
-                $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
+                $"A number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
         }
         return bits;
     }
@@ -1721,15 +1868,29 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         public FormulaXmlAttribute[] Attributes { get; }
         public List<FormulaXmlElement> Children { get; } = [];
         public StringBuilder Text { get; } = new();
+        public List<int> SeparatorOffsets { get; } = [];
 
-        public FormulaXmlElement Complete() => new(
-            LocalName,
-            NamespaceName,
-            ContentDictionaryBase,
-            ContentDictionaryGroup,
-            Attributes,
-            Children.ToArray(),
-            Text.ToString());
+        public FormulaXmlElement Complete()
+        {
+            var text = Text.ToString();
+            var parts = new string[SeparatorOffsets.Count + 1];
+            var start = 0;
+            for (var index = 0; index < SeparatorOffsets.Count; index++)
+            {
+                parts[index] = text[start..SeparatorOffsets[index]];
+                start = SeparatorOffsets[index];
+            }
+            parts[^1] = text[start..];
+            return new FormulaXmlElement(
+                LocalName,
+                NamespaceName,
+                ContentDictionaryBase,
+                ContentDictionaryGroup,
+                Attributes,
+                Children.ToArray(),
+                text,
+                parts);
+        }
     }
 
     private sealed record FormulaXmlElement(
@@ -1739,7 +1900,8 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         string? ContentDictionaryGroup,
         FormulaXmlAttribute[] Attributes,
         FormulaXmlElement[] Children,
-        string Text);
+        string Text,
+        string[] TextParts);
 
     private readonly record struct FormulaXmlAttribute(
         string LocalName,
