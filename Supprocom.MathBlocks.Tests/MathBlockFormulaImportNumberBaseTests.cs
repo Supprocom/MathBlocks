@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Numerics;
+using System.Reflection;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -304,6 +306,108 @@ public sealed class MathBlockFormulaImportNumberBaseTests
             Assert.True(
                 expected.Value == BitConverter.SingleToInt32Bits(value),
                 $"base {radix} text '{text}': expected {BitConverter.Int32BitsToSingle(expected.Value):R}, imported {value:R}");
+        }
+    }
+
+    // Base 10 does not go through the number reader for bases, so the reader is called directly and compared with float.Parse.
+    private static readonly Func<string, int, bool, string, float> ReadInBase = typeof(MathBlockFormulaInterchange)
+        .GetMethod("ParseFormulaRadixNumber", BindingFlags.NonPublic | BindingFlags.Static)!
+        .CreateDelegate<Func<string, int, bool, string, float>>();
+
+    private static void AssertReadsAsFloatParse(string text)
+    {
+        var expected = float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        if (!float.IsFinite(expected))
+        {
+            _ = Assert.Throws<FormatException>(() => ReadInBase(text, 10, true, "10"));
+            return;
+        }
+        var value = ReadInBase(text, 10, true, "10");
+        Assert.True(
+            BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(value),
+            $"text '{text}': expected {expected:R}, read {value:R}");
+    }
+
+    private static string RandomDigits(Random random, int radix, int length)
+    {
+        var text = new char[length];
+        for (var index = 0; index < length; index++)
+            text[index] = DigitCharacters[random.Next(radix)];
+        return new string(text);
+    }
+
+    // The exact digits of the half-way point above the float of these bits; above the largest float it is half way to 2^128.
+    private static string HalfwayText(int bits, int radix, int significant)
+    {
+        var (numerator, denominator) = ExactRatio(BitConverter.Int32BitsToSingle(bits));
+        var upper = bits == 0x7F7FFFFF
+            ? (Numerator: BigInteger.One << 128, Denominator: BigInteger.One)
+            : ExactRatio(BitConverter.Int32BitsToSingle(bits + 1));
+        var (text, ends) = Digits(
+            (numerator * upper.Denominator) + (upper.Numerator * denominator), 2 * denominator * upper.Denominator, radix, significant);
+        if (!ends)
+            return text;
+        var exact = text.TrimEnd('0');
+        return exact[^1] == '.' ? exact + "0" : exact;
+    }
+
+    /// <summary>Verifies the number reader in base 10 against float.Parse, which rounds a text of any length correctly.</summary>
+    [Fact]
+    public void BaseTenReadingMatchesFloatParse()
+    {
+        var random = new Random(20261224);
+        for (var round = 0; round < 3000; round++)
+        {
+            var text = RandomDigits(random, 10, random.Next(1, 45));
+            if (round % 3 != 0)
+                text += "." + new string('0', random.Next(0, 50)) + RandomDigits(random, 10, random.Next(1, 90));
+            AssertReadsAsFloatParse(text);
+        }
+        // 0 gives half the smallest subnormal and 1 the next half-way point; the last gives half a unit above the largest float
+        int[] ends = [0, 1, 2, 0x007FFFFF, 0x00800000, 0x3F800000, 0x4B7FFFFF, 0x7F7FFFFE, 0x7F7FFFFF];
+        for (var round = 0; round < 600; round++)
+        {
+            var bits = round < ends.Length ? ends[round] : random.Next(0, 0x7F7FFFFF);
+            var exact = HalfwayText(bits, 10, 400);
+            AssertReadsAsFloatParse(exact);
+            AssertReadsAsFloatParse(exact + "1");
+            AssertReadsAsFloatParse(exact + new string('0', 500) + "1");
+            AssertReadsAsFloatParse(exact + new string('0', 500));
+            var shortened = exact.TrimEnd('0');
+            if (shortened[^1] != '.')
+                AssertReadsAsFloatParse(shortened[..^1].TrimEnd('.'));
+        }
+        // the largest float, the values around half a unit above it, and 2^128
+        AssertReadsAsFloatParse("340282346638528859811704183484516925440");
+        AssertReadsAsFloatParse("340282356779733661637539395458142568447");
+        AssertReadsAsFloatParse("340282356779733661637539395458142568448");
+        AssertReadsAsFloatParse("340282366920938463463374607431768211456");
+    }
+
+    /// <summary>Verifies texts of 100,000 digits in bases 2, 10, 16 and 36, at and just above a half-way point and with random digits.</summary>
+    [Fact]
+    public void TextsOfAHundredThousandDigitsAreRoundedExactly()
+    {
+        const int length = 100_000;
+        var random = new Random(20261225);
+        var tie = HalfwayText(0x3F800000, 10, 40);
+        AssertReadsAsFloatParse(tie + new string('0', length));
+        AssertReadsAsFloatParse(tie + new string('0', length) + "1");
+        AssertReadsAsFloatParse("1." + RandomDigits(random, 10, length));
+        foreach (var radix in new[] { 2, 16, 36 })
+        {
+            var exact = HalfwayText(0x3F800000, radix, 40).TrimEnd('0');
+            foreach (var text in new[]
+            {
+                exact + new string('0', length),
+                exact + new string('0', length) + "1",
+                "1." + RandomDigits(random, radix, length)
+            })
+            {
+                var expected = ExactNearestSingle(text, radix);
+                var value = ImportNumber($" type=\"real\" base=\"{radix}\"", text);
+                Assert.Equal(expected!.Value, BitConverter.SingleToInt32Bits(value));
+            }
         }
     }
 

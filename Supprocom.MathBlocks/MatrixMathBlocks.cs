@@ -86,7 +86,7 @@ public static partial class MathBlockLinearAlgebra
     internal static float PowerOfTwoScale(ReadOnlySpan<float> values, int limit)
     {
         var largest = 0f;
-        foreach (var value in values)
+        foreach (ref readonly var value in values)
         {
             var magnitude = Math.Abs(value);
             if (magnitude > largest || float.IsNaN(magnitude))
