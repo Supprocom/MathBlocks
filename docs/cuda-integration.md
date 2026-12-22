@@ -106,6 +106,22 @@ A compiled CUDA program sizes its outputs from its prototype inputs; an executio
 
 On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 
+## Flush to zero
+
+Every MathBlocks CUDA source text opens with a check that refuses a compile with flush-to-zero on: `--ftz=true`, or
+`--use_fast_math`, which turns it on. Flushing turns a result below the smallest normal float into 0, so it no longer matches
+CoreCLR. Under NVRTC the compile stops with `#error` and the message "MathBlocks: --ftz=true is on ...". nvcc does not define
+`__CUDA_FTZ`, so there the check is a call to a function that does not exist, which ends the build in ptxas or in the device
+link ("Unresolved extern function MathBlocks_compile_with_ftz_false_or_define_MATHBLOCKS_ALLOW_FLUSH_TO_ZERO"). Compile with
+`--ftz=false` (after `--use_fast_math` if you use it), or define `MATHBLOCKS_ALLOW_FLUSH_TO_ZERO` to accept flushing, either
+as a compiler option or with a `#define` line that comes before our text. A define after our text is too late: the check has
+already run.
+
+```
+nvrtc/nvcc option:   --define-macro=MATHBLOCKS_ALLOW_FLUSH_TO_ZERO   (nvcc: -DMATHBLOCKS_ALLOW_FLUSH_TO_ZERO)
+or in the source:    #define MATHBLOCKS_ALLOW_FLUSH_TO_ZERO          // first line, then MathBlocks' text, then your kernel
+```
+
 ## Fingerprints
 
 Each operation fingerprint binds its identity, version, family, opcode, arity,
