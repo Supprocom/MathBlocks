@@ -180,7 +180,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         var key = MathBlockCudaTestModuleCache.Key(KernelSource, name, MathBlockDomainOptions.Default, MathBlockCudaTestModuleCache.DeviceCompileOptions());
         return modules.GetOrLoad(key, () =>
         {
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(KernelSource, name);
+            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, name);
             CudaDriver.Require(CudaDriver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
             CudaDriver.Require(CudaDriver.cuModuleGetFunction(out var function, module, "base_opcode_dispatch"), "cuModuleGetFunction");
             return (module, function);
