@@ -427,11 +427,11 @@ public sealed partial class MathBlockCudaWorkerTests
             ["matrix.perron-vector/10001-iterations"] = () => SampleWithIterations("matrix.perron-vector", 10_001f),
             ["matrix.spectral-norm/10000-iterations"] = () => SampleWithIterations("matrix.spectral-norm", 10_000f),
             ["matrix.spectral-norm/10001-iterations"] = () => SampleWithIterations("matrix.spectral-norm", 10_001f),
-            // A square in the Gram matrix overflows, so both sides give an invalid scalar (CoreCLR gave a valid 0).
-            ["matrix.spectral-norm/gram-overflow-2x2"] = () => Standalone(
-                "matrix.spectral-norm", MatrixValue(2, 2, 21.808109993025802f, -1E-16f, 2.0261677264706863f, 3.4e38f), MathBlockValue.Scalar(32f)),
-            ["matrix.spectral-norm/gram-overflow-5x5"] = () => Standalone(
-                "matrix.spectral-norm", MatrixValue(5, 5, -1.4934540366773823f, -724.1384810885675f, -110f, -2.03e31f, -736.1104387680798f, -4.29484363142549f, 8.33e27f, 4.722841828411625f, 0.09556606759165165f, -39f, 0.04059996335593041f, -0.5318688056945957f, 8.84e21f, -740.769435392698f, -20.097659664810053f, -739.8147664805746f, 0.9999956274522844f, 2.7099982004438914f, 4.192299232855897f, -4.39e22f, 3.6241968239171687f, 3.82e27f, -750.0798031522245f, 59.5f, -5.7572465458520234f), MathBlockValue.Scalar(32f)),
+            // The norm itself is above float.MaxValue, so both sides give an invalid scalar.
+            ["matrix.spectral-norm/norm-overflow-2x2"] = () => Standalone(
+                "matrix.spectral-norm", MatrixValue(2, 2, 3.4e38f, 3.4e38f, 3.4e38f, 3.4e38f), MathBlockValue.Scalar(32f)),
+            ["matrix.spectral-norm/norm-overflow-5x5"] = () => Standalone(
+                "matrix.spectral-norm", MatrixValue(5, 5, Enumerable.Repeat(3.4e38f, 25).ToArray()), MathBlockValue.Scalar(32f)),
             // An operation that consumes an always-invalid node is invalid too.
             ["combinatorics.nonempty-subset-sums/consumed"] = () =>
             {
