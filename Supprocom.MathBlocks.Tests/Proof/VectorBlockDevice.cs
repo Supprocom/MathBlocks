@@ -54,7 +54,7 @@ internal sealed class VectorBlockDevice : IDisposable
     internal VectorBlockDevice()
     {
         VectorBlockDriver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "proof-vector-blocks.cu");
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out function, module, KernelName), "cuModuleGetFunction");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
