@@ -214,6 +214,24 @@ public sealed class MathBlockDoubleValueTests
         }
     }
 
+    /// <summary>Verifies a header written as valid in Double precision reads back as valid.</summary>
+    [Fact]
+    public void ADoubleHeaderWrittenAsValidReadsAsValid()
+    {
+        var arena = Marshal.AllocHGlobal(MathBlockCudaSlotLayout.Size);
+        try
+        {
+            Clear(arena, MathBlockCudaSlotLayout.Size);
+            var type = MathBlockType.Scalar();
+            MathBlockCudaValueCodec.WriteHeader(arena, 0, 0, 0, 0, type, true, MathBlockPrecision.Double);
+            Assert.True(MathBlockCudaValueCodec.ReadValue(arena, 0, -1, type, MathBlockPrecision.Double).IsValid);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(arena);
+        }
+    }
+
     /// <summary>Verifies a float value still goes through the codec with the float bytes.</summary>
     [Fact]
     public void SingleValuesStillRoundTripThroughTheCodecAsFloats()

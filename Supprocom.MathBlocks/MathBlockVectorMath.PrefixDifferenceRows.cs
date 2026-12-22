@@ -182,9 +182,11 @@ public static partial class MathBlockVectorMath
         var gap = -1;
         var computed = 0;
 
-        for (var tileFirst = first; tileFirst <= last; tileFirst += PrefixTileRows)
+        // A 64-bit counter: the step past the last row can exceed int.MaxValue.
+        for (long nextTile = first; nextTile <= last; nextTile += PrefixTileRows)
         {
-            var tileLast = Math.Min(last, tileFirst + PrefixTileRows - 1);
+            var tileFirst = (int)nextTile;
+            var tileLast = (int)Math.Min(last, nextTile + PrefixTileRows - 1);
             var needed = tileLast + highReach + 1;
             if (computed < needed)
             {

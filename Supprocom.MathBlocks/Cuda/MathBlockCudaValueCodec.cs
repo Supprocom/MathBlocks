@@ -141,7 +141,19 @@ public static class MathBlockCudaValueCodec
         ulong scratchPointer,
         int capacity,
         MathBlockType type,
-        bool valid)
+        bool valid) =>
+        WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, capacity, type, valid, MathBlockPrecision.Single);
+
+    /// <summary>Writes the header of a slot of a precision: the valid flag goes where that precision reads it.</summary>
+    public static unsafe void WriteHeader(
+        IntPtr arena,
+        int slotOffset,
+        ulong payloadPointer,
+        ulong scratchPointer,
+        int capacity,
+        MathBlockType type,
+        bool valid,
+        MathBlockPrecision precision)
     {
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
@@ -150,7 +162,7 @@ public static class MathBlockCudaValueCodec
         {
             DataPointer = payloadPointer,
             ScratchPointer = scratchPointer,
-            Valid = valid ? 1 : 0,
+            Valid = valid && precision == MathBlockPrecision.Single ? 1 : 0,
             Rows = type.Rows,
             Columns = GetColumns(type),
             Count = type.Kind is MathBlockValueKind.Matrix or MathBlockValueKind.ComplexMatrix &&
@@ -163,6 +175,8 @@ public static class MathBlockCudaValueCodec
             Capacity = capacity
         };
         *(MathBlockCudaSlotDescriptor*)((byte*)arena + slotOffset) = slot;
+        if (valid && precision == MathBlockPrecision.Double)
+            *(int*)((byte*)arena + slotOffset + MathBlockCudaSlotLayout.DoubleValidOffset) = 1;
     }
 
     // The header count of a matrix slot is rows * columns. A matrix whose shape is known only at run time (matrix.identity@1,

@@ -776,7 +776,8 @@ internal static unsafe class SequencePathModule
             MathBlockSlot* series = Cuda.ReadOnly(inputs[0]);
             MathBlockSlot* presence = Cuda.ReadOnly(inputs[1]);
             int count = series->count;
-            mathblocks_sequence_set_vector_shape(output, count);
+            if (!mathblocks_sequence_set_vector_shape(output, count))
+                return;
             if (input_count != (sibling ? 4 : 5) + parameter_count)
                 output->valid = 0;
             for (int index = 0; output->valid && index < input_count; index++)
