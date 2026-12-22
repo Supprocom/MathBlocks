@@ -1107,52 +1107,84 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         string text,
         string baseText)
     {
-        // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
-        // upper bound given by the first K digits round to the same float, every longer text rounds to it too; otherwise K doubles.
+        // The value is M * radix^(-fractionDigits), M being the significant digits. The first 64 of them give a lower and an upper
+        // bound, and rounding is monotonic: when both bounds round to the same float, so does the whole text. Otherwise the text
+        // is compared with the half-way point between the two floats.
         var log2Radix = Math.Log2(radix);
         var count = Math.Min(significant, 64);
-        while (true)
+        var tail = significant - count;
+        var head = BigInteger.Zero;
+        for (var index = 0; index < count; index++)
+            head = (head * radix) + digits[start + index];
+        var scale = tail - fractionDigits;
+        var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
+        var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
+        if (lowEstimate > 130)
         {
-            var tail = significant - count;
-            var head = BigInteger.Zero;
-            for (var index = 0; index < count; index++)
-                head = (head * radix) + digits[start + index];
-            var scale = tail - fractionDigits;
-            var lowEstimate = BigInteger.Log(head, 2) + (scale * log2Radix);
-            var highEstimate = BigInteger.Log(head + BigInteger.One, 2) + (scale * log2Radix);
-            if (lowEstimate > 130)
-            {
-                throw new FormatException(
-                    $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
-            }
-            if (highEstimate < -160)
-                return 0;
-            if (tail == 0)
-                return RequireFiniteSingle(RoundRatio(head, BigInteger.Pow(radix, fractionDigits)), text, baseText);
-            BigInteger numeratorLow;
-            BigInteger numeratorHigh;
-            BigInteger denominator;
-            if (scale >= 0)
-            {
-                var factor = BigInteger.Pow(radix, scale);
-                numeratorLow = head * factor;
-                numeratorHigh = (head + BigInteger.One) * factor;
-                denominator = BigInteger.One;
-            }
-            else
-            {
-                numeratorLow = head;
-                numeratorHigh = head + BigInteger.One;
-                denominator = BigInteger.Pow(radix, -scale);
-            }
-            var low = RoundRatio(numeratorLow, denominator);
-            var high = RoundRatio(numeratorHigh, denominator);
-            // The exact value lies between the two bounds. It is out of range only when both bounds are; when only the upper one is,
-            // more digits are read, down to the exact value.
-            if (low == high)
-                return RequireFiniteSingle(low, text, baseText);
-            count = Math.Min(significant, count * 2);
+            throw new FormatException(
+                $"A Content MathML number is invalid: text '{text}' in base {baseText} is too large for a 32-bit float.");
         }
+        if (highEstimate < -160)
+            return 0;
+        if (tail == 0)
+            return RequireFiniteSingle(RoundRatio(head, BigInteger.Pow(radix, fractionDigits)), text, baseText);
+        BigInteger numeratorLow;
+        BigInteger numeratorHigh;
+        BigInteger denominator;
+        if (scale >= 0)
+        {
+            var factor = BigInteger.Pow(radix, scale);
+            numeratorLow = head * factor;
+            numeratorHigh = (head + BigInteger.One) * factor;
+            denominator = BigInteger.One;
+        }
+        else
+        {
+            numeratorLow = head;
+            numeratorHigh = head + BigInteger.One;
+            denominator = BigInteger.Pow(radix, -scale);
+        }
+        var low = RoundRatio(numeratorLow, denominator);
+        var high = RoundRatio(numeratorHigh, denominator);
+        // The exact value lies between the two bounds, which are so close that unequal results are neighbouring floats.
+        var bits = low == high ? low : RoundAtHalfway(digits, start, significant, significant - 1 - fractionDigits, radix, low);
+        return RequireFiniteSingle(bits, text, baseText);
+    }
+
+    /// <summary>
+    /// Rounds digits to the float <paramref name="low"/> or its upper neighbour. The digits of the half-way point between them come
+    /// from a long division whose remainder stays below its divisor, so the text is read once with numbers of bounded size.
+    /// </summary>
+    private static int RoundAtHalfway(List<int> digits, int start, int significant, int leadingPlace, int radix, int low)
+    {
+        var field = low >> 23;
+        var mantissa = field == 0 ? low : (low & 0x7FFFFF) | 0x800000;
+        // The half-way point is (2 * mantissa + 1) * 2^exponent.
+        var exponent = Math.Max(field, 1) - 151;
+        BigInteger remainder = (2 * mantissa) + 1;
+        var divisor = BigInteger.One;
+        if (exponent >= 0)
+            remainder <<= exponent;
+        else
+            divisor <<= -exponent;
+        // Divided by radix^(leadingPlace + 1), so that its digits line up with the text's digits.
+        if (leadingPlace >= 0)
+            divisor *= BigInteger.Pow(radix, leadingPlace + 1);
+        else
+            remainder *= BigInteger.Pow(radix, -(leadingPlace + 1));
+        if (remainder >= divisor)
+            return low;
+        for (var index = 0; index < significant; index++)
+        {
+            var quotient = (int)BigInteger.DivRem(remainder * radix, divisor, out remainder);
+            var digit = digits[start + index];
+            if (digit != quotient)
+                return digit > quotient ? low + 1 : low;
+        }
+        // Every digit of the text agrees, and the digits it does not have are zeros.
+        if (!remainder.IsZero)
+            return low;
+        return (low & 1) == 0 ? low : low + 1;
     }
 
     private const int SingleInfinityBits = 0x7F800000;
