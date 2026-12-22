@@ -49,10 +49,10 @@ internal static unsafe class TransportModule
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_matrix_shape(MathBlockSlot* output, int rows, int columns) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_sequence_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
@@ -183,7 +183,8 @@ internal static unsafe class TransportModule
                 {
                     int size = first->rows;
                     int state_count = 1 << size;
-                    mathblocks_sequence_set_vector_shape(output, size);
+                    if (!mathblocks_sequence_set_vector_shape(output, size))
+                        break;
                     float* values = scratch;
                     int* previous_mask = (int*)(values + state_count);
                     int* chosen_column = previous_mask + state_count;
@@ -221,7 +222,8 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 4:
-                    mathblocks_sequence_set_matrix_shape(output, first->count, second->count);
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->count, second->count))
+                        break;
                     if (!mathblocks_advanced_distribution(a, first->count) ||
                         !mathblocks_advanced_distribution(b, second->count))
                     {
@@ -270,7 +272,8 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 6:
-                    mathblocks_sequence_set_matrix_shape(output, first->rows, first->columns);
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, first->columns))
+                        break;
                     if (first->rows != second->count || first->columns != third->count ||
                         !mathblocks_advanced_distribution(b, second->count) ||
                         !mathblocks_advanced_distribution(c, third->count) ||
@@ -384,7 +387,8 @@ internal static unsafe class TransportModule
                 }
                 case 9:
                 case 10:
-                    mathblocks_sequence_set_matrix_shape(output, first->rows, second->columns);
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, second->columns))
+                        break;
                     if (first->columns != second->rows)
                     {
                         output->valid = 0;

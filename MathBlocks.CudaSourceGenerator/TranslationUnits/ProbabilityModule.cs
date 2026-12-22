@@ -85,7 +85,7 @@ internal static unsafe class ProbabilityModule
     private static float mathblocks_complex_phase(MathBlockComplexValue value) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_complex_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_complex_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static MathBlockComplexValue mathblocks_complex_square_root(MathBlockComplexValue value) => throw new NotSupportedException();
@@ -115,7 +115,7 @@ internal static unsafe class ProbabilityModule
     private static float mathblocks_power(float value, float exponent) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
+    private static bool mathblocks_set_vector_shape(MathBlockSlot* output, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sine(float value) => throw new NotSupportedException();
@@ -544,8 +544,8 @@ internal static unsafe class ProbabilityModule
                     output->valid = 0;
                 return;
             }
-            if (thread == 0)
-                mathblocks_set_vector_shape(output, (1 << first->count) - 1);
+            if (!mathblocks_set_vector_shape(output, (1 << first->count) - 1))
+                return;
             Cuda.SyncThreads();
             for (int mask = thread + 1; output->valid && mask <= output->count; mask += Cuda.BlockDim.X)
             {
@@ -561,7 +561,8 @@ internal static unsafe class ProbabilityModule
         if (opcode == 19)
         {
             int count = first->count <= 1 ? 1 : first->count - 1;
-            if (thread == 0) mathblocks_set_vector_shape(output, count);
+            if (!mathblocks_set_vector_shape(output, count))
+                return;
             Cuda.SyncThreads();
             if (first->count <= 1)
             {
@@ -589,7 +590,8 @@ internal static unsafe class ProbabilityModule
                 }
                 for (int index = 0; index < first->count; index++)
                     if (a[index] < 0.0f) output->valid = 0;
-                mathblocks_set_vector_shape(output, first->count);
+                if (!mathblocks_set_vector_shape(output, first->count))
+                    return;
                 if (opcode == 24)
                 {
                     float total = mathblocks_compensated_sum(a, first->count);
@@ -832,8 +834,9 @@ internal static unsafe class ProbabilityModule
                 output->valid = 0;
                 return;
             }
+            if (!mathblocks_complex_shape(output, 3))
+                return;
             MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
-            mathblocks_complex_shape(output, 3);
             float constant = a[0];
             float linear = a[1];
             float quadratic = a[2];
