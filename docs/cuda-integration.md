@@ -106,7 +106,7 @@ serializes state changes for safe concurrent calls.
 The parity policy requires CUDA results to match CoreCLR results, including data
 bits, shape, type, unit, and invalid state.
 
-A compiled CUDA program sizes its outputs from its prototype inputs; an execution in which a result, intermediate or output, needs more elements than that planned capacity throws an `InvalidOperationException` that names the needed and the planned element count (and the operation, for an intermediate result). Compile with a prototype that covers the largest shapes you'll execute.
+A compiled CUDA program sizes its outputs from its prototype inputs; an execution whose result needs more than that planned capacity returns an invalid value, where CoreCLR computes it. Compile with a prototype that covers the largest shapes you'll execute.
 
 On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 

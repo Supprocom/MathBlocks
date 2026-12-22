@@ -267,7 +267,6 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     }
 
     /// <summary>Reads a formula or typed MathBlocks program from the supplied document.</summary>
-    /// <exception cref="InvalidOperationException">A result of the execution needs more elements than it was planned with.</exception>
     public IReadOnlyDictionary<string, MathBlockValue> ReadOutputs()
     {
         lock (stateLock)
@@ -276,23 +275,21 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             if (executionInFlight)
                 SynchronizeCore();
             var outputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
-            var anyInvalid = false;
             foreach (var output in program.OutputNodeIndexes)
             {
-                var value = MathBlockCudaValueCodec.ReadValue(
-                    downloadArena,
-                    checked(slotOffsets[output.Value] - downloadArenaOffset),
-                    payloadOffsets[output.Value] < 0
-                        ? -1
-                        : checked(payloadOffsets[output.Value] - downloadArenaOffset),
-                    resolvedTypes[output.Value]);
-                anyInvalid |= !value.IsValid;
-                outputs.Add(output.Key, program.PlannedOutput(output.Value, value));
+                outputs.Add(
+                    output.Key,
+                    program.PlannedOutput(
+                        output.Value,
+                        MathBlockCudaValueCodec.ReadValue(
+                            downloadArena,
+                            checked(slotOffsets[output.Value] - downloadArenaOffset),
+                            payloadOffsets[output.Value] < 0
+                                ? -1
+                                : checked(payloadOffsets[output.Value] - downloadArenaOffset),
+                            resolvedTypes[output.Value])));
                 HostOutputReadCount++;
             }
-            // Before the first launch the device arena holds no slot headers yet.
-            if (anyInvalid && GraphLaunchCount > 0)
-                ThrowIfANodeDidNotFit();
             return outputs;
         }
     }
@@ -331,27 +328,6 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             executable = IntPtr.Zero;
             graph = IntPtr.Zero;
             stream = IntPtr.Zero;
-        }
-    }
-
-    // The node whose result did not fit is often an intermediate one, whose consumers are then plainly invalid. Only the outputs are downloaded,
-    // so the slots of the operation nodes are read from the device, in plan order, and only after an invalid output.
-    private unsafe void ThrowIfANodeDidNotFit()
-    {
-        MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
-        MathBlockCudaSlotDescriptor slot = default;
-        foreach (var node in program.PlanNodes)
-        {
-            if (node.Kind != MathBlockProgramNodeKind.Operation)
-                continue;
-            MathBlocksCudaNative.ThrowIfFailed(
-                MathBlocksCudaNative.cuMemcpyDtoH(
-                    (IntPtr)(&slot),
-                    checked(deviceArena + (ulong)slotOffsets[node.Index]),
-                    new UIntPtr((uint)sizeof(MathBlockCudaSlotDescriptor))),
-                "cuMemcpyDtoH(mathblocks slot)");
-            if (slot.Valid == 0 && MathBlockCudaValueCodec.DidNotFit(slot, resolvedTypes[node.Index].Kind))
-                throw MathBlockCudaValueCodec.ResultDidNotFit(slot, node.OperationIdentity);
         }
     }
 
