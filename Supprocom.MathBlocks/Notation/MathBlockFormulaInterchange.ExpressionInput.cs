@@ -788,7 +788,10 @@ public static partial class MathBlockFormulaInterchange
     private static bool IsEulerNumber(FormulaXmlElement element)
     {
         if (IsFormulaElement(element, "exponentiale", MathMlNamespace) && element.Children.Length == 0 && IsFormulaWhitespace(element.Text))
+        {
+            RequireOwnDefinition(element, new MathBlockFormulaSymbol(OfficialContentDictionaryBase, "nums1", "e"));
             return true;
+        }
         if (!IsFormulaElement(element, "csymbol", MathMlNamespace) && !IsFormulaElement(element, "OMS", OpenMathNamespace))
             return false;
         try
@@ -833,6 +836,20 @@ public static partial class MathBlockFormulaInterchange
         {
             if (element.Children.Length != 0)
                 throw new FormatException("A Content MathML symbol is invalid.");
+            var definitionUrl = GetFormulaAttribute(element, "definitionURL")?.Trim(' ', '\t', '\r', '\n');
+            if (GetFormulaAttribute(element, "cd") is null && !string.IsNullOrEmpty(definitionUrl))
+            {
+                // MathML 3 section 4.2.3.2: without a cd, the definitionURL names the symbol; the text is only what is shown.
+                if (!TryReadOpenMathSymbolUrl(definitionUrl, out var urlDictionary, out var urlName))
+                {
+                    throw new FormatException(
+                        $"A Content MathML symbol has no cd attribute and its definitionURL '{definitionUrl}' does not name an OpenMath symbol; write cd=\"arith1\" with the symbol name, or a definitionURL such as {OfficialContentDictionaryBase}/arith1#plus.");
+                }
+                return new MathBlockFormulaSymbol(
+                    FormulaDictionaryBase(element, urlDictionary),
+                    urlDictionary,
+                    urlName);
+            }
             var dictionary = RequireFormulaAttribute(element, "cd");
             var name = element.Text.Trim();
             if (name.Length == 0)
@@ -869,49 +886,86 @@ public static partial class MathBlockFormulaInterchange
 
     private static bool NamesOwnDefinition(string url, string elementName, MathBlockFormulaSymbol symbol)
     {
+        if (TryReadOpenMathSymbolUrl(url, out var dictionary, out var name))
+        {
+            return string.Equals(dictionary, symbol.Dictionary, StringComparison.Ordinal) &&
+                (string.Equals(name, symbol.Name, StringComparison.Ordinal) ||
+                 (string.Equals(elementName, "minus", StringComparison.Ordinal) &&
+                  string.Equals(dictionary, "arith1", StringComparison.Ordinal) &&
+                  (string.Equals(name, "minus", StringComparison.Ordinal) || string.Equals(name, "unary_minus", StringComparison.Ordinal))));
+        }
+        // MathML 2.0 names the default definition of every content element in its Appendix C (id "cedef.<element>").
         var hash = url.IndexOf('#', StringComparison.Ordinal);
         if (hash <= 0 || hash == url.Length - 1)
             return false;
         var location = url[..hash];
-        var fragment = url[(hash + 1)..];
         var schemeEnd = location.IndexOf("://", StringComparison.Ordinal);
         if (schemeEnd <= 0)
             return false;
         var scheme = location[..schemeEnd];
-        if (!scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && !scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
-            return false;
         var rest = location[(schemeEnd + 3)..];
         var slash = rest.IndexOf('/', StringComparison.Ordinal);
-        if (slash <= 0)
+        return (scheme.Equals("http", StringComparison.OrdinalIgnoreCase) || scheme.Equals("https", StringComparison.OrdinalIgnoreCase)) &&
+            slash > 0 &&
+            rest[..slash].Equals("www.w3.org", StringComparison.OrdinalIgnoreCase) &&
+            rest[(slash + 1)..].StartsWith("TR/", StringComparison.Ordinal) &&
+            rest.EndsWith("/appendixc.html", StringComparison.Ordinal) &&
+            string.Equals(url[(hash + 1)..], "cedef." + elementName, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Reads a definitionURL that names an OpenMath symbol: the content dictionary URL of the OpenMath site (http or https, with or without
+    /// www and the file extension) or, as MathML 3 section 4.2.3.2 resolves it against the default cdbase, the relative form cd#symbol.
+    /// </summary>
+    private static bool TryReadOpenMathSymbolUrl(string url, out string dictionary, out string name)
+    {
+        dictionary = string.Empty;
+        name = string.Empty;
+        var hash = url.IndexOf('#', StringComparison.Ordinal);
+        if (hash <= 0 || hash == url.Length - 1)
             return false;
-        var host = rest[..slash];
-        var path = rest[(slash + 1)..];
-        if (host.Equals("www.openmath.org", StringComparison.OrdinalIgnoreCase) ||
-            host.Equals("openmath.org", StringComparison.OrdinalIgnoreCase))
+        var location = url[..hash];
+        name = url[(hash + 1)..];
+        var schemeEnd = location.IndexOf("://", StringComparison.Ordinal);
+        string path;
+        if (schemeEnd < 0)
         {
-            // OpenMath content dictionary: <cdbase>/<cd>#<symbol>, the CD file name optionally with its extension (cd/arith1.ocd#plus).
+            path = location.StartsWith("./", StringComparison.Ordinal) ? location[2..] : location;
+            if (path.StartsWith("cd/", StringComparison.Ordinal))
+                path = path[3..];
+        }
+        else
+        {
+            var scheme = location[..schemeEnd];
+            if (!scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && !scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+                return false;
+            var rest = location[(schemeEnd + 3)..];
+            var slash = rest.IndexOf('/', StringComparison.Ordinal);
+            if (slash <= 0)
+                return false;
+            var host = rest[..slash];
+            if (!host.Equals("www.openmath.org", StringComparison.OrdinalIgnoreCase) &&
+                !host.Equals("openmath.org", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            path = rest[(slash + 1)..];
             if (!path.StartsWith("cd/", StringComparison.Ordinal))
                 return false;
-            var dictionary = path[3..];
-            foreach (var extension in new[] { ".ocd", ".xhtml", ".html", ".omcd" })
-            {
-                if (dictionary.EndsWith(extension, StringComparison.Ordinal))
-                {
-                    dictionary = dictionary[..^extension.Length];
-                    break;
-                }
-            }
-            if (!string.Equals(dictionary, symbol.Dictionary, StringComparison.Ordinal))
-                return false;
-            return string.Equals(fragment, symbol.Name, StringComparison.Ordinal) ||
-                (string.Equals(elementName, "minus", StringComparison.Ordinal) &&
-                 (string.Equals(fragment, "minus", StringComparison.Ordinal) || string.Equals(fragment, "unary_minus", StringComparison.Ordinal)));
+            path = path[3..];
         }
-        // MathML 2.0 names the default definition of every content element in its Appendix C (id "cedef.<element>").
-        return host.Equals("www.w3.org", StringComparison.OrdinalIgnoreCase) &&
-            path.EndsWith("/appendixc.html", StringComparison.Ordinal) &&
-            path.StartsWith("TR/", StringComparison.Ordinal) &&
-            string.Equals(fragment, "cedef." + elementName, StringComparison.Ordinal);
+        foreach (var extension in new[] { ".ocd", ".xhtml", ".html", ".omcd" })
+        {
+            if (path.EndsWith(extension, StringComparison.Ordinal))
+            {
+                path = path[..^extension.Length];
+                break;
+            }
+        }
+        if (path.Length == 0 || path.Contains('/', StringComparison.Ordinal) || path.Contains(':', StringComparison.Ordinal) || path.Contains(' ', StringComparison.Ordinal))
+            return false;
+        dictionary = path;
+        return true;
     }
 
     private static string FormulaDictionaryBase(
