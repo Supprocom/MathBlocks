@@ -25,8 +25,9 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed class MathBlockFusedExpression
 {
+    // The source of the limit: the device kernel ORs one 64-bit invalid mask (unsigned long long, atomicOr).
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
-    public const int MaximumOperationNodes = 64;
+    public const int MaximumOperationNodes = sizeof(ulong) * 8;
     /// <summary>Gets the largest number of vector inputs (Vector or BooleanVector).</summary>
     public const int MaximumVectorInputs = 16;
     /// <summary>Gets the largest number of outputs.</summary>
