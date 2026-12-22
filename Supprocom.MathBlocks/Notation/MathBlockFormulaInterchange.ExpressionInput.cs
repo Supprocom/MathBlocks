@@ -197,7 +197,12 @@ public static partial class MathBlockFormulaInterchange
             ? OpenMathNamespace
             : MathMlNamespace;
         if (!IsFormulaElement(root, rootName, rootNamespace))
-            throw new FormatException("The formula document root does not match its format.");
+        {
+            var found = root.NamespaceName.Length == 0 ? $"<{root.LocalName}>" : $"<{root.LocalName}> in the namespace {root.NamespaceName}";
+            throw new FormatException(format == MathBlockFormulaFormat.OpenMath
+                ? $"The formula document root does not match its format: the formula has to be inside an <OMOBJ> element in the OpenMath namespace, <OMOBJ xmlns=\"{OpenMathNamespace}\" version=\"2.0\">...</OMOBJ>; the document starts with {found}."
+                : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.");
+        }
         RequireFormulaWhitespace(root);
         if (root.Children.Length != 1)
             throw new FormatException("The formula visible expression is missing.");
@@ -519,11 +524,7 @@ public static partial class MathBlockFormulaInterchange
                     state,
                     format,
                     depth + 1);
-                foldedResult = state.Builder.Apply(
-                    operation.Identifier,
-                    operation.Version,
-                    foldedResult,
-                    right);
+                foldedResult = ApplyStandardOperation(state, symbol, operation, foldedResult, right);
             }
             RegisterElementId(element, foldedResult, state);
             return foldedResult;
@@ -539,7 +540,7 @@ public static partial class MathBlockFormulaInterchange
                 format,
                 depth + 1);
         }
-        var result = state.Builder.Apply(operation.Identifier, operation.Version, inputs);
+        var result = ApplyStandardOperation(state, symbol, operation, inputs);
         RegisterElementId(element, result, state);
         return result;
     }
@@ -804,6 +805,33 @@ public static partial class MathBlockFormulaInterchange
         catch (FormatException)
         {
             return false;
+        }
+    }
+
+    private static int ApplyStandardOperation(
+        VisibleExpressionState state,
+        MathBlockFormulaSymbol symbol,
+        MathBlockOperation operation,
+        params int[] inputs)
+    {
+        try
+        {
+            return state.Builder.Apply(operation.Identifier, operation.Version, inputs);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            var operands = new List<string>(inputs.Length);
+            foreach (var input in inputs)
+            {
+                var type = state.Builder.TypeOf(input).Kind;
+                var variable = state.Variables.FirstOrDefault(pair => pair.Value == input);
+                operands.Add(variable.Key is not null
+                    ? $"the variable '{variable.Key}' of type {type}"
+                    : $"an expression of type {type}");
+            }
+            throw new FormatException(
+                $"The operator '{symbol.Dictionary}:{symbol.Name}' ({operation.Identifier}) cannot be applied to {string.Join(" and ", operands)}: {exception.Message} Declare the variables with the type that operator needs, or use an operation for that type.",
+                exception);
         }
     }
 
