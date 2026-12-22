@@ -8,6 +8,14 @@ namespace Supprocom.MathBlocks;
 // invalid scalar arguments alike) with no per-row MathBlockValue evaluation fallback.
 internal sealed class MathBlockElementwiseForm
 {
+    // The binary source a blocked loop can compute.
+    private enum Extremum
+    {
+        None,
+        Minimum,
+        Maximum
+    }
+
     private readonly MathBlockOperation source;
 
     internal MathBlockElementwiseForm(MathBlockOperation source)
@@ -273,10 +281,10 @@ internal sealed class MathBlockElementwiseForm
             var binary = source.BinaryKernel!;
             if (MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)
             {
-                var kind = binary.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? 1
-                    : binary.Equals((Func<float, float, float>)MathBlockScalar.Maximum) ? 2
-                    : 0;
-                if (kind != 0)
+                var kind = binary.Equals((Func<float, float, float>)MathBlockScalar.Minimum) ? Extremum.Minimum
+                    : binary.Equals((Func<float, float, float>)MathBlockScalar.Maximum) ? Extremum.Maximum
+                    : Extremum.None;
+                if (kind != Extremum.None)
                 {
                     RunBlocks(kind, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
                     return;
@@ -449,7 +457,7 @@ internal sealed class MathBlockElementwiseForm
     }
 
     private static void RunBlocks(
-        int kind,
+        Extremum kind,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         bool firstIsVector,
@@ -470,7 +478,7 @@ internal sealed class MathBlockElementwiseForm
             var right = secondIsVector ? Vector128.Create<float>(second[row..]) : secondConstant;
             if (MathBlockSimd.BlockIsFinite(left) && MathBlockSimd.BlockIsFinite(right))
             {
-                var block = kind == 1
+                var block = kind == Extremum.Minimum
                     ? MathBlockSimd.MinimumWithoutNaN(left, right)
                     : MathBlockSimd.MaximumWithoutNaN(left, right);
                 if (!values.IsEmpty)
@@ -489,7 +497,7 @@ internal sealed class MathBlockElementwiseForm
     }
 
     private static void RunRow(
-        int kind,
+        Extremum kind,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         bool firstIsVector,
@@ -504,7 +512,7 @@ internal sealed class MathBlockElementwiseForm
         var x = firstIsVector ? first[row] : c0;
         var y = secondIsVector ? second[row] : c1;
         var computed = Math.IsFinite(x) && Math.IsFinite(y);
-        var result = computed ? (kind == 1 ? Math.Min(x, y) : Math.Max(x, y)) : 0f;
+        var result = computed ? (kind == Extremum.Minimum ? Math.Min(x, y) : Math.Max(x, y)) : 0f;
         Store(row, computed, result, fill, values, valid);
     }
 
