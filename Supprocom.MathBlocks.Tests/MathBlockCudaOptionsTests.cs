@@ -453,7 +453,7 @@ public sealed class MathBlockCudaOptionsTests
     // The planning of CompileWithOptions up to its first device call; the result's Launches is the launch geometry.
     private static PlanResult Plan(MathBlockProgram program, Dictionary<string, MathBlockValue> inputs, MathBlocksCudaOptions options, bool enforce)
     {
-        var plan = PlanArenaFor.Invoke(null, [program, inputs, options, MathBlockDomainOptions.Default, enforce])!;
+        var plan = PlanArenaFor.Invoke(null, [program, inputs, options, MathBlockDomainOptions.Default, enforce, null])!;
         var launches = (IReadOnlyList<MathBlockCudaLaunch>)plan.GetType().GetProperty("Launches")!.GetValue(plan)!;
         return new PlanResult(launches);
     }
