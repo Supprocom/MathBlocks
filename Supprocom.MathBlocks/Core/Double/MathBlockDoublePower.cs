@@ -24,7 +24,8 @@ internal static class MathBlockDoublePower
         SquareRootThreeFraction = 0xBB67A;
 
     // UGG override: UGG7001
-    // Why: the exponent above which the result is scaled by adding to its exponent field, and the code of an odd integer exponent.
+    // Why: the high word holds the top 20 bits of the significand, so for an exponent of y above 20 the units bit of y is in the low word; 1 is the
+    // code of an odd integer exponent.
     private const int
         MantissaHighBits = 20,
         OddInteger = 1;

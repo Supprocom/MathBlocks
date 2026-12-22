@@ -7,6 +7,9 @@ public sealed class MathBlocksCoreCLRWorker
         () => new MathBlocksCoreCLRWorker(),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
+    private const int LoneNode = 1;
+    private const int SequentialConcurrency = 1;
+
     private readonly ParallelOptions parallelOptions;
     private readonly MathBlockDomainOptions domainOptions;
 
@@ -62,7 +65,7 @@ public sealed class MathBlocksCoreCLRWorker
         var nonConverged = new long[program.Nodes.Length];
         foreach (var level in program.OperationLevels)
         {
-            if (level.Length == MathBlockSampleSizes.Single || MaximumConcurrency == MathBlockSampleSizes.Single)
+            if (level.Length == LoneNode || MaximumConcurrency == SequentialConcurrency)
             {
                 foreach (var nodeIndex in level)
                     ExecuteNode(program.Nodes[nodeIndex], values, nodeIndex, nonConverged);

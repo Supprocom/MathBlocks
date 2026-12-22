@@ -18,8 +18,8 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockDoubleTrigonometric
 {
     // UGG override: UGG7001
-    // Why: the codes of the ported kernels: the quadrant n mod 4, the cotangent form of the tangent kernel, the shifts of the last digit, the
-    // half that is found from the fraction, and the signs of y and x in atan2.
+    // Why: the codes of the ported kernels: the quadrant n mod 4, the tangent form of the tangent kernel (iy = 1, where -1 asks
+    // for the cotangent form), the shifts of the last digit, the half that is found from the fraction, and the signs of y and x in atan2.
     private const int
         QuadrantOne = 1,
         QuadrantTwo = 2,

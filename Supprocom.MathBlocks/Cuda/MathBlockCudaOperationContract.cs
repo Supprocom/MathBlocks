@@ -6,6 +6,10 @@ namespace Supprocom.MathBlocks.Cuda;
 /// <summary>Defines the Math Block Cuda Operation Contract contract.</summary>
 public sealed class MathBlockCudaOperationContract
 {
+    // UGG override: UGG7001
+    // Why: a block has at least one thread; a block of one runs a single thread.
+    internal const int SingleThreadBlockSize = 1;
+
     private readonly MathBlockOperation operation;
     private readonly IReadOnlyList<MathBlockCudaContractCase> contractCases;
     private MathBlockSpanKernels.SpanEvaluator? spanKernel;
@@ -24,7 +28,7 @@ public sealed class MathBlockCudaOperationContract
         Family = family;
         Opcode = opcode;
         NativeBlockSize = nativeBlockSize;
-        ExecutionBehavior = nativeBlockSize == MathBlockSampleSizes.Single
+        ExecutionBehavior = nativeBlockSize == SingleThreadBlockSize
             ? MathBlockCudaExecutionBehavior.SingleThread
             : MathBlockCudaExecutionBehavior.CooperativeBlock;
         OperandTypeRule = $"{operation.Identity}/operand-type";
@@ -392,7 +396,7 @@ public sealed class MathBlockCudaOperationContract
         // Identity is built on each read, so the Single path, which supports every operation, does not read it.
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
-        ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, MathBlockSampleSizes.Single);
+        ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, SingleThreadBlockSize);
         var options = blockSize == MathBlockCudaDeviceModule.DispatcherBlockSize
             ? MathBlocksCudaOptions.Default
             : new MathBlocksCudaOptions { BlockSize = blockSize };

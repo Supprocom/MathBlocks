@@ -16,6 +16,10 @@ internal static unsafe class MathBlockMaskedExpansion
 
     private const float SampleFill = -1f;
 
+    // UGG override: UGG7001
+    // Why: a kind with more than one (1) parameter reads a second one.
+    private const int FirstParameterCount = 1;
+
     [ThreadStatic]
     private static int[]? flagsScratch;
 
@@ -38,7 +42,7 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector().Span;
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > MathBlockSampleSizes.Single ? inputs[3].AsScalar() : 0f;
+        var second = parameters > FirstParameterCount ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Length;
@@ -255,7 +259,7 @@ internal static unsafe class MathBlockMaskedExpansion
         var present = inputs[1].AsBooleanVector();
         var parameters = ParameterCount(kind);
         var first = parameters > 0 ? inputs[2].AsScalar() : 0f;
-        var second = parameters > MathBlockSampleSizes.Single ? inputs[3].AsScalar() : 0f;
+        var second = parameters > FirstParameterCount ? inputs[3].AsScalar() : 0f;
         var widthValue = inputs[2 + parameters].AsScalar();
         var missingValue = inputs[3 + parameters].AsScalar();
         var count = x.Count;

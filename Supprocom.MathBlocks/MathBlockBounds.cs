@@ -9,10 +9,10 @@ internal static class MathBlockBounds
     internal const float UnitMaximum = 1f;
 
     // UGG override: UGG7001
-    // Why: the arcsine and arccosine have values from minus this to this.
+    // Why: the arcsine and arccosine are defined for arguments from minus this to this.
     internal const float SineMagnitude = 1f;
 
     // UGG override: UGG7001
-    // Why: the lower end of an order, an iteration count, a window width, an offset or a regularization that counts from one.
+    // Why: the smallest order, iteration count, window width or offset that the operations accept.
     internal const float UnitMinimum = 1f;
 }

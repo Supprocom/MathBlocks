@@ -20,7 +20,8 @@
 internal static class MathBlockSoftDouble
 {
     // UGG override: UGG7001
-    // Why: the layout of the 64-bit words and of the single format: the word width, its top bit and the single exponent field with every bit set.
+    // Why: the layout of the 64-bit words and of the single format: the word width, its top bit, the one (1) place below the top bit where the leading bit of a significand
+    // goes, and the single exponent field with every bit set.
     private const int WordBits = 64, TopBit = 63, LeadingShift = 1, SingleExponentFieldMax = 0xFF;
 
     // UGG override: UGG7001
@@ -32,8 +33,9 @@ internal static class MathBlockSoftDouble
     private const int FloorMode = 0, CeilingMode = 1, TruncateMode = 2, HalfEvenMode = 3, HalfAwayMode = 4, ScaleLimit = 4200;
 
     // UGG override: UGG7001
-    // Why: the fixed step counts of the two Newton iterations and of the remainder corrections: the counts after which the result is correctly
-    // rounded for every input. Fewer steps would give other bits.
+    // Why: a Newton step about doubles the correct bits. 3: the reciprocal's linear seed is within 1/17 (4 bits), so the 32-bit steps give 8, 16 and
+    // 32. 4: the root's linear seed is within about 9 percent (3.5 bits) and needs one step more for the same. 3 corrections each way cover a
+    // quotient or root that is a few units off. Nobody has tried fewer.
     private const int ReciprocalSteps = 3, RootSteps = 4, CorrectionSteps = 3;
 
     public const ulong CanonicalNaN = 0x7FF8000000000000UL;

@@ -5,6 +5,10 @@ namespace Supprocom.MathBlocks.Cuda;
 // Launch: the grid, the kernel binding and the window launch geometry of every operation node.
 public sealed partial class MathBlocksCUDAProgram
 {
+    // UGG override: UGG7001
+    // Why: a launch has at least one block (1), even when the budget holds less than one.
+    private const int FewestBlocks = 1;
+
     // A row-striped kernel: the window launch below, or one thread per elementwise row in blocks of the block size, with the
     // rows striped over at most MaximumGridX blocks and no scratch.
     private static RowStripedPlan ResolveRowStripedLaunch(
@@ -166,7 +170,7 @@ public sealed partial class MathBlocksCUDAProgram
         if (enforceWindowBudget)
             MathBlocksCudaOptionsValidator.ValidateWindowBudget(options, identity, perThread, blockBytes);
         var budgetBlocks = options.WindowScratchBudgetBytes / blockBytes;
-        var gridX = budgetBlocks < MathBlockSampleSizes.Single ? MathBlockSampleSizes.Single : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
+        var gridX = budgetBlocks < FewestBlocks ? FewestBlocks : budgetBlocks < rowBlocks ? budgetBlocks : rowBlocks;
         var bytes = blockBytes * gridX;
         var clampedBy = gridX >= wantedBlocks
             ? null
@@ -256,7 +260,7 @@ public sealed partial class MathBlocksCUDAProgram
                 continue;
             var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
             kernels[node.Index] = kernel;
-            if (kernel.BlockX == MathBlockSampleSizes.Single && options.BlockSize != MathBlockSampleSizes.Single)
+            if (kernel.BlockX == MathBlockCudaOperationContract.SingleThreadBlockSize && options.BlockSize != MathBlockCudaOperationContract.SingleThreadBlockSize)
                 continue;
             foreach (var function in kernel.SplitFunction != IntPtr.Zero
                 ? new[] { kernel.Function, kernel.SplitFunction }
