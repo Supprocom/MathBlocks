@@ -62,35 +62,58 @@ public sealed class MathBlockFormulaBuilder
         var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
         var active = new HashSet<string>(StringComparer.Ordinal);
 
-        int Resolve(string name)
+        // The nodes are walked with a stack of their own.
+        var pending = new Stack<(FormulaNode Node, int Next)>();
+
+        FormulaNode Enter(string name)
         {
-            if (indexes.TryGetValue(name, out var existing))
-                return existing;
             if (!nodes.TryGetValue(name, out var node))
                 throw new KeyNotFoundException($"Formula node '{name}' is missing.");
             if (!active.Add(name))
                 throw new InvalidOperationException($"Formula node '{name}' is part of a cycle.");
+            return node;
+        }
 
-            int result;
+        int Add(FormulaNode node)
+        {
             switch (node.Kind)
             {
                 case FormulaNodeKind.Input:
-                    result = builder.Input(node.Name, node.Type);
-                    break;
+                    return builder.Input(node.Name, node.Type);
                 case FormulaNodeKind.Constant:
-                    result = builder.Constant(node.Value);
-                    break;
+                    return builder.Constant(node.Value);
                 case FormulaNodeKind.Operation:
-                    var inputIndexes = MathBlockCollectionPrimitives.Map(node.Inputs, Resolve);
-                    result = builder.Apply(node.Operation!.Identifier, node.Operation.Version, inputIndexes);
-                    break;
+                    var inputIndexes = MathBlockCollectionPrimitives.Map(node.Inputs, input => indexes[input]);
+                    return builder.Apply(node.Operation!.Identifier, node.Operation.Version, inputIndexes);
                 default:
                     throw new InvalidOperationException("The formula contains an unsupported node kind.");
             }
+        }
 
-            active.Remove(name);
-            indexes.Add(name, result);
-            return result;
+        int Resolve(string name)
+        {
+            if (indexes.TryGetValue(name, out var existing))
+                return existing;
+
+            pending.Push((Enter(name), 0));
+            while (pending.Count != 0)
+            {
+                var (node, next) = pending.Pop();
+                while (next < node.Inputs.Length && indexes.ContainsKey(node.Inputs[next]))
+                    next++;
+                if (next < node.Inputs.Length)
+                {
+                    pending.Push((node, next));
+                    pending.Push((Enter(node.Inputs[next]), 0));
+                    continue;
+                }
+
+                var result = Add(node);
+                active.Remove(node.Name);
+                indexes.Add(node.Name, result);
+            }
+
+            return indexes[name];
         }
 
         foreach (var output in outputs)
