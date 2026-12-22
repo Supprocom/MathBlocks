@@ -166,7 +166,12 @@ internal static unsafe class ProbabilityModule
     {
         float result = 1.0f;
         for (int index = 1; index <= k; index++)
+        {
             result = result * ((float)(n - k + index) / index);
+            // Every quotient is at least 1, so +Infinity stays +Infinity.
+            if (float.IsInfinity(result))
+                break;
+        }
         return result;
     }
 
