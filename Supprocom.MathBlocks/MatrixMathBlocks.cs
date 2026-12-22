@@ -65,6 +65,30 @@ public static partial class MathBlockLinearAlgebra
         return domain.Options.JacobiNonConvergence == MathBlockNonConvergencePolicy.Invalid ? null : eigenvalues;
     }
 
+    // 1 when the largest magnitude is below 2^limit; else the power of two that brings it below 2^limit; NaN when a value
+    // is NaN or infinite. A product with this power of two is exact unless the scaled value becomes subnormal; the error of such a
+    // value is then far below the rounding of the largest one.
+    internal static float PowerOfTwoScale(float largest, int limit)
+    {
+        if (!float.IsFinite(largest))
+            return float.NaN;
+        var exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        return exponent < limit ? 1f : BitConverter.Int32BitsToSingle((127 + limit - 1 - exponent) << 23);
+    }
+
+    // PowerOfTwoScale of the largest magnitude of all values; a NaN stays the largest once it is taken.
+    internal static float PowerOfTwoScale(ReadOnlySpan<float> values, int limit)
+    {
+        var largest = 0f;
+        foreach (var value in values)
+        {
+            var magnitude = Math.Abs(value);
+            if (magnitude > largest || float.IsNaN(magnitude))
+                largest = magnitude;
+        }
+        return PowerOfTwoScale(largest, limit);
+    }
+
     // The rotation budget is rotationMultiplier * n * n, counted in 64-bit integers. converged is false when the budget ended
     // the sweep with a nonzero off-diagonal entry; the scan that finds the pivot is also the convergence test.
     internal static float[] SymmetricEigenvalues(MathBlockMatrix matrix, int rotationMultiplier, out bool converged)
@@ -72,6 +96,20 @@ public static partial class MathBlockLinearAlgebra
         ArgumentNullException.ThrowIfNull(matrix);
         var size = matrix.Rows;
         var values = matrix.ToArray();
+        // Large entries are scaled down; the eigenvalues are scaled back.
+        var scale = PowerOfTwoScale(values, 60);
+        if (float.IsNaN(scale))
+        {
+            converged = true;
+            var undefined = new float[size];
+            Array.Fill(undefined, float.NaN);
+            return undefined;
+        }
+        if (scale != 1f)
+        {
+            for (var index = 0; index < values.Length; index++)
+                values[index] *= scale;
+        }
         var budget = (long)rotationMultiplier * size * size;
         converged = false;
         for (var iteration = 0L; ; iteration++)
@@ -126,6 +164,11 @@ public static partial class MathBlockLinearAlgebra
         MathBlockCollectionPrimitives.StableMergeSort(
             result,
             MathBlockCollectionPrimitives.CompareDoubleAscending);
+        if (scale != 1f)
+        {
+            for (var index = 0; index < size; index++)
+                result[index] /= scale;
+        }
         return result;
     }
 

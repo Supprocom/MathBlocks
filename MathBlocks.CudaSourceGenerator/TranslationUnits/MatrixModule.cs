@@ -82,6 +82,9 @@ internal static unsafe class MatrixModule
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_quiet_nan() => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_maximum(float first, float second) => throw new NotSupportedException();
 
     [CudaDevice]
@@ -312,6 +315,32 @@ internal static unsafe class MatrixModule
     [CudaExternal]
     private static float* mathblocks_stable_merge_sort(float* values, float* buffer, int count, bool descending) => throw new NotSupportedException();
 
+    // 1 when the largest magnitude is below 2^limit; else the power of two that brings it below 2^limit; NaN when it is NaN
+    // or infinite. A product with this power of two is exact unless the scaled value becomes subnormal; the error of such a value
+    // is then far below the rounding of the largest one.
+    [CudaDevice]
+    private static float mathblocks_matrix_power_of_two_scale(float largest, int limit)
+    {
+        if (!float.IsFinite(largest))
+            return mathblocks_quiet_nan();
+        int exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        return exponent < limit ? 1.0f : BitConverter.Int32BitsToSingle((127 + limit - 1 - exponent) << 23);
+    }
+
+    // The scale of the largest magnitude of all values; a NaN stays the largest once it is taken.
+    [CudaDevice]
+    private static float mathblocks_matrix_values_scale([CudaReadOnly] float* values, int count, int limit)
+    {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            if (magnitude > largest || float.IsNaN(magnitude))
+                largest = magnitude;
+        }
+        return mathblocks_matrix_power_of_two_scale(largest, limit);
+    }
+
     [CudaDevice]
     private static bool mathblocks_matrix_symmetric_eigenvalues(
         [CudaReadOnly] float* source,
@@ -320,7 +349,20 @@ internal static unsafe class MatrixModule
         float* eigenvalues,
         float* buffer)
     {
+        // Large entries are scaled down; the eigenvalues are scaled back.
+        float scale = mathblocks_matrix_values_scale(source, size * size, 60);
+        if (float.IsNaN(scale))
+        {
+            for (int index = 0; index < size; index++)
+                eigenvalues[index] = scale;
+            return true;
+        }
         mathblocks_matrix_copy(source, work, size * size);
+        if (scale != 1.0f)
+        {
+            for (int index = 0; index < size * size; index++)
+                work[index] *= scale;
+        }
         long budget = mathblocks_limit_jacobi_rotation_budget(size);
         bool converged = false;
         // The scan that finds the pivot is also the convergence test: the sweep ends converged at the first scan with no
@@ -385,6 +427,11 @@ internal static unsafe class MatrixModule
         if (sorted != eigenvalues)
             for (int index = 0; index < size; index++)
                 eigenvalues[index] = sorted[index];
+        if (scale != 1.0f)
+        {
+            for (int index = 0; index < size; index++)
+                eigenvalues[index] /= scale;
+        }
         return converged;
     }
 
@@ -1416,20 +1463,21 @@ internal static unsafe class MatrixModule
             float* gram = scratch;
             float* work = gram + size * size;
             float* eigenvalues = work + size * size;
+            // Large entries are scaled down, and the norm is scaled back.
+            float scale = mathblocks_matrix_values_scale(a, first->count, 30);
+            if (float.IsNaN(scale))
+            {
+                output->valid = 0;
+                return;
+            }
             for (int row = 0; row < size; row++)
             {
                 for (int column = 0; column < size; column++)
                 {
                     float sum = 0.0f;
                     for (int inner = 0; inner < first->rows; inner++)
-                        sum += a[inner * first->columns + row] *
-                            a[inner * first->columns + column];
-                    // A square that overflowed gives an invalid result before the eigenvalue step, as on CoreCLR.
-                    if (!float.IsFinite(sum))
-                    {
-                        output->valid = 0;
-                        return;
-                    }
+                        sum += (scale == 1.0f ? a[inner * first->columns + row] : a[inner * first->columns + row] * scale) *
+                            (scale == 1.0f ? a[inner * first->columns + column] : a[inner * first->columns + column] * scale);
                     gram[row * size + column] = sum;
                 }
             }
@@ -1446,7 +1494,7 @@ internal static unsafe class MatrixModule
             float largest = eigenvalues[size - 1];
             // The owned maximum, as CoreCLR's MathF.Max(0, largest): NaN propagates and a negative zero becomes +0.
             largest = mathblocks_maximum(0.0f, largest);
-            output->scalar_value = mathblocks_square_root(largest);
+            output->scalar_value = mathblocks_square_root(largest) / scale;
             if (!float.IsFinite(output->scalar_value)) output->valid = 0;
         }
     }

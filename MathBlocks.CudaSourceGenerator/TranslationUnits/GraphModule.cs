@@ -34,6 +34,9 @@ internal static unsafe class GraphModule
     }
 
     [CudaExternal]
+    private static float mathblocks_matrix_power_of_two_scale(float largest, int limit) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static bool mathblocks_matrix_symmetric_eigenvalues([CudaReadOnly] float* source, int size, float* work, float* eigenvalues, float* buffer) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -224,11 +227,20 @@ internal static unsafe class GraphModule
                     float* eigenvalues = work + vertex_count * vertex_count;
                     for (int index = 0; index < vertex_count * vertex_count; index++)
                         laplacian[index] = 0.0f;
+                    // The scale is chosen from the weights.
+                    float largest_weight = 0.0f;
+                    for (int index = 0; index < first->count; index++)
+                    {
+                        float magnitude = MathF.Abs(edges[index].weight);
+                        if (magnitude > largest_weight || float.IsNaN(magnitude))
+                            largest_weight = magnitude;
+                    }
+                    float scale = mathblocks_matrix_power_of_two_scale(largest_weight, 60);
                     for (int index = 0; index < first->count; index++)
                     {
                         int from = edges[index].from;
                         int to = edges[index].to;
-                        float weight = edges[index].weight;
+                        float weight = scale == 1.0f ? edges[index].weight : edges[index].weight * scale;
                         laplacian[from * vertex_count + from] += weight;
                         laplacian[to * vertex_count + to] += weight;
                         laplacian[from * vertex_count + to] -= weight;
@@ -249,7 +261,7 @@ internal static unsafe class GraphModule
                             break;
                         }
                     }
-                    output->scalar_value = eigenvalues[1];
+                    output->scalar_value = eigenvalues[1] / scale;
                     break;
                 }
                 case 1:
