@@ -58,12 +58,28 @@ public sealed class EmptyInputPairsTests
         "matrix.spectral-norm@1", "markov.stationary-distribution@1"
     ];
 
-    private static readonly string[] SquareMatrix =
-    [
-        "matrix.commutator@1", "matrix.trace@1", "matrix.integer-power@1", "matrix.exponential@1", "matrix.inverse@1", "matrix.solve@1",
-        "matrix.perron-value@1", "matrix.perron-vector@1", "matrix.principal-minors@1", "transport.minimum-assignment@1",
-        "transport.assignment-cost@1"
-    ];
+    // Every pair here for which CoreCLR answers, or throws, although the shapes do not fit: CUDA is invalid, which is right.
+    // 0.8.0 closes this: both are invalid there. A pair is the operation, the matrix, and the second argument: a matrix, a
+    // vector by its length (v) or a scalar (s).
+    private static readonly HashSet<string> CoreClrAcceptsAShapeThatDoesNotFit = new(StringComparer.Ordinal)
+    {
+        "matrix.trace@1 0x3", "matrix.determinant@1 0x3", "matrix.exponential@1 0x3", "matrix.inverse@1 0x3",
+        "matrix.principal-minors@1 0x3", "transport.minimum-assignment@1 0x3",
+        "matrix.commutator@1 0x3 0x3", "matrix.commutator@1 3x0 3x0",
+        "matrix.multiply@1 0x0 2x2", "matrix.multiply@1 0x3 0x3", "matrix.multiply@1 3x0 3x0", "matrix.multiply@1 3x0 2x2",
+        "tropical.max-plus-multiply@1 0x0 2x2", "tropical.max-plus-multiply@1 0x3 0x3", "tropical.max-plus-multiply@1 3x0 3x0",
+        "tropical.min-plus-multiply@1 0x0 2x2", "tropical.min-plus-multiply@1 0x3 0x3", "tropical.min-plus-multiply@1 3x0 3x0",
+        "transport.coupling-cost@1 0x0 2x2",
+        "matrix.append-row@1 0x0 v2", "matrix.append-row@1 3x0 v3", "matrix.append-row@1 3x0 v2",
+        "matrix.multiply-vector@1 0x0 v2", "matrix.multiply-vector@1 0x3 v0", "matrix.multiply-vector@1 3x0 v3",
+        "matrix.multiply-vector@1 3x0 v2",
+        "matrix.solve@1 0x0 v2", "matrix.solve@1 0x3 v0", "matrix.solve@1 0x3 v3", "matrix.solve@1 0x3 v2",
+        "transport.assignment-cost@1 0x3 v0", "transport.assignment-cost@1 0x3 v3", "transport.assignment-cost@1 0x3 v2",
+        "markov.entropy-production@1 0x0 v2",
+        "matrix.integer-power@1 0x3 s0", "matrix.integer-power@1 0x3 s2", "matrix.integer-power@1 3x0 s0",
+        "matrix.integer-power@1 3x0 s2",
+        "matrix.perron-value@1 3x0 s2", "matrix.perron-vector@1 0x3 s2", "matrix.perron-vector@1 3x0 s2"
+    };
 
     /// <summary>One vector of 0 or 3 elements.</summary>
     [Fact]
@@ -231,23 +247,14 @@ public sealed class EmptyInputPairsTests
     private static MathBlockValue Values(int length) =>
         MathBlockValue.Vector(Enumerable.Range(0, length).Select(position => (float)position));
 
-    // The shapes do not fit the operation. CUDA is invalid then, also where CoreCLR still answers or throws for an empty matrix.
-    private static bool Misfit(string identity, MathBlockValue[] values)
-    {
-        if (values[0].Type.Kind != MathBlockValueKind.Matrix)
-            return false;
-        var first = values[0].AsMatrix();
-        if (SquareMatrix.Contains(identity) && first.Rows != first.Columns)
-            return true;
-        return identity switch
+    private static string Pair(string identity, MathBlockValue[] values) =>
+        string.Join(' ', values.Select(value => value.Type.Kind switch
         {
-            "matrix.multiply@1" or "tropical.max-plus-multiply@1" or "tropical.min-plus-multiply@1" => first.Columns != values[1].AsMatrix().Rows,
-            "matrix.multiply-vector@1" or "matrix.append-row@1" => first.Columns != values[1].AsVector().Count,
-            "matrix.solve@1" or "markov.entropy-production@1" => first.Rows != values[1].AsVector().Count,
-            "transport.coupling-cost@1" => first.Rows != values[1].AsMatrix().Rows || first.Columns != values[1].AsMatrix().Columns,
-            _ => false
-        };
-    }
+            MathBlockValueKind.Matrix => string.Create(CultureInfo.InvariantCulture, $"{value.AsMatrix().Rows}x{value.AsMatrix().Columns}"),
+            MathBlockValueKind.Vector => string.Create(CultureInfo.InvariantCulture, $"v{value.AsVector().Count}"),
+            MathBlockValueKind.Scalar => string.Create(CultureInfo.InvariantCulture, $"s{value.AsScalar()}"),
+            _ => value.Type.Kind.ToString()
+        }).Prepend(identity));
 
     private static MathBlockValue Vector(string identity, int index, int length)
     {
@@ -284,7 +291,7 @@ public sealed class EmptyInputPairsTests
         }
 
         var program = builder.Build();
-        var misfit = Misfit(identity, values);
+        var refused = CoreClrAcceptsAShapeThatDoesNotFit.Contains(Pair(identity, values));
         MathBlockValue? expected = null;
         try
         {
@@ -292,7 +299,7 @@ public sealed class EmptyInputPairsTests
         }
         catch (InvalidOperationException exception)
         {
-            if (!misfit)
+            if (!refused)
                 failures.Add($"{label}: CoreCLR threw: {exception.Message}");
         }
 
@@ -312,7 +319,7 @@ public sealed class EmptyInputPairsTests
             return null;
         }
 
-        if (misfit)
+        if (refused)
         {
             if (actual.IsValid)
                 failures.Add($"{label}: the shapes do not fit; CUDA {Describe(actual)}");
