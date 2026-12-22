@@ -10,8 +10,13 @@ public static partial class MathBlockAdvanced
         // rises with the index up to the rate and falls after it. The exponent expression is PoissonPmf's.
         if (rate == 0d)
             return 1d;
+        if (count < 0)
+            return 0d;
+        if (!double.IsFinite(rate) || rate < 0d)
+            return double.NaN;
+
         var logRate = Math.Log(rate);
-        double Exponent(int index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1d);
+        double Exponent(long index) => -rate + index * logRate - MathBlockProbability.LogGamma(index + 1d);
         var peak = rate < count ? (int)rate : count;
         if (Exponent(peak) < -800d)
             return 0d;
@@ -27,7 +32,8 @@ public static partial class MathBlockAdvanced
         }
 
         var sum = 0d;
-        for (var index = first; index <= count; index++)
+        // A 64-bit counter covers every int32 count.
+        for (long index = first; index <= count; index++)
         {
             var exponent = Exponent(index);
             if (index > rate && exponent < -800d)
