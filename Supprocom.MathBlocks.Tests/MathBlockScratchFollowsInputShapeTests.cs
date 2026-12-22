@@ -52,6 +52,51 @@ public sealed class MathBlockScratchFollowsInputShapeTests
         Assert.Throws<InvalidOperationException>(compiled.ExecuteResident);
     }
 
+    /// <summary>
+    /// Verifies that sizes too large for one operation leave the others alone: beside a triangle count planned for 4 vertices and executed with 50000, a sort and a
+    /// definiteness test of their own small inputs stay valid and exact to the bit.
+    /// </summary>
+    [Fact]
+    public void AnOperationThatCannotBePlannedLeavesTheOthersValid()
+    {
+        Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var graph = builder.Input("g", MathBlockType.Graph());
+        var vector = builder.Input("v", MathBlockType.Vector());
+        var matrix = builder.Input("m", MathBlockType.Matrix());
+        builder.Output("triangles", builder.Apply("graph.triangle-count", 1, graph));
+        builder.Output("sorted", builder.Apply("vector.sort", 1, vector));
+        builder.Output("definite", builder.Apply("matrix.is-positive-definite", 1, matrix));
+
+        // The same edges, so the same capacity of the graph input.
+        var edges = new[] { new MathBlockGraphEdge(0, 1, 1f), new MathBlockGraphEdge(1, 2, 1f), new MathBlockGraphEdge(2, 0, 1f) };
+        var values = MathBlockValue.Vector([3f, 1f, 2f]);
+        var identity = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]));
+        Dictionary<string, MathBlockValue> Inputs(int vertices) => new(StringComparer.Ordinal)
+        {
+            ["g"] = MathBlockValue.Graph(new MathBlockGraph(vertices, edges)),
+            ["v"] = values,
+            ["m"] = identity,
+        };
+        var expected = new[] { 1f, 2f, 3f }.Select(BitConverter.SingleToInt32Bits).ToArray();
+
+        using var compiled = new MathBlocksCUDAWorker().Compile(builder.Build(), Inputs(4));
+        var first = compiled.Execute(Inputs(4));
+        var large = compiled.Execute(Inputs(50_000));
+        var again = compiled.Execute(Inputs(4));
+
+        Assert.True(first["triangles"].IsValid);
+        Assert.False(large["triangles"].IsValid, "50000 vertices need more scratch than planned.");
+        Assert.True(again["triangles"].IsValid);
+        Assert.Equal(first["triangles"].AsScalar(), again["triangles"].AsScalar());
+        foreach (var run in new[] { first, large, again })
+        {
+            Assert.True(run["sorted"].IsValid, "The sort has its planned sizes.");
+            Assert.Equal(expected, run["sorted"].AsVector().ToArray().Select(BitConverter.SingleToInt32Bits));
+            Assert.True(run["definite"].IsValid && run["definite"].AsBoolean(), "The identity is positive definite.");
+        }
+    }
+
     private static void Run(string identity, MathBlockType inputType, MathBlockValue planned, MathBlockValue larger)
     {
         Assert.True(MathBlocksCUDAWorker.IsAvailable, "A CUDA device is required.");
