@@ -44,6 +44,10 @@ internal static unsafe class MathBlockTypeRuleModule
         public int unit_denominator3;
     }
 
+    // UGG override: UGG7001
+    // Why: a unit has four base dimensions, held as four fields that are told apart by position; a shape of one row less keeps at least one row.
+    private const int UnitDimensions = 4, SecondDimension = 1, ThirdDimension = 2, LeastRows = 1;
+
     private const int StatusOk = 0;
     private const int StatusArity = 1;
     private const int StatusKind = 2;
@@ -117,9 +121,9 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         if (dimension == 0)
             return value->unit_numerator0;
-        if (dimension == 1)
+        if (dimension == SecondDimension)
             return value->unit_numerator1;
-        if (dimension == 2)
+        if (dimension == ThirdDimension)
             return value->unit_numerator2;
         return value->unit_numerator3;
     }
@@ -128,9 +132,9 @@ internal static unsafe class MathBlockTypeRuleModule
     {
         if (dimension == 0)
             return value->unit_denominator0;
-        if (dimension == 1)
+        if (dimension == SecondDimension)
             return value->unit_denominator1;
-        if (dimension == 2)
+        if (dimension == ThirdDimension)
             return value->unit_denominator2;
         return value->unit_denominator3;
     }
@@ -142,12 +146,12 @@ internal static unsafe class MathBlockTypeRuleModule
             value->unit_numerator0 = numerator;
             value->unit_denominator0 = denominator;
         }
-        else if (dimension == 1)
+        else if (dimension == SecondDimension)
         {
             value->unit_numerator1 = numerator;
             value->unit_denominator1 = denominator;
         }
-        else if (dimension == 2)
+        else if (dimension == ThirdDimension)
         {
             value->unit_numerator2 = numerator;
             value->unit_denominator2 = denominator;
@@ -183,19 +187,19 @@ internal static unsafe class MathBlockTypeRuleModule
         value->kind = kind;
         value->rows = 0;
         value->columns = 0;
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
             SetUnit(value, dimension, 0, 1);
     }
 
     private static void CopyUnit(MathBlockDeviceType* source, MathBlockDeviceType* target)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
             SetUnit(target, dimension, UnitNumerator(source, dimension), UnitDenominator(source, dimension));
     }
 
     private static bool UnitsEqual(MathBlockDeviceType* left, MathBlockDeviceType* right)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             if (UnitNumerator(left, dimension) != UnitNumerator(right, dimension) ||
                 UnitDenominator(left, dimension) != UnitDenominator(right, dimension))
@@ -206,7 +210,7 @@ internal static unsafe class MathBlockTypeRuleModule
 
     private static bool IsDimensionless(MathBlockDeviceType* value)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             if (UnitNumerator(value, dimension) != 0)
                 return false;
@@ -225,7 +229,7 @@ internal static unsafe class MathBlockTypeRuleModule
         int exponentDenominator,
         MathBlockDeviceType* target)
     {
-        for (int dimension = 0; dimension < 4; dimension++)
+        for (int dimension = 0; dimension < UnitDimensions; dimension++)
         {
             long numerator = UnitNumerator(left, dimension);
             long denominator = UnitDenominator(left, dimension);
@@ -422,7 +426,7 @@ internal static unsafe class MathBlockTypeRuleModule
             else if (shapeMode == ShapeRowsMinusOne)
             {
                 output->rows = 1;
-                if (shapeA.rows > 1)
+                if (shapeA.rows > LeastRows)
                     output->rows = shapeA.rows - 1;
             }
         }
