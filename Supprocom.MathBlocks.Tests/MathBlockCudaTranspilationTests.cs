@@ -30,10 +30,10 @@ public sealed class MathBlockCudaTranspilationTests
         AssertGeneratedUnit("Scalar", 0);
         Assert.Equal(CreateExpectedSource(), MathBlockCudaDeviceModule.Source);
         Assert.Equal(
-            "73B34A68E63D6838B5BDD3119B18DDD2FBB1039343ABC5261721FF6F6E3CB8E3",
+            "5C5E3C87295DE197EBF74817F5A546102F67B8B406A26D4F34489418A4524C43",
             MathBlockCudaDeviceModule.SourceFingerprint);
         Assert.Equal(
-            "0E9F668A26D40E3B8704D3D5AB0A116FD7AA45D75D6E7593B0B2F58E0E0DA3D7",
+            "E2B8FD98B5E47C8528FF40F9D1D297CCD54F1F823670B26D29AD4EDFAE1A30DE",
             MathBlockCudaDeviceModule.Abi.OperationTableFingerprint);
     }
 
