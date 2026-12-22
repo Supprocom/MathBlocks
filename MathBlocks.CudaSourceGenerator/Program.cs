@@ -44,6 +44,8 @@ static __device__ __forceinline__ float mathblocks_row_value_multiply(float a, f
 static __device__ __forceinline__ float mathblocks_row_value_divide(float a, float b) { return __fdiv_rn(a, b); }
 // |a|
 static __device__ __forceinline__ float mathblocks_row_value_absolute(float a) { return fabsf(a); }
+// the square root of a, rounded to nearest whatever the compiler's --prec-sqrt
+static __device__ __forceinline__ float mathblocks_row_value_square_root(float a) { return __fsqrt_rn(a); }
 
 // The row functions. Valid when the arguments and the value are finite.
 // a + b; invalid when the sum overflows
@@ -127,7 +129,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "3BBF41D08E22FFFF24E9347A59C605868F6EECF7DD694F52922C54D8A876C906";
+            "6089CE780A59D3100F89C1F380F06D8E9F2CE9BCD03D3AD97613E49D70C362F8";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
