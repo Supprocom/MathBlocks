@@ -10,7 +10,16 @@ internal sealed class MathBlockWindowQuantileKernel(bool median) : MathBlockWind
         int width,
         float fill,
         Span<float> values,
-        Span<bool> valid) =>
-        MathBlockWindowSelection.RunQuantile(
-            inputs[0].AsVector().Span, count, width, median ? 0.5f : inputs[1].AsScalar(), fill, values, valid);
+        Span<bool> valid)
+    {
+        var probability = median ? 0.5f : inputs[1].AsScalar();
+        if (probability is not (>= 0f and <= MathBlockBounds.UnitMaximum))
+        {
+            MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
+            return;
+        }
+
+        MathBlockOrderRows.Window(
+            MathBlockOrderStatistic.Quantile, inputs[0].AsVector().Span, count, width, probability, fill, values, valid);
+    }
 }

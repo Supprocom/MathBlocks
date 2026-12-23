@@ -159,12 +159,13 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             // free of any CSharp2CUDA type, transpiled together with the unit as the type rules are. Every other unit is one file, as before.
             var unitPath = Path.Combine(options.TranslationRoot, unit.SourceFile);
             // The Window unit does the same with the masked gather and the masked extreme (MathBlockMaskedGather.cs, MathBlockMaskedExtreme.cs).
-            string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["MathBlockMaskedWindow.cs"]
-                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["MathBlockMaskedGather.cs", "MathBlockMaskedExtreme.cs"]
+            string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedWindow.cs"]
+                : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedGather.cs", "Masked/MathBlockMaskedExtreme.cs",
+                    "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
-                    [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile))],
+                    [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", coreFile))],
                     options: transpilationOptions)
                 : CudaTranspiler.TranspileFile(unitPath, options: transpilationOptions);
             if (!result.Succeeded)

@@ -102,6 +102,25 @@ internal static unsafe class MathBlockRankSet
         return (word << 6) + BitOperations.PopCount(~bits & (bits - 1UL));
     }
 
+    // The largest member below rank, which must exist.
+    internal static int Previous(ulong* words, int rank)
+    {
+        var word = rank >> 6;
+        var bits = words[word] & ((1UL << (rank & 63)) - 1UL);
+        while (bits == 0UL)
+        {
+            word--;
+            bits = words[word];
+        }
+        bits |= bits >> 1;
+        bits |= bits >> 2;
+        bits |= bits >> 4;
+        bits |= bits >> 8;
+        bits |= bits >> 16;
+        bits |= bits >> 32;
+        return (word << 6) + BitOperations.PopCount(bits) - 1;
+    }
+
     // The number of members below rank, 0 <= rank <= capacity.
     internal static int CountBelow(ulong* words, int* counts, int capacity, int rank)
     {
