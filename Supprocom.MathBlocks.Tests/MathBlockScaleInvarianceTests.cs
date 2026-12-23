@@ -52,7 +52,7 @@ public sealed class MathBlockScaleInvarianceTests
         var (identity, scaled, degree, create) = Rules[name];
         var operation = MathBlockCatalog.Standard.Get(identity);
         var random = new Random(20261101);
-        var scalesLinearY = identity is "statistics.linear-slope" or "statistics.linear-intercept" && scaled.Contains(1);
+        var scalesLinearY = (string.Equals(identity, "statistics.linear-slope", StringComparison.Ordinal) || string.Equals(identity, "statistics.linear-intercept", StringComparison.Ordinal)) && scaled.Contains(1);
         var failures = new List<string>();
         var moderate = 0;
         for (var trial = 0; trial < 60; trial++)
