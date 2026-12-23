@@ -11,6 +11,8 @@ public static partial class MathBlockFormulaInterchange
     // The white space characters of XML.
     private static readonly char[] XmlWhitespace = [' ', '\t', '\r', '\n'];
 
+    // UGG override: UGG7001
+    // Why: the radices of the two number notations of the format.
     private const int DecimalRadix = 10, HexadecimalRadix = 16;
     // UGG override: UGG7001
     // Why: the bases that Content MathML numbers are read in: from binary (2) to the ten digits and the 26 letters.
@@ -31,6 +33,8 @@ public static partial class MathBlockFormulaInterchange
     private const int CertainOverflowLog2 = MathBlockBits32.Bias + 3, CertainUnderflowLog2 = MathBlockBits32.SmallestSubnormalExponent - 11;
 
     // The Euler-Mascheroni constant, for which .NET has no field.
+    // UGG override: UGG7001
+    // Why: the Euler-Mascheroni constant, for which .NET has no field.
     private const float EulerGamma = 0.57721566490153286f;
 
     /// <summary>
@@ -1914,6 +1918,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         return (low & 1) == 0 ? low : low + 1;
     }
 
+    // UGG override: UGG7001
+    // Why: the IEEE single bit pattern of infinity.
     private const int SingleInfinityBits = 0x7F800000;
 
     private static int RequireFiniteSingle(int bits, string text, string baseText)

@@ -15,12 +15,18 @@ public static partial class MathBlockFormulaInterchange
         MathBlockOpenMath.MaximumDocumentCharacters * 6;
 
     /// <summary>Gets the maximum accepted UTF-8 formula-document byte count.</summary>
+    // UGG override: UGG7001
+    // Why: three UTF-8 bytes are the most one UTF-16 code unit takes, derived from the character limit.
     public const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
 
     /// <summary>Gets the maximum number of buffered visible-expression elements.</summary>
+    // UGG override: UGG7001
+    // Why: the published limit on buffered expression elements.
     public const int MaximumExpressionElements = 16 * 1024;
 
     /// <summary>Gets the maximum visible-expression nesting depth.</summary>
+    // UGG override: UGG7001
+    // Why: the published limit on expression nesting depth.
     public const int MaximumExpressionDepth = 256;
 
     private const string OpenMathNamespace = "http://www.openmath.org/OpenMath";
@@ -723,6 +729,8 @@ public static partial class MathBlockFormulaInterchange
             _ = ExportCore(program, outputName!, format, profile);
             return new MathBlockFormulaValidationResult(true, null);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         catch (ArgumentException exception)
         {
             return new MathBlockFormulaValidationResult(
@@ -731,6 +739,8 @@ public static partial class MathBlockFormulaInterchange
                     MathBlockFormulaDiagnosticCode.InvalidOutputName,
                     exception.Message));
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         catch (KeyNotFoundException exception)
         {
             return new MathBlockFormulaValidationResult(
@@ -739,6 +749,8 @@ public static partial class MathBlockFormulaInterchange
                     MathBlockFormulaDiagnosticCode.MissingOutput,
                     exception.Message));
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         catch (InvalidOperationException exception)
         {
             var code = exception.Data.Contains(OutsideProfileKey)
@@ -751,6 +763,8 @@ public static partial class MathBlockFormulaInterchange
     }
 
     // Characters or bytes taken from a caller-owned source in one read.
+    // UGG override: UGG7001
+    // Why: the read buffer size; a longer source takes more reads.
     private const int ReadChunkSize = 8192;
 
     private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
@@ -823,6 +837,8 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception)
     {
+        // UGG override: UGG3103
+        // Why: a message that is not listed gets the general code; the diagnostic carries the message itself.
         var code = exception.Message switch
         {
             "The formula source is empty." => MathBlockFormulaDiagnosticCode.SourceEmpty,

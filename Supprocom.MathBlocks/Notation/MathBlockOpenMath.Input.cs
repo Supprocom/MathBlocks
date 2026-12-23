@@ -600,9 +600,13 @@ public static partial class MathBlockOpenMath
     }
 
     // Bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader.
+    // UGG override: UGG7001
+    // Why: the read buffer size; a longer source takes more reads.
     private const int ReadBufferSize = 4096;
 
     // The longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
+    // UGG override: UGG7001
+    // Why: the longest byte-order mark or encoding start that is compared.
     private const int EncodingSignatureBytes = 4;
 
     private static byte[] ReadUtf8Prefix(Stream source)
