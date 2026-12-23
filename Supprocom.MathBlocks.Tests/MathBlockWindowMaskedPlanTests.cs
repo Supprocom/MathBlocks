@@ -199,8 +199,10 @@ public sealed class MathBlockWindowMaskedPlanTests
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
         if (source is 21)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        // The pseudomedian slides a sorted copy of the window over one run of rows per thread, as the accurate sources do.
-        if (source < 53 && source != 15)
+        // The pseudomedian slides a sorted copy of the window over one short run of rows per thread.
+        if (source is 15)
+            return width is not { } sortedWidth ? 64 : Math.Min(64, Math.Max(32, 2 * sortedWidth));
+        if (source < 53)
             return 1;
         if (width is not { } planned)
             return 256;

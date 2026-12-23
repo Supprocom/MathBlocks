@@ -141,7 +141,9 @@ internal static unsafe class MathBlockPseudomedian
         return System.BitConverter.Int32BitsToSingle(value > 0.0f ? bits - 1 : bits + 1);
     }
 
-    private static float Average(float left, float right) => (left + right) / 2.0f;
+    // Halved by a multiplication, which has the bits of the source's division by 2: the card divides by a longer path for
+    // numbers near zero, and a walk halves three sums per value.
+    private static float Average(float left, float right) => (left + right) * 0.5f;
 
     private static float Quantile(float* sorted, int width, float probability)
     {

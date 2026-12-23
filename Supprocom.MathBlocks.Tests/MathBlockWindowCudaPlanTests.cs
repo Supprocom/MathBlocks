@@ -79,7 +79,7 @@ public sealed class MathBlockWindowCudaPlanTests
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 1_277_952)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 3_637_248)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
