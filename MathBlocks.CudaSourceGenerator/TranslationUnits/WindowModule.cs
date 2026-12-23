@@ -612,12 +612,10 @@ internal static unsafe class WindowModule
         int left_end = count;
         for (int dropped = 0; dropped < lag; left_end--)
             dropped += present[left_end - 1] != 0 ? 1 : 0;
-        float* right = values + right_start;
-        int* right_present = present + right_start;
         float left_scale = mathblocks_window_present_scale(values, present, left_end, 16);
-        float right_scale = mathblocks_window_present_scale(right, right_present, count - right_start, 16);
+        float right_scale = mathblocks_window_present_scale(values + right_start, present + right_start, count - right_start, 16);
         float left_mean = mathblocks_window_present_scaled_sum(values, present, left_end, left_scale) / pairs;
-        float right_mean = mathblocks_window_present_scaled_sum(right, right_present, count - right_start, right_scale) / pairs;
+        float right_mean = mathblocks_window_present_scaled_sum(values + right_start, present + right_start, count - right_start, right_scale) / pairs;
         float covariance = 0.0f;
         int later = right_start;
         for (int index = 0; index < left_end; index++)
@@ -632,7 +630,7 @@ internal static unsafe class WindowModule
         return mathblocks_statistics_correlation_value(
             covariance / pairs,
             mathblocks_window_present_variance(values, present, left_end, pairs, left_scale, left_mean),
-            mathblocks_window_present_variance(right, right_present, count - right_start, pairs, right_scale, right_mean));
+            mathblocks_window_present_variance(values + right_start, present + right_start, count - right_start, pairs, right_scale, right_mean));
     }
 
     // A walked source on the rows present values of a window of count slots, by the source's own steps in its order. A
