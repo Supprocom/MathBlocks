@@ -138,6 +138,8 @@ public sealed partial class MathBlocksCUDAProgram
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
+        if (long.TryParse(Environment.GetEnvironmentVariable("MB_OS_BLOCKS"), out var measuredBlocks) && source is 3 or 8 or 47)
+            rowBlocks = measuredBlocks;
         var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize, rows);
         if (perThread == 0L)
             return new RowStripedPlan(
