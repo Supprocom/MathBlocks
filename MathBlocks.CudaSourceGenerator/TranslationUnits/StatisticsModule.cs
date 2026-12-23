@@ -31,6 +31,9 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_scaled_sum([CudaReadOnly] float* values, int count, float scale) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -133,16 +136,60 @@ internal static unsafe class StatisticsModule
         return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
     }
 
-    // MathBlockStatistics.ScaledLinearSlope: the slope of y against x times x_scale.
+    // mathblocks_square_values_scale and the compensated sum of the scaled values. Both are read in one pass; the values of
+    // almost every series need no scale, and only a series that does is summed a second time.
     [CudaDevice]
-    private static float mathblocks_statistics_scaled_slope(
-        [CudaReadOnly] float* x,
-        [CudaReadOnly] float* y,
+    private static float mathblocks_statistics_scale_and_sum(
+        [CudaReadOnly] float* values,
         int count,
-        float x_scale)
+        int high_exponent,
+        float* scale)
     {
-        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, 1.0f) /
-            mathblocks_statistics_scaled_variance(x, count, x_scale);
+        float largest = 0.0f;
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = values[index];
+            float magnitude = MathF.Abs(value);
+            largest = magnitude > largest ? magnitude : largest;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= magnitude
+                ? sum - next + value
+                : value - next + sum;
+            sum = next;
+        }
+        *scale = mathblocks_square_scale(largest, high_exponent);
+        return *scale == 1.0f ? sum + correction : mathblocks_scaled_sum(values, count, *scale);
+    }
+
+    // The centred sums of products of the scaled values in one pass: left with right, and left with itself.
+    [CudaDevice]
+    private static float mathblocks_statistics_centred_products(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        int count,
+        float left_scale,
+        float right_scale,
+        float left_mean,
+        float right_mean,
+        float* left_squares,
+        float* right_squares)
+    {
+        float products = 0.0f;
+        float left_sum = 0.0f;
+        float right_sum = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float left_difference = left[index] * left_scale - left_mean;
+            float right_difference = right[index] * right_scale - right_mean;
+            products += left_difference * right_difference;
+            left_sum += left_difference * left_difference;
+            right_sum += right_difference * right_difference;
+        }
+        *left_squares = left_sum;
+        *right_squares = right_sum;
+        return products;
     }
 
     // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
@@ -152,8 +199,13 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* y,
         int count)
     {
-        float x_scale = mathblocks_square_values_scale(x, count, 47);
-        return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
+        float x_scale;
+        float x_mean = mathblocks_statistics_scale_and_sum(x, count, 47, &x_scale) / count;
+        float y_mean = mathblocks_statistics_mean(y, count);
+        float x_squares;
+        float y_squares;
+        float products = mathblocks_statistics_centred_products(x, y, count, x_scale, 1.0f, x_mean, y_mean, &x_squares, &y_squares);
+        return products / count / (x_squares / count) * x_scale;
     }
 
     // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
@@ -163,10 +215,14 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* y,
         int count)
     {
-        float x_scale = mathblocks_square_values_scale(x, count, 47);
-        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
-        float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
-        return mathblocks_statistics_mean(y, count) - slope * x_mean;
+        float x_scale;
+        float x_mean = mathblocks_statistics_scale_and_sum(x, count, 47, &x_scale) / count;
+        float y_mean = mathblocks_statistics_mean(y, count);
+        float x_squares;
+        float y_squares;
+        float products = mathblocks_statistics_centred_products(x, y, count, x_scale, 1.0f, x_mean, y_mean, &x_squares, &y_squares);
+        float slope = products / count / (x_squares / count);
+        return y_mean - slope * x_mean;
     }
 
     // covariance / (sd(left) * sd(right)).
@@ -195,12 +251,14 @@ internal static unsafe class StatisticsModule
         int count)
     {
         // Each side has its own scale, and the ratio does not depend on either.
-        float left_scale = mathblocks_square_values_scale(left, count, 16);
-        float right_scale = mathblocks_square_values_scale(right, count, 16);
-        return mathblocks_statistics_correlation_value(
-            mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale),
-            mathblocks_statistics_scaled_variance(left, count, left_scale),
-            mathblocks_statistics_scaled_variance(right, count, right_scale));
+        float left_scale;
+        float right_scale;
+        float left_mean = mathblocks_statistics_scale_and_sum(left, count, 16, &left_scale) / count;
+        float right_mean = mathblocks_statistics_scale_and_sum(right, count, 16, &right_scale) / count;
+        float left_squares;
+        float right_squares;
+        float products = mathblocks_statistics_centred_products(left, right, count, left_scale, right_scale, left_mean, right_mean, &left_squares, &right_squares);
+        return mathblocks_statistics_correlation_value(products / count, left_squares / count, right_squares / count);
     }
 
     [CudaExternal]
