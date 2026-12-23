@@ -148,6 +148,8 @@ internal static class MathBlockFusedOperations
     };
 
     // The source argument slots of mathblocks_elementwise_row_value.
+    // UGG override: UGG7001
+    // Why: the source argument slots of the device row function.
     internal const int CudaRowSourceSlots = 3;
 
     // The CUDA test of one elementwise row: every argument is finite and the source's per-row function computes it.

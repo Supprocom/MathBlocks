@@ -37,10 +37,11 @@ internal sealed class MathBlockWindowForm
     // The same form evaluated by the direct lift, kept as the reference for the kernels.
     internal MathBlockWindowForm WithoutKernel() => new(source, lift, series, null);
 
+
     // The call-local copy of the inputs that the kernels read as a list, kept per thread and cleared after each call, so
     // the span path does not allocate an array of the inputs.
     [ThreadStatic]
-    private static MathBlockValue[][]? listBuffers;
+    private static MathBlockValue[]?[]? listBuffers;
 
     // Computes the rows of the form (or of its validity sibling) into a caller-owned span, with the kernel's own row code,
     // so the rows are those of EvaluateForm and EvaluateValidity.
@@ -59,18 +60,7 @@ internal sealed class MathBlockWindowForm
         // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var list = listBuffers ??= new MathBlockValue[8][];
-        MathBlockValue[] buffer;
-        if (inputs.Length < list.Length && list[inputs.Length] is { } cached)
-        {
-            list[inputs.Length] = null!;
-            buffer = cached;
-        }
-        else
-        {
-            buffer = new MathBlockValue[inputs.Length];
-        }
-
+        var buffer = MathBlockArityCache.Rent(ref listBuffers, inputs.Length);
         inputs.CopyTo(buffer);
         try
         {
@@ -79,10 +69,7 @@ internal sealed class MathBlockWindowForm
         }
         finally
         {
-            for (var index = 0; index < buffer.Length; index++)
-                buffer[index] = default;
-            if (inputs.Length < list.Length)
-                list[inputs.Length] = buffer;
+            MathBlockArityCache.Return(listBuffers, buffer);
         }
 
         if (validityForm)
@@ -208,21 +195,11 @@ internal sealed class MathBlockWindowForm
         ResolveSourceType(sourceTypes, out _).Unit;
 
     [ThreadStatic]
-    private static MathBlockType[][]? sourceTypeBuffers;
+    private static MathBlockType[]?[]? sourceTypeBuffers;
 
     private MathBlockType ResolveSourceType(IReadOnlyList<MathBlockType> types, out int rows)
     {
-        var buffers = sourceTypeBuffers ??= new MathBlockType[8][];
-        MathBlockType[] sourceTypes;
-        if (source.Arity < buffers.Length && buffers[source.Arity] is { } cached)
-        {
-            buffers[source.Arity] = null!;
-            sourceTypes = cached;
-        }
-        else
-        {
-            sourceTypes = new MathBlockType[source.Arity];
-        }
+        var sourceTypes = MathBlockArityCache.Rent(ref sourceTypeBuffers, source.Arity);
 
         rows = 0;
         var consistent = true;
@@ -257,10 +234,7 @@ internal sealed class MathBlockWindowForm
         }
         finally
         {
-            for (var index = 0; index < sourceTypes.Length; index++)
-                sourceTypes[index] = default;
-            if (source.Arity < buffers.Length)
-                buffers[source.Arity] = sourceTypes;
+            MathBlockArityCache.Return(sourceTypeBuffers, sourceTypes);
         }
     }
 
@@ -344,7 +318,7 @@ internal sealed class MathBlockWindowForm
         }
 
         if (values is not null)
-            for (var row = 0; row < width - 1; row++)
+            for (var row = 0; row < width - MathBlockSampleSizes.Single; row++)
                 values[row] = fill;
         for (var end = width - 1; end < count; end++)
         {

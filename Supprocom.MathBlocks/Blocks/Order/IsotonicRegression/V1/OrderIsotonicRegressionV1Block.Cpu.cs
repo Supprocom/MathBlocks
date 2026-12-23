@@ -29,7 +29,7 @@ public static partial class MathBlockAdvanced
         var result = new float[values.Count];
         for (var block = 0; block < blockCount; block++)
         {
-            var end = block + 1 < blockCount ? starts[block + 1] : values.Count;
+            var end = block < blockCount - MathBlockSampleSizes.Single ? starts[block + 1] : values.Count;
             for (var index = starts[block]; index < end; index++)
                 result[index] = means[block];
         }

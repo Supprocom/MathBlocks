@@ -14,6 +14,6 @@ public static partial class MathBlockStructure
             values[2 * index + 1] = points[index].Y;
         }
 
-        return new MathBlockMatrix(points.Count, 2, values, true);
+        return new MathBlockMatrix(points.Count, MathBlockSampleSizes.PlaneCoordinates, values, true);
     }
 }

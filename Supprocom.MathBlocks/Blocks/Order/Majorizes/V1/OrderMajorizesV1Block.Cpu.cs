@@ -20,7 +20,7 @@ public static partial class MathBlockAdvanced
         {
             leftSum += leftSorted[index];
             rightSum += rightSorted[index];
-            if (index < left.Count - 1 && leftSum < rightSum)
+            if (index < left.Count - MathBlockSampleSizes.Single && leftSum < rightSum)
                 return false;
         }
 

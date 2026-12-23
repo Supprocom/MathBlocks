@@ -109,7 +109,7 @@ public sealed partial class MathBlocksCUDAProgram
         bool enforceWindowBudget,
         MathBlockPrecision precision = MathBlockPrecision.Single)
     {
-        var identity = node.OperationIdentity!;
+        var identity = node.RequiredOperationIdentity;
         // One window scratch element is one number of the precision.
         var elementBytes = MathBlockElementLayout.For(precision).ElementBytes;
         var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
@@ -189,7 +189,7 @@ public sealed partial class MathBlocksCUDAProgram
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
                 continue;
-            var identity = node.OperationIdentity!;
+            var identity = node.RequiredOperationIdentity;
             var family = MathBlockCudaFeatureIndex.Resolve(identity).Family;
             if (family is MathBlockCudaFamily.Window or MathBlockCudaFamily.Elementwise)
             {
@@ -209,14 +209,9 @@ public sealed partial class MathBlocksCUDAProgram
                 var splitRows = family == MathBlockCudaFamily.Vector
                     ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
                     : 0;
-                var wanted = 1L;
-                var blocks = 1;
-                string? clampedBy = null;
-                if (splitRows > 0)
-                {
-                    blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
-                    clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
-                }
+                // No split rows ask for one block, which nothing clamps.
+                var blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                var clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,
@@ -243,7 +238,7 @@ public sealed partial class MathBlocksCUDAProgram
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
                 continue;
-            var kernel = MathBlocksCudaKernelModule.Resolve(node.OperationIdentity!, options.BlockSize, options.DeviceOrdinal, domainOptions);
+            var kernel = MathBlocksCudaKernelModule.Resolve(node.RequiredOperationIdentity, options.BlockSize, options.DeviceOrdinal, domainOptions);
             kernels[node.Index] = kernel;
             if (kernel.BlockX == MathBlockCudaOperationContract.SingleThreadBlockSize && options.BlockSize != MathBlockCudaOperationContract.SingleThreadBlockSize)
                 continue;
@@ -262,8 +257,8 @@ public sealed partial class MathBlocksCUDAProgram
                     options.BlockSize,
                     maximum,
                     nameof(MathBlocksCudaOptions.BlockSize),
-                    MathBlockCudaFeatureIndex.Resolve(node.OperationIdentity!).Family.ToString(),
-                    node.OperationIdentity!);
+                    MathBlockCudaFeatureIndex.Resolve(node.RequiredOperationIdentity).Family.ToString(),
+                    node.RequiredOperationIdentity);
             }
         }
         return kernels;
@@ -273,7 +268,7 @@ public sealed partial class MathBlocksCUDAProgram
     // maximum missing between the width and the fill, so its width is third to last (a masked sibling: second to last).
     private static int ResolveWindowWidthInput(MathBlockProgramNode node)
     {
-        var opcode = WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode;
+        var opcode = WindowCudaBlockCatalog.Resolve(node.RequiredOperationIdentity).Opcode;
         var sibling = opcode % 2 != 0;
         if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
             return node.Inputs.Count - (sibling ? 2 : 3);

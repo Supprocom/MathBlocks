@@ -1,3 +1,4 @@
+using System.Diagnostics;
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Program Node contract.</summary>
@@ -28,4 +29,10 @@ public sealed class MathBlockProgramNode
     public string? OperationIdentity { get; }
     /// <summary>Gets the inputs value.</summary>
     public IReadOnlyList<int> Inputs { get; }
+
+    // The operation identity of an operation node and the name of an input node. Only code that has the node's kind asks.
+    internal string RequiredOperationIdentity =>
+        OperationIdentity ?? throw new UnreachableException($"A node of kind {Kind} has no operation identity.");
+
+    internal string RequiredName => Name ?? throw new UnreachableException($"A node of kind {Kind} has no name.");
 }

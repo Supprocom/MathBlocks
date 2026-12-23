@@ -34,14 +34,18 @@ internal static class MathBlockSquareScale
 
     // The scale for a largest magnitude. Zero and subnormal values have the exponent -127 here, so their power is 127; an
     // infinity and a NaN have the exponent 128, above that of every finite value.
-    internal static float Of(float largest, int highExponent = HighExponent)
+    internal static float Of(float largest) => Of(largest, HighExponent);
+
+    internal static float Of(float largest, int highExponent)
     {
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
         var power = exponent > MathBlockBits32.Bias ? 0 : exponent >= highExponent ? highExponent - 1 - exponent : exponent < LowExponent ? -exponent : 0;
         return BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + power) << MathBlockBits32.ExponentShift);
     }
 
-    internal static float Of(ReadOnlySpan<float> values, int highExponent = HighExponent)
+    internal static float Of(ReadOnlySpan<float> values) => Of(values, HighExponent);
+
+    internal static float Of(ReadOnlySpan<float> values, int highExponent)
     {
         var largest = 0f;
         foreach (ref readonly var value in values)

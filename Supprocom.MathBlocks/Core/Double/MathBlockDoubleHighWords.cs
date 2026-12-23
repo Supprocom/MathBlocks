@@ -14,4 +14,7 @@ internal static class MathBlockDoubleHighWords
         SmallestNormal = 0x00100000,
         TwoTo53 = 0x43400000,
         TwoToMinus28 = 0x3e300000;
+
+    // The bits of a high word without its sign: int.MaxValue is 0x7fffffff.
+    internal const int Magnitude = int.MaxValue;
 }

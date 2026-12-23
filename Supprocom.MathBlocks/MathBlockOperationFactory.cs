@@ -12,6 +12,8 @@ internal static class MathBlockOperationFactory
         // UGG override: UGG7002
         // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
+        // UGG override: UGG7002
+        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
         new(
@@ -35,6 +37,8 @@ internal static class MathBlockOperationFactory
         // UGG override: UGG7002
         // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
         float tolerance = 1e-5f,
+        // UGG override: UGG7002
+        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null)
     {

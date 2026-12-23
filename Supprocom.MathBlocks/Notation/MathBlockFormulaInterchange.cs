@@ -15,12 +15,18 @@ public static partial class MathBlockFormulaInterchange
         MathBlockOpenMath.MaximumDocumentCharacters * 6;
 
     /// <summary>Gets the maximum accepted UTF-8 formula-document byte count.</summary>
+    // UGG override: UGG7001
+    // Why: three UTF-8 bytes are the most one UTF-16 code unit takes, derived from the character limit.
     public const int MaximumDocumentUtf8Bytes = MaximumDocumentCharacters * 3 + 3;
 
     /// <summary>Gets the maximum number of buffered visible-expression elements.</summary>
+    // UGG override: UGG7001
+    // Why: the published limit on buffered expression elements.
     public const int MaximumExpressionElements = 16 * 1024;
 
     /// <summary>Gets the maximum visible-expression nesting depth.</summary>
+    // UGG override: UGG7001
+    // Why: the published limit on expression nesting depth.
     public const int MaximumExpressionDepth = 256;
 
     private const string OpenMathNamespace = "http://www.openmath.org/OpenMath";
@@ -723,40 +729,27 @@ public static partial class MathBlockFormulaInterchange
             _ = ExportCore(program, outputName!, format, profile);
             return new MathBlockFormulaValidationResult(true, null);
         }
-        catch (ArgumentException exception)
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
+        catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
         {
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(
-                    MathBlockFormulaDiagnosticCode.InvalidOutputName,
-                    exception.Message));
-        }
-        catch (KeyNotFoundException exception)
-        {
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(
-                    MathBlockFormulaDiagnosticCode.MissingOutput,
-                    exception.Message));
-        }
-        catch (InvalidOperationException exception)
-        {
-            var code = exception.Data.Contains(OutsideProfileKey)
-                ? MathBlockFormulaDiagnosticCode.OperationOutsideProfile
-                : MathBlockFormulaDiagnosticCode.InvalidProgram;
+            var code = exception switch
+            {
+                ArgumentException => MathBlockFormulaDiagnosticCode.InvalidOutputName,
+                KeyNotFoundException => MathBlockFormulaDiagnosticCode.MissingOutput,
+                _ when exception.Data.Contains(OutsideProfileKey) => MathBlockFormulaDiagnosticCode.OperationOutsideProfile,
+                _ => MathBlockFormulaDiagnosticCode.InvalidProgram
+            };
             return new MathBlockFormulaValidationResult(
                 false,
                 new MathBlockFormulaDiagnostic(code, exception.Message));
         }
     }
 
-    // Characters or bytes taken from a caller-owned source in one read.
-    private const int ReadChunkSize = 8192;
-
     private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new StringBuilder();
-        var buffer = new char[ReadChunkSize];
+        var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -774,7 +767,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new StringBuilder();
-        var buffer = new char[ReadChunkSize];
+        var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -790,7 +783,7 @@ public static partial class MathBlockFormulaInterchange
     private static byte[] ReadBytes(Stream source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[ReadChunkSize];
+        var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -808,7 +801,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[ReadChunkSize];
+        var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -823,6 +816,8 @@ public static partial class MathBlockFormulaInterchange
 
     private static MathBlockFormulaDiagnostic CreateDiagnostic(FormatException exception)
     {
+        // UGG override: UGG3103
+        // Why: a message that is not listed gets the general code; the diagnostic carries the message itself.
         var code = exception.Message switch
         {
             "The formula source is empty." => MathBlockFormulaDiagnosticCode.SourceEmpty,

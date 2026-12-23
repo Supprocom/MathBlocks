@@ -4,13 +4,9 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockInterchangeProfiles
 {
     /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
-    // UGG override: UGG7001
-    // Why: the number of operations Profile 1 published; a published profile never changes.
     internal const int Profile1OperationCount = 337;
 
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
-    // UGG override: UGG7001
-    // Why: the number of operations Profile 2 published; a published profile never changes.
     internal const int Profile2OperationCount = 675;
 
     // The 337 operation identities of MathBlocks 0.5.2, in ordinal order. OpenMath Profile 1 and
@@ -381,6 +377,8 @@ internal static class MathBlockInterchangeProfiles
     internal static MathBlockOperation[] ResolveProfile2(MathBlockRegistry registry)
     {
         var result = MathBlockCollectionPrimitives.Copy(registry.Operations);
+        // UGG override: UGG7001
+        // Why: the published profile has this many operations; a different list is a build fault and is refused.
         if (result.Length != Profile2OperationCount)
         {
             throw new InvalidOperationException(

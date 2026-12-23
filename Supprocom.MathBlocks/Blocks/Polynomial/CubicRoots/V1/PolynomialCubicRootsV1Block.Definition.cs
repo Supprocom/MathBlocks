@@ -11,6 +11,8 @@ internal static partial class MatrixMathBlocks
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
             MathBlockTypeRules.RequireDimensionless(types[0]);
+            // UGG override: UGG7001
+            // Why: a cubic is given by its four coefficients, or by a vector of no fixed length.
             if (types[0].Rows is not 0 and not MathBlockSampleSizes.CubicCoefficients)
                 throw new InvalidOperationException("A cubic polynomial requires four coefficients.");
             return MathBlockType.ComplexVector(length: 3);

@@ -14,6 +14,8 @@ public readonly record struct MathRational
     private readonly int denominator;
 
     /// <summary>Creates a normalized rational number.</summary>
+    // UGG override: UGG7002
+    // Why: a rational written without a denominator is a whole number.
     public MathRational(int numerator, int denominator = 1)
     {
         if (denominator == 0)

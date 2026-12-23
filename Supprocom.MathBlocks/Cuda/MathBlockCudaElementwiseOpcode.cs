@@ -9,11 +9,14 @@ internal static class MathBlockCudaElementwiseOpcode
     internal const int LegacyMaskStep = 128;
     // UGG override: UGG7001
     // Why: the first opcode of the wide encoding, fixed by the opcode layout the device source shares.
-    internal const int WideBase = 1024;
-    internal const int WideMaskStep = 65_536;
-    internal const int MaskCount = 8;
+    internal const int
+        WideBase = 1024,
+        WideMaskStep = 65_536,
+        MaskCount = 8;
 
     // The largest source index: 2 * source + 1 must stay below the wide mask step, and the largest opcode, with mask 7, below 2^31.
+    // UGG override: UGG7001
+    // Why: derived from the opcode layout; a larger index has no opcode.
     internal const int MaximumSourceIndex = WideMaskStep / 2 - 1;
 
     // The number of sources the encoding holds.

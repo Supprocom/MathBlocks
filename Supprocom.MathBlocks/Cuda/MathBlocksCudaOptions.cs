@@ -18,6 +18,8 @@ public sealed class MathBlocksCudaOptions
 
     /// <summary>Gets the largest grid X of a row-striped launch.</summary>
     /// <remarks>From 1 up to the CUDA device maximum grid X (2,147,483,647 on current devices). Rows beyond the clamped grid stripe over the blocks: thread t of a launch takes the rows t, t + threads, ..., so every row is still computed, by the same expression.</remarks>
+    // UGG override: UGG7001
+    // Why: the documented default of this configurable option; a caller sets another.
     public int MaximumGridX { get; init; } = 65_535;
 
     /// <summary>Gets the window scratch budget of one launch, in bytes.</summary>
@@ -26,10 +28,14 @@ public sealed class MathBlocksCudaOptions
 
     /// <summary>Gets the largest number of blocks of a fused-expression launch.</summary>
     /// <remarks>From 1 up to the CUDA device maximum grid X. Rows beyond the clamped grid stripe over the blocks.</remarks>
+    // UGG override: UGG7001
+    // Why: the documented default of this configurable option; a caller sets another.
     public int FusedMaximumBlocks { get; init; } = 4_096;
 
     /// <summary>Gets the number of rows one CoreCLR task evaluates in a fused expression.</summary>
     /// <remarks>At least 1. Every row is independent and the invalid masks combine by bitwise or, so the value changes only the speed of <see cref="MathBlockFusedExpression.EvaluateCoreCLR(System.Collections.Generic.IReadOnlyDictionary{string, MathBlockValue}, System.Collections.Generic.IReadOnlyDictionary{string, MathBlockValue}?, MathBlockDomainOptions, MathBlocksCudaOptions)"/>.</remarks>
+    // UGG override: UGG7001
+    // Why: the documented default of this configurable option; a caller sets another.
     public int FusedRowBlock { get; init; } = 8192;
 
     /// <summary>Gets the ordinal of the CUDA device the program runs on.</summary>
@@ -38,5 +44,7 @@ public sealed class MathBlocksCudaOptions
 
     /// <summary>Gets the block size of a fused-expression launch.</summary>
     /// <remarks>From 1 up to the CUDA device maximum threads per block.</remarks>
+    // UGG override: UGG7001
+    // Why: the documented default of this configurable option; a caller sets another.
     public int FusedBlockSize { get; init; } = 256;
 }

@@ -2,6 +2,8 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockProbability
 {
+    // UGG override: UGG7001
+    // Why: the coefficients of the Lanczos approximation of the gamma function; another value changes the result.
     private static readonly float[] lanczosCoefficients =
     [
         676.5203681218851f,

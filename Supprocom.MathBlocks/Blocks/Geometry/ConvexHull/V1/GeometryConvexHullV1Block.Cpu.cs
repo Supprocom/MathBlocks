@@ -28,7 +28,7 @@ public static partial class MathBlockGeometry
             hull[count++] = sorted[index];
         }
 
-        return hull[..(count - 1)];
+        return hull[..(count - MathBlockSampleSizes.Single)];
     }
 
     // A NaN cross product (inf - inf from overflowing products) fails the test and would keep a point that may not be on the hull.

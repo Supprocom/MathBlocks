@@ -13,6 +13,8 @@ internal static partial class VectorMathBlocks
     private const string OffsetRowCountsDiffer = "The input row counts must be equal.";
     private const string OffsetCountsInvalid = "The contiguity counts must be non-negative integers.";
     private const string OffsetRangeInvalid = "The offsets must be integers with start not above end.";
+    // UGG override: UGG7001
+    // Why: the fill value of the operation's own sample case, test data and no bound.
     private const float OffsetSampleFill = -1f;
 
     private static readonly MathBlockValue offsetSampleValidity = MathBlockValue.BooleanVector([true, true, true, true, true]);

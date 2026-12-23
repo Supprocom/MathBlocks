@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -35,8 +36,12 @@ public sealed class MathBlockFusedExpression
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
     /// <summary>Gets the largest number of vector inputs (Vector or BooleanVector).</summary>
+    // UGG override: UGG7001
+    // Why: the fused kernel's parameter layout has this many vector input slots; until 0.7.8.
     public const int MaximumVectorInputs = 16;
     /// <summary>Gets the largest number of outputs.</summary>
+    // UGG override: UGG7001
+    // Why: the fused kernel's parameter layout has this many output slots; until 0.7.8.
     public const int MaximumOutputs = 4;
 
     private const string FingerprintFormat = "mathblocks-fused-expression-v1";
@@ -436,17 +441,9 @@ public sealed class MathBlockFusedExpression
             nameof(program));
     }
 
-    private static bool IsStandard(MathBlockOperation operation)
-    {
-        try
-        {
-            return ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
-        }
-        catch (KeyNotFoundException)
-        {
-            return false;
-        }
-    }
+    // Every operation with a fused row form is in the standard catalog, which a test verifies, so the lookup finds it.
+    private static bool IsStandard(MathBlockOperation operation) =>
+        ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
 
     // The common row count of the valid vector inputs. Invalid inputs carry no rows; when every vector input is
     // invalid, every output is invalid and there are no rows to evaluate.
@@ -610,13 +607,9 @@ public sealed class MathBlockFusedExpression
             for (var index = 0; index < outputNodes.Length; index++)
             {
                 var node = outputNodes[index];
-                // UGG override: UGG4002
-                // Why: a column is a float or a bool array, by the kind of its output node.
                 if (columns[index] is float[] numbers)
                     numbers[row] = number[node];
                 else
-                    // UGG override: UGG4002
-                    // Why: a column is a float or a bool array, by the kind of its output node.
                     ((bool[])columns[index])[row] = flag[node];
                 validityColumns[index][row] = rowValid[node];
             }
@@ -657,6 +650,8 @@ public sealed class MathBlockFusedExpression
                 complex[node] = new Complex(number[arguments[0]], number[arguments[1]]);
                 finite = Math.IsFinite(complex[node].Real) && Math.IsFinite(complex[node].Imaginary);
                 break;
+            default:
+                throw new UnreachableException($"There is no case for {step.Operation.Result}.");
         }
 
         var valid = true;
@@ -767,12 +762,10 @@ public sealed class MathBlockFusedExpression
                 // Why: a node that is not valid got its reason in the pass above.
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
             // UGG override: UGG4002
-            // Why: a column is a float or a bool array, by the kind of its output node.
+            // Why: a column is a float or a bool array, by the kind of its output node; anything else fails the cast below.
             else if (columns[index] is float[] numbers)
                 output = MathBlockValue.Vector(numbers, types[node].Unit, true);
             else
-                // UGG override: UGG4002
-                // Why: a column is a float or a bool array, by the kind of its output node.
                 output = MathBlockValue.BooleanVector((bool[])columns[index], true);
             outputs.Add(OutputNames[index], output);
             validityOutputs.Add(OutputNames[index], CreateValidity(node, validity, rows, validityColumns[index]));

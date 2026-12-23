@@ -4,6 +4,8 @@ namespace Supprocom.MathBlocks.Cuda;
 public static class MathBlockCudaValueCodec
 {
     /// <summary>Gets the schema version value.</summary>
+    // UGG override: UGG7001
+    // Why: the number of the encoded layout, a version and no bound.
     public const int SchemaVersion = 1;
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """

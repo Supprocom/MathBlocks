@@ -2,6 +2,14 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockCollectionPrimitives
 {
+    // UGG override: UGG7001
+    // Why: the run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
+    private const int MergeRunLength = 8;
+
+    // UGG override: UGG7001
+    // Why: the first size of a growing buffer, here and in the number reader; it doubles when full.
+    internal const int InitialCapacity = 4;
+
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
 
@@ -18,7 +26,6 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
-        const int InitialCapacity = 4;
         var result = new T[InitialCapacity];
         var count = 0;
         foreach (var value in values)
@@ -214,12 +221,9 @@ internal static class MathBlockCollectionPrimitives
     internal static void StableSortIndices(ReadOnlySpan<float> values, Span<int> indices, Span<int> scratch, bool descending = false)
     {
         var count = values.Length;
-        if (count == 0)
-            return;
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             indices[chunkStart] = chunkStart;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
@@ -239,11 +243,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : indices;
@@ -293,12 +297,9 @@ internal static class MathBlockCollectionPrimitives
         Span<int> scratch)
     {
         var count = leftValues.Length;
-        if (count == 0)
-            return;
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             indices[chunkStart] = chunkStart;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
@@ -324,11 +325,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : indices;
@@ -374,14 +375,11 @@ internal static class MathBlockCollectionPrimitives
     internal static long StableSortFloatsCountingInversions(Span<float> values, Span<float> scratch)
     {
         var count = values.Length;
-        if (count < MathBlockSampleSizes.Pair)
-            return 0L;
 
         long inversions = 0;
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
                 var current = values[index];
@@ -397,11 +395,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return inversions;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : values;

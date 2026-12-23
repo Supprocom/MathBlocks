@@ -14,7 +14,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockCudaOptionsTests
 {
     private const float Fill = -1f;
-    private const string SlidingSource = "statistics.theil-sen-slope";
+    internal const string SlidingSource = "statistics.theil-sen-slope";
 
     private static readonly Assembly Library = typeof(MathBlockCudaDeviceModule).Assembly;
 
@@ -412,7 +412,7 @@ public sealed class MathBlockCudaOptionsTests
         Assert.Contains("26", thrown.Message, StringComparison.Ordinal);
     }
 
-    private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) WindowProgram(string source, int count, int width)
+    internal static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) WindowProgram(string source, int count, int width)
     {
         var series = CreateSourceInputs(source, count, width, 11);
         var values = FormInputs(series, width, FillFor(source, series));
@@ -423,7 +423,7 @@ public sealed class MathBlockCudaOptionsTests
         return (program, Name(values));
     }
 
-    private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) ElementwiseProgram(int count)
+    internal static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) ElementwiseProgram(int count)
     {
         var values = new MathBlockValue[]
         {
@@ -452,14 +452,14 @@ public sealed class MathBlockCudaOptionsTests
                 [.. series.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit);
 
     // The planning of CompileWithOptions up to its first device call; the result's Launches is the launch geometry.
-    private static PlanResult Plan(MathBlockProgram program, Dictionary<string, MathBlockValue> inputs, MathBlocksCudaOptions options, bool enforce)
+    internal static PlanResult Plan(MathBlockProgram program, Dictionary<string, MathBlockValue> inputs, MathBlocksCudaOptions options, bool enforce)
     {
         var plan = PlanArenaFor.Invoke(null, [program, inputs, options, MathBlockDomainOptions.Default, enforce])!;
         var launches = (IReadOnlyList<MathBlockCudaLaunch>)plan.GetType().GetProperty("Launches")!.GetValue(plan)!;
         return new PlanResult(launches);
     }
 
-    private static void Validate(MathBlocksCudaOptions options)
+    internal static void Validate(MathBlocksCudaOptions options)
     {
         var validate = ValidatorType.GetMethod("ValidateRanges", BindingFlags.Static | BindingFlags.NonPublic)!;
         _ = validate.Invoke(null, [options]);
@@ -509,5 +509,5 @@ public sealed class MathBlockCudaOptionsTests
 
     private static int Opcode(object feature) => (int)feature.GetType().GetProperty("Opcode")!.GetValue(feature)!;
 
-    private sealed record PlanResult(IReadOnlyList<MathBlockCudaLaunch> Launches);
+    internal sealed record PlanResult(IReadOnlyList<MathBlockCudaLaunch> Launches);
 }

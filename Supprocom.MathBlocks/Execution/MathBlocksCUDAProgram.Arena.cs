@@ -73,7 +73,7 @@ public sealed partial class MathBlocksCUDAProgram
             ClearArena(allocatedUploadArena, plannedArenaSize);
             ClearArena(allocatedDownloadArena, plannedDownloadArenaSize);
             MathBlocksCudaNative.ThrowIfFailed(
-                MathBlocksCudaNative.cuStreamCreate(out createdStream, 1),
+                MathBlocksCudaNative.cuStreamCreate(out createdStream, CudaStreamFlags.NonBlocking),
                 "cuStreamCreate(mathblocks)");
             foreach (var node in program.PlanNodes)
             {
@@ -104,7 +104,7 @@ public sealed partial class MathBlocksCUDAProgram
                 }
                 else if (node.Kind == MathBlockProgramNodeKind.Input &&
                          prototypeInputs is not null &&
-                         prototypeInputs.TryGetValue(node.Name!, out var prototype))
+                         prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
                 {
                     MathBlockCudaValueCodec.WriteValue(
                         allocatedUploadArena,
@@ -129,7 +129,7 @@ public sealed partial class MathBlocksCUDAProgram
             }
 
             MathBlocksCudaNative.ThrowIfFailed(
-                MathBlocksCudaNative.cuGraphCreate(out createdGraph, 0),
+                MathBlocksCudaNative.cuGraphCreate(out createdGraph, CudaFlags.None),
                 "cuGraphCreate(mathblocks)");
             var uploadCopy = MathBlocksCudaNative.MemoryCopy3D.HostToDevice(
                 allocatedUploadArena,
@@ -211,7 +211,7 @@ public sealed partial class MathBlocksCUDAProgram
                 "cuGraphAddMemcpyNode(mathblocks download)");
 
             MathBlocksCudaNative.ThrowIfFailed(
-                MathBlocksCudaNative.cuGraphInstantiateWithFlags(out createdExecutable, createdGraph, 0),
+                MathBlocksCudaNative.cuGraphInstantiateWithFlags(out createdExecutable, createdGraph, CudaLongFlags.None),
                 "cuGraphInstantiate(mathblocks)");
             return new MathBlocksCUDAProgram(
                 program,
@@ -326,6 +326,8 @@ public sealed partial class MathBlocksCUDAProgram
         int[] slotOffsets,
         IReadOnlyList<int> inputs)
     {
+        // UGG override: UGG4002
+        // Why: the planner placed a table of 8-byte pointers at this offset of the arena it sized.
         var destination = (ulong*)((byte*)arena + offset);
         for (var index = 0; index < inputs.Count; index++)
             destination[index] = checked(deviceArena + (ulong)slotOffsets[inputs[index]]);

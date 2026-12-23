@@ -25,7 +25,12 @@ internal sealed class MathBlockExactAccumulator
     // Bit 0 of chunk 0 has the weight 2^BaseExponent. Every nonzero term is at least 2^-298 in magnitude (a square
     // of a multiple of 2^-149, or its error term), so the lowest bit of its 24-bit significand weighs at least
     // 2^-321, and 2^-352 is a chunk boundary below that.
+    // UGG override: UGG7001
+    // Why: a chunk boundary below the lowest bit any added value can set.
     internal const int BaseExponent = -352;
+    // UGG override: UGG7001
+    // Why: the quotient continues four chunks (128 bits) below the leading one, and rounding and carry reach at most four chunks above it.
+    private const int QuotientChunks = 4, CarryChunks = 4;
 
     private const long ChunkMask = 0xFFFF_FFFFL;
     private const int CarryInterval = 1 << 27;
@@ -126,7 +131,7 @@ internal sealed class MathBlockExactAccumulator
         var leading = top;
         while (leading > lowest && scratch[leading] == 0L)
             leading--;
-        var start = leading - 4 < lowest ? leading - 4 : lowest;
+        var start = leading - QuotientChunks < lowest ? leading - QuotientChunks : lowest;
         if (start < 0)
             start = 0;
         var remainder = 0L;
@@ -165,7 +170,7 @@ internal sealed class MathBlockExactAccumulator
         var bits = BitConverter.SingleToInt32Bits(value);
         var negative = (bits < 0) != subtract;
         var biased = (bits >> 23) & 0xFF;
-        long significand = bits & 0x7F_FFFF;
+        long significand = bits & (int)MathBlockBits32.MantissaMask;
         int exponent;
         if (biased == 0)
         {
@@ -202,7 +207,7 @@ internal sealed class MathBlockExactAccumulator
         for (var index = lowest; index <= highest; index++)
             scratch[index] = chunks[index];
         // Rounding reads up to two chunks above the leading one, and the remainder pass carries one chunk higher.
-        for (var index = highest + 1; index <= highest + 4; index++)
+        for (var index = highest + 1; index <= highest + CarryChunks; index++)
             scratch[index] = 0L;
         negative = Carry(scratch, lowest, highest) < 0L;
         if (negative)

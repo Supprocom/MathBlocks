@@ -75,7 +75,7 @@ public sealed partial class MathBlocksCUDAProgram
             }
         }
         return ResolveScratchBytes(
-            node.OperationIdentity!,
+            node.RequiredOperationIdentity,
             node.Type,
             inputTypes,
             inputCapacities,
@@ -180,6 +180,8 @@ public sealed partial class MathBlocksCUDAProgram
     // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value: the kernels keep 64-bit order keys, edge and
     // run descriptors, integers and values in it, and none of these is larger than the unit its count was written for.
     // It is the size of a 64-bit key or descriptor, not of a value, so it is the same in Single and Double (a Double value fits the unit too).
+    // UGG override: UGG7001
+    // Why: the byte size of a 64-bit key or descriptor.
     private const int ScratchUnitBytes = 8;
 
     private static int ToScratchBytes(string identity, long doubleCount, long rows)
@@ -243,7 +245,7 @@ public sealed partial class MathBlocksCUDAProgram
             // A count of scratch units (ScratchUnitBytes each) for the edge descriptors and the union-find arrays, not bytes of values.
             "graph.minimum-spanning-forest@1" => checked(firstCount * 4 + rows * 2),
             "graph.page-rank@1" => checked(rows * 2),
-            "graph.triangle-count@1" => checked(firstCount * 3 + 1),
+            "graph.triangle-count@1" => checked(firstCount * MathBlockSampleSizes.Triangle + MathBlockSampleSizes.Single),
             "graph.undirected-shortest-paths@1" => rows,
             "capacity.choquet-integral@1" => firstCount,
             "markov.stationary-distribution@1" => rows,
@@ -265,7 +267,7 @@ public sealed partial class MathBlocksCUDAProgram
 
     private static int BinomialCoefficient(int count, int selected)
     {
-        if (selected < 0 || count < 0 || selected > count)
+        if (selected < 0 || selected > count)
             return 0;
         if (selected > count - selected)
             selected = count - selected;

@@ -23,7 +23,7 @@ public static partial class MathBlockAdvanced
                     var coordinates = MathBlockGeometry.BarycentricCoordinates(point, sample[first], sample[second], sample[third]);
                     if (!MathBlockCollectionPrimitives.All(coordinates, Math.IsFinite))
                         return Math.NaN;
-                    if (MathBlockCollectionPrimitives.All(coordinates, value => value >= 0f && value <= 1f))
+                    if (MathBlockCollectionPrimitives.All(coordinates, value => value >= 0f && value <= MathBlockPrimitives.WholeShare))
                         containing++;
                 }
             }

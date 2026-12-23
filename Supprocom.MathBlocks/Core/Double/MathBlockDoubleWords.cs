@@ -12,7 +12,7 @@ internal static class MathBlockDoubleWords
 
     /// <summary>The value with its high word replaced.</summary>
     public static double WithHigh(double value, int high) =>
-        MathBlockBits64.FromBits(((ulong)(uint)high << 32) | (MathBlockBits64.ToBits(value) & 0xffff_fffful));
+        MathBlockBits64.FromBits(((ulong)(uint)high << 32) | (MathBlockBits64.ToBits(value) & uint.MaxValue));
 
     /// <summary>The value with its low word replaced.</summary>
     public static double WithLow(double value, uint low) =>

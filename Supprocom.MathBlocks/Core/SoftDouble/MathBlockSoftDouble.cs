@@ -44,11 +44,25 @@ internal static class MathBlockSoftDouble
     public const ulong PositiveInfinity = 0x7FF0000000000000UL;
     public const ulong SignMask = 0x8000000000000000UL;
     public const uint CanonicalNaNSingle = 0x7FC00000U;
+    // UGG override: UGG7001
+    // Why: parts of the IEEE formats that the integer kernels take apart: the low half of a 64-bit word, the magnitude of a double, the rounding bits
+    // below a 53-bit and a 24-bit significand, and the fraction of a single.
+    private const ulong
+        LowHalfMask = 0xFFFFFFFFUL,
+        DoubleMagnitudeMask = 0x7FFFFFFFFFFFFFFFUL,
+        DoubleRoundingBits = 0x3FFUL,
+        SingleRoundingBits = 0x7FFFFFFFFFUL,
+        SingleFractionBits = 0x7FFFFFUL;
     // The fields of a double. ExponentFieldMax is the exponent field with every bit set: an infinity or a NaN.
+    // UGG override: UGG7001
+    // Why: the fraction width of IEEE double.
     public const int FractionBits = 52;
     public const ulong FractionMask = 0x000FFFFFFFFFFFFFUL;
-    public const int ExponentBias = 1023;
-    public const int ExponentFieldMax = 0x7FF;
+    // UGG override: UGG7001
+    // Why: the exponent bias and the all-ones exponent field of IEEE double.
+    public const int
+        ExponentBias = 1023,
+        ExponentFieldMax = 0x7FF;
 
     // ---------------------------------------------------------------------------------------------------------------------
     // Helpers
@@ -79,7 +93,7 @@ internal static class MathBlockSoftDouble
     private static void ShiftRightJam128(ulong hi, ulong lo, int d, out ulong rhi, out ulong rlo)
     {
         if (d <= 0) { rhi = hi; rlo = lo; return; }
-        if (d >= 2 * WordBits) { rhi = 0UL; rlo = (hi | lo) != 0UL ? 1UL : 0UL; return; }
+        if (d >= WordBits + WordBits) { rhi = 0UL; rlo = (hi | lo) != 0UL ? 1UL : 0UL; return; }
         if (d >= WordBits)
         {
             int k = d - WordBits;
@@ -96,9 +110,9 @@ internal static class MathBlockSoftDouble
     // The high word of a 64x64 product, from 32-bit partial products.
     private static ulong MulHiOnly(ulong a, ulong b)
     {
-        ulong a0 = a & 0xFFFFFFFFUL, a1 = a >> 32, b0 = b & 0xFFFFFFFFUL, b1 = b >> 32;
+        ulong a0 = a & LowHalfMask, a1 = a >> 32, b0 = b & LowHalfMask, b1 = b >> 32;
         ulong p00 = a0 * b0, p01 = a0 * b1, p10 = a1 * b0, p11 = a1 * b1;
-        ulong mid = (p00 >> 32) + (p01 & 0xFFFFFFFFUL) + (p10 & 0xFFFFFFFFUL);
+        ulong mid = (p00 >> 32) + (p01 & LowHalfMask) + (p10 & LowHalfMask);
         return p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
     }
 
@@ -120,7 +134,7 @@ internal static class MathBlockSoftDouble
         return p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
     }
 
-    public static bool IsNaN(ulong x) => (x & 0x7FFFFFFFFFFFFFFFUL) > PositiveInfinity;
+    public static bool IsNaN(ulong x) => (x & DoubleMagnitudeMask) > PositiveInfinity;
 
     // value = sig * 2^(ex - 1023 - 62) with bit 62 of sig set; rounds to nearest even and packs, including gradual underflow and overflow.
     public static ulong RoundPack(ulong sign, int ex, ulong sig)
@@ -128,7 +142,7 @@ internal static class MathBlockSoftDouble
         if (ex >= ExponentFieldMax) return sign | PositiveInfinity;
         bool sub = ex <= 0;
         if (sub) { sig = ShiftRightJam(sig, 1 - ex); }
-        ulong rb = sig & 0x3FFUL;
+        ulong rb = sig & DoubleRoundingBits;
         sig = (sig + HalfPlace) >> 10;
         if (rb == HalfPlace) sig &= ~1UL;
         if (sub) return sign | sig;
@@ -141,7 +155,7 @@ internal static class MathBlockSoftDouble
         if (ex >= SingleExponentFieldMax) return sign | 0x7F800000U;
         bool sub = ex <= 0;
         if (sub) { sig = ShiftRightJam(sig, 1 - ex); }
-        ulong rb = sig & 0x7FFFFFFFFFUL;
+        ulong rb = sig & SingleRoundingBits;
         sig = (sig + HalfPlaceSingle) >> 39;
         if (rb == HalfPlaceSingle) sig &= ~1UL;
         if (sub) return sign | (uint)sig;
@@ -154,14 +168,14 @@ internal static class MathBlockSoftDouble
 
     public static ulong Neg(ulong a) => IsNaN(a) ? CanonicalNaN : a ^ SignMask;
 
-    public static ulong Abs(ulong a) => IsNaN(a) ? CanonicalNaN : a & 0x7FFFFFFFFFFFFFFFUL;
+    public static ulong Abs(ulong a) => IsNaN(a) ? CanonicalNaN : a & DoubleMagnitudeMask;
 
     public static ulong CopySign(ulong magnitude, ulong sign) =>
-        IsNaN(magnitude) ? CanonicalNaN : (magnitude & 0x7FFFFFFFFFFFFFFFUL) | (sign & SignMask);
+        IsNaN(magnitude) ? CanonicalNaN : (magnitude & DoubleMagnitudeMask) | (sign & SignMask);
 
-    public static bool IsInfinity(ulong a) => (a & 0x7FFFFFFFFFFFFFFFUL) == PositiveInfinity;
+    public static bool IsInfinity(ulong a) => (a & DoubleMagnitudeMask) == PositiveInfinity;
     public static bool IsFinite(ulong a) => (a & 0x7FF0000000000000UL) != PositiveInfinity;
-    public static bool IsZero(ulong a) => (a & 0x7FFFFFFFFFFFFFFFUL) == 0UL;
+    public static bool IsZero(ulong a) => (a & DoubleMagnitudeMask) == 0UL;
     public static bool IsSubnormal(ulong a) => (a & 0x7FF0000000000000UL) == 0UL && (a & 0x000FFFFFFFFFFFFFUL) != 0UL;
 
     // ---- comparison (IEEE: any NaN operand is unordered and compares false, -0 == +0) ----
@@ -171,20 +185,20 @@ internal static class MathBlockSoftDouble
     public static bool Equal(ulong a, ulong b)
     {
         if (IsNaN(a) || IsNaN(b)) return false;
-        return a == b || ((a | b) & 0x7FFFFFFFFFFFFFFFUL) == 0UL;
+        return a == b || ((a | b) & DoubleMagnitudeMask) == 0UL;
     }
 
     public static bool Less(ulong a, ulong b)
     {
         if (IsNaN(a) || IsNaN(b)) return false;
-        if (((a | b) & 0x7FFFFFFFFFFFFFFFUL) == 0UL) return false;
+        if (((a | b) & DoubleMagnitudeMask) == 0UL) return false;
         return TotalOrderKey(a) < TotalOrderKey(b);
     }
 
     public static bool LessEqual(ulong a, ulong b)
     {
         if (IsNaN(a) || IsNaN(b)) return false;
-        if (((a | b) & 0x7FFFFFFFFFFFFFFFUL) == 0UL) return true;
+        if (((a | b) & DoubleMagnitudeMask) == 0UL) return true;
         return TotalOrderKey(a) <= TotalOrderKey(b);
     }
 
@@ -203,7 +217,7 @@ internal static class MathBlockSoftDouble
     {
         ulong sign = (ulong)(f & 0x80000000U) << 32;
         int e = (int)((f >> 23) & 0xFFU);
-        ulong m = f & 0x7FFFFFUL;
+        ulong m = f & SingleFractionBits;
         if (e == SingleExponentFieldMax) return m == 0UL ? sign | PositiveInfinity : CanonicalNaN;
         if (e == 0)
         {
@@ -255,6 +269,8 @@ internal static class MathBlockSoftDouble
     public static int ToInt32(ulong a)
     {
         long v = ToInt64(a);
+        // UGG override: UGG3104
+        // Why: the saturating conversion of .NET 9 on x64, which this code reproduces bit for bit; a value outside int gives the nearest end.
         return v > int.MaxValue ? int.MaxValue : (v < int.MinValue ? int.MinValue : (int)v);
     }
 
@@ -263,7 +279,7 @@ internal static class MathBlockSoftDouble
     // mode: 0 floor, 1 ceiling, 2 truncate, 3 halfUnit to even, 4 halfUnit away from zero.
     private static ulong RoundIntegral(ulong a, int mode)
     {
-        ulong mag = a & 0x7FFFFFFFFFFFFFFFUL;
+        ulong mag = a & DoubleMagnitudeMask;
         ulong sign = a & SignMask;
         if (mag > PositiveInfinity) return CanonicalNaN;
         int e = (int)(mag >> FractionBits) - ExponentBias;

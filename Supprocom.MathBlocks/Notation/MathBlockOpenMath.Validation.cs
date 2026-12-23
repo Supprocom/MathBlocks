@@ -180,6 +180,8 @@ public static partial class MathBlockOpenMath
                 : GetUtf8ByteCount(program, profile);
             return new MathBlockOpenMathProgramValidationResult(true, null);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         catch (InvalidOperationException exception)
         {
             return new MathBlockOpenMathProgramValidationResult(
@@ -251,7 +253,11 @@ public static partial class MathBlockOpenMath
             MaximumNodes = snapshot.MaximumNodes,
             MaximumOutputs = snapshot.MaximumOutputs,
             MaximumValueElements = snapshot.MaximumValueElements,
+            // UGG override: UGG7001
+            // Why: validation reads any accepted form and needs no source positions; an option, not a bound.
             RequireCanonicalSource = false,
+            // UGG override: UGG7001
+            // Why: validation reads any accepted form and needs no source positions; an option, not a bound.
             CaptureSourceLocations = false
         };
     }
@@ -287,6 +293,8 @@ public static partial class MathBlockOpenMath
                 MathBlockOpenMathDiagnosticCode.InvalidProgramConstant,
             "A program output has an invalid node." =>
                 MathBlockOpenMathDiagnosticCode.InvalidProgramOutput,
+            // UGG override: UGG3103
+            // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
             _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
         };
         return new MathBlockOpenMathDiagnostic(code, exception.Message);

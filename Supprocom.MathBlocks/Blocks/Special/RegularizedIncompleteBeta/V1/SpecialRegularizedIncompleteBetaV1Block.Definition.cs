@@ -23,7 +23,7 @@ internal static partial class ProbabilityMathBlocks
                 var x = inputs[0].AsScalar();
                 var left = inputs[1].AsScalar();
                 var right = inputs[2].AsScalar();
-                if (!(x is >= 0f and <= 1f && left > 0f && right > 0f))
+                if (!(x is >= 0f and <= MathBlockPrimitives.WholeShare && left > 0f && right > 0f))
                     return MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the beta domain.");
                 var options = domain.Options;
                 var value = MathBlockProbability.RegularizedIncompleteBeta(x, left, right, options.IncompleteBetaMaximumIterations, options.IncompleteBetaTolerance, out var converged);
@@ -36,7 +36,7 @@ internal static partial class ProbabilityMathBlocks
             }, [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(1f)], MathBlockValue.Scalar(0.5f), 3e-5f, 32);
             operation.TernaryDomainKernel = static (x, left, right, domain) =>
             {
-                if (!(x is >= 0f and <= 1f && left > 0f && right > 0f))
+                if (!(x is >= 0f and <= MathBlockPrimitives.WholeShare && left > 0f && right > 0f))
                     return float.NaN;
                 var options = domain.Options;
                 var value = MathBlockProbability.RegularizedIncompleteBeta(x, left, right, options.IncompleteBetaMaximumIterations, options.IncompleteBetaTolerance, out var converged);

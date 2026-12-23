@@ -7,6 +7,8 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockLimitSeam
 {
     // The largest threads-per-block value of every CUDA architecture the library targets.
+    // UGG override: UGG7001
+    // Why: the largest block size of every CUDA architecture the library targets.
     internal const int MaximumThreadsPerBlock = 1024;
 
     internal static int DeviceOrdinal(MathBlocksCudaOptions options)
