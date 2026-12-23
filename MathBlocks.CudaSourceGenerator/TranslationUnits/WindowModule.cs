@@ -1857,7 +1857,7 @@ internal static unsafe class WindowModule
         float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
         for (int index = 0; index < sample_count; index++)
             samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
-        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count);
+        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, count - 1);
     }
 
     // Thread 0 writes the output header; the other threads only write rows.

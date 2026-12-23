@@ -15,6 +15,7 @@ public static partial class MathBlockAdvanced
         for (var index = 0; index < count - 1; index++)
             samples[index] = sorted[MathBlockPseudomedian.Rank(index, count, width)] + 0.0f;
         fixed (float* first = samples)
-            return MathBlockPseudomedian.Value(first, count, width);
+        fixed (float* data = sorted)
+            return MathBlockPseudomedian.Value(first, count, width, data, null, 0, width - 1);
     }
 }

@@ -90,7 +90,9 @@ internal static unsafe class MathBlockOrderStatistic
             var rank = MathBlockRankSet.Kth(words, counts, capacity, MathBlockPseudomedian.Rank(index, count, width));
             samples[index] = sorted[rank] + 0.0f;
         }
-        return MathBlockPseudomedian.Value(samples, count, width);
+        var smallest = MathBlockRankSet.Kth(words, counts, capacity, 0);
+        var largest = MathBlockRankSet.Kth(words, counts, capacity, width - 1);
+        return MathBlockPseudomedian.Value(samples, count, width, sorted, words, smallest, largest);
     }
 
     // Sliding a full window moves the members at a probability by a few places, so a run of rows keeps cursors instead of

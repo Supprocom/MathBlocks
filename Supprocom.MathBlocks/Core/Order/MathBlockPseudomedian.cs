@@ -4,8 +4,12 @@ namespace Supprocom.MathBlocks;
 // over the sorted data, the upper half the mirror image of the lower, so that negating the data negates the samples. Up to
 // Samples values the samples are the data, and the result is the median of the pair averages (v[i] + v[j]) / 2 over i <= j.
 // Above, it is the mean of the pair averages at 0.47 and 0.53 of the samples' pair averages: the middle of a narrow band, so
-// that a jump of the median between two levels shows as the level between them. The pair averages are never written out: an
-// order statistic of them is found by counting along the staircase of the samples, in at most 32 steps. Zeros are held as +0.
+// that a jump of the median between two levels shows as the level between them. That estimate is then checked against the
+// data: one walk along the staircase of all the data's pairs counts those below and at the estimate. Where a middle pair is at
+// the estimate or both neighbours of it, the result is the median itself; otherwise the samples' pair averages are read once
+// more, at a share moved by the difference between the samples' share at the estimate and the data's, and kept beyond the
+// nearest pair average on the median's side. The pair averages are never written out: an order statistic of the samples' is
+// found by counting along their staircase, in at most 32 steps. Zeros are held as +0.
 // Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockPseudomedian
 {
@@ -28,16 +32,111 @@ internal static unsafe class MathBlockPseudomedian
         return lower == index ? rank : width - 1 - rank;
     }
 
-    // count samples in ascending order, of width values. A result that is not finite makes the row invalid.
-    internal static float Value(float* samples, int count, int width)
+    // count samples in ascending order, of width values; the data themselves as MathBlockRankSet holds them: the values
+    // sorted[r] of the ranks r set in words, or of every rank from first to last where words is null, the smallest at rank
+    // first and the largest at rank last. A result that is not finite makes the row invalid.
+    internal static float Value(float* samples, int count, int width, float* sorted, ulong* words, int first, int last)
     {
-        var total = count * (count + 1) / 2;
-        var lower = width <= Samples ? (total - 1) / 2 : total * 47 / 100;
-        var upper = total - 1 - lower;
+        var pairs = count * (count + 1) / 2;
+        var lower = width <= Samples ? (pairs - 1) / 2 : pairs * 47 / 100;
+        var estimate = Read(samples, count, lower, pairs - 1 - lower);
+        if (width <= Samples)
+            return estimate;
+        var total = (long)width * (width + 1) / 2;
+        var middle = (total - 1) / 2;
+        var after = total / 2;
+        var tally = stackalloc long[2];
+        var nearest = stackalloc float[2];
+        Walk(sorted, words, first, last, width, estimate, tally, nearest);
+        var below = tally[0];
+        var notAbove = below + tally[1];
+        if (below <= middle && after < notAbove)
+            return estimate;
+        // The two middle pairs are on the two sides of the estimate, or one at it: each is the estimate or its neighbour.
+        if (notAbove > middle && after >= below)
+            return Middle(middle < below ? nearest[0] : estimate, after >= notAbove ? nearest[1] : estimate);
+        var sampleTally = stackalloc long[2];
+        var sampleNearest = stackalloc float[2];
+        Walk(samples, null, 0, count - 1, count, estimate, sampleTally, sampleNearest);
+        // The rank among the samples' pair averages at the moved share, in halves of 1 / total: whole numbers, and the mirror
+        // of it for negated data.
+        var unit = 2L * total;
+        var position = total * (2L * sampleTally[0] + sampleTally[1] + pairs - 1L) - pairs * (2L * below + tally[1]);
+        var end = (pairs - 1L) * unit;
+        position = position < 0L ? 0L : (position > end ? end : position);
+        var floor = (int)(position / unit);
+        var value = Read(samples, count, floor, floor * unit == position ? floor : floor + 1);
+        if (notAbove <= middle)
+            return value > nearest[1] ? value : nearest[1];
+        return value < nearest[0] ? value : nearest[0];
+    }
+
+    // The mean of the samples' pair averages of two ranks.
+    private static float Read(float* samples, int count, int lower, int upper)
+    {
         var first = Select(samples, count, lower);
         if (upper == lower)
             return first;
         return Middle(first, Select(samples, count, upper));
+    }
+
+    // Counts along the staircase of the data's pairs (value i, value j), i <= j: tally[0] the pair averages below pivot,
+    // tally[1] those at it, nearest[0] the largest below it and nearest[1] the smallest above it. Two ranks come down from
+    // the largest value as value i goes up.
+    private static void Walk(
+        float* sorted, ulong* words, int first, int last, int width, float pivot, long* tally, float* nearest)
+    {
+        var below = 0L;
+        var at = 0L;
+        var largest = float.NegativeInfinity;
+        var smallest = float.PositiveInfinity;
+        var rank = first;
+        // Position under and rank underRank: the last value whose average with value i is below the pivot; notAbove the
+        // same for not above it, and aboveRank the rank one position after it.
+        var under = width - 1;
+        var underRank = last;
+        var notAbove = width - 1;
+        var notAboveRank = last;
+        var aboveRank = last;
+        for (var index = 0; index < width; index++)
+        {
+            var value = sorted[rank] + 0.0f;
+            while (under >= index && !(Average(value, sorted[underRank] + 0.0f) < pivot))
+            {
+                under--;
+                if (under >= 0)
+                    underRank = words == null ? underRank - 1 : MathBlockRankSet.Previous(words, underRank);
+            }
+            while (notAbove >= index && Average(value, sorted[notAboveRank] + 0.0f) > pivot)
+            {
+                notAbove--;
+                aboveRank = notAboveRank;
+                if (notAbove >= 0)
+                    notAboveRank = words == null ? notAboveRank - 1 : MathBlockRankSet.Previous(words, notAboveRank);
+            }
+            var lower = under >= index ? under - index + 1 : 0;
+            below += lower;
+            at += (notAbove >= index ? notAbove - index + 1 : 0) - lower;
+            if (under >= index)
+            {
+                var pair = Average(value, sorted[underRank] + 0.0f);
+                if (pair > largest)
+                    largest = pair;
+            }
+            var next = notAbove + 1 > index ? notAbove + 1 : index;
+            if (next < width)
+            {
+                var pair = Average(value, sorted[notAbove + 1 > index ? aboveRank : rank] + 0.0f);
+                if (pair < smallest)
+                    smallest = pair;
+            }
+            if (index + 1 < width)
+                rank = words == null ? rank + 1 : MathBlockRankSet.Next(words, rank);
+        }
+        tally[0] = below;
+        tally[1] = at;
+        nearest[0] = largest;
+        nearest[1] = smallest;
     }
 
     // The mean of two pair averages, rounded once, ties to even. A sum below 2^-125 is exact, so halving it is the one

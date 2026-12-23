@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// statistics.pseudomedian and its window forms take the values at a fixed number of ranks of the sorted data and a narrow
-/// band of their pair averages (MathBlockPseudomedian). These tests hold them to the median of all pair averages, which only
+/// band of their pair averages, and check that estimate by one count over the data's pairs (MathBlockPseudomedian). These tests hold them to the median of all pair averages, which only
 /// this class computes.
 /// </summary>
 public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
@@ -15,7 +15,10 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 
     // The largest error measured over the window's spread (its largest value minus its smallest), on windows of two and three
     // values.
-    private const double LargestError = 0.25;
+    private const double LargestError = 0.05;
+
+    // The largest error allowed on two levels with small noise near a jump.
+    private const double NearJumpError = 0.01;
 
     // The number of samples, the constant of the shared core.
     private static readonly int Samples = (int)typeof(MathBlockCatalog).Assembly
@@ -73,6 +76,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     [InlineData("noise")]
     [InlineData("trend")]
     [InlineData("cauchy")]
+    [InlineData("clusters")]
     [InlineData("two")]
     [InlineData("three")]
     [InlineData("mixed")]
@@ -105,6 +109,35 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
         Assert.True(within, text);
     }
 
+    /// <summary>
+    /// Two levels with small noise, in shares near the two at which the median jumps between a level and the level between them
+    /// (0.293 and 0.707): the largest error over the window's spread stays at or below NearJumpError.
+    /// </summary>
+    [Theory]
+    [InlineData(17)]
+    [InlineData(89)]
+    [InlineData(256)]
+    public void WindowsNearTheJumpKeepTheirLevel(int width)
+    {
+        var random = new Random(7 + width);
+        var largest = 0.0;
+        for (var window = 0; window < 500; window++)
+        {
+            // Shares 0.27 to 0.32 and 0.69 to 0.73.
+            var share = window % 2 == 0 ? 0.27 + (0.05 * random.NextDouble()) : 0.69 + (0.04 * random.NextDouble());
+            var ones = (int)Math.Round(share * width);
+            var values = new float[width];
+            for (var index = 0; index < width; index++)
+                values[index] = (0.01f * random.NextSingle()) + (index < ones ? 1f : 0f);
+            random.Shuffle(values);
+            double spread = (double)values.Max() - values.Min();
+            largest = Math.Max(largest, Math.Abs((double)Run(values, width)[width - 1] - Exact(values)) / spread);
+        }
+
+        output.WriteLine($"w={width}: largest {largest:G3} of the window's spread");
+        Assert.True(largest <= NearJumpError, $"w={width}: largest {largest:G3}.");
+    }
+
     /// <summary>Negated data gives the negated result.</summary>
     [Theory]
     [InlineData(5)]
@@ -114,7 +147,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     [InlineData(256)]
     public void NegatedDataNegatesTheResult(int width)
     {
-        foreach (var kind in new[] { "noise", "cauchy", "two", "three", "mixed" })
+        foreach (var kind in new[] { "noise", "cauchy", "clusters", "two", "three", "mixed" })
         {
             var series = Series(kind, width + 2_000, width);
             var values = Run(series, width);
@@ -177,6 +210,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
                 "noise" => 100f + (random.NextSingle() * 10f),
                 "trend" => (float)((0.5 * row) + (3 * random.NextDouble())),
                 "cauchy" => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
+                "clusters" => (0.01f * random.NextSingle()) + (random.NextDouble() < share ? 1f : 0f),
                 "two" => random.NextDouble() < share ? 1f : 0f,
                 "three" => random.NextDouble() < share ? 1f : (random.Next(2) == 0 ? 0f : 0.1f),
                 _ => random.Next(5) switch { 0 => 0f, 1 => -0f, 2 => -1f, 3 => 1f, _ => random.NextSingle() - 0.5f }
