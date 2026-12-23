@@ -67,6 +67,9 @@ internal static unsafe class DeviceDispatchModule
     private static void mathblocks_elementwise_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads) => throw new NotSupportedException();
 
     [CudaExternal]
+    private static void mathblocks_window_rolling_dispatch(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static void mathblocks_window_run(int opcode, MathBlockSlot** inputs, int input_count, MathBlockSlot* output, int thread, int threads, int scratch_capacity, int phase) => throw new NotSupportedException();
 
     // The 4 bytes after the boolean value are reserved: every dispatch writes 0 there in its output, so a host that still keeps its valid flag there
@@ -136,7 +139,13 @@ internal static unsafe class DeviceDispatchModule
             case 4: mathblocks_matrix_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 5: mathblocks_probability_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 6: mathblocks_scalar_dispatch(opcode, dispatchInputs, input_count, output); break;
-            case 7: mathblocks_sequence_path_dispatch(opcode, dispatchInputs, input_count, output); break;
+            case 7:
+                // The rolling median and quantile (opcodes 5 and 7) are rows of the order-statistic windows.
+                if (opcode == 5 || opcode == 7)
+                    mathblocks_window_rolling_dispatch(opcode, dispatchInputs, input_count, output);
+                else
+                    mathblocks_sequence_path_dispatch(opcode, dispatchInputs, input_count, output);
+                break;
             case 8: mathblocks_statistics_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 9: mathblocks_transport_dispatch(opcode, dispatchInputs, input_count, output); break;
             case 10: mathblocks_vector_dispatch(opcode, dispatchInputs, input_count, output); break;
@@ -251,7 +260,10 @@ internal static unsafe class DeviceDispatchModule
         mathblocks_clear_reserved(output);
         if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
             return;
-        mathblocks_sequence_path_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
+        if (opcode == 5 || opcode == 7)
+            mathblocks_window_rolling_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
+        else
+            mathblocks_sequence_path_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
 
     [CudaGlobal]
