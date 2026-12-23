@@ -124,7 +124,6 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
     internal static string Create(MathBlockDomainOptions domain, IReadOnlyList<string> operations)
     {
         var text = new StringBuilder(4096);
-        text.Append(MathBlockCudaFlushToZeroGuard.Text.ReplaceLineEndings("\n"));
         // The macro makes the generated source skip its own default definitions of the same functions (MathBlocks.CudaSourceGenerator), so
         // each function is defined once, with this domain's value.
         text.Append("// MathBlocks domain limits and non-convergence counters.\n#define MATHBLOCKS_DOMAIN_PRELUDE 1\n");

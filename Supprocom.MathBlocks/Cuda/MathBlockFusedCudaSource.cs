@@ -13,7 +13,6 @@ internal static class MathBlockFusedCudaSource
         var program = expression.Program;
         var nodes = program.Nodes;
         var builder = new StringBuilder();
-        builder.Append(MathBlockCudaFlushToZeroGuard.Text.ReplaceLineEndings("\n"));
         AppendHeader(builder, expression);
 
         builder.Append("__device__ void ").Append(expression.CudaFunctionName).Append("(\n")

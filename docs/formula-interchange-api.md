@@ -1,6 +1,6 @@
 # MathBlocks Formula Interchange API
 
-This guide applies to MathBlocks 0.8.0 and Formula Interchange Profiles 1 and 2.
+This guide applies to MathBlocks 0.7.5 and Formula Interchange Profiles 1 and 2.
 
 The formula API projects one named `MathBlockProgram` output. It includes only
 nodes reachable from that output and preserves operand order and shared nodes.
