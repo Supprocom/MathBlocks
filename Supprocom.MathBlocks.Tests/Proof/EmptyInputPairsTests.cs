@@ -184,6 +184,22 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>A path without points has no signature; rows without columns are that many points; both have the declared shape.</summary>
+    [Fact]
+    public void EmptyPathsAreInvalidAndRowsWithoutColumnsArePoints()
+    {
+        foreach (var (identifier, rows, columns) in new[] { ("path.signature-level-one", 3, 0), ("path.signature-level-two", 3, 3), ("path.signature-level-three", 27, 0) })
+        {
+            var signature = MathBlockCatalog.Standard.Get(identifier).Evaluate(Matrix(0, 3));
+            Assert.False(signature.IsValid);
+            Assert.Equal((rows, columns), (signature.Type.Rows, signature.Type.Columns));
+        }
+
+        var points = MathBlockCatalog.Standard.Get("point-set.from-matrix").Evaluate(Matrix(3, 0));
+        Assert.True(points.IsValid);
+        Assert.Equal([default, default, default], points.AsPointSet().ToArray());
+    }
+
     /// <summary>vector.slice: an empty vector, a slice of no elements of a filled one, and a start or a count that does not fit.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
