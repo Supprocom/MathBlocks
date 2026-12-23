@@ -40,6 +40,12 @@ internal static class WindowCudaBlockCatalog
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
     private const int LongestTrueRun = 25;
+    private const int RawMoment = 16;
+    private const int PowerVariation = 28;
+    private const int ShannonEntropy = 35;
+    private const int RenyiEntropy = 36;
+    private const int TsallisEntropy = 37;
+    private const int BinaryShannonEntropy = 39;
     private const int GeometricMean = 44;
     private const int Median = 47;
     private const int Quantile = 48;
@@ -198,13 +204,21 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs for one window: the sorted copy (interquartile range, median, quantile),
-    // the logarithms (geometric mean), two rows of means (distance correlation), the sorted copy and deviations
+    // the logarithms or powers of the block (geometric mean, entropies, power variation, raw moment), two rows of means (distance correlation), the sorted copy and deviations
     // (median absolute deviation), two rank vectors (Spearman), or the pair values and a merge buffer of equal
     // size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact accumulator of 59
     // 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations, whatever the width.
     internal static long ScratchDoubles(int source, long width) => source switch
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
+        // The block's terms: a value per thread and width, shared by the block (mathblocks_window_term_rows).
+        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or BinaryShannonEntropy => width,
+        _ => SourceScratch(source, width)
+    };
+
+    // The scratch of the per-window function of a source, which the masked forms run on their gathered values.
+    private static long SourceScratch(int source, long width) => source switch
+    {
         GeometricMean or Median or Quantile => width,
         DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
         TheilSenSlope => width * (width - 1),
@@ -229,7 +243,7 @@ internal static class WindowCudaBlockCatalog
         var source = MaskedSources[maskedIndex];
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        return ScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
+        return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
     }
 
     private static int[] CreateMaskedSourceNumbers()

@@ -1066,7 +1066,7 @@ public sealed class LaneWindowRouteTests
         var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
         var doubles = source switch
         {
-            44 or 47 or 48 => w,
+            16 or 28 or 35 or 36 or 37 or 39 or 44 or 47 or 48 => w,
             2 or 3 or 4 or 8 or 21 => w * 2,
             22 => w * (w - 1),
             15 => w * (w + 1),
