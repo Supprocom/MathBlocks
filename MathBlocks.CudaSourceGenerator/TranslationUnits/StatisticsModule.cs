@@ -829,15 +829,10 @@ internal static unsafe class StatisticsModule
                 {
                     int rows = first->rows;
                     int columns = first->columns;
-                    // Observations without columns have an empty covariance matrix, with or without rows.
-                    if (columns > 0 && rows <= 0)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                     if (!mathblocks_sequence_set_matrix_shape(output, columns, columns))
                         break;
-                    if (columns > 0 && scratch == null)
+                    // Observations without columns have an empty covariance matrix, with or without rows.
+                    if (columns > 0 && (rows <= 0 || scratch == null))
                     {
                         output->valid = 0;
                         break;
@@ -886,6 +881,8 @@ internal static unsafe class StatisticsModule
                 }
                 case 4:
                 {
+                    if (!mathblocks_sequence_set_vector_shape(output, second->count + 1))
+                        break;
                     for (int index = 1; index < second->count; index++)
                     {
                         if (b[index] <= b[index - 1])
@@ -894,10 +891,6 @@ internal static unsafe class StatisticsModule
                             break;
                         }
                     }
-                    if (!output->valid)
-                        break;
-                    if (!mathblocks_sequence_set_vector_shape(output, second->count + 1))
-                        break;
                     for (int index = 0; output->valid && index < output->count; index++)
                         result[index] = 0.0f;
                     for (int value_index = 0; output->valid && value_index < first->count; value_index++)

@@ -129,7 +129,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "B75820157FB3D9612B4DC89268E3AB4B5BCB97A34D4DE048BA3EA47D27D61A69";
+            "EB05C480D74305417A92F6506963B5EF2810587F8DBC02510E994893A1B2C148";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
@@ -273,9 +273,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
             if (lineEnd < text.Length)
             {
-                if (text[lineEnd] == '\r' &&
-                    lineEnd + 1 < text.Length &&
-                    text[lineEnd + 1] == '\n')
+                if (text.AsSpan(lineEnd).StartsWith("\r\n", StringComparison.Ordinal))
                 {
                     builder.Append("\\r\\n");
                     lineEnd += 2;
@@ -337,9 +335,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                     builder.Append("\\n");
                     break;
                 default:
-                    // JSON escapes every control character, and the space is the first character that is not one.
-                    const char FirstPrintable = ' ';
-                    if (character < FirstPrintable)
+                    if (char.IsControl(character))
                         builder.Append("\\u").Append(((int)character).ToString("X4", CultureInfo.InvariantCulture));
                     else
                         builder.Append(character);
@@ -381,9 +377,10 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             var values = new Dictionary<string, string>(StringComparer.Ordinal);
             for (var index = 0; index < args.Length; index++)
             {
-                if (!args[index].StartsWith("--", StringComparison.Ordinal) || index + 1 >= args.Length)
+                if (args.AsSpan(index) is not [var name, var value, ..] || !name.StartsWith("--", StringComparison.Ordinal))
                     throw new ArgumentException("Arguments must use --name value pairs.");
-                values[args[index]] = args[++index];
+                values[name] = value;
+                index++;
             }
 
             return new GeneratorOptions(

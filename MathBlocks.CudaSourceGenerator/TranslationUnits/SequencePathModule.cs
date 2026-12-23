@@ -84,7 +84,7 @@ internal static unsafe class SequencePathModule
         {
             output->rows = rows;
             output->columns = columns;
-            output->count = count > 2147483647L ? 2147483647 : (int)count;
+            output->count = count > 2147483647L ? -1 : (int)count;
             if (!fits)
                 output->valid = 0;
         }
@@ -707,17 +707,10 @@ internal static unsafe class SequencePathModule
                 output->valid = output->valid && extra->valid;
             }
         }
-        bool mismatch = flags->count != series->count || counts_slot->count != series->count || !offsets_valid ||
-            !start_slot->valid || !end_slot->valid;
-        for (int index = 5; index < input_count; index++)
-            mismatch = mismatch || !Cuda.ReadOnly(inputs[index])->valid;
-        if (mismatch)
-        {
-            if (thread == 0) output->valid = 0;
-            return;
-        }
         if (!mathblocks_sequence_set_vector_shape(output, series->count))
             return;
+        if (thread == 0 && (flags->count != series->count || counts_slot->count != series->count || !offsets_valid))
+            output->valid = 0;
         Cuda.SyncThreads();
         float* values = Cuda.ReadOnly((float*)series->data_pointer);
         CudaInt32* values_valid = Cuda.ReadOnly((CudaInt32*)flags->data_pointer);
@@ -786,6 +779,8 @@ internal static unsafe class SequencePathModule
             MathBlockSlot* series = Cuda.ReadOnly(inputs[0]);
             MathBlockSlot* presence = Cuda.ReadOnly(inputs[1]);
             int count = series->count;
+            if (!mathblocks_sequence_set_vector_shape(output, count))
+                return;
             if (input_count != (sibling ? 4 : 5) + parameter_count)
                 output->valid = 0;
             for (int index = 0; output->valid && index < input_count; index++)
@@ -831,10 +826,6 @@ internal static unsafe class SequencePathModule
                 if (!(missing_value >= 0.0f) || missing_value != MathF.Truncate(missing_value) || !(missing_value < width_value))
                     output->valid = 0;
             }
-            if (!output->valid)
-                return;
-            if (!mathblocks_sequence_set_vector_shape(output, count))
-                return;
             if (output->valid)
             {
                 int width = width_value < (float)count + 1.0f ? (int)width_value : count + 1;
@@ -898,8 +889,7 @@ internal static unsafe class SequencePathModule
         // shape and the validity in the switch below, after the barrier that makes the results visible to it.
         if (opcode == 0)
         {
-            long total = (long)first->count + second->count - 1;
-            int convolution_count = total > 2147483647L ? 2147483647 : (int)total;
+            int convolution_count = first->count + second->count - 1;
             if (first->count > 0 && second->count > 0 && mathblocks_result_fits(output, convolution_count))
             {
                 for (int output_index = thread; output_index < convolution_count; output_index += (int)Cuda.BlockDim.X)
@@ -921,15 +911,11 @@ internal static unsafe class SequencePathModule
             case 0:
                 if (thread == 0)
                 {
-                    if (first->count <= 0 || second->count <= 0)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
-                    long total = (long)first->count + second->count - 1;
-                    int count = total > 2147483647L ? 2147483647 : (int)total;
+                    int count = first->count + second->count - 1;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;
+                    if (first->count <= 0 || second->count <= 0)
+                        output->valid = 0;
                     // The block-parallel section above filled every output; a non-finite output is absorbing (an infinity or a NaN
                     // stays one under every later addition), so it is non-finite exactly when CoreCLR's running check fired. Only then
                     // is the serial loop below run again, which leaves the partially filled data exactly as it did.
@@ -975,13 +961,10 @@ internal static unsafe class SequencePathModule
                 if (thread == 0)
                 {
                     float alpha = second->scalar_value;
-                    if (first->count <= 0 || !(alpha > 0.0f && alpha <= 1.0f))
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                     if (!mathblocks_sequence_set_vector_shape(output, first->count))
                         break;
+                    if (first->count <= 0 || !(alpha > 0.0f && alpha <= 1.0f))
+                        output->valid = 0;
                     if (output->valid)
                     {
                         result[0] = a[0];
@@ -1357,14 +1340,9 @@ internal static unsafe class SequencePathModule
             case 11:
                 if (thread == 0)
                 {
-                    if (!mathblocks_sequence_is_power_of_two(first->count))
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                     if (!mathblocks_sequence_set_vector_shape(output, first->count))
                         break;
-                    if (scratch == null)
+                    if (!mathblocks_sequence_is_power_of_two(first->count) || scratch == null)
                     {
                         output->valid = 0;
                     }
@@ -1394,33 +1372,35 @@ internal static unsafe class SequencePathModule
             case 12:
                 if (thread == 0)
                 {
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (!mathblocks_sequence_is_power_of_two(first->count))
                     {
                         output->valid = 0;
-                        break;
                     }
-                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
-                        break;
-                    for (int index = 0; index < first->count; index++)
-                        result[index] = a[index];
-                    for (int width = 1; width < first->count; width *= 2)
+                    else
                     {
-                        for (int start = 0; start < first->count; start += 2 * width)
+                        for (int index = 0; index < first->count; index++)
+                            result[index] = a[index];
+                        for (int width = 1; width < first->count; width *= 2)
                         {
-                            for (int offset = 0; offset < width; offset++)
+                            for (int start = 0; start < first->count; start += 2 * width)
                             {
-                                float left = result[start + offset];
-                                float right = result[start + width + offset];
-                                result[start + offset] = left + right;
-                                result[start + width + offset] = left - right;
+                                for (int offset = 0; offset < width; offset++)
+                                {
+                                    float left = result[start + offset];
+                                    float right = result[start + width + offset];
+                                    result[start + offset] = left + right;
+                                    result[start + width + offset] = left - right;
+                                }
                             }
                         }
-                    }
-                    float scale = 1.0f / mathblocks_square_root((float)first->count);
-                    for (int index = 0; index < first->count; index++)
-                    {
-                        result[index] *= scale;
-                        if (!float.IsFinite(result[index])) output->valid = 0;
+                        float scale = 1.0f / mathblocks_square_root((float)first->count);
+                        for (int index = 0; index < first->count; index++)
+                        {
+                            result[index] *= scale;
+                            if (!float.IsFinite(result[index])) output->valid = 0;
+                        }
                     }
                 }
                 break;
@@ -1507,21 +1487,23 @@ internal static unsafe class SequencePathModule
                 {
                     float lower = second->scalar_value;
                     float upper = third->scalar_value;
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (!(lower < upper))
                     {
                         output->valid = 0;
-                        break;
                     }
-                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
-                        break;
-                    float state = 0.0f;
-                    for (int index = 0; index < first->count; index++)
+                    else
                     {
-                        if (a[index] >= upper)
-                            state = 1.0f;
-                        else if (a[index] <= lower)
-                            state = -1.0f;
-                        result[index] = state;
+                        float state = 0.0f;
+                        for (int index = 0; index < first->count; index++)
+                        {
+                            if (a[index] >= upper)
+                                state = 1.0f;
+                            else if (a[index] <= lower)
+                                state = -1.0f;
+                            result[index] = state;
+                        }
                     }
                 }
                 break;
@@ -1529,24 +1511,26 @@ internal static unsafe class SequencePathModule
                 if (thread == 0)
                 {
                     int rows = first->count == 0 ? 0 : 2 * first->count - 1;
+                    if (!mathblocks_sequence_set_matrix_shape(output, rows, 2))
+                        break;
                     if (first->count <= 0)
                     {
                         output->valid = 0;
-                        break;
                     }
-                    if (!mathblocks_sequence_set_matrix_shape(output, rows, 2))
-                        break;
-                    result[0] = a[0];
-                    result[1] = a[0];
-                    int row = 0;
-                    for (int index = 1; index < first->count; index++)
+                    else
                     {
-                        row++;
-                        result[row * 2] = a[index];
-                        result[row * 2 + 1] = a[index - 1];
-                        row++;
-                        result[row * 2] = a[index];
-                        result[row * 2 + 1] = a[index];
+                        result[0] = a[0];
+                        result[1] = a[0];
+                        int row = 0;
+                        for (int index = 1; index < first->count; index++)
+                        {
+                            row++;
+                            result[row * 2] = a[index];
+                            result[row * 2 + 1] = a[index - 1];
+                            row++;
+                            result[row * 2] = a[index];
+                            result[row * 2 + 1] = a[index];
+                        }
                     }
                 }
                 break;
@@ -1584,22 +1568,24 @@ internal static unsafe class SequencePathModule
             case 24:
                 if (thread == 0)
                 {
+                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
+                        break;
                     if (first->count <= 0)
                     {
                         output->valid = 0;
-                        break;
                     }
-                    if (!mathblocks_sequence_set_vector_shape(output, first->count))
-                        break;
-                    float cumulative = 0.0f;
-                    float minimum = 0.0f;
-                    for (int index = 0; index < first->count; index++)
+                    else
                     {
-                        cumulative += a[index];
-                        minimum = minimum < cumulative ? minimum : cumulative;
-                        result[index] = cumulative - minimum;
-                        if (!float.IsFinite(result[index]))
-                            output->valid = 0;
+                        float cumulative = 0.0f;
+                        float minimum = 0.0f;
+                        for (int index = 0; index < first->count; index++)
+                        {
+                            cumulative += a[index];
+                            minimum = minimum < cumulative ? minimum : cumulative;
+                            result[index] = cumulative - minimum;
+                            if (!float.IsFinite(result[index]))
+                                output->valid = 0;
+                        }
                     }
                 }
                 break;
@@ -1646,17 +1632,19 @@ internal static unsafe class SequencePathModule
             case 26:
                 if (thread == 0)
                 {
+                    if (!mathblocks_sequence_set_vector_shape(output, first->columns))
+                        break;
                     if (first->rows <= 0)
                     {
                         output->valid = 0;
-                        break;
                     }
-                    if (!mathblocks_sequence_set_vector_shape(output, first->columns))
-                        break;
-                    for (int column = 0; column < first->columns; column++)
+                    else
                     {
-                        result[column] = a[(first->rows - 1) * first->columns + column] - a[column];
-                        if (!float.IsFinite(result[column])) output->valid = 0;
+                        for (int column = 0; column < first->columns; column++)
+                        {
+                            result[column] = a[(first->rows - 1) * first->columns + column] - a[column];
+                            if (!float.IsFinite(result[column])) output->valid = 0;
+                        }
                     }
                 }
                 break;
@@ -1666,16 +1654,11 @@ internal static unsafe class SequencePathModule
                     int dimension = first->columns;
                     // The size is compared before the products are formed.
                     long square = (long)dimension * dimension;
-                    long cells = square > 2147483647L ? square : square * dimension;
-                    int count = cells > 2147483647L ? 2147483647 : (int)cells;
-                    if (first->rows < 1)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
+                    long cells = square > 2147483647L ? -1L : square * dimension;
+                    int count = cells > 2147483647L ? -1 : (int)cells;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;
-                    if (scratch == null && dimension > 0)
+                    if (first->rows < 1 || (scratch == null && dimension > 0))
                     {
                         output->valid = 0;
                     }
@@ -1778,18 +1761,16 @@ internal static unsafe class SequencePathModule
                     }
                     else
                     {
+                        if (!mathblocks_sequence_set_matrix_shape(output, state_count, state_count))
+                            break;
+                        for (int index = 0; output->valid && index < output->count; index++)
+                            result[index] = 0.0f;
                         for (int index = 0; output->valid && index < first->count; index++)
                         {
                             int state = 0;
                             if (!mathblocks_nonnegative_integer(a[index], &state) || state >= state_count)
                                 output->valid = 0;
                         }
-                        if (!output->valid)
-                            break;
-                        if (!mathblocks_sequence_set_matrix_shape(output, state_count, state_count))
-                            break;
-                        for (int index = 0; output->valid && index < output->count; index++)
-                            result[index] = 0.0f;
                         for (int index = 1; output->valid && index < first->count; index++)
                             result[(int)a[index - 1] * state_count + (int)a[index]] += 1.0f;
                     }
@@ -1814,18 +1795,15 @@ internal static unsafe class SequencePathModule
                 float* shift_counts = Cuda.ReadOnly((float*)third->data_pointer);
                 CudaInt32* shift_boolean = (CudaInt32*)output->data_pointer;
                 int shift_rows = first->count;
-                float shift_offset_value = shift_offset_input == null ? 0.0f : shift_offset_input->scalar_value;
-                if (input_count != (shift_sibling ? 4 : 5) || !shift_offset_input->valid || (!shift_sibling && !shift_fill_input->valid) ||
-                    second->count != shift_rows || third->count != shift_rows ||
-                    !(shift_offset_value >= 1.0f) || shift_offset_value != MathF.Truncate(shift_offset_value))
-                {
-                    if (thread == 0) output->valid = 0;
-                    break;
-                }
                 if (!mathblocks_sequence_set_vector_shape(output, shift_rows))
                     break;
                 if (thread == 0)
                 {
+                    float shift_offset_value = shift_offset_input == null ? 0.0f : shift_offset_input->scalar_value;
+                    if (input_count != (shift_sibling ? 4 : 5) || !shift_offset_input->valid || (!shift_sibling && !shift_fill_input->valid) ||
+                        second->count != shift_rows || third->count != shift_rows ||
+                        !(shift_offset_value >= 1.0f) || shift_offset_value != MathF.Truncate(shift_offset_value))
+                        output->valid = 0;
                     output->scalar_value = shift_offset_value < (float)shift_rows ? shift_offset_value : (float)shift_rows;
                 }
                 Cuda.SyncThreads();
@@ -1896,25 +1874,21 @@ internal static unsafe class SequencePathModule
                     float fill = 0.0f;
                     if (opcode == 43)
                         fill = fill_slot->scalar_value;
+                    if (!mathblocks_sequence_set_vector_shape(output, count))
+                        break;
                     if (!start_slot->valid || !end_slot->valid || (opcode == 43 && !fill_slot->valid) ||
                         second->count != count || third->count != count)
                     {
                         output->valid = 0;
-                        break;
                     }
                     if (!float.IsFinite(start) || !float.IsFinite(end) || start != MathF.Floor(start) ||
                         end != MathF.Floor(end) || start > end)
                     {
                         output->valid = 0;
-                        break;
                     }
                     for (int row = 0; output->valid && row < count; row++)
                         if (!float.IsFinite(counts[row]) || counts[row] < 0.0f || counts[row] != MathF.Floor(counts[row]))
                             output->valid = 0;
-                    if (!output->valid)
-                        break;
-                    if (!mathblocks_sequence_set_vector_shape(output, count))
-                        break;
                     int segment_start = 0;
                     while (output->valid && segment_start < count)
                     {
