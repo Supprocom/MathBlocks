@@ -250,24 +250,6 @@ internal static unsafe class WindowModule
         }
     }
 
-    // One distance-correlation window (the masked forms' gathered values): MathBlockDistanceWindow, started on it.
-    [CudaDevice]
-    private static bool mathblocks_window_distance(
-        [CudaReadOnly] float* left_values,
-        [CudaReadOnly] float* right_values,
-        int count,
-        float* scratch,
-        float* value)
-    {
-        if (count <= 0)
-            return false;
-        long* totals = stackalloc long[8];
-        totals[0] = 0L;
-        return Supprocom.MathBlocks.MathBlockDistanceWindow.Row(
-            (float*)left_values, (float*)right_values, count - 1, count,
-            Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(count), totals, (uint*)scratch, value);
-    }
-
     // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them.
     [CudaDevice]
     private static void mathblocks_window_distance_rows(
@@ -468,8 +450,6 @@ internal static unsafe class WindowModule
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
         float* scratch,
-        float* strided_scratch,
-        int scratch_stride,
         float* value)
     {
         switch (source)
@@ -486,8 +466,6 @@ internal static unsafe class WindowModule
                 return mathblocks_window_central_moment(a, count, first_parameter->scalar_value, value);
             case 16:
                 return mathblocks_statistics_moment_value(a, count, first_parameter->scalar_value, false, value);
-            case 2:
-                return mathblocks_window_distance(a, b, count, scratch, value);
             case 3:
                 if (count <= 0 || scratch == null)
                     return false;
@@ -557,15 +535,6 @@ internal static unsafe class WindowModule
                     break;
                 }
                 *value = mathblocks_statistics_variance(a, count, source == 20);
-                break;
-            }
-            case 15:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                for (int index = 0; index < count; index++)
-                    Supprocom.MathBlocks.MathBlockPseudomedian.Insert(scratch, index, a[index]);
-                *value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(scratch, count);
                 break;
             }
             case 17:
@@ -2190,8 +2159,9 @@ internal static unsafe class WindowModule
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer + thread * (int)capacity;
-        float* strided_scratch = masked ? scratch : ((float*)output->scratch_pointer + thread);
-        int scratch_stride = masked ? 1 : threads;
+        // Spearman's rows lay each thread's ranks out with a stride.
+        float* strided_scratch = (float*)output->scratch_pointer + thread;
+        int scratch_stride = threads;
         int base_count = masked ? (int)mathblocks_window_scratch_count(source, width) : 0;
         int float_series = source == 25 ? 0 : series;
         float* gathered_first = scratch + base_count;
@@ -2397,8 +2367,6 @@ internal static unsafe class WindowModule
                         first_parameter,
                         second_parameter,
                         scratch,
-                        strided_scratch,
-                        scratch_stride,
                         &value);
                     if (masked && row_valid)
                         value = Supprocom.MathBlocks.MathBlockMaskedGather.Result(maps_index, value, offsets, window_count);
