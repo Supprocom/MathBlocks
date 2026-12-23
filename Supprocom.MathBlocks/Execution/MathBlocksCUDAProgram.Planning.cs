@@ -415,10 +415,12 @@ public sealed partial class MathBlocksCUDAProgram
         if ((string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal)))
         {
             var countInput = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 1 : 2;
-            if (TryGetExactInteger(inputExactValues, countInput, out var count))
+            if (TryGetExactScalar(inputExactValues, countInput, out _))
             {
+                // A count that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
+                var whole = TryGetExactNonnegativeInteger(inputExactValues, countInput, out var count);
                 var minimum = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 0 : 1;
-                RequireDomain(count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
+                RequireDomain(whole && count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
             }
         }
         // A slice length that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.

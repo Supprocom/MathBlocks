@@ -1020,14 +1020,13 @@ internal static unsafe class GeometryModule
                 case 19:
                     output->rows = first->rows;
                     output->count = first->rows;
-                    // Rows without columns are that many points, both coordinates zero, as on CoreCLR.
-                    if ((first->columns != 2 && (first->columns != 0 || first->rows <= 0)) || !mathblocks_result_fits(output, first->rows))
+                    if (first->columns != 2 || !mathblocks_result_fits(output, first->rows))
                     {
                         output->valid = 0;
                         break;
                     }
                     for (int index = 0; index < first->rows * 2; index++)
-                        result[index] = first->columns == 0 ? 0.0f : a[index];
+                        result[index] = a[index];
                     break;
                 case 20:
                     if (!mathblocks_sequence_set_matrix_shape(output, first->count, 2))
