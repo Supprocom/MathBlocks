@@ -1736,1172 +1736,1153 @@ __device__ void mathblocks_statistics_dispatch(
                     int rows = (first)->rows;
 #line 797 "StatisticsModule.cs"
                     int columns = (first)->columns;
-#line 799 "StatisticsModule.cs"
-#line 799 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_123;
-#line 799 "StatisticsModule.cs"
-                    if (((columns) > (0)))
+#line 798 "StatisticsModule.cs"
+#line 798 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_123 = mathblocks_sequence_set_matrix_shape(output, columns, columns);
+                    if ((!(csharp2cuda_temp_123)))
                     {
 #line 799 "StatisticsModule.cs"
-                        csharp2cuda_temp_123 = ((rows) <= (0));
+                        break;
+                    }
+#line 801 "StatisticsModule.cs"
+#line 801 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_124;
+#line 801 "StatisticsModule.cs"
+                    if (((columns) > (0)))
+                    {
+#line 801 "StatisticsModule.cs"
+                        bool csharp2cuda_temp_125;
+#line 801 "StatisticsModule.cs"
+                        if (!(((rows) <= (0))))
+                        {
+#line 801 "StatisticsModule.cs"
+                            csharp2cuda_temp_125 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                        }
+                        else
+                        {
+#line 801 "StatisticsModule.cs"
+                            csharp2cuda_temp_125 = true;
+                        }
+#line 801 "StatisticsModule.cs"
+                        csharp2cuda_temp_124 = csharp2cuda_temp_125;
                     }
                     else
                     {
-#line 799 "StatisticsModule.cs"
-                        csharp2cuda_temp_123 = false;
+#line 801 "StatisticsModule.cs"
+                        csharp2cuda_temp_124 = false;
                     }
-                    if (csharp2cuda_temp_123)
-#line 800 "StatisticsModule.cs"
-                    {
-#line 801 "StatisticsModule.cs"
-#line 801 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_124 = &((output)->valid);
-                        (*(csharp2cuda_temp_124) = 0);
+                    if (csharp2cuda_temp_124)
 #line 802 "StatisticsModule.cs"
-                        break;
-                    }
+                    {
+#line 803 "StatisticsModule.cs"
+#line 803 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_126 = &((output)->valid);
+                        (*(csharp2cuda_temp_126) = 0);
 #line 804 "StatisticsModule.cs"
-#line 804 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_125 = mathblocks_sequence_set_matrix_shape(output, columns, columns);
-                    if ((!(csharp2cuda_temp_125)))
-                    {
-#line 805 "StatisticsModule.cs"
                         break;
                     }
 #line 806 "StatisticsModule.cs"
-#line 806 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_126;
-#line 806 "StatisticsModule.cs"
-                    if (((columns) > (0)))
                     {
 #line 806 "StatisticsModule.cs"
-                        csharp2cuda_temp_126 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                    }
-                    else
-                    {
-#line 806 "StatisticsModule.cs"
-                        csharp2cuda_temp_126 = false;
-                    }
-                    if (csharp2cuda_temp_126)
-#line 807 "StatisticsModule.cs"
-                    {
-#line 808 "StatisticsModule.cs"
-#line 808 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_127 = &((output)->valid);
-                        (*(csharp2cuda_temp_127) = 0);
-#line 809 "StatisticsModule.cs"
-                        break;
-                    }
-#line 811 "StatisticsModule.cs"
-                    {
-#line 811 "StatisticsModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (columns))))
                                 break;
-#line 812 "StatisticsModule.cs"
+#line 807 "StatisticsModule.cs"
                             {
-#line 813 "StatisticsModule.cs"
-#line 813 "StatisticsModule.cs"
-                                float* csharp2cuda_temp_129 = &((scratch)[column]);
-                                (*(csharp2cuda_temp_129) = 0.0f);
-#line 814 "StatisticsModule.cs"
+#line 808 "StatisticsModule.cs"
+#line 808 "StatisticsModule.cs"
+                                float* csharp2cuda_temp_128 = &((scratch)[column]);
+                                (*(csharp2cuda_temp_128) = 0.0f);
+#line 809 "StatisticsModule.cs"
                                 {
-#line 814 "StatisticsModule.cs"
+#line 809 "StatisticsModule.cs"
                                     int row = 0;
                                     while (true)
                                     {
                                         if (!(((row) < (rows))))
                                             break;
-#line 815 "StatisticsModule.cs"
-#line 815 "StatisticsModule.cs"
-                                        float* csharp2cuda_temp_131 = &((scratch)[column]);
-#line 815 "StatisticsModule.cs"
-                                        float csharp2cuda_temp_132 = *(csharp2cuda_temp_131);
-#line 815 "StatisticsModule.cs"
-                                        float csharp2cuda_temp_133 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), column)];
-#line 815 "StatisticsModule.cs"
-                                        float csharp2cuda_temp_134 = __fdiv_rn(csharp2cuda_temp_133, ((float)(rows)));
-                                        (*(csharp2cuda_temp_131) = __fadd_rn(csharp2cuda_temp_132, csharp2cuda_temp_134));
-#line 814 "StatisticsModule.cs"
-                                        int* csharp2cuda_temp_130 = &(row);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_130));
+#line 810 "StatisticsModule.cs"
+#line 810 "StatisticsModule.cs"
+                                        float* csharp2cuda_temp_130 = &((scratch)[column]);
+#line 810 "StatisticsModule.cs"
+                                        float csharp2cuda_temp_131 = *(csharp2cuda_temp_130);
+#line 810 "StatisticsModule.cs"
+                                        float csharp2cuda_temp_132 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), column)];
+#line 810 "StatisticsModule.cs"
+                                        float csharp2cuda_temp_133 = __fdiv_rn(csharp2cuda_temp_132, ((float)(rows)));
+                                        (*(csharp2cuda_temp_130) = __fadd_rn(csharp2cuda_temp_131, csharp2cuda_temp_133));
+#line 809 "StatisticsModule.cs"
+                                        int* csharp2cuda_temp_129 = &(row);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_129));
                                     }
                                 }
                             }
-#line 811 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_128 = &(column);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_128));
+#line 806 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_127 = &(column);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_127));
                         }
                     }
-#line 817 "StatisticsModule.cs"
+#line 812 "StatisticsModule.cs"
                     {
-#line 817 "StatisticsModule.cs"
+#line 812 "StatisticsModule.cs"
                         int left = 0;
                         while (true)
                         {
                             if (!(((left) < (columns))))
                                 break;
-#line 818 "StatisticsModule.cs"
+#line 813 "StatisticsModule.cs"
                             {
-#line 819 "StatisticsModule.cs"
+#line 814 "StatisticsModule.cs"
                                 {
-#line 819 "StatisticsModule.cs"
+#line 814 "StatisticsModule.cs"
                                     int right = left;
                                     while (true)
                                     {
                                         if (!(((right) < (columns))))
                                             break;
-#line 820 "StatisticsModule.cs"
+#line 815 "StatisticsModule.cs"
                                         {
-#line 821 "StatisticsModule.cs"
+#line 816 "StatisticsModule.cs"
                                             float sum = 0.0f;
-#line 822 "StatisticsModule.cs"
+#line 817 "StatisticsModule.cs"
                                             {
-#line 822 "StatisticsModule.cs"
+#line 817 "StatisticsModule.cs"
                                                 int row = 0;
                                                 while (true)
                                                 {
                                                     if (!(((row) < (rows))))
                                                         break;
-#line 823 "StatisticsModule.cs"
+#line 818 "StatisticsModule.cs"
                                                     {
-#line 824 "StatisticsModule.cs"
-#line 824 "StatisticsModule.cs"
-                                                        float* csharp2cuda_temp_138 = &(sum);
-#line 824 "StatisticsModule.cs"
-                                                        float csharp2cuda_temp_139 = *(csharp2cuda_temp_138);
-#line 824 "StatisticsModule.cs"
-                                                        float csharp2cuda_temp_140 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), left)];
-#line 824 "StatisticsModule.cs"
-                                                        float csharp2cuda_temp_141 = (scratch)[left];
-#line 825 "StatisticsModule.cs"
-                                                        float csharp2cuda_temp_142 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), right)];
-#line 825 "StatisticsModule.cs"
-                                                        float csharp2cuda_temp_143 = (scratch)[right];
-                                                        (*(csharp2cuda_temp_138) = __fadd_rn(csharp2cuda_temp_139, __fmul_rn(__fsub_rn(csharp2cuda_temp_140, csharp2cuda_temp_141), __fsub_rn(csharp2cuda_temp_142, csharp2cuda_temp_143))));
+#line 819 "StatisticsModule.cs"
+#line 819 "StatisticsModule.cs"
+                                                        float* csharp2cuda_temp_137 = &(sum);
+#line 819 "StatisticsModule.cs"
+                                                        float csharp2cuda_temp_138 = *(csharp2cuda_temp_137);
+#line 819 "StatisticsModule.cs"
+                                                        float csharp2cuda_temp_139 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), left)];
+#line 819 "StatisticsModule.cs"
+                                                        float csharp2cuda_temp_140 = (scratch)[left];
+#line 820 "StatisticsModule.cs"
+                                                        float csharp2cuda_temp_141 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, columns), right)];
+#line 820 "StatisticsModule.cs"
+                                                        float csharp2cuda_temp_142 = (scratch)[right];
+                                                        (*(csharp2cuda_temp_137) = __fadd_rn(csharp2cuda_temp_138, __fmul_rn(__fsub_rn(csharp2cuda_temp_139, csharp2cuda_temp_140), __fsub_rn(csharp2cuda_temp_141, csharp2cuda_temp_142))));
                                                     }
-#line 822 "StatisticsModule.cs"
-                                                    int* csharp2cuda_temp_137 = &(row);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_137));
+#line 817 "StatisticsModule.cs"
+                                                    int* csharp2cuda_temp_136 = &(row);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_136));
                                                 }
                                             }
-#line 827 "StatisticsModule.cs"
+#line 822 "StatisticsModule.cs"
                                             float covariance = __fdiv_rn(sum, ((float)(rows)));
-#line 828 "StatisticsModule.cs"
-#line 828 "StatisticsModule.cs"
-                                            float* csharp2cuda_temp_144 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, columns), right)]);
+#line 823 "StatisticsModule.cs"
+#line 823 "StatisticsModule.cs"
+                                            float* csharp2cuda_temp_143 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, columns), right)]);
+                                            (*(csharp2cuda_temp_143) = covariance);
+#line 824 "StatisticsModule.cs"
+#line 824 "StatisticsModule.cs"
+                                            float* csharp2cuda_temp_144 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(right, columns), left)]);
                                             (*(csharp2cuda_temp_144) = covariance);
-#line 829 "StatisticsModule.cs"
-#line 829 "StatisticsModule.cs"
-                                            float* csharp2cuda_temp_145 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(right, columns), left)]);
-                                            (*(csharp2cuda_temp_145) = covariance);
-#line 830 "StatisticsModule.cs"
+#line 825 "StatisticsModule.cs"
                                             if ((!(isfinite(covariance))))
                                             {
-#line 830 "StatisticsModule.cs"
-#line 830 "StatisticsModule.cs"
-                                                int* csharp2cuda_temp_146 = &((output)->valid);
-                                                (*(csharp2cuda_temp_146) = 0);
+#line 825 "StatisticsModule.cs"
+#line 825 "StatisticsModule.cs"
+                                                int* csharp2cuda_temp_145 = &((output)->valid);
+                                                (*(csharp2cuda_temp_145) = 0);
                                             }
                                         }
-#line 819 "StatisticsModule.cs"
-                                        int* csharp2cuda_temp_136 = &(right);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_136));
+#line 814 "StatisticsModule.cs"
+                                        int* csharp2cuda_temp_135 = &(right);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_135));
                                     }
                                 }
                             }
-#line 817 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_135 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_135));
+#line 812 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_134 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_134));
                         }
                     }
-#line 833 "StatisticsModule.cs"
+#line 828 "StatisticsModule.cs"
                     break;
                 }
-#line 835 "StatisticsModule.cs"
+#line 830 "StatisticsModule.cs"
             case 3:
-#line 836 "StatisticsModule.cs"
+#line 831 "StatisticsModule.cs"
                 {
-#line 837 "StatisticsModule.cs"
+#line 832 "StatisticsModule.cs"
                     int count = (first)->count;
-#line 838 "StatisticsModule.cs"
-#line 838 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_147;
-#line 838 "StatisticsModule.cs"
+#line 833 "StatisticsModule.cs"
+#line 833 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_146;
+#line 833 "StatisticsModule.cs"
                     if (!(((count) <= (0))))
                     {
-#line 838 "StatisticsModule.cs"
-                        int csharp2cuda_temp_148 = (second)->count;
-#line 838 "StatisticsModule.cs"
-                        csharp2cuda_temp_147 = ((count) != (csharp2cuda_temp_148));
+#line 833 "StatisticsModule.cs"
+                        int csharp2cuda_temp_147 = (second)->count;
+#line 833 "StatisticsModule.cs"
+                        csharp2cuda_temp_146 = ((count) != (csharp2cuda_temp_147));
                     }
                     else
                     {
-#line 838 "StatisticsModule.cs"
-                        csharp2cuda_temp_147 = true;
+#line 833 "StatisticsModule.cs"
+                        csharp2cuda_temp_146 = true;
                     }
-#line 838 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_149;
-#line 838 "StatisticsModule.cs"
-                    if (!(csharp2cuda_temp_147))
+#line 833 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_148;
+#line 833 "StatisticsModule.cs"
+                    if (!(csharp2cuda_temp_146))
                     {
-#line 838 "StatisticsModule.cs"
-                        csharp2cuda_temp_149 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 833 "StatisticsModule.cs"
+                        csharp2cuda_temp_148 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
-#line 838 "StatisticsModule.cs"
-                        csharp2cuda_temp_149 = true;
+#line 833 "StatisticsModule.cs"
+                        csharp2cuda_temp_148 = true;
                     }
-                    if (csharp2cuda_temp_149)
-#line 839 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_148)
+#line 834 "StatisticsModule.cs"
                     {
-#line 840 "StatisticsModule.cs"
-#line 840 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_150 = &((output)->valid);
-                        (*(csharp2cuda_temp_150) = 0);
-#line 841 "StatisticsModule.cs"
+#line 835 "StatisticsModule.cs"
+#line 835 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_149 = &((output)->valid);
+                        (*(csharp2cuda_temp_149) = 0);
+#line 836 "StatisticsModule.cs"
                         break;
                     }
-#line 843 "StatisticsModule.cs"
+#line 838 "StatisticsModule.cs"
                     float covariance_square = (scratch)[0];
-#line 844 "StatisticsModule.cs"
+#line 839 "StatisticsModule.cs"
                     float left_variance_square = (scratch)[1];
-#line 845 "StatisticsModule.cs"
+#line 840 "StatisticsModule.cs"
                     float right_variance_square = (scratch)[2];
+#line 841 "StatisticsModule.cs"
+#line 841 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_150 = &(covariance_square);
+#line 841 "StatisticsModule.cs"
+                    float csharp2cuda_temp_151 = *(csharp2cuda_temp_150);
+                    (*(csharp2cuda_temp_150) = __fdiv_rn(csharp2cuda_temp_151, ((float)(csharp2cuda_i32_mul(count, count)))));
+#line 842 "StatisticsModule.cs"
+#line 842 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_152 = &(left_variance_square);
+#line 842 "StatisticsModule.cs"
+                    float csharp2cuda_temp_153 = *(csharp2cuda_temp_152);
+                    (*(csharp2cuda_temp_152) = __fdiv_rn(csharp2cuda_temp_153, ((float)(csharp2cuda_i32_mul(count, count)))));
+#line 843 "StatisticsModule.cs"
+#line 843 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_154 = &(right_variance_square);
+#line 843 "StatisticsModule.cs"
+                    float csharp2cuda_temp_155 = *(csharp2cuda_temp_154);
+                    (*(csharp2cuda_temp_154) = __fdiv_rn(csharp2cuda_temp_155, ((float)(csharp2cuda_i32_mul(count, count)))));
+#line 844 "StatisticsModule.cs"
+#line 844 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_156 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_156) = mathblocks_statistics_distance_correlation_value(covariance_square, left_variance_square, right_variance_square));
 #line 846 "StatisticsModule.cs"
-#line 846 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_151 = &(covariance_square);
-#line 846 "StatisticsModule.cs"
-                    float csharp2cuda_temp_152 = *(csharp2cuda_temp_151);
-                    (*(csharp2cuda_temp_151) = __fdiv_rn(csharp2cuda_temp_152, ((float)(csharp2cuda_i32_mul(count, count)))));
-#line 847 "StatisticsModule.cs"
-#line 847 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_153 = &(left_variance_square);
-#line 847 "StatisticsModule.cs"
-                    float csharp2cuda_temp_154 = *(csharp2cuda_temp_153);
-                    (*(csharp2cuda_temp_153) = __fdiv_rn(csharp2cuda_temp_154, ((float)(csharp2cuda_i32_mul(count, count)))));
-#line 848 "StatisticsModule.cs"
-#line 848 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_155 = &(right_variance_square);
-#line 848 "StatisticsModule.cs"
-                    float csharp2cuda_temp_156 = *(csharp2cuda_temp_155);
-                    (*(csharp2cuda_temp_155) = __fdiv_rn(csharp2cuda_temp_156, ((float)(csharp2cuda_i32_mul(count, count)))));
-#line 849 "StatisticsModule.cs"
-#line 849 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_157 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_157) = mathblocks_statistics_distance_correlation_value(covariance_square, left_variance_square, right_variance_square));
-#line 851 "StatisticsModule.cs"
                     break;
                 }
-#line 853 "StatisticsModule.cs"
+#line 848 "StatisticsModule.cs"
             case 4:
-#line 854 "StatisticsModule.cs"
+#line 849 "StatisticsModule.cs"
                 {
-#line 855 "StatisticsModule.cs"
+#line 850 "StatisticsModule.cs"
+#line 850 "StatisticsModule.cs"
+                    int csharp2cuda_temp_157 = (second)->count;
+#line 850 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_158 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_157, 1));
+                    if ((!(csharp2cuda_temp_158)))
                     {
-#line 855 "StatisticsModule.cs"
+#line 851 "StatisticsModule.cs"
+                        break;
+                    }
+#line 852 "StatisticsModule.cs"
+                    {
+#line 852 "StatisticsModule.cs"
                         int index = 1;
                         while (true)
                         {
-#line 855 "StatisticsModule.cs"
-                            int csharp2cuda_temp_159 = (second)->count;
-                            if (!(((index) < (csharp2cuda_temp_159))))
+#line 852 "StatisticsModule.cs"
+                            int csharp2cuda_temp_160 = (second)->count;
+                            if (!(((index) < (csharp2cuda_temp_160))))
                                 break;
-#line 856 "StatisticsModule.cs"
+#line 853 "StatisticsModule.cs"
                             {
-#line 857 "StatisticsModule.cs"
-#line 857 "StatisticsModule.cs"
-                                float csharp2cuda_temp_160 = (b)[index];
-#line 857 "StatisticsModule.cs"
-                                float csharp2cuda_temp_161 = (b)[csharp2cuda_i32_sub(index, 1)];
-                                if (((csharp2cuda_temp_160) <= (csharp2cuda_temp_161)))
-#line 858 "StatisticsModule.cs"
+#line 854 "StatisticsModule.cs"
+#line 854 "StatisticsModule.cs"
+                                float csharp2cuda_temp_161 = (b)[index];
+#line 854 "StatisticsModule.cs"
+                                float csharp2cuda_temp_162 = (b)[csharp2cuda_i32_sub(index, 1)];
+                                if (((csharp2cuda_temp_161) <= (csharp2cuda_temp_162)))
+#line 855 "StatisticsModule.cs"
                                 {
-#line 859 "StatisticsModule.cs"
-#line 859 "StatisticsModule.cs"
-                                    int* csharp2cuda_temp_162 = &((output)->valid);
-                                    (*(csharp2cuda_temp_162) = 0);
-#line 860 "StatisticsModule.cs"
+#line 856 "StatisticsModule.cs"
+#line 856 "StatisticsModule.cs"
+                                    int* csharp2cuda_temp_163 = &((output)->valid);
+                                    (*(csharp2cuda_temp_163) = 0);
+#line 857 "StatisticsModule.cs"
                                     break;
                                 }
                             }
-#line 855 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_158 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_158));
+#line 852 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_159 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_159));
                         }
                     }
-#line 863 "StatisticsModule.cs"
-#line 863 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_163 = (output)->valid;
-                    if ((!(csharp2cuda_temp_163)))
+#line 860 "StatisticsModule.cs"
                     {
-#line 864 "StatisticsModule.cs"
-                        break;
-                    }
-#line 865 "StatisticsModule.cs"
-#line 865 "StatisticsModule.cs"
-                    int csharp2cuda_temp_164 = (second)->count;
-#line 865 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_165 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_164, 1));
-                    if ((!(csharp2cuda_temp_165)))
-                    {
-#line 866 "StatisticsModule.cs"
-                        break;
-                    }
-#line 867 "StatisticsModule.cs"
-                    {
-#line 867 "StatisticsModule.cs"
+#line 860 "StatisticsModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 867 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_167 = (output)->valid;
-#line 867 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_168;
-#line 867 "StatisticsModule.cs"
-                            if (csharp2cuda_temp_167)
+#line 860 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_165 = (output)->valid;
+#line 860 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_166;
+#line 860 "StatisticsModule.cs"
+                            if (csharp2cuda_temp_165)
                             {
-#line 867 "StatisticsModule.cs"
-                                int csharp2cuda_temp_169 = (output)->count;
-#line 867 "StatisticsModule.cs"
-                                csharp2cuda_temp_168 = ((index) < (csharp2cuda_temp_169));
+#line 860 "StatisticsModule.cs"
+                                int csharp2cuda_temp_167 = (output)->count;
+#line 860 "StatisticsModule.cs"
+                                csharp2cuda_temp_166 = ((index) < (csharp2cuda_temp_167));
                             }
                             else
                             {
-#line 867 "StatisticsModule.cs"
-                                csharp2cuda_temp_168 = false;
+#line 860 "StatisticsModule.cs"
+                                csharp2cuda_temp_166 = false;
                             }
-                            if (!(csharp2cuda_temp_168))
+                            if (!(csharp2cuda_temp_166))
                                 break;
-#line 868 "StatisticsModule.cs"
-#line 868 "StatisticsModule.cs"
-                            float* csharp2cuda_temp_170 = &((result)[index]);
-                            (*(csharp2cuda_temp_170) = 0.0f);
-#line 867 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_166 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_166));
+#line 861 "StatisticsModule.cs"
+#line 861 "StatisticsModule.cs"
+                            float* csharp2cuda_temp_168 = &((result)[index]);
+                            (*(csharp2cuda_temp_168) = 0.0f);
+#line 860 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_164 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_164));
                         }
                     }
-#line 869 "StatisticsModule.cs"
+#line 862 "StatisticsModule.cs"
                     {
-#line 869 "StatisticsModule.cs"
+#line 862 "StatisticsModule.cs"
                         int value_index = 0;
                         while (true)
                         {
-#line 869 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_172 = (output)->valid;
-#line 869 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_173;
-#line 869 "StatisticsModule.cs"
-                            if (csharp2cuda_temp_172)
+#line 862 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_170 = (output)->valid;
+#line 862 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_171;
+#line 862 "StatisticsModule.cs"
+                            if (csharp2cuda_temp_170)
                             {
-#line 869 "StatisticsModule.cs"
-                                int csharp2cuda_temp_174 = (first)->count;
-#line 869 "StatisticsModule.cs"
-                                csharp2cuda_temp_173 = ((value_index) < (csharp2cuda_temp_174));
+#line 862 "StatisticsModule.cs"
+                                int csharp2cuda_temp_172 = (first)->count;
+#line 862 "StatisticsModule.cs"
+                                csharp2cuda_temp_171 = ((value_index) < (csharp2cuda_temp_172));
                             }
                             else
                             {
-#line 869 "StatisticsModule.cs"
-                                csharp2cuda_temp_173 = false;
+#line 862 "StatisticsModule.cs"
+                                csharp2cuda_temp_171 = false;
                             }
-                            if (!(csharp2cuda_temp_173))
+                            if (!(csharp2cuda_temp_171))
                                 break;
-#line 870 "StatisticsModule.cs"
+#line 863 "StatisticsModule.cs"
                             {
-#line 871 "StatisticsModule.cs"
+#line 864 "StatisticsModule.cs"
                                 int lower = 0;
-#line 872 "StatisticsModule.cs"
+#line 865 "StatisticsModule.cs"
                                 int upper = (second)->count;
-#line 873 "StatisticsModule.cs"
+#line 866 "StatisticsModule.cs"
                                 while (true)
                                 {
                                     if (!(((lower) < (upper))))
                                         break;
-#line 874 "StatisticsModule.cs"
+#line 867 "StatisticsModule.cs"
                                     {
-#line 875 "StatisticsModule.cs"
-                                        int csharp2cuda_temp_175 = csharp2cuda_i32_div(csharp2cuda_i32_sub(upper, lower), 2);
-#line 875 "StatisticsModule.cs"
-                                        int middle = csharp2cuda_i32_add(lower, csharp2cuda_temp_175);
-#line 876 "StatisticsModule.cs"
-#line 876 "StatisticsModule.cs"
-                                        float csharp2cuda_temp_176 = (a)[value_index];
-#line 876 "StatisticsModule.cs"
-                                        float csharp2cuda_temp_177 = (b)[middle];
-                                        if (((csharp2cuda_temp_176) <= (csharp2cuda_temp_177)))
+#line 868 "StatisticsModule.cs"
+                                        int csharp2cuda_temp_173 = csharp2cuda_i32_div(csharp2cuda_i32_sub(upper, lower), 2);
+#line 868 "StatisticsModule.cs"
+                                        int middle = csharp2cuda_i32_add(lower, csharp2cuda_temp_173);
+#line 869 "StatisticsModule.cs"
+#line 869 "StatisticsModule.cs"
+                                        float csharp2cuda_temp_174 = (a)[value_index];
+#line 869 "StatisticsModule.cs"
+                                        float csharp2cuda_temp_175 = (b)[middle];
+                                        if (((csharp2cuda_temp_174) <= (csharp2cuda_temp_175)))
                                         {
-#line 877 "StatisticsModule.cs"
-#line 877 "StatisticsModule.cs"
-                                            int* csharp2cuda_temp_178 = &(upper);
-                                            (*(csharp2cuda_temp_178) = middle);
+#line 870 "StatisticsModule.cs"
+#line 870 "StatisticsModule.cs"
+                                            int* csharp2cuda_temp_176 = &(upper);
+                                            (*(csharp2cuda_temp_176) = middle);
                                         }
                                         else
                                         {
-#line 879 "StatisticsModule.cs"
-#line 879 "StatisticsModule.cs"
-                                            int* csharp2cuda_temp_179 = &(lower);
-                                            (*(csharp2cuda_temp_179) = csharp2cuda_i32_add(middle, 1));
+#line 872 "StatisticsModule.cs"
+#line 872 "StatisticsModule.cs"
+                                            int* csharp2cuda_temp_177 = &(lower);
+                                            (*(csharp2cuda_temp_177) = csharp2cuda_i32_add(middle, 1));
                                         }
                                     }
                                 }
-#line 881 "StatisticsModule.cs"
-#line 881 "StatisticsModule.cs"
-                                float* csharp2cuda_temp_180 = &((result)[lower]);
-#line 881 "StatisticsModule.cs"
-                                float csharp2cuda_temp_181 = *(csharp2cuda_temp_180);
-                                (*(csharp2cuda_temp_180) = __fadd_rn(csharp2cuda_temp_181, 1.0f));
+#line 874 "StatisticsModule.cs"
+#line 874 "StatisticsModule.cs"
+                                float* csharp2cuda_temp_178 = &((result)[lower]);
+#line 874 "StatisticsModule.cs"
+                                float csharp2cuda_temp_179 = *(csharp2cuda_temp_178);
+                                (*(csharp2cuda_temp_178) = __fadd_rn(csharp2cuda_temp_179, 1.0f));
                             }
-#line 869 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_171 = &(value_index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_171));
+#line 862 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_169 = &(value_index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_169));
                         }
                     }
-#line 883 "StatisticsModule.cs"
+#line 876 "StatisticsModule.cs"
                     break;
                 }
-#line 885 "StatisticsModule.cs"
+#line 878 "StatisticsModule.cs"
             case 5:
-#line 886 "StatisticsModule.cs"
+#line 879 "StatisticsModule.cs"
                 {
-#line 887 "StatisticsModule.cs"
-#line 887 "StatisticsModule.cs"
-                    int csharp2cuda_temp_182 = (first)->count;
-#line 887 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_183;
-#line 887 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_182) <= (0))))
+#line 880 "StatisticsModule.cs"
+#line 880 "StatisticsModule.cs"
+                    int csharp2cuda_temp_180 = (first)->count;
+#line 880 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_181;
+#line 880 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_180) <= (0))))
                     {
-#line 887 "StatisticsModule.cs"
-                        csharp2cuda_temp_183 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 880 "StatisticsModule.cs"
+                        csharp2cuda_temp_181 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
-#line 887 "StatisticsModule.cs"
-                        csharp2cuda_temp_183 = true;
+#line 880 "StatisticsModule.cs"
+                        csharp2cuda_temp_181 = true;
                     }
-                    if (csharp2cuda_temp_183)
-#line 888 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_181)
+#line 881 "StatisticsModule.cs"
                     {
-#line 889 "StatisticsModule.cs"
-#line 889 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_184 = &((output)->valid);
-                        (*(csharp2cuda_temp_184) = 0);
-#line 890 "StatisticsModule.cs"
+#line 882 "StatisticsModule.cs"
+#line 882 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_182 = &((output)->valid);
+                        (*(csharp2cuda_temp_182) = 0);
+#line 883 "StatisticsModule.cs"
                         break;
                     }
-#line 892 "StatisticsModule.cs"
-#line 892 "StatisticsModule.cs"
+#line 885 "StatisticsModule.cs"
+#line 885 "StatisticsModule.cs"
+                    int csharp2cuda_temp_183 = (first)->count;
+                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_183, scratch, false);
+#line 886 "StatisticsModule.cs"
+#line 886 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_184 = &((output)->scalar_value);
+#line 887 "StatisticsModule.cs"
                     int csharp2cuda_temp_185 = (first)->count;
-                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_185, scratch, false);
-#line 893 "StatisticsModule.cs"
-#line 893 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_186 = &((output)->scalar_value);
-#line 894 "StatisticsModule.cs"
+#line 887 "StatisticsModule.cs"
+                    float csharp2cuda_temp_186 = mathblocks_statistics_sorted_quantile(scratch, csharp2cuda_temp_185, 0.75f);
+#line 888 "StatisticsModule.cs"
                     int csharp2cuda_temp_187 = (first)->count;
-#line 894 "StatisticsModule.cs"
-                    float csharp2cuda_temp_188 = mathblocks_statistics_sorted_quantile(scratch, csharp2cuda_temp_187, 0.75f);
-#line 895 "StatisticsModule.cs"
-                    int csharp2cuda_temp_189 = (first)->count;
-#line 895 "StatisticsModule.cs"
-                    float csharp2cuda_temp_190 = mathblocks_statistics_sorted_quantile(scratch, csharp2cuda_temp_189, 0.25f);
-                    (*(csharp2cuda_temp_186) = __fsub_rn(csharp2cuda_temp_188, csharp2cuda_temp_190));
-#line 896 "StatisticsModule.cs"
+#line 888 "StatisticsModule.cs"
+                    float csharp2cuda_temp_188 = mathblocks_statistics_sorted_quantile(scratch, csharp2cuda_temp_187, 0.25f);
+                    (*(csharp2cuda_temp_184) = __fsub_rn(csharp2cuda_temp_186, csharp2cuda_temp_188));
+#line 889 "StatisticsModule.cs"
                     break;
                 }
-#line 898 "StatisticsModule.cs"
+#line 891 "StatisticsModule.cs"
             case 6:
-#line 899 "StatisticsModule.cs"
+#line 892 "StatisticsModule.cs"
                 {
-#line 900 "StatisticsModule.cs"
-#line 900 "StatisticsModule.cs"
-                    int csharp2cuda_temp_191 = (first)->count;
-#line 900 "StatisticsModule.cs"
-                    int csharp2cuda_temp_192 = (second)->count;
-#line 900 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_193;
-#line 900 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_191) != (csharp2cuda_temp_192))))
+#line 893 "StatisticsModule.cs"
+#line 893 "StatisticsModule.cs"
+                    int csharp2cuda_temp_189 = (first)->count;
+#line 893 "StatisticsModule.cs"
+                    int csharp2cuda_temp_190 = (second)->count;
+#line 893 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_191;
+#line 893 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_189) != (csharp2cuda_temp_190))))
                     {
-#line 900 "StatisticsModule.cs"
-                        int csharp2cuda_temp_194 = (first)->count;
-#line 900 "StatisticsModule.cs"
-                        bool csharp2cuda_temp_195;
-#line 900 "StatisticsModule.cs"
-                        if (((csharp2cuda_temp_194) > (24)))
+#line 893 "StatisticsModule.cs"
+                        int csharp2cuda_temp_192 = (first)->count;
+#line 893 "StatisticsModule.cs"
+                        bool csharp2cuda_temp_193;
+#line 893 "StatisticsModule.cs"
+                        if (((csharp2cuda_temp_192) > (24)))
                         {
-#line 900 "StatisticsModule.cs"
-                            csharp2cuda_temp_195 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 893 "StatisticsModule.cs"
+                            csharp2cuda_temp_193 = ((((void*)(scratch))) == (((void*)(nullptr))));
                         }
                         else
                         {
-#line 900 "StatisticsModule.cs"
-                            csharp2cuda_temp_195 = false;
+#line 893 "StatisticsModule.cs"
+                            csharp2cuda_temp_193 = false;
                         }
-#line 900 "StatisticsModule.cs"
-                        csharp2cuda_temp_193 = csharp2cuda_temp_195;
+#line 893 "StatisticsModule.cs"
+                        csharp2cuda_temp_191 = csharp2cuda_temp_193;
                     }
                     else
                     {
-#line 900 "StatisticsModule.cs"
-                        csharp2cuda_temp_193 = true;
+#line 893 "StatisticsModule.cs"
+                        csharp2cuda_temp_191 = true;
                     }
-                    if (csharp2cuda_temp_193)
-#line 901 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_191)
+#line 894 "StatisticsModule.cs"
                     {
-#line 902 "StatisticsModule.cs"
-#line 902 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_196 = &((output)->valid);
-                        (*(csharp2cuda_temp_196) = 0);
-#line 903 "StatisticsModule.cs"
+#line 895 "StatisticsModule.cs"
+#line 895 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_194 = &((output)->valid);
+                        (*(csharp2cuda_temp_194) = 0);
+#line 896 "StatisticsModule.cs"
                         break;
                     }
-#line 905 "StatisticsModule.cs"
+#line 898 "StatisticsModule.cs"
                     bool finite_operands = true;
-#line 906 "StatisticsModule.cs"
+#line 899 "StatisticsModule.cs"
                     {
-#line 906 "StatisticsModule.cs"
+#line 899 "StatisticsModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 906 "StatisticsModule.cs"
-                            int csharp2cuda_temp_198 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_198))))
+#line 899 "StatisticsModule.cs"
+                            int csharp2cuda_temp_196 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_196))))
                                 break;
-#line 907 "StatisticsModule.cs"
-#line 907 "StatisticsModule.cs"
-                            bool* csharp2cuda_temp_199 = &(finite_operands);
-#line 907 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_200;
-#line 907 "StatisticsModule.cs"
+#line 900 "StatisticsModule.cs"
+#line 900 "StatisticsModule.cs"
+                            bool* csharp2cuda_temp_197 = &(finite_operands);
+#line 900 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_198;
+#line 900 "StatisticsModule.cs"
                             if (finite_operands)
                             {
-#line 907 "StatisticsModule.cs"
-                                float csharp2cuda_temp_201 = (a)[index];
-#line 907 "StatisticsModule.cs"
+#line 900 "StatisticsModule.cs"
+                                float csharp2cuda_temp_199 = (a)[index];
+#line 900 "StatisticsModule.cs"
+                                csharp2cuda_temp_198 = isfinite(csharp2cuda_temp_199);
+                            }
+                            else
+                            {
+#line 900 "StatisticsModule.cs"
+                                csharp2cuda_temp_198 = false;
+                            }
+#line 900 "StatisticsModule.cs"
+                            bool csharp2cuda_temp_200;
+#line 900 "StatisticsModule.cs"
+                            if (csharp2cuda_temp_198)
+                            {
+#line 900 "StatisticsModule.cs"
+                                float csharp2cuda_temp_201 = (b)[index];
+#line 900 "StatisticsModule.cs"
                                 csharp2cuda_temp_200 = isfinite(csharp2cuda_temp_201);
                             }
                             else
                             {
-#line 907 "StatisticsModule.cs"
+#line 900 "StatisticsModule.cs"
                                 csharp2cuda_temp_200 = false;
                             }
-#line 907 "StatisticsModule.cs"
-                            bool csharp2cuda_temp_202;
-#line 907 "StatisticsModule.cs"
-                            if (csharp2cuda_temp_200)
-                            {
-#line 907 "StatisticsModule.cs"
-                                float csharp2cuda_temp_203 = (b)[index];
-#line 907 "StatisticsModule.cs"
-                                csharp2cuda_temp_202 = isfinite(csharp2cuda_temp_203);
-                            }
-                            else
-                            {
-#line 907 "StatisticsModule.cs"
-                                csharp2cuda_temp_202 = false;
-                            }
-                            (*(csharp2cuda_temp_199) = csharp2cuda_temp_202);
-#line 906 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_197 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_197));
+                            (*(csharp2cuda_temp_197) = csharp2cuda_temp_200);
+#line 899 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_195 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_195));
                         }
                     }
-#line 908 "StatisticsModule.cs"
-#line 908 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_204;
-#line 908 "StatisticsModule.cs"
+#line 901 "StatisticsModule.cs"
+#line 901 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_202;
+#line 901 "StatisticsModule.cs"
                     if (!((!(finite_operands))))
                     {
-#line 909 "StatisticsModule.cs"
-                        int csharp2cuda_temp_205 = (first)->count;
-#line 909 "StatisticsModule.cs"
-                        float* csharp2cuda_temp_206 = &((output)->scalar_value);
-#line 909 "StatisticsModule.cs"
-                        bool csharp2cuda_temp_207 = mathblocks_statistics_kendall_value(a, b, csharp2cuda_temp_205, scratch, 1, csharp2cuda_temp_206);
-#line 908 "StatisticsModule.cs"
-                        csharp2cuda_temp_204 = (!(csharp2cuda_temp_207));
+#line 902 "StatisticsModule.cs"
+                        int csharp2cuda_temp_203 = (first)->count;
+#line 902 "StatisticsModule.cs"
+                        float* csharp2cuda_temp_204 = &((output)->scalar_value);
+#line 902 "StatisticsModule.cs"
+                        bool csharp2cuda_temp_205 = mathblocks_statistics_kendall_value(a, b, csharp2cuda_temp_203, scratch, 1, csharp2cuda_temp_204);
+#line 901 "StatisticsModule.cs"
+                        csharp2cuda_temp_202 = (!(csharp2cuda_temp_205));
                     }
                     else
                     {
-#line 908 "StatisticsModule.cs"
-                        csharp2cuda_temp_204 = true;
+#line 901 "StatisticsModule.cs"
+                        csharp2cuda_temp_202 = true;
                     }
-                    if (csharp2cuda_temp_204)
+                    if (csharp2cuda_temp_202)
                     {
-#line 910 "StatisticsModule.cs"
-#line 910 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_208 = &((output)->valid);
-                        (*(csharp2cuda_temp_208) = 0);
+#line 903 "StatisticsModule.cs"
+#line 903 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_206 = &((output)->valid);
+                        (*(csharp2cuda_temp_206) = 0);
                     }
-#line 911 "StatisticsModule.cs"
+#line 904 "StatisticsModule.cs"
                     break;
                 }
-#line 913 "StatisticsModule.cs"
+#line 906 "StatisticsModule.cs"
             case 7:
             case 8:
             case 9:
             case 11:
             case 12:
             case 20:
-#line 919 "StatisticsModule.cs"
+#line 912 "StatisticsModule.cs"
                 {
-#line 920 "StatisticsModule.cs"
-#line 920 "StatisticsModule.cs"
-                    int csharp2cuda_temp_209 = (first)->count;
-#line 920 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_210;
-#line 920 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_209) <= (0))))
+#line 913 "StatisticsModule.cs"
+#line 913 "StatisticsModule.cs"
+                    int csharp2cuda_temp_207 = (first)->count;
+#line 913 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_208;
+#line 913 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_207) <= (0))))
                     {
-#line 920 "StatisticsModule.cs"
-                        int csharp2cuda_temp_211 = (first)->count;
-#line 920 "StatisticsModule.cs"
-                        int csharp2cuda_temp_212 = (second)->count;
-#line 920 "StatisticsModule.cs"
-                        csharp2cuda_temp_210 = ((csharp2cuda_temp_211) != (csharp2cuda_temp_212));
+#line 913 "StatisticsModule.cs"
+                        int csharp2cuda_temp_209 = (first)->count;
+#line 913 "StatisticsModule.cs"
+                        int csharp2cuda_temp_210 = (second)->count;
+#line 913 "StatisticsModule.cs"
+                        csharp2cuda_temp_208 = ((csharp2cuda_temp_209) != (csharp2cuda_temp_210));
                     }
                     else
                     {
-#line 920 "StatisticsModule.cs"
-                        csharp2cuda_temp_210 = true;
+#line 913 "StatisticsModule.cs"
+                        csharp2cuda_temp_208 = true;
                     }
-                    if (csharp2cuda_temp_210)
-#line 921 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_208)
+#line 914 "StatisticsModule.cs"
                     {
-#line 922 "StatisticsModule.cs"
-#line 922 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_213 = &((output)->valid);
-                        (*(csharp2cuda_temp_213) = 0);
-#line 923 "StatisticsModule.cs"
+#line 915 "StatisticsModule.cs"
+#line 915 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_211 = &((output)->valid);
+                        (*(csharp2cuda_temp_211) = 0);
+#line 916 "StatisticsModule.cs"
                         break;
                     }
-#line 925 "StatisticsModule.cs"
-#line 925 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_214;
-#line 925 "StatisticsModule.cs"
+#line 918 "StatisticsModule.cs"
+#line 918 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_212;
+#line 918 "StatisticsModule.cs"
                     if (!(((opcode) == (12))))
                     {
-#line 925 "StatisticsModule.cs"
-                        csharp2cuda_temp_214 = ((opcode) == (20));
+#line 918 "StatisticsModule.cs"
+                        csharp2cuda_temp_212 = ((opcode) == (20));
                     }
                     else
                     {
-#line 925 "StatisticsModule.cs"
-                        csharp2cuda_temp_214 = true;
+#line 918 "StatisticsModule.cs"
+                        csharp2cuda_temp_212 = true;
                     }
-                    if (csharp2cuda_temp_214)
-#line 926 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_212)
+#line 919 "StatisticsModule.cs"
                     {
-#line 927 "StatisticsModule.cs"
-                        int csharp2cuda_temp_215 = (first)->count;
-#line 927 "StatisticsModule.cs"
-                        float covariance = mathblocks_statistics_population_covariance(a, b, csharp2cuda_temp_215);
-#line 928 "StatisticsModule.cs"
-#line 928 "StatisticsModule.cs"
-                        float* csharp2cuda_temp_216 = &((output)->scalar_value);
-#line 928 "StatisticsModule.cs"
-                        float csharp2cuda_temp_217;
-#line 928 "StatisticsModule.cs"
+#line 920 "StatisticsModule.cs"
+                        int csharp2cuda_temp_213 = (first)->count;
+#line 920 "StatisticsModule.cs"
+                        float covariance = mathblocks_statistics_population_covariance(a, b, csharp2cuda_temp_213);
+#line 921 "StatisticsModule.cs"
+#line 921 "StatisticsModule.cs"
+                        float* csharp2cuda_temp_214 = &((output)->scalar_value);
+#line 921 "StatisticsModule.cs"
+                        float csharp2cuda_temp_215;
+#line 921 "StatisticsModule.cs"
                         if (((opcode) == (12)))
                         {
-#line 928 "StatisticsModule.cs"
-                            csharp2cuda_temp_217 = covariance;
+#line 921 "StatisticsModule.cs"
+                            csharp2cuda_temp_215 = covariance;
                         }
                         else
                         {
-#line 930 "StatisticsModule.cs"
-                            int csharp2cuda_temp_218 = (first)->count;
-#line 930 "StatisticsModule.cs"
-                            int csharp2cuda_temp_219 = (first)->count;
-#line 928 "StatisticsModule.cs"
-                            csharp2cuda_temp_217 = __fdiv_rn(__fmul_rn(covariance, ((float)(csharp2cuda_temp_218))), __fsub_rn(((float)(csharp2cuda_temp_219)), 1.0f));
+#line 923 "StatisticsModule.cs"
+                            int csharp2cuda_temp_216 = (first)->count;
+#line 923 "StatisticsModule.cs"
+                            int csharp2cuda_temp_217 = (first)->count;
+#line 921 "StatisticsModule.cs"
+                            csharp2cuda_temp_215 = __fdiv_rn(__fmul_rn(covariance, ((float)(csharp2cuda_temp_216))), __fsub_rn(((float)(csharp2cuda_temp_217)), 1.0f));
                         }
-                        (*(csharp2cuda_temp_216) = csharp2cuda_temp_217);
+                        (*(csharp2cuda_temp_214) = csharp2cuda_temp_215);
                     }
                     else
                     {
-#line 932 "StatisticsModule.cs"
+#line 925 "StatisticsModule.cs"
                         if (((opcode) == (9)))
-#line 933 "StatisticsModule.cs"
+#line 926 "StatisticsModule.cs"
                         {
-#line 934 "StatisticsModule.cs"
-#line 934 "StatisticsModule.cs"
-                            float* csharp2cuda_temp_220 = &((output)->scalar_value);
-#line 934 "StatisticsModule.cs"
-                            int csharp2cuda_temp_221 = (first)->count;
-#line 934 "StatisticsModule.cs"
-                            float csharp2cuda_temp_222 = mathblocks_statistics_linear_slope(a, b, csharp2cuda_temp_221);
-                            (*(csharp2cuda_temp_220) = csharp2cuda_temp_222);
+#line 927 "StatisticsModule.cs"
+#line 927 "StatisticsModule.cs"
+                            float* csharp2cuda_temp_218 = &((output)->scalar_value);
+#line 927 "StatisticsModule.cs"
+                            int csharp2cuda_temp_219 = (first)->count;
+#line 927 "StatisticsModule.cs"
+                            float csharp2cuda_temp_220 = mathblocks_statistics_linear_slope(a, b, csharp2cuda_temp_219);
+                            (*(csharp2cuda_temp_218) = csharp2cuda_temp_220);
                         }
                         else
                         {
-#line 936 "StatisticsModule.cs"
+#line 929 "StatisticsModule.cs"
                             if (((opcode) == (7)))
-#line 937 "StatisticsModule.cs"
+#line 930 "StatisticsModule.cs"
                             {
-#line 938 "StatisticsModule.cs"
-#line 938 "StatisticsModule.cs"
-                                float* csharp2cuda_temp_223 = &((output)->scalar_value);
-#line 938 "StatisticsModule.cs"
-                                int csharp2cuda_temp_224 = (first)->count;
-#line 938 "StatisticsModule.cs"
-                                float csharp2cuda_temp_225 = mathblocks_statistics_linear_intercept(a, b, csharp2cuda_temp_224);
-                                (*(csharp2cuda_temp_223) = csharp2cuda_temp_225);
+#line 931 "StatisticsModule.cs"
+#line 931 "StatisticsModule.cs"
+                                float* csharp2cuda_temp_221 = &((output)->scalar_value);
+#line 931 "StatisticsModule.cs"
+                                int csharp2cuda_temp_222 = (first)->count;
+#line 931 "StatisticsModule.cs"
+                                float csharp2cuda_temp_223 = mathblocks_statistics_linear_intercept(a, b, csharp2cuda_temp_222);
+                                (*(csharp2cuda_temp_221) = csharp2cuda_temp_223);
                             }
                             else
-#line 941 "StatisticsModule.cs"
+#line 934 "StatisticsModule.cs"
                             {
-#line 942 "StatisticsModule.cs"
-                                int csharp2cuda_temp_226 = (first)->count;
-#line 942 "StatisticsModule.cs"
-                                float correlation = mathblocks_statistics_pearson(a, b, csharp2cuda_temp_226);
-#line 943 "StatisticsModule.cs"
-#line 943 "StatisticsModule.cs"
-                                float* csharp2cuda_temp_227 = &((output)->scalar_value);
-#line 943 "StatisticsModule.cs"
-                                float csharp2cuda_temp_228;
-#line 943 "StatisticsModule.cs"
+#line 935 "StatisticsModule.cs"
+                                int csharp2cuda_temp_224 = (first)->count;
+#line 935 "StatisticsModule.cs"
+                                float correlation = mathblocks_statistics_pearson(a, b, csharp2cuda_temp_224);
+#line 936 "StatisticsModule.cs"
+#line 936 "StatisticsModule.cs"
+                                float* csharp2cuda_temp_225 = &((output)->scalar_value);
+#line 936 "StatisticsModule.cs"
+                                float csharp2cuda_temp_226;
+#line 936 "StatisticsModule.cs"
                                 if (((opcode) == (8)))
                                 {
-#line 943 "StatisticsModule.cs"
-                                    csharp2cuda_temp_228 = __fmul_rn(correlation, correlation);
+#line 936 "StatisticsModule.cs"
+                                    csharp2cuda_temp_226 = __fmul_rn(correlation, correlation);
                                 }
                                 else
                                 {
-#line 943 "StatisticsModule.cs"
-                                    csharp2cuda_temp_228 = correlation;
+#line 936 "StatisticsModule.cs"
+                                    csharp2cuda_temp_226 = correlation;
                                 }
-                                (*(csharp2cuda_temp_227) = csharp2cuda_temp_228);
+                                (*(csharp2cuda_temp_225) = csharp2cuda_temp_226);
                             }
                         }
                     }
-#line 945 "StatisticsModule.cs"
+#line 938 "StatisticsModule.cs"
                     break;
                 }
-#line 947 "StatisticsModule.cs"
+#line 940 "StatisticsModule.cs"
             case 10:
-#line 948 "StatisticsModule.cs"
+#line 941 "StatisticsModule.cs"
                 {
-#line 949 "StatisticsModule.cs"
-#line 949 "StatisticsModule.cs"
-                    int csharp2cuda_temp_229 = (first)->count;
-#line 949 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_230;
-#line 949 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_229) <= (0))))
+#line 942 "StatisticsModule.cs"
+#line 942 "StatisticsModule.cs"
+                    int csharp2cuda_temp_227 = (first)->count;
+#line 942 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_228;
+#line 942 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_227) <= (0))))
                     {
-#line 949 "StatisticsModule.cs"
-                        csharp2cuda_temp_230 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 942 "StatisticsModule.cs"
+                        csharp2cuda_temp_228 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
-#line 949 "StatisticsModule.cs"
-                        csharp2cuda_temp_230 = true;
+#line 942 "StatisticsModule.cs"
+                        csharp2cuda_temp_228 = true;
                     }
-                    if (csharp2cuda_temp_230)
-#line 950 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_228)
+#line 943 "StatisticsModule.cs"
                     {
-#line 951 "StatisticsModule.cs"
-#line 951 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_231 = &((output)->valid);
-                        (*(csharp2cuda_temp_231) = 0);
-#line 952 "StatisticsModule.cs"
+#line 944 "StatisticsModule.cs"
+#line 944 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_229 = &((output)->valid);
+                        (*(csharp2cuda_temp_229) = 0);
+#line 945 "StatisticsModule.cs"
                         break;
                     }
-#line 954 "StatisticsModule.cs"
+#line 947 "StatisticsModule.cs"
                     float* sorted = scratch;
-#line 955 "StatisticsModule.cs"
+#line 948 "StatisticsModule.cs"
+                    int csharp2cuda_temp_230 = (first)->count;
+#line 948 "StatisticsModule.cs"
+                    float* deviations = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_230);
+#line 949 "StatisticsModule.cs"
+#line 949 "StatisticsModule.cs"
+                    int csharp2cuda_temp_231 = (first)->count;
+                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_231, sorted, false);
+#line 950 "StatisticsModule.cs"
                     int csharp2cuda_temp_232 = (first)->count;
-#line 955 "StatisticsModule.cs"
-                    float* deviations = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_232);
-#line 956 "StatisticsModule.cs"
-#line 956 "StatisticsModule.cs"
-                    int csharp2cuda_temp_233 = (first)->count;
-                    mathblocks_statistics_sort_copy(a, csharp2cuda_temp_233, sorted, false);
-#line 957 "StatisticsModule.cs"
-                    int csharp2cuda_temp_234 = (first)->count;
-#line 957 "StatisticsModule.cs"
-                    float median = mathblocks_statistics_sorted_quantile(sorted, csharp2cuda_temp_234, 0.5f);
-#line 958 "StatisticsModule.cs"
+#line 950 "StatisticsModule.cs"
+                    float median = mathblocks_statistics_sorted_quantile(sorted, csharp2cuda_temp_232, 0.5f);
+#line 951 "StatisticsModule.cs"
                     {
-#line 958 "StatisticsModule.cs"
+#line 951 "StatisticsModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 958 "StatisticsModule.cs"
-                            int csharp2cuda_temp_236 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_236))))
+#line 951 "StatisticsModule.cs"
+                            int csharp2cuda_temp_234 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_234))))
                                 break;
-#line 959 "StatisticsModule.cs"
-#line 959 "StatisticsModule.cs"
-                            float* csharp2cuda_temp_237 = &((deviations)[index]);
-#line 959 "StatisticsModule.cs"
-                            float csharp2cuda_temp_238 = (a)[index];
-                            (*(csharp2cuda_temp_237) = fabsf(__fsub_rn(csharp2cuda_temp_238, median)));
-#line 958 "StatisticsModule.cs"
-                            int* csharp2cuda_temp_235 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_235));
+#line 952 "StatisticsModule.cs"
+#line 952 "StatisticsModule.cs"
+                            float* csharp2cuda_temp_235 = &((deviations)[index]);
+#line 952 "StatisticsModule.cs"
+                            float csharp2cuda_temp_236 = (a)[index];
+                            (*(csharp2cuda_temp_235) = fabsf(__fsub_rn(csharp2cuda_temp_236, median)));
+#line 951 "StatisticsModule.cs"
+                            int* csharp2cuda_temp_233 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_233));
                         }
                     }
-#line 960 "StatisticsModule.cs"
-#line 960 "StatisticsModule.cs"
+#line 953 "StatisticsModule.cs"
+#line 953 "StatisticsModule.cs"
+                    int csharp2cuda_temp_237 = (first)->count;
+                    mathblocks_statistics_sort_copy(deviations, csharp2cuda_temp_237, sorted, false);
+#line 954 "StatisticsModule.cs"
+#line 954 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_238 = &((output)->scalar_value);
+#line 954 "StatisticsModule.cs"
                     int csharp2cuda_temp_239 = (first)->count;
-                    mathblocks_statistics_sort_copy(deviations, csharp2cuda_temp_239, sorted, false);
-#line 961 "StatisticsModule.cs"
-#line 961 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_240 = &((output)->scalar_value);
-#line 961 "StatisticsModule.cs"
-                    int csharp2cuda_temp_241 = (first)->count;
-#line 961 "StatisticsModule.cs"
-                    float csharp2cuda_temp_242 = mathblocks_statistics_sorted_quantile(sorted, csharp2cuda_temp_241, 0.5f);
-                    (*(csharp2cuda_temp_240) = csharp2cuda_temp_242);
-#line 962 "StatisticsModule.cs"
+#line 954 "StatisticsModule.cs"
+                    float csharp2cuda_temp_240 = mathblocks_statistics_sorted_quantile(sorted, csharp2cuda_temp_239, 0.5f);
+                    (*(csharp2cuda_temp_238) = csharp2cuda_temp_240);
+#line 955 "StatisticsModule.cs"
                     break;
                 }
-#line 964 "StatisticsModule.cs"
+#line 957 "StatisticsModule.cs"
             case 13:
             case 14:
-#line 966 "StatisticsModule.cs"
-#line 968 "StatisticsModule.cs"
-                int csharp2cuda_temp_243 = (first)->count;
-#line 970 "StatisticsModule.cs"
-                float* csharp2cuda_temp_244 = &((output)->scalar_value);
-#line 966 "StatisticsModule.cs"
-                bool csharp2cuda_temp_245 = mathblocks_statistics_shape_moment_value(a, csharp2cuda_temp_243, ((opcode) == (13)), csharp2cuda_temp_244);
-                if ((!(csharp2cuda_temp_245)))
+#line 959 "StatisticsModule.cs"
+#line 961 "StatisticsModule.cs"
+                int csharp2cuda_temp_241 = (first)->count;
+#line 963 "StatisticsModule.cs"
+                float* csharp2cuda_temp_242 = &((output)->scalar_value);
+#line 959 "StatisticsModule.cs"
+                bool csharp2cuda_temp_243 = mathblocks_statistics_shape_moment_value(a, csharp2cuda_temp_241, ((opcode) == (13)), csharp2cuda_temp_242);
+                if ((!(csharp2cuda_temp_243)))
                 {
-#line 971 "StatisticsModule.cs"
-#line 971 "StatisticsModule.cs"
-                    int* csharp2cuda_temp_246 = &((output)->valid);
-                    (*(csharp2cuda_temp_246) = 0);
+#line 964 "StatisticsModule.cs"
+#line 964 "StatisticsModule.cs"
+                    int* csharp2cuda_temp_244 = &((output)->valid);
+                    (*(csharp2cuda_temp_244) = 0);
                 }
-#line 972 "StatisticsModule.cs"
+#line 965 "StatisticsModule.cs"
                 break;
-#line 973 "StatisticsModule.cs"
+#line 966 "StatisticsModule.cs"
             case 15:
             case 16:
             case 21:
             case 22:
-#line 977 "StatisticsModule.cs"
+#line 970 "StatisticsModule.cs"
                 {
-#line 978 "StatisticsModule.cs"
-#line 978 "StatisticsModule.cs"
-                    int csharp2cuda_temp_247 = (first)->count;
-                    if (((csharp2cuda_temp_247) <= (0)))
-#line 979 "StatisticsModule.cs"
+#line 971 "StatisticsModule.cs"
+#line 971 "StatisticsModule.cs"
+                    int csharp2cuda_temp_245 = (first)->count;
+                    if (((csharp2cuda_temp_245) <= (0)))
+#line 972 "StatisticsModule.cs"
                     {
-#line 980 "StatisticsModule.cs"
-#line 980 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_248 = &((output)->valid);
-                        (*(csharp2cuda_temp_248) = 0);
-#line 981 "StatisticsModule.cs"
+#line 973 "StatisticsModule.cs"
+#line 973 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_246 = &((output)->valid);
+                        (*(csharp2cuda_temp_246) = 0);
+#line 974 "StatisticsModule.cs"
                         break;
                     }
-#line 983 "StatisticsModule.cs"
-#line 983 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_249;
-#line 983 "StatisticsModule.cs"
+#line 976 "StatisticsModule.cs"
+#line 976 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_247;
+#line 976 "StatisticsModule.cs"
                     if (!(((opcode) == (15))))
                     {
-#line 983 "StatisticsModule.cs"
-                        csharp2cuda_temp_249 = ((opcode) == (21));
+#line 976 "StatisticsModule.cs"
+                        csharp2cuda_temp_247 = ((opcode) == (21));
                     }
                     else
                     {
-#line 983 "StatisticsModule.cs"
-                        csharp2cuda_temp_249 = true;
+#line 976 "StatisticsModule.cs"
+                        csharp2cuda_temp_247 = true;
                     }
-                    if (csharp2cuda_temp_249)
+                    if (csharp2cuda_temp_247)
+#line 977 "StatisticsModule.cs"
+                    {
+#line 978 "StatisticsModule.cs"
+#line 978 "StatisticsModule.cs"
+                        float* csharp2cuda_temp_248 = &((output)->scalar_value);
+#line 978 "StatisticsModule.cs"
+                        int csharp2cuda_temp_249 = (first)->count;
+#line 978 "StatisticsModule.cs"
+                        float csharp2cuda_temp_250 = mathblocks_statistics_standard_deviation(a, csharp2cuda_temp_249, ((opcode) == (21)));
+                        (*(csharp2cuda_temp_248) = csharp2cuda_temp_250);
+#line 979 "StatisticsModule.cs"
+                        break;
+                    }
+#line 981 "StatisticsModule.cs"
+#line 981 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_251 = &((output)->scalar_value);
+#line 981 "StatisticsModule.cs"
+                    int csharp2cuda_temp_252 = (first)->count;
+#line 981 "StatisticsModule.cs"
+                    float csharp2cuda_temp_253 = mathblocks_statistics_variance(a, csharp2cuda_temp_252, ((opcode) == (22)));
+                    (*(csharp2cuda_temp_251) = csharp2cuda_temp_253);
+#line 982 "StatisticsModule.cs"
+                    break;
+                }
 #line 984 "StatisticsModule.cs"
-                    {
-#line 985 "StatisticsModule.cs"
-#line 985 "StatisticsModule.cs"
-                        float* csharp2cuda_temp_250 = &((output)->scalar_value);
-#line 985 "StatisticsModule.cs"
-                        int csharp2cuda_temp_251 = (first)->count;
-#line 985 "StatisticsModule.cs"
-                        float csharp2cuda_temp_252 = mathblocks_statistics_standard_deviation(a, csharp2cuda_temp_251, ((opcode) == (21)));
-                        (*(csharp2cuda_temp_250) = csharp2cuda_temp_252);
-#line 986 "StatisticsModule.cs"
-                        break;
-                    }
-#line 988 "StatisticsModule.cs"
-#line 988 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_253 = &((output)->scalar_value);
-#line 988 "StatisticsModule.cs"
-                    int csharp2cuda_temp_254 = (first)->count;
-#line 988 "StatisticsModule.cs"
-                    float csharp2cuda_temp_255 = mathblocks_statistics_variance(a, csharp2cuda_temp_254, ((opcode) == (22)));
-                    (*(csharp2cuda_temp_253) = csharp2cuda_temp_255);
-#line 989 "StatisticsModule.cs"
-                    break;
-                }
-#line 991 "StatisticsModule.cs"
             case 17:
+#line 985 "StatisticsModule.cs"
+                {
+#line 986 "StatisticsModule.cs"
+#line 986 "StatisticsModule.cs"
+                    int csharp2cuda_temp_254 = (first)->count;
+#line 986 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_255;
+#line 986 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_254) <= (0))))
+                    {
+#line 986 "StatisticsModule.cs"
+                        csharp2cuda_temp_255 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                    }
+                    else
+                    {
+#line 986 "StatisticsModule.cs"
+                        csharp2cuda_temp_255 = true;
+                    }
+                    if (csharp2cuda_temp_255)
+#line 987 "StatisticsModule.cs"
+                    {
+#line 988 "StatisticsModule.cs"
+#line 988 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_256 = &((output)->valid);
+                        (*(csharp2cuda_temp_256) = 0);
+#line 989 "StatisticsModule.cs"
+                        break;
+                    }
+#line 991 "StatisticsModule.cs"
+                    int csharp2cuda_temp_257 = (first)->count;
+#line 991 "StatisticsModule.cs"
+                    int count = mathblocks_statistics_pair_averages(a, csharp2cuda_temp_257, scratch);
 #line 992 "StatisticsModule.cs"
-                {
+#line 992 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_258 = &((output)->scalar_value);
+#line 992 "StatisticsModule.cs"
+                    float csharp2cuda_temp_259 = mathblocks_statistics_median(scratch, count);
+                    (*(csharp2cuda_temp_258) = csharp2cuda_temp_259);
 #line 993 "StatisticsModule.cs"
-#line 993 "StatisticsModule.cs"
-                    int csharp2cuda_temp_256 = (first)->count;
-#line 993 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_257;
-#line 993 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_256) <= (0))))
-                    {
-#line 993 "StatisticsModule.cs"
-                        csharp2cuda_temp_257 = ((((void*)(scratch))) == (((void*)(nullptr))));
-                    }
-                    else
-                    {
-#line 993 "StatisticsModule.cs"
-                        csharp2cuda_temp_257 = true;
-                    }
-                    if (csharp2cuda_temp_257)
-#line 994 "StatisticsModule.cs"
-                    {
-#line 995 "StatisticsModule.cs"
-#line 995 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_258 = &((output)->valid);
-                        (*(csharp2cuda_temp_258) = 0);
-#line 996 "StatisticsModule.cs"
-                        break;
-                    }
-#line 998 "StatisticsModule.cs"
-                    int csharp2cuda_temp_259 = (first)->count;
-#line 998 "StatisticsModule.cs"
-                    int count = mathblocks_statistics_pair_averages(a, csharp2cuda_temp_259, scratch);
-#line 999 "StatisticsModule.cs"
-#line 999 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_260 = &((output)->scalar_value);
-#line 999 "StatisticsModule.cs"
-                    float csharp2cuda_temp_261 = mathblocks_statistics_median(scratch, count);
-                    (*(csharp2cuda_temp_260) = csharp2cuda_temp_261);
-#line 1000 "StatisticsModule.cs"
                     break;
                 }
-#line 1002 "StatisticsModule.cs"
+#line 995 "StatisticsModule.cs"
             case 19:
-#line 1003 "StatisticsModule.cs"
-#line 1003 "StatisticsModule.cs"
-                float* csharp2cuda_temp_262 = &((output)->scalar_value);
-#line 1003 "StatisticsModule.cs"
-                int csharp2cuda_temp_263 = (first)->count;
-                (*(csharp2cuda_temp_262) = mathblocks_root_mean_square(a, csharp2cuda_temp_263));
-#line 1004 "StatisticsModule.cs"
+#line 996 "StatisticsModule.cs"
+#line 996 "StatisticsModule.cs"
+                float* csharp2cuda_temp_260 = &((output)->scalar_value);
+#line 996 "StatisticsModule.cs"
+                int csharp2cuda_temp_261 = (first)->count;
+                (*(csharp2cuda_temp_260) = mathblocks_root_mean_square(a, csharp2cuda_temp_261));
+#line 997 "StatisticsModule.cs"
                 break;
-#line 1005 "StatisticsModule.cs"
+#line 998 "StatisticsModule.cs"
             case 23:
-#line 1006 "StatisticsModule.cs"
+#line 999 "StatisticsModule.cs"
                 {
-#line 1007 "StatisticsModule.cs"
-#line 1007 "StatisticsModule.cs"
-                    int csharp2cuda_temp_264 = (first)->count;
-#line 1007 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_265;
-#line 1007 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_264) <= (0))))
+#line 1000 "StatisticsModule.cs"
+#line 1000 "StatisticsModule.cs"
+                    int csharp2cuda_temp_262 = (first)->count;
+#line 1000 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_263;
+#line 1000 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_262) <= (0))))
                     {
-#line 1007 "StatisticsModule.cs"
-                        int csharp2cuda_temp_266 = (first)->count;
-#line 1007 "StatisticsModule.cs"
-                        int csharp2cuda_temp_267 = (second)->count;
-#line 1007 "StatisticsModule.cs"
-                        csharp2cuda_temp_265 = ((csharp2cuda_temp_266) != (csharp2cuda_temp_267));
+#line 1000 "StatisticsModule.cs"
+                        int csharp2cuda_temp_264 = (first)->count;
+#line 1000 "StatisticsModule.cs"
+                        int csharp2cuda_temp_265 = (second)->count;
+#line 1000 "StatisticsModule.cs"
+                        csharp2cuda_temp_263 = ((csharp2cuda_temp_264) != (csharp2cuda_temp_265));
                     }
                     else
                     {
-#line 1007 "StatisticsModule.cs"
-                        csharp2cuda_temp_265 = true;
+#line 1000 "StatisticsModule.cs"
+                        csharp2cuda_temp_263 = true;
                     }
-#line 1007 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_268;
-#line 1007 "StatisticsModule.cs"
-                    if (!(csharp2cuda_temp_265))
+#line 1000 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_266;
+#line 1000 "StatisticsModule.cs"
+                    if (!(csharp2cuda_temp_263))
                     {
-#line 1007 "StatisticsModule.cs"
-                        csharp2cuda_temp_268 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 1000 "StatisticsModule.cs"
+                        csharp2cuda_temp_266 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
-#line 1007 "StatisticsModule.cs"
-                        csharp2cuda_temp_268 = true;
+#line 1000 "StatisticsModule.cs"
+                        csharp2cuda_temp_266 = true;
                     }
-                    if (csharp2cuda_temp_268)
-#line 1008 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_266)
+#line 1001 "StatisticsModule.cs"
                     {
-#line 1009 "StatisticsModule.cs"
-#line 1009 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_269 = &((output)->valid);
-                        (*(csharp2cuda_temp_269) = 0);
-#line 1010 "StatisticsModule.cs"
+#line 1002 "StatisticsModule.cs"
+#line 1002 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_267 = &((output)->valid);
+                        (*(csharp2cuda_temp_267) = 0);
+#line 1003 "StatisticsModule.cs"
                         break;
                     }
-#line 1013 "StatisticsModule.cs"
+#line 1006 "StatisticsModule.cs"
                     float* left_ranks = scratch;
-#line 1014 "StatisticsModule.cs"
+#line 1007 "StatisticsModule.cs"
+                    int csharp2cuda_temp_268 = (first)->count;
+#line 1007 "StatisticsModule.cs"
+                    float* right_ranks = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_268);
+#line 1008 "StatisticsModule.cs"
+#line 1008 "StatisticsModule.cs"
+                    float* csharp2cuda_temp_269 = &((output)->scalar_value);
+#line 1011 "StatisticsModule.cs"
                     int csharp2cuda_temp_270 = (first)->count;
-#line 1014 "StatisticsModule.cs"
-                    float* right_ranks = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_270);
-#line 1015 "StatisticsModule.cs"
-#line 1015 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_271 = &((output)->scalar_value);
-#line 1018 "StatisticsModule.cs"
-                    int csharp2cuda_temp_272 = (first)->count;
-#line 1015 "StatisticsModule.cs"
-                    float csharp2cuda_temp_273 = mathblocks_statistics_pearson(left_ranks, right_ranks, csharp2cuda_temp_272);
-                    (*(csharp2cuda_temp_271) = csharp2cuda_temp_273);
-#line 1019 "StatisticsModule.cs"
+#line 1008 "StatisticsModule.cs"
+                    float csharp2cuda_temp_271 = mathblocks_statistics_pearson(left_ranks, right_ranks, csharp2cuda_temp_270);
+                    (*(csharp2cuda_temp_269) = csharp2cuda_temp_271);
+#line 1012 "StatisticsModule.cs"
                     break;
                 }
-#line 1021 "StatisticsModule.cs"
+#line 1014 "StatisticsModule.cs"
             case 24:
-#line 1022 "StatisticsModule.cs"
+#line 1015 "StatisticsModule.cs"
                 {
-#line 1023 "StatisticsModule.cs"
-#line 1023 "StatisticsModule.cs"
-                    int csharp2cuda_temp_274 = (first)->count;
-#line 1023 "StatisticsModule.cs"
-                    int csharp2cuda_temp_275 = (second)->count;
-#line 1023 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_276;
-#line 1023 "StatisticsModule.cs"
-                    if (!(((csharp2cuda_temp_274) != (csharp2cuda_temp_275))))
+#line 1016 "StatisticsModule.cs"
+#line 1016 "StatisticsModule.cs"
+                    int csharp2cuda_temp_272 = (first)->count;
+#line 1016 "StatisticsModule.cs"
+                    int csharp2cuda_temp_273 = (second)->count;
+#line 1016 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_274;
+#line 1016 "StatisticsModule.cs"
+                    if (!(((csharp2cuda_temp_272) != (csharp2cuda_temp_273))))
                     {
-#line 1023 "StatisticsModule.cs"
-                        csharp2cuda_temp_276 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 1016 "StatisticsModule.cs"
+                        csharp2cuda_temp_274 = ((((void*)(scratch))) == (((void*)(nullptr))));
                     }
                     else
                     {
-#line 1023 "StatisticsModule.cs"
-                        csharp2cuda_temp_276 = true;
+#line 1016 "StatisticsModule.cs"
+                        csharp2cuda_temp_274 = true;
                     }
-                    if (csharp2cuda_temp_276)
-#line 1024 "StatisticsModule.cs"
+                    if (csharp2cuda_temp_274)
+#line 1017 "StatisticsModule.cs"
                     {
-#line 1025 "StatisticsModule.cs"
-#line 1025 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_277 = &((output)->valid);
-                        (*(csharp2cuda_temp_277) = 0);
-#line 1026 "StatisticsModule.cs"
+#line 1018 "StatisticsModule.cs"
+#line 1018 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_275 = &((output)->valid);
+                        (*(csharp2cuda_temp_275) = 0);
+#line 1019 "StatisticsModule.cs"
                         break;
                     }
-#line 1028 "StatisticsModule.cs"
-                    int csharp2cuda_temp_278 = (first)->count;
-#line 1028 "StatisticsModule.cs"
-                    int count = mathblocks_statistics_pair_slopes(a, b, csharp2cuda_temp_278, scratch);
-#line 1029 "StatisticsModule.cs"
+#line 1021 "StatisticsModule.cs"
+                    int csharp2cuda_temp_276 = (first)->count;
+#line 1021 "StatisticsModule.cs"
+                    int count = mathblocks_statistics_pair_slopes(a, b, csharp2cuda_temp_276, scratch);
+#line 1022 "StatisticsModule.cs"
                     if (((count) <= (0)))
                     {
-#line 1030 "StatisticsModule.cs"
-#line 1030 "StatisticsModule.cs"
-                        int* csharp2cuda_temp_279 = &((output)->valid);
-                        (*(csharp2cuda_temp_279) = 0);
+#line 1023 "StatisticsModule.cs"
+#line 1023 "StatisticsModule.cs"
+                        int* csharp2cuda_temp_277 = &((output)->valid);
+                        (*(csharp2cuda_temp_277) = 0);
                     }
                     else
                     {
-#line 1032 "StatisticsModule.cs"
-#line 1032 "StatisticsModule.cs"
-                        float* csharp2cuda_temp_280 = &((output)->scalar_value);
-#line 1032 "StatisticsModule.cs"
-                        float csharp2cuda_temp_281 = mathblocks_statistics_median(scratch, count);
-                        (*(csharp2cuda_temp_280) = csharp2cuda_temp_281);
+#line 1025 "StatisticsModule.cs"
+#line 1025 "StatisticsModule.cs"
+                        float* csharp2cuda_temp_278 = &((output)->scalar_value);
+#line 1025 "StatisticsModule.cs"
+                        float csharp2cuda_temp_279 = mathblocks_statistics_median(scratch, count);
+                        (*(csharp2cuda_temp_278) = csharp2cuda_temp_279);
                     }
-#line 1033 "StatisticsModule.cs"
+#line 1026 "StatisticsModule.cs"
                     break;
                 }
-#line 1035 "StatisticsModule.cs"
+#line 1028 "StatisticsModule.cs"
             case 25:
             case 26:
-#line 1037 "StatisticsModule.cs"
-#line 1037 "StatisticsModule.cs"
-                int csharp2cuda_temp_282 = (first)->count;
-#line 1037 "StatisticsModule.cs"
-                int csharp2cuda_temp_283 = (second)->count;
-#line 1037 "StatisticsModule.cs"
-                bool csharp2cuda_temp_284;
-#line 1037 "StatisticsModule.cs"
-                if (!(((csharp2cuda_temp_282) != (csharp2cuda_temp_283))))
+#line 1030 "StatisticsModule.cs"
+#line 1030 "StatisticsModule.cs"
+                int csharp2cuda_temp_280 = (first)->count;
+#line 1030 "StatisticsModule.cs"
+                int csharp2cuda_temp_281 = (second)->count;
+#line 1030 "StatisticsModule.cs"
+                bool csharp2cuda_temp_282;
+#line 1030 "StatisticsModule.cs"
+                if (!(((csharp2cuda_temp_280) != (csharp2cuda_temp_281))))
                 {
-#line 1041 "StatisticsModule.cs"
-                    int csharp2cuda_temp_285 = (first)->count;
-#line 1042 "StatisticsModule.cs"
-                    int csharp2cuda_temp_286 = (second)->count;
-#line 1044 "StatisticsModule.cs"
-                    float* csharp2cuda_temp_287 = &((output)->scalar_value);
-#line 1038 "StatisticsModule.cs"
-                    bool csharp2cuda_temp_288 = mathblocks_statistics_weighted_value(a, b, csharp2cuda_temp_285, csharp2cuda_temp_286, ((opcode) == (26)), csharp2cuda_temp_287);
+#line 1034 "StatisticsModule.cs"
+                    int csharp2cuda_temp_283 = (first)->count;
+#line 1035 "StatisticsModule.cs"
+                    int csharp2cuda_temp_284 = (second)->count;
 #line 1037 "StatisticsModule.cs"
-                    csharp2cuda_temp_284 = (!(csharp2cuda_temp_288));
+                    float* csharp2cuda_temp_285 = &((output)->scalar_value);
+#line 1031 "StatisticsModule.cs"
+                    bool csharp2cuda_temp_286 = mathblocks_statistics_weighted_value(a, b, csharp2cuda_temp_283, csharp2cuda_temp_284, ((opcode) == (26)), csharp2cuda_temp_285);
+#line 1030 "StatisticsModule.cs"
+                    csharp2cuda_temp_282 = (!(csharp2cuda_temp_286));
                 }
                 else
                 {
-#line 1037 "StatisticsModule.cs"
-                    csharp2cuda_temp_284 = true;
+#line 1030 "StatisticsModule.cs"
+                    csharp2cuda_temp_282 = true;
                 }
-                if (csharp2cuda_temp_284)
+                if (csharp2cuda_temp_282)
                 {
-#line 1045 "StatisticsModule.cs"
-#line 1045 "StatisticsModule.cs"
-                    int* csharp2cuda_temp_289 = &((output)->valid);
-                    (*(csharp2cuda_temp_289) = 0);
+#line 1038 "StatisticsModule.cs"
+#line 1038 "StatisticsModule.cs"
+                    int* csharp2cuda_temp_287 = &((output)->valid);
+                    (*(csharp2cuda_temp_287) = 0);
                 }
-#line 1046 "StatisticsModule.cs"
+#line 1039 "StatisticsModule.cs"
                 break;
         }
-#line 1048 "StatisticsModule.cs"
-#line 1048 "StatisticsModule.cs"
-        bool csharp2cuda_temp_290 = (output)->valid;
-#line 1048 "StatisticsModule.cs"
+#line 1041 "StatisticsModule.cs"
+#line 1041 "StatisticsModule.cs"
+        bool csharp2cuda_temp_288 = (output)->valid;
+#line 1041 "StatisticsModule.cs"
+        bool csharp2cuda_temp_289;
+#line 1041 "StatisticsModule.cs"
+        if (csharp2cuda_temp_288)
+        {
+#line 1041 "StatisticsModule.cs"
+            csharp2cuda_temp_289 = ((opcode) != (2));
+        }
+        else
+        {
+#line 1041 "StatisticsModule.cs"
+            csharp2cuda_temp_289 = false;
+        }
+#line 1041 "StatisticsModule.cs"
+        bool csharp2cuda_temp_290;
+#line 1041 "StatisticsModule.cs"
+        if (csharp2cuda_temp_289)
+        {
+#line 1041 "StatisticsModule.cs"
+            csharp2cuda_temp_290 = ((opcode) != (4));
+        }
+        else
+        {
+#line 1041 "StatisticsModule.cs"
+            csharp2cuda_temp_290 = false;
+        }
+#line 1041 "StatisticsModule.cs"
         bool csharp2cuda_temp_291;
-#line 1048 "StatisticsModule.cs"
+#line 1041 "StatisticsModule.cs"
         if (csharp2cuda_temp_290)
         {
-#line 1048 "StatisticsModule.cs"
-            csharp2cuda_temp_291 = ((opcode) != (2));
+#line 1041 "StatisticsModule.cs"
+            float csharp2cuda_temp_292 = (output)->scalar_value;
+#line 1041 "StatisticsModule.cs"
+            csharp2cuda_temp_291 = (!(isfinite(csharp2cuda_temp_292)));
         }
         else
         {
-#line 1048 "StatisticsModule.cs"
+#line 1041 "StatisticsModule.cs"
             csharp2cuda_temp_291 = false;
         }
-#line 1048 "StatisticsModule.cs"
-        bool csharp2cuda_temp_292;
-#line 1048 "StatisticsModule.cs"
         if (csharp2cuda_temp_291)
         {
-#line 1048 "StatisticsModule.cs"
-            csharp2cuda_temp_292 = ((opcode) != (4));
-        }
-        else
-        {
-#line 1048 "StatisticsModule.cs"
-            csharp2cuda_temp_292 = false;
-        }
-#line 1048 "StatisticsModule.cs"
-        bool csharp2cuda_temp_293;
-#line 1048 "StatisticsModule.cs"
-        if (csharp2cuda_temp_292)
-        {
-#line 1048 "StatisticsModule.cs"
-            float csharp2cuda_temp_294 = (output)->scalar_value;
-#line 1048 "StatisticsModule.cs"
-            csharp2cuda_temp_293 = (!(isfinite(csharp2cuda_temp_294)));
-        }
-        else
-        {
-#line 1048 "StatisticsModule.cs"
-            csharp2cuda_temp_293 = false;
-        }
-        if (csharp2cuda_temp_293)
-        {
-#line 1049 "StatisticsModule.cs"
-#line 1049 "StatisticsModule.cs"
-            int* csharp2cuda_temp_295 = &((output)->valid);
-            (*(csharp2cuda_temp_295) = 0);
+#line 1042 "StatisticsModule.cs"
+#line 1042 "StatisticsModule.cs"
+            int* csharp2cuda_temp_293 = &((output)->valid);
+            (*(csharp2cuda_temp_293) = 0);
         }
     }
 }

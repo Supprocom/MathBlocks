@@ -240,7 +240,23 @@ public sealed class MathBlockFusedExpression
             nodeKinds);
     }
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options, the defaults when null.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under the default domain options.</summary>
+    /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
+    /// <param name="validity">Optional BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs.</param>
+    /// <returns>The outputs and each output's row validity.</returns>
+    // RS0027 wants the overload with optional parameters to have the most parameters. The 0.6.1 binary signature must keep its optional
+    // validity parameter, and the overload that adds the domain options takes them as a required parameter, so the rule is
+    // suppressed on this one method.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "ApiDesign",
+        "RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
+        Justification = "The 0.6.1 signature is binary-compatible API; the overload with the domain options has a required parameter so that it can not replace it.")]
+    public MathBlockFusedResult EvaluateCoreCLR(
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        IReadOnlyDictionary<string, MathBlockValue>? validity = null) =>
+        EvaluateCoreCLR(inputs, validity, null);
+
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
     /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
@@ -248,8 +264,8 @@ public sealed class MathBlockFusedExpression
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
     public MathBlockFusedResult EvaluateCoreCLR(
         IReadOnlyDictionary<string, MathBlockValue> inputs,
-        IReadOnlyDictionary<string, MathBlockValue>? validity = null,
-        MathBlockDomainOptions? domainOptions = null)
+        IReadOnlyDictionary<string, MathBlockValue>? validity,
+        MathBlockDomainOptions? domainOptions)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         domainOptions ??= MathBlockDomainOptions.Default;

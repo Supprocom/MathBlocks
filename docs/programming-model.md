@@ -1,7 +1,7 @@
 # MathBlocks Programming Model
 
 This guide describes the standard operation catalog, typed program model, CoreCLR
-execution path, and ownership boundary of MathBlocks 0.6.0.
+execution path, and ownership boundary of MathBlocks 0.7.5.
 
 ## Operation contracts
 

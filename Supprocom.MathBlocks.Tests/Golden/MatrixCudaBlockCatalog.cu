@@ -1116,3443 +1116,3423 @@ __device__ void mathblocks_matrix_dispatch(
     {
 #line 567 "MatrixModule.cs"
 #line 567 "MatrixModule.cs"
-        bool csharp2cuda_temp_23 = mathblocks_matrix_compatible(first, second);
-        if ((!(csharp2cuda_temp_23)))
+        int csharp2cuda_temp_23 = (first)->rows;
+#line 567 "MatrixModule.cs"
+        int csharp2cuda_temp_24 = (first)->columns;
+#line 567 "MatrixModule.cs"
+        bool csharp2cuda_temp_25 = mathblocks_matrix_shape(output, csharp2cuda_temp_23, csharp2cuda_temp_24);
+        if ((!(csharp2cuda_temp_25)))
+        {
 #line 568 "MatrixModule.cs"
-        {
+            return;
+        }
 #line 569 "MatrixModule.cs"
-            if (((thread) == (0)))
-            {
-#line 569 "MatrixModule.cs"
-#line 569 "MatrixModule.cs"
-                int* csharp2cuda_temp_24 = &((output)->valid);
-                (*(csharp2cuda_temp_24) = 0);
-            }
+        if (((thread) == (0)))
 #line 570 "MatrixModule.cs"
-            return;
-        }
-#line 572 "MatrixModule.cs"
-#line 572 "MatrixModule.cs"
-        int csharp2cuda_temp_25 = (first)->rows;
-#line 572 "MatrixModule.cs"
-        int csharp2cuda_temp_26 = (first)->columns;
-#line 572 "MatrixModule.cs"
-        bool csharp2cuda_temp_27 = mathblocks_matrix_shape(output, csharp2cuda_temp_25, csharp2cuda_temp_26);
-        if ((!(csharp2cuda_temp_27)))
         {
+#line 571 "MatrixModule.cs"
+#line 571 "MatrixModule.cs"
+            bool csharp2cuda_temp_26 = mathblocks_matrix_compatible(first, second);
+            if ((!(csharp2cuda_temp_26)))
+            {
+#line 571 "MatrixModule.cs"
+#line 571 "MatrixModule.cs"
+                int* csharp2cuda_temp_27 = &((output)->valid);
+                (*(csharp2cuda_temp_27) = 0);
+            }
+        }
 #line 573 "MatrixModule.cs"
-            return;
-        }
-#line 574 "MatrixModule.cs"
         __syncthreads();
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
         {
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                 bool csharp2cuda_temp_30 = (output)->valid;
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                 bool csharp2cuda_temp_31;
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                 if (csharp2cuda_temp_30)
                 {
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                     int csharp2cuda_temp_32 = (first)->count;
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                     csharp2cuda_temp_31 = ((index) < (csharp2cuda_temp_32));
                 }
                 else
                 {
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                     csharp2cuda_temp_31 = false;
                 }
                 if (!(csharp2cuda_temp_31))
                     break;
-#line 576 "MatrixModule.cs"
+#line 575 "MatrixModule.cs"
                 {
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                     float csharp2cuda_temp_33;
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                     if (((opcode) == (0)))
                     {
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                         float csharp2cuda_temp_34 = (a)[index];
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                         float csharp2cuda_temp_35 = (b)[index];
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                         csharp2cuda_temp_33 = __fadd_rn(csharp2cuda_temp_34, csharp2cuda_temp_35);
                     }
                     else
                     {
-#line 578 "MatrixModule.cs"
+#line 577 "MatrixModule.cs"
                         float csharp2cuda_temp_36;
-#line 578 "MatrixModule.cs"
+#line 577 "MatrixModule.cs"
                         if (((opcode) == (10)))
                         {
-#line 578 "MatrixModule.cs"
+#line 577 "MatrixModule.cs"
                             float csharp2cuda_temp_37 = (a)[index];
-#line 578 "MatrixModule.cs"
+#line 577 "MatrixModule.cs"
                             float csharp2cuda_temp_38 = (b)[index];
-#line 578 "MatrixModule.cs"
+#line 577 "MatrixModule.cs"
                             csharp2cuda_temp_36 = __fmul_rn(csharp2cuda_temp_37, csharp2cuda_temp_38);
                         }
                         else
                         {
-#line 579 "MatrixModule.cs"
-                            float csharp2cuda_temp_39 = (a)[index];
-#line 579 "MatrixModule.cs"
-                            float csharp2cuda_temp_40 = (b)[index];
 #line 578 "MatrixModule.cs"
+                            float csharp2cuda_temp_39 = (a)[index];
+#line 578 "MatrixModule.cs"
+                            float csharp2cuda_temp_40 = (b)[index];
+#line 577 "MatrixModule.cs"
                             csharp2cuda_temp_36 = __fsub_rn(csharp2cuda_temp_39, csharp2cuda_temp_40);
                         }
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                         csharp2cuda_temp_33 = csharp2cuda_temp_36;
                     }
-#line 577 "MatrixModule.cs"
+#line 576 "MatrixModule.cs"
                     float value = csharp2cuda_temp_33;
-#line 580 "MatrixModule.cs"
-#line 580 "MatrixModule.cs"
+#line 579 "MatrixModule.cs"
+#line 579 "MatrixModule.cs"
                     float* csharp2cuda_temp_41 = &((result)[index]);
                     (*(csharp2cuda_temp_41) = value);
-#line 581 "MatrixModule.cs"
+#line 580 "MatrixModule.cs"
                     if ((!(isfinite(value))))
                     {
-#line 581 "MatrixModule.cs"
+#line 580 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                 int* csharp2cuda_temp_28 = &(index);
-#line 575 "MatrixModule.cs"
+#line 574 "MatrixModule.cs"
                 int csharp2cuda_temp_29 = *(csharp2cuda_temp_28);
                 (*(csharp2cuda_temp_28) = csharp2cuda_i32_add(csharp2cuda_temp_29, blockDim.x));
             }
         }
-#line 583 "MatrixModule.cs"
+#line 582 "MatrixModule.cs"
         return;
     }
-#line 586 "MatrixModule.cs"
+#line 585 "MatrixModule.cs"
     if (((opcode) == (1)))
-#line 587 "MatrixModule.cs"
+#line 586 "MatrixModule.cs"
     {
-#line 588 "MatrixModule.cs"
-#line 588 "MatrixModule.cs"
-        int csharp2cuda_temp_42 = (second)->count;
-#line 588 "MatrixModule.cs"
+#line 587 "MatrixModule.cs"
+#line 587 "MatrixModule.cs"
+        int csharp2cuda_temp_42 = (first)->rows;
+#line 587 "MatrixModule.cs"
         int csharp2cuda_temp_43 = (first)->columns;
-        if (((csharp2cuda_temp_42) != (csharp2cuda_temp_43)))
-#line 589 "MatrixModule.cs"
+#line 587 "MatrixModule.cs"
+        bool csharp2cuda_temp_44 = mathblocks_matrix_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_42, 1), csharp2cuda_temp_43);
+        if ((!(csharp2cuda_temp_44)))
         {
-#line 590 "MatrixModule.cs"
-            if (((thread) == (0)))
-            {
-#line 590 "MatrixModule.cs"
-#line 590 "MatrixModule.cs"
-                int* csharp2cuda_temp_44 = &((output)->valid);
-                (*(csharp2cuda_temp_44) = 0);
-            }
-#line 591 "MatrixModule.cs"
+#line 588 "MatrixModule.cs"
             return;
         }
+#line 589 "MatrixModule.cs"
+        if (((thread) == (0)))
+#line 590 "MatrixModule.cs"
+        {
+#line 591 "MatrixModule.cs"
+#line 591 "MatrixModule.cs"
+            int csharp2cuda_temp_45 = (second)->count;
+#line 591 "MatrixModule.cs"
+            int csharp2cuda_temp_46 = (first)->columns;
+            if (((csharp2cuda_temp_45) != (csharp2cuda_temp_46)))
+            {
+#line 591 "MatrixModule.cs"
+#line 591 "MatrixModule.cs"
+                int* csharp2cuda_temp_47 = &((output)->valid);
+                (*(csharp2cuda_temp_47) = 0);
+            }
+        }
 #line 593 "MatrixModule.cs"
-#line 593 "MatrixModule.cs"
-        int csharp2cuda_temp_45 = (first)->rows;
-#line 593 "MatrixModule.cs"
-        int csharp2cuda_temp_46 = (first)->columns;
-#line 593 "MatrixModule.cs"
-        bool csharp2cuda_temp_47 = mathblocks_matrix_shape(output, csharp2cuda_i32_add(csharp2cuda_temp_45, 1), csharp2cuda_temp_46);
-        if ((!(csharp2cuda_temp_47)))
+        __syncthreads();
+#line 594 "MatrixModule.cs"
         {
 #line 594 "MatrixModule.cs"
-            return;
-        }
-#line 595 "MatrixModule.cs"
-        __syncthreads();
-#line 596 "MatrixModule.cs"
-        {
-#line 596 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                 bool csharp2cuda_temp_50 = (output)->valid;
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                 bool csharp2cuda_temp_51;
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                 if (csharp2cuda_temp_50)
                 {
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                     int csharp2cuda_temp_52 = (output)->count;
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                     csharp2cuda_temp_51 = ((index) < (csharp2cuda_temp_52));
                 }
                 else
                 {
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                     csharp2cuda_temp_51 = false;
                 }
                 if (!(csharp2cuda_temp_51))
                     break;
-#line 597 "MatrixModule.cs"
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                 float* csharp2cuda_temp_53 = &((result)[index]);
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                 int csharp2cuda_temp_54 = (first)->count;
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                 float csharp2cuda_temp_55;
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                 if (((index) < (csharp2cuda_temp_54)))
                 {
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                     csharp2cuda_temp_55 = (a)[index];
                 }
                 else
                 {
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                     int csharp2cuda_temp_56 = (first)->count;
-#line 597 "MatrixModule.cs"
+#line 595 "MatrixModule.cs"
                     csharp2cuda_temp_55 = (b)[csharp2cuda_i32_sub(index, csharp2cuda_temp_56)];
                 }
                 (*(csharp2cuda_temp_53) = csharp2cuda_temp_55);
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                 int* csharp2cuda_temp_48 = &(index);
-#line 596 "MatrixModule.cs"
+#line 594 "MatrixModule.cs"
                 int csharp2cuda_temp_49 = *(csharp2cuda_temp_48);
                 (*(csharp2cuda_temp_48) = csharp2cuda_i32_add(csharp2cuda_temp_49, blockDim.x));
             }
         }
-#line 598 "MatrixModule.cs"
+#line 596 "MatrixModule.cs"
         return;
     }
-#line 601 "MatrixModule.cs"
-#line 601 "MatrixModule.cs"
+#line 599 "MatrixModule.cs"
+#line 599 "MatrixModule.cs"
     bool csharp2cuda_temp_57;
-#line 601 "MatrixModule.cs"
+#line 599 "MatrixModule.cs"
     if (!(((opcode) == (2))))
     {
-#line 601 "MatrixModule.cs"
+#line 599 "MatrixModule.cs"
         csharp2cuda_temp_57 = ((opcode) == (18));
     }
     else
     {
-#line 601 "MatrixModule.cs"
+#line 599 "MatrixModule.cs"
         csharp2cuda_temp_57 = true;
     }
     if (csharp2cuda_temp_57)
-#line 602 "MatrixModule.cs"
+#line 600 "MatrixModule.cs"
     {
-#line 603 "MatrixModule.cs"
+#line 601 "MatrixModule.cs"
         int csharp2cuda_temp_58;
-#line 603 "MatrixModule.cs"
+#line 601 "MatrixModule.cs"
         if (((opcode) == (2)))
         {
-#line 603 "MatrixModule.cs"
+#line 601 "MatrixModule.cs"
             csharp2cuda_temp_58 = (first)->columns;
         }
         else
         {
-#line 603 "MatrixModule.cs"
+#line 601 "MatrixModule.cs"
             csharp2cuda_temp_58 = (first)->rows;
         }
-#line 603 "MatrixModule.cs"
+#line 601 "MatrixModule.cs"
         int count = csharp2cuda_temp_58;
-#line 604 "MatrixModule.cs"
-#line 604 "MatrixModule.cs"
+#line 602 "MatrixModule.cs"
+#line 602 "MatrixModule.cs"
         bool csharp2cuda_temp_59 = mathblocks_set_vector_shape(output, count, thread);
         if ((!(csharp2cuda_temp_59)))
         {
-#line 605 "MatrixModule.cs"
+#line 603 "MatrixModule.cs"
             return;
         }
-#line 606 "MatrixModule.cs"
+#line 604 "MatrixModule.cs"
         __syncthreads();
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
         {
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                 bool csharp2cuda_temp_62 = (output)->valid;
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                 bool csharp2cuda_temp_63;
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                 if (csharp2cuda_temp_62)
                 {
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                     csharp2cuda_temp_63 = ((index) < (count));
                 }
                 else
                 {
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                     csharp2cuda_temp_63 = false;
                 }
                 if (!(csharp2cuda_temp_63))
                     break;
-#line 608 "MatrixModule.cs"
+#line 606 "MatrixModule.cs"
                 {
-#line 609 "MatrixModule.cs"
+#line 607 "MatrixModule.cs"
                     float sum = 0.0f;
-#line 610 "MatrixModule.cs"
+#line 608 "MatrixModule.cs"
                     if (((opcode) == (2)))
-#line 611 "MatrixModule.cs"
+#line 609 "MatrixModule.cs"
                     {
-#line 612 "MatrixModule.cs"
+#line 610 "MatrixModule.cs"
                         {
-#line 612 "MatrixModule.cs"
+#line 610 "MatrixModule.cs"
                             int row = 0;
                             while (true)
                             {
-#line 612 "MatrixModule.cs"
+#line 610 "MatrixModule.cs"
                                 int csharp2cuda_temp_65 = (first)->rows;
                                 if (!(((row) < (csharp2cuda_temp_65))))
                                     break;
-#line 613 "MatrixModule.cs"
-#line 613 "MatrixModule.cs"
+#line 611 "MatrixModule.cs"
+#line 611 "MatrixModule.cs"
                                 float* csharp2cuda_temp_66 = &(sum);
-#line 613 "MatrixModule.cs"
+#line 611 "MatrixModule.cs"
                                 float csharp2cuda_temp_67 = *(csharp2cuda_temp_66);
-#line 613 "MatrixModule.cs"
+#line 611 "MatrixModule.cs"
                                 int csharp2cuda_temp_68 = (first)->columns;
-#line 613 "MatrixModule.cs"
+#line 611 "MatrixModule.cs"
                                 float csharp2cuda_temp_69 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_68), index)];
                                 (*(csharp2cuda_temp_66) = __fadd_rn(csharp2cuda_temp_67, csharp2cuda_temp_69));
-#line 612 "MatrixModule.cs"
+#line 610 "MatrixModule.cs"
                                 int* csharp2cuda_temp_64 = &(row);
                                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_64));
                             }
                         }
                     }
                     else
-#line 616 "MatrixModule.cs"
+#line 614 "MatrixModule.cs"
                     {
-#line 617 "MatrixModule.cs"
+#line 615 "MatrixModule.cs"
                         {
-#line 617 "MatrixModule.cs"
+#line 615 "MatrixModule.cs"
                             int column = 0;
                             while (true)
                             {
-#line 617 "MatrixModule.cs"
+#line 615 "MatrixModule.cs"
                                 int csharp2cuda_temp_71 = (first)->columns;
                                 if (!(((column) < (csharp2cuda_temp_71))))
                                     break;
-#line 618 "MatrixModule.cs"
-#line 618 "MatrixModule.cs"
+#line 616 "MatrixModule.cs"
+#line 616 "MatrixModule.cs"
                                 float* csharp2cuda_temp_72 = &(sum);
-#line 618 "MatrixModule.cs"
+#line 616 "MatrixModule.cs"
                                 float csharp2cuda_temp_73 = *(csharp2cuda_temp_72);
-#line 618 "MatrixModule.cs"
+#line 616 "MatrixModule.cs"
                                 int csharp2cuda_temp_74 = (first)->columns;
-#line 618 "MatrixModule.cs"
+#line 616 "MatrixModule.cs"
                                 float csharp2cuda_temp_75 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, csharp2cuda_temp_74), column)];
                                 (*(csharp2cuda_temp_72) = __fadd_rn(csharp2cuda_temp_73, csharp2cuda_temp_75));
-#line 617 "MatrixModule.cs"
+#line 615 "MatrixModule.cs"
                                 int* csharp2cuda_temp_70 = &(column);
                                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_70));
                             }
                         }
                     }
-#line 620 "MatrixModule.cs"
-#line 620 "MatrixModule.cs"
+#line 618 "MatrixModule.cs"
+#line 618 "MatrixModule.cs"
                     float* csharp2cuda_temp_76 = &((result)[index]);
                     (*(csharp2cuda_temp_76) = sum);
-#line 621 "MatrixModule.cs"
+#line 619 "MatrixModule.cs"
                     if ((!(isfinite(sum))))
                     {
-#line 621 "MatrixModule.cs"
+#line 619 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                 int* csharp2cuda_temp_60 = &(index);
-#line 607 "MatrixModule.cs"
+#line 605 "MatrixModule.cs"
                 int csharp2cuda_temp_61 = *(csharp2cuda_temp_60);
                 (*(csharp2cuda_temp_60) = csharp2cuda_i32_add(csharp2cuda_temp_61, blockDim.x));
             }
         }
-#line 623 "MatrixModule.cs"
+#line 621 "MatrixModule.cs"
         return;
     }
-#line 626 "MatrixModule.cs"
-#line 626 "MatrixModule.cs"
+#line 624 "MatrixModule.cs"
+#line 624 "MatrixModule.cs"
     bool csharp2cuda_temp_77;
-#line 626 "MatrixModule.cs"
+#line 624 "MatrixModule.cs"
     if (!(((opcode) == (3))))
     {
-#line 626 "MatrixModule.cs"
+#line 624 "MatrixModule.cs"
         csharp2cuda_temp_77 = ((opcode) == (19));
     }
     else
     {
-#line 626 "MatrixModule.cs"
+#line 624 "MatrixModule.cs"
         csharp2cuda_temp_77 = true;
     }
     if (csharp2cuda_temp_77)
-#line 627 "MatrixModule.cs"
+#line 625 "MatrixModule.cs"
     {
-#line 628 "MatrixModule.cs"
+#line 626 "MatrixModule.cs"
         int selected = 0;
-#line 629 "MatrixModule.cs"
+#line 627 "MatrixModule.cs"
         float csharp2cuda_temp_78 = (second)->scalar_value;
-#line 629 "MatrixModule.cs"
+#line 627 "MatrixModule.cs"
         int* csharp2cuda_temp_79 = &(selected);
-#line 629 "MatrixModule.cs"
+#line 627 "MatrixModule.cs"
         bool valid_index = mathblocks_nonnegative_integer(csharp2cuda_temp_78, csharp2cuda_temp_79);
-#line 630 "MatrixModule.cs"
+#line 628 "MatrixModule.cs"
         int csharp2cuda_temp_80;
-#line 630 "MatrixModule.cs"
+#line 628 "MatrixModule.cs"
         if (((opcode) == (3)))
         {
-#line 630 "MatrixModule.cs"
+#line 628 "MatrixModule.cs"
             csharp2cuda_temp_80 = (first)->columns;
         }
         else
         {
-#line 630 "MatrixModule.cs"
+#line 628 "MatrixModule.cs"
             csharp2cuda_temp_80 = (first)->rows;
         }
-#line 630 "MatrixModule.cs"
+#line 628 "MatrixModule.cs"
         int limit = csharp2cuda_temp_80;
-#line 631 "MatrixModule.cs"
+#line 629 "MatrixModule.cs"
         int csharp2cuda_temp_81;
-#line 631 "MatrixModule.cs"
+#line 629 "MatrixModule.cs"
         if (((opcode) == (3)))
         {
-#line 631 "MatrixModule.cs"
+#line 629 "MatrixModule.cs"
             csharp2cuda_temp_81 = (first)->rows;
         }
         else
         {
-#line 631 "MatrixModule.cs"
+#line 629 "MatrixModule.cs"
             csharp2cuda_temp_81 = (first)->columns;
         }
-#line 631 "MatrixModule.cs"
+#line 629 "MatrixModule.cs"
         int count = csharp2cuda_temp_81;
-#line 632 "MatrixModule.cs"
-#line 632 "MatrixModule.cs"
-        bool csharp2cuda_temp_82;
-#line 632 "MatrixModule.cs"
-        if (!((!(valid_index))))
+#line 630 "MatrixModule.cs"
+#line 630 "MatrixModule.cs"
+        bool csharp2cuda_temp_82 = mathblocks_set_vector_shape(output, count, thread);
+        if ((!(csharp2cuda_temp_82)))
         {
-#line 632 "MatrixModule.cs"
-            csharp2cuda_temp_82 = ((selected) >= (limit));
+#line 631 "MatrixModule.cs"
+            return;
         }
-        else
-        {
 #line 632 "MatrixModule.cs"
-            csharp2cuda_temp_82 = true;
-        }
-        if (csharp2cuda_temp_82)
+        if (((thread) == (0)))
 #line 633 "MatrixModule.cs"
         {
 #line 634 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 634 "MatrixModule.cs"
+            bool csharp2cuda_temp_83;
+#line 634 "MatrixModule.cs"
+            if (!((!(valid_index))))
+            {
+#line 634 "MatrixModule.cs"
+                csharp2cuda_temp_83 = ((selected) >= (limit));
+            }
+            else
+            {
+#line 634 "MatrixModule.cs"
+                csharp2cuda_temp_83 = true;
+            }
+            if (csharp2cuda_temp_83)
             {
 #line 634 "MatrixModule.cs"
 #line 634 "MatrixModule.cs"
-                int* csharp2cuda_temp_83 = &((output)->valid);
-                (*(csharp2cuda_temp_83) = 0);
+                int* csharp2cuda_temp_84 = &((output)->valid);
+                (*(csharp2cuda_temp_84) = 0);
             }
-#line 635 "MatrixModule.cs"
-            return;
         }
-#line 637 "MatrixModule.cs"
-#line 637 "MatrixModule.cs"
-        bool csharp2cuda_temp_84 = mathblocks_set_vector_shape(output, count, thread);
-        if ((!(csharp2cuda_temp_84)))
-        {
-#line 638 "MatrixModule.cs"
-            return;
-        }
-#line 639 "MatrixModule.cs"
+#line 636 "MatrixModule.cs"
         __syncthreads();
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
         {
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                 bool csharp2cuda_temp_87 = (output)->valid;
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                 bool csharp2cuda_temp_88;
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                 if (csharp2cuda_temp_87)
                 {
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                     csharp2cuda_temp_88 = ((index) < (count));
                 }
                 else
                 {
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                     csharp2cuda_temp_88 = false;
                 }
                 if (!(csharp2cuda_temp_88))
                     break;
-#line 641 "MatrixModule.cs"
-#line 641 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
                 float* csharp2cuda_temp_89 = &((result)[index]);
-#line 641 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
                 float csharp2cuda_temp_90;
-#line 641 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
                 if (((opcode) == (3)))
                 {
-#line 642 "MatrixModule.cs"
+#line 639 "MatrixModule.cs"
                     int csharp2cuda_temp_91 = (first)->columns;
-#line 641 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
                     csharp2cuda_temp_90 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, csharp2cuda_temp_91), selected)];
                 }
                 else
                 {
-#line 643 "MatrixModule.cs"
+#line 640 "MatrixModule.cs"
                     int csharp2cuda_temp_92 = (first)->columns;
-#line 641 "MatrixModule.cs"
+#line 638 "MatrixModule.cs"
                     csharp2cuda_temp_90 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(selected, csharp2cuda_temp_92), index)];
                 }
                 (*(csharp2cuda_temp_89) = csharp2cuda_temp_90);
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                 int* csharp2cuda_temp_85 = &(index);
-#line 640 "MatrixModule.cs"
+#line 637 "MatrixModule.cs"
                 int csharp2cuda_temp_86 = *(csharp2cuda_temp_85);
                 (*(csharp2cuda_temp_85) = csharp2cuda_i32_add(csharp2cuda_temp_86, blockDim.x));
             }
         }
-#line 644 "MatrixModule.cs"
+#line 641 "MatrixModule.cs"
         return;
     }
-#line 647 "MatrixModule.cs"
+#line 644 "MatrixModule.cs"
     if (((opcode) == (4)))
-#line 648 "MatrixModule.cs"
+#line 645 "MatrixModule.cs"
     {
-#line 649 "MatrixModule.cs"
-#line 649 "MatrixModule.cs"
-        bool csharp2cuda_temp_93 = mathblocks_matrix_compatible(first, second);
-#line 649 "MatrixModule.cs"
-        bool csharp2cuda_temp_94;
-#line 649 "MatrixModule.cs"
-        if (!((!(csharp2cuda_temp_93))))
+#line 646 "MatrixModule.cs"
+#line 646 "MatrixModule.cs"
+        int csharp2cuda_temp_93 = (first)->rows;
+#line 646 "MatrixModule.cs"
+        int csharp2cuda_temp_94 = (first)->columns;
+#line 646 "MatrixModule.cs"
+        bool csharp2cuda_temp_95 = mathblocks_matrix_shape(output, csharp2cuda_temp_93, csharp2cuda_temp_94);
+        if ((!(csharp2cuda_temp_95)))
         {
-#line 649 "MatrixModule.cs"
-            int csharp2cuda_temp_95 = (first)->rows;
-#line 649 "MatrixModule.cs"
-            int csharp2cuda_temp_96 = (first)->columns;
-#line 649 "MatrixModule.cs"
-            csharp2cuda_temp_94 = ((csharp2cuda_temp_95) != (csharp2cuda_temp_96));
+#line 647 "MatrixModule.cs"
+            return;
         }
-        else
+#line 648 "MatrixModule.cs"
+        if (((thread) == (0)))
+#line 649 "MatrixModule.cs"
         {
-#line 649 "MatrixModule.cs"
-            csharp2cuda_temp_94 = true;
-        }
-        if (csharp2cuda_temp_94)
 #line 650 "MatrixModule.cs"
-        {
-#line 651 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 650 "MatrixModule.cs"
+            bool csharp2cuda_temp_96 = mathblocks_matrix_compatible(first, second);
+#line 650 "MatrixModule.cs"
+            bool csharp2cuda_temp_97;
+#line 650 "MatrixModule.cs"
+            if (!((!(csharp2cuda_temp_96))))
+            {
+#line 650 "MatrixModule.cs"
+                int csharp2cuda_temp_98 = (first)->rows;
+#line 650 "MatrixModule.cs"
+                int csharp2cuda_temp_99 = (first)->columns;
+#line 650 "MatrixModule.cs"
+                csharp2cuda_temp_97 = ((csharp2cuda_temp_98) != (csharp2cuda_temp_99));
+            }
+            else
+            {
+#line 650 "MatrixModule.cs"
+                csharp2cuda_temp_97 = true;
+            }
+            if (csharp2cuda_temp_97)
             {
 #line 651 "MatrixModule.cs"
 #line 651 "MatrixModule.cs"
-                int* csharp2cuda_temp_97 = &((output)->valid);
-                (*(csharp2cuda_temp_97) = 0);
+                int* csharp2cuda_temp_100 = &((output)->valid);
+                (*(csharp2cuda_temp_100) = 0);
             }
-#line 652 "MatrixModule.cs"
-            return;
         }
-#line 654 "MatrixModule.cs"
-#line 654 "MatrixModule.cs"
-        int csharp2cuda_temp_98 = (first)->rows;
-#line 654 "MatrixModule.cs"
-        int csharp2cuda_temp_99 = (first)->columns;
-#line 654 "MatrixModule.cs"
-        bool csharp2cuda_temp_100 = mathblocks_matrix_shape(output, csharp2cuda_temp_98, csharp2cuda_temp_99);
-        if ((!(csharp2cuda_temp_100)))
-        {
-#line 655 "MatrixModule.cs"
-            return;
-        }
-#line 656 "MatrixModule.cs"
+#line 653 "MatrixModule.cs"
         __syncthreads();
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
         {
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                 bool csharp2cuda_temp_103 = (output)->valid;
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                 bool csharp2cuda_temp_104;
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                 if (csharp2cuda_temp_103)
                 {
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                     int csharp2cuda_temp_105 = (output)->count;
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                     csharp2cuda_temp_104 = ((flat) < (csharp2cuda_temp_105));
                 }
                 else
                 {
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                     csharp2cuda_temp_104 = false;
                 }
                 if (!(csharp2cuda_temp_104))
                     break;
-#line 658 "MatrixModule.cs"
+#line 655 "MatrixModule.cs"
                 {
-#line 659 "MatrixModule.cs"
+#line 656 "MatrixModule.cs"
                     int csharp2cuda_temp_106 = (first)->columns;
-#line 659 "MatrixModule.cs"
+#line 656 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, csharp2cuda_temp_106);
-#line 660 "MatrixModule.cs"
+#line 657 "MatrixModule.cs"
                     int csharp2cuda_temp_107 = (first)->columns;
-#line 660 "MatrixModule.cs"
+#line 657 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, csharp2cuda_temp_107));
-#line 661 "MatrixModule.cs"
+#line 658 "MatrixModule.cs"
                     float left_product = 0.0f;
-#line 662 "MatrixModule.cs"
+#line 659 "MatrixModule.cs"
                     float right_product = 0.0f;
-#line 663 "MatrixModule.cs"
+#line 660 "MatrixModule.cs"
                     {
-#line 663 "MatrixModule.cs"
+#line 660 "MatrixModule.cs"
                         int inner = 0;
                         while (true)
                         {
-#line 663 "MatrixModule.cs"
+#line 660 "MatrixModule.cs"
                             int csharp2cuda_temp_109 = (first)->columns;
                             if (!(((inner) < (csharp2cuda_temp_109))))
                                 break;
-#line 664 "MatrixModule.cs"
+#line 661 "MatrixModule.cs"
                             {
-#line 665 "MatrixModule.cs"
-#line 665 "MatrixModule.cs"
+#line 662 "MatrixModule.cs"
+#line 662 "MatrixModule.cs"
                                 float* csharp2cuda_temp_110 = &(left_product);
-#line 665 "MatrixModule.cs"
+#line 662 "MatrixModule.cs"
                                 float csharp2cuda_temp_111 = *(csharp2cuda_temp_110);
-#line 665 "MatrixModule.cs"
+#line 662 "MatrixModule.cs"
                                 int csharp2cuda_temp_112 = (first)->columns;
-#line 665 "MatrixModule.cs"
+#line 662 "MatrixModule.cs"
                                 float csharp2cuda_temp_113 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_112), inner)];
-#line 666 "MatrixModule.cs"
+#line 663 "MatrixModule.cs"
                                 int csharp2cuda_temp_114 = (second)->columns;
-#line 666 "MatrixModule.cs"
+#line 663 "MatrixModule.cs"
                                 float csharp2cuda_temp_115 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_114), column)];
                                 (*(csharp2cuda_temp_110) = __fadd_rn(csharp2cuda_temp_111, __fmul_rn(csharp2cuda_temp_113, csharp2cuda_temp_115)));
-#line 667 "MatrixModule.cs"
-#line 667 "MatrixModule.cs"
+#line 664 "MatrixModule.cs"
+#line 664 "MatrixModule.cs"
                                 float* csharp2cuda_temp_116 = &(right_product);
-#line 667 "MatrixModule.cs"
+#line 664 "MatrixModule.cs"
                                 float csharp2cuda_temp_117 = *(csharp2cuda_temp_116);
-#line 667 "MatrixModule.cs"
+#line 664 "MatrixModule.cs"
                                 int csharp2cuda_temp_118 = (second)->columns;
-#line 667 "MatrixModule.cs"
+#line 664 "MatrixModule.cs"
                                 float csharp2cuda_temp_119 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_118), inner)];
-#line 668 "MatrixModule.cs"
+#line 665 "MatrixModule.cs"
                                 int csharp2cuda_temp_120 = (first)->columns;
-#line 668 "MatrixModule.cs"
+#line 665 "MatrixModule.cs"
                                 float csharp2cuda_temp_121 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_120), column)];
                                 (*(csharp2cuda_temp_116) = __fadd_rn(csharp2cuda_temp_117, __fmul_rn(csharp2cuda_temp_119, csharp2cuda_temp_121)));
                             }
-#line 663 "MatrixModule.cs"
+#line 660 "MatrixModule.cs"
                             int* csharp2cuda_temp_108 = &(inner);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_108));
                         }
                     }
-#line 670 "MatrixModule.cs"
-#line 670 "MatrixModule.cs"
+#line 667 "MatrixModule.cs"
+#line 667 "MatrixModule.cs"
                     float* csharp2cuda_temp_122 = &((result)[flat]);
                     (*(csharp2cuda_temp_122) = __fsub_rn(left_product, right_product));
-#line 671 "MatrixModule.cs"
-#line 671 "MatrixModule.cs"
+#line 668 "MatrixModule.cs"
+#line 668 "MatrixModule.cs"
                     float csharp2cuda_temp_123 = (result)[flat];
                     if ((!(isfinite(csharp2cuda_temp_123))))
                     {
-#line 671 "MatrixModule.cs"
+#line 668 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                 int* csharp2cuda_temp_101 = &(flat);
-#line 657 "MatrixModule.cs"
+#line 654 "MatrixModule.cs"
                 int csharp2cuda_temp_102 = *(csharp2cuda_temp_101);
                 (*(csharp2cuda_temp_101) = csharp2cuda_i32_add(csharp2cuda_temp_102, blockDim.x));
             }
         }
-#line 673 "MatrixModule.cs"
+#line 670 "MatrixModule.cs"
         return;
     }
-#line 676 "MatrixModule.cs"
+#line 673 "MatrixModule.cs"
     if (((opcode) == (5)))
-#line 677 "MatrixModule.cs"
+#line 674 "MatrixModule.cs"
     {
-#line 678 "MatrixModule.cs"
+#line 675 "MatrixModule.cs"
         int size = (first)->count;
+#line 676 "MatrixModule.cs"
+#line 676 "MatrixModule.cs"
+        bool csharp2cuda_temp_124 = mathblocks_matrix_shape(output, size, size);
+        if ((!(csharp2cuda_temp_124)))
+        {
+#line 677 "MatrixModule.cs"
+            return;
+        }
+#line 678 "MatrixModule.cs"
+        if (((thread) == (0)))
 #line 679 "MatrixModule.cs"
-        if (((size) <= (0)))
+        {
 #line 680 "MatrixModule.cs"
-        {
-#line 681 "MatrixModule.cs"
-            if (((thread) == (0)))
+            if (((size) <= (0)))
             {
-#line 681 "MatrixModule.cs"
-#line 681 "MatrixModule.cs"
-                int* csharp2cuda_temp_124 = &((output)->valid);
-                (*(csharp2cuda_temp_124) = 0);
+#line 680 "MatrixModule.cs"
+#line 680 "MatrixModule.cs"
+                int* csharp2cuda_temp_125 = &((output)->valid);
+                (*(csharp2cuda_temp_125) = 0);
             }
+        }
 #line 682 "MatrixModule.cs"
-            return;
-        }
-#line 684 "MatrixModule.cs"
-#line 684 "MatrixModule.cs"
-        bool csharp2cuda_temp_125 = mathblocks_matrix_shape(output, size, size);
-        if ((!(csharp2cuda_temp_125)))
-        {
-#line 685 "MatrixModule.cs"
-            return;
-        }
-#line 686 "MatrixModule.cs"
         __syncthreads();
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
         {
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                 bool csharp2cuda_temp_128 = (output)->valid;
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                 bool csharp2cuda_temp_129;
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                 if (csharp2cuda_temp_128)
                 {
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                     csharp2cuda_temp_129 = ((flat) < (csharp2cuda_i32_mul(size, size)));
                 }
                 else
                 {
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                     csharp2cuda_temp_129 = false;
                 }
                 if (!(csharp2cuda_temp_129))
                     break;
-#line 688 "MatrixModule.cs"
+#line 684 "MatrixModule.cs"
                 {
-#line 689 "MatrixModule.cs"
+#line 685 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, size);
-#line 690 "MatrixModule.cs"
+#line 686 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, size));
-#line 691 "MatrixModule.cs"
-#line 691 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
                     float* csharp2cuda_temp_130 = &((result)[flat]);
-#line 691 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
                     float csharp2cuda_temp_131;
-#line 691 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
                     if (((row) == (column)))
                     {
-#line 691 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
                         csharp2cuda_temp_131 = (a)[row];
                     }
                     else
                     {
-#line 691 "MatrixModule.cs"
+#line 687 "MatrixModule.cs"
                         csharp2cuda_temp_131 = 0.0f;
                     }
                     (*(csharp2cuda_temp_130) = csharp2cuda_temp_131);
                 }
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                 int* csharp2cuda_temp_126 = &(flat);
-#line 687 "MatrixModule.cs"
+#line 683 "MatrixModule.cs"
                 int csharp2cuda_temp_127 = *(csharp2cuda_temp_126);
                 (*(csharp2cuda_temp_126) = csharp2cuda_i32_add(csharp2cuda_temp_127, blockDim.x));
             }
         }
-#line 693 "MatrixModule.cs"
+#line 689 "MatrixModule.cs"
         return;
     }
-#line 696 "MatrixModule.cs"
+#line 692 "MatrixModule.cs"
     if (((opcode) == (6)))
-#line 697 "MatrixModule.cs"
+#line 693 "MatrixModule.cs"
     {
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
         int csharp2cuda_temp_132 = (first)->rows;
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
         int csharp2cuda_temp_133 = (first)->columns;
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
         int csharp2cuda_temp_134;
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
         if (((csharp2cuda_temp_132) < (csharp2cuda_temp_133)))
         {
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
             csharp2cuda_temp_134 = (first)->rows;
         }
         else
         {
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
             csharp2cuda_temp_134 = (first)->columns;
         }
-#line 698 "MatrixModule.cs"
+#line 694 "MatrixModule.cs"
         int count = csharp2cuda_temp_134;
-#line 699 "MatrixModule.cs"
-#line 699 "MatrixModule.cs"
+#line 695 "MatrixModule.cs"
+#line 695 "MatrixModule.cs"
         bool csharp2cuda_temp_135 = mathblocks_set_vector_shape(output, count, thread);
         if ((!(csharp2cuda_temp_135)))
         {
-#line 700 "MatrixModule.cs"
+#line 696 "MatrixModule.cs"
             return;
         }
-#line 701 "MatrixModule.cs"
+#line 697 "MatrixModule.cs"
         __syncthreads();
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
         {
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                 bool csharp2cuda_temp_138 = (output)->valid;
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                 bool csharp2cuda_temp_139;
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                 if (csharp2cuda_temp_138)
                 {
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                     csharp2cuda_temp_139 = ((index) < (count));
                 }
                 else
                 {
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                     csharp2cuda_temp_139 = false;
                 }
                 if (!(csharp2cuda_temp_139))
                     break;
-#line 703 "MatrixModule.cs"
-#line 703 "MatrixModule.cs"
+#line 699 "MatrixModule.cs"
+#line 699 "MatrixModule.cs"
                 float* csharp2cuda_temp_140 = &((result)[index]);
-#line 703 "MatrixModule.cs"
+#line 699 "MatrixModule.cs"
                 int csharp2cuda_temp_141 = (first)->columns;
-#line 703 "MatrixModule.cs"
+#line 699 "MatrixModule.cs"
                 float csharp2cuda_temp_142 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, csharp2cuda_temp_141), index)];
                 (*(csharp2cuda_temp_140) = csharp2cuda_temp_142);
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                 int* csharp2cuda_temp_136 = &(index);
-#line 702 "MatrixModule.cs"
+#line 698 "MatrixModule.cs"
                 int csharp2cuda_temp_137 = *(csharp2cuda_temp_136);
                 (*(csharp2cuda_temp_136) = csharp2cuda_i32_add(csharp2cuda_temp_137, blockDim.x));
             }
         }
-#line 704 "MatrixModule.cs"
+#line 700 "MatrixModule.cs"
         return;
     }
-#line 707 "MatrixModule.cs"
+#line 703 "MatrixModule.cs"
     if (((opcode) == (7)))
-#line 708 "MatrixModule.cs"
+#line 704 "MatrixModule.cs"
     {
-#line 709 "MatrixModule.cs"
-#line 709 "MatrixModule.cs"
+#line 705 "MatrixModule.cs"
+#line 705 "MatrixModule.cs"
         int csharp2cuda_temp_143 = (first)->count;
-#line 709 "MatrixModule.cs"
+#line 705 "MatrixModule.cs"
         bool csharp2cuda_temp_144 = mathblocks_set_vector_shape(output, csharp2cuda_temp_143, thread);
         if ((!(csharp2cuda_temp_144)))
         {
-#line 710 "MatrixModule.cs"
+#line 706 "MatrixModule.cs"
             return;
         }
-#line 711 "MatrixModule.cs"
+#line 707 "MatrixModule.cs"
         __syncthreads();
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
         {
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                 bool csharp2cuda_temp_147 = (output)->valid;
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                 bool csharp2cuda_temp_148;
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                 if (csharp2cuda_temp_147)
                 {
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                     int csharp2cuda_temp_149 = (first)->count;
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                     csharp2cuda_temp_148 = ((index) < (csharp2cuda_temp_149));
                 }
                 else
                 {
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                     csharp2cuda_temp_148 = false;
                 }
                 if (!(csharp2cuda_temp_148))
                     break;
-#line 713 "MatrixModule.cs"
-#line 713 "MatrixModule.cs"
+#line 709 "MatrixModule.cs"
+#line 709 "MatrixModule.cs"
                 float* csharp2cuda_temp_150 = &((result)[index]);
-#line 713 "MatrixModule.cs"
+#line 709 "MatrixModule.cs"
                 float csharp2cuda_temp_151 = (a)[index];
                 (*(csharp2cuda_temp_150) = csharp2cuda_temp_151);
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                 int* csharp2cuda_temp_145 = &(index);
-#line 712 "MatrixModule.cs"
+#line 708 "MatrixModule.cs"
                 int csharp2cuda_temp_146 = *(csharp2cuda_temp_145);
                 (*(csharp2cuda_temp_145) = csharp2cuda_i32_add(csharp2cuda_temp_146, blockDim.x));
             }
         }
-#line 714 "MatrixModule.cs"
+#line 710 "MatrixModule.cs"
         return;
     }
-#line 717 "MatrixModule.cs"
+#line 713 "MatrixModule.cs"
     if (((opcode) == (8)))
-#line 718 "MatrixModule.cs"
+#line 714 "MatrixModule.cs"
     {
-#line 719 "MatrixModule.cs"
+#line 715 "MatrixModule.cs"
         if (((thread) == (0)))
-#line 720 "MatrixModule.cs"
+#line 716 "MatrixModule.cs"
         {
-#line 721 "MatrixModule.cs"
-#line 721 "MatrixModule.cs"
+#line 717 "MatrixModule.cs"
+#line 717 "MatrixModule.cs"
             float* csharp2cuda_temp_152 = &((output)->scalar_value);
-#line 721 "MatrixModule.cs"
+#line 717 "MatrixModule.cs"
             int csharp2cuda_temp_153 = (first)->count;
             (*(csharp2cuda_temp_152) = mathblocks_l2_norm(a, csharp2cuda_temp_153));
-#line 722 "MatrixModule.cs"
-#line 722 "MatrixModule.cs"
+#line 718 "MatrixModule.cs"
+#line 718 "MatrixModule.cs"
             float csharp2cuda_temp_154 = (output)->scalar_value;
             if ((!(isfinite(csharp2cuda_temp_154))))
             {
-#line 722 "MatrixModule.cs"
-#line 722 "MatrixModule.cs"
+#line 718 "MatrixModule.cs"
+#line 718 "MatrixModule.cs"
                 int* csharp2cuda_temp_155 = &((output)->valid);
                 (*(csharp2cuda_temp_155) = 0);
             }
         }
-#line 724 "MatrixModule.cs"
+#line 720 "MatrixModule.cs"
         return;
     }
-#line 727 "MatrixModule.cs"
+#line 723 "MatrixModule.cs"
     if (((opcode) == (9)))
-#line 728 "MatrixModule.cs"
+#line 724 "MatrixModule.cs"
     {
-#line 729 "MatrixModule.cs"
+#line 725 "MatrixModule.cs"
         int size = (first)->columns;
-#line 730 "MatrixModule.cs"
-#line 730 "MatrixModule.cs"
+#line 726 "MatrixModule.cs"
+#line 726 "MatrixModule.cs"
         bool csharp2cuda_temp_156 = mathblocks_matrix_shape(output, size, size);
         if ((!(csharp2cuda_temp_156)))
         {
-#line 731 "MatrixModule.cs"
+#line 727 "MatrixModule.cs"
             return;
         }
-#line 732 "MatrixModule.cs"
+#line 728 "MatrixModule.cs"
         __syncthreads();
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
         {
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                 bool csharp2cuda_temp_159 = (output)->valid;
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                 bool csharp2cuda_temp_160;
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                 if (csharp2cuda_temp_159)
                 {
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                     csharp2cuda_temp_160 = ((flat) < (csharp2cuda_i32_mul(size, size)));
                 }
                 else
                 {
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                     csharp2cuda_temp_160 = false;
                 }
                 if (!(csharp2cuda_temp_160))
                     break;
-#line 734 "MatrixModule.cs"
+#line 730 "MatrixModule.cs"
                 {
-#line 735 "MatrixModule.cs"
+#line 731 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, size);
-#line 736 "MatrixModule.cs"
+#line 732 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, size));
-#line 737 "MatrixModule.cs"
+#line 733 "MatrixModule.cs"
                     float sum = 0.0f;
-#line 738 "MatrixModule.cs"
+#line 734 "MatrixModule.cs"
                     {
-#line 738 "MatrixModule.cs"
+#line 734 "MatrixModule.cs"
                         int inner = 0;
                         while (true)
                         {
-#line 738 "MatrixModule.cs"
+#line 734 "MatrixModule.cs"
                             int csharp2cuda_temp_162 = (first)->rows;
                             if (!(((inner) < (csharp2cuda_temp_162))))
                                 break;
-#line 739 "MatrixModule.cs"
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             float* csharp2cuda_temp_163 = &(sum);
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             float csharp2cuda_temp_164 = *(csharp2cuda_temp_163);
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             int csharp2cuda_temp_165 = (first)->columns;
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             float csharp2cuda_temp_166 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_165), row)];
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             int csharp2cuda_temp_167 = (first)->columns;
-#line 739 "MatrixModule.cs"
+#line 735 "MatrixModule.cs"
                             float csharp2cuda_temp_168 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_167), column)];
                             (*(csharp2cuda_temp_163) = __fadd_rn(csharp2cuda_temp_164, __fmul_rn(csharp2cuda_temp_166, csharp2cuda_temp_168)));
-#line 738 "MatrixModule.cs"
+#line 734 "MatrixModule.cs"
                             int* csharp2cuda_temp_161 = &(inner);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_161));
                         }
                     }
-#line 740 "MatrixModule.cs"
-#line 740 "MatrixModule.cs"
+#line 736 "MatrixModule.cs"
+#line 736 "MatrixModule.cs"
                     float* csharp2cuda_temp_169 = &((result)[flat]);
                     (*(csharp2cuda_temp_169) = sum);
-#line 741 "MatrixModule.cs"
+#line 737 "MatrixModule.cs"
                     if ((!(isfinite(sum))))
                     {
-#line 741 "MatrixModule.cs"
+#line 737 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                 int* csharp2cuda_temp_157 = &(flat);
-#line 733 "MatrixModule.cs"
+#line 729 "MatrixModule.cs"
                 int csharp2cuda_temp_158 = *(csharp2cuda_temp_157);
                 (*(csharp2cuda_temp_157) = csharp2cuda_i32_add(csharp2cuda_temp_158, blockDim.x));
             }
         }
-#line 743 "MatrixModule.cs"
+#line 739 "MatrixModule.cs"
         return;
     }
-#line 746 "MatrixModule.cs"
-#line 746 "MatrixModule.cs"
+#line 742 "MatrixModule.cs"
+#line 742 "MatrixModule.cs"
     bool csharp2cuda_temp_170;
-#line 746 "MatrixModule.cs"
+#line 742 "MatrixModule.cs"
     if (!(((opcode) == (11))))
     {
-#line 746 "MatrixModule.cs"
+#line 742 "MatrixModule.cs"
         csharp2cuda_temp_170 = ((opcode) == (23));
     }
     else
     {
-#line 746 "MatrixModule.cs"
+#line 742 "MatrixModule.cs"
         csharp2cuda_temp_170 = true;
     }
     if (csharp2cuda_temp_170)
-#line 747 "MatrixModule.cs"
+#line 743 "MatrixModule.cs"
     {
-#line 748 "MatrixModule.cs"
-#line 748 "MatrixModule.cs"
+#line 744 "MatrixModule.cs"
+#line 744 "MatrixModule.cs"
         int csharp2cuda_temp_171 = (first)->count;
-#line 748 "MatrixModule.cs"
-        bool csharp2cuda_temp_172;
-#line 748 "MatrixModule.cs"
-        if (!(((csharp2cuda_temp_171) <= (0))))
+#line 744 "MatrixModule.cs"
+        int csharp2cuda_temp_172 = (second)->count;
+#line 744 "MatrixModule.cs"
+        bool csharp2cuda_temp_173 = mathblocks_matrix_shape(output, csharp2cuda_temp_171, csharp2cuda_temp_172);
+        if ((!(csharp2cuda_temp_173)))
         {
-#line 748 "MatrixModule.cs"
-            int csharp2cuda_temp_173 = (second)->count;
-#line 748 "MatrixModule.cs"
-            csharp2cuda_temp_172 = ((csharp2cuda_temp_173) <= (0));
+#line 745 "MatrixModule.cs"
+            return;
         }
-        else
+#line 746 "MatrixModule.cs"
+        if (((thread) == (0)))
+#line 747 "MatrixModule.cs"
         {
 #line 748 "MatrixModule.cs"
-            csharp2cuda_temp_172 = true;
-        }
 #line 748 "MatrixModule.cs"
-        bool csharp2cuda_temp_174;
+            int csharp2cuda_temp_174 = (first)->count;
 #line 748 "MatrixModule.cs"
-        if (!(csharp2cuda_temp_172))
-        {
-#line 749 "MatrixModule.cs"
             bool csharp2cuda_temp_175;
-#line 749 "MatrixModule.cs"
-            if (((opcode) == (11)))
+#line 748 "MatrixModule.cs"
+            if (!(((csharp2cuda_temp_174) <= (0))))
             {
-#line 749 "MatrixModule.cs"
-                int csharp2cuda_temp_176 = (first)->count;
-#line 749 "MatrixModule.cs"
-                float csharp2cuda_temp_177 = (a)[csharp2cuda_i32_sub(csharp2cuda_temp_176, 1)];
-#line 749 "MatrixModule.cs"
-                float csharp2cuda_temp_178 = (b)[0];
-#line 749 "MatrixModule.cs"
-                csharp2cuda_temp_175 = ((csharp2cuda_temp_177) != (csharp2cuda_temp_178));
+#line 748 "MatrixModule.cs"
+                int csharp2cuda_temp_176 = (second)->count;
+#line 748 "MatrixModule.cs"
+                csharp2cuda_temp_175 = ((csharp2cuda_temp_176) <= (0));
             }
             else
             {
-#line 749 "MatrixModule.cs"
-                float csharp2cuda_temp_179 = (a)[0];
-#line 749 "MatrixModule.cs"
-                float csharp2cuda_temp_180 = (b)[0];
-#line 749 "MatrixModule.cs"
-                csharp2cuda_temp_175 = ((csharp2cuda_temp_179) != (csharp2cuda_temp_180));
+#line 748 "MatrixModule.cs"
+                csharp2cuda_temp_175 = true;
             }
 #line 748 "MatrixModule.cs"
-            csharp2cuda_temp_174 = csharp2cuda_temp_175;
-        }
-        else
-        {
+            bool csharp2cuda_temp_177;
 #line 748 "MatrixModule.cs"
-            csharp2cuda_temp_174 = true;
-        }
-        if (csharp2cuda_temp_174)
+            if (!(csharp2cuda_temp_175))
+            {
+#line 749 "MatrixModule.cs"
+                bool csharp2cuda_temp_178;
+#line 749 "MatrixModule.cs"
+                if (((opcode) == (11)))
+                {
+#line 749 "MatrixModule.cs"
+                    int csharp2cuda_temp_179 = (first)->count;
+#line 749 "MatrixModule.cs"
+                    float csharp2cuda_temp_180 = (a)[csharp2cuda_i32_sub(csharp2cuda_temp_179, 1)];
+#line 749 "MatrixModule.cs"
+                    float csharp2cuda_temp_181 = (b)[0];
+#line 749 "MatrixModule.cs"
+                    csharp2cuda_temp_178 = ((csharp2cuda_temp_180) != (csharp2cuda_temp_181));
+                }
+                else
+                {
+#line 749 "MatrixModule.cs"
+                    float csharp2cuda_temp_182 = (a)[0];
+#line 749 "MatrixModule.cs"
+                    float csharp2cuda_temp_183 = (b)[0];
+#line 749 "MatrixModule.cs"
+                    csharp2cuda_temp_178 = ((csharp2cuda_temp_182) != (csharp2cuda_temp_183));
+                }
+#line 748 "MatrixModule.cs"
+                csharp2cuda_temp_177 = csharp2cuda_temp_178;
+            }
+            else
+            {
+#line 748 "MatrixModule.cs"
+                csharp2cuda_temp_177 = true;
+            }
+            if (csharp2cuda_temp_177)
 #line 750 "MatrixModule.cs"
-        {
-#line 751 "MatrixModule.cs"
-            if (((thread) == (0)))
             {
 #line 751 "MatrixModule.cs"
 #line 751 "MatrixModule.cs"
-                int* csharp2cuda_temp_181 = &((output)->valid);
-                (*(csharp2cuda_temp_181) = 0);
+                int* csharp2cuda_temp_184 = &((output)->valid);
+                (*(csharp2cuda_temp_184) = 0);
             }
-#line 752 "MatrixModule.cs"
-            return;
         }
 #line 754 "MatrixModule.cs"
-#line 754 "MatrixModule.cs"
-        int csharp2cuda_temp_182 = (first)->count;
-#line 754 "MatrixModule.cs"
-        int csharp2cuda_temp_183 = (second)->count;
-#line 754 "MatrixModule.cs"
-        bool csharp2cuda_temp_184 = mathblocks_matrix_shape(output, csharp2cuda_temp_182, csharp2cuda_temp_183);
-        if ((!(csharp2cuda_temp_184)))
+        __syncthreads();
+#line 755 "MatrixModule.cs"
         {
 #line 755 "MatrixModule.cs"
-            return;
-        }
-#line 756 "MatrixModule.cs"
-        __syncthreads();
-#line 757 "MatrixModule.cs"
-        {
-#line 757 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                 bool csharp2cuda_temp_187 = (output)->valid;
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                 bool csharp2cuda_temp_188;
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                 if (csharp2cuda_temp_187)
                 {
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                     int csharp2cuda_temp_189 = (output)->count;
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                     csharp2cuda_temp_188 = ((flat) < (csharp2cuda_temp_189));
                 }
                 else
                 {
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                     csharp2cuda_temp_188 = false;
                 }
                 if (!(csharp2cuda_temp_188))
                     break;
-#line 758 "MatrixModule.cs"
+#line 756 "MatrixModule.cs"
                 {
-#line 759 "MatrixModule.cs"
+#line 757 "MatrixModule.cs"
                     int csharp2cuda_temp_190 = (second)->count;
-#line 759 "MatrixModule.cs"
+#line 757 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, csharp2cuda_temp_190);
-#line 760 "MatrixModule.cs"
+#line 758 "MatrixModule.cs"
                     int csharp2cuda_temp_191 = (second)->count;
-#line 760 "MatrixModule.cs"
+#line 758 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, csharp2cuda_temp_191));
-#line 761 "MatrixModule.cs"
+#line 759 "MatrixModule.cs"
                     if (((opcode) == (23)))
-#line 762 "MatrixModule.cs"
+#line 760 "MatrixModule.cs"
                     {
-#line 763 "MatrixModule.cs"
-#line 763 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
                         float* csharp2cuda_temp_192 = &((result)[flat]);
-#line 763 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
                         float csharp2cuda_temp_193;
-#line 763 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
                         if (((column) >= (row)))
                         {
-#line 763 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
                             csharp2cuda_temp_193 = (b)[csharp2cuda_i32_sub(column, row)];
                         }
                         else
                         {
-#line 763 "MatrixModule.cs"
+#line 761 "MatrixModule.cs"
                             csharp2cuda_temp_193 = (a)[csharp2cuda_i32_sub(row, column)];
                         }
                         (*(csharp2cuda_temp_192) = csharp2cuda_temp_193);
                     }
                     else
-#line 766 "MatrixModule.cs"
+#line 764 "MatrixModule.cs"
                     {
-#line 767 "MatrixModule.cs"
+#line 765 "MatrixModule.cs"
                         int index = csharp2cuda_i32_add(row, column);
-#line 768 "MatrixModule.cs"
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                         float* csharp2cuda_temp_194 = &((result)[flat]);
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                         int csharp2cuda_temp_195 = (first)->count;
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                         float csharp2cuda_temp_196;
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                         if (((index) < (csharp2cuda_temp_195)))
                         {
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                             csharp2cuda_temp_196 = (a)[index];
                         }
                         else
                         {
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                             int csharp2cuda_temp_197 = (first)->count;
-#line 768 "MatrixModule.cs"
+#line 766 "MatrixModule.cs"
                             csharp2cuda_temp_196 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_sub(index, csharp2cuda_temp_197), 1)];
                         }
                         (*(csharp2cuda_temp_194) = csharp2cuda_temp_196);
                     }
                 }
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                 int* csharp2cuda_temp_185 = &(flat);
-#line 757 "MatrixModule.cs"
+#line 755 "MatrixModule.cs"
                 int csharp2cuda_temp_186 = *(csharp2cuda_temp_185);
                 (*(csharp2cuda_temp_185) = csharp2cuda_i32_add(csharp2cuda_temp_186, blockDim.x));
             }
         }
-#line 771 "MatrixModule.cs"
+#line 769 "MatrixModule.cs"
         return;
     }
-#line 774 "MatrixModule.cs"
+#line 772 "MatrixModule.cs"
     if (((opcode) == (12)))
-#line 775 "MatrixModule.cs"
+#line 773 "MatrixModule.cs"
     {
-#line 776 "MatrixModule.cs"
+#line 774 "MatrixModule.cs"
         int size = 0;
-#line 777 "MatrixModule.cs"
+#line 775 "MatrixModule.cs"
         float csharp2cuda_temp_198 = (first)->scalar_value;
-#line 777 "MatrixModule.cs"
+#line 775 "MatrixModule.cs"
         int* csharp2cuda_temp_199 = &(size);
-#line 777 "MatrixModule.cs"
+#line 775 "MatrixModule.cs"
         bool valid_size = mathblocks_nonnegative_integer(csharp2cuda_temp_198, csharp2cuda_temp_199);
-#line 778 "MatrixModule.cs"
-#line 778 "MatrixModule.cs"
-        bool csharp2cuda_temp_200;
-#line 778 "MatrixModule.cs"
-        if (!((!(valid_size))))
+#line 776 "MatrixModule.cs"
+#line 776 "MatrixModule.cs"
+        bool csharp2cuda_temp_200 = mathblocks_matrix_shape(output, size, size);
+        if ((!(csharp2cuda_temp_200)))
         {
-#line 778 "MatrixModule.cs"
-            csharp2cuda_temp_200 = ((size) <= (0));
-        }
-        else
-        {
-#line 778 "MatrixModule.cs"
-            csharp2cuda_temp_200 = true;
+#line 777 "MatrixModule.cs"
+            return;
         }
 #line 778 "MatrixModule.cs"
-        bool csharp2cuda_temp_201;
-#line 778 "MatrixModule.cs"
-        if (!(csharp2cuda_temp_200))
-        {
-#line 778 "MatrixModule.cs"
-            csharp2cuda_temp_201 = ((size) > (mathblocks_limit_matrix_size()));
-        }
-        else
-        {
-#line 778 "MatrixModule.cs"
-            csharp2cuda_temp_201 = true;
-        }
-        if (csharp2cuda_temp_201)
+        if (((thread) == (0)))
 #line 779 "MatrixModule.cs"
         {
 #line 780 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 780 "MatrixModule.cs"
+            bool csharp2cuda_temp_201;
+#line 780 "MatrixModule.cs"
+            if (!((!(valid_size))))
+            {
+#line 780 "MatrixModule.cs"
+                csharp2cuda_temp_201 = ((size) <= (0));
+            }
+            else
+            {
+#line 780 "MatrixModule.cs"
+                csharp2cuda_temp_201 = true;
+            }
+#line 780 "MatrixModule.cs"
+            bool csharp2cuda_temp_202;
+#line 780 "MatrixModule.cs"
+            if (!(csharp2cuda_temp_201))
+            {
+#line 780 "MatrixModule.cs"
+                csharp2cuda_temp_202 = ((size) > (mathblocks_limit_matrix_size()));
+            }
+            else
+            {
+#line 780 "MatrixModule.cs"
+                csharp2cuda_temp_202 = true;
+            }
+            if (csharp2cuda_temp_202)
             {
 #line 780 "MatrixModule.cs"
 #line 780 "MatrixModule.cs"
-                int* csharp2cuda_temp_202 = &((output)->valid);
-                (*(csharp2cuda_temp_202) = 0);
+                int* csharp2cuda_temp_203 = &((output)->valid);
+                (*(csharp2cuda_temp_203) = 0);
             }
-#line 781 "MatrixModule.cs"
-            return;
         }
-#line 783 "MatrixModule.cs"
-#line 783 "MatrixModule.cs"
-        bool csharp2cuda_temp_203 = mathblocks_matrix_shape(output, size, size);
-        if ((!(csharp2cuda_temp_203)))
-        {
-#line 784 "MatrixModule.cs"
-            return;
-        }
-#line 785 "MatrixModule.cs"
+#line 782 "MatrixModule.cs"
         __syncthreads();
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
         {
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                 bool csharp2cuda_temp_206 = (output)->valid;
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                 bool csharp2cuda_temp_207;
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                 if (csharp2cuda_temp_206)
                 {
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                     csharp2cuda_temp_207 = ((flat) < (csharp2cuda_i32_mul(size, size)));
                 }
                 else
                 {
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                     csharp2cuda_temp_207 = false;
                 }
                 if (!(csharp2cuda_temp_207))
                     break;
-#line 787 "MatrixModule.cs"
+#line 784 "MatrixModule.cs"
                 {
-#line 788 "MatrixModule.cs"
+#line 785 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, size);
-#line 789 "MatrixModule.cs"
+#line 786 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, size));
-#line 790 "MatrixModule.cs"
-#line 790 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
                     float* csharp2cuda_temp_208 = &((result)[flat]);
-#line 790 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
                     float csharp2cuda_temp_209;
-#line 790 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
                     if (((row) == (column)))
                     {
-#line 790 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
                         csharp2cuda_temp_209 = 1.0f;
                     }
                     else
                     {
-#line 790 "MatrixModule.cs"
+#line 787 "MatrixModule.cs"
                         csharp2cuda_temp_209 = 0.0f;
                     }
                     (*(csharp2cuda_temp_208) = csharp2cuda_temp_209);
                 }
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                 int* csharp2cuda_temp_204 = &(flat);
-#line 786 "MatrixModule.cs"
+#line 783 "MatrixModule.cs"
                 int csharp2cuda_temp_205 = *(csharp2cuda_temp_204);
                 (*(csharp2cuda_temp_204) = csharp2cuda_i32_add(csharp2cuda_temp_205, blockDim.x));
             }
         }
-#line 792 "MatrixModule.cs"
+#line 789 "MatrixModule.cs"
         return;
     }
-#line 795 "MatrixModule.cs"
+#line 792 "MatrixModule.cs"
     if (((opcode) == (13)))
-#line 796 "MatrixModule.cs"
+#line 793 "MatrixModule.cs"
     {
-#line 798 "MatrixModule.cs"
+#line 795 "MatrixModule.cs"
         int csharp2cuda_temp_210 = (first)->rows;
-#line 798 "MatrixModule.cs"
+#line 795 "MatrixModule.cs"
         int csharp2cuda_temp_211 = (second)->rows;
-#line 798 "MatrixModule.cs"
+#line 795 "MatrixModule.cs"
         long long tall = csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_210)), ((long long)(csharp2cuda_temp_211)));
-#line 799 "MatrixModule.cs"
+#line 796 "MatrixModule.cs"
         int csharp2cuda_temp_212 = (first)->columns;
-#line 799 "MatrixModule.cs"
+#line 796 "MatrixModule.cs"
         int csharp2cuda_temp_213 = (second)->columns;
-#line 799 "MatrixModule.cs"
+#line 796 "MatrixModule.cs"
         long long wide = csharp2cuda_i64_mul(((long long)(csharp2cuda_temp_212)), ((long long)(csharp2cuda_temp_213)));
-#line 800 "MatrixModule.cs"
-#line 800 "MatrixModule.cs"
+#line 797 "MatrixModule.cs"
+#line 797 "MatrixModule.cs"
         bool csharp2cuda_temp_214;
-#line 800 "MatrixModule.cs"
+#line 797 "MatrixModule.cs"
         if (!(((tall) > (2147483647LL))))
         {
-#line 800 "MatrixModule.cs"
+#line 797 "MatrixModule.cs"
             csharp2cuda_temp_214 = ((wide) > (2147483647LL));
         }
         else
         {
-#line 800 "MatrixModule.cs"
+#line 797 "MatrixModule.cs"
             csharp2cuda_temp_214 = true;
         }
         if (csharp2cuda_temp_214)
-#line 801 "MatrixModule.cs"
+#line 798 "MatrixModule.cs"
         {
-#line 802 "MatrixModule.cs"
+#line 799 "MatrixModule.cs"
             if (((thread) == (0)))
-#line 803 "MatrixModule.cs"
+#line 800 "MatrixModule.cs"
             {
-#line 804 "MatrixModule.cs"
-#line 804 "MatrixModule.cs"
+#line 801 "MatrixModule.cs"
+#line 801 "MatrixModule.cs"
                 int* csharp2cuda_temp_215 = &((output)->count);
-                (*(csharp2cuda_temp_215) = 2147483647);
-#line 805 "MatrixModule.cs"
-#line 805 "MatrixModule.cs"
+                (*(csharp2cuda_temp_215) = csharp2cuda_i32_neg(1));
+#line 802 "MatrixModule.cs"
+#line 802 "MatrixModule.cs"
                 int* csharp2cuda_temp_216 = &((output)->valid);
                 (*(csharp2cuda_temp_216) = 0);
             }
-#line 807 "MatrixModule.cs"
+#line 804 "MatrixModule.cs"
             return;
         }
-#line 809 "MatrixModule.cs"
+#line 806 "MatrixModule.cs"
         int rows = csharp2cuda_i32_from_bits(tall);
-#line 810 "MatrixModule.cs"
+#line 807 "MatrixModule.cs"
         int columns = csharp2cuda_i32_from_bits(wide);
-#line 811 "MatrixModule.cs"
-#line 811 "MatrixModule.cs"
+#line 808 "MatrixModule.cs"
+#line 808 "MatrixModule.cs"
         bool csharp2cuda_temp_217 = mathblocks_matrix_shape(output, rows, columns);
         if ((!(csharp2cuda_temp_217)))
         {
-#line 812 "MatrixModule.cs"
+#line 809 "MatrixModule.cs"
             return;
         }
-#line 813 "MatrixModule.cs"
+#line 810 "MatrixModule.cs"
         __syncthreads();
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
         {
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                 bool csharp2cuda_temp_220 = (output)->valid;
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                 bool csharp2cuda_temp_221;
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                 if (csharp2cuda_temp_220)
                 {
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                     csharp2cuda_temp_221 = ((flat) < (csharp2cuda_i32_mul(rows, columns)));
                 }
                 else
                 {
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                     csharp2cuda_temp_221 = false;
                 }
                 if (!(csharp2cuda_temp_221))
                     break;
-#line 815 "MatrixModule.cs"
+#line 812 "MatrixModule.cs"
                 {
-#line 816 "MatrixModule.cs"
+#line 813 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, columns);
-#line 817 "MatrixModule.cs"
+#line 814 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, columns));
-#line 818 "MatrixModule.cs"
+#line 815 "MatrixModule.cs"
                     int csharp2cuda_temp_222 = (second)->rows;
-#line 818 "MatrixModule.cs"
+#line 815 "MatrixModule.cs"
                     int left_row = csharp2cuda_i32_div(row, csharp2cuda_temp_222);
-#line 819 "MatrixModule.cs"
+#line 816 "MatrixModule.cs"
                     int csharp2cuda_temp_223 = (second)->rows;
-#line 819 "MatrixModule.cs"
+#line 816 "MatrixModule.cs"
                     int right_row = csharp2cuda_i32_sub(row, csharp2cuda_i32_mul(left_row, csharp2cuda_temp_223));
-#line 820 "MatrixModule.cs"
+#line 817 "MatrixModule.cs"
                     int csharp2cuda_temp_224 = (second)->columns;
-#line 820 "MatrixModule.cs"
+#line 817 "MatrixModule.cs"
                     int left_column = csharp2cuda_i32_div(column, csharp2cuda_temp_224);
-#line 821 "MatrixModule.cs"
+#line 818 "MatrixModule.cs"
                     int csharp2cuda_temp_225 = (second)->columns;
-#line 821 "MatrixModule.cs"
+#line 818 "MatrixModule.cs"
                     int right_column = csharp2cuda_i32_sub(column, csharp2cuda_i32_mul(left_column, csharp2cuda_temp_225));
-#line 822 "MatrixModule.cs"
-#line 822 "MatrixModule.cs"
+#line 819 "MatrixModule.cs"
+#line 819 "MatrixModule.cs"
                     float* csharp2cuda_temp_226 = &((result)[flat]);
-#line 822 "MatrixModule.cs"
+#line 819 "MatrixModule.cs"
                     int csharp2cuda_temp_227 = (first)->columns;
-#line 822 "MatrixModule.cs"
+#line 819 "MatrixModule.cs"
                     float csharp2cuda_temp_228 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left_row, csharp2cuda_temp_227), left_column)];
-#line 823 "MatrixModule.cs"
+#line 820 "MatrixModule.cs"
                     int csharp2cuda_temp_229 = (second)->columns;
-#line 823 "MatrixModule.cs"
+#line 820 "MatrixModule.cs"
                     float csharp2cuda_temp_230 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(right_row, csharp2cuda_temp_229), right_column)];
                     (*(csharp2cuda_temp_226) = __fmul_rn(csharp2cuda_temp_228, csharp2cuda_temp_230));
-#line 824 "MatrixModule.cs"
-#line 824 "MatrixModule.cs"
+#line 821 "MatrixModule.cs"
+#line 821 "MatrixModule.cs"
                     float csharp2cuda_temp_231 = (result)[flat];
                     if ((!(isfinite(csharp2cuda_temp_231))))
                     {
-#line 824 "MatrixModule.cs"
+#line 821 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                 int* csharp2cuda_temp_218 = &(flat);
-#line 814 "MatrixModule.cs"
+#line 811 "MatrixModule.cs"
                 int csharp2cuda_temp_219 = *(csharp2cuda_temp_218);
                 (*(csharp2cuda_temp_218) = csharp2cuda_i32_add(csharp2cuda_temp_219, blockDim.x));
             }
         }
-#line 826 "MatrixModule.cs"
+#line 823 "MatrixModule.cs"
         return;
     }
-#line 829 "MatrixModule.cs"
+#line 826 "MatrixModule.cs"
     if (((opcode) == (14)))
-#line 830 "MatrixModule.cs"
+#line 827 "MatrixModule.cs"
     {
+#line 828 "MatrixModule.cs"
+#line 828 "MatrixModule.cs"
+        int csharp2cuda_temp_232 = (first)->rows;
+#line 828 "MatrixModule.cs"
+        bool csharp2cuda_temp_233 = mathblocks_set_vector_shape(output, csharp2cuda_temp_232, thread);
+        if ((!(csharp2cuda_temp_233)))
+        {
+#line 829 "MatrixModule.cs"
+            return;
+        }
+#line 830 "MatrixModule.cs"
+        if (((thread) == (0)))
 #line 831 "MatrixModule.cs"
-#line 831 "MatrixModule.cs"
-        int csharp2cuda_temp_232 = (first)->columns;
-#line 831 "MatrixModule.cs"
-        int csharp2cuda_temp_233 = (second)->count;
-        if (((csharp2cuda_temp_232) != (csharp2cuda_temp_233)))
+        {
 #line 832 "MatrixModule.cs"
-        {
-#line 833 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 832 "MatrixModule.cs"
+            int csharp2cuda_temp_234 = (first)->columns;
+#line 832 "MatrixModule.cs"
+            int csharp2cuda_temp_235 = (second)->count;
+            if (((csharp2cuda_temp_234) != (csharp2cuda_temp_235)))
             {
-#line 833 "MatrixModule.cs"
-#line 833 "MatrixModule.cs"
-                int* csharp2cuda_temp_234 = &((output)->valid);
-                (*(csharp2cuda_temp_234) = 0);
+#line 832 "MatrixModule.cs"
+#line 832 "MatrixModule.cs"
+                int* csharp2cuda_temp_236 = &((output)->valid);
+                (*(csharp2cuda_temp_236) = 0);
             }
+        }
 #line 834 "MatrixModule.cs"
-            return;
-        }
-#line 836 "MatrixModule.cs"
-#line 836 "MatrixModule.cs"
-        int csharp2cuda_temp_235 = (first)->rows;
-#line 836 "MatrixModule.cs"
-        bool csharp2cuda_temp_236 = mathblocks_set_vector_shape(output, csharp2cuda_temp_235, thread);
-        if ((!(csharp2cuda_temp_236)))
-        {
-#line 837 "MatrixModule.cs"
-            return;
-        }
-#line 838 "MatrixModule.cs"
         __syncthreads();
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
         {
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
             int row = thread;
             while (true)
             {
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                 bool csharp2cuda_temp_239 = (output)->valid;
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                 bool csharp2cuda_temp_240;
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                 if (csharp2cuda_temp_239)
                 {
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                     int csharp2cuda_temp_241 = (first)->rows;
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                     csharp2cuda_temp_240 = ((row) < (csharp2cuda_temp_241));
                 }
                 else
                 {
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                     csharp2cuda_temp_240 = false;
                 }
                 if (!(csharp2cuda_temp_240))
                     break;
-#line 840 "MatrixModule.cs"
+#line 836 "MatrixModule.cs"
                 {
-#line 841 "MatrixModule.cs"
+#line 837 "MatrixModule.cs"
                     float sum = 0.0f;
-#line 842 "MatrixModule.cs"
+#line 838 "MatrixModule.cs"
                     {
-#line 842 "MatrixModule.cs"
+#line 838 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
-#line 842 "MatrixModule.cs"
+#line 838 "MatrixModule.cs"
                             int csharp2cuda_temp_243 = (first)->columns;
                             if (!(((column) < (csharp2cuda_temp_243))))
                                 break;
-#line 843 "MatrixModule.cs"
-#line 843 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
                             float* csharp2cuda_temp_244 = &(sum);
-#line 843 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
                             float csharp2cuda_temp_245 = *(csharp2cuda_temp_244);
-#line 843 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
                             int csharp2cuda_temp_246 = (first)->columns;
-#line 843 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
                             float csharp2cuda_temp_247 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_246), column)];
-#line 843 "MatrixModule.cs"
+#line 839 "MatrixModule.cs"
                             float csharp2cuda_temp_248 = (b)[column];
                             (*(csharp2cuda_temp_244) = __fadd_rn(csharp2cuda_temp_245, __fmul_rn(csharp2cuda_temp_247, csharp2cuda_temp_248)));
-#line 842 "MatrixModule.cs"
+#line 838 "MatrixModule.cs"
                             int* csharp2cuda_temp_242 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_242));
                         }
                     }
-#line 844 "MatrixModule.cs"
-#line 844 "MatrixModule.cs"
+#line 840 "MatrixModule.cs"
+#line 840 "MatrixModule.cs"
                     float* csharp2cuda_temp_249 = &((result)[row]);
                     (*(csharp2cuda_temp_249) = sum);
-#line 845 "MatrixModule.cs"
+#line 841 "MatrixModule.cs"
                     if ((!(isfinite(sum))))
                     {
-#line 845 "MatrixModule.cs"
+#line 841 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                 int* csharp2cuda_temp_237 = &(row);
-#line 839 "MatrixModule.cs"
+#line 835 "MatrixModule.cs"
                 int csharp2cuda_temp_238 = *(csharp2cuda_temp_237);
                 (*(csharp2cuda_temp_237) = csharp2cuda_i32_add(csharp2cuda_temp_238, blockDim.x));
             }
         }
-#line 847 "MatrixModule.cs"
+#line 843 "MatrixModule.cs"
         return;
     }
-#line 850 "MatrixModule.cs"
+#line 846 "MatrixModule.cs"
     if (((opcode) == (15)))
-#line 851 "MatrixModule.cs"
+#line 847 "MatrixModule.cs"
     {
-#line 852 "MatrixModule.cs"
-#line 852 "MatrixModule.cs"
-        int csharp2cuda_temp_250 = (first)->columns;
-#line 852 "MatrixModule.cs"
-        int csharp2cuda_temp_251 = (second)->rows;
-        if (((csharp2cuda_temp_250) != (csharp2cuda_temp_251)))
-#line 853 "MatrixModule.cs"
+#line 848 "MatrixModule.cs"
+#line 848 "MatrixModule.cs"
+        int csharp2cuda_temp_250 = (first)->rows;
+#line 848 "MatrixModule.cs"
+        int csharp2cuda_temp_251 = (second)->columns;
+#line 848 "MatrixModule.cs"
+        bool csharp2cuda_temp_252 = mathblocks_matrix_shape(output, csharp2cuda_temp_250, csharp2cuda_temp_251);
+        if ((!(csharp2cuda_temp_252)))
         {
-#line 854 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 849 "MatrixModule.cs"
+            return;
+        }
+#line 850 "MatrixModule.cs"
+        if (((thread) == (0)))
+#line 851 "MatrixModule.cs"
+        {
+#line 852 "MatrixModule.cs"
+#line 852 "MatrixModule.cs"
+            int csharp2cuda_temp_253 = (first)->columns;
+#line 852 "MatrixModule.cs"
+            int csharp2cuda_temp_254 = (second)->rows;
+            if (((csharp2cuda_temp_253) != (csharp2cuda_temp_254)))
             {
-#line 854 "MatrixModule.cs"
-#line 854 "MatrixModule.cs"
-                int* csharp2cuda_temp_252 = &((output)->valid);
-                (*(csharp2cuda_temp_252) = 0);
+#line 852 "MatrixModule.cs"
+#line 852 "MatrixModule.cs"
+                int* csharp2cuda_temp_255 = &((output)->valid);
+                (*(csharp2cuda_temp_255) = 0);
             }
-#line 855 "MatrixModule.cs"
-            return;
         }
-#line 857 "MatrixModule.cs"
-#line 857 "MatrixModule.cs"
-        int csharp2cuda_temp_253 = (first)->rows;
-#line 857 "MatrixModule.cs"
-        int csharp2cuda_temp_254 = (second)->columns;
-#line 857 "MatrixModule.cs"
-        bool csharp2cuda_temp_255 = mathblocks_matrix_shape(output, csharp2cuda_temp_253, csharp2cuda_temp_254);
-        if ((!(csharp2cuda_temp_255)))
-        {
-#line 858 "MatrixModule.cs"
-            return;
-        }
-#line 859 "MatrixModule.cs"
+#line 854 "MatrixModule.cs"
         __syncthreads();
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
         {
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                 bool csharp2cuda_temp_258 = (output)->valid;
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                 bool csharp2cuda_temp_259;
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                 if (csharp2cuda_temp_258)
                 {
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                     int csharp2cuda_temp_260 = (output)->count;
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                     csharp2cuda_temp_259 = ((flat) < (csharp2cuda_temp_260));
                 }
                 else
                 {
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                     csharp2cuda_temp_259 = false;
                 }
                 if (!(csharp2cuda_temp_259))
                     break;
-#line 861 "MatrixModule.cs"
+#line 856 "MatrixModule.cs"
                 {
-#line 862 "MatrixModule.cs"
+#line 857 "MatrixModule.cs"
                     int csharp2cuda_temp_261 = (second)->columns;
-#line 862 "MatrixModule.cs"
+#line 857 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, csharp2cuda_temp_261);
-#line 863 "MatrixModule.cs"
+#line 858 "MatrixModule.cs"
                     int csharp2cuda_temp_262 = (second)->columns;
-#line 863 "MatrixModule.cs"
+#line 858 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, csharp2cuda_temp_262));
-#line 864 "MatrixModule.cs"
+#line 859 "MatrixModule.cs"
                     float sum = 0.0f;
-#line 865 "MatrixModule.cs"
+#line 860 "MatrixModule.cs"
                     {
-#line 865 "MatrixModule.cs"
+#line 860 "MatrixModule.cs"
                         int inner = 0;
                         while (true)
                         {
-#line 865 "MatrixModule.cs"
+#line 860 "MatrixModule.cs"
                             int csharp2cuda_temp_264 = (first)->columns;
                             if (!(((inner) < (csharp2cuda_temp_264))))
                                 break;
-#line 866 "MatrixModule.cs"
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             float* csharp2cuda_temp_265 = &(sum);
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             float csharp2cuda_temp_266 = *(csharp2cuda_temp_265);
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             int csharp2cuda_temp_267 = (first)->columns;
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             float csharp2cuda_temp_268 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, csharp2cuda_temp_267), inner)];
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             int csharp2cuda_temp_269 = (second)->columns;
-#line 866 "MatrixModule.cs"
+#line 861 "MatrixModule.cs"
                             float csharp2cuda_temp_270 = (b)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_269), column)];
                             (*(csharp2cuda_temp_265) = __fadd_rn(csharp2cuda_temp_266, __fmul_rn(csharp2cuda_temp_268, csharp2cuda_temp_270)));
-#line 865 "MatrixModule.cs"
+#line 860 "MatrixModule.cs"
                             int* csharp2cuda_temp_263 = &(inner);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_263));
                         }
                     }
-#line 867 "MatrixModule.cs"
-#line 867 "MatrixModule.cs"
+#line 862 "MatrixModule.cs"
+#line 862 "MatrixModule.cs"
                     float* csharp2cuda_temp_271 = &((result)[flat]);
                     (*(csharp2cuda_temp_271) = sum);
-#line 868 "MatrixModule.cs"
+#line 863 "MatrixModule.cs"
                     if ((!(isfinite(sum))))
                     {
-#line 868 "MatrixModule.cs"
+#line 863 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                 int* csharp2cuda_temp_256 = &(flat);
-#line 860 "MatrixModule.cs"
+#line 855 "MatrixModule.cs"
                 int csharp2cuda_temp_257 = *(csharp2cuda_temp_256);
                 (*(csharp2cuda_temp_256) = csharp2cuda_i32_add(csharp2cuda_temp_257, blockDim.x));
             }
         }
-#line 870 "MatrixModule.cs"
+#line 865 "MatrixModule.cs"
         return;
     }
-#line 873 "MatrixModule.cs"
+#line 868 "MatrixModule.cs"
     if (((opcode) == (16)))
-#line 874 "MatrixModule.cs"
+#line 869 "MatrixModule.cs"
     {
-#line 875 "MatrixModule.cs"
-#line 875 "MatrixModule.cs"
+#line 870 "MatrixModule.cs"
+#line 870 "MatrixModule.cs"
         int csharp2cuda_temp_272 = (first)->count;
-#line 875 "MatrixModule.cs"
+#line 870 "MatrixModule.cs"
         int csharp2cuda_temp_273 = (second)->count;
-#line 875 "MatrixModule.cs"
+#line 870 "MatrixModule.cs"
         bool csharp2cuda_temp_274 = mathblocks_matrix_shape(output, csharp2cuda_temp_272, csharp2cuda_temp_273);
         if ((!(csharp2cuda_temp_274)))
         {
-#line 876 "MatrixModule.cs"
+#line 871 "MatrixModule.cs"
             return;
         }
-#line 877 "MatrixModule.cs"
+#line 872 "MatrixModule.cs"
         __syncthreads();
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
         {
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                 bool csharp2cuda_temp_277 = (output)->valid;
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                 bool csharp2cuda_temp_278;
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                 if (csharp2cuda_temp_277)
                 {
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                     int csharp2cuda_temp_279 = (output)->count;
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                     csharp2cuda_temp_278 = ((flat) < (csharp2cuda_temp_279));
                 }
                 else
                 {
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                     csharp2cuda_temp_278 = false;
                 }
                 if (!(csharp2cuda_temp_278))
                     break;
-#line 879 "MatrixModule.cs"
+#line 874 "MatrixModule.cs"
                 {
-#line 880 "MatrixModule.cs"
+#line 875 "MatrixModule.cs"
                     int csharp2cuda_temp_280 = (second)->count;
-#line 880 "MatrixModule.cs"
+#line 875 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, csharp2cuda_temp_280);
-#line 881 "MatrixModule.cs"
+#line 876 "MatrixModule.cs"
                     int csharp2cuda_temp_281 = (second)->count;
-#line 881 "MatrixModule.cs"
+#line 876 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, csharp2cuda_temp_281));
-#line 882 "MatrixModule.cs"
-#line 882 "MatrixModule.cs"
+#line 877 "MatrixModule.cs"
+#line 877 "MatrixModule.cs"
                     float* csharp2cuda_temp_282 = &((result)[flat]);
-#line 882 "MatrixModule.cs"
+#line 877 "MatrixModule.cs"
                     float csharp2cuda_temp_283 = (a)[row];
-#line 882 "MatrixModule.cs"
+#line 877 "MatrixModule.cs"
                     float csharp2cuda_temp_284 = (b)[column];
                     (*(csharp2cuda_temp_282) = __fmul_rn(csharp2cuda_temp_283, csharp2cuda_temp_284));
-#line 883 "MatrixModule.cs"
-#line 883 "MatrixModule.cs"
+#line 878 "MatrixModule.cs"
+#line 878 "MatrixModule.cs"
                     float csharp2cuda_temp_285 = (result)[flat];
                     if ((!(isfinite(csharp2cuda_temp_285))))
                     {
-#line 883 "MatrixModule.cs"
+#line 878 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                 int* csharp2cuda_temp_275 = &(flat);
-#line 878 "MatrixModule.cs"
+#line 873 "MatrixModule.cs"
                 int csharp2cuda_temp_276 = *(csharp2cuda_temp_275);
                 (*(csharp2cuda_temp_275) = csharp2cuda_i32_add(csharp2cuda_temp_276, blockDim.x));
             }
         }
-#line 885 "MatrixModule.cs"
+#line 880 "MatrixModule.cs"
         return;
     }
-#line 888 "MatrixModule.cs"
+#line 883 "MatrixModule.cs"
     if (((opcode) == (17)))
-#line 889 "MatrixModule.cs"
+#line 884 "MatrixModule.cs"
     {
-#line 890 "MatrixModule.cs"
+#line 885 "MatrixModule.cs"
         int rows = 0;
-#line 891 "MatrixModule.cs"
+#line 886 "MatrixModule.cs"
         int columns = 0;
-#line 892 "MatrixModule.cs"
+#line 887 "MatrixModule.cs"
         float csharp2cuda_temp_286 = (second)->scalar_value;
-#line 892 "MatrixModule.cs"
+#line 887 "MatrixModule.cs"
         int* csharp2cuda_temp_287 = &(rows);
-#line 892 "MatrixModule.cs"
+#line 887 "MatrixModule.cs"
         bool valid_rows = mathblocks_nonnegative_integer(csharp2cuda_temp_286, csharp2cuda_temp_287);
-#line 893 "MatrixModule.cs"
+#line 888 "MatrixModule.cs"
         float csharp2cuda_temp_288 = (third)->scalar_value;
-#line 893 "MatrixModule.cs"
+#line 888 "MatrixModule.cs"
         int* csharp2cuda_temp_289 = &(columns);
-#line 893 "MatrixModule.cs"
+#line 888 "MatrixModule.cs"
         bool valid_columns = mathblocks_nonnegative_integer(csharp2cuda_temp_288, csharp2cuda_temp_289);
-#line 894 "MatrixModule.cs"
-#line 894 "MatrixModule.cs"
-        bool csharp2cuda_temp_290;
-#line 894 "MatrixModule.cs"
-        if (!((!(valid_rows))))
+#line 889 "MatrixModule.cs"
+#line 889 "MatrixModule.cs"
+        bool csharp2cuda_temp_290 = mathblocks_matrix_shape(output, rows, columns);
+        if ((!(csharp2cuda_temp_290)))
         {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_290 = (!(valid_columns));
+#line 890 "MatrixModule.cs"
+            return;
         }
-        else
+#line 891 "MatrixModule.cs"
+        if (((thread) == (0)))
+#line 892 "MatrixModule.cs"
         {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_290 = true;
-        }
-#line 894 "MatrixModule.cs"
-        bool csharp2cuda_temp_291;
-#line 894 "MatrixModule.cs"
-        if (!(csharp2cuda_temp_290))
-        {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_291 = ((rows) <= (0));
-        }
-        else
-        {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_291 = true;
-        }
-#line 894 "MatrixModule.cs"
-        bool csharp2cuda_temp_292;
-#line 894 "MatrixModule.cs"
-        if (!(csharp2cuda_temp_291))
-        {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_292 = ((columns) <= (0));
-        }
-        else
-        {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_292 = true;
-        }
-#line 894 "MatrixModule.cs"
-        bool csharp2cuda_temp_293;
-#line 894 "MatrixModule.cs"
-        if (!(csharp2cuda_temp_292))
-        {
-#line 895 "MatrixModule.cs"
-            int csharp2cuda_temp_294 = (first)->count;
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_293 = ((csharp2cuda_i64_mul(((long long)(rows)), ((long long)(columns)))) != (((long long)(csharp2cuda_temp_294))));
-        }
-        else
-        {
-#line 894 "MatrixModule.cs"
-            csharp2cuda_temp_293 = true;
-        }
-        if (csharp2cuda_temp_293)
-#line 896 "MatrixModule.cs"
-        {
-#line 897 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 893 "MatrixModule.cs"
+#line 893 "MatrixModule.cs"
+            bool csharp2cuda_temp_291;
+#line 893 "MatrixModule.cs"
+            if (!((!(valid_rows))))
             {
-#line 897 "MatrixModule.cs"
-#line 897 "MatrixModule.cs"
-                int* csharp2cuda_temp_295 = &((output)->valid);
-                (*(csharp2cuda_temp_295) = 0);
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_291 = (!(valid_columns));
             }
-#line 898 "MatrixModule.cs"
-            return;
+            else
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_291 = true;
+            }
+#line 893 "MatrixModule.cs"
+            bool csharp2cuda_temp_292;
+#line 893 "MatrixModule.cs"
+            if (!(csharp2cuda_temp_291))
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_292 = ((rows) <= (0));
+            }
+            else
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_292 = true;
+            }
+#line 893 "MatrixModule.cs"
+            bool csharp2cuda_temp_293;
+#line 893 "MatrixModule.cs"
+            if (!(csharp2cuda_temp_292))
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_293 = ((columns) <= (0));
+            }
+            else
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_293 = true;
+            }
+#line 893 "MatrixModule.cs"
+            bool csharp2cuda_temp_294;
+#line 893 "MatrixModule.cs"
+            if (!(csharp2cuda_temp_293))
+            {
+#line 894 "MatrixModule.cs"
+                int csharp2cuda_temp_295 = (first)->count;
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_294 = ((csharp2cuda_i64_mul(((long long)(rows)), ((long long)(columns)))) != (((long long)(csharp2cuda_temp_295))));
+            }
+            else
+            {
+#line 893 "MatrixModule.cs"
+                csharp2cuda_temp_294 = true;
+            }
+            if (csharp2cuda_temp_294)
+#line 895 "MatrixModule.cs"
+            {
+#line 896 "MatrixModule.cs"
+#line 896 "MatrixModule.cs"
+                int* csharp2cuda_temp_296 = &((output)->valid);
+                (*(csharp2cuda_temp_296) = 0);
+            }
         }
-#line 900 "MatrixModule.cs"
-#line 900 "MatrixModule.cs"
-        bool csharp2cuda_temp_296 = mathblocks_matrix_shape(output, rows, columns);
-        if ((!(csharp2cuda_temp_296)))
-        {
-#line 901 "MatrixModule.cs"
-            return;
-        }
-#line 902 "MatrixModule.cs"
+#line 899 "MatrixModule.cs"
         __syncthreads();
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
         {
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                 bool csharp2cuda_temp_299 = (output)->valid;
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                 bool csharp2cuda_temp_300;
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                 if (csharp2cuda_temp_299)
                 {
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                     int csharp2cuda_temp_301 = (first)->count;
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                     csharp2cuda_temp_300 = ((index) < (csharp2cuda_temp_301));
                 }
                 else
                 {
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                     csharp2cuda_temp_300 = false;
                 }
                 if (!(csharp2cuda_temp_300))
                     break;
-#line 904 "MatrixModule.cs"
-#line 904 "MatrixModule.cs"
+#line 901 "MatrixModule.cs"
+#line 901 "MatrixModule.cs"
                 float* csharp2cuda_temp_302 = &((result)[index]);
-#line 904 "MatrixModule.cs"
+#line 901 "MatrixModule.cs"
                 float csharp2cuda_temp_303 = (a)[index];
                 (*(csharp2cuda_temp_302) = csharp2cuda_temp_303);
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                 int* csharp2cuda_temp_297 = &(index);
-#line 903 "MatrixModule.cs"
+#line 900 "MatrixModule.cs"
                 int csharp2cuda_temp_298 = *(csharp2cuda_temp_297);
                 (*(csharp2cuda_temp_297) = csharp2cuda_i32_add(csharp2cuda_temp_298, blockDim.x));
             }
         }
-#line 905 "MatrixModule.cs"
+#line 902 "MatrixModule.cs"
         return;
     }
-#line 908 "MatrixModule.cs"
+#line 905 "MatrixModule.cs"
     if (((opcode) == (20)))
-#line 909 "MatrixModule.cs"
+#line 906 "MatrixModule.cs"
     {
-#line 910 "MatrixModule.cs"
-#line 910 "MatrixModule.cs"
+#line 907 "MatrixModule.cs"
+#line 907 "MatrixModule.cs"
         int csharp2cuda_temp_304 = (first)->rows;
-#line 910 "MatrixModule.cs"
+#line 907 "MatrixModule.cs"
         int csharp2cuda_temp_305 = (first)->columns;
-#line 910 "MatrixModule.cs"
+#line 907 "MatrixModule.cs"
         bool csharp2cuda_temp_306 = mathblocks_matrix_shape(output, csharp2cuda_temp_304, csharp2cuda_temp_305);
         if ((!(csharp2cuda_temp_306)))
         {
-#line 911 "MatrixModule.cs"
+#line 908 "MatrixModule.cs"
             return;
         }
-#line 912 "MatrixModule.cs"
+#line 909 "MatrixModule.cs"
         __syncthreads();
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
         {
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                 bool csharp2cuda_temp_309 = (output)->valid;
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                 bool csharp2cuda_temp_310;
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                 if (csharp2cuda_temp_309)
                 {
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                     int csharp2cuda_temp_311 = (first)->count;
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                     csharp2cuda_temp_310 = ((index) < (csharp2cuda_temp_311));
                 }
                 else
                 {
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                     csharp2cuda_temp_310 = false;
                 }
                 if (!(csharp2cuda_temp_310))
                     break;
-#line 914 "MatrixModule.cs"
+#line 911 "MatrixModule.cs"
                 {
-#line 915 "MatrixModule.cs"
-#line 915 "MatrixModule.cs"
+#line 912 "MatrixModule.cs"
+#line 912 "MatrixModule.cs"
                     float* csharp2cuda_temp_312 = &((result)[index]);
-#line 915 "MatrixModule.cs"
+#line 912 "MatrixModule.cs"
                     float csharp2cuda_temp_313 = (a)[index];
-#line 915 "MatrixModule.cs"
+#line 912 "MatrixModule.cs"
                     float csharp2cuda_temp_314 = (second)->scalar_value;
                     (*(csharp2cuda_temp_312) = __fmul_rn(csharp2cuda_temp_313, csharp2cuda_temp_314));
-#line 916 "MatrixModule.cs"
-#line 916 "MatrixModule.cs"
+#line 913 "MatrixModule.cs"
+#line 913 "MatrixModule.cs"
                     float csharp2cuda_temp_315 = (result)[index];
                     if ((!(isfinite(csharp2cuda_temp_315))))
                     {
-#line 916 "MatrixModule.cs"
+#line 913 "MatrixModule.cs"
                         atomicExch(&((output)->valid), 0);
                     }
                 }
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                 int* csharp2cuda_temp_307 = &(index);
-#line 913 "MatrixModule.cs"
+#line 910 "MatrixModule.cs"
                 int csharp2cuda_temp_308 = *(csharp2cuda_temp_307);
                 (*(csharp2cuda_temp_307) = csharp2cuda_i32_add(csharp2cuda_temp_308, blockDim.x));
             }
         }
-#line 918 "MatrixModule.cs"
+#line 915 "MatrixModule.cs"
         return;
     }
-#line 921 "MatrixModule.cs"
+#line 918 "MatrixModule.cs"
     if (((opcode) == (21)))
-#line 922 "MatrixModule.cs"
+#line 919 "MatrixModule.cs"
     {
-#line 923 "MatrixModule.cs"
-#line 923 "MatrixModule.cs"
+#line 920 "MatrixModule.cs"
+#line 920 "MatrixModule.cs"
         int csharp2cuda_temp_316 = (first)->count;
+#line 920 "MatrixModule.cs"
+        bool csharp2cuda_temp_317 = mathblocks_matrix_shape(output, 2, csharp2cuda_temp_316);
+        if ((!(csharp2cuda_temp_317)))
+        {
+#line 921 "MatrixModule.cs"
+            return;
+        }
+#line 922 "MatrixModule.cs"
+        if (((thread) == (0)))
 #line 923 "MatrixModule.cs"
-        int csharp2cuda_temp_317 = (second)->count;
-        if (((csharp2cuda_temp_316) != (csharp2cuda_temp_317)))
+        {
 #line 924 "MatrixModule.cs"
-        {
-#line 925 "MatrixModule.cs"
-            if (((thread) == (0)))
+#line 924 "MatrixModule.cs"
+            int csharp2cuda_temp_318 = (first)->count;
+#line 924 "MatrixModule.cs"
+            int csharp2cuda_temp_319 = (second)->count;
+            if (((csharp2cuda_temp_318) != (csharp2cuda_temp_319)))
             {
-#line 925 "MatrixModule.cs"
-#line 925 "MatrixModule.cs"
-                int* csharp2cuda_temp_318 = &((output)->valid);
-                (*(csharp2cuda_temp_318) = 0);
+#line 924 "MatrixModule.cs"
+#line 924 "MatrixModule.cs"
+                int* csharp2cuda_temp_320 = &((output)->valid);
+                (*(csharp2cuda_temp_320) = 0);
             }
+        }
 #line 926 "MatrixModule.cs"
-            return;
-        }
-#line 928 "MatrixModule.cs"
-#line 928 "MatrixModule.cs"
-        int csharp2cuda_temp_319 = (first)->count;
-#line 928 "MatrixModule.cs"
-        bool csharp2cuda_temp_320 = mathblocks_matrix_shape(output, 2, csharp2cuda_temp_319);
-        if ((!(csharp2cuda_temp_320)))
-        {
-#line 929 "MatrixModule.cs"
-            return;
-        }
-#line 930 "MatrixModule.cs"
         __syncthreads();
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
         {
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
             int index = thread;
             while (true)
             {
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                 bool csharp2cuda_temp_323 = (output)->valid;
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                 bool csharp2cuda_temp_324;
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                 if (csharp2cuda_temp_323)
                 {
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                     int csharp2cuda_temp_325 = (first)->count;
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                     csharp2cuda_temp_324 = ((index) < (csharp2cuda_temp_325));
                 }
                 else
                 {
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                     csharp2cuda_temp_324 = false;
                 }
                 if (!(csharp2cuda_temp_324))
                     break;
-#line 932 "MatrixModule.cs"
+#line 928 "MatrixModule.cs"
                 {
-#line 933 "MatrixModule.cs"
-#line 933 "MatrixModule.cs"
+#line 929 "MatrixModule.cs"
+#line 929 "MatrixModule.cs"
                     float* csharp2cuda_temp_326 = &((result)[index]);
-#line 933 "MatrixModule.cs"
+#line 929 "MatrixModule.cs"
                     float csharp2cuda_temp_327 = (a)[index];
                     (*(csharp2cuda_temp_326) = csharp2cuda_temp_327);
-#line 934 "MatrixModule.cs"
-#line 934 "MatrixModule.cs"
+#line 930 "MatrixModule.cs"
+#line 930 "MatrixModule.cs"
                     int csharp2cuda_temp_328 = (first)->count;
-#line 934 "MatrixModule.cs"
+#line 930 "MatrixModule.cs"
                     float* csharp2cuda_temp_329 = &((result)[csharp2cuda_i32_add(csharp2cuda_temp_328, index)]);
-#line 934 "MatrixModule.cs"
+#line 930 "MatrixModule.cs"
                     float csharp2cuda_temp_330 = (b)[index];
                     (*(csharp2cuda_temp_329) = csharp2cuda_temp_330);
                 }
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                 int* csharp2cuda_temp_321 = &(index);
-#line 931 "MatrixModule.cs"
+#line 927 "MatrixModule.cs"
                 int csharp2cuda_temp_322 = *(csharp2cuda_temp_321);
                 (*(csharp2cuda_temp_321) = csharp2cuda_i32_add(csharp2cuda_temp_322, blockDim.x));
             }
         }
-#line 936 "MatrixModule.cs"
+#line 932 "MatrixModule.cs"
         return;
     }
-#line 939 "MatrixModule.cs"
+#line 935 "MatrixModule.cs"
     if (((opcode) == (24)))
-#line 940 "MatrixModule.cs"
+#line 936 "MatrixModule.cs"
     {
-#line 941 "MatrixModule.cs"
+#line 937 "MatrixModule.cs"
         if (((thread) == (0)))
-#line 942 "MatrixModule.cs"
+#line 938 "MatrixModule.cs"
         {
-#line 943 "MatrixModule.cs"
-#line 943 "MatrixModule.cs"
+#line 939 "MatrixModule.cs"
+#line 939 "MatrixModule.cs"
             int csharp2cuda_temp_331 = (first)->rows;
-#line 943 "MatrixModule.cs"
+#line 939 "MatrixModule.cs"
             int csharp2cuda_temp_332 = (first)->columns;
             if (((csharp2cuda_temp_331) != (csharp2cuda_temp_332)))
-#line 944 "MatrixModule.cs"
+#line 940 "MatrixModule.cs"
             {
-#line 945 "MatrixModule.cs"
-#line 945 "MatrixModule.cs"
+#line 941 "MatrixModule.cs"
+#line 941 "MatrixModule.cs"
                 int* csharp2cuda_temp_333 = &((output)->valid);
                 (*(csharp2cuda_temp_333) = 0);
-#line 946 "MatrixModule.cs"
+#line 942 "MatrixModule.cs"
                 return;
             }
-#line 948 "MatrixModule.cs"
+#line 944 "MatrixModule.cs"
             float trace = 0.0f;
-#line 949 "MatrixModule.cs"
+#line 945 "MatrixModule.cs"
             {
-#line 949 "MatrixModule.cs"
+#line 945 "MatrixModule.cs"
                 int index = 0;
                 while (true)
                 {
-#line 949 "MatrixModule.cs"
+#line 945 "MatrixModule.cs"
                     int csharp2cuda_temp_335 = (first)->rows;
                     if (!(((index) < (csharp2cuda_temp_335))))
                         break;
-#line 950 "MatrixModule.cs"
-#line 950 "MatrixModule.cs"
+#line 946 "MatrixModule.cs"
+#line 946 "MatrixModule.cs"
                     float* csharp2cuda_temp_336 = &(trace);
-#line 950 "MatrixModule.cs"
+#line 946 "MatrixModule.cs"
                     float csharp2cuda_temp_337 = *(csharp2cuda_temp_336);
-#line 950 "MatrixModule.cs"
+#line 946 "MatrixModule.cs"
                     int csharp2cuda_temp_338 = (first)->columns;
-#line 950 "MatrixModule.cs"
+#line 946 "MatrixModule.cs"
                     float csharp2cuda_temp_339 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, csharp2cuda_temp_338), index)];
                     (*(csharp2cuda_temp_336) = __fadd_rn(csharp2cuda_temp_337, csharp2cuda_temp_339));
-#line 949 "MatrixModule.cs"
+#line 945 "MatrixModule.cs"
                     int* csharp2cuda_temp_334 = &(index);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_334));
                 }
             }
-#line 951 "MatrixModule.cs"
-#line 951 "MatrixModule.cs"
+#line 947 "MatrixModule.cs"
+#line 947 "MatrixModule.cs"
             float* csharp2cuda_temp_340 = &((output)->scalar_value);
             (*(csharp2cuda_temp_340) = trace);
-#line 952 "MatrixModule.cs"
+#line 948 "MatrixModule.cs"
             if ((!(isfinite(trace))))
             {
-#line 952 "MatrixModule.cs"
-#line 952 "MatrixModule.cs"
+#line 948 "MatrixModule.cs"
+#line 948 "MatrixModule.cs"
                 int* csharp2cuda_temp_341 = &((output)->valid);
                 (*(csharp2cuda_temp_341) = 0);
             }
         }
-#line 954 "MatrixModule.cs"
+#line 950 "MatrixModule.cs"
         return;
     }
-#line 957 "MatrixModule.cs"
+#line 953 "MatrixModule.cs"
     if (((opcode) == (25)))
-#line 958 "MatrixModule.cs"
+#line 954 "MatrixModule.cs"
     {
-#line 959 "MatrixModule.cs"
-#line 959 "MatrixModule.cs"
+#line 955 "MatrixModule.cs"
+#line 955 "MatrixModule.cs"
         int csharp2cuda_temp_342 = (first)->columns;
-#line 959 "MatrixModule.cs"
+#line 955 "MatrixModule.cs"
         int csharp2cuda_temp_343 = (first)->rows;
-#line 959 "MatrixModule.cs"
+#line 955 "MatrixModule.cs"
         bool csharp2cuda_temp_344 = mathblocks_matrix_shape(output, csharp2cuda_temp_342, csharp2cuda_temp_343);
         if ((!(csharp2cuda_temp_344)))
         {
-#line 960 "MatrixModule.cs"
+#line 956 "MatrixModule.cs"
             return;
         }
-#line 961 "MatrixModule.cs"
+#line 957 "MatrixModule.cs"
         __syncthreads();
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
         {
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
             int flat = thread;
             while (true)
             {
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                 bool csharp2cuda_temp_347 = (output)->valid;
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                 bool csharp2cuda_temp_348;
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                 if (csharp2cuda_temp_347)
                 {
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                     int csharp2cuda_temp_349 = (output)->count;
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                     csharp2cuda_temp_348 = ((flat) < (csharp2cuda_temp_349));
                 }
                 else
                 {
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                     csharp2cuda_temp_348 = false;
                 }
                 if (!(csharp2cuda_temp_348))
                     break;
-#line 963 "MatrixModule.cs"
+#line 959 "MatrixModule.cs"
                 {
-#line 964 "MatrixModule.cs"
+#line 960 "MatrixModule.cs"
                     int csharp2cuda_temp_350 = (first)->rows;
-#line 964 "MatrixModule.cs"
+#line 960 "MatrixModule.cs"
                     int row = csharp2cuda_i32_div(flat, csharp2cuda_temp_350);
-#line 965 "MatrixModule.cs"
+#line 961 "MatrixModule.cs"
                     int csharp2cuda_temp_351 = (first)->rows;
-#line 965 "MatrixModule.cs"
+#line 961 "MatrixModule.cs"
                     int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, csharp2cuda_temp_351));
-#line 966 "MatrixModule.cs"
-#line 966 "MatrixModule.cs"
+#line 962 "MatrixModule.cs"
+#line 962 "MatrixModule.cs"
                     float* csharp2cuda_temp_352 = &((result)[flat]);
-#line 966 "MatrixModule.cs"
+#line 962 "MatrixModule.cs"
                     int csharp2cuda_temp_353 = (first)->columns;
-#line 966 "MatrixModule.cs"
+#line 962 "MatrixModule.cs"
                     float csharp2cuda_temp_354 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(column, csharp2cuda_temp_353), row)];
                     (*(csharp2cuda_temp_352) = csharp2cuda_temp_354);
                 }
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                 int* csharp2cuda_temp_345 = &(flat);
-#line 962 "MatrixModule.cs"
+#line 958 "MatrixModule.cs"
                 int csharp2cuda_temp_346 = *(csharp2cuda_temp_345);
                 (*(csharp2cuda_temp_345) = csharp2cuda_i32_add(csharp2cuda_temp_346, blockDim.x));
             }
         }
+#line 964 "MatrixModule.cs"
+        return;
+    }
+#line 967 "MatrixModule.cs"
+    if (((thread) != (0)))
+    {
 #line 968 "MatrixModule.cs"
         return;
     }
+#line 970 "MatrixModule.cs"
+    if (((opcode) == (26)))
 #line 971 "MatrixModule.cs"
-    if (((thread) != (0)))
     {
 #line 972 "MatrixModule.cs"
-        return;
-    }
-#line 974 "MatrixModule.cs"
-    if (((opcode) == (26)))
-#line 975 "MatrixModule.cs"
-    {
-#line 976 "MatrixModule.cs"
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
         int csharp2cuda_temp_355 = (first)->rows;
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
         int csharp2cuda_temp_356 = (first)->columns;
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
         bool csharp2cuda_temp_357;
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
         if (!(((csharp2cuda_temp_355) != (csharp2cuda_temp_356))))
         {
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
             csharp2cuda_temp_357 = ((((void*)(scratch))) == (((void*)(nullptr))));
         }
         else
         {
-#line 976 "MatrixModule.cs"
+#line 972 "MatrixModule.cs"
             csharp2cuda_temp_357 = true;
         }
         if (csharp2cuda_temp_357)
-#line 977 "MatrixModule.cs"
+#line 973 "MatrixModule.cs"
         {
-#line 978 "MatrixModule.cs"
-#line 978 "MatrixModule.cs"
+#line 974 "MatrixModule.cs"
+#line 974 "MatrixModule.cs"
             int* csharp2cuda_temp_358 = &((output)->valid);
             (*(csharp2cuda_temp_358) = 0);
-#line 979 "MatrixModule.cs"
+#line 975 "MatrixModule.cs"
             return;
         }
-#line 981 "MatrixModule.cs"
-#line 981 "MatrixModule.cs"
+#line 977 "MatrixModule.cs"
+#line 977 "MatrixModule.cs"
         float* csharp2cuda_temp_359 = &((output)->scalar_value);
-#line 981 "MatrixModule.cs"
+#line 977 "MatrixModule.cs"
         int csharp2cuda_temp_360 = (first)->rows;
-#line 981 "MatrixModule.cs"
+#line 977 "MatrixModule.cs"
         float csharp2cuda_temp_361 = mathblocks_matrix_determinant(a, csharp2cuda_temp_360, scratch);
         (*(csharp2cuda_temp_359) = csharp2cuda_temp_361);
-#line 982 "MatrixModule.cs"
-#line 982 "MatrixModule.cs"
+#line 978 "MatrixModule.cs"
+#line 978 "MatrixModule.cs"
         float csharp2cuda_temp_362 = (output)->scalar_value;
         if ((!(isfinite(csharp2cuda_temp_362))))
         {
-#line 982 "MatrixModule.cs"
-#line 982 "MatrixModule.cs"
+#line 978 "MatrixModule.cs"
+#line 978 "MatrixModule.cs"
             int* csharp2cuda_temp_363 = &((output)->valid);
             (*(csharp2cuda_temp_363) = 0);
         }
-#line 983 "MatrixModule.cs"
+#line 979 "MatrixModule.cs"
         return;
     }
-#line 986 "MatrixModule.cs"
+#line 982 "MatrixModule.cs"
     if (((opcode) == (27)))
-#line 987 "MatrixModule.cs"
+#line 983 "MatrixModule.cs"
     {
-#line 988 "MatrixModule.cs"
+#line 984 "MatrixModule.cs"
         int size = (first)->rows;
-#line 989 "MatrixModule.cs"
+#line 985 "MatrixModule.cs"
         int count = (first)->count;
-#line 990 "MatrixModule.cs"
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
         int csharp2cuda_temp_364 = (first)->columns;
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
         bool csharp2cuda_temp_365;
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_364))))
         {
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
             bool csharp2cuda_temp_366;
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
                 int csharp2cuda_temp_367 = (first)->count;
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
                 csharp2cuda_temp_366 = ((csharp2cuda_temp_367) > (0));
             }
             else
             {
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
                 csharp2cuda_temp_366 = false;
             }
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
             csharp2cuda_temp_365 = csharp2cuda_temp_366;
         }
         else
         {
-#line 990 "MatrixModule.cs"
+#line 986 "MatrixModule.cs"
             csharp2cuda_temp_365 = true;
         }
         if (csharp2cuda_temp_365)
-#line 991 "MatrixModule.cs"
+#line 987 "MatrixModule.cs"
         {
-#line 992 "MatrixModule.cs"
-#line 992 "MatrixModule.cs"
+#line 988 "MatrixModule.cs"
+#line 988 "MatrixModule.cs"
             int* csharp2cuda_temp_368 = &((output)->valid);
             (*(csharp2cuda_temp_368) = 0);
-#line 993 "MatrixModule.cs"
+#line 989 "MatrixModule.cs"
             return;
         }
-#line 995 "MatrixModule.cs"
-#line 995 "MatrixModule.cs"
+#line 991 "MatrixModule.cs"
+#line 991 "MatrixModule.cs"
         bool csharp2cuda_temp_369 = mathblocks_matrix_shape(output, size, size);
         if ((!(csharp2cuda_temp_369)))
         {
-#line 996 "MatrixModule.cs"
+#line 992 "MatrixModule.cs"
             return;
         }
-#line 997 "MatrixModule.cs"
+#line 993 "MatrixModule.cs"
         float norm = 0.0f;
-#line 998 "MatrixModule.cs"
+#line 994 "MatrixModule.cs"
         {
-#line 998 "MatrixModule.cs"
+#line 994 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (size))))
                     break;
-#line 999 "MatrixModule.cs"
+#line 995 "MatrixModule.cs"
                 {
-#line 1000 "MatrixModule.cs"
+#line 996 "MatrixModule.cs"
                     float row_sum = 0.0f;
-#line 1001 "MatrixModule.cs"
+#line 997 "MatrixModule.cs"
                     {
-#line 1001 "MatrixModule.cs"
+#line 997 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (size))))
                                 break;
-#line 1002 "MatrixModule.cs"
-#line 1002 "MatrixModule.cs"
+#line 998 "MatrixModule.cs"
+#line 998 "MatrixModule.cs"
                             float* csharp2cuda_temp_372 = &(row_sum);
-#line 1002 "MatrixModule.cs"
+#line 998 "MatrixModule.cs"
                             float csharp2cuda_temp_373 = *(csharp2cuda_temp_372);
-#line 1002 "MatrixModule.cs"
+#line 998 "MatrixModule.cs"
                             float csharp2cuda_temp_374 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
                             (*(csharp2cuda_temp_372) = __fadd_rn(csharp2cuda_temp_373, fabsf(csharp2cuda_temp_374)));
-#line 1001 "MatrixModule.cs"
+#line 997 "MatrixModule.cs"
                             int* csharp2cuda_temp_371 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_371));
                         }
                     }
-#line 1003 "MatrixModule.cs"
+#line 999 "MatrixModule.cs"
                     if (((row_sum) > (norm)))
                     {
-#line 1003 "MatrixModule.cs"
-#line 1003 "MatrixModule.cs"
+#line 999 "MatrixModule.cs"
+#line 999 "MatrixModule.cs"
                         float* csharp2cuda_temp_375 = &(norm);
                         (*(csharp2cuda_temp_375) = row_sum);
                     }
                 }
-#line 998 "MatrixModule.cs"
+#line 994 "MatrixModule.cs"
                 int* csharp2cuda_temp_370 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_370));
             }
         }
-#line 1006 "MatrixModule.cs"
+#line 1002 "MatrixModule.cs"
         if ((!(isfinite(norm))))
-#line 1007 "MatrixModule.cs"
+#line 1003 "MatrixModule.cs"
         {
-#line 1008 "MatrixModule.cs"
-#line 1008 "MatrixModule.cs"
+#line 1004 "MatrixModule.cs"
+#line 1004 "MatrixModule.cs"
             int* csharp2cuda_temp_376 = &((output)->valid);
             (*(csharp2cuda_temp_376) = 0);
-#line 1009 "MatrixModule.cs"
+#line 1005 "MatrixModule.cs"
             return;
         }
-#line 1013 "MatrixModule.cs"
+#line 1009 "MatrixModule.cs"
         float trace = 0.0f;
-#line 1014 "MatrixModule.cs"
+#line 1010 "MatrixModule.cs"
         {
-#line 1014 "MatrixModule.cs"
+#line 1010 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1015 "MatrixModule.cs"
-#line 1015 "MatrixModule.cs"
+#line 1011 "MatrixModule.cs"
+#line 1011 "MatrixModule.cs"
                 float* csharp2cuda_temp_378 = &(trace);
-#line 1015 "MatrixModule.cs"
+#line 1011 "MatrixModule.cs"
                 float csharp2cuda_temp_379 = *(csharp2cuda_temp_378);
-#line 1015 "MatrixModule.cs"
+#line 1011 "MatrixModule.cs"
                 float csharp2cuda_temp_380 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, size), index)];
                 (*(csharp2cuda_temp_378) = __fadd_rn(csharp2cuda_temp_379, csharp2cuda_temp_380));
-#line 1014 "MatrixModule.cs"
+#line 1010 "MatrixModule.cs"
                 int* csharp2cuda_temp_377 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_377));
             }
         }
-#line 1016 "MatrixModule.cs"
-#line 1016 "MatrixModule.cs"
+#line 1012 "MatrixModule.cs"
+#line 1012 "MatrixModule.cs"
         float csharp2cuda_temp_381 = __fdiv_rn(trace, ((float)(size)));
         if (((csharp2cuda_temp_381) > (__fadd_rn(88.72284f, __fmul_rn(0.5f, __fmul_rn(mathblocks_binary_logarithm(((float)(size))), 0.6931472f))))))
-#line 1017 "MatrixModule.cs"
+#line 1013 "MatrixModule.cs"
         {
-#line 1018 "MatrixModule.cs"
-#line 1018 "MatrixModule.cs"
+#line 1014 "MatrixModule.cs"
+#line 1014 "MatrixModule.cs"
             int* csharp2cuda_temp_382 = &((output)->valid);
             (*(csharp2cuda_temp_382) = 0);
-#line 1019 "MatrixModule.cs"
+#line 1015 "MatrixModule.cs"
             return;
         }
-#line 1021 "MatrixModule.cs"
+#line 1017 "MatrixModule.cs"
         int csharp2cuda_temp_383;
-#line 1021 "MatrixModule.cs"
+#line 1017 "MatrixModule.cs"
         if (((norm) > (1.0f)))
         {
-#line 1021 "MatrixModule.cs"
+#line 1017 "MatrixModule.cs"
             csharp2cuda_temp_383 = csharp2cuda_f64_to_i32(ceilf(mathblocks_binary_logarithm(norm)));
         }
         else
         {
-#line 1021 "MatrixModule.cs"
+#line 1017 "MatrixModule.cs"
             csharp2cuda_temp_383 = 0;
         }
-#line 1021 "MatrixModule.cs"
+#line 1017 "MatrixModule.cs"
         int scaling = csharp2cuda_temp_383;
-#line 1022 "MatrixModule.cs"
+#line 1018 "MatrixModule.cs"
         if (((scaling) < (0)))
         {
-#line 1022 "MatrixModule.cs"
-#line 1022 "MatrixModule.cs"
+#line 1018 "MatrixModule.cs"
+#line 1018 "MatrixModule.cs"
             int* csharp2cuda_temp_384 = &(scaling);
             (*(csharp2cuda_temp_384) = 0);
         }
-#line 1023 "MatrixModule.cs"
+#line 1019 "MatrixModule.cs"
         float scale = mathblocks_power(2.0f, ((float)(csharp2cuda_i32_neg(scaling))));
-#line 1024 "MatrixModule.cs"
+#line 1020 "MatrixModule.cs"
         float* scaled = scratch;
-#line 1025 "MatrixModule.cs"
+#line 1021 "MatrixModule.cs"
         float* term = csharp2cuda_pointer_add(scratch, count);
-#line 1026 "MatrixModule.cs"
+#line 1022 "MatrixModule.cs"
         float* temporary = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(count, 2));
-#line 1027 "MatrixModule.cs"
+#line 1023 "MatrixModule.cs"
         {
-#line 1027 "MatrixModule.cs"
+#line 1023 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 1028 "MatrixModule.cs"
+#line 1024 "MatrixModule.cs"
                 {
-#line 1029 "MatrixModule.cs"
-#line 1029 "MatrixModule.cs"
+#line 1025 "MatrixModule.cs"
+#line 1025 "MatrixModule.cs"
                     float* csharp2cuda_temp_386 = &((scaled)[index]);
-#line 1029 "MatrixModule.cs"
+#line 1025 "MatrixModule.cs"
                     float csharp2cuda_temp_387 = (a)[index];
                     (*(csharp2cuda_temp_386) = __fmul_rn(csharp2cuda_temp_387, scale));
-#line 1030 "MatrixModule.cs"
-#line 1030 "MatrixModule.cs"
+#line 1026 "MatrixModule.cs"
+#line 1026 "MatrixModule.cs"
                     float* csharp2cuda_temp_388 = &((result)[index]);
                     (*(csharp2cuda_temp_388) = 0.0f);
-#line 1031 "MatrixModule.cs"
-#line 1031 "MatrixModule.cs"
+#line 1027 "MatrixModule.cs"
+#line 1027 "MatrixModule.cs"
                     float* csharp2cuda_temp_389 = &((term)[index]);
                     (*(csharp2cuda_temp_389) = 0.0f);
                 }
-#line 1027 "MatrixModule.cs"
+#line 1023 "MatrixModule.cs"
                 int* csharp2cuda_temp_385 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_385));
             }
         }
-#line 1033 "MatrixModule.cs"
+#line 1029 "MatrixModule.cs"
         {
-#line 1033 "MatrixModule.cs"
+#line 1029 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1034 "MatrixModule.cs"
+#line 1030 "MatrixModule.cs"
                 {
-#line 1035 "MatrixModule.cs"
-#line 1035 "MatrixModule.cs"
+#line 1031 "MatrixModule.cs"
+#line 1031 "MatrixModule.cs"
                     float* csharp2cuda_temp_391 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, size), index)]);
                     (*(csharp2cuda_temp_391) = 1.0f);
-#line 1036 "MatrixModule.cs"
-#line 1036 "MatrixModule.cs"
+#line 1032 "MatrixModule.cs"
+#line 1032 "MatrixModule.cs"
                     float* csharp2cuda_temp_392 = &((term)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, size), index)]);
                     (*(csharp2cuda_temp_392) = 1.0f);
                 }
-#line 1033 "MatrixModule.cs"
+#line 1029 "MatrixModule.cs"
                 int* csharp2cuda_temp_390 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_390));
             }
         }
-#line 1038 "MatrixModule.cs"
+#line 1034 "MatrixModule.cs"
         {
-#line 1038 "MatrixModule.cs"
+#line 1034 "MatrixModule.cs"
             int order = 1;
             while (true)
             {
                 if (!(((order) <= (mathblocks_limit_matrix_exponential_taylor_terms()))))
                     break;
-#line 1039 "MatrixModule.cs"
+#line 1035 "MatrixModule.cs"
                 {
-#line 1040 "MatrixModule.cs"
+#line 1036 "MatrixModule.cs"
                     mathblocks_matrix_multiply_square(term, scaled, size, temporary);
-#line 1041 "MatrixModule.cs"
+#line 1037 "MatrixModule.cs"
                     float order_scale = __fdiv_rn(1.0f, ((float)(order)));
-#line 1042 "MatrixModule.cs"
+#line 1038 "MatrixModule.cs"
                     {
-#line 1042 "MatrixModule.cs"
+#line 1038 "MatrixModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (count))))
                                 break;
-#line 1043 "MatrixModule.cs"
+#line 1039 "MatrixModule.cs"
                             {
-#line 1044 "MatrixModule.cs"
-#line 1044 "MatrixModule.cs"
+#line 1040 "MatrixModule.cs"
+#line 1040 "MatrixModule.cs"
                                 float* csharp2cuda_temp_395 = &((term)[index]);
-#line 1044 "MatrixModule.cs"
+#line 1040 "MatrixModule.cs"
                                 float csharp2cuda_temp_396 = (temporary)[index];
                                 (*(csharp2cuda_temp_395) = __fmul_rn(csharp2cuda_temp_396, order_scale));
-#line 1045 "MatrixModule.cs"
-#line 1045 "MatrixModule.cs"
+#line 1041 "MatrixModule.cs"
+#line 1041 "MatrixModule.cs"
                                 float* csharp2cuda_temp_397 = &((result)[index]);
-#line 1045 "MatrixModule.cs"
+#line 1041 "MatrixModule.cs"
                                 float csharp2cuda_temp_398 = *(csharp2cuda_temp_397);
-#line 1045 "MatrixModule.cs"
+#line 1041 "MatrixModule.cs"
                                 float csharp2cuda_temp_399 = (term)[index];
                                 (*(csharp2cuda_temp_397) = __fadd_rn(csharp2cuda_temp_398, csharp2cuda_temp_399));
                             }
-#line 1042 "MatrixModule.cs"
+#line 1038 "MatrixModule.cs"
                             int* csharp2cuda_temp_394 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_394));
                         }
                     }
                 }
-#line 1038 "MatrixModule.cs"
+#line 1034 "MatrixModule.cs"
                 int* csharp2cuda_temp_393 = &(order);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_393));
             }
         }
-#line 1048 "MatrixModule.cs"
+#line 1044 "MatrixModule.cs"
         {
-#line 1048 "MatrixModule.cs"
+#line 1044 "MatrixModule.cs"
             int iteration = 0;
             while (true)
             {
                 if (!(((iteration) < (scaling))))
                     break;
-#line 1049 "MatrixModule.cs"
+#line 1045 "MatrixModule.cs"
                 {
-#line 1050 "MatrixModule.cs"
+#line 1046 "MatrixModule.cs"
                     mathblocks_matrix_multiply_square(result, result, size, temporary);
-#line 1051 "MatrixModule.cs"
+#line 1047 "MatrixModule.cs"
                     mathblocks_matrix_copy(temporary, result, count);
                 }
-#line 1048 "MatrixModule.cs"
+#line 1044 "MatrixModule.cs"
                 int* csharp2cuda_temp_400 = &(iteration);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_400));
             }
         }
-#line 1053 "MatrixModule.cs"
+#line 1049 "MatrixModule.cs"
         {
-#line 1053 "MatrixModule.cs"
+#line 1049 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 1054 "MatrixModule.cs"
-#line 1054 "MatrixModule.cs"
+#line 1050 "MatrixModule.cs"
+#line 1050 "MatrixModule.cs"
                 float csharp2cuda_temp_402 = (result)[index];
                 if ((!(isfinite(csharp2cuda_temp_402))))
                 {
-#line 1054 "MatrixModule.cs"
-#line 1054 "MatrixModule.cs"
+#line 1050 "MatrixModule.cs"
+#line 1050 "MatrixModule.cs"
                     int* csharp2cuda_temp_403 = &((output)->valid);
                     (*(csharp2cuda_temp_403) = 0);
                 }
-#line 1053 "MatrixModule.cs"
+#line 1049 "MatrixModule.cs"
                 int* csharp2cuda_temp_401 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_401));
             }
         }
-#line 1055 "MatrixModule.cs"
+#line 1051 "MatrixModule.cs"
         return;
     }
-#line 1058 "MatrixModule.cs"
+#line 1054 "MatrixModule.cs"
     if (((opcode) == (28)))
-#line 1059 "MatrixModule.cs"
+#line 1055 "MatrixModule.cs"
     {
-#line 1060 "MatrixModule.cs"
+#line 1056 "MatrixModule.cs"
         int exponent = 0;
-#line 1061 "MatrixModule.cs"
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         int csharp2cuda_temp_404 = (first)->rows;
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         int csharp2cuda_temp_405 = (first)->columns;
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         bool csharp2cuda_temp_406;
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         if (!(((csharp2cuda_temp_404) != (csharp2cuda_temp_405))))
         {
-#line 1062 "MatrixModule.cs"
+#line 1058 "MatrixModule.cs"
             float csharp2cuda_temp_407 = (second)->scalar_value;
-#line 1062 "MatrixModule.cs"
+#line 1058 "MatrixModule.cs"
             int* csharp2cuda_temp_408 = &(exponent);
-#line 1062 "MatrixModule.cs"
+#line 1058 "MatrixModule.cs"
             bool csharp2cuda_temp_409 = mathblocks_nonnegative_integer(csharp2cuda_temp_407, csharp2cuda_temp_408);
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
             csharp2cuda_temp_406 = (!(csharp2cuda_temp_409));
         }
         else
         {
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
             csharp2cuda_temp_406 = true;
         }
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         bool csharp2cuda_temp_410;
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
         if (!(csharp2cuda_temp_406))
         {
-#line 1063 "MatrixModule.cs"
+#line 1059 "MatrixModule.cs"
             bool csharp2cuda_temp_411;
-#line 1063 "MatrixModule.cs"
+#line 1059 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1063 "MatrixModule.cs"
+#line 1059 "MatrixModule.cs"
                 int csharp2cuda_temp_412 = (first)->count;
-#line 1063 "MatrixModule.cs"
+#line 1059 "MatrixModule.cs"
                 csharp2cuda_temp_411 = ((csharp2cuda_temp_412) > (0));
             }
             else
             {
-#line 1063 "MatrixModule.cs"
+#line 1059 "MatrixModule.cs"
                 csharp2cuda_temp_411 = false;
             }
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
             csharp2cuda_temp_410 = csharp2cuda_temp_411;
         }
         else
         {
-#line 1061 "MatrixModule.cs"
+#line 1057 "MatrixModule.cs"
             csharp2cuda_temp_410 = true;
         }
         if (csharp2cuda_temp_410)
-#line 1064 "MatrixModule.cs"
+#line 1060 "MatrixModule.cs"
         {
-#line 1065 "MatrixModule.cs"
-#line 1065 "MatrixModule.cs"
+#line 1061 "MatrixModule.cs"
+#line 1061 "MatrixModule.cs"
             int* csharp2cuda_temp_413 = &((output)->valid);
             (*(csharp2cuda_temp_413) = 0);
-#line 1066 "MatrixModule.cs"
+#line 1062 "MatrixModule.cs"
             return;
         }
-#line 1068 "MatrixModule.cs"
+#line 1064 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1069 "MatrixModule.cs"
+#line 1065 "MatrixModule.cs"
         int count = (first)->count;
-#line 1070 "MatrixModule.cs"
-#line 1070 "MatrixModule.cs"
+#line 1066 "MatrixModule.cs"
+#line 1066 "MatrixModule.cs"
         bool csharp2cuda_temp_414 = mathblocks_matrix_shape(output, size, size);
         if ((!(csharp2cuda_temp_414)))
         {
-#line 1071 "MatrixModule.cs"
+#line 1067 "MatrixModule.cs"
             return;
         }
-#line 1072 "MatrixModule.cs"
+#line 1068 "MatrixModule.cs"
         float* power = scratch;
-#line 1073 "MatrixModule.cs"
+#line 1069 "MatrixModule.cs"
         float* temporary = csharp2cuda_pointer_add(scratch, count);
-#line 1074 "MatrixModule.cs"
+#line 1070 "MatrixModule.cs"
         mathblocks_matrix_copy(a, power, count);
-#line 1075 "MatrixModule.cs"
+#line 1071 "MatrixModule.cs"
         {
-#line 1075 "MatrixModule.cs"
+#line 1071 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 1076 "MatrixModule.cs"
-#line 1076 "MatrixModule.cs"
+#line 1072 "MatrixModule.cs"
+#line 1072 "MatrixModule.cs"
                 float* csharp2cuda_temp_416 = &((result)[index]);
                 (*(csharp2cuda_temp_416) = 0.0f);
-#line 1075 "MatrixModule.cs"
+#line 1071 "MatrixModule.cs"
                 int* csharp2cuda_temp_415 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_415));
             }
         }
-#line 1077 "MatrixModule.cs"
+#line 1073 "MatrixModule.cs"
         {
-#line 1077 "MatrixModule.cs"
+#line 1073 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1078 "MatrixModule.cs"
-#line 1078 "MatrixModule.cs"
+#line 1074 "MatrixModule.cs"
+#line 1074 "MatrixModule.cs"
                 float* csharp2cuda_temp_418 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(index, size), index)]);
                 (*(csharp2cuda_temp_418) = 1.0f);
-#line 1077 "MatrixModule.cs"
+#line 1073 "MatrixModule.cs"
                 int* csharp2cuda_temp_417 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_417));
             }
         }
-#line 1079 "MatrixModule.cs"
+#line 1075 "MatrixModule.cs"
         while (true)
         {
             if (!(((exponent) > (0))))
                 break;
-#line 1080 "MatrixModule.cs"
+#line 1076 "MatrixModule.cs"
             {
-#line 1081 "MatrixModule.cs"
+#line 1077 "MatrixModule.cs"
                 if (((csharp2cuda_i32_and(exponent, 1)) != (0)))
-#line 1082 "MatrixModule.cs"
+#line 1078 "MatrixModule.cs"
                 {
-#line 1083 "MatrixModule.cs"
+#line 1079 "MatrixModule.cs"
                     mathblocks_matrix_multiply_square(result, power, size, temporary);
-#line 1084 "MatrixModule.cs"
+#line 1080 "MatrixModule.cs"
                     mathblocks_matrix_copy(temporary, result, count);
                 }
-#line 1086 "MatrixModule.cs"
-#line 1086 "MatrixModule.cs"
+#line 1082 "MatrixModule.cs"
+#line 1082 "MatrixModule.cs"
                 int* csharp2cuda_temp_419 = &(exponent);
-#line 1086 "MatrixModule.cs"
+#line 1082 "MatrixModule.cs"
                 int csharp2cuda_temp_420 = *(csharp2cuda_temp_419);
                 (*(csharp2cuda_temp_419) = csharp2cuda_i32_shr(csharp2cuda_temp_420, 1));
-#line 1087 "MatrixModule.cs"
+#line 1083 "MatrixModule.cs"
                 if (((exponent) > (0)))
-#line 1088 "MatrixModule.cs"
+#line 1084 "MatrixModule.cs"
                 {
-#line 1089 "MatrixModule.cs"
+#line 1085 "MatrixModule.cs"
                     mathblocks_matrix_multiply_square(power, power, size, temporary);
-#line 1090 "MatrixModule.cs"
+#line 1086 "MatrixModule.cs"
                     mathblocks_matrix_copy(temporary, power, count);
                 }
             }
         }
-#line 1093 "MatrixModule.cs"
+#line 1089 "MatrixModule.cs"
         {
-#line 1093 "MatrixModule.cs"
+#line 1089 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 1094 "MatrixModule.cs"
-#line 1094 "MatrixModule.cs"
+#line 1090 "MatrixModule.cs"
+#line 1090 "MatrixModule.cs"
                 float csharp2cuda_temp_422 = (result)[index];
                 if ((!(isfinite(csharp2cuda_temp_422))))
                 {
-#line 1094 "MatrixModule.cs"
-#line 1094 "MatrixModule.cs"
+#line 1090 "MatrixModule.cs"
+#line 1090 "MatrixModule.cs"
                     int* csharp2cuda_temp_423 = &((output)->valid);
                     (*(csharp2cuda_temp_423) = 0);
                 }
-#line 1093 "MatrixModule.cs"
+#line 1089 "MatrixModule.cs"
                 int* csharp2cuda_temp_421 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_421));
             }
         }
-#line 1095 "MatrixModule.cs"
+#line 1091 "MatrixModule.cs"
         return;
     }
-#line 1098 "MatrixModule.cs"
+#line 1094 "MatrixModule.cs"
     if (((opcode) == (29)))
-#line 1099 "MatrixModule.cs"
+#line 1095 "MatrixModule.cs"
     {
-#line 1100 "MatrixModule.cs"
+#line 1096 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1101 "MatrixModule.cs"
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
         int csharp2cuda_temp_424 = (first)->columns;
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
         bool csharp2cuda_temp_425;
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_424))))
         {
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
             bool csharp2cuda_temp_426;
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
                 int csharp2cuda_temp_427 = (first)->count;
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
                 csharp2cuda_temp_426 = ((csharp2cuda_temp_427) > (0));
             }
             else
             {
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
                 csharp2cuda_temp_426 = false;
             }
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
             csharp2cuda_temp_425 = csharp2cuda_temp_426;
         }
         else
         {
-#line 1101 "MatrixModule.cs"
+#line 1097 "MatrixModule.cs"
             csharp2cuda_temp_425 = true;
         }
         if (csharp2cuda_temp_425)
-#line 1102 "MatrixModule.cs"
+#line 1098 "MatrixModule.cs"
         {
-#line 1103 "MatrixModule.cs"
-#line 1103 "MatrixModule.cs"
+#line 1099 "MatrixModule.cs"
+#line 1099 "MatrixModule.cs"
             int* csharp2cuda_temp_428 = &((output)->valid);
             (*(csharp2cuda_temp_428) = 0);
-#line 1104 "MatrixModule.cs"
+#line 1100 "MatrixModule.cs"
             return;
         }
-#line 1106 "MatrixModule.cs"
-#line 1106 "MatrixModule.cs"
+#line 1102 "MatrixModule.cs"
+#line 1102 "MatrixModule.cs"
         bool csharp2cuda_temp_429 = mathblocks_matrix_shape(output, size, size);
         if ((!(csharp2cuda_temp_429)))
         {
-#line 1107 "MatrixModule.cs"
+#line 1103 "MatrixModule.cs"
             return;
         }
-#line 1108 "MatrixModule.cs"
+#line 1104 "MatrixModule.cs"
         float* augmented = scratch;
-#line 1109 "MatrixModule.cs"
+#line 1105 "MatrixModule.cs"
         float* solution = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(size, csharp2cuda_i32_add(size, 1)));
-#line 1110 "MatrixModule.cs"
+#line 1106 "MatrixModule.cs"
         {
-#line 1110 "MatrixModule.cs"
+#line 1106 "MatrixModule.cs"
             int column = 0;
             while (true)
             {
                 if (!(((column) < (size))))
                     break;
-#line 1111 "MatrixModule.cs"
+#line 1107 "MatrixModule.cs"
                 {
-#line 1112 "MatrixModule.cs"
-#line 1112 "MatrixModule.cs"
+#line 1108 "MatrixModule.cs"
+#line 1108 "MatrixModule.cs"
                     bool csharp2cuda_temp_431 = mathblocks_matrix_try_solve_basis(a, size, column, augmented, solution);
                     if ((!(csharp2cuda_temp_431)))
-#line 1113 "MatrixModule.cs"
+#line 1109 "MatrixModule.cs"
                     {
-#line 1114 "MatrixModule.cs"
-#line 1114 "MatrixModule.cs"
+#line 1110 "MatrixModule.cs"
+#line 1110 "MatrixModule.cs"
                         int* csharp2cuda_temp_432 = &((output)->valid);
                         (*(csharp2cuda_temp_432) = 0);
-#line 1115 "MatrixModule.cs"
+#line 1111 "MatrixModule.cs"
                         return;
                     }
-#line 1117 "MatrixModule.cs"
+#line 1113 "MatrixModule.cs"
                     {
-#line 1117 "MatrixModule.cs"
+#line 1113 "MatrixModule.cs"
                         int row = 0;
                         while (true)
                         {
                             if (!(((row) < (size))))
                                 break;
-#line 1118 "MatrixModule.cs"
-#line 1118 "MatrixModule.cs"
+#line 1114 "MatrixModule.cs"
+#line 1114 "MatrixModule.cs"
                             float* csharp2cuda_temp_434 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)]);
-#line 1118 "MatrixModule.cs"
+#line 1114 "MatrixModule.cs"
                             float csharp2cuda_temp_435 = (solution)[row];
                             (*(csharp2cuda_temp_434) = csharp2cuda_temp_435);
-#line 1117 "MatrixModule.cs"
+#line 1113 "MatrixModule.cs"
                             int* csharp2cuda_temp_433 = &(row);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_433));
                         }
                     }
                 }
-#line 1110 "MatrixModule.cs"
+#line 1106 "MatrixModule.cs"
                 int* csharp2cuda_temp_430 = &(column);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_430));
             }
         }
-#line 1120 "MatrixModule.cs"
+#line 1116 "MatrixModule.cs"
         return;
     }
-#line 1123 "MatrixModule.cs"
+#line 1119 "MatrixModule.cs"
     if (((opcode) == (30)))
-#line 1124 "MatrixModule.cs"
+#line 1120 "MatrixModule.cs"
     {
-#line 1126 "MatrixModule.cs"
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         int csharp2cuda_temp_436 = (first)->rows;
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         int csharp2cuda_temp_437 = (first)->columns;
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         bool csharp2cuda_temp_438;
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         if (((csharp2cuda_temp_436) == (csharp2cuda_temp_437)))
         {
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
             int csharp2cuda_temp_439 = (first)->rows;
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
             csharp2cuda_temp_438 = ((csharp2cuda_temp_439) > (0));
         }
         else
         {
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
             csharp2cuda_temp_438 = false;
         }
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         bool csharp2cuda_temp_440;
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
         if (csharp2cuda_temp_438)
         {
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
             csharp2cuda_temp_440 = ((((void*)(scratch))) == (((void*)(nullptr))));
         }
         else
         {
-#line 1126 "MatrixModule.cs"
+#line 1122 "MatrixModule.cs"
             csharp2cuda_temp_440 = false;
         }
         if (csharp2cuda_temp_440)
-#line 1127 "MatrixModule.cs"
+#line 1123 "MatrixModule.cs"
         {
-#line 1128 "MatrixModule.cs"
-#line 1128 "MatrixModule.cs"
+#line 1124 "MatrixModule.cs"
+#line 1124 "MatrixModule.cs"
             int* csharp2cuda_temp_441 = &((output)->valid);
             (*(csharp2cuda_temp_441) = 0);
-#line 1129 "MatrixModule.cs"
+#line 1125 "MatrixModule.cs"
             return;
         }
-#line 1131 "MatrixModule.cs"
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
         int* csharp2cuda_temp_442 = &((output)->boolean_value);
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
         int csharp2cuda_temp_443 = (first)->rows;
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
         int csharp2cuda_temp_444 = (first)->columns;
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
         bool csharp2cuda_temp_445;
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
         if (((csharp2cuda_temp_443) == (csharp2cuda_temp_444)))
         {
-#line 1132 "MatrixModule.cs"
+#line 1128 "MatrixModule.cs"
             int csharp2cuda_temp_446 = (first)->rows;
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
             csharp2cuda_temp_445 = mathblocks_matrix_is_positive_definite(a, csharp2cuda_temp_446, scratch);
         }
         else
         {
-#line 1131 "MatrixModule.cs"
+#line 1127 "MatrixModule.cs"
             csharp2cuda_temp_445 = false;
         }
         (*(csharp2cuda_temp_442) = csharp2cuda_temp_445);
-#line 1133 "MatrixModule.cs"
+#line 1129 "MatrixModule.cs"
         return;
     }
-#line 1136 "MatrixModule.cs"
+#line 1132 "MatrixModule.cs"
     if (((opcode) == (31)))
-#line 1137 "MatrixModule.cs"
+#line 1133 "MatrixModule.cs"
     {
-#line 1138 "MatrixModule.cs"
-#line 1138 "MatrixModule.cs"
+#line 1134 "MatrixModule.cs"
+#line 1134 "MatrixModule.cs"
         int* csharp2cuda_temp_447 = &((output)->boolean_value);
-#line 1138 "MatrixModule.cs"
+#line 1134 "MatrixModule.cs"
         int csharp2cuda_temp_448 = (first)->rows;
-#line 1138 "MatrixModule.cs"
+#line 1134 "MatrixModule.cs"
         int csharp2cuda_temp_449 = (first)->columns;
-#line 1138 "MatrixModule.cs"
+#line 1134 "MatrixModule.cs"
         int csharp2cuda_temp_450 = mathblocks_matrix_is_symmetric(a, csharp2cuda_temp_448, csharp2cuda_temp_449);
         (*(csharp2cuda_temp_447) = csharp2cuda_temp_450);
-#line 1139 "MatrixModule.cs"
+#line 1135 "MatrixModule.cs"
         return;
     }
-#line 1142 "MatrixModule.cs"
+#line 1138 "MatrixModule.cs"
     if (((opcode) == (32)))
-#line 1143 "MatrixModule.cs"
+#line 1139 "MatrixModule.cs"
     {
-#line 1144 "MatrixModule.cs"
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
         int csharp2cuda_temp_451 = (first)->rows;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
         bool csharp2cuda_temp_452;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
         if (!(((csharp2cuda_temp_451) > (mathblocks_limit_totally_nonnegative_size()))))
         {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             int csharp2cuda_temp_453 = (first)->columns;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             csharp2cuda_temp_452 = ((csharp2cuda_temp_453) > (mathblocks_limit_totally_nonnegative_size()));
         }
         else
         {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             csharp2cuda_temp_452 = true;
         }
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
         bool csharp2cuda_temp_454;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
         if (!(csharp2cuda_temp_452))
         {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             bool csharp2cuda_temp_455;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
                 int csharp2cuda_temp_456 = (first)->count;
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
                 csharp2cuda_temp_455 = ((csharp2cuda_temp_456) > (0));
             }
             else
             {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
                 csharp2cuda_temp_455 = false;
             }
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             csharp2cuda_temp_454 = csharp2cuda_temp_455;
         }
         else
         {
-#line 1144 "MatrixModule.cs"
+#line 1140 "MatrixModule.cs"
             csharp2cuda_temp_454 = true;
         }
         if (csharp2cuda_temp_454)
-#line 1145 "MatrixModule.cs"
+#line 1141 "MatrixModule.cs"
         {
-#line 1146 "MatrixModule.cs"
-#line 1146 "MatrixModule.cs"
+#line 1142 "MatrixModule.cs"
+#line 1142 "MatrixModule.cs"
             int* csharp2cuda_temp_457 = &((output)->valid);
             (*(csharp2cuda_temp_457) = 0);
-#line 1147 "MatrixModule.cs"
+#line 1143 "MatrixModule.cs"
             return;
         }
-#line 1149 "MatrixModule.cs"
+#line 1145 "MatrixModule.cs"
         float* submatrix = scratch;
-#line 1150 "MatrixModule.cs"
+#line 1146 "MatrixModule.cs"
         int csharp2cuda_temp_458 = (first)->count;
-#line 1150 "MatrixModule.cs"
+#line 1146 "MatrixModule.cs"
         float* work = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_458);
-#line 1151 "MatrixModule.cs"
-#line 1151 "MatrixModule.cs"
+#line 1147 "MatrixModule.cs"
+#line 1147 "MatrixModule.cs"
         int* csharp2cuda_temp_459 = &((output)->boolean_value);
         (*(csharp2cuda_temp_459) = 1);
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
         {
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
             int order = 1;
             while (true)
             {
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
                 bool csharp2cuda_temp_461 = (output)->boolean_value;
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
                 bool csharp2cuda_temp_462;
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
                 if (csharp2cuda_temp_461)
                 {
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                     int csharp2cuda_temp_463 = (first)->rows;
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                     int csharp2cuda_temp_464 = (first)->columns;
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                     int csharp2cuda_temp_465;
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                     if (((csharp2cuda_temp_463) < (csharp2cuda_temp_464)))
                     {
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                         csharp2cuda_temp_465 = (first)->rows;
                     }
                     else
                     {
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                         csharp2cuda_temp_465 = (first)->columns;
                     }
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
                     csharp2cuda_temp_462 = ((order) <= (csharp2cuda_temp_465));
                 }
                 else
                 {
-#line 1152 "MatrixModule.cs"
+#line 1148 "MatrixModule.cs"
                     csharp2cuda_temp_462 = false;
                 }
                 if (!(csharp2cuda_temp_462))
                     break;
-#line 1154 "MatrixModule.cs"
+#line 1150 "MatrixModule.cs"
                 {
-#line 1155 "MatrixModule.cs"
+#line 1151 "MatrixModule.cs"
                     int csharp2cuda_temp_466 = (first)->rows;
-#line 1155 "MatrixModule.cs"
+#line 1151 "MatrixModule.cs"
                     int row_limit = csharp2cuda_i32_shl(1, csharp2cuda_temp_466);
-#line 1156 "MatrixModule.cs"
+#line 1152 "MatrixModule.cs"
                     int csharp2cuda_temp_467 = (first)->columns;
-#line 1156 "MatrixModule.cs"
+#line 1152 "MatrixModule.cs"
                     int column_limit = csharp2cuda_i32_shl(1, csharp2cuda_temp_467);
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                     {
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                         int row_mask = 1;
                         while (true)
                         {
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                             bool csharp2cuda_temp_469 = (output)->boolean_value;
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                             bool csharp2cuda_temp_470;
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                             if (csharp2cuda_temp_469)
                             {
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                                 csharp2cuda_temp_470 = ((row_mask) < (row_limit));
                             }
                             else
                             {
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                                 csharp2cuda_temp_470 = false;
                             }
                             if (!(csharp2cuda_temp_470))
                                 break;
-#line 1158 "MatrixModule.cs"
+#line 1154 "MatrixModule.cs"
                             {
-#line 1159 "MatrixModule.cs"
+#line 1155 "MatrixModule.cs"
                                 if (((mathblocks_pop_count(row_mask)) != (order)))
                                 {
-#line 1160 "MatrixModule.cs"
+#line 1156 "MatrixModule.cs"
                                     goto csharp2cuda_for_continue_42;
                                 }
-#line 1161 "MatrixModule.cs"
+#line 1157 "MatrixModule.cs"
                                 {
-#line 1161 "MatrixModule.cs"
+#line 1157 "MatrixModule.cs"
                                     int column_mask = 1;
                                     while (true)
                                     {
                                         if (!(((column_mask) < (column_limit))))
                                             break;
-#line 1162 "MatrixModule.cs"
+#line 1158 "MatrixModule.cs"
                                         {
-#line 1163 "MatrixModule.cs"
+#line 1159 "MatrixModule.cs"
                                             if (((mathblocks_pop_count(column_mask)) != (order)))
                                             {
-#line 1164 "MatrixModule.cs"
+#line 1160 "MatrixModule.cs"
                                                 goto csharp2cuda_for_continue_41;
                                             }
-#line 1165 "MatrixModule.cs"
-#line 1167 "MatrixModule.cs"
+#line 1161 "MatrixModule.cs"
+#line 1163 "MatrixModule.cs"
                                             int csharp2cuda_temp_472 = (first)->columns;
                                             mathblocks_matrix_submatrix_from_masks(a, csharp2cuda_temp_472, row_mask, column_mask, order, submatrix);
-#line 1172 "MatrixModule.cs"
-#line 1172 "MatrixModule.cs"
+#line 1168 "MatrixModule.cs"
+#line 1168 "MatrixModule.cs"
                                             float csharp2cuda_temp_473 = mathblocks_matrix_determinant(submatrix, order, work);
                                             if (((csharp2cuda_temp_473) < (0.0f)))
-#line 1173 "MatrixModule.cs"
+#line 1169 "MatrixModule.cs"
                                             {
-#line 1174 "MatrixModule.cs"
-#line 1174 "MatrixModule.cs"
+#line 1170 "MatrixModule.cs"
+#line 1170 "MatrixModule.cs"
                                                 int* csharp2cuda_temp_474 = &((output)->boolean_value);
                                                 (*(csharp2cuda_temp_474) = 0);
-#line 1175 "MatrixModule.cs"
+#line 1171 "MatrixModule.cs"
                                                 break;
                                             }
                                         }
                                         csharp2cuda_for_continue_41:
-#line 1161 "MatrixModule.cs"
+#line 1157 "MatrixModule.cs"
                                         int* csharp2cuda_temp_471 = &(column_mask);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_471));
                                     }
                                 }
                             }
                             csharp2cuda_for_continue_42:
-#line 1157 "MatrixModule.cs"
+#line 1153 "MatrixModule.cs"
                             int* csharp2cuda_temp_468 = &(row_mask);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_468));
                         }
                     }
                 }
-#line 1153 "MatrixModule.cs"
+#line 1149 "MatrixModule.cs"
                 int* csharp2cuda_temp_460 = &(order);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_460));
             }
         }
-#line 1180 "MatrixModule.cs"
+#line 1176 "MatrixModule.cs"
         return;
     }
-#line 1183 "MatrixModule.cs"
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
     bool csharp2cuda_temp_475;
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
     if (!(((opcode) == (33))))
     {
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
         csharp2cuda_temp_475 = ((opcode) == (40));
     }
     else
     {
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
         csharp2cuda_temp_475 = true;
     }
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
     bool csharp2cuda_temp_476;
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
     if (!(csharp2cuda_temp_475))
     {
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
         csharp2cuda_temp_476 = ((opcode) == (43));
     }
     else
     {
-#line 1183 "MatrixModule.cs"
+#line 1179 "MatrixModule.cs"
         csharp2cuda_temp_476 = true;
     }
     if (csharp2cuda_temp_476)
-#line 1184 "MatrixModule.cs"
+#line 1180 "MatrixModule.cs"
     {
-#line 1185 "MatrixModule.cs"
+#line 1181 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1187 "MatrixModule.cs"
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
         int csharp2cuda_temp_477 = (first)->columns;
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
         bool csharp2cuda_temp_478;
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_477))))
         {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             bool csharp2cuda_temp_479;
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             if (((opcode) != (43)))
             {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
                 csharp2cuda_temp_479 = ((size) == (0));
             }
             else
             {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
                 csharp2cuda_temp_479 = false;
             }
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             csharp2cuda_temp_478 = csharp2cuda_temp_479;
         }
         else
         {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             csharp2cuda_temp_478 = true;
         }
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
         bool csharp2cuda_temp_480;
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
         if (!(csharp2cuda_temp_478))
         {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             bool csharp2cuda_temp_481;
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
                 csharp2cuda_temp_481 = ((size) > (0));
             }
             else
             {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
                 csharp2cuda_temp_481 = false;
             }
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             csharp2cuda_temp_480 = csharp2cuda_temp_481;
         }
         else
         {
-#line 1187 "MatrixModule.cs"
+#line 1183 "MatrixModule.cs"
             csharp2cuda_temp_480 = true;
         }
         if (csharp2cuda_temp_480)
-#line 1188 "MatrixModule.cs"
+#line 1184 "MatrixModule.cs"
         {
-#line 1189 "MatrixModule.cs"
-#line 1189 "MatrixModule.cs"
+#line 1185 "MatrixModule.cs"
+#line 1185 "MatrixModule.cs"
             int* csharp2cuda_temp_482 = &((output)->valid);
             (*(csharp2cuda_temp_482) = 0);
-#line 1190 "MatrixModule.cs"
+#line 1186 "MatrixModule.cs"
             return;
         }
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
         float* csharp2cuda_temp_483;
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
         if (((opcode) == (43)))
         {
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
             csharp2cuda_temp_483 = result;
         }
         else
         {
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
             int csharp2cuda_temp_484 = (first)->count;
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
             csharp2cuda_temp_483 = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_484);
         }
-#line 1192 "MatrixModule.cs"
+#line 1188 "MatrixModule.cs"
         float* eigenvalues = csharp2cuda_temp_483;
-#line 1193 "MatrixModule.cs"
-#line 1193 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
         bool csharp2cuda_temp_485;
-#line 1193 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
         if (((opcode) == (43)))
         {
-#line 1193 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
             bool csharp2cuda_temp_486 = mathblocks_matrix_is_symmetric(a, size, size);
-#line 1193 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
             csharp2cuda_temp_485 = (!(csharp2cuda_temp_486));
         }
         else
         {
-#line 1193 "MatrixModule.cs"
+#line 1189 "MatrixModule.cs"
             csharp2cuda_temp_485 = false;
         }
         if (csharp2cuda_temp_485)
-#line 1194 "MatrixModule.cs"
+#line 1190 "MatrixModule.cs"
         {
-#line 1195 "MatrixModule.cs"
-#line 1195 "MatrixModule.cs"
+#line 1191 "MatrixModule.cs"
+#line 1191 "MatrixModule.cs"
             int* csharp2cuda_temp_487 = &((output)->valid);
             (*(csharp2cuda_temp_487) = 0);
-#line 1196 "MatrixModule.cs"
+#line 1192 "MatrixModule.cs"
             return;
         }
-#line 1198 "MatrixModule.cs"
-#line 1198 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
         bool csharp2cuda_temp_488;
-#line 1198 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
         if (((opcode) == (43)))
         {
-#line 1198 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
             bool csharp2cuda_temp_489 = mathblocks_set_vector_shape(output, size, thread);
-#line 1198 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
             csharp2cuda_temp_488 = (!(csharp2cuda_temp_489));
         }
         else
         {
-#line 1198 "MatrixModule.cs"
+#line 1194 "MatrixModule.cs"
             csharp2cuda_temp_488 = false;
         }
         if (csharp2cuda_temp_488)
         {
-#line 1199 "MatrixModule.cs"
+#line 1195 "MatrixModule.cs"
             return;
         }
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
         int csharp2cuda_temp_490 = (first)->count;
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
         int csharp2cuda_temp_491;
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
         if (((opcode) == (43)))
         {
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
             csharp2cuda_temp_491 = 0;
         }
         else
         {
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
             csharp2cuda_temp_491 = size;
         }
-#line 1200 "MatrixModule.cs"
+#line 1196 "MatrixModule.cs"
         bool converged = mathblocks_matrix_symmetric_eigenvalues(a, size, scratch, eigenvalues, csharp2cuda_pointer_add(csharp2cuda_pointer_add(scratch, csharp2cuda_temp_490), csharp2cuda_temp_491));
-#line 1201 "MatrixModule.cs"
+#line 1197 "MatrixModule.cs"
         if ((!(converged)))
-#line 1202 "MatrixModule.cs"
+#line 1198 "MatrixModule.cs"
         {
-#line 1203 "MatrixModule.cs"
+#line 1199 "MatrixModule.cs"
             mathblocks_nonconvergence_record_matrix(opcode);
-#line 1204 "MatrixModule.cs"
+#line 1200 "MatrixModule.cs"
             if (((mathblocks_limit_jacobi_policy()) == (1)))
-#line 1205 "MatrixModule.cs"
+#line 1201 "MatrixModule.cs"
             {
-#line 1206 "MatrixModule.cs"
-#line 1206 "MatrixModule.cs"
+#line 1202 "MatrixModule.cs"
+#line 1202 "MatrixModule.cs"
                 int* csharp2cuda_temp_492 = &((output)->valid);
                 (*(csharp2cuda_temp_492) = 0);
-#line 1207 "MatrixModule.cs"
+#line 1203 "MatrixModule.cs"
                 return;
             }
         }
-#line 1210 "MatrixModule.cs"
+#line 1206 "MatrixModule.cs"
         if (((opcode) == (33)))
         {
-#line 1210 "MatrixModule.cs"
-#line 1210 "MatrixModule.cs"
+#line 1206 "MatrixModule.cs"
+#line 1206 "MatrixModule.cs"
             float* csharp2cuda_temp_493 = &((output)->scalar_value);
-#line 1210 "MatrixModule.cs"
+#line 1206 "MatrixModule.cs"
             float csharp2cuda_temp_494 = (eigenvalues)[csharp2cuda_i32_sub(size, 1)];
             (*(csharp2cuda_temp_493) = csharp2cuda_temp_494);
         }
         else
         {
-#line 1211 "MatrixModule.cs"
+#line 1207 "MatrixModule.cs"
             if (((opcode) == (40)))
             {
-#line 1211 "MatrixModule.cs"
-#line 1211 "MatrixModule.cs"
+#line 1207 "MatrixModule.cs"
+#line 1207 "MatrixModule.cs"
                 float* csharp2cuda_temp_495 = &((output)->scalar_value);
-#line 1211 "MatrixModule.cs"
+#line 1207 "MatrixModule.cs"
                 float csharp2cuda_temp_496 = (eigenvalues)[0];
                 (*(csharp2cuda_temp_495) = csharp2cuda_temp_496);
             }
         }
-#line 1212 "MatrixModule.cs"
+#line 1208 "MatrixModule.cs"
         if (((opcode) == (43)))
-#line 1213 "MatrixModule.cs"
+#line 1209 "MatrixModule.cs"
         {
-#line 1214 "MatrixModule.cs"
+#line 1210 "MatrixModule.cs"
             {
-#line 1214 "MatrixModule.cs"
+#line 1210 "MatrixModule.cs"
                 int index = 0;
                 while (true)
                 {
                     if (!(((index) < (size))))
                         break;
-#line 1215 "MatrixModule.cs"
-#line 1215 "MatrixModule.cs"
+#line 1211 "MatrixModule.cs"
+#line 1211 "MatrixModule.cs"
                     float csharp2cuda_temp_498 = (eigenvalues)[index];
                     if ((!(isfinite(csharp2cuda_temp_498))))
                     {
-#line 1215 "MatrixModule.cs"
-#line 1215 "MatrixModule.cs"
+#line 1211 "MatrixModule.cs"
+#line 1211 "MatrixModule.cs"
                         int* csharp2cuda_temp_499 = &((output)->valid);
                         (*(csharp2cuda_temp_499) = 0);
                     }
-#line 1214 "MatrixModule.cs"
+#line 1210 "MatrixModule.cs"
                     int* csharp2cuda_temp_497 = &(index);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_497));
                 }
@@ -4560,1541 +4540,1541 @@ __device__ void mathblocks_matrix_dispatch(
         }
         else
         {
-#line 1217 "MatrixModule.cs"
-#line 1217 "MatrixModule.cs"
+#line 1213 "MatrixModule.cs"
+#line 1213 "MatrixModule.cs"
             float csharp2cuda_temp_500 = (output)->scalar_value;
             if ((!(isfinite(csharp2cuda_temp_500))))
-#line 1218 "MatrixModule.cs"
+#line 1214 "MatrixModule.cs"
             {
-#line 1220 "MatrixModule.cs"
-#line 1220 "MatrixModule.cs"
+#line 1216 "MatrixModule.cs"
+#line 1216 "MatrixModule.cs"
                 int* csharp2cuda_temp_501 = &((output)->valid);
                 (*(csharp2cuda_temp_501) = 0);
             }
         }
-#line 1222 "MatrixModule.cs"
+#line 1218 "MatrixModule.cs"
         return;
     }
-#line 1225 "MatrixModule.cs"
+#line 1221 "MatrixModule.cs"
     if (((opcode) == (34)))
-#line 1226 "MatrixModule.cs"
+#line 1222 "MatrixModule.cs"
     {
-#line 1227 "MatrixModule.cs"
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         int csharp2cuda_temp_502 = (first)->rows;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         int csharp2cuda_temp_503 = (first)->columns;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         bool csharp2cuda_temp_504;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         if (!(((csharp2cuda_temp_502) > (csharp2cuda_temp_503))))
         {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             int csharp2cuda_temp_505 = (first)->columns;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             csharp2cuda_temp_504 = ((csharp2cuda_temp_505) > (mathblocks_limit_maximal_minor_columns()));
         }
         else
         {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             csharp2cuda_temp_504 = true;
         }
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         bool csharp2cuda_temp_506;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
         if (!(csharp2cuda_temp_504))
         {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             bool csharp2cuda_temp_507;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
                 int csharp2cuda_temp_508 = (first)->count;
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
                 csharp2cuda_temp_507 = ((csharp2cuda_temp_508) > (0));
             }
             else
             {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
                 csharp2cuda_temp_507 = false;
             }
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             csharp2cuda_temp_506 = csharp2cuda_temp_507;
         }
         else
         {
-#line 1227 "MatrixModule.cs"
+#line 1223 "MatrixModule.cs"
             csharp2cuda_temp_506 = true;
         }
         if (csharp2cuda_temp_506)
-#line 1228 "MatrixModule.cs"
+#line 1224 "MatrixModule.cs"
         {
-#line 1229 "MatrixModule.cs"
-#line 1229 "MatrixModule.cs"
+#line 1225 "MatrixModule.cs"
+#line 1225 "MatrixModule.cs"
             int* csharp2cuda_temp_509 = &((output)->valid);
             (*(csharp2cuda_temp_509) = 0);
-#line 1230 "MatrixModule.cs"
+#line 1226 "MatrixModule.cs"
             return;
         }
-#line 1232 "MatrixModule.cs"
+#line 1228 "MatrixModule.cs"
         float* submatrix = scratch;
-#line 1233 "MatrixModule.cs"
+#line 1229 "MatrixModule.cs"
         int csharp2cuda_temp_510 = (first)->count;
-#line 1233 "MatrixModule.cs"
+#line 1229 "MatrixModule.cs"
         float* work = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_510);
-#line 1234 "MatrixModule.cs"
+#line 1230 "MatrixModule.cs"
         int csharp2cuda_temp_511 = (first)->rows;
-#line 1234 "MatrixModule.cs"
+#line 1230 "MatrixModule.cs"
         int row_mask = csharp2cuda_i32_sub(csharp2cuda_i32_shl(1, csharp2cuda_temp_511), 1);
-#line 1235 "MatrixModule.cs"
+#line 1231 "MatrixModule.cs"
         int csharp2cuda_temp_512 = (first)->columns;
-#line 1235 "MatrixModule.cs"
+#line 1231 "MatrixModule.cs"
         int limit = csharp2cuda_i32_shl(1, csharp2cuda_temp_512);
-#line 1236 "MatrixModule.cs"
+#line 1232 "MatrixModule.cs"
         int output_index = 0;
-#line 1239 "MatrixModule.cs"
+#line 1235 "MatrixModule.cs"
         int reversed_mask = csharp2cuda_i32_sub(limit, 1);
-#line 1241 "MatrixModule.cs"
+#line 1237 "MatrixModule.cs"
         while (true)
         {
             if (!(((reversed_mask) >= (0))))
                 break;
-#line 1242 "MatrixModule.cs"
+#line 1238 "MatrixModule.cs"
             {
-#line 1243 "MatrixModule.cs"
-#line 1243 "MatrixModule.cs"
+#line 1239 "MatrixModule.cs"
+#line 1239 "MatrixModule.cs"
                 int csharp2cuda_temp_513 = (first)->rows;
                 if (((mathblocks_pop_count(reversed_mask)) == (csharp2cuda_temp_513)))
-#line 1244 "MatrixModule.cs"
+#line 1240 "MatrixModule.cs"
                 {
-#line 1245 "MatrixModule.cs"
+#line 1241 "MatrixModule.cs"
                     int column_mask = 0;
-#line 1246 "MatrixModule.cs"
+#line 1242 "MatrixModule.cs"
                     {
-#line 1246 "MatrixModule.cs"
+#line 1242 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
-#line 1246 "MatrixModule.cs"
+#line 1242 "MatrixModule.cs"
                             int csharp2cuda_temp_515 = (first)->columns;
                             if (!(((column) < (csharp2cuda_temp_515))))
                                 break;
-#line 1247 "MatrixModule.cs"
+#line 1243 "MatrixModule.cs"
                             {
-#line 1248 "MatrixModule.cs"
+#line 1244 "MatrixModule.cs"
                                 if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(reversed_mask, column), 1)) != (0)))
                                 {
-#line 1249 "MatrixModule.cs"
-#line 1249 "MatrixModule.cs"
+#line 1245 "MatrixModule.cs"
+#line 1245 "MatrixModule.cs"
                                     int* csharp2cuda_temp_516 = &(column_mask);
-#line 1249 "MatrixModule.cs"
+#line 1245 "MatrixModule.cs"
                                     int csharp2cuda_temp_517 = *(csharp2cuda_temp_516);
-#line 1249 "MatrixModule.cs"
+#line 1245 "MatrixModule.cs"
                                     int csharp2cuda_temp_518 = (first)->columns;
                                     (*(csharp2cuda_temp_516) = csharp2cuda_i32_add(csharp2cuda_temp_517, csharp2cuda_i32_shl(1, csharp2cuda_i32_sub(csharp2cuda_i32_sub(csharp2cuda_temp_518, 1), column))));
                                 }
                             }
-#line 1246 "MatrixModule.cs"
+#line 1242 "MatrixModule.cs"
                             int* csharp2cuda_temp_514 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_514));
                         }
                     }
-#line 1251 "MatrixModule.cs"
-#line 1253 "MatrixModule.cs"
+#line 1247 "MatrixModule.cs"
+#line 1249 "MatrixModule.cs"
                     int csharp2cuda_temp_519 = (first)->columns;
-#line 1256 "MatrixModule.cs"
+#line 1252 "MatrixModule.cs"
                     int csharp2cuda_temp_520 = (first)->rows;
                     mathblocks_matrix_submatrix_from_masks(a, csharp2cuda_temp_519, row_mask, column_mask, csharp2cuda_temp_520, submatrix);
-#line 1260 "MatrixModule.cs"
+#line 1256 "MatrixModule.cs"
                     int csharp2cuda_temp_521 = (first)->rows;
-#line 1258 "MatrixModule.cs"
+#line 1254 "MatrixModule.cs"
                     float minor = mathblocks_matrix_determinant(submatrix, csharp2cuda_temp_521, work);
-#line 1263 "MatrixModule.cs"
+#line 1259 "MatrixModule.cs"
                     if (mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(output_index)), ((long long)(1)))))
                     {
-#line 1264 "MatrixModule.cs"
-#line 1264 "MatrixModule.cs"
+#line 1260 "MatrixModule.cs"
+#line 1260 "MatrixModule.cs"
                         float* csharp2cuda_temp_522 = &((result)[output_index]);
                         (*(csharp2cuda_temp_522) = minor);
                     }
-#line 1265 "MatrixModule.cs"
-#line 1265 "MatrixModule.cs"
+#line 1261 "MatrixModule.cs"
+#line 1261 "MatrixModule.cs"
                     int* csharp2cuda_temp_523 = &(output_index);
-#line 1265 "MatrixModule.cs"
+#line 1261 "MatrixModule.cs"
                     int csharp2cuda_temp_524 = *(csharp2cuda_temp_523);
                     (*(csharp2cuda_temp_523) = csharp2cuda_i32_add(csharp2cuda_temp_524, 1));
                 }
-#line 1267 "MatrixModule.cs"
-#line 1267 "MatrixModule.cs"
+#line 1263 "MatrixModule.cs"
+#line 1263 "MatrixModule.cs"
                 int* csharp2cuda_temp_525 = &(reversed_mask);
-#line 1267 "MatrixModule.cs"
+#line 1263 "MatrixModule.cs"
                 int csharp2cuda_temp_526 = *(csharp2cuda_temp_525);
                 (*(csharp2cuda_temp_525) = csharp2cuda_i32_sub(csharp2cuda_temp_526, 1));
             }
         }
-#line 1269 "MatrixModule.cs"
-#line 1269 "MatrixModule.cs"
+#line 1265 "MatrixModule.cs"
+#line 1265 "MatrixModule.cs"
         bool csharp2cuda_temp_527 = mathblocks_set_vector_shape(output, output_index, thread);
         if ((!(csharp2cuda_temp_527)))
         {
-#line 1270 "MatrixModule.cs"
+#line 1266 "MatrixModule.cs"
             return;
         }
-#line 1271 "MatrixModule.cs"
+#line 1267 "MatrixModule.cs"
         {
-#line 1271 "MatrixModule.cs"
+#line 1267 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (output_index))))
                     break;
-#line 1272 "MatrixModule.cs"
-#line 1272 "MatrixModule.cs"
+#line 1268 "MatrixModule.cs"
+#line 1268 "MatrixModule.cs"
                 float csharp2cuda_temp_529 = (result)[index];
                 if ((!(isfinite(csharp2cuda_temp_529))))
                 {
-#line 1272 "MatrixModule.cs"
-#line 1272 "MatrixModule.cs"
+#line 1268 "MatrixModule.cs"
+#line 1268 "MatrixModule.cs"
                     int* csharp2cuda_temp_530 = &((output)->valid);
                     (*(csharp2cuda_temp_530) = 0);
                 }
-#line 1271 "MatrixModule.cs"
+#line 1267 "MatrixModule.cs"
                 int* csharp2cuda_temp_528 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_528));
             }
         }
-#line 1273 "MatrixModule.cs"
+#line 1269 "MatrixModule.cs"
         return;
     }
-#line 1276 "MatrixModule.cs"
-#line 1276 "MatrixModule.cs"
+#line 1272 "MatrixModule.cs"
+#line 1272 "MatrixModule.cs"
     bool csharp2cuda_temp_531;
-#line 1276 "MatrixModule.cs"
+#line 1272 "MatrixModule.cs"
     if (!(((opcode) == (35))))
     {
-#line 1276 "MatrixModule.cs"
+#line 1272 "MatrixModule.cs"
         csharp2cuda_temp_531 = ((opcode) == (36));
     }
     else
     {
-#line 1276 "MatrixModule.cs"
+#line 1272 "MatrixModule.cs"
         csharp2cuda_temp_531 = true;
     }
     if (csharp2cuda_temp_531)
-#line 1277 "MatrixModule.cs"
+#line 1273 "MatrixModule.cs"
     {
-#line 1278 "MatrixModule.cs"
+#line 1274 "MatrixModule.cs"
         int iterations = 0;
-#line 1279 "MatrixModule.cs"
+#line 1275 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1280 "MatrixModule.cs"
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         int csharp2cuda_temp_532 = (first)->columns;
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         bool csharp2cuda_temp_533;
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_532))))
         {
-#line 1281 "MatrixModule.cs"
+#line 1277 "MatrixModule.cs"
             float csharp2cuda_temp_534 = (second)->scalar_value;
-#line 1281 "MatrixModule.cs"
+#line 1277 "MatrixModule.cs"
             int* csharp2cuda_temp_535 = &(iterations);
-#line 1281 "MatrixModule.cs"
+#line 1277 "MatrixModule.cs"
             bool csharp2cuda_temp_536 = mathblocks_nonnegative_integer(csharp2cuda_temp_534, csharp2cuda_temp_535);
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_533 = (!(csharp2cuda_temp_536));
         }
         else
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_533 = true;
         }
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         bool csharp2cuda_temp_537;
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         if (!(csharp2cuda_temp_533))
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_537 = ((iterations) <= (0));
         }
         else
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_537 = true;
         }
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         bool csharp2cuda_temp_538;
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         if (!(csharp2cuda_temp_537))
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_538 = ((iterations) > (mathblocks_limit_iteration_count()));
         }
         else
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_538 = true;
         }
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         bool csharp2cuda_temp_539;
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
         if (!(csharp2cuda_temp_538))
         {
-#line 1282 "MatrixModule.cs"
+#line 1278 "MatrixModule.cs"
             bool csharp2cuda_temp_540;
-#line 1282 "MatrixModule.cs"
+#line 1278 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1282 "MatrixModule.cs"
+#line 1278 "MatrixModule.cs"
                 int csharp2cuda_temp_541 = (first)->count;
-#line 1282 "MatrixModule.cs"
+#line 1278 "MatrixModule.cs"
                 csharp2cuda_temp_540 = ((csharp2cuda_temp_541) > (0));
             }
             else
             {
-#line 1282 "MatrixModule.cs"
+#line 1278 "MatrixModule.cs"
                 csharp2cuda_temp_540 = false;
             }
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_539 = csharp2cuda_temp_540;
         }
         else
         {
-#line 1280 "MatrixModule.cs"
+#line 1276 "MatrixModule.cs"
             csharp2cuda_temp_539 = true;
         }
         if (csharp2cuda_temp_539)
-#line 1283 "MatrixModule.cs"
+#line 1279 "MatrixModule.cs"
         {
-#line 1284 "MatrixModule.cs"
-#line 1284 "MatrixModule.cs"
+#line 1280 "MatrixModule.cs"
+#line 1280 "MatrixModule.cs"
             int* csharp2cuda_temp_542 = &((output)->valid);
             (*(csharp2cuda_temp_542) = 0);
-#line 1285 "MatrixModule.cs"
+#line 1281 "MatrixModule.cs"
             return;
         }
-#line 1287 "MatrixModule.cs"
+#line 1283 "MatrixModule.cs"
         {
-#line 1287 "MatrixModule.cs"
+#line 1283 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
-#line 1287 "MatrixModule.cs"
+#line 1283 "MatrixModule.cs"
                 int csharp2cuda_temp_544 = (first)->count;
                 if (!(((index) < (csharp2cuda_temp_544))))
                     break;
-#line 1288 "MatrixModule.cs"
-#line 1288 "MatrixModule.cs"
+#line 1284 "MatrixModule.cs"
+#line 1284 "MatrixModule.cs"
                 float csharp2cuda_temp_545 = (a)[index];
                 if (((csharp2cuda_temp_545) < (0.0f)))
                 {
-#line 1288 "MatrixModule.cs"
-#line 1288 "MatrixModule.cs"
+#line 1284 "MatrixModule.cs"
+#line 1284 "MatrixModule.cs"
                     int* csharp2cuda_temp_546 = &((output)->valid);
                     (*(csharp2cuda_temp_546) = 0);
                 }
-#line 1287 "MatrixModule.cs"
+#line 1283 "MatrixModule.cs"
                 int* csharp2cuda_temp_543 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_543));
             }
         }
-#line 1289 "MatrixModule.cs"
-#line 1289 "MatrixModule.cs"
+#line 1285 "MatrixModule.cs"
+#line 1285 "MatrixModule.cs"
         bool csharp2cuda_temp_547 = (output)->valid;
         if ((!(csharp2cuda_temp_547)))
         {
-#line 1290 "MatrixModule.cs"
+#line 1286 "MatrixModule.cs"
             return;
         }
-#line 1291 "MatrixModule.cs"
-#line 1291 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
         bool csharp2cuda_temp_548;
-#line 1291 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
         if (((opcode) == (36)))
         {
-#line 1291 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
             bool csharp2cuda_temp_549 = mathblocks_set_vector_shape(output, size, thread);
-#line 1291 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
             csharp2cuda_temp_548 = (!(csharp2cuda_temp_549));
         }
         else
         {
-#line 1291 "MatrixModule.cs"
+#line 1287 "MatrixModule.cs"
             csharp2cuda_temp_548 = false;
         }
         if (csharp2cuda_temp_548)
         {
-#line 1292 "MatrixModule.cs"
+#line 1288 "MatrixModule.cs"
             return;
         }
-#line 1293 "MatrixModule.cs"
+#line 1289 "MatrixModule.cs"
         float* csharp2cuda_temp_550;
-#line 1293 "MatrixModule.cs"
+#line 1289 "MatrixModule.cs"
         if (((opcode) == (36)))
         {
-#line 1293 "MatrixModule.cs"
+#line 1289 "MatrixModule.cs"
             csharp2cuda_temp_550 = result;
         }
         else
         {
-#line 1293 "MatrixModule.cs"
+#line 1289 "MatrixModule.cs"
             csharp2cuda_temp_550 = scratch;
         }
-#line 1293 "MatrixModule.cs"
+#line 1289 "MatrixModule.cs"
         float* vector = csharp2cuda_temp_550;
-#line 1294 "MatrixModule.cs"
+#line 1290 "MatrixModule.cs"
         float* csharp2cuda_temp_551;
-#line 1294 "MatrixModule.cs"
+#line 1290 "MatrixModule.cs"
         if (((opcode) == (36)))
         {
-#line 1294 "MatrixModule.cs"
+#line 1290 "MatrixModule.cs"
             csharp2cuda_temp_551 = scratch;
         }
         else
         {
-#line 1294 "MatrixModule.cs"
+#line 1290 "MatrixModule.cs"
             csharp2cuda_temp_551 = csharp2cuda_pointer_add(scratch, size);
         }
-#line 1294 "MatrixModule.cs"
+#line 1290 "MatrixModule.cs"
         float* next = csharp2cuda_temp_551;
-#line 1295 "MatrixModule.cs"
+#line 1291 "MatrixModule.cs"
         float* csharp2cuda_temp_552;
-#line 1295 "MatrixModule.cs"
+#line 1291 "MatrixModule.cs"
         if (((opcode) == (36)))
         {
-#line 1295 "MatrixModule.cs"
+#line 1291 "MatrixModule.cs"
             csharp2cuda_temp_552 = csharp2cuda_pointer_add(scratch, size);
         }
         else
         {
-#line 1295 "MatrixModule.cs"
+#line 1291 "MatrixModule.cs"
             csharp2cuda_temp_552 = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(size, 2));
         }
-#line 1295 "MatrixModule.cs"
+#line 1291 "MatrixModule.cs"
         float* products = csharp2cuda_temp_552;
-#line 1296 "MatrixModule.cs"
+#line 1292 "MatrixModule.cs"
         {
-#line 1296 "MatrixModule.cs"
+#line 1292 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1297 "MatrixModule.cs"
-#line 1297 "MatrixModule.cs"
+#line 1293 "MatrixModule.cs"
+#line 1293 "MatrixModule.cs"
                 float* csharp2cuda_temp_554 = &((vector)[index]);
-#line 1297 "MatrixModule.cs"
+#line 1293 "MatrixModule.cs"
                 float csharp2cuda_temp_555 = __fdiv_rn(1.0f, ((float)(size)));
                 (*(csharp2cuda_temp_554) = csharp2cuda_temp_555);
-#line 1296 "MatrixModule.cs"
+#line 1292 "MatrixModule.cs"
                 int* csharp2cuda_temp_553 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_553));
             }
         }
-#line 1298 "MatrixModule.cs"
+#line 1294 "MatrixModule.cs"
         {
-#line 1298 "MatrixModule.cs"
+#line 1294 "MatrixModule.cs"
             int iteration = 0;
             while (true)
             {
                 if (!(((iteration) < (iterations))))
                     break;
-#line 1299 "MatrixModule.cs"
+#line 1295 "MatrixModule.cs"
                 {
-#line 1300 "MatrixModule.cs"
+#line 1296 "MatrixModule.cs"
                     {
-#line 1300 "MatrixModule.cs"
+#line 1296 "MatrixModule.cs"
                         int row = 0;
                         while (true)
                         {
                             if (!(((row) < (size))))
                                 break;
-#line 1301 "MatrixModule.cs"
+#line 1297 "MatrixModule.cs"
                             {
-#line 1302 "MatrixModule.cs"
+#line 1298 "MatrixModule.cs"
                                 float sum = 0.0f;
-#line 1303 "MatrixModule.cs"
+#line 1299 "MatrixModule.cs"
                                 {
-#line 1303 "MatrixModule.cs"
+#line 1299 "MatrixModule.cs"
                                     int column = 0;
                                     while (true)
                                     {
                                         if (!(((column) < (size))))
                                             break;
-#line 1304 "MatrixModule.cs"
-#line 1304 "MatrixModule.cs"
+#line 1300 "MatrixModule.cs"
+#line 1300 "MatrixModule.cs"
                                         float* csharp2cuda_temp_559 = &(sum);
-#line 1304 "MatrixModule.cs"
+#line 1300 "MatrixModule.cs"
                                         float csharp2cuda_temp_560 = *(csharp2cuda_temp_559);
-#line 1304 "MatrixModule.cs"
+#line 1300 "MatrixModule.cs"
                                         float csharp2cuda_temp_561 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
-#line 1304 "MatrixModule.cs"
+#line 1300 "MatrixModule.cs"
                                         float csharp2cuda_temp_562 = (vector)[column];
                                         (*(csharp2cuda_temp_559) = __fadd_rn(csharp2cuda_temp_560, __fmul_rn(csharp2cuda_temp_561, csharp2cuda_temp_562)));
-#line 1303 "MatrixModule.cs"
+#line 1299 "MatrixModule.cs"
                                         int* csharp2cuda_temp_558 = &(column);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_558));
                                     }
                                 }
-#line 1305 "MatrixModule.cs"
-#line 1305 "MatrixModule.cs"
+#line 1301 "MatrixModule.cs"
+#line 1301 "MatrixModule.cs"
                                 float* csharp2cuda_temp_563 = &((next)[row]);
-#line 1305 "MatrixModule.cs"
+#line 1301 "MatrixModule.cs"
                                 float csharp2cuda_temp_564 = (vector)[row];
                                 (*(csharp2cuda_temp_563) = __fadd_rn(sum, csharp2cuda_temp_564));
                             }
-#line 1300 "MatrixModule.cs"
+#line 1296 "MatrixModule.cs"
                             int* csharp2cuda_temp_557 = &(row);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_557));
                         }
                     }
-#line 1307 "MatrixModule.cs"
+#line 1303 "MatrixModule.cs"
                     float norm = mathblocks_compensated_sum(next, size);
-#line 1308 "MatrixModule.cs"
+#line 1304 "MatrixModule.cs"
                     {
-#line 1308 "MatrixModule.cs"
+#line 1304 "MatrixModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (size))))
                                 break;
-#line 1309 "MatrixModule.cs"
-#line 1309 "MatrixModule.cs"
+#line 1305 "MatrixModule.cs"
+#line 1305 "MatrixModule.cs"
                             float* csharp2cuda_temp_566 = &((vector)[index]);
-#line 1309 "MatrixModule.cs"
+#line 1305 "MatrixModule.cs"
                             float csharp2cuda_temp_567 = (next)[index];
-#line 1309 "MatrixModule.cs"
+#line 1305 "MatrixModule.cs"
                             float csharp2cuda_temp_568 = __fdiv_rn(csharp2cuda_temp_567, norm);
                             (*(csharp2cuda_temp_566) = csharp2cuda_temp_568);
-#line 1308 "MatrixModule.cs"
+#line 1304 "MatrixModule.cs"
                             int* csharp2cuda_temp_565 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_565));
                         }
                     }
                 }
-#line 1298 "MatrixModule.cs"
+#line 1294 "MatrixModule.cs"
                 int* csharp2cuda_temp_556 = &(iteration);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_556));
             }
         }
-#line 1311 "MatrixModule.cs"
+#line 1307 "MatrixModule.cs"
         if (((opcode) == (36)))
-#line 1312 "MatrixModule.cs"
+#line 1308 "MatrixModule.cs"
         {
-#line 1313 "MatrixModule.cs"
+#line 1309 "MatrixModule.cs"
             {
-#line 1313 "MatrixModule.cs"
+#line 1309 "MatrixModule.cs"
                 int index = 0;
                 while (true)
                 {
                     if (!(((index) < (size))))
                         break;
-#line 1314 "MatrixModule.cs"
-#line 1314 "MatrixModule.cs"
+#line 1310 "MatrixModule.cs"
+#line 1310 "MatrixModule.cs"
                     float csharp2cuda_temp_570 = (result)[index];
                     if ((!(isfinite(csharp2cuda_temp_570))))
                     {
-#line 1314 "MatrixModule.cs"
-#line 1314 "MatrixModule.cs"
+#line 1310 "MatrixModule.cs"
+#line 1310 "MatrixModule.cs"
                         int* csharp2cuda_temp_571 = &((output)->valid);
                         (*(csharp2cuda_temp_571) = 0);
                     }
-#line 1313 "MatrixModule.cs"
+#line 1309 "MatrixModule.cs"
                     int* csharp2cuda_temp_569 = &(index);
                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_569));
                 }
             }
-#line 1315 "MatrixModule.cs"
+#line 1311 "MatrixModule.cs"
             return;
         }
-#line 1317 "MatrixModule.cs"
+#line 1313 "MatrixModule.cs"
         {
-#line 1317 "MatrixModule.cs"
+#line 1313 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (size))))
                     break;
-#line 1318 "MatrixModule.cs"
+#line 1314 "MatrixModule.cs"
                 {
-#line 1319 "MatrixModule.cs"
+#line 1315 "MatrixModule.cs"
                     float sum = 0.0f;
-#line 1320 "MatrixModule.cs"
+#line 1316 "MatrixModule.cs"
                     {
-#line 1320 "MatrixModule.cs"
+#line 1316 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (size))))
                                 break;
-#line 1321 "MatrixModule.cs"
-#line 1321 "MatrixModule.cs"
+#line 1317 "MatrixModule.cs"
+#line 1317 "MatrixModule.cs"
                             float* csharp2cuda_temp_574 = &(sum);
-#line 1321 "MatrixModule.cs"
+#line 1317 "MatrixModule.cs"
                             float csharp2cuda_temp_575 = *(csharp2cuda_temp_574);
-#line 1321 "MatrixModule.cs"
+#line 1317 "MatrixModule.cs"
                             float csharp2cuda_temp_576 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
-#line 1321 "MatrixModule.cs"
+#line 1317 "MatrixModule.cs"
                             float csharp2cuda_temp_577 = (vector)[column];
                             (*(csharp2cuda_temp_574) = __fadd_rn(csharp2cuda_temp_575, __fmul_rn(csharp2cuda_temp_576, csharp2cuda_temp_577)));
-#line 1320 "MatrixModule.cs"
+#line 1316 "MatrixModule.cs"
                             int* csharp2cuda_temp_573 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_573));
                         }
                     }
-#line 1322 "MatrixModule.cs"
-#line 1322 "MatrixModule.cs"
+#line 1318 "MatrixModule.cs"
+#line 1318 "MatrixModule.cs"
                     float* csharp2cuda_temp_578 = &((next)[row]);
                     (*(csharp2cuda_temp_578) = sum);
                 }
-#line 1317 "MatrixModule.cs"
+#line 1313 "MatrixModule.cs"
                 int* csharp2cuda_temp_572 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_572));
             }
         }
-#line 1324 "MatrixModule.cs"
+#line 1320 "MatrixModule.cs"
         {
-#line 1324 "MatrixModule.cs"
+#line 1320 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1325 "MatrixModule.cs"
-#line 1325 "MatrixModule.cs"
+#line 1321 "MatrixModule.cs"
+#line 1321 "MatrixModule.cs"
                 float* csharp2cuda_temp_580 = &((products)[index]);
-#line 1325 "MatrixModule.cs"
+#line 1321 "MatrixModule.cs"
                 float csharp2cuda_temp_581 = (vector)[index];
-#line 1325 "MatrixModule.cs"
+#line 1321 "MatrixModule.cs"
                 float csharp2cuda_temp_582 = (next)[index];
                 (*(csharp2cuda_temp_580) = __fmul_rn(csharp2cuda_temp_581, csharp2cuda_temp_582));
-#line 1324 "MatrixModule.cs"
+#line 1320 "MatrixModule.cs"
                 int* csharp2cuda_temp_579 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_579));
             }
         }
-#line 1326 "MatrixModule.cs"
+#line 1322 "MatrixModule.cs"
         float numerator = mathblocks_compensated_sum(products, size);
-#line 1327 "MatrixModule.cs"
+#line 1323 "MatrixModule.cs"
         {
-#line 1327 "MatrixModule.cs"
+#line 1323 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (size))))
                     break;
-#line 1328 "MatrixModule.cs"
-#line 1328 "MatrixModule.cs"
+#line 1324 "MatrixModule.cs"
+#line 1324 "MatrixModule.cs"
                 float* csharp2cuda_temp_584 = &((products)[index]);
-#line 1328 "MatrixModule.cs"
+#line 1324 "MatrixModule.cs"
                 float csharp2cuda_temp_585 = (vector)[index];
-#line 1328 "MatrixModule.cs"
+#line 1324 "MatrixModule.cs"
                 float csharp2cuda_temp_586 = (vector)[index];
                 (*(csharp2cuda_temp_584) = __fmul_rn(csharp2cuda_temp_585, csharp2cuda_temp_586));
-#line 1327 "MatrixModule.cs"
+#line 1323 "MatrixModule.cs"
                 int* csharp2cuda_temp_583 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_583));
             }
         }
-#line 1329 "MatrixModule.cs"
+#line 1325 "MatrixModule.cs"
         float denominator = mathblocks_compensated_sum(products, size);
-#line 1330 "MatrixModule.cs"
-#line 1330 "MatrixModule.cs"
+#line 1326 "MatrixModule.cs"
+#line 1326 "MatrixModule.cs"
         float* csharp2cuda_temp_587 = &((output)->scalar_value);
-#line 1330 "MatrixModule.cs"
+#line 1326 "MatrixModule.cs"
         float csharp2cuda_temp_588 = __fdiv_rn(numerator, denominator);
         (*(csharp2cuda_temp_587) = csharp2cuda_temp_588);
-#line 1331 "MatrixModule.cs"
-#line 1331 "MatrixModule.cs"
+#line 1327 "MatrixModule.cs"
+#line 1327 "MatrixModule.cs"
         float csharp2cuda_temp_589 = (output)->scalar_value;
         if ((!(isfinite(csharp2cuda_temp_589))))
         {
-#line 1331 "MatrixModule.cs"
-#line 1331 "MatrixModule.cs"
+#line 1327 "MatrixModule.cs"
+#line 1327 "MatrixModule.cs"
             int* csharp2cuda_temp_590 = &((output)->valid);
             (*(csharp2cuda_temp_590) = 0);
         }
-#line 1332 "MatrixModule.cs"
+#line 1328 "MatrixModule.cs"
         return;
     }
-#line 1335 "MatrixModule.cs"
+#line 1331 "MatrixModule.cs"
     if (((opcode) == (37)))
-#line 1336 "MatrixModule.cs"
+#line 1332 "MatrixModule.cs"
     {
-#line 1337 "MatrixModule.cs"
+#line 1333 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1338 "MatrixModule.cs"
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
         int csharp2cuda_temp_591 = (first)->columns;
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
         bool csharp2cuda_temp_592;
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_591))))
         {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             csharp2cuda_temp_592 = ((size) > (mathblocks_limit_explicit_subset_size()));
         }
         else
         {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             csharp2cuda_temp_592 = true;
         }
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
         bool csharp2cuda_temp_593;
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
         if (!(csharp2cuda_temp_592))
         {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             bool csharp2cuda_temp_594;
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
                 int csharp2cuda_temp_595 = (first)->count;
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
                 csharp2cuda_temp_594 = ((csharp2cuda_temp_595) > (0));
             }
             else
             {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
                 csharp2cuda_temp_594 = false;
             }
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             csharp2cuda_temp_593 = csharp2cuda_temp_594;
         }
         else
         {
-#line 1338 "MatrixModule.cs"
+#line 1334 "MatrixModule.cs"
             csharp2cuda_temp_593 = true;
         }
         if (csharp2cuda_temp_593)
-#line 1339 "MatrixModule.cs"
+#line 1335 "MatrixModule.cs"
         {
-#line 1340 "MatrixModule.cs"
-#line 1340 "MatrixModule.cs"
+#line 1336 "MatrixModule.cs"
+#line 1336 "MatrixModule.cs"
             int* csharp2cuda_temp_596 = &((output)->valid);
             (*(csharp2cuda_temp_596) = 0);
-#line 1341 "MatrixModule.cs"
+#line 1337 "MatrixModule.cs"
             return;
         }
-#line 1343 "MatrixModule.cs"
+#line 1339 "MatrixModule.cs"
         int limit = csharp2cuda_i32_shl(1, size);
-#line 1344 "MatrixModule.cs"
-#line 1344 "MatrixModule.cs"
+#line 1340 "MatrixModule.cs"
+#line 1340 "MatrixModule.cs"
         bool csharp2cuda_temp_597 = mathblocks_set_vector_shape(output, csharp2cuda_i32_sub(limit, 1), thread);
         if ((!(csharp2cuda_temp_597)))
         {
-#line 1345 "MatrixModule.cs"
+#line 1341 "MatrixModule.cs"
             return;
         }
-#line 1346 "MatrixModule.cs"
+#line 1342 "MatrixModule.cs"
         float* submatrix = scratch;
-#line 1347 "MatrixModule.cs"
+#line 1343 "MatrixModule.cs"
         int csharp2cuda_temp_598 = (first)->count;
-#line 1347 "MatrixModule.cs"
+#line 1343 "MatrixModule.cs"
         float* work = csharp2cuda_pointer_add(scratch, csharp2cuda_temp_598);
-#line 1348 "MatrixModule.cs"
+#line 1344 "MatrixModule.cs"
         {
-#line 1348 "MatrixModule.cs"
+#line 1344 "MatrixModule.cs"
             int mask = 1;
             while (true)
             {
                 if (!(((mask) < (limit))))
                     break;
-#line 1349 "MatrixModule.cs"
+#line 1345 "MatrixModule.cs"
                 {
-#line 1350 "MatrixModule.cs"
+#line 1346 "MatrixModule.cs"
                     int order = mathblocks_pop_count(mask);
-#line 1351 "MatrixModule.cs"
+#line 1347 "MatrixModule.cs"
                     mathblocks_matrix_submatrix_from_masks(a, size, mask, mask, order, submatrix);
-#line 1358 "MatrixModule.cs"
-#line 1358 "MatrixModule.cs"
+#line 1354 "MatrixModule.cs"
+#line 1354 "MatrixModule.cs"
                     float* csharp2cuda_temp_600 = &((result)[csharp2cuda_i32_sub(mask, 1)]);
-#line 1358 "MatrixModule.cs"
+#line 1354 "MatrixModule.cs"
                     float csharp2cuda_temp_601 = mathblocks_matrix_determinant(submatrix, order, work);
                     (*(csharp2cuda_temp_600) = csharp2cuda_temp_601);
-#line 1359 "MatrixModule.cs"
-#line 1359 "MatrixModule.cs"
+#line 1355 "MatrixModule.cs"
+#line 1355 "MatrixModule.cs"
                     float csharp2cuda_temp_602 = (result)[csharp2cuda_i32_sub(mask, 1)];
                     if ((!(isfinite(csharp2cuda_temp_602))))
                     {
-#line 1359 "MatrixModule.cs"
-#line 1359 "MatrixModule.cs"
+#line 1355 "MatrixModule.cs"
+#line 1355 "MatrixModule.cs"
                         int* csharp2cuda_temp_603 = &((output)->valid);
                         (*(csharp2cuda_temp_603) = 0);
                     }
                 }
-#line 1348 "MatrixModule.cs"
+#line 1344 "MatrixModule.cs"
                 int* csharp2cuda_temp_599 = &(mask);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_599));
             }
         }
-#line 1361 "MatrixModule.cs"
+#line 1357 "MatrixModule.cs"
         return;
     }
-#line 1364 "MatrixModule.cs"
+#line 1360 "MatrixModule.cs"
     if (((opcode) == (38)))
-#line 1365 "MatrixModule.cs"
+#line 1361 "MatrixModule.cs"
     {
-#line 1366 "MatrixModule.cs"
-#line 1366 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
         bool csharp2cuda_temp_604;
-#line 1366 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
         if (((((void*)(scratch))) == (((void*)(nullptr)))))
         {
-#line 1366 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
             int csharp2cuda_temp_605 = (first)->count;
-#line 1366 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
             csharp2cuda_temp_604 = ((csharp2cuda_temp_605) > (0));
         }
         else
         {
-#line 1366 "MatrixModule.cs"
+#line 1362 "MatrixModule.cs"
             csharp2cuda_temp_604 = false;
         }
         if (csharp2cuda_temp_604)
-#line 1367 "MatrixModule.cs"
+#line 1363 "MatrixModule.cs"
         {
-#line 1368 "MatrixModule.cs"
-#line 1368 "MatrixModule.cs"
+#line 1364 "MatrixModule.cs"
+#line 1364 "MatrixModule.cs"
             int* csharp2cuda_temp_606 = &((output)->valid);
             (*(csharp2cuda_temp_606) = 0);
-#line 1369 "MatrixModule.cs"
+#line 1365 "MatrixModule.cs"
             return;
         }
-#line 1371 "MatrixModule.cs"
-#line 1371 "MatrixModule.cs"
+#line 1367 "MatrixModule.cs"
+#line 1367 "MatrixModule.cs"
         float* csharp2cuda_temp_607 = &((output)->scalar_value);
-#line 1373 "MatrixModule.cs"
+#line 1369 "MatrixModule.cs"
         int csharp2cuda_temp_608 = (first)->rows;
-#line 1374 "MatrixModule.cs"
+#line 1370 "MatrixModule.cs"
         int csharp2cuda_temp_609 = (first)->columns;
-#line 1371 "MatrixModule.cs"
+#line 1367 "MatrixModule.cs"
         int csharp2cuda_temp_610 = mathblocks_matrix_rank(a, csharp2cuda_temp_608, csharp2cuda_temp_609, scratch);
         (*(csharp2cuda_temp_607) = ((float)(csharp2cuda_temp_610)));
-#line 1376 "MatrixModule.cs"
+#line 1372 "MatrixModule.cs"
         return;
     }
-#line 1379 "MatrixModule.cs"
+#line 1375 "MatrixModule.cs"
     if (((opcode) == (39)))
-#line 1380 "MatrixModule.cs"
+#line 1376 "MatrixModule.cs"
     {
-#line 1381 "MatrixModule.cs"
+#line 1377 "MatrixModule.cs"
         int retained = 0;
-#line 1382 "MatrixModule.cs"
+#line 1378 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1383 "MatrixModule.cs"
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         int csharp2cuda_temp_611 = (first)->columns;
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         bool csharp2cuda_temp_612;
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_611))))
         {
-#line 1384 "MatrixModule.cs"
+#line 1380 "MatrixModule.cs"
             float csharp2cuda_temp_613 = (second)->scalar_value;
-#line 1384 "MatrixModule.cs"
+#line 1380 "MatrixModule.cs"
             int* csharp2cuda_temp_614 = &(retained);
-#line 1384 "MatrixModule.cs"
+#line 1380 "MatrixModule.cs"
             bool csharp2cuda_temp_615 = mathblocks_nonnegative_integer(csharp2cuda_temp_613, csharp2cuda_temp_614);
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_612 = (!(csharp2cuda_temp_615));
         }
         else
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_612 = true;
         }
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         bool csharp2cuda_temp_616;
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         if (!(csharp2cuda_temp_612))
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_616 = ((retained) <= (0));
         }
         else
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_616 = true;
         }
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         bool csharp2cuda_temp_617;
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         if (!(csharp2cuda_temp_616))
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_617 = ((retained) >= (size));
         }
         else
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_617 = true;
         }
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         bool csharp2cuda_temp_618;
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
         if (!(csharp2cuda_temp_617))
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_618 = ((((void*)(scratch))) == (((void*)(nullptr))));
         }
         else
         {
-#line 1383 "MatrixModule.cs"
+#line 1379 "MatrixModule.cs"
             csharp2cuda_temp_618 = true;
         }
         if (csharp2cuda_temp_618)
-#line 1386 "MatrixModule.cs"
+#line 1382 "MatrixModule.cs"
         {
-#line 1387 "MatrixModule.cs"
-#line 1387 "MatrixModule.cs"
+#line 1383 "MatrixModule.cs"
+#line 1383 "MatrixModule.cs"
             int* csharp2cuda_temp_619 = &((output)->valid);
             (*(csharp2cuda_temp_619) = 0);
-#line 1388 "MatrixModule.cs"
+#line 1384 "MatrixModule.cs"
             return;
         }
-#line 1390 "MatrixModule.cs"
+#line 1386 "MatrixModule.cs"
         int eliminated = csharp2cuda_i32_sub(size, retained);
-#line 1391 "MatrixModule.cs"
+#line 1387 "MatrixModule.cs"
         float* leading = scratch;
-#line 1392 "MatrixModule.cs"
+#line 1388 "MatrixModule.cs"
         float* upper = csharp2cuda_pointer_add(leading, csharp2cuda_i32_mul(retained, retained));
-#line 1393 "MatrixModule.cs"
+#line 1389 "MatrixModule.cs"
         float* lower = csharp2cuda_pointer_add(upper, csharp2cuda_i32_mul(retained, eliminated));
-#line 1394 "MatrixModule.cs"
+#line 1390 "MatrixModule.cs"
         float* trailing = csharp2cuda_pointer_add(lower, csharp2cuda_i32_mul(eliminated, retained));
-#line 1395 "MatrixModule.cs"
+#line 1391 "MatrixModule.cs"
         float* inverse = csharp2cuda_pointer_add(trailing, csharp2cuda_i32_mul(eliminated, eliminated));
-#line 1396 "MatrixModule.cs"
+#line 1392 "MatrixModule.cs"
         float* augmented = csharp2cuda_pointer_add(inverse, csharp2cuda_i32_mul(eliminated, eliminated));
-#line 1397 "MatrixModule.cs"
+#line 1393 "MatrixModule.cs"
         float* solution = csharp2cuda_pointer_add(augmented, csharp2cuda_i32_mul(eliminated, csharp2cuda_i32_add(eliminated, 1)));
-#line 1398 "MatrixModule.cs"
+#line 1394 "MatrixModule.cs"
         float* upper_inverse = csharp2cuda_pointer_add(solution, eliminated);
-#line 1399 "MatrixModule.cs"
+#line 1395 "MatrixModule.cs"
         float* product = csharp2cuda_pointer_add(upper_inverse, csharp2cuda_i32_mul(retained, eliminated));
-#line 1400 "MatrixModule.cs"
+#line 1396 "MatrixModule.cs"
         {
-#line 1400 "MatrixModule.cs"
+#line 1396 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (size))))
                     break;
-#line 1401 "MatrixModule.cs"
+#line 1397 "MatrixModule.cs"
                 {
-#line 1402 "MatrixModule.cs"
+#line 1398 "MatrixModule.cs"
                     {
-#line 1402 "MatrixModule.cs"
+#line 1398 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (size))))
                                 break;
-#line 1403 "MatrixModule.cs"
+#line 1399 "MatrixModule.cs"
                             {
-#line 1404 "MatrixModule.cs"
+#line 1400 "MatrixModule.cs"
                                 float value = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)];
-#line 1405 "MatrixModule.cs"
-#line 1405 "MatrixModule.cs"
+#line 1401 "MatrixModule.cs"
+#line 1401 "MatrixModule.cs"
                                 bool csharp2cuda_temp_622;
-#line 1405 "MatrixModule.cs"
+#line 1401 "MatrixModule.cs"
                                 if (((row) < (retained)))
                                 {
-#line 1405 "MatrixModule.cs"
+#line 1401 "MatrixModule.cs"
                                     csharp2cuda_temp_622 = ((column) < (retained));
                                 }
                                 else
                                 {
-#line 1405 "MatrixModule.cs"
+#line 1401 "MatrixModule.cs"
                                     csharp2cuda_temp_622 = false;
                                 }
                                 if (csharp2cuda_temp_622)
                                 {
-#line 1406 "MatrixModule.cs"
-#line 1406 "MatrixModule.cs"
+#line 1402 "MatrixModule.cs"
+#line 1402 "MatrixModule.cs"
                                     float* csharp2cuda_temp_623 = &((leading)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, retained), column)]);
                                     (*(csharp2cuda_temp_623) = value);
                                 }
                                 else
                                 {
-#line 1407 "MatrixModule.cs"
+#line 1403 "MatrixModule.cs"
                                     if (((row) < (retained)))
                                     {
-#line 1408 "MatrixModule.cs"
-#line 1408 "MatrixModule.cs"
+#line 1404 "MatrixModule.cs"
+#line 1404 "MatrixModule.cs"
                                         float* csharp2cuda_temp_624 = &((upper)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(row, eliminated), column), retained)]);
                                         (*(csharp2cuda_temp_624) = value);
                                     }
                                     else
                                     {
-#line 1409 "MatrixModule.cs"
+#line 1405 "MatrixModule.cs"
                                         if (((column) < (retained)))
                                         {
-#line 1410 "MatrixModule.cs"
-#line 1410 "MatrixModule.cs"
+#line 1406 "MatrixModule.cs"
+#line 1406 "MatrixModule.cs"
                                             float* csharp2cuda_temp_625 = &((lower)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, retained), retained), column)]);
                                             (*(csharp2cuda_temp_625) = value);
                                         }
                                         else
                                         {
-#line 1412 "MatrixModule.cs"
-#line 1412 "MatrixModule.cs"
+#line 1408 "MatrixModule.cs"
+#line 1408 "MatrixModule.cs"
                                             float* csharp2cuda_temp_626 = &((trailing)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(row, retained), eliminated), column), retained)]);
                                             (*(csharp2cuda_temp_626) = value);
                                         }
                                     }
                                 }
                             }
-#line 1402 "MatrixModule.cs"
+#line 1398 "MatrixModule.cs"
                             int* csharp2cuda_temp_621 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_621));
                         }
                     }
                 }
-#line 1400 "MatrixModule.cs"
+#line 1396 "MatrixModule.cs"
                 int* csharp2cuda_temp_620 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_620));
             }
         }
-#line 1415 "MatrixModule.cs"
+#line 1411 "MatrixModule.cs"
         {
-#line 1415 "MatrixModule.cs"
+#line 1411 "MatrixModule.cs"
             int column = 0;
             while (true)
             {
                 if (!(((column) < (eliminated))))
                     break;
-#line 1416 "MatrixModule.cs"
+#line 1412 "MatrixModule.cs"
                 {
-#line 1417 "MatrixModule.cs"
-#line 1417 "MatrixModule.cs"
+#line 1413 "MatrixModule.cs"
+#line 1413 "MatrixModule.cs"
                     bool csharp2cuda_temp_628 = mathblocks_matrix_try_solve_basis(trailing, eliminated, column, augmented, solution);
                     if ((!(csharp2cuda_temp_628)))
-#line 1423 "MatrixModule.cs"
+#line 1419 "MatrixModule.cs"
                     {
-#line 1424 "MatrixModule.cs"
-#line 1424 "MatrixModule.cs"
+#line 1420 "MatrixModule.cs"
+#line 1420 "MatrixModule.cs"
                         int* csharp2cuda_temp_629 = &((output)->valid);
                         (*(csharp2cuda_temp_629) = 0);
-#line 1425 "MatrixModule.cs"
+#line 1421 "MatrixModule.cs"
                         return;
                     }
-#line 1427 "MatrixModule.cs"
+#line 1423 "MatrixModule.cs"
                     {
-#line 1427 "MatrixModule.cs"
+#line 1423 "MatrixModule.cs"
                         int row = 0;
                         while (true)
                         {
                             if (!(((row) < (eliminated))))
                                 break;
-#line 1428 "MatrixModule.cs"
-#line 1428 "MatrixModule.cs"
+#line 1424 "MatrixModule.cs"
+#line 1424 "MatrixModule.cs"
                             float* csharp2cuda_temp_631 = &((inverse)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, eliminated), column)]);
-#line 1428 "MatrixModule.cs"
+#line 1424 "MatrixModule.cs"
                             float csharp2cuda_temp_632 = (solution)[row];
                             (*(csharp2cuda_temp_631) = csharp2cuda_temp_632);
-#line 1427 "MatrixModule.cs"
+#line 1423 "MatrixModule.cs"
                             int* csharp2cuda_temp_630 = &(row);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_630));
                         }
                     }
                 }
-#line 1415 "MatrixModule.cs"
+#line 1411 "MatrixModule.cs"
                 int* csharp2cuda_temp_627 = &(column);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_627));
             }
         }
-#line 1430 "MatrixModule.cs"
+#line 1426 "MatrixModule.cs"
         {
-#line 1430 "MatrixModule.cs"
+#line 1426 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (retained))))
                     break;
-#line 1431 "MatrixModule.cs"
+#line 1427 "MatrixModule.cs"
                 {
-#line 1432 "MatrixModule.cs"
+#line 1428 "MatrixModule.cs"
                     {
-#line 1432 "MatrixModule.cs"
+#line 1428 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (eliminated))))
                                 break;
-#line 1433 "MatrixModule.cs"
+#line 1429 "MatrixModule.cs"
                             {
-#line 1434 "MatrixModule.cs"
+#line 1430 "MatrixModule.cs"
                                 float sum = 0.0f;
-#line 1435 "MatrixModule.cs"
+#line 1431 "MatrixModule.cs"
                                 {
-#line 1435 "MatrixModule.cs"
+#line 1431 "MatrixModule.cs"
                                     int inner = 0;
                                     while (true)
                                     {
                                         if (!(((inner) < (eliminated))))
                                             break;
-#line 1436 "MatrixModule.cs"
-#line 1436 "MatrixModule.cs"
+#line 1432 "MatrixModule.cs"
+#line 1432 "MatrixModule.cs"
                                         float* csharp2cuda_temp_636 = &(sum);
-#line 1436 "MatrixModule.cs"
+#line 1432 "MatrixModule.cs"
                                         float csharp2cuda_temp_637 = *(csharp2cuda_temp_636);
-#line 1436 "MatrixModule.cs"
+#line 1432 "MatrixModule.cs"
                                         float csharp2cuda_temp_638 = (upper)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, eliminated), inner)];
-#line 1437 "MatrixModule.cs"
+#line 1433 "MatrixModule.cs"
                                         float csharp2cuda_temp_639 = (inverse)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, eliminated), column)];
                                         (*(csharp2cuda_temp_636) = __fadd_rn(csharp2cuda_temp_637, __fmul_rn(csharp2cuda_temp_638, csharp2cuda_temp_639)));
-#line 1435 "MatrixModule.cs"
+#line 1431 "MatrixModule.cs"
                                         int* csharp2cuda_temp_635 = &(inner);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_635));
                                     }
                                 }
-#line 1438 "MatrixModule.cs"
-#line 1438 "MatrixModule.cs"
+#line 1434 "MatrixModule.cs"
+#line 1434 "MatrixModule.cs"
                                 float* csharp2cuda_temp_640 = &((upper_inverse)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, eliminated), column)]);
                                 (*(csharp2cuda_temp_640) = sum);
                             }
-#line 1432 "MatrixModule.cs"
+#line 1428 "MatrixModule.cs"
                             int* csharp2cuda_temp_634 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_634));
                         }
                     }
                 }
-#line 1430 "MatrixModule.cs"
+#line 1426 "MatrixModule.cs"
                 int* csharp2cuda_temp_633 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_633));
             }
         }
-#line 1441 "MatrixModule.cs"
+#line 1437 "MatrixModule.cs"
         {
-#line 1441 "MatrixModule.cs"
+#line 1437 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (retained))))
                     break;
-#line 1442 "MatrixModule.cs"
+#line 1438 "MatrixModule.cs"
                 {
-#line 1443 "MatrixModule.cs"
+#line 1439 "MatrixModule.cs"
                     {
-#line 1443 "MatrixModule.cs"
+#line 1439 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (retained))))
                                 break;
-#line 1444 "MatrixModule.cs"
+#line 1440 "MatrixModule.cs"
                             {
-#line 1445 "MatrixModule.cs"
+#line 1441 "MatrixModule.cs"
                                 float sum = 0.0f;
-#line 1446 "MatrixModule.cs"
+#line 1442 "MatrixModule.cs"
                                 {
-#line 1446 "MatrixModule.cs"
+#line 1442 "MatrixModule.cs"
                                     int inner = 0;
                                     while (true)
                                     {
                                         if (!(((inner) < (eliminated))))
                                             break;
-#line 1447 "MatrixModule.cs"
-#line 1447 "MatrixModule.cs"
+#line 1443 "MatrixModule.cs"
+#line 1443 "MatrixModule.cs"
                                         float* csharp2cuda_temp_644 = &(sum);
-#line 1447 "MatrixModule.cs"
+#line 1443 "MatrixModule.cs"
                                         float csharp2cuda_temp_645 = *(csharp2cuda_temp_644);
-#line 1447 "MatrixModule.cs"
+#line 1443 "MatrixModule.cs"
                                         float csharp2cuda_temp_646 = (upper_inverse)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, eliminated), inner)];
-#line 1448 "MatrixModule.cs"
+#line 1444 "MatrixModule.cs"
                                         float csharp2cuda_temp_647 = (lower)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, retained), column)];
                                         (*(csharp2cuda_temp_644) = __fadd_rn(csharp2cuda_temp_645, __fmul_rn(csharp2cuda_temp_646, csharp2cuda_temp_647)));
-#line 1446 "MatrixModule.cs"
+#line 1442 "MatrixModule.cs"
                                         int* csharp2cuda_temp_643 = &(inner);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_643));
                                     }
                                 }
-#line 1449 "MatrixModule.cs"
-#line 1449 "MatrixModule.cs"
+#line 1445 "MatrixModule.cs"
+#line 1445 "MatrixModule.cs"
                                 float* csharp2cuda_temp_648 = &((product)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, retained), column)]);
                                 (*(csharp2cuda_temp_648) = sum);
                             }
-#line 1443 "MatrixModule.cs"
+#line 1439 "MatrixModule.cs"
                             int* csharp2cuda_temp_642 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_642));
                         }
                     }
                 }
-#line 1441 "MatrixModule.cs"
+#line 1437 "MatrixModule.cs"
                 int* csharp2cuda_temp_641 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_641));
             }
         }
-#line 1452 "MatrixModule.cs"
-#line 1452 "MatrixModule.cs"
+#line 1448 "MatrixModule.cs"
+#line 1448 "MatrixModule.cs"
         bool csharp2cuda_temp_649 = mathblocks_matrix_shape(output, retained, retained);
         if ((!(csharp2cuda_temp_649)))
         {
-#line 1453 "MatrixModule.cs"
+#line 1449 "MatrixModule.cs"
             return;
         }
-#line 1454 "MatrixModule.cs"
+#line 1450 "MatrixModule.cs"
         {
-#line 1454 "MatrixModule.cs"
+#line 1450 "MatrixModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (csharp2cuda_i32_mul(retained, retained)))))
                     break;
-#line 1455 "MatrixModule.cs"
+#line 1451 "MatrixModule.cs"
                 {
-#line 1456 "MatrixModule.cs"
-#line 1456 "MatrixModule.cs"
+#line 1452 "MatrixModule.cs"
+#line 1452 "MatrixModule.cs"
                     float* csharp2cuda_temp_651 = &((result)[index]);
-#line 1456 "MatrixModule.cs"
+#line 1452 "MatrixModule.cs"
                     float csharp2cuda_temp_652 = (leading)[index];
-#line 1456 "MatrixModule.cs"
+#line 1452 "MatrixModule.cs"
                     float csharp2cuda_temp_653 = (product)[index];
                     (*(csharp2cuda_temp_651) = __fsub_rn(csharp2cuda_temp_652, csharp2cuda_temp_653));
-#line 1457 "MatrixModule.cs"
-#line 1457 "MatrixModule.cs"
+#line 1453 "MatrixModule.cs"
+#line 1453 "MatrixModule.cs"
                     float csharp2cuda_temp_654 = (result)[index];
                     if ((!(isfinite(csharp2cuda_temp_654))))
                     {
-#line 1457 "MatrixModule.cs"
-#line 1457 "MatrixModule.cs"
+#line 1453 "MatrixModule.cs"
+#line 1453 "MatrixModule.cs"
                         int* csharp2cuda_temp_655 = &((output)->valid);
                         (*(csharp2cuda_temp_655) = 0);
                     }
                 }
-#line 1454 "MatrixModule.cs"
+#line 1450 "MatrixModule.cs"
                 int* csharp2cuda_temp_650 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_650));
             }
         }
-#line 1459 "MatrixModule.cs"
+#line 1455 "MatrixModule.cs"
         return;
     }
-#line 1462 "MatrixModule.cs"
+#line 1458 "MatrixModule.cs"
     if (((opcode) == (41)))
-#line 1463 "MatrixModule.cs"
+#line 1459 "MatrixModule.cs"
     {
-#line 1464 "MatrixModule.cs"
+#line 1460 "MatrixModule.cs"
         int size = (first)->rows;
-#line 1465 "MatrixModule.cs"
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
         int csharp2cuda_temp_656 = (first)->columns;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
         bool csharp2cuda_temp_657;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
         if (!(((size) != (csharp2cuda_temp_656))))
         {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             int csharp2cuda_temp_658 = (second)->count;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             csharp2cuda_temp_657 = ((csharp2cuda_temp_658) != (size));
         }
         else
         {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             csharp2cuda_temp_657 = true;
         }
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
         bool csharp2cuda_temp_659;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
         if (!(csharp2cuda_temp_657))
         {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             bool csharp2cuda_temp_660;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             if (((((void*)(scratch))) == (((void*)(nullptr)))))
             {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
                 int csharp2cuda_temp_661 = (first)->count;
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
                 csharp2cuda_temp_660 = ((csharp2cuda_temp_661) > (0));
             }
             else
             {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
                 csharp2cuda_temp_660 = false;
             }
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             csharp2cuda_temp_659 = csharp2cuda_temp_660;
         }
         else
         {
-#line 1465 "MatrixModule.cs"
+#line 1461 "MatrixModule.cs"
             csharp2cuda_temp_659 = true;
         }
         if (csharp2cuda_temp_659)
-#line 1466 "MatrixModule.cs"
+#line 1462 "MatrixModule.cs"
         {
-#line 1467 "MatrixModule.cs"
-#line 1467 "MatrixModule.cs"
+#line 1463 "MatrixModule.cs"
+#line 1463 "MatrixModule.cs"
             int* csharp2cuda_temp_662 = &((output)->valid);
             (*(csharp2cuda_temp_662) = 0);
-#line 1468 "MatrixModule.cs"
+#line 1464 "MatrixModule.cs"
             return;
         }
-#line 1470 "MatrixModule.cs"
-#line 1470 "MatrixModule.cs"
+#line 1466 "MatrixModule.cs"
+#line 1466 "MatrixModule.cs"
         bool csharp2cuda_temp_663 = mathblocks_set_vector_shape(output, size, thread);
         if ((!(csharp2cuda_temp_663)))
         {
-#line 1471 "MatrixModule.cs"
+#line 1467 "MatrixModule.cs"
             return;
         }
-#line 1472 "MatrixModule.cs"
-#line 1472 "MatrixModule.cs"
+#line 1468 "MatrixModule.cs"
+#line 1468 "MatrixModule.cs"
         bool csharp2cuda_temp_664 = mathblocks_matrix_try_solve(a, b, size, scratch, result);
         if ((!(csharp2cuda_temp_664)))
         {
-#line 1473 "MatrixModule.cs"
-#line 1473 "MatrixModule.cs"
+#line 1469 "MatrixModule.cs"
+#line 1469 "MatrixModule.cs"
             int* csharp2cuda_temp_665 = &((output)->valid);
             (*(csharp2cuda_temp_665) = 0);
         }
-#line 1474 "MatrixModule.cs"
+#line 1470 "MatrixModule.cs"
         return;
     }
-#line 1477 "MatrixModule.cs"
+#line 1473 "MatrixModule.cs"
     if (((opcode) == (42)))
-#line 1478 "MatrixModule.cs"
+#line 1474 "MatrixModule.cs"
     {
-#line 1479 "MatrixModule.cs"
+#line 1475 "MatrixModule.cs"
         int iterations = 0;
-#line 1480 "MatrixModule.cs"
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         float csharp2cuda_temp_666 = (second)->scalar_value;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         int* csharp2cuda_temp_667 = &(iterations);
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         bool csharp2cuda_temp_668 = mathblocks_nonnegative_integer(csharp2cuda_temp_666, csharp2cuda_temp_667);
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         bool csharp2cuda_temp_669;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         if (!((!(csharp2cuda_temp_668))))
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_669 = ((iterations) <= (0));
         }
         else
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_669 = true;
         }
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         bool csharp2cuda_temp_670;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         if (!(csharp2cuda_temp_669))
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_670 = ((iterations) > (mathblocks_limit_iteration_count()));
         }
         else
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_670 = true;
         }
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         bool csharp2cuda_temp_671;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         if (!(csharp2cuda_temp_670))
         {
-#line 1482 "MatrixModule.cs"
+#line 1478 "MatrixModule.cs"
             int csharp2cuda_temp_672 = (first)->columns;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_671 = ((csharp2cuda_temp_672) == (0));
         }
         else
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_671 = true;
         }
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         bool csharp2cuda_temp_673;
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
         if (!(csharp2cuda_temp_671))
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_673 = ((((void*)(scratch))) == (((void*)(nullptr))));
         }
         else
         {
-#line 1480 "MatrixModule.cs"
+#line 1476 "MatrixModule.cs"
             csharp2cuda_temp_673 = true;
         }
         if (csharp2cuda_temp_673)
-#line 1483 "MatrixModule.cs"
+#line 1479 "MatrixModule.cs"
         {
-#line 1484 "MatrixModule.cs"
-#line 1484 "MatrixModule.cs"
+#line 1480 "MatrixModule.cs"
+#line 1480 "MatrixModule.cs"
             int* csharp2cuda_temp_674 = &((output)->valid);
             (*(csharp2cuda_temp_674) = 0);
-#line 1485 "MatrixModule.cs"
+#line 1481 "MatrixModule.cs"
             return;
         }
-#line 1487 "MatrixModule.cs"
+#line 1483 "MatrixModule.cs"
         int size = (first)->columns;
-#line 1488 "MatrixModule.cs"
+#line 1484 "MatrixModule.cs"
         float* gram = scratch;
-#line 1489 "MatrixModule.cs"
+#line 1485 "MatrixModule.cs"
         float* work = csharp2cuda_pointer_add(gram, csharp2cuda_i32_mul(size, size));
-#line 1490 "MatrixModule.cs"
+#line 1486 "MatrixModule.cs"
         float* eigenvalues = csharp2cuda_pointer_add(work, csharp2cuda_i32_mul(size, size));
-#line 1494 "MatrixModule.cs"
+#line 1490 "MatrixModule.cs"
         const int gram_scale_limit = 30;
-#line 1495 "MatrixModule.cs"
+#line 1491 "MatrixModule.cs"
         int csharp2cuda_temp_675 = (first)->count;
-#line 1495 "MatrixModule.cs"
+#line 1491 "MatrixModule.cs"
         float scale = mathblocks_matrix_values_scale(a, csharp2cuda_temp_675, gram_scale_limit);
-#line 1496 "MatrixModule.cs"
+#line 1492 "MatrixModule.cs"
         if (isnan(scale))
-#line 1497 "MatrixModule.cs"
+#line 1493 "MatrixModule.cs"
         {
-#line 1498 "MatrixModule.cs"
-#line 1498 "MatrixModule.cs"
+#line 1494 "MatrixModule.cs"
+#line 1494 "MatrixModule.cs"
             int* csharp2cuda_temp_676 = &((output)->valid);
             (*(csharp2cuda_temp_676) = 0);
-#line 1499 "MatrixModule.cs"
+#line 1495 "MatrixModule.cs"
             return;
         }
-#line 1501 "MatrixModule.cs"
+#line 1497 "MatrixModule.cs"
         {
-#line 1501 "MatrixModule.cs"
+#line 1497 "MatrixModule.cs"
             int row = 0;
             while (true)
             {
                 if (!(((row) < (size))))
                     break;
-#line 1502 "MatrixModule.cs"
+#line 1498 "MatrixModule.cs"
                 {
-#line 1503 "MatrixModule.cs"
+#line 1499 "MatrixModule.cs"
                     {
-#line 1503 "MatrixModule.cs"
+#line 1499 "MatrixModule.cs"
                         int column = 0;
                         while (true)
                         {
                             if (!(((column) < (size))))
                                 break;
-#line 1504 "MatrixModule.cs"
+#line 1500 "MatrixModule.cs"
                             {
-#line 1505 "MatrixModule.cs"
+#line 1501 "MatrixModule.cs"
                                 float sum = 0.0f;
-#line 1506 "MatrixModule.cs"
+#line 1502 "MatrixModule.cs"
                                 {
-#line 1506 "MatrixModule.cs"
+#line 1502 "MatrixModule.cs"
                                     int inner = 0;
                                     while (true)
                                     {
-#line 1506 "MatrixModule.cs"
+#line 1502 "MatrixModule.cs"
                                         int csharp2cuda_temp_680 = (first)->rows;
                                         if (!(((inner) < (csharp2cuda_temp_680))))
                                             break;
-#line 1507 "MatrixModule.cs"
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                         float* csharp2cuda_temp_681 = &(sum);
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                         float csharp2cuda_temp_682 = *(csharp2cuda_temp_681);
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                         float csharp2cuda_temp_683;
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                         if (((scale) == (1.0f)))
                                         {
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                             int csharp2cuda_temp_684 = (first)->columns;
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                             csharp2cuda_temp_683 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_684), row)];
                                         }
                                         else
                                         {
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                             int csharp2cuda_temp_685 = (first)->columns;
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                             float csharp2cuda_temp_686 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_685), row)];
-#line 1507 "MatrixModule.cs"
+#line 1503 "MatrixModule.cs"
                                             csharp2cuda_temp_683 = __fmul_rn(csharp2cuda_temp_686, scale);
                                         }
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                         float csharp2cuda_temp_687;
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                         if (((scale) == (1.0f)))
                                         {
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                             int csharp2cuda_temp_688 = (first)->columns;
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                             csharp2cuda_temp_687 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_688), column)];
                                         }
                                         else
                                         {
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                             int csharp2cuda_temp_689 = (first)->columns;
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                             float csharp2cuda_temp_690 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(inner, csharp2cuda_temp_689), column)];
-#line 1508 "MatrixModule.cs"
+#line 1504 "MatrixModule.cs"
                                             csharp2cuda_temp_687 = __fmul_rn(csharp2cuda_temp_690, scale);
                                         }
                                         (*(csharp2cuda_temp_681) = __fadd_rn(csharp2cuda_temp_682, __fmul_rn(csharp2cuda_temp_683, csharp2cuda_temp_687)));
-#line 1506 "MatrixModule.cs"
+#line 1502 "MatrixModule.cs"
                                         int* csharp2cuda_temp_679 = &(inner);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_679));
                                     }
                                 }
-#line 1509 "MatrixModule.cs"
-#line 1509 "MatrixModule.cs"
+#line 1505 "MatrixModule.cs"
+#line 1505 "MatrixModule.cs"
                                 float* csharp2cuda_temp_691 = &((gram)[csharp2cuda_i32_add(csharp2cuda_i32_mul(row, size), column)]);
                                 (*(csharp2cuda_temp_691) = sum);
                             }
-#line 1503 "MatrixModule.cs"
+#line 1499 "MatrixModule.cs"
                             int* csharp2cuda_temp_678 = &(column);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_678));
                         }
                     }
                 }
-#line 1501 "MatrixModule.cs"
+#line 1497 "MatrixModule.cs"
                 int* csharp2cuda_temp_677 = &(row);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_677));
             }
         }
-#line 1512 "MatrixModule.cs"
+#line 1508 "MatrixModule.cs"
         bool converged = mathblocks_matrix_symmetric_eigenvalues(gram, size, work, eigenvalues, csharp2cuda_pointer_add(eigenvalues, size));
-#line 1513 "MatrixModule.cs"
+#line 1509 "MatrixModule.cs"
         if ((!(converged)))
-#line 1514 "MatrixModule.cs"
+#line 1510 "MatrixModule.cs"
         {
-#line 1515 "MatrixModule.cs"
+#line 1511 "MatrixModule.cs"
             mathblocks_nonconvergence_record_matrix(opcode);
-#line 1516 "MatrixModule.cs"
+#line 1512 "MatrixModule.cs"
             if (((mathblocks_limit_jacobi_policy()) == (1)))
-#line 1517 "MatrixModule.cs"
+#line 1513 "MatrixModule.cs"
             {
-#line 1518 "MatrixModule.cs"
-#line 1518 "MatrixModule.cs"
+#line 1514 "MatrixModule.cs"
+#line 1514 "MatrixModule.cs"
                 int* csharp2cuda_temp_692 = &((output)->valid);
                 (*(csharp2cuda_temp_692) = 0);
-#line 1519 "MatrixModule.cs"
+#line 1515 "MatrixModule.cs"
                 return;
             }
         }
-#line 1522 "MatrixModule.cs"
+#line 1518 "MatrixModule.cs"
         float largest = (eigenvalues)[csharp2cuda_i32_sub(size, 1)];
-#line 1524 "MatrixModule.cs"
-#line 1524 "MatrixModule.cs"
+#line 1520 "MatrixModule.cs"
+#line 1520 "MatrixModule.cs"
         float* csharp2cuda_temp_693 = &(largest);
         (*(csharp2cuda_temp_693) = mathblocks_maximum(0.0f, largest));
-#line 1525 "MatrixModule.cs"
-#line 1525 "MatrixModule.cs"
+#line 1521 "MatrixModule.cs"
+#line 1521 "MatrixModule.cs"
         float* csharp2cuda_temp_694 = &((output)->scalar_value);
-#line 1525 "MatrixModule.cs"
+#line 1521 "MatrixModule.cs"
         float csharp2cuda_temp_695 = __fdiv_rn(mathblocks_square_root(largest), scale);
         (*(csharp2cuda_temp_694) = csharp2cuda_temp_695);
-#line 1526 "MatrixModule.cs"
-#line 1526 "MatrixModule.cs"
+#line 1522 "MatrixModule.cs"
+#line 1522 "MatrixModule.cs"
         float csharp2cuda_temp_696 = (output)->scalar_value;
         if ((!(isfinite(csharp2cuda_temp_696))))
         {
-#line 1526 "MatrixModule.cs"
-#line 1526 "MatrixModule.cs"
+#line 1522 "MatrixModule.cs"
+#line 1522 "MatrixModule.cs"
             int* csharp2cuda_temp_697 = &((output)->valid);
             (*(csharp2cuda_temp_697) = 0);
         }
@@ -6560,7 +6540,7 @@ __device__ bool mathblocks_matrix_shape(MathBlockSlot* output, int rows, int col
         if (((count) > (2147483647LL)))
         {
 #line 99 "MatrixModule.cs"
-            csharp2cuda_temp_5 = 2147483647;
+            csharp2cuda_temp_5 = csharp2cuda_i32_neg(1);
         }
         else
         {

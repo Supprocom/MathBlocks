@@ -1947,22 +1947,22 @@ __device__ void mathblocks_graph_dispatch(
 #line 562 "GraphModule.cs"
             case 5:
 #line 563 "GraphModule.cs"
-                if (((vertex_count) <= (0)))
-#line 564 "GraphModule.cs"
+#line 563 "GraphModule.cs"
+                bool csharp2cuda_temp_136 = mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if ((!(csharp2cuda_temp_136)))
                 {
-#line 565 "GraphModule.cs"
-#line 565 "GraphModule.cs"
-                    int* csharp2cuda_temp_136 = &((output)->valid);
-                    (*(csharp2cuda_temp_136) = 0);
-#line 566 "GraphModule.cs"
+#line 564 "GraphModule.cs"
                     break;
                 }
-#line 568 "GraphModule.cs"
-#line 568 "GraphModule.cs"
-                bool csharp2cuda_temp_137 = mathblocks_sequence_set_vector_shape(output, vertex_count);
-                if ((!(csharp2cuda_temp_137)))
+#line 565 "GraphModule.cs"
+                if (((vertex_count) <= (0)))
+#line 566 "GraphModule.cs"
                 {
-#line 569 "GraphModule.cs"
+#line 567 "GraphModule.cs"
+#line 567 "GraphModule.cs"
+                    int* csharp2cuda_temp_137 = &((output)->valid);
+                    (*(csharp2cuda_temp_137) = 0);
+#line 568 "GraphModule.cs"
                     break;
                 }
 #line 571 "GraphModule.cs"
@@ -2448,1104 +2448,1039 @@ __device__ void mathblocks_graph_dispatch(
 #line 698 "GraphModule.cs"
             case 9:
 #line 699 "GraphModule.cs"
-                if (((vertex_count) <= (0)))
-#line 700 "GraphModule.cs"
+#line 699 "GraphModule.cs"
+                bool csharp2cuda_temp_217 = mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if ((!(csharp2cuda_temp_217)))
                 {
-#line 701 "GraphModule.cs"
-#line 701 "GraphModule.cs"
-                    int* csharp2cuda_temp_217 = &((output)->valid);
-                    (*(csharp2cuda_temp_217) = 0);
-#line 702 "GraphModule.cs"
+#line 700 "GraphModule.cs"
                     break;
                 }
-#line 704 "GraphModule.cs"
+#line 701 "GraphModule.cs"
+#line 701 "GraphModule.cs"
+                bool csharp2cuda_temp_218;
+#line 701 "GraphModule.cs"
+                if (!(((vertex_count) <= (0))))
                 {
-#line 705 "GraphModule.cs"
-                    float damping = (second)->scalar_value;
+#line 701 "GraphModule.cs"
+                    csharp2cuda_temp_218 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 701 "GraphModule.cs"
+                    csharp2cuda_temp_218 = true;
+                }
+                if (csharp2cuda_temp_218)
+#line 702 "GraphModule.cs"
+                {
+#line 703 "GraphModule.cs"
+#line 703 "GraphModule.cs"
+                    int* csharp2cuda_temp_219 = &((output)->valid);
+                    (*(csharp2cuda_temp_219) = 0);
+#line 704 "GraphModule.cs"
+                    break;
+                }
 #line 706 "GraphModule.cs"
+                {
+#line 707 "GraphModule.cs"
+                    float damping = (second)->scalar_value;
+#line 708 "GraphModule.cs"
                     int iterations = 0;
-#line 707 "GraphModule.cs"
-#line 707 "GraphModule.cs"
-                    bool csharp2cuda_temp_218;
-#line 707 "GraphModule.cs"
+#line 709 "GraphModule.cs"
+#line 709 "GraphModule.cs"
+                    bool csharp2cuda_temp_220;
+#line 709 "GraphModule.cs"
                     if (!(((damping) < (0.0f))))
                     {
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_218 = ((damping) > (1.0f));
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_220 = ((damping) > (1.0f));
                     }
                     else
                     {
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_218 = true;
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_220 = true;
                     }
-#line 707 "GraphModule.cs"
-                    bool csharp2cuda_temp_219;
-#line 707 "GraphModule.cs"
-                    if (!(csharp2cuda_temp_218))
+#line 709 "GraphModule.cs"
+                    bool csharp2cuda_temp_221;
+#line 709 "GraphModule.cs"
+                    if (!(csharp2cuda_temp_220))
                     {
-#line 708 "GraphModule.cs"
-                        float csharp2cuda_temp_220 = (third)->scalar_value;
-#line 708 "GraphModule.cs"
-                        int* csharp2cuda_temp_221 = &(iterations);
-#line 708 "GraphModule.cs"
-                        bool csharp2cuda_temp_222 = mathblocks_sequence_positive_integer(csharp2cuda_temp_220, csharp2cuda_temp_221);
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_219 = (!(csharp2cuda_temp_222));
-                    }
-                    else
-                    {
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_219 = true;
-                    }
-#line 707 "GraphModule.cs"
-                    bool csharp2cuda_temp_223;
-#line 707 "GraphModule.cs"
-                    if (!(csharp2cuda_temp_219))
-                    {
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_223 = ((iterations) > (mathblocks_limit_iteration_count()));
-                    }
-                    else
-                    {
-#line 707 "GraphModule.cs"
-                        csharp2cuda_temp_223 = true;
-                    }
-                    if (csharp2cuda_temp_223)
 #line 710 "GraphModule.cs"
+                        float csharp2cuda_temp_222 = (third)->scalar_value;
+#line 710 "GraphModule.cs"
+                        int* csharp2cuda_temp_223 = &(iterations);
+#line 710 "GraphModule.cs"
+                        bool csharp2cuda_temp_224 = mathblocks_sequence_positive_integer(csharp2cuda_temp_222, csharp2cuda_temp_223);
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_221 = (!(csharp2cuda_temp_224));
+                    }
+                    else
                     {
-#line 711 "GraphModule.cs"
-#line 711 "GraphModule.cs"
-                        int* csharp2cuda_temp_224 = &((output)->valid);
-                        (*(csharp2cuda_temp_224) = 0);
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_221 = true;
+                    }
+#line 709 "GraphModule.cs"
+                    bool csharp2cuda_temp_225;
+#line 709 "GraphModule.cs"
+                    if (!(csharp2cuda_temp_221))
+                    {
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_225 = ((iterations) > (mathblocks_limit_iteration_count()));
+                    }
+                    else
+                    {
+#line 709 "GraphModule.cs"
+                        csharp2cuda_temp_225 = true;
+                    }
+                    if (csharp2cuda_temp_225)
 #line 712 "GraphModule.cs"
-                        break;
-                    }
-#line 714 "GraphModule.cs"
                     {
+#line 713 "GraphModule.cs"
+#line 713 "GraphModule.cs"
+                        int* csharp2cuda_temp_226 = &((output)->valid);
+                        (*(csharp2cuda_temp_226) = 0);
 #line 714 "GraphModule.cs"
-                        int index = 0;
-                        while (true)
-                        {
-#line 714 "GraphModule.cs"
-                            bool csharp2cuda_temp_226 = (output)->valid;
-#line 714 "GraphModule.cs"
-                            bool csharp2cuda_temp_227;
-#line 714 "GraphModule.cs"
-                            if (csharp2cuda_temp_226)
-                            {
-#line 714 "GraphModule.cs"
-                                int csharp2cuda_temp_228 = (first)->count;
-#line 714 "GraphModule.cs"
-                                csharp2cuda_temp_227 = ((index) < (csharp2cuda_temp_228));
-                            }
-                            else
-                            {
-#line 714 "GraphModule.cs"
-                                csharp2cuda_temp_227 = false;
-                            }
-                            if (!(csharp2cuda_temp_227))
-                                break;
-#line 715 "GraphModule.cs"
-#line 715 "GraphModule.cs"
-                            float csharp2cuda_temp_229 = ((edges)[index]).weight;
-                            if (((csharp2cuda_temp_229) < (0.0f)))
-                            {
-#line 715 "GraphModule.cs"
-#line 715 "GraphModule.cs"
-                                int* csharp2cuda_temp_230 = &((output)->valid);
-                                (*(csharp2cuda_temp_230) = 0);
-                            }
-#line 714 "GraphModule.cs"
-                            int* csharp2cuda_temp_225 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_225));
-                        }
+                        break;
                     }
 #line 716 "GraphModule.cs"
-#line 716 "GraphModule.cs"
-                    bool csharp2cuda_temp_231 = (output)->valid;
-                    if ((!(csharp2cuda_temp_231)))
-                    {
-#line 717 "GraphModule.cs"
-                        break;
-                    }
-#line 718 "GraphModule.cs"
-#line 718 "GraphModule.cs"
-                    bool csharp2cuda_temp_232 = mathblocks_sequence_set_vector_shape(output, vertex_count);
-                    if ((!(csharp2cuda_temp_232)))
-                    {
-#line 719 "GraphModule.cs"
-                        break;
-                    }
-#line 720 "GraphModule.cs"
-                    if (((((void*)(scratch))) == (((void*)(nullptr)))))
-#line 721 "GraphModule.cs"
-                    {
-#line 722 "GraphModule.cs"
-#line 722 "GraphModule.cs"
-                        int* csharp2cuda_temp_233 = &((output)->valid);
-                        (*(csharp2cuda_temp_233) = 0);
-#line 723 "GraphModule.cs"
-                        break;
-                    }
-#line 725 "GraphModule.cs"
                     float* outgoing = scratch;
-#line 726 "GraphModule.cs"
+#line 717 "GraphModule.cs"
                     float* next = csharp2cuda_pointer_add(scratch, vertex_count);
-#line 727 "GraphModule.cs"
+#line 718 "GraphModule.cs"
                     {
-#line 727 "GraphModule.cs"
+#line 718 "GraphModule.cs"
                         int vertex = 0;
                         while (true)
                         {
                             if (!(((vertex) < (vertex_count))))
                                 break;
-#line 728 "GraphModule.cs"
+#line 719 "GraphModule.cs"
                             {
-#line 729 "GraphModule.cs"
-#line 729 "GraphModule.cs"
-                                float* csharp2cuda_temp_235 = &((result)[vertex]);
-#line 729 "GraphModule.cs"
-                                float csharp2cuda_temp_236 = __fdiv_rn(1.0f, ((float)(vertex_count)));
-                                (*(csharp2cuda_temp_235) = csharp2cuda_temp_236);
-#line 730 "GraphModule.cs"
-#line 730 "GraphModule.cs"
-                                float* csharp2cuda_temp_237 = &((outgoing)[vertex]);
-                                (*(csharp2cuda_temp_237) = 0.0f);
+#line 720 "GraphModule.cs"
+#line 720 "GraphModule.cs"
+                                float* csharp2cuda_temp_228 = &((result)[vertex]);
+#line 720 "GraphModule.cs"
+                                float csharp2cuda_temp_229 = __fdiv_rn(1.0f, ((float)(vertex_count)));
+                                (*(csharp2cuda_temp_228) = csharp2cuda_temp_229);
+#line 721 "GraphModule.cs"
+#line 721 "GraphModule.cs"
+                                float* csharp2cuda_temp_230 = &((outgoing)[vertex]);
+                                (*(csharp2cuda_temp_230) = 0.0f);
                             }
-#line 727 "GraphModule.cs"
-                            int* csharp2cuda_temp_234 = &(vertex);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_234));
+#line 718 "GraphModule.cs"
+                            int* csharp2cuda_temp_227 = &(vertex);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_227));
                         }
                     }
-#line 732 "GraphModule.cs"
+#line 723 "GraphModule.cs"
                     {
-#line 732 "GraphModule.cs"
+#line 723 "GraphModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 732 "GraphModule.cs"
-                            int csharp2cuda_temp_239 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_239))))
+#line 723 "GraphModule.cs"
+                            int csharp2cuda_temp_232 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_232))))
                                 break;
-#line 733 "GraphModule.cs"
-#line 733 "GraphModule.cs"
-                            int csharp2cuda_temp_240 = ((edges)[index]).from;
-#line 733 "GraphModule.cs"
-                            float* csharp2cuda_temp_241 = &((outgoing)[csharp2cuda_temp_240]);
-#line 733 "GraphModule.cs"
-                            float csharp2cuda_temp_242 = *(csharp2cuda_temp_241);
-#line 733 "GraphModule.cs"
-                            float csharp2cuda_temp_243 = ((edges)[index]).weight;
-                            (*(csharp2cuda_temp_241) = __fadd_rn(csharp2cuda_temp_242, csharp2cuda_temp_243));
-#line 732 "GraphModule.cs"
-                            int* csharp2cuda_temp_238 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_238));
+#line 724 "GraphModule.cs"
+                            {
+#line 725 "GraphModule.cs"
+#line 725 "GraphModule.cs"
+                                float csharp2cuda_temp_233 = ((edges)[index]).weight;
+                                if (((csharp2cuda_temp_233) < (0.0f)))
+#line 726 "GraphModule.cs"
+                                {
+#line 727 "GraphModule.cs"
+#line 727 "GraphModule.cs"
+                                    int* csharp2cuda_temp_234 = &((output)->valid);
+                                    (*(csharp2cuda_temp_234) = 0);
+#line 728 "GraphModule.cs"
+                                    break;
+                                }
+#line 730 "GraphModule.cs"
+#line 730 "GraphModule.cs"
+                                int csharp2cuda_temp_235 = ((edges)[index]).from;
+#line 730 "GraphModule.cs"
+                                float* csharp2cuda_temp_236 = &((outgoing)[csharp2cuda_temp_235]);
+#line 730 "GraphModule.cs"
+                                float csharp2cuda_temp_237 = *(csharp2cuda_temp_236);
+#line 730 "GraphModule.cs"
+                                float csharp2cuda_temp_238 = ((edges)[index]).weight;
+                                (*(csharp2cuda_temp_236) = __fadd_rn(csharp2cuda_temp_237, csharp2cuda_temp_238));
+                            }
+#line 723 "GraphModule.cs"
+                            int* csharp2cuda_temp_231 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_231));
                         }
                     }
-#line 734 "GraphModule.cs"
+#line 732 "GraphModule.cs"
                     {
-#line 734 "GraphModule.cs"
+#line 732 "GraphModule.cs"
                         int iteration = 0;
                         while (true)
                         {
-#line 734 "GraphModule.cs"
-                            bool csharp2cuda_temp_245 = (output)->valid;
-#line 734 "GraphModule.cs"
-                            bool csharp2cuda_temp_246;
-#line 734 "GraphModule.cs"
-                            if (csharp2cuda_temp_245)
+#line 732 "GraphModule.cs"
+                            bool csharp2cuda_temp_240 = (output)->valid;
+#line 732 "GraphModule.cs"
+                            bool csharp2cuda_temp_241;
+#line 732 "GraphModule.cs"
+                            if (csharp2cuda_temp_240)
                             {
-#line 734 "GraphModule.cs"
-                                csharp2cuda_temp_246 = ((iteration) < (iterations));
+#line 732 "GraphModule.cs"
+                                csharp2cuda_temp_241 = ((iteration) < (iterations));
                             }
                             else
                             {
-#line 734 "GraphModule.cs"
-                                csharp2cuda_temp_246 = false;
+#line 732 "GraphModule.cs"
+                                csharp2cuda_temp_241 = false;
                             }
-                            if (!(csharp2cuda_temp_246))
+                            if (!(csharp2cuda_temp_241))
                                 break;
-#line 735 "GraphModule.cs"
+#line 733 "GraphModule.cs"
                             {
-#line 736 "GraphModule.cs"
+#line 734 "GraphModule.cs"
                                 {
-#line 736 "GraphModule.cs"
+#line 734 "GraphModule.cs"
                                     int vertex = 0;
                                     while (true)
                                     {
                                         if (!(((vertex) < (vertex_count))))
                                             break;
-#line 737 "GraphModule.cs"
-#line 737 "GraphModule.cs"
-                                        float* csharp2cuda_temp_248 = &((next)[vertex]);
-#line 737 "GraphModule.cs"
-                                        float csharp2cuda_temp_249 = __fdiv_rn(__fsub_rn(1.0f, damping), ((float)(vertex_count)));
-                                        (*(csharp2cuda_temp_248) = csharp2cuda_temp_249);
-#line 736 "GraphModule.cs"
-                                        int* csharp2cuda_temp_247 = &(vertex);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_247));
+#line 735 "GraphModule.cs"
+#line 735 "GraphModule.cs"
+                                        float* csharp2cuda_temp_243 = &((next)[vertex]);
+#line 735 "GraphModule.cs"
+                                        float csharp2cuda_temp_244 = __fdiv_rn(__fsub_rn(1.0f, damping), ((float)(vertex_count)));
+                                        (*(csharp2cuda_temp_243) = csharp2cuda_temp_244);
+#line 734 "GraphModule.cs"
+                                        int* csharp2cuda_temp_242 = &(vertex);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_242));
                                     }
                                 }
-#line 738 "GraphModule.cs"
+#line 736 "GraphModule.cs"
                                 float dangling = 0.0f;
-#line 739 "GraphModule.cs"
+#line 737 "GraphModule.cs"
                                 {
-#line 739 "GraphModule.cs"
+#line 737 "GraphModule.cs"
                                     int vertex = 0;
                                     while (true)
                                     {
                                         if (!(((vertex) < (vertex_count))))
                                             break;
-#line 740 "GraphModule.cs"
-#line 740 "GraphModule.cs"
-                                        float csharp2cuda_temp_251 = (outgoing)[vertex];
-                                        if (((csharp2cuda_temp_251) == (0.0f)))
+#line 738 "GraphModule.cs"
+#line 738 "GraphModule.cs"
+                                        float csharp2cuda_temp_246 = (outgoing)[vertex];
+                                        if (((csharp2cuda_temp_246) == (0.0f)))
                                         {
-#line 741 "GraphModule.cs"
-#line 741 "GraphModule.cs"
-                                            float* csharp2cuda_temp_252 = &(dangling);
-#line 741 "GraphModule.cs"
-                                            float csharp2cuda_temp_253 = *(csharp2cuda_temp_252);
-#line 741 "GraphModule.cs"
-                                            float csharp2cuda_temp_254 = (result)[vertex];
-                                            (*(csharp2cuda_temp_252) = __fadd_rn(csharp2cuda_temp_253, csharp2cuda_temp_254));
-                                        }
 #line 739 "GraphModule.cs"
+#line 739 "GraphModule.cs"
+                                            float* csharp2cuda_temp_247 = &(dangling);
+#line 739 "GraphModule.cs"
+                                            float csharp2cuda_temp_248 = *(csharp2cuda_temp_247);
+#line 739 "GraphModule.cs"
+                                            float csharp2cuda_temp_249 = (result)[vertex];
+                                            (*(csharp2cuda_temp_247) = __fadd_rn(csharp2cuda_temp_248, csharp2cuda_temp_249));
+                                        }
+#line 737 "GraphModule.cs"
+                                        int* csharp2cuda_temp_245 = &(vertex);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_245));
+                                    }
+                                }
+#line 740 "GraphModule.cs"
+                                float dangling_share = __fdiv_rn(__fmul_rn(damping, dangling), ((float)(vertex_count)));
+#line 741 "GraphModule.cs"
+                                {
+#line 741 "GraphModule.cs"
+                                    int vertex = 0;
+                                    while (true)
+                                    {
+                                        if (!(((vertex) < (vertex_count))))
+                                            break;
+#line 742 "GraphModule.cs"
+#line 742 "GraphModule.cs"
+                                        float* csharp2cuda_temp_251 = &((next)[vertex]);
+#line 742 "GraphModule.cs"
+                                        float csharp2cuda_temp_252 = *(csharp2cuda_temp_251);
+                                        (*(csharp2cuda_temp_251) = __fadd_rn(csharp2cuda_temp_252, dangling_share));
+#line 741 "GraphModule.cs"
                                         int* csharp2cuda_temp_250 = &(vertex);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_250));
                                     }
                                 }
-#line 742 "GraphModule.cs"
-                                float dangling_share = __fdiv_rn(__fmul_rn(damping, dangling), ((float)(vertex_count)));
 #line 743 "GraphModule.cs"
                                 {
 #line 743 "GraphModule.cs"
-                                    int vertex = 0;
-                                    while (true)
-                                    {
-                                        if (!(((vertex) < (vertex_count))))
-                                            break;
-#line 744 "GraphModule.cs"
-#line 744 "GraphModule.cs"
-                                        float* csharp2cuda_temp_256 = &((next)[vertex]);
-#line 744 "GraphModule.cs"
-                                        float csharp2cuda_temp_257 = *(csharp2cuda_temp_256);
-                                        (*(csharp2cuda_temp_256) = __fadd_rn(csharp2cuda_temp_257, dangling_share));
-#line 743 "GraphModule.cs"
-                                        int* csharp2cuda_temp_255 = &(vertex);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_255));
-                                    }
-                                }
-#line 745 "GraphModule.cs"
-                                {
-#line 745 "GraphModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
-#line 745 "GraphModule.cs"
-                                        int csharp2cuda_temp_259 = (first)->count;
-                                        if (!(((index) < (csharp2cuda_temp_259))))
+#line 743 "GraphModule.cs"
+                                        int csharp2cuda_temp_254 = (first)->count;
+                                        if (!(((index) < (csharp2cuda_temp_254))))
                                             break;
-#line 746 "GraphModule.cs"
-#line 746 "GraphModule.cs"
-                                        int csharp2cuda_temp_260 = ((edges)[index]).to;
-#line 746 "GraphModule.cs"
-                                        float* csharp2cuda_temp_261 = &((next)[csharp2cuda_temp_260]);
-#line 746 "GraphModule.cs"
-                                        float csharp2cuda_temp_262 = *(csharp2cuda_temp_261);
-#line 746 "GraphModule.cs"
-                                        int csharp2cuda_temp_263 = ((edges)[index]).from;
-#line 746 "GraphModule.cs"
-                                        float csharp2cuda_temp_264 = (result)[csharp2cuda_temp_263];
-#line 747 "GraphModule.cs"
-                                        float csharp2cuda_temp_265 = ((edges)[index]).weight;
-#line 747 "GraphModule.cs"
-                                        int csharp2cuda_temp_266 = ((edges)[index]).from;
-#line 747 "GraphModule.cs"
-                                        float csharp2cuda_temp_267 = (outgoing)[csharp2cuda_temp_266];
-#line 746 "GraphModule.cs"
-                                        float csharp2cuda_temp_268 = __fdiv_rn(__fmul_rn(__fmul_rn(damping, csharp2cuda_temp_264), csharp2cuda_temp_265), csharp2cuda_temp_267);
-                                        (*(csharp2cuda_temp_261) = __fadd_rn(csharp2cuda_temp_262, csharp2cuda_temp_268));
+#line 744 "GraphModule.cs"
+#line 744 "GraphModule.cs"
+                                        int csharp2cuda_temp_255 = ((edges)[index]).to;
+#line 744 "GraphModule.cs"
+                                        float* csharp2cuda_temp_256 = &((next)[csharp2cuda_temp_255]);
+#line 744 "GraphModule.cs"
+                                        float csharp2cuda_temp_257 = *(csharp2cuda_temp_256);
+#line 744 "GraphModule.cs"
+                                        int csharp2cuda_temp_258 = ((edges)[index]).from;
+#line 744 "GraphModule.cs"
+                                        float csharp2cuda_temp_259 = (result)[csharp2cuda_temp_258];
 #line 745 "GraphModule.cs"
-                                        int* csharp2cuda_temp_258 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_258));
+                                        float csharp2cuda_temp_260 = ((edges)[index]).weight;
+#line 745 "GraphModule.cs"
+                                        int csharp2cuda_temp_261 = ((edges)[index]).from;
+#line 745 "GraphModule.cs"
+                                        float csharp2cuda_temp_262 = (outgoing)[csharp2cuda_temp_261];
+#line 744 "GraphModule.cs"
+                                        float csharp2cuda_temp_263 = __fdiv_rn(__fmul_rn(__fmul_rn(damping, csharp2cuda_temp_259), csharp2cuda_temp_260), csharp2cuda_temp_262);
+                                        (*(csharp2cuda_temp_256) = __fadd_rn(csharp2cuda_temp_257, csharp2cuda_temp_263));
+#line 743 "GraphModule.cs"
+                                        int* csharp2cuda_temp_253 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_253));
                                     }
                                 }
-#line 748 "GraphModule.cs"
+#line 746 "GraphModule.cs"
                                 {
-#line 748 "GraphModule.cs"
+#line 746 "GraphModule.cs"
                                     int vertex = 0;
                                     while (true)
                                     {
                                         if (!(((vertex) < (vertex_count))))
                                             break;
-#line 749 "GraphModule.cs"
-#line 749 "GraphModule.cs"
-                                        float* csharp2cuda_temp_270 = &((result)[vertex]);
-#line 749 "GraphModule.cs"
-                                        float csharp2cuda_temp_271 = (next)[vertex];
-                                        (*(csharp2cuda_temp_270) = csharp2cuda_temp_271);
-#line 748 "GraphModule.cs"
-                                        int* csharp2cuda_temp_269 = &(vertex);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_269));
+#line 747 "GraphModule.cs"
+#line 747 "GraphModule.cs"
+                                        float* csharp2cuda_temp_265 = &((result)[vertex]);
+#line 747 "GraphModule.cs"
+                                        float csharp2cuda_temp_266 = (next)[vertex];
+                                        (*(csharp2cuda_temp_265) = csharp2cuda_temp_266);
+#line 746 "GraphModule.cs"
+                                        int* csharp2cuda_temp_264 = &(vertex);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_264));
                                     }
                                 }
                             }
-#line 734 "GraphModule.cs"
-                            int* csharp2cuda_temp_244 = &(iteration);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_244));
+#line 732 "GraphModule.cs"
+                            int* csharp2cuda_temp_239 = &(iteration);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_239));
                         }
                     }
-#line 751 "GraphModule.cs"
+#line 749 "GraphModule.cs"
                     break;
                 }
-#line 753 "GraphModule.cs"
+#line 751 "GraphModule.cs"
             case 10:
             case 12:
             case 13:
-#line 756 "GraphModule.cs"
-#line 756 "GraphModule.cs"
-                bool csharp2cuda_temp_272 = mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count);
-                if ((!(csharp2cuda_temp_272)))
+#line 754 "GraphModule.cs"
+#line 754 "GraphModule.cs"
+                bool csharp2cuda_temp_267 = mathblocks_sequence_set_matrix_shape(output, vertex_count, vertex_count);
+                if ((!(csharp2cuda_temp_267)))
                 {
-#line 757 "GraphModule.cs"
+#line 755 "GraphModule.cs"
                     break;
                 }
-#line 758 "GraphModule.cs"
+#line 756 "GraphModule.cs"
                 {
-#line 758 "GraphModule.cs"
+#line 756 "GraphModule.cs"
                     int index = 0;
                     while (true)
                     {
                         if (!(((index) < (csharp2cuda_i32_mul(vertex_count, vertex_count)))))
                             break;
-#line 759 "GraphModule.cs"
-#line 759 "GraphModule.cs"
-                        float* csharp2cuda_temp_274 = &((result)[index]);
-                        (*(csharp2cuda_temp_274) = 0.0f);
-#line 758 "GraphModule.cs"
-                        int* csharp2cuda_temp_273 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_273));
+#line 757 "GraphModule.cs"
+#line 757 "GraphModule.cs"
+                        float* csharp2cuda_temp_269 = &((result)[index]);
+                        (*(csharp2cuda_temp_269) = 0.0f);
+#line 756 "GraphModule.cs"
+                        int* csharp2cuda_temp_268 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_268));
                     }
                 }
-#line 760 "GraphModule.cs"
+#line 758 "GraphModule.cs"
                 {
-#line 760 "GraphModule.cs"
+#line 758 "GraphModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 760 "GraphModule.cs"
-                        int csharp2cuda_temp_276 = (first)->count;
-                        if (!(((index) < (csharp2cuda_temp_276))))
+#line 758 "GraphModule.cs"
+                        int csharp2cuda_temp_271 = (first)->count;
+                        if (!(((index) < (csharp2cuda_temp_271))))
                             break;
-#line 761 "GraphModule.cs"
+#line 759 "GraphModule.cs"
                         {
-#line 762 "GraphModule.cs"
+#line 760 "GraphModule.cs"
                             int from = ((edges)[index]).from;
-#line 763 "GraphModule.cs"
+#line 761 "GraphModule.cs"
                             int to = ((edges)[index]).to;
-#line 764 "GraphModule.cs"
+#line 762 "GraphModule.cs"
                             float weight = ((edges)[index]).weight;
-#line 765 "GraphModule.cs"
+#line 763 "GraphModule.cs"
                             if (((opcode) == (10)))
-#line 766 "GraphModule.cs"
+#line 764 "GraphModule.cs"
                             {
-#line 767 "GraphModule.cs"
-#line 767 "GraphModule.cs"
-                                float* csharp2cuda_temp_277 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
-#line 767 "GraphModule.cs"
-                                float csharp2cuda_temp_278 = *(csharp2cuda_temp_277);
-                                (*(csharp2cuda_temp_277) = __fadd_rn(csharp2cuda_temp_278, weight));
+#line 765 "GraphModule.cs"
+#line 765 "GraphModule.cs"
+                                float* csharp2cuda_temp_272 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
+#line 765 "GraphModule.cs"
+                                float csharp2cuda_temp_273 = *(csharp2cuda_temp_272);
+                                (*(csharp2cuda_temp_272) = __fadd_rn(csharp2cuda_temp_273, weight));
                             }
                             else
                             {
-#line 769 "GraphModule.cs"
+#line 767 "GraphModule.cs"
                                 if (((opcode) == (12)))
-#line 770 "GraphModule.cs"
+#line 768 "GraphModule.cs"
                                 {
-#line 771 "GraphModule.cs"
-#line 771 "GraphModule.cs"
-                                    float* csharp2cuda_temp_279 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
-#line 771 "GraphModule.cs"
-                                    float csharp2cuda_temp_280 = *(csharp2cuda_temp_279);
-                                    (*(csharp2cuda_temp_279) = __fadd_rn(csharp2cuda_temp_280, weight));
-#line 772 "GraphModule.cs"
-#line 772 "GraphModule.cs"
-                                    float* csharp2cuda_temp_281 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), from)]);
-#line 772 "GraphModule.cs"
-                                    float csharp2cuda_temp_282 = *(csharp2cuda_temp_281);
-                                    (*(csharp2cuda_temp_281) = __fadd_rn(csharp2cuda_temp_282, weight));
+#line 769 "GraphModule.cs"
+#line 769 "GraphModule.cs"
+                                    float* csharp2cuda_temp_274 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
+#line 769 "GraphModule.cs"
+                                    float csharp2cuda_temp_275 = *(csharp2cuda_temp_274);
+                                    (*(csharp2cuda_temp_274) = __fadd_rn(csharp2cuda_temp_275, weight));
+#line 770 "GraphModule.cs"
+#line 770 "GraphModule.cs"
+                                    float* csharp2cuda_temp_276 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), from)]);
+#line 770 "GraphModule.cs"
+                                    float csharp2cuda_temp_277 = *(csharp2cuda_temp_276);
+                                    (*(csharp2cuda_temp_276) = __fadd_rn(csharp2cuda_temp_277, weight));
                                 }
                                 else
-#line 775 "GraphModule.cs"
+#line 773 "GraphModule.cs"
                                 {
+#line 774 "GraphModule.cs"
+#line 774 "GraphModule.cs"
+                                    float* csharp2cuda_temp_278 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), from)]);
+#line 774 "GraphModule.cs"
+                                    float csharp2cuda_temp_279 = *(csharp2cuda_temp_278);
+                                    (*(csharp2cuda_temp_278) = __fadd_rn(csharp2cuda_temp_279, weight));
+#line 775 "GraphModule.cs"
+#line 775 "GraphModule.cs"
+                                    float* csharp2cuda_temp_280 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), to)]);
+#line 775 "GraphModule.cs"
+                                    float csharp2cuda_temp_281 = *(csharp2cuda_temp_280);
+                                    (*(csharp2cuda_temp_280) = __fadd_rn(csharp2cuda_temp_281, weight));
 #line 776 "GraphModule.cs"
 #line 776 "GraphModule.cs"
-                                    float* csharp2cuda_temp_283 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), from)]);
+                                    float* csharp2cuda_temp_282 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
 #line 776 "GraphModule.cs"
-                                    float csharp2cuda_temp_284 = *(csharp2cuda_temp_283);
-                                    (*(csharp2cuda_temp_283) = __fadd_rn(csharp2cuda_temp_284, weight));
+                                    float csharp2cuda_temp_283 = *(csharp2cuda_temp_282);
+                                    (*(csharp2cuda_temp_282) = __fsub_rn(csharp2cuda_temp_283, weight));
 #line 777 "GraphModule.cs"
 #line 777 "GraphModule.cs"
-                                    float* csharp2cuda_temp_285 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), to)]);
+                                    float* csharp2cuda_temp_284 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), from)]);
 #line 777 "GraphModule.cs"
-                                    float csharp2cuda_temp_286 = *(csharp2cuda_temp_285);
-                                    (*(csharp2cuda_temp_285) = __fadd_rn(csharp2cuda_temp_286, weight));
-#line 778 "GraphModule.cs"
-#line 778 "GraphModule.cs"
-                                    float* csharp2cuda_temp_287 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(from, vertex_count), to)]);
-#line 778 "GraphModule.cs"
-                                    float csharp2cuda_temp_288 = *(csharp2cuda_temp_287);
-                                    (*(csharp2cuda_temp_287) = __fsub_rn(csharp2cuda_temp_288, weight));
-#line 779 "GraphModule.cs"
-#line 779 "GraphModule.cs"
-                                    float* csharp2cuda_temp_289 = &((result)[csharp2cuda_i32_add(csharp2cuda_i32_mul(to, vertex_count), from)]);
-#line 779 "GraphModule.cs"
-                                    float csharp2cuda_temp_290 = *(csharp2cuda_temp_289);
-                                    (*(csharp2cuda_temp_289) = __fsub_rn(csharp2cuda_temp_290, weight));
+                                    float csharp2cuda_temp_285 = *(csharp2cuda_temp_284);
+                                    (*(csharp2cuda_temp_284) = __fsub_rn(csharp2cuda_temp_285, weight));
                                 }
                             }
                         }
-#line 760 "GraphModule.cs"
-                        int* csharp2cuda_temp_275 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_275));
+#line 758 "GraphModule.cs"
+                        int* csharp2cuda_temp_270 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_270));
                     }
                 }
-#line 782 "GraphModule.cs"
+#line 780 "GraphModule.cs"
                 break;
-#line 783 "GraphModule.cs"
+#line 781 "GraphModule.cs"
             case 11:
-#line 784 "GraphModule.cs"
+#line 782 "GraphModule.cs"
                 if (((((void*)(scratch))) == (((void*)(nullptr)))))
-#line 785 "GraphModule.cs"
+#line 783 "GraphModule.cs"
                 {
-#line 786 "GraphModule.cs"
-#line 786 "GraphModule.cs"
-                    int* csharp2cuda_temp_291 = &((output)->valid);
-                    (*(csharp2cuda_temp_291) = 0);
-#line 787 "GraphModule.cs"
+#line 784 "GraphModule.cs"
+#line 784 "GraphModule.cs"
+                    int* csharp2cuda_temp_286 = &((output)->valid);
+                    (*(csharp2cuda_temp_286) = 0);
+#line 785 "GraphModule.cs"
                     break;
                 }
-#line 789 "GraphModule.cs"
+#line 787 "GraphModule.cs"
                 {
-#line 790 "GraphModule.cs"
-                    int csharp2cuda_temp_292 = (first)->count;
-#line 790 "GraphModule.cs"
-                    long long count = mathblocks_graph_triangle_count(edges, csharp2cuda_temp_292, ((long long*)(scratch)));
-#line 791 "GraphModule.cs"
+#line 788 "GraphModule.cs"
+                    int csharp2cuda_temp_287 = (first)->count;
+#line 788 "GraphModule.cs"
+                    long long count = mathblocks_graph_triangle_count(edges, csharp2cuda_temp_287, ((long long*)(scratch)));
+#line 789 "GraphModule.cs"
                     if (((count) > (2147483647LL)))
                     {
-#line 792 "GraphModule.cs"
-#line 792 "GraphModule.cs"
-                        int* csharp2cuda_temp_293 = &((output)->valid);
-                        (*(csharp2cuda_temp_293) = 0);
+#line 790 "GraphModule.cs"
+#line 790 "GraphModule.cs"
+                        int* csharp2cuda_temp_288 = &((output)->valid);
+                        (*(csharp2cuda_temp_288) = 0);
                     }
                     else
                     {
-#line 794 "GraphModule.cs"
-#line 794 "GraphModule.cs"
-                        float* csharp2cuda_temp_294 = &((output)->scalar_value);
-                        (*(csharp2cuda_temp_294) = ((float)(count)));
+#line 792 "GraphModule.cs"
+#line 792 "GraphModule.cs"
+                        float* csharp2cuda_temp_289 = &((output)->scalar_value);
+                        (*(csharp2cuda_temp_289) = ((float)(count)));
                     }
-#line 795 "GraphModule.cs"
+#line 793 "GraphModule.cs"
                     break;
                 }
-#line 797 "GraphModule.cs"
+#line 795 "GraphModule.cs"
             case 14:
-#line 798 "GraphModule.cs"
+#line 796 "GraphModule.cs"
+#line 796 "GraphModule.cs"
+                bool csharp2cuda_temp_290 = mathblocks_sequence_set_vector_shape(output, vertex_count);
+                if ((!(csharp2cuda_temp_290)))
                 {
+#line 797 "GraphModule.cs"
+                    break;
+                }
+#line 798 "GraphModule.cs"
+                if (((((void*)(scratch))) == (((void*)(nullptr)))))
 #line 799 "GraphModule.cs"
+                {
+#line 800 "GraphModule.cs"
+#line 800 "GraphModule.cs"
+                    int* csharp2cuda_temp_291 = &((output)->valid);
+                    (*(csharp2cuda_temp_291) = 0);
+#line 801 "GraphModule.cs"
+                    break;
+                }
+#line 803 "GraphModule.cs"
+                {
+#line 804 "GraphModule.cs"
                     int source = 0;
-#line 800 "GraphModule.cs"
-#line 800 "GraphModule.cs"
-                    float csharp2cuda_temp_295 = (second)->scalar_value;
-#line 800 "GraphModule.cs"
-                    int* csharp2cuda_temp_296 = &(source);
-#line 800 "GraphModule.cs"
-                    bool csharp2cuda_temp_297 = mathblocks_nonnegative_integer(csharp2cuda_temp_295, csharp2cuda_temp_296);
-#line 800 "GraphModule.cs"
-                    bool csharp2cuda_temp_298;
-#line 800 "GraphModule.cs"
-                    if (!((!(csharp2cuda_temp_297))))
+#line 805 "GraphModule.cs"
+#line 805 "GraphModule.cs"
+                    float csharp2cuda_temp_292 = (second)->scalar_value;
+#line 805 "GraphModule.cs"
+                    int* csharp2cuda_temp_293 = &(source);
+#line 805 "GraphModule.cs"
+                    bool csharp2cuda_temp_294 = mathblocks_nonnegative_integer(csharp2cuda_temp_292, csharp2cuda_temp_293);
+#line 805 "GraphModule.cs"
+                    bool csharp2cuda_temp_295;
+#line 805 "GraphModule.cs"
+                    if (!((!(csharp2cuda_temp_294))))
                     {
-#line 800 "GraphModule.cs"
-                        csharp2cuda_temp_298 = ((source) >= (vertex_count));
+#line 805 "GraphModule.cs"
+                        csharp2cuda_temp_295 = ((source) >= (vertex_count));
                     }
                     else
                     {
-#line 800 "GraphModule.cs"
-                        csharp2cuda_temp_298 = true;
+#line 805 "GraphModule.cs"
+                        csharp2cuda_temp_295 = true;
                     }
-                    if (csharp2cuda_temp_298)
-#line 801 "GraphModule.cs"
+                    if (csharp2cuda_temp_295)
+#line 806 "GraphModule.cs"
                     {
-#line 802 "GraphModule.cs"
-#line 802 "GraphModule.cs"
-                        int* csharp2cuda_temp_299 = &((output)->valid);
-                        (*(csharp2cuda_temp_299) = 0);
-#line 803 "GraphModule.cs"
-                        break;
-                    }
-#line 805 "GraphModule.cs"
-                    {
-#line 805 "GraphModule.cs"
-                        int index = 0;
-                        while (true)
-                        {
-#line 805 "GraphModule.cs"
-                            bool csharp2cuda_temp_301 = (output)->valid;
-#line 805 "GraphModule.cs"
-                            bool csharp2cuda_temp_302;
-#line 805 "GraphModule.cs"
-                            if (csharp2cuda_temp_301)
-                            {
-#line 805 "GraphModule.cs"
-                                int csharp2cuda_temp_303 = (first)->count;
-#line 805 "GraphModule.cs"
-                                csharp2cuda_temp_302 = ((index) < (csharp2cuda_temp_303));
-                            }
-                            else
-                            {
-#line 805 "GraphModule.cs"
-                                csharp2cuda_temp_302 = false;
-                            }
-                            if (!(csharp2cuda_temp_302))
-                                break;
-#line 806 "GraphModule.cs"
-#line 806 "GraphModule.cs"
-                            float csharp2cuda_temp_304 = ((edges)[index]).weight;
-                            if (((csharp2cuda_temp_304) < (0.0f)))
-                            {
-#line 806 "GraphModule.cs"
-#line 806 "GraphModule.cs"
-                                int* csharp2cuda_temp_305 = &((output)->valid);
-                                (*(csharp2cuda_temp_305) = 0);
-                            }
-#line 805 "GraphModule.cs"
-                            int* csharp2cuda_temp_300 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_300));
-                        }
-                    }
 #line 807 "GraphModule.cs"
 #line 807 "GraphModule.cs"
-                    bool csharp2cuda_temp_306 = (output)->valid;
-                    if ((!(csharp2cuda_temp_306)))
-                    {
+                        int* csharp2cuda_temp_296 = &((output)->valid);
+                        (*(csharp2cuda_temp_296) = 0);
 #line 808 "GraphModule.cs"
                         break;
                     }
-#line 809 "GraphModule.cs"
-#line 809 "GraphModule.cs"
-                    bool csharp2cuda_temp_307 = mathblocks_sequence_set_vector_shape(output, vertex_count);
-                    if ((!(csharp2cuda_temp_307)))
-                    {
 #line 810 "GraphModule.cs"
-                        break;
-                    }
-#line 811 "GraphModule.cs"
-                    if (((((void*)(scratch))) == (((void*)(nullptr)))))
-#line 812 "GraphModule.cs"
-                    {
-#line 813 "GraphModule.cs"
-#line 813 "GraphModule.cs"
-                        int* csharp2cuda_temp_308 = &((output)->valid);
-                        (*(csharp2cuda_temp_308) = 0);
-#line 814 "GraphModule.cs"
-                        break;
-                    }
-#line 816 "GraphModule.cs"
                     int* visited = ((int*)(scratch));
-#line 817 "GraphModule.cs"
+#line 811 "GraphModule.cs"
                     {
-#line 817 "GraphModule.cs"
+#line 811 "GraphModule.cs"
                         int vertex = 0;
                         while (true)
                         {
                             if (!(((vertex) < (vertex_count))))
                                 break;
-#line 818 "GraphModule.cs"
+#line 812 "GraphModule.cs"
                             {
-#line 819 "GraphModule.cs"
-#line 819 "GraphModule.cs"
-                                float* csharp2cuda_temp_310 = &((result)[vertex]);
-                                (*(csharp2cuda_temp_310) = mathblocks_positive_infinity());
-#line 820 "GraphModule.cs"
-#line 820 "GraphModule.cs"
-                                int* csharp2cuda_temp_311 = &((visited)[vertex]);
-                                (*(csharp2cuda_temp_311) = 0);
+#line 813 "GraphModule.cs"
+#line 813 "GraphModule.cs"
+                                float* csharp2cuda_temp_298 = &((result)[vertex]);
+                                (*(csharp2cuda_temp_298) = mathblocks_positive_infinity());
+#line 814 "GraphModule.cs"
+#line 814 "GraphModule.cs"
+                                int* csharp2cuda_temp_299 = &((visited)[vertex]);
+                                (*(csharp2cuda_temp_299) = 0);
                             }
-#line 817 "GraphModule.cs"
-                            int* csharp2cuda_temp_309 = &(vertex);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_309));
+#line 811 "GraphModule.cs"
+                            int* csharp2cuda_temp_297 = &(vertex);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_297));
                         }
                     }
-#line 822 "GraphModule.cs"
-#line 822 "GraphModule.cs"
-                    float* csharp2cuda_temp_312 = &((result)[source]);
-                    (*(csharp2cuda_temp_312) = 0.0f);
-#line 823 "GraphModule.cs"
+#line 816 "GraphModule.cs"
+#line 816 "GraphModule.cs"
+                    float* csharp2cuda_temp_300 = &((result)[source]);
+                    (*(csharp2cuda_temp_300) = 0.0f);
+#line 817 "GraphModule.cs"
                     {
-#line 823 "GraphModule.cs"
+#line 817 "GraphModule.cs"
                         int iteration = 0;
                         while (true)
                         {
                             if (!(((iteration) < (vertex_count))))
                                 break;
-#line 824 "GraphModule.cs"
+#line 818 "GraphModule.cs"
                             {
-#line 825 "GraphModule.cs"
+#line 819 "GraphModule.cs"
                                 int vertex = -1;
-#line 826 "GraphModule.cs"
+#line 820 "GraphModule.cs"
                                 float best = mathblocks_positive_infinity();
-#line 827 "GraphModule.cs"
+#line 821 "GraphModule.cs"
                                 {
-#line 827 "GraphModule.cs"
+#line 821 "GraphModule.cs"
                                     int candidate = 0;
                                     while (true)
                                     {
                                         if (!(((candidate) < (vertex_count))))
                                             break;
-#line 828 "GraphModule.cs"
-#line 828 "GraphModule.cs"
-                                        int csharp2cuda_temp_315 = (visited)[candidate];
-#line 828 "GraphModule.cs"
-                                        bool csharp2cuda_temp_316;
-#line 828 "GraphModule.cs"
-                                        if ((!(((csharp2cuda_temp_315) != 0))))
+#line 822 "GraphModule.cs"
+#line 822 "GraphModule.cs"
+                                        int csharp2cuda_temp_303 = (visited)[candidate];
+#line 822 "GraphModule.cs"
+                                        bool csharp2cuda_temp_304;
+#line 822 "GraphModule.cs"
+                                        if ((!(((csharp2cuda_temp_303) != 0))))
                                         {
-#line 828 "GraphModule.cs"
-                                            float csharp2cuda_temp_317 = (result)[candidate];
-#line 828 "GraphModule.cs"
-                                            csharp2cuda_temp_316 = ((csharp2cuda_temp_317) < (best));
+#line 822 "GraphModule.cs"
+                                            float csharp2cuda_temp_305 = (result)[candidate];
+#line 822 "GraphModule.cs"
+                                            csharp2cuda_temp_304 = ((csharp2cuda_temp_305) < (best));
                                         }
                                         else
                                         {
-#line 828 "GraphModule.cs"
-                                            csharp2cuda_temp_316 = false;
+#line 822 "GraphModule.cs"
+                                            csharp2cuda_temp_304 = false;
                                         }
-                                        if (csharp2cuda_temp_316)
-#line 829 "GraphModule.cs"
+                                        if (csharp2cuda_temp_304)
+#line 823 "GraphModule.cs"
                                         {
-#line 830 "GraphModule.cs"
-#line 830 "GraphModule.cs"
-                                            float* csharp2cuda_temp_318 = &(best);
-#line 830 "GraphModule.cs"
-                                            float csharp2cuda_temp_319 = (result)[candidate];
-                                            (*(csharp2cuda_temp_318) = csharp2cuda_temp_319);
-#line 831 "GraphModule.cs"
-#line 831 "GraphModule.cs"
-                                            int* csharp2cuda_temp_320 = &(vertex);
-                                            (*(csharp2cuda_temp_320) = candidate);
+#line 824 "GraphModule.cs"
+#line 824 "GraphModule.cs"
+                                            float* csharp2cuda_temp_306 = &(best);
+#line 824 "GraphModule.cs"
+                                            float csharp2cuda_temp_307 = (result)[candidate];
+                                            (*(csharp2cuda_temp_306) = csharp2cuda_temp_307);
+#line 825 "GraphModule.cs"
+#line 825 "GraphModule.cs"
+                                            int* csharp2cuda_temp_308 = &(vertex);
+                                            (*(csharp2cuda_temp_308) = candidate);
                                         }
-#line 827 "GraphModule.cs"
-                                        int* csharp2cuda_temp_314 = &(candidate);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_314));
+#line 821 "GraphModule.cs"
+                                        int* csharp2cuda_temp_302 = &(candidate);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_302));
                                     }
                                 }
-#line 833 "GraphModule.cs"
+#line 827 "GraphModule.cs"
                                 if (((vertex) < (0)))
                                 {
-#line 834 "GraphModule.cs"
+#line 828 "GraphModule.cs"
                                     break;
                                 }
-#line 835 "GraphModule.cs"
-#line 835 "GraphModule.cs"
-                                int* csharp2cuda_temp_321 = &((visited)[vertex]);
-                                (*(csharp2cuda_temp_321) = 1);
-#line 836 "GraphModule.cs"
+#line 829 "GraphModule.cs"
+#line 829 "GraphModule.cs"
+                                int* csharp2cuda_temp_309 = &((visited)[vertex]);
+                                (*(csharp2cuda_temp_309) = 1);
+#line 830 "GraphModule.cs"
                                 {
-#line 836 "GraphModule.cs"
+#line 830 "GraphModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
-#line 836 "GraphModule.cs"
-                                        int csharp2cuda_temp_323 = (first)->count;
-                                        if (!(((index) < (csharp2cuda_temp_323))))
+#line 830 "GraphModule.cs"
+                                        int csharp2cuda_temp_311 = (first)->count;
+                                        if (!(((index) < (csharp2cuda_temp_311))))
                                             break;
-#line 837 "GraphModule.cs"
+#line 831 "GraphModule.cs"
                                         {
-#line 838 "GraphModule.cs"
-                                            int csharp2cuda_temp_324 = ((edges)[index]).from;
-#line 838 "GraphModule.cs"
-                                            int csharp2cuda_temp_325;
-#line 838 "GraphModule.cs"
-                                            if (((csharp2cuda_temp_324) == (vertex)))
+#line 832 "GraphModule.cs"
+#line 832 "GraphModule.cs"
+                                            float csharp2cuda_temp_312 = ((edges)[index]).weight;
+                                            if (((csharp2cuda_temp_312) < (0.0f)))
+#line 833 "GraphModule.cs"
                                             {
-#line 838 "GraphModule.cs"
-                                                csharp2cuda_temp_325 = ((edges)[index]).to;
+#line 834 "GraphModule.cs"
+#line 834 "GraphModule.cs"
+                                                int* csharp2cuda_temp_313 = &((output)->valid);
+                                                (*(csharp2cuda_temp_313) = 0);
+#line 835 "GraphModule.cs"
+                                                break;
+                                            }
+#line 837 "GraphModule.cs"
+                                            int csharp2cuda_temp_314 = ((edges)[index]).from;
+#line 837 "GraphModule.cs"
+                                            int csharp2cuda_temp_315;
+#line 837 "GraphModule.cs"
+                                            if (((csharp2cuda_temp_314) == (vertex)))
+                                            {
+#line 837 "GraphModule.cs"
+                                                csharp2cuda_temp_315 = ((edges)[index]).to;
                                             }
                                             else
                                             {
-#line 840 "GraphModule.cs"
-                                                int csharp2cuda_temp_326 = ((edges)[index]).to;
-#line 840 "GraphModule.cs"
-                                                int csharp2cuda_temp_327;
-#line 840 "GraphModule.cs"
-                                                if (((csharp2cuda_temp_326) == (vertex)))
+#line 839 "GraphModule.cs"
+                                                int csharp2cuda_temp_316 = ((edges)[index]).to;
+#line 839 "GraphModule.cs"
+                                                int csharp2cuda_temp_317;
+#line 839 "GraphModule.cs"
+                                                if (((csharp2cuda_temp_316) == (vertex)))
                                                 {
-#line 840 "GraphModule.cs"
-                                                    csharp2cuda_temp_327 = ((edges)[index]).from;
+#line 839 "GraphModule.cs"
+                                                    csharp2cuda_temp_317 = ((edges)[index]).from;
                                                 }
                                                 else
                                                 {
-#line 840 "GraphModule.cs"
-                                                    csharp2cuda_temp_327 = csharp2cuda_i32_neg(1);
+#line 839 "GraphModule.cs"
+                                                    csharp2cuda_temp_317 = csharp2cuda_i32_neg(1);
                                                 }
-#line 838 "GraphModule.cs"
-                                                csharp2cuda_temp_325 = csharp2cuda_temp_327;
+#line 837 "GraphModule.cs"
+                                                csharp2cuda_temp_315 = csharp2cuda_temp_317;
                                             }
-#line 838 "GraphModule.cs"
-                                            int neighbor = csharp2cuda_temp_325;
-#line 843 "GraphModule.cs"
+#line 837 "GraphModule.cs"
+                                            int neighbor = csharp2cuda_temp_315;
+#line 842 "GraphModule.cs"
                                             if (((neighbor) < (0)))
                                             {
-#line 844 "GraphModule.cs"
-                                                goto csharp2cuda_for_continue_31;
+#line 843 "GraphModule.cs"
+                                                goto csharp2cuda_for_continue_29;
                                             }
+#line 844 "GraphModule.cs"
+                                            float csharp2cuda_temp_318 = (result)[vertex];
+#line 844 "GraphModule.cs"
+                                            float csharp2cuda_temp_319 = ((edges)[index]).weight;
+#line 844 "GraphModule.cs"
+                                            float candidate = __fadd_rn(csharp2cuda_temp_318, csharp2cuda_temp_319);
 #line 845 "GraphModule.cs"
-                                            float csharp2cuda_temp_328 = (result)[vertex];
 #line 845 "GraphModule.cs"
-                                            float csharp2cuda_temp_329 = ((edges)[index]).weight;
+                                            float* csharp2cuda_temp_320 = &((result)[neighbor]);
 #line 845 "GraphModule.cs"
-                                            float candidate = __fadd_rn(csharp2cuda_temp_328, csharp2cuda_temp_329);
-#line 846 "GraphModule.cs"
-#line 846 "GraphModule.cs"
-                                            float* csharp2cuda_temp_330 = &((result)[neighbor]);
-#line 846 "GraphModule.cs"
-                                            float csharp2cuda_temp_331 = (result)[neighbor];
-#line 846 "GraphModule.cs"
-                                            float csharp2cuda_temp_332;
-#line 846 "GraphModule.cs"
-                                            if (((csharp2cuda_temp_331) < (candidate)))
+                                            float csharp2cuda_temp_321 = (result)[neighbor];
+#line 845 "GraphModule.cs"
+                                            float csharp2cuda_temp_322;
+#line 845 "GraphModule.cs"
+                                            if (((csharp2cuda_temp_321) < (candidate)))
                                             {
-#line 846 "GraphModule.cs"
-                                                csharp2cuda_temp_332 = (result)[neighbor];
+#line 845 "GraphModule.cs"
+                                                csharp2cuda_temp_322 = (result)[neighbor];
                                             }
                                             else
                                             {
-#line 846 "GraphModule.cs"
-                                                csharp2cuda_temp_332 = candidate;
+#line 845 "GraphModule.cs"
+                                                csharp2cuda_temp_322 = candidate;
                                             }
-                                            (*(csharp2cuda_temp_330) = csharp2cuda_temp_332);
+                                            (*(csharp2cuda_temp_320) = csharp2cuda_temp_322);
                                         }
-                                        csharp2cuda_for_continue_31:
-#line 836 "GraphModule.cs"
-                                        int* csharp2cuda_temp_322 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_322));
+                                        csharp2cuda_for_continue_29:
+#line 830 "GraphModule.cs"
+                                        int* csharp2cuda_temp_310 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_310));
                                     }
                                 }
                             }
-#line 823 "GraphModule.cs"
-                            int* csharp2cuda_temp_313 = &(iteration);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_313));
+#line 817 "GraphModule.cs"
+                            int* csharp2cuda_temp_301 = &(iteration);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_301));
                         }
                     }
-#line 851 "GraphModule.cs"
+#line 850 "GraphModule.cs"
                     break;
                 }
         }
-#line 855 "GraphModule.cs"
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_333 = (output)->valid;
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_323 = (output)->valid;
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_324;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_323)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_324 = ((opcode) != (3));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_324 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_325;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_324)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_325 = ((opcode) != (4));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_325 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_326;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_325)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_326 = ((opcode) != (5));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_326 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_327;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_326)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_327 = ((opcode) != (7));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_327 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_328;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_327)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_328 = ((opcode) != (8));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_328 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_329;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_328)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_329 = ((opcode) != (9));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_329 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_330;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_329)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_330 = ((opcode) != (10));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_330 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_331;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_330)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_331 = ((opcode) != (12));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_331 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_332;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_331)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_332 = ((opcode) != (13));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_332 = false;
+        }
+#line 854 "GraphModule.cs"
+        bool csharp2cuda_temp_333;
+#line 854 "GraphModule.cs"
+        if (csharp2cuda_temp_332)
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_333 = ((opcode) != (14));
+        }
+        else
+        {
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_333 = false;
+        }
+#line 854 "GraphModule.cs"
         bool csharp2cuda_temp_334;
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
         if (csharp2cuda_temp_333)
         {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_334 = ((opcode) != (3));
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_334 = ((opcode) != (15));
         }
         else
         {
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
             csharp2cuda_temp_334 = false;
         }
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
         bool csharp2cuda_temp_335;
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
         if (csharp2cuda_temp_334)
         {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_335 = ((opcode) != (4));
+#line 857 "GraphModule.cs"
+            float csharp2cuda_temp_336 = (output)->scalar_value;
+#line 854 "GraphModule.cs"
+            csharp2cuda_temp_335 = (!(isfinite(csharp2cuda_temp_336)));
         }
         else
         {
-#line 855 "GraphModule.cs"
+#line 854 "GraphModule.cs"
             csharp2cuda_temp_335 = false;
         }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_336;
-#line 855 "GraphModule.cs"
         if (csharp2cuda_temp_335)
+#line 858 "GraphModule.cs"
         {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_336 = ((opcode) != (5));
+#line 859 "GraphModule.cs"
+#line 859 "GraphModule.cs"
+            int* csharp2cuda_temp_337 = &((output)->valid);
+            (*(csharp2cuda_temp_337) = 0);
         }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_336 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_337;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_336)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_337 = ((opcode) != (7));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_337 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_338;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_337)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_338 = ((opcode) != (8));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_338 = false;
-        }
-#line 855 "GraphModule.cs"
+#line 861 "GraphModule.cs"
+#line 861 "GraphModule.cs"
+        bool csharp2cuda_temp_338 = (output)->valid;
+#line 861 "GraphModule.cs"
         bool csharp2cuda_temp_339;
-#line 855 "GraphModule.cs"
+#line 861 "GraphModule.cs"
         if (csharp2cuda_temp_338)
         {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_339 = ((opcode) != (9));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_339 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_340;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_339)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_340 = ((opcode) != (10));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_340 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_341;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_340)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_341 = ((opcode) != (12));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_341 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_342;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_341)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_342 = ((opcode) != (13));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_342 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_343;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_342)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_343 = ((opcode) != (14));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_343 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_344;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_343)
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_344 = ((opcode) != (15));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_344 = false;
-        }
-#line 855 "GraphModule.cs"
-        bool csharp2cuda_temp_345;
-#line 855 "GraphModule.cs"
-        if (csharp2cuda_temp_344)
-        {
-#line 858 "GraphModule.cs"
-            float csharp2cuda_temp_346 = (output)->scalar_value;
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_345 = (!(isfinite(csharp2cuda_temp_346)));
-        }
-        else
-        {
-#line 855 "GraphModule.cs"
-            csharp2cuda_temp_345 = false;
-        }
-        if (csharp2cuda_temp_345)
-#line 859 "GraphModule.cs"
-        {
-#line 860 "GraphModule.cs"
-#line 860 "GraphModule.cs"
-            int* csharp2cuda_temp_347 = &((output)->valid);
-            (*(csharp2cuda_temp_347) = 0);
-        }
 #line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_340;
 #line 862 "GraphModule.cs"
-        bool csharp2cuda_temp_348 = (output)->valid;
-#line 862 "GraphModule.cs"
-        bool csharp2cuda_temp_349;
-#line 862 "GraphModule.cs"
-        if (csharp2cuda_temp_348)
-        {
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_350;
-#line 863 "GraphModule.cs"
             if (!(((opcode) == (3))))
             {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_350 = ((opcode) == (5));
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_340 = ((opcode) == (5));
             }
             else
             {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_350 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_351;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_350))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_351 = ((opcode) == (9));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_351 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_352;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_351))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_352 = ((opcode) == (10));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_352 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_353;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_352))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_353 = ((opcode) == (12));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_353 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_354;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_353))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_354 = ((opcode) == (13));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_354 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_355;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_354))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_355 = ((opcode) == (14));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_355 = true;
-            }
-#line 863 "GraphModule.cs"
-            bool csharp2cuda_temp_356;
-#line 863 "GraphModule.cs"
-            if (!(csharp2cuda_temp_355))
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_356 = ((opcode) == (15));
-            }
-            else
-            {
-#line 863 "GraphModule.cs"
-                csharp2cuda_temp_356 = true;
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_340 = true;
             }
 #line 862 "GraphModule.cs"
-            csharp2cuda_temp_349 = csharp2cuda_temp_356;
+            bool csharp2cuda_temp_341;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_340))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_341 = ((opcode) == (9));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_341 = true;
+            }
+#line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_342;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_341))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_342 = ((opcode) == (10));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_342 = true;
+            }
+#line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_343;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_342))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_343 = ((opcode) == (12));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_343 = true;
+            }
+#line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_344;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_343))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_344 = ((opcode) == (13));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_344 = true;
+            }
+#line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_345;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_344))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_345 = ((opcode) == (14));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_345 = true;
+            }
+#line 862 "GraphModule.cs"
+            bool csharp2cuda_temp_346;
+#line 862 "GraphModule.cs"
+            if (!(csharp2cuda_temp_345))
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_346 = ((opcode) == (15));
+            }
+            else
+            {
+#line 862 "GraphModule.cs"
+                csharp2cuda_temp_346 = true;
+            }
+#line 861 "GraphModule.cs"
+            csharp2cuda_temp_339 = csharp2cuda_temp_346;
         }
         else
         {
-#line 862 "GraphModule.cs"
-            csharp2cuda_temp_349 = false;
+#line 861 "GraphModule.cs"
+            csharp2cuda_temp_339 = false;
         }
-        if (csharp2cuda_temp_349)
-#line 865 "GraphModule.cs"
+        if (csharp2cuda_temp_339)
+#line 864 "GraphModule.cs"
         {
-#line 866 "GraphModule.cs"
+#line 865 "GraphModule.cs"
             {
-#line 866 "GraphModule.cs"
+#line 865 "GraphModule.cs"
                 int index = 0;
                 while (true)
                 {
-#line 866 "GraphModule.cs"
-                    int csharp2cuda_temp_358 = (output)->count;
-                    if (!(((index) < (csharp2cuda_temp_358))))
+#line 865 "GraphModule.cs"
+                    int csharp2cuda_temp_348 = (output)->count;
+                    if (!(((index) < (csharp2cuda_temp_348))))
                         break;
-#line 867 "GraphModule.cs"
-#line 867 "GraphModule.cs"
-                    float csharp2cuda_temp_359 = (result)[index];
-                    if ((!(isfinite(csharp2cuda_temp_359))))
-                    {
-#line 867 "GraphModule.cs"
-#line 867 "GraphModule.cs"
-                        int* csharp2cuda_temp_360 = &((output)->valid);
-                        (*(csharp2cuda_temp_360) = 0);
-                    }
 #line 866 "GraphModule.cs"
-                    int* csharp2cuda_temp_357 = &(index);
-                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_357));
+#line 866 "GraphModule.cs"
+                    float csharp2cuda_temp_349 = (result)[index];
+                    if ((!(isfinite(csharp2cuda_temp_349))))
+                    {
+#line 866 "GraphModule.cs"
+#line 866 "GraphModule.cs"
+                        int* csharp2cuda_temp_350 = &((output)->valid);
+                        (*(csharp2cuda_temp_350) = 0);
+                    }
+#line 865 "GraphModule.cs"
+                    int* csharp2cuda_temp_347 = &(index);
+                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_347));
                 }
             }
         }
