@@ -162,6 +162,7 @@ public sealed class EmptyInputPairsTests
             }
 
             Check("matrix.kronecker-product@1", [matrix, matrix], failures);
+            Check("matrix.kronecker-product@1", [Matrix(2, 2), matrix], failures);
             Check("matrix.kronecker-product@1", [matrix, Matrix(2, 2)], failures);
             Check("matrix.kronecker-product@1", [Matrix(2, 2), matrix], failures);
             Check("transport.coupling-cost@1", [matrix, matrix], failures);
