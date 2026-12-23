@@ -10,7 +10,13 @@ public static partial class MathBlockStatistics
         MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
         var leftSpan = MathBlockSpans.AsSpan(left);
         var rightSpan = MathBlockSpans.AsSpanSecond(right);
-        return rightSpan.Length == leftSpan.Length ? PopulationCovarianceSpan(leftSpan, rightSpan) : LongerSecondCovariance(leftSpan, rightSpan, 1f, 1f);
+        if (rightSpan.Length == leftSpan.Length)
+            return PopulationCovarianceSpan(leftSpan, rightSpan);
+        var leftScale = MathBlockSquareScale.Of(leftSpan, MathBlockSquareScale.SlopeHighExponent);
+        var rightScale = MathBlockSquareScale.Of(rightSpan, MathBlockSquareScale.SlopeHighExponent);
+        return MathBlockSquareScale.Shift(
+            LongerSecondCovariance(leftSpan, rightSpan, leftScale, rightScale),
+            -MathBlockSquareScale.ExponentOf(leftScale) - MathBlockSquareScale.ExponentOf(rightScale));
     }
 
     // The covariance over the first argument's length where the second is longer. The second mean is that of the whole
@@ -25,11 +31,17 @@ public static partial class MathBlockStatistics
         return sum / leftSpan.Length;
     }
 
-    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan) =>
-        ScaledPopulationCovariance(leftSpan, rightSpan, 1f, 1f);
+    // Each side has its own scale, so that the products of a tiny side keep their bits, and both are taken out of the result.
+    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
+    {
+        var leftScale = MathBlockSquareScale.Of(leftSpan, MathBlockSquareScale.SlopeHighExponent);
+        var rightScale = MathBlockSquareScale.Of(rightSpan[..leftSpan.Length], MathBlockSquareScale.SlopeHighExponent);
+        return MathBlockSquareScale.Shift(
+            ScaledPopulationCovariance(leftSpan, rightSpan, leftScale, rightScale),
+            -MathBlockSquareScale.ExponentOf(leftScale) - MathBlockSquareScale.ExponentOf(rightScale));
+    }
 
-    // The population covariance of the left values times leftScale and the right values times rightScale. The covariance
-    // itself takes both as 1: a value that enters linearly is not scaled.
+    // The population covariance of the left values times leftScale and the right values times rightScale.
     internal static float ScaledPopulationCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftScale, float rightScale)
     {
         var leftMean = MathBlockSquareScale.ScaledSum(leftSpan, leftScale) / leftSpan.Length;

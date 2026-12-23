@@ -14,17 +14,22 @@ public static partial class MathBlockStatistics
             return LinearInterceptSpan(xSpan, ySpan);
         // As in 0.7.4, the mean of a longer y is that of the whole y.
         var xScale = MathBlockSquareScale.Of(xSpan, MathBlockSquareScale.SlopeHighExponent);
-        var slope = LongerSecondCovariance(xSpan, ySpan, xScale, 1f) / ScaledPopulationVariance(xSpan, xScale);
-        return MathBlockVectorMath.MeanSpan(ySpan) - slope * (MathBlockSquareScale.ScaledSum(xSpan, xScale) / xSpan.Length);
+        var yScale = MathBlockSquareScale.Of(ySpan, MathBlockSquareScale.SlopeHighExponent);
+        var slope = LongerSecondCovariance(xSpan, ySpan, xScale, yScale) / ScaledPopulationVariance(xSpan, xScale);
+        var xMean = MathBlockSquareScale.ScaledSum(xSpan, xScale) / xSpan.Length;
+        var yMean = MathBlockSquareScale.ScaledSum(ySpan, yScale) / ySpan.Length;
+        return MathBlockSquareScale.Shift(yMean - slope * xMean, -MathBlockSquareScale.ExponentOf(yScale));
     }
 
-    // The span form of LinearIntercept, shared with the window kernels: the slope and the mean of the scaled x, whose
-    // product does not depend on the scale.
+    // The span form of LinearIntercept, shared with the window kernels. It is computed at the scale of y: the product of
+    // the slope and the mean of the scaled x does not depend on the scale of x.
     internal static float LinearInterceptSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
         var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
-        var slope = ScaledLinearSlope(x, y, xScale);
+        var yScale = MathBlockSquareScale.Of(y[..x.Length], MathBlockSquareScale.SlopeHighExponent);
+        var slope = ScaledLinearSlope(x, y, xScale, yScale);
         var xMean = MathBlockSquareScale.ScaledSum(x, xScale) / x.Length;
-        return MathBlockVectorMath.MeanSpan(y[..x.Length]) - slope * xMean;
+        var yMean = MathBlockSquareScale.ScaledSum(y[..x.Length], yScale) / x.Length;
+        return MathBlockSquareScale.Shift(yMean - slope * xMean, -MathBlockSquareScale.ExponentOf(yScale));
     }
 }

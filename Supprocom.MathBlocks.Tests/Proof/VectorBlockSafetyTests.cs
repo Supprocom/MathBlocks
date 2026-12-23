@@ -192,9 +192,9 @@ public sealed class VectorBlockSafetyTests
         ProofBar.Fail("Warm-up rows", failures);
     }
 
-    /// <summary>Verifies a window of one repeated value (zero variance) and a window whose variance overflows are invalid and hold the fill, at every window size.</summary>
+    /// <summary>Verifies a window of one repeated value (zero variance) is invalid and holds the fill, at every window size.</summary>
     [Fact]
-    public void ZeroVarianceAndVarianceOverflowWindowsAreInvalid()
+    public void ZeroVarianceWindowsAreInvalid()
     {
         var failures = new List<string>();
         for (var index = 0; index < VectorBlockCalls.Windows.Length; index++)
@@ -202,21 +202,43 @@ public sealed class VectorBlockSafetyTests
             var width = VectorBlockCalls.Windows[index];
             var constant = new float[width + 5];
             Array.Fill(constant, 5f);
-            var alternating = new float[width + 5];
-            for (var row = 0; row < alternating.Length; row++)
-                alternating[row] = row % 2 == 0 ? 1e25f : -1e25f;
-            foreach (var (name, series) in new[] { ("constant", constant), ("alternating 1e200", alternating) })
+            var (values, valid) = Window(constant, width);
+            for (var row = 0; row < constant.Length; row++)
             {
-                var (values, valid) = Window(series, width);
-                for (var row = 0; row < series.Length; row++)
-                {
-                    if (valid[row] || BitConverter.SingleToInt32Bits(values[row]) != BitConverter.SingleToInt32Bits(VectorBlockCalls.Fill))
-                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name} window {width} row {row}: valid {valid[row]}, value {values[row]:R}"));
-                }
+                if (valid[row] || BitConverter.SingleToInt32Bits(values[row]) != BitConverter.SingleToInt32Bits(VectorBlockCalls.Fill))
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"window {width} row {row}: valid {valid[row]}, value {values[row]:R}"));
             }
         }
 
-        ProofBar.Fail("Zero variance and variance overflow", failures);
+        ProofBar.Fail("Zero variance", failures);
+    }
+
+    /// <summary>
+    /// Verifies that a series whose squares leave the float range gives, bit for bit, the results of the same series scaled by 2^-83, at every window size.
+    /// The results are those of the float sum of squares at any magnitude, not the correctly rounded ones: for this series the value at width 89 is 8 ulps
+    /// below the exact square root of 88/90, and at width 96 it is 6 ulps below 1.
+    /// </summary>
+    [Fact]
+    public void WindowsOfVeryLargeValuesGiveTheResultsOfTheSameSeriesAtOrdinaryMagnitude()
+    {
+        var failures = new List<string>();
+        for (var index = 0; index < VectorBlockCalls.Windows.Length; index++)
+        {
+            var width = VectorBlockCalls.Windows[index];
+            var large = new float[width + 5];
+            for (var row = 0; row < large.Length; row++)
+                large[row] = row % 2 == 0 ? 1e25f : -1e25f;
+            var (values, valid) = Window(large, width);
+            var (ordinaryValues, ordinaryValid) = Window([.. large.Select(value => MathF.ScaleB(value, -83))], width);
+            for (var row = 0; row < large.Length; row++)
+            {
+                if (ordinaryValid[row] != (row >= width - 1) || valid[row] != ordinaryValid[row] ||
+                    BitConverter.SingleToInt32Bits(values[row]) != BitConverter.SingleToInt32Bits(ordinaryValues[row]))
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"window {width} row {row}: valid {valid[row]}, value {values[row]:R}, at ordinary magnitude {ordinaryValues[row]:R}"));
+            }
+        }
+
+        ProofBar.Fail("Very large values", failures);
     }
 
     /// <summary>
