@@ -318,7 +318,9 @@ public sealed class EmptyInputPairsTests
             holder.ExecuteResident();
             actual = holder.ReadOutputs()["result"];
         }
+#pragma warning disable CA1031 // any exception CUDA throws is a finding of this test
         catch (Exception exception)
+#pragma warning restore CA1031
         {
             // Whatever CoreCLR gives, a result or an invalid value, CUDA gives a value too.
             if (expected is not null)

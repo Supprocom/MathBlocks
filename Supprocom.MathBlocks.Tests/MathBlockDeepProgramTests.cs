@@ -28,7 +28,9 @@ public sealed class MathBlockDeepProgramTests
                     {
                         RunLongChains();
                     }
+#pragma warning disable CA1031 // the assertion below reports whatever the walk on the small stack threw
                     catch (Exception exception)
+#pragma warning restore CA1031
                     {
                         failure = exception;
                     }
@@ -45,7 +47,8 @@ public sealed class MathBlockDeepProgramTests
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
             RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardError = true,
+            UseShellExecute = false
         };
         start.ArgumentList.Add("vstest");
         start.ArgumentList.Add(typeof(MathBlockDeepProgramTests).Assembly.Location);

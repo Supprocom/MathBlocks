@@ -10,6 +10,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockScratchlessKernelTests
 {
+#pragma warning disable MA0136 // NVRTC reads either line ending
     private const string Kernel = """
         __device__ void scratch_probe_slot(MathBlockSlot* slot, const float* data, unsigned long long scratch, int rows, int columns)
         {
@@ -51,6 +52,7 @@ public sealed class MathBlockScratchlessKernelTests
             }
         }
         """;
+#pragma warning restore MA0136
 
     /// <summary>Verifies that a kernel without its scratch buffer reports an invalid result for a non-empty input.</summary>
     [Theory]
@@ -92,9 +94,9 @@ public sealed class MathBlockScratchlessKernelTests
         }
         finally
         {
-            foreach (var pointer in host)
+            foreach (var pointer in CollectionsMarshal.AsSpan(host))
                 Marshal.FreeHGlobal(pointer);
-            foreach (var buffer in buffers)
+            foreach (var buffer in CollectionsMarshal.AsSpan(buffers))
                 _ = Driver.cuMemFree(buffer);
             _ = Driver.cuModuleUnload(module);
         }

@@ -161,8 +161,11 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         {
             var source = MathBlockWindowMaskedTestSupport.Sources[index];
             var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
-            var expected = source is "vector.median" or "vector.quantile" or "statistics.interquartile-range" or
-                "statistics.median-absolute-deviation"
+            var orderStatistic = string.Equals(source, "vector.median", StringComparison.Ordinal) ||
+                string.Equals(source, "vector.quantile", StringComparison.Ordinal) ||
+                string.Equals(source, "statistics.interquartile-range", StringComparison.Ordinal) ||
+                string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal);
+            var expected = orderStatistic
                 ? 17_158_387L
                 : perRow == 0 ? int.MaxValue : limitValues / perRow;
             Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));

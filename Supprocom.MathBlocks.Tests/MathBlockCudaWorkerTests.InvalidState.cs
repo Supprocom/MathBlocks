@@ -434,16 +434,6 @@ public sealed partial class MathBlockCudaWorkerTests
         return Single(MathBlockWindowTestSupport.Windowed, identifier, inputs);
     }
 
-    // A window form over series that replace the leading inputs of its sample (the sample's other arguments are kept).
-    private static (MathBlockProgram Program, MathBlockValue[] Inputs) WindowSeriesCase(string identifier, params MathBlockValue[] series)
-    {
-        var operation = MathBlockWindowTestSupport.Windowed.Get(identifier);
-        var inputs = operation.RegressionCases[0].Inputs.ToArray();
-        for (var index = 0; index < series.Length; index++)
-            inputs[index] = series[index];
-        return Single(MathBlockWindowTestSupport.Windowed, identifier, inputs);
-    }
-
     // The operation's sample with one scalar input one larger, which no longer matches the vector's shape.
     private static (MathBlockProgram Program, MathBlockValue[] Inputs) SampleWithScalarIncremented(string identifier, int input)
     {

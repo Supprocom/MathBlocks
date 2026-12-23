@@ -60,6 +60,7 @@ public sealed class MathBlockShapeRowsTests
     [InlineData("matrix.perron-vector@1 3x0 s2")]
     public void CoreClrRefusesAShapeThatDoesNotFit(string pair)
     {
+        ArgumentNullException.ThrowIfNull(pair);
         var parts = pair.Split(' ');
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);

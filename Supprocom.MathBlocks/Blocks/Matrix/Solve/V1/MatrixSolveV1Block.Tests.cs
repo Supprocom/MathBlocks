@@ -20,7 +20,7 @@ public sealed class MatrixSolveV1BlockTests
         var matrix = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
 
         Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out var solution));
-        Assert.Equal(new[] { 1f, 2f }, solution);
+        Assert.Equal([1f, 2f], solution);
     }
 
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
@@ -44,6 +44,6 @@ public sealed class MatrixSolveV1BlockTests
         var matrix = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
 
         Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out var solution));
-        Assert.Equal(new[] { 1f, 2f }, solution);
+        Assert.Equal([1f, 2f], solution);
     }
 }

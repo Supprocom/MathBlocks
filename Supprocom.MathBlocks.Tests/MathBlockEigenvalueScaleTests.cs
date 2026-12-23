@@ -90,6 +90,7 @@ public sealed class MathBlockEigenvalueScaleTests
     public void CUDAMatchesCoreCLROnScaledEntries(string identity, float entry)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        ArgumentNullException.ThrowIfNull(identity);
         var matrix = MathBlockValue.Matrix(Square(2, 0f, entry, entry, 1e18f));
         MathBlockValue[] values = identity.StartsWith("matrix.spectral-norm", StringComparison.Ordinal)
             ? [matrix, MathBlockValue.Scalar(32f)]

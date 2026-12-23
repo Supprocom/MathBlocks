@@ -262,7 +262,7 @@ public sealed class MathBlockOpenMathTests
         var source = MathBlockOpenMath.Export(builder.Output("value", value).Build());
         var replaced = source.Replace("3FF8000000000000", hexadecimal, StringComparison.Ordinal);
 
-        Assert.NotEqual(source, replaced);
+        Assert.NotEqual(source, replaced, StringComparer.Ordinal);
         Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(replaced));
     }
 

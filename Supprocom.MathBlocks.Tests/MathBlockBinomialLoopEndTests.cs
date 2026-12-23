@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the robustness of the binomial loop.</summary>
 public sealed class MathBlockBinomialLoopEndTests
 {
+#pragma warning disable MA0136 // NVRTC reads either line ending
     private const string Kernel = """
         extern "C" __global__ void binomial_loop_end(float* result)
         {
@@ -16,6 +17,7 @@ public sealed class MathBlockBinomialLoopEndTests
                 *result = mathblocks_probability_binomial_ordered(1LL << 40, 2147483647);
         }
         """;
+#pragma warning restore MA0136
 
     /// <summary>
     /// Verifies the loop with the largest choice count.

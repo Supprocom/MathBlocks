@@ -307,7 +307,7 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
     {
         var sample = operation.RegressionCases[0].Inputs;
         var masked = operation.Identifier.StartsWith("window-masked", StringComparison.Ordinal);
-        var validity = operation.Identifier[..operation.Identifier.IndexOf('.')].EndsWith("-valid", StringComparison.Ordinal);
+        var validity = operation.Identifier[..operation.Identifier.IndexOf('.', StringComparison.Ordinal)].EndsWith("-valid", StringComparison.Ordinal);
         // The trailing inputs are the width, the masked forms' maximum missing count and, except for validity, the fill.
         var widthIndex = sample.Count - (masked ? 2 : 1) - (validity ? 0 : 1);
         var distribution = operation.Identifier.Contains(".information.", StringComparison.Ordinal);

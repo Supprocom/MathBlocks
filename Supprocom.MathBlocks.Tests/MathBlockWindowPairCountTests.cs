@@ -54,15 +54,15 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
         var failures = new List<string>();
         foreach (var className in Classes)
         {
-            var windows = className == "ordinary" ? 100_000 : 20_000;
+            var windows = string.Equals(className, "ordinary", StringComparison.Ordinal) ? 100_000 : 20_000;
             var inputs = Inputs("statistics.spearman-correlation", className, windows + width - 1);
-            var left = inputs[0].AsVector().Span.ToArray();
-            var right = inputs[1].AsVector().Span.ToArray();
+            var left = inputs[0].AsVector().ToArray();
+            var right = inputs[1].AsVector().ToArray();
             var form = Run("window.statistics.spearman-correlation", inputs, width, withFill: true).AsVector();
             var largest = 0.0;
             var largestOfSource = 0.0;
             var wrongFills = 0;
-            var gate = new object();
+            var gate = new Lock();
             Parallel.For(width - 1, left.Length, () => (Error: 0.0, Source: 0.0, Fills: 0), (end, _, local) =>
             {
                 var x = left.AsSpan(end - width + 1, width).ToArray();
@@ -156,7 +156,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
                     var actual = compiled.Execute(Named(inputs))["result"];
                     if (expected.IsValid != actual.IsValid ||
                         (expected.IsValid && BitConverter.SingleToInt32Bits(expected.AsScalar()) != BitConverter.SingleToInt32Bits(actual.AsScalar())))
-                        failures.Add($"{source} {className} rows={rows}: {actual}, expected {expected}");
+                        failures.Add($"{source} {className} rows={rows}: valid={actual.IsValid}, expected valid={expected.IsValid}");
                 }
             }
         }
@@ -273,7 +273,7 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
     private static MathBlockValue[] Inputs(string source, string className, int rows)
     {
         var random = new Random(20261223);
-        var series = source is "path.recurrence-rate" or "vector.mean" ? 1 : 2;
+        var series = string.Equals(source, "path.recurrence-rate", StringComparison.Ordinal) || string.Equals(source, "vector.mean", StringComparison.Ordinal) ? 1 : 2;
         var result = new MathBlockValue[series];
         for (var index = 0; index < series; index++)
         {
@@ -300,8 +300,8 @@ public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
 
     private static float[] Reference(string source, MathBlockValue[] inputs, int width)
     {
-        var first = inputs[0].AsVector().Span.ToArray();
-        var second = inputs.Length > 1 ? inputs[1].AsVector().Span.ToArray() : [];
+        var first = inputs[0].AsVector().ToArray();
+        var second = inputs.Length > 1 ? inputs[1].AsVector().ToArray() : [];
         var result = new float[first.Length];
         for (var end = width - 1; end < first.Length; end++)
         {
