@@ -76,16 +76,24 @@ public sealed class MathBlockWindowCudaPlanTests
     /// n 1,000,000, w 1,024: c = 9,215; state 144 words and 1 + 18 + 4 counts, 1,244, so 1,248 bytes; max(147,440,
     /// 233,464); 456 floats; 123 blocks: 233,472 x 123 = 28,717,056 bytes.
     /// </para>
+    /// <para>
+    /// Distance correlation: a thread holds 2w row sums of 4 bytes and takes n / 4,096 rows, at least min(w, max(32, w/4))
+    /// and at most 2w. n 302,893, w 96: 73 rows, 4,150 threads, 33 blocks of 128 x 768 bytes = 3,244,032 bytes. n 65,536,
+    /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. The order statistics take n / 4,096
+    /// rows between 16 and 64: n 65,536, w 256: 16 rows, 32 blocks of 214,016 bytes = 6,848,512 bytes.
+    /// </para>
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 3_637_248)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 3_244_032)]
+    [InlineData("statistics.distance-correlation", 65_536, 256, 2_097_152)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
     [InlineData("vector.quantile", 1_000, 17, 28_672)]
     [InlineData("vector.median", 302_893, 96, 7_804_928)]
+    [InlineData("vector.median", 65_536, 256, 6_848_512)]
     [InlineData("vector.median", 1_000_000, 256, 26_323_968)]
     [InlineData("vector.median", 1_000_000, 1_024, 28_717_056)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
@@ -144,14 +152,15 @@ public sealed class MathBlockWindowCudaPlanTests
     /// <summary>
     /// Verifies the plan and the kernel give the order statistics the same scratch per thread: both call
     /// MathBlockOrderStatistic.ScratchValues, the kernel with the series length, the width and its block size, and the plan's
-    /// bytes are its value for the planned ones. Each case is one block of 128 threads.
+    /// bytes are its value for every thread of the planned blocks of 128. At 8,192 rows and width 89 a thread has 16 rows,
+    /// which is four blocks; the other cases are one block.
     /// </summary>
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(1_000, 17)]
-    [InlineData(8_192, 89)]
-    [InlineData(5_000, 5_000)]
-    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width)
+    [InlineData(1, 1, 1)]
+    [InlineData(1_000, 17, 1)]
+    [InlineData(8_192, 89, 4)]
+    [InlineData(5_000, 5_000, 1)]
+    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width, int blocks)
     {
         var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockOrderStatistic", throwOnError: true)!;
         var values = (long)core.GetMethod("ScratchValues", BindingFlags.Static | BindingFlags.NonPublic)!
@@ -162,7 +171,7 @@ public sealed class MathBlockWindowCudaPlanTests
         var kernel = File.ReadAllText(Path.Combine(
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
-        Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
+        Assert.Equal(blocks * 128 * values * sizeof(float), plan.ScratchBytes);
         Assert.Contains("MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 

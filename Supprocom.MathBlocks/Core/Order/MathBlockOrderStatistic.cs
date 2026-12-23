@@ -13,8 +13,9 @@ internal static unsafe class MathBlockOrderStatistic
     internal const int MedianAbsoluteDeviation = 2;
 
     // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
-    // group of GroupRows window ends at a time: 64 rows per thread, and four widths so that building a thread's set and
-    // sorting the rows before the group stay below the sliding. The group and the width - 1 values before it, never more than
+    // group of at most GroupRows window ends at a time: 64 rows per thread, and four widths so that building a thread's set
+    // and sorting the rows before the group stay below the sliding. A launch with more blocks than such groups takes
+    // smaller ones, down to four widths (WindowModule). The group and the width - 1 values before it, never more than
     // the series has (rows), are its capacity.
     internal static long GroupRows(long width, long lanes)
     {

@@ -1248,6 +1248,11 @@ internal static unsafe class WindowModule
         }
         long group_rows = Supprocom.MathBlocks.MathBlockOrderStatistic.GroupRows(width, lanes);
         long ends = (long)count - width + 1;
+        // A grid with more blocks than groups takes smaller groups, one each, down to four widths.
+        long fair_rows = (ends + blocks - 1) / blocks;
+        long least_rows = 4L * width;
+        if (fair_rows < group_rows)
+            group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
