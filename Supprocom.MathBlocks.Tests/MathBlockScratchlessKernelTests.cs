@@ -94,9 +94,9 @@ public sealed class MathBlockScratchlessKernelTests
         }
         finally
         {
-            foreach (var pointer in CollectionsMarshal.AsSpan(host))
+            foreach (ref var pointer in CollectionsMarshal.AsSpan(host))
                 Marshal.FreeHGlobal(pointer);
-            foreach (var buffer in CollectionsMarshal.AsSpan(buffers))
+            foreach (ref var buffer in CollectionsMarshal.AsSpan(buffers))
                 _ = Driver.cuMemFree(buffer);
             _ = Driver.cuModuleUnload(module);
         }
