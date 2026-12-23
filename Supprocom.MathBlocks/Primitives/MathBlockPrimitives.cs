@@ -62,6 +62,8 @@ internal static class MathBlockPrimitives
 
     public static int Min(int left, int right) => left < right ? left : right;
 
+    public static long Min(long left, long right) => left < right ? left : right;
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Max(float left, float right)
     {
@@ -71,6 +73,8 @@ internal static class MathBlockPrimitives
     }
 
     public static int Max(int left, int right) => left > right ? left : right;
+
+    public static long Max(long left, long right) => left > right ? left : right;
 
     public static float Clamp(float value, float lower, float upper)
     {
