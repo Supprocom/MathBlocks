@@ -494,7 +494,8 @@ internal static unsafe class GraphModule
                 }
                 case 2:
                 case 7:
-                    if (scratch == null)
+                    // A graph without vertices needs no scratch (the plan gives it none).
+                    if (scratch == null && vertex_count > 0)
                     {
                         output->valid = 0;
                         break;
@@ -649,7 +650,7 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 8:
-                    if (scratch == null)
+                    if (scratch == null && vertex_count > 0)
                     {
                         output->valid = 0;
                         break;
@@ -698,7 +699,7 @@ internal static unsafe class GraphModule
                 case 9:
                     if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
                         break;
-                    if (vertex_count <= 0 || scratch == null)
+                    if (scratch == null && vertex_count > 0)
                     {
                         output->valid = 0;
                         break;
