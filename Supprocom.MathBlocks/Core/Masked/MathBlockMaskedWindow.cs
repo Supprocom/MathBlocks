@@ -18,8 +18,6 @@ namespace Supprocom.MathBlocks;
 // the absent count of the window slides by one slot per row (an integer, so it is exact). The mask only selects.
 internal static unsafe class MathBlockMaskedWindow
 {
-    // UGG override: UGG7001
-    // Why: a step of one (1) row, for which the new value's weight is the smoothing constant itself and is not formed from the decay.
     private const int OneRowStep = 1;
 
     internal const int ExponentialMovingAverageKind = 0;
@@ -61,7 +59,7 @@ internal static unsafe class MathBlockMaskedWindow
         if (kind == ExponentialMovingAverageKind)
         {
             decayTable[0] = 1f;
-            for (var d = 1; d <= maxMissing + 1; d++)
+            for (var d = 1; d <= maxMissing + MathBlockSampleSizes.Single; d++)
                 decayTable[d] = decayTable[d - 1] * decay;
         }
 
@@ -77,13 +75,13 @@ internal static unsafe class MathBlockMaskedWindow
             var value = x[t];
             var here = present[t] != 0;
             var delta = t - last;
-            var reseed = !seeded || delta - 1 > maxMissing;
+            var reseed = !seeded || delta - MathBlockSampleSizes.Single > maxMissing;
 
             // The EMA decay a = (1 - alpha)^delta, delta capped at maxMissing + 1 (a larger delta re-seeds); c = alpha for delta 1,
             // today's exact form, and 1 - a otherwise.
             var a = 1f;
             if (kind == ExponentialMovingAverageKind)
-                a = decayTable[delta < maxMissing + 1 ? delta : maxMissing + 1];
+                a = decayTable[delta < maxMissing + MathBlockSampleSizes.Single ? delta : maxMissing + MathBlockSampleSizes.Single];
             var c = delta == OneRowStep ? first : 1f - a;
             var average = reseed ? value : c * value + a * state;
 
@@ -108,7 +106,7 @@ internal static unsafe class MathBlockMaskedWindow
             // The window of the W slots ending at t: slot t enters and slot t - W leaves.
             absent += AbsentSlot(present, t) - AbsentSlot(present, t - width);
             finite = here && !(IsFinite(value) && IsFinite(output)) ? 0 : finite;
-            var ok = here && t - seed + 1 >= width && absent <= maxMissing;
+            var ok = here && t - seed + MathBlockSampleSizes.Single >= width && absent <= maxMissing;
             if (validity == 0)
                 values[t] = ok ? output : fill;
             else

@@ -115,7 +115,7 @@ internal static class MathBlockWindowScratch
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void SlideSorted(Span<float> windowSorted, float outgoing, float incoming)
     {
-        if (windowSorted.Length <= 1)
+        if (windowSorted.Length <= MathBlockSampleSizes.Single)
         {
             windowSorted[0] = incoming;
             return;

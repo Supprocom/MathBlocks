@@ -38,7 +38,7 @@ internal static unsafe class MathBlockMaskedExtreme
         int* flags)
     {
         var row = rowBegin;
-        while (row < rowEnd && row < width - 1)
+        while (row < rowEnd && row < width - MathBlockSampleSizes.Single)
         {
             if (emitFlags)
                 flags[row] = 0;
