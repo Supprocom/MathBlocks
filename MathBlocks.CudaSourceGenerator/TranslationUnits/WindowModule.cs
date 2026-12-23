@@ -235,14 +235,17 @@ internal static unsafe class WindowModule
         uint* sums)
     {
         int bits = Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(width);
-        long* totals = stackalloc long[8];
+        long* totals = stackalloc long[14];
         totals[0] = 0L;
         for (int end = first_row; end < last_row; end++)
         {
             bool row_valid = false;
             float value = 0.0f;
-            if (end >= width - 1)
-                row_valid = Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, sums, &value);
+            if (end >= width - 1 && Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, sums))
+            {
+                value = Supprocom.MathBlocks.MathBlockDistanceWindow.Correlation(totals, width);
+                row_valid = float.IsFinite(value);
+            }
             if (sibling)
                 boolean_result[end] = row_valid;
             else

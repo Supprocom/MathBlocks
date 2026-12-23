@@ -75,6 +75,7 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
         var row = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
         var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
+        var correlation = core.GetMethod("Correlation", BindingFlags.Static | BindingFlags.Public)!;
         const int width = 12;
         const int count = 200;
         var (x, y) = Data(0, count, 3);
@@ -82,8 +83,8 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         y[90] = float.PositiveInfinity;
         x[140] = float.NegativeInfinity;
         var bits = (int)bitsOf.Invoke(null, [width])!;
-        var slid = new long[8];
-        var alone = new long[8];
+        var slid = new long[14];
+        var alone = new long[14];
         var slidSums = new uint[2 * width];
         var aloneSums = new uint[2 * width];
         var compared = 0;
@@ -93,19 +94,88 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         {
             for (var end = width - 1; end < count; end++)
             {
-                var value = 0f;
-                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(stateSums, typeof(uint*)), Pointer.Box(&value, typeof(float*))])!;
+                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(stateSums, typeof(uint*))])!;
                 if (Enumerable.Range(end - width + 1, width).Any(index => !float.IsFinite(x[index]) || !float.IsFinite(y[index])))
                     continue;
                 alone[0] = 0L;
-                var rebuilt = 0f;
-                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(freshSums, typeof(uint*)), Pointer.Box(&rebuilt, typeof(float*))])!;
+                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(freshSums, typeof(uint*))])!;
                 Assert.Equal(rebuiltComputed, computed);
-                Assert.Equal(BitConverter.SingleToInt32Bits(rebuilt), BitConverter.SingleToInt32Bits(value));
+                if (computed)
+                {
+                    var value = (float)correlation.Invoke(null, [Pointer.Box(state, typeof(long*)), width])!;
+                    var rebuilt = (float)correlation.Invoke(null, [Pointer.Box(fresh, typeof(long*)), width])!;
+                    Assert.Equal(BitConverter.SingleToInt32Bits(rebuilt), BitConverter.SingleToInt32Bits(value));
+                }
+
                 compared++;
             }
         }
         Assert.True(compared > 100);
+    }
+
+    /// <summary>
+    /// Checks that the last operations of a row have the bits of the hardware's when MathBlockSoftDouble does them, as on the
+    /// device: the two product methods on the same totals, those of real windows and whole numbers of every size. A row that
+    /// is not finite is not computed, so two values that are not finite count as equal.
+    /// </summary>
+    [Fact]
+    public unsafe void TheWholeNumberCorrelationHasTheHardwareBits()
+    {
+        var assembly = typeof(MathBlockCudaDeviceModule).Assembly;
+        var core = assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
+        var kernel = assembly.GetType("Supprocom.MathBlocks.MathBlockWindowDistanceCorrelationKernel", throwOnError: true)!;
+        var row = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
+        var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
+        var whole = core.GetMethod("Correlation", BindingFlags.Static | BindingFlags.Public)!;
+        var hardware = kernel.GetMethod("Correlation", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var totals = new long[14];
+        var compared = 0;
+        fixed (long* state = totals)
+        {
+            var pointer = Pointer.Box(state, typeof(long*));
+            void Check(int width, string label)
+            {
+                var expected = (float)hardware.Invoke(null, [pointer, width])!;
+                var actual = (float)whole.Invoke(null, [pointer, width])!;
+                if (float.IsFinite(expected) || float.IsFinite(actual))
+                    Assert.True(BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(actual), $"{label}: {actual:R} {expected:R}");
+                compared++;
+            }
+
+            foreach (var width in new[] { 2, 3, 12, 89, 256 })
+            {
+                for (var kind = 0; kind < Kinds; kind++)
+                {
+                    var (x, y) = Data(kind, width + 300, 11 + width + kind);
+                    var sums = new uint[2 * width];
+                    var bits = (int)bitsOf.Invoke(null, [width])!;
+                    state[0] = 0L;
+                    fixed (float* px = x, py = y)
+                    fixed (uint* rowSums = sums)
+                    {
+                        for (var end = width - 1; end < x.Length; end++)
+                            if ((bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, pointer, Pointer.Box(rowSums, typeof(uint*))])!)
+                                Check(width, $"w={width} data {kind} row {end}");
+                    }
+                }
+            }
+
+            var random = new Random(5);
+            long Whole() => random.NextInt64() >> random.Next(63);
+            for (var trial = 0; trial < 100_000; trial++)
+            {
+                for (var index = 3; index < totals.Length; index++)
+                    state[index] = Whole();
+                // The low words of the 128-bit sums use all 64 bits.
+                for (var index = 8; index < totals.Length; index += 2)
+                    state[index] = random.NextInt64() - random.NextInt64();
+                for (var index = 9; index < totals.Length; index += 2)
+                    state[index] = random.Next(1 << 20);
+                Check(2 + random.Next(100_000), $"trial {trial}");
+            }
+        }
+
+        Assert.True(compared > 100_000);
     }
 
     /// <summary>
