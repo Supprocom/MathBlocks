@@ -174,7 +174,7 @@ public sealed partial class MathBlocksCUDAProgram
                     for (var inputIndex = 0; inputIndex < node.Inputs.Count; inputIndex++)
                         if (alwaysInvalid[node.Inputs[inputIndex]])
                             throw new StaticDomainException($"CUDA node {node.Index} has an always-invalid input.");
-                    var operation = ResolveOperation(node.OperationIdentity!);
+                    var operation = ResolveOperation(node.RequiredOperationIdentity);
                     resolvedType = operation.ResolveOutputType(inputTypes);
                     ValidateStaticOperation(
                         node,
@@ -290,7 +290,7 @@ public sealed partial class MathBlocksCUDAProgram
             var node = nodes[nodeIndex];
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
-            var identity = node.OperationIdentity!;
+            var identity = node.RequiredOperationIdentity;
             if (!ContainsIdentity(MathBlocksCudaKernelModule.SupportedBlockIdentities, identity) &&
                 !ContainsIdentity(missingList, identity))
             {
@@ -374,7 +374,7 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyList<MathBlockValue?> inputExactValues,
         MathBlockDomainOptions domainOptions)
     {
-        var identity = node.OperationIdentity!;
+        var identity = node.RequiredOperationIdentity;
         if (string.Equals(identity, "sequence.difference@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 1, out var lag))
         {
@@ -535,7 +535,7 @@ public sealed partial class MathBlocksCUDAProgram
             return IsCompileTimeValue(node.Value) ? node.Value : null;
         if (node.Kind == MathBlockProgramNodeKind.Input &&
             prototypeInputs is not null &&
-            prototypeInputs.TryGetValue(node.Name!, out var prototype))
+            prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return IsCompileTimeValue(prototype) ? prototype : null;
         }
@@ -550,13 +550,13 @@ public sealed partial class MathBlocksCUDAProgram
         var inputs = new MathBlockValue[inputExactValues.Length];
         for (var index = 0; index < inputs.Length; index++)
         {
-            if (!inputExactValues[index].HasValue)
+            if (inputExactValues[index] is not { } exact)
                 return null;
-            inputs[index] = inputExactValues[index]!.Value;
+            inputs[index] = exact;
             if (!IsCompileTimeValue(inputs[index]))
                 return null;
         }
-        var result = ResolveOperation(node.OperationIdentity!).Evaluate(inputs);
+        var result = ResolveOperation(node.RequiredOperationIdentity).Evaluate(inputs);
         if (!result.IsValid)
         {
             // CoreCLR returns an invalid value for these inputs, so the plan does too, never a throw. A scalar result can
@@ -673,7 +673,7 @@ public sealed partial class MathBlocksCUDAProgram
             return MathBlockCudaValueCodec.GetElementCount(node.Value);
         if (node.Kind == MathBlockProgramNodeKind.Input &&
             inputCapacityOverrides is not null &&
-            inputCapacityOverrides.TryGetValue(node.Name!, out var overrideCapacity))
+            inputCapacityOverrides.TryGetValue(node.RequiredName, out var overrideCapacity))
         {
             if (overrideCapacity < 0)
                 throw new InvalidOperationException($"CUDA payload capacity override for node {node.Index} is negative.");
@@ -681,7 +681,7 @@ public sealed partial class MathBlocksCUDAProgram
         }
         if (node.Kind == MathBlockProgramNodeKind.Input &&
             prototypeInputs is not null &&
-            prototypeInputs.TryGetValue(node.Name!, out var prototype))
+            prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return MathBlockCudaValueCodec.GetElementCount(prototype);
         }
@@ -695,7 +695,7 @@ public sealed partial class MathBlocksCUDAProgram
             return node.Type.Rows;
         if (node.Kind == MathBlockProgramNodeKind.Operation)
         {
-            var identity = node.OperationIdentity!;
+            var identity = node.RequiredOperationIdentity;
             if (string.Equals(identity, "matrix.identity@1", StringComparison.Ordinal))
             {
                 var size = ResolvePrototypeCount(nodes[node.Inputs[0]], prototypeInputs);
@@ -948,13 +948,13 @@ public sealed partial class MathBlocksCUDAProgram
         }
         if (node.Kind == MathBlockProgramNodeKind.Input &&
             inputShapeOverrides is not null &&
-            inputShapeOverrides.TryGetValue(node.Name!, out var inputShape))
+            inputShapeOverrides.TryGetValue(node.RequiredName, out var inputShape))
         {
             return CompleteShapeAuthority(node, capacity, inputShape.Rows, inputShape.Columns);
         }
         if (node.Kind == MathBlockProgramNodeKind.Input &&
             prototypeInputs is not null &&
-            prototypeInputs.TryGetValue(node.Name!, out var prototype))
+            prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
         {
             return CompleteShapeAuthority(
                 node,
@@ -985,7 +985,7 @@ public sealed partial class MathBlocksCUDAProgram
         {
             MathBlockProgramNodeKind.Operation => authority with
             {
-                Known = IsSizeKnown(node.OperationIdentity!, inputTypes, inputShapeRows, inputExactValues)
+                Known = IsSizeKnown(node.RequiredOperationIdentity, inputTypes, inputShapeRows, inputExactValues)
             },
             MathBlockProgramNodeKind.Input => authority with { Known = node.Type.Rows > 0 },
             _ => authority
@@ -1029,7 +1029,7 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyList<int> inputShapeColumns,
         IReadOnlyList<MathBlockValue?> inputExactValues)
     {
-        var identity = node.OperationIdentity!;
+        var identity = node.RequiredOperationIdentity;
         if ((string.Equals(identity, "matrix.gram@1", StringComparison.Ordinal) || string.Equals(identity, "statistics.covariance-matrix@1", StringComparison.Ordinal)))
         {
             var columns = RequireInputShapeColumns(node, 0, inputShapeColumns);
@@ -1213,7 +1213,7 @@ public sealed partial class MathBlocksCUDAProgram
             value = node.Value;
         else if (node.Kind == MathBlockProgramNodeKind.Input &&
                  prototypeInputs is not null &&
-                 prototypeInputs.TryGetValue(node.Name!, out var prototype))
+                 prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
             value = prototype;
         else
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is unavailable.");

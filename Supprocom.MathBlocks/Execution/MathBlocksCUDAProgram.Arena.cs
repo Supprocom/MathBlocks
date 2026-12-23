@@ -104,7 +104,7 @@ public sealed partial class MathBlocksCUDAProgram
                 }
                 else if (node.Kind == MathBlockProgramNodeKind.Input &&
                          prototypeInputs is not null &&
-                         prototypeInputs.TryGetValue(node.Name!, out var prototype))
+                         prototypeInputs.TryGetValue(node.RequiredName, out var prototype))
                 {
                     MathBlockCudaValueCodec.WriteValue(
                         allocatedUploadArena,

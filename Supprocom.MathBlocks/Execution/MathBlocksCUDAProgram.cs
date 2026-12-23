@@ -93,7 +93,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         var counted = new HashSet<string>(MathBlockCudaDevicePrelude.CountedIdentities, StringComparer.Ordinal);
         foreach (var node in nodes)
         {
-            if (node.Kind == MathBlockProgramNodeKind.Operation && counted.Contains(node.OperationIdentity!))
+            if (node.Kind == MathBlockProgramNodeKind.Operation && counted.Contains(node.RequiredOperationIdentity))
                 return true;
         }
 
@@ -172,7 +172,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             {
                 if (node.Kind != MathBlockProgramNodeKind.Input)
                     continue;
-                if (!inputs.TryGetValue(node.Name!, out var value))
+                if (!inputs.TryGetValue(node.RequiredName, out var value))
                     throw new KeyNotFoundException($"Program input '{node.Name}' is missing.");
                 if (!node.Type.Accepts(value.Type))
                 {

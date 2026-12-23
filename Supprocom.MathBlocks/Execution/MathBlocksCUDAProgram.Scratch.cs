@@ -90,7 +90,7 @@ public sealed partial class MathBlocksCUDAProgram
             }
         }
         return ResolveScratchBytes(
-            node.OperationIdentity!,
+            node.RequiredOperationIdentity,
             node.Type,
             inputTypes,
             inputCapacities,
