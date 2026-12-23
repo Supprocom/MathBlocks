@@ -102,7 +102,9 @@ public sealed class MathBlockWindowMaskedPlanTests
                     continue;
                 }
 
-                var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
+                // The Theil-Sen state holds doubles, so its masked slice is kept even.
+                var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width) +
+                    (source == 22 ? width & 1 : 0);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
                 Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
             }
@@ -186,7 +188,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
-        22 => width * (width - 1),
+        // Theil-Sen keeps eight totals and the window in residual order as doubles.
+        22 => 16 + (5 * width) + (width & 1),
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,
         _ => 0
@@ -199,8 +202,8 @@ public sealed class MathBlockWindowMaskedPlanTests
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
         if (source is 21)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        // The pseudomedian slides a sorted copy of the window over one run of rows per thread, as the accurate sources do.
-        if (source < 53 && source != 15)
+        // The pseudomedian and Theil-Sen slide a sorted copy of the window over one run of rows per thread, as the accurate sources do.
+        if (source < 53 && source != 15 && source != 22)
             return 1;
         if (width is not { } planned)
             return 256;

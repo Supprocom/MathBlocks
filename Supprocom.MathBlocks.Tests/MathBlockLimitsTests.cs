@@ -126,14 +126,15 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // A value per thread and width: geometric mean, pseudomedian, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(18, byValue[4_194_303]);
         Assert.Equal(4, byValue[2_097_151]);
-        Assert.Equal(2, byValue[838_857]);
+        var widestTheilSen = WidestTheilSen(128);
+        Assert.Equal(2, byValue[widestTheilSen]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(8, byValue[17_158_387]);
         Assert.Equal(86, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(838_857, Width(widths, "window.statistics.theil-sen-slope@1"));
+        Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@1"));
         Assert.Equal(4_194_303, Width(widths, "window.statistics.pseudomedian@1"));
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
@@ -161,7 +162,12 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         {
             var source = MathBlockWindowMaskedTestSupport.Sources[index];
             var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
-            var expected = source is "vector.median" or "vector.quantile" or "statistics.interquartile-range" or
+            // Theil-Sen's slice is 16 + 8 width values, plus 2 at an odd width: not a multiple of its value at width 1.
+            var expected = source is "statistics.theil-sen-slope"
+                ? (long)catalog.GetMethod(
+                    "MaximumWidth", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, [typeof(int), typeof(int)])!
+                    .Invoke(null, [59 + index, 128])!
+                : source is "vector.median" or "vector.quantile" or "statistics.interquartile-range" or
                 "statistics.median-absolute-deviation"
                 ? 17_158_387L
                 : perRow == 0 ? int.MaxValue : limitValues / perRow;
@@ -170,6 +176,15 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         }
         Assert.All(widths, limit => Assert.Equal(
             limit.Value == int.MaxValue ? MathBlockLimitKind.Fixed : MathBlockLimitKind.Derived, limit.Kind));
+    }
+
+    // The largest width the plan's own formula gives Theil-Sen (source 22) at a block size.
+    private static long WidestTheilSen(int blockSize)
+    {
+        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var maximum = catalog.GetMethod(
+            "MaximumWidth", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, [typeof(int), typeof(int)])!;
+        return (long)maximum.Invoke(null, [22, blockSize])!;
     }
 
     /// <summary>Verifies the window width records follow the block size option.</summary>
@@ -187,7 +202,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.block-size")).Value);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.device-module.dispatcher-block-size")).Value);
-        Assert.Equal(1_448, Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@1"));
+        Assert.Equal(WidestTheilSen(256), Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@1"));
     }
 
     /// <summary>Verifies the records resolve against the given CUDA and domain options.</summary>

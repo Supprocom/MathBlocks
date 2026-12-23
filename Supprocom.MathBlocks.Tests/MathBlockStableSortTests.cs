@@ -115,12 +115,15 @@ public sealed class MathBlockStableSortTests
         var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
         var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.theil-sen-slope");
         var sample = operation.RegressionCases[0].Inputs.ToArray();
+        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var maximum = (int)(long)catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!
+            .Invoke(null, [22, 128])!;
         MathBlockProgram Build(int width)
         {
             var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
             var nodes = sample.Select((input, index) => index == 2
                 ? builder.Constant(MathBlockValue.Scalar(width, input.Type.Unit))
-                : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, 3_000) : input.Type)).ToArray();
+                : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, maximum + 2) : input.Type)).ToArray();
             return builder.Output("result", builder.Apply("window.statistics.theil-sen-slope", 1, nodes)).Build();
         }
 
@@ -139,10 +142,12 @@ public sealed class MathBlockStableSortTests
             }
         }
 
-        Plan(2_048);
-        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(2_049));
+        Plan(maximum);
+        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(maximum + 1));
         Assert.Equal(
-            "window.statistics.theil-sen-slope@1: CUDA supports widths of at most 2,048 for this operation (scratch byte count); got 2,049.",
+            string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"window.statistics.theil-sen-slope@1: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
             rejected.Message);
     }
 
