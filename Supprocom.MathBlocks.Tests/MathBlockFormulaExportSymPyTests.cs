@@ -54,14 +54,19 @@ public sealed class MathBlockFormulaExportSymPyTests
         Assert.True(result.IsValid, result.InvalidReason);
         var ours = kind == "numbers" ? [result.AsScalar()] : result.AsVector().ToArray();
 
+        var exports = new[] { MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath }.Select(format => (
+            File: $"{kind}-{index:D2}.{(format == MathBlockFormulaFormat.OpenMath ? "openmath" : "mathml")}.xml",
+            Text: MathBlockFormulaInterchange.Export(program, "result", format, MathBlockFormulaInterchange.Profile3))).ToList();
+        if (Environment.GetEnvironmentVariable("MATHBLOCKS_SYMPY_EXPORTS") is { Length: > 0 } target)
+        {
+            foreach (var (file, exported) in exports)
+                File.WriteAllText(Path.Combine(target, file), exported);
+        }
+
         var folder = Path.Combine(AppContext.BaseDirectory, "SymPy");
         using var saved = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "values.json")));
-        foreach (var format in new[] { MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath })
+        foreach (var (file, exported) in exports)
         {
-            var file = $"{kind}-{index:D2}.{(format == MathBlockFormulaFormat.OpenMath ? "openmath" : "mathml")}.xml";
-            var exported = MathBlockFormulaInterchange.Export(program, "result", format, MathBlockFormulaInterchange.Profile3);
-            if (Environment.GetEnvironmentVariable("MATHBLOCKS_SYMPY_EXPORTS") is { Length: > 0 } target)
-                File.WriteAllText(Path.Combine(target, file), exported);
             Assert.Equal(File.ReadAllText(Path.Combine(folder, "exports", file)), exported);
 
             var theirs = saved.RootElement.GetProperty("values").GetProperty(file);

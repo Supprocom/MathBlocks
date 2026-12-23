@@ -5,13 +5,25 @@ Usage: python3 read_export.py DIRECTORY
 DIRECTORY holds NAME.mathml.xml and NAME.openmath.xml, as MathBlockFormulaExportSymPyTests writes them. Each operator is read by the
 meaning the standard gives it; an arithmetic operator on vectors is per element, as SymPy means it when a formula is evaluated for each
 element. The only names outside the standard that are known are those in OWN. Anything else stops the script.
+
+The saved files are made with sympy 1.14.0 and mpmath 1.3.0, from the repository root, after a build of the tests:
+
+    python3 -m venv VENV && VENV/bin/pip install sympy==1.14.0 mpmath==1.3.0
+    mkdir DIRECTORY
+    MATHBLOCKS_SYMPY_EXPORTS=DIRECTORY dotnet test Supprocom.MathBlocks.Tests -c Release --filter FullyQualifiedName~ExportSymPy
+    VENV/bin/python Supprocom.MathBlocks.Tests/SymPy/read_export.py DIRECTORY
+
+The first test run writes the exports and fails for want of the saved files. The script writes values.json and exports/ beside itself; both
+are committed as they come.
 """
 import json
 import pathlib
+import shutil
 import struct
 import sys
 import xml.etree.ElementTree as ElementTree
 
+import mpmath
 import sympy
 
 VALUES = {
@@ -110,6 +122,10 @@ def expression(path):
 
 
 def main(directory):
+    if (sympy.__version__, mpmath.__version__) != ("1.14.0", "1.3.0"):
+        raise SystemExit(f"sympy 1.14.0 and mpmath 1.3.0 are pinned, found {sympy.__version__} and {mpmath.__version__}")
+    saved = pathlib.Path(__file__).with_name("exports")
+    saved.mkdir(exist_ok=True)
     results = {}
     for path in sorted(pathlib.Path(directory).glob("*.xml")):
         kind = path.name.split("-", 1)[0]
@@ -118,8 +134,14 @@ def main(directory):
             float(read_expression.subs({sympy.Symbol(name): value for name, value in row.items()}).evalf(20))
             for row in VALUES[kind]
         ]
+        shutil.copyfile(path, saved / path.name)
+    header = {
+        "command": "python read_export.py DIRECTORY (see the comment at the top of read_export.py)",
+        "sympy": sympy.__version__,
+        "mpmath": mpmath.__version__,
+    }
     target = pathlib.Path(__file__).with_name("values.json")
-    target.write_text(json.dumps({"sympy": sympy.__version__, "values": results}, indent=1, sort_keys=True) + "\n")
+    target.write_text(json.dumps({**header, "values": results}, indent=1) + "\n")
 
 
 if __name__ == "__main__":
