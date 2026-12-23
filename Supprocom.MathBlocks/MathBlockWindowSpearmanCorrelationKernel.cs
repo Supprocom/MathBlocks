@@ -149,5 +149,6 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Store<T>(ref T start, int index, Vector<T> value) => Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
 
+    [StructLayout(LayoutKind.Auto)]
     private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, long Xy, long Xx, long Yy);
 }
