@@ -1488,7 +1488,7 @@ internal static unsafe class WindowModule
     private static void mathblocks_window_term_rows(
         int source,
         [CudaReadOnly] float* a,
-        [CudaReadOnly] int* present,
+        int* present,
         int count,
         int width,
         int missing,
