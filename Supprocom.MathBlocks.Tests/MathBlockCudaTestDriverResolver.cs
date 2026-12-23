@@ -11,8 +11,6 @@ internal static class MathBlockCudaTestDriverResolver
 
     internal static void Register()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         lock (Gate)
         {
             if (registered)

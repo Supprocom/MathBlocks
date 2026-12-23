@@ -180,7 +180,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         var key = MathBlockCudaTestModuleCache.Key(KernelSource, name, MathBlockDomainOptions.Default, MathBlockCudaTestModuleCache.DeviceCompileOptions());
         return modules.GetOrLoad(key, () =>
         {
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(KernelSource, name);
+            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, name, MathBlockDomainOptions.Default);
             CudaDriver.Require(CudaDriver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
             CudaDriver.Require(CudaDriver.cuModuleGetFunction(out var function, module, "base_opcode_dispatch"), "cuModuleGetFunction");
             return (module, function);
@@ -400,6 +400,12 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDeviceGet(out int device, int ordinal);
+
+        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
+
+        [DllImport("nvcuda.dll", EntryPoint = "cuMemsetD8_v2", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuMemsetD8(ulong destination, byte value, UIntPtr count);
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDevicePrimaryCtxRetain(out IntPtr context, int device);

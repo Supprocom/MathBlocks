@@ -16,6 +16,9 @@ public static class MathBlockCudaDeviceModule
     /// <summary>Gets the default threads per block of the dispatcher, the value the ABI fingerprint and <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue})"/> use.</summary>
     /// <remarks>The dispatcher accepts any block size from 1 up to the CUDA device maximum with the same results; plan the scratch with <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> when launching another size.</remarks>
     public const int DispatcherBlockSize = 128;
+
+    /// <summary>Gets the NVRTC options that the equality of CUDA and CoreCLR bits depends on; compile the device source with every one of them.</summary>
+    public static IReadOnlyList<string> CompileOptions { get; } = Array.AsReadOnly(["--fmad=false", "--prec-div=true", "--prec-sqrt=true"]);
     /// <summary>Gets the number of virtual lanes of the cooperative kernels whose result or scratch layout would otherwise depend on the block size.</summary>
     /// <remarks>
     /// The rank radix sort of <c>sequence.rolling-median@1</c> and <c>sequence.rolling-quantile@1</c> splits its keys into this many

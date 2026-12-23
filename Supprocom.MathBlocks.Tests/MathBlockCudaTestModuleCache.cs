@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -55,14 +54,8 @@ internal sealed class MathBlockCudaTestModuleCache : IDisposable
     internal static string Key(string consumerSource, string sourceName, MathBlockDomainOptions domainOptions, IEnumerable<string> compileOptions) =>
         Key(MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions), sourceName, compileOptions);
 
-    /// <summary>Gets the key fields for the NVRTC options that <c>MathBlocksCudaNative.CompilePtx</c> passes for the device of ordinal 0 (production setting, --fmad=false). Needs a device.</summary>
-    internal static string[] DeviceCompileOptions()
-    {
-        var native = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
-        _ = native.GetMethod("EnsureContext", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [0]);
-        var architecture = (string)native.GetMethod("ResolvePtxArchitecture", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [0])!;
-        return [$"architecture={architecture}", "--fmad=false", "--prec-div=true", "--prec-sqrt=true"];
-    }
+    /// <summary>Gets the key fields for the NVRTC options of the harness compile for device 0. Needs a device.</summary>
+    internal static string[] DeviceCompileOptions() => MathBlockCudaTestPtx.Options(MathBlockCudaTestPtx.Architecture);
 
     /// <summary>Gets the loaded module and function for a key, loading it with <paramref name="load"/> on first use.</summary>
     internal (IntPtr Module, IntPtr Function) GetOrLoad(string key, Func<(IntPtr Module, IntPtr Function)> load)

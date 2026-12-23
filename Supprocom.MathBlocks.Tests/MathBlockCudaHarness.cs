@@ -1,0 +1,395 @@
+using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
+using Supprocom.MathBlocks.Cuda;
+using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>The outputs of one harness run and the evaluations on the card that ended without converging, by operation identity.</summary>
+internal sealed record MathBlockCudaHarnessResult(
+    IReadOnlyDictionary<string, MathBlockValue> Outputs,
+    IReadOnlyDictionary<string, long> NonConvergedEvaluations,
+    IReadOnlyList<int> NodesThatWrotePastTheirScratch);
+
+/// <summary>
+/// Runs a program on the card with what a customer has: <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/>
+/// plans every operation node, <see cref="MathBlockCudaValueCodec"/> writes and reads the slots, and one kernel compiled after
+/// <see cref="MathBlockCudaDeviceModule.ComposeSource(string, MathBlockDomainOptions)"/> calls <c>mathblocks_operation_dispatch</c> for each node in
+/// order, in one block. A program is data for that kernel, so it is compiled once per set of domain options.
+/// </summary>
+internal static class MathBlockCudaHarness
+{
+    internal const string KernelName = "mathblocks_test_program";
+
+    // A step of the kernel: family, opcode, input count, output slot, then the input slots.
+    internal const int MaximumInputs = 16;
+
+    private const int Alignment = 16;
+
+    private const byte GuardPattern = 0xA5;
+
+    // NVRTC ignores source line endings; this is not a fingerprinted fixture.
+#pragma warning disable MA0136
+    internal const string KernelSource = """
+        extern "C" __global__ void mathblocks_test_program(MathBlockSlot* slots, const int* steps, int step_count)
+        {
+            for (int step = 0; step < step_count; ++step)
+            {
+                const int family = steps[0];
+                const int opcode = steps[1];
+                const int input_count = steps[2];
+                const int output_slot = steps[3];
+                const MathBlockSlot* inputs[16];
+                for (int index = 0; index < input_count; ++index)
+                    inputs[index] = &slots[steps[4 + index]];
+                mathblocks_operation_dispatch(family, opcode, inputs, input_count, &slots[output_slot]);
+                __syncthreads();
+                steps += 4 + input_count;
+            }
+        }
+        """;
+#pragma warning restore MA0136
+
+    // One loaded module per device source; the process releases them when it ends.
+    private static readonly ConcurrentDictionary<string, Lazy<(IntPtr Module, IntPtr Function)>> Modules = new(StringComparer.Ordinal);
+
+    /// <summary>Runs the program and returns its outputs. Needs a device.</summary>
+    internal static IReadOnlyDictionary<string, MathBlockValue> Execute(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        MathBlockDomainOptions? domainOptions = null) =>
+        Run(program, inputs, domainOptions).Outputs;
+
+    /// <summary>Runs the program. Needs a device.</summary>
+    /// <param name="program">The program.</param>
+    /// <param name="inputs">The inputs by name.</param>
+    /// <param name="domainOptions">The domain options the device source is compiled with (null for the defaults).</param>
+    /// <param name="blockSize">The threads of the one block that runs the program.</param>
+    /// <param name="scratchGuardBytes">Bytes of a fixed pattern right behind each node's planned scratch; the result names the nodes whose pattern changed.</param>
+    internal static MathBlockCudaHarnessResult Run(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        MathBlockDomainOptions? domainOptions = null,
+        int blockSize = MathBlockCudaDeviceModule.DispatcherBlockSize,
+        int scratchGuardBytes = 0)
+    {
+        domainOptions ??= MathBlockDomainOptions.Default;
+        var layout = Plan(program, inputs, domainOptions, blockSize, scratchGuardBytes);
+        var (module, function) = Load(domainOptions);
+        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, layout, module, function);
+    }
+
+    /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
+    internal sealed record Layout(
+        MathBlockType[] Types,
+        int[] Capacities,
+        int[] PayloadOffsets,
+        int[] ScratchOffsets,
+        int[] ScratchBytes,
+        int[] Steps,
+        int StepCount,
+        int DataBytes,
+        int ArenaBytes);
+
+    /// <summary>
+    /// Plans every node. The prototype of an intermediate value is its CoreCLR result, or zeros of its planned shape when that result is invalid;
+    /// only sizes come from it, never a value the card computes with.
+    /// </summary>
+    internal static Layout Plan(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        MathBlockDomainOptions domainOptions,
+        int blockSize,
+        int scratchGuardBytes = 0)
+    {
+        var nodes = program.PlanNodes;
+        var precision = domainOptions.Precision;
+        var prototypes = new MathBlockValue[nodes.Count];
+        var types = new MathBlockType[nodes.Count];
+        var capacities = new int[nodes.Count];
+        var scratchBytes = new int[nodes.Count];
+        var steps = new List<int>();
+        var stepCount = 0;
+        foreach (var node in nodes)
+        {
+            if (node.Kind == MathBlockProgramNodeKind.Operation)
+            {
+                var contract = MathBlockCudaDeviceModule.GetOperation(node.OperationIdentity!);
+                var arguments = node.Inputs.Select(input => prototypes[input]).ToArray();
+                var planned = arguments
+                    .Select((value, index) => value.IsValid
+                        ? value
+                        : Zeros(types[node.Inputs[index]], capacities[node.Inputs[index]], precision))
+                    .ToArray();
+                var plan = contract.PlanCUDA(planned, domainOptions, blockSize);
+                types[node.Index] = new MathBlockType(plan.OutputType.Kind, plan.OutputType.Unit, plan.OutputRows, plan.OutputColumns);
+                capacities[node.Index] = plan.OutputCapacity;
+                scratchBytes[node.Index] = plan.ScratchBytes;
+                prototypes[node.Index] = contract.EvaluateCoreCLR(arguments, domainOptions);
+                steps.Add((int)contract.Family);
+                steps.Add(contract.Opcode);
+                steps.Add(node.Inputs.Count);
+                steps.Add(node.Index);
+                steps.AddRange(node.Inputs);
+                stepCount++;
+            }
+            else
+            {
+                var value = node.Kind == MathBlockProgramNodeKind.Constant ? node.Value : inputs[node.Name!];
+                prototypes[node.Index] = value;
+                types[node.Index] = value.Type;
+                capacities[node.Index] = value.IsValid ? MathBlockCudaValueCodec.GetElementCount(value) : 0;
+            }
+        }
+
+        // The slots, then the payloads, then the scratch, which is not copied back.
+        var cursor = Align(checked(nodes.Count * MathBlockCudaSlotLayout.Size));
+        var payloadOffsets = new int[nodes.Count];
+        for (var index = 0; index < nodes.Count; index++)
+            payloadOffsets[index] = Allocate(ref cursor, MathBlockCudaValueCodec.GetPayloadByteCount(types[index].Kind, capacities[index], precision));
+        var dataBytes = Align(cursor);
+        cursor = dataBytes;
+        var scratchOffsets = new int[nodes.Count];
+        for (var index = 0; index < nodes.Count; index++)
+        {
+            scratchOffsets[index] = Allocate(ref cursor, scratchBytes[index]);
+            if (scratchBytes[index] > 0)
+                cursor = checked(cursor + scratchGuardBytes);
+        }
+        return new Layout(types, capacities, payloadOffsets, scratchOffsets, scratchBytes, [.. steps], stepCount, dataBytes, Align(cursor));
+    }
+
+    // A value of the planned shape, for the plan of a consumer of an invalid value.
+    private static MathBlockValue Zeros(MathBlockType type, int capacity, MathBlockPrecision precision)
+    {
+        var doubles = precision == MathBlockPrecision.Double;
+        var length = type.Rows > 0 ? type.Rows : capacity;
+        return type.Kind switch
+        {
+            MathBlockValueKind.Scalar => doubles ? MathBlockValue.Scalar(0d, type.Unit) : MathBlockValue.Scalar(0f, type.Unit),
+            MathBlockValueKind.Boolean => MathBlockValue.Boolean(false),
+            MathBlockValueKind.Complex => MathBlockValue.Complex(default, type.Unit),
+            MathBlockValueKind.Vector => doubles
+                ? MathBlockValue.DoubleVector(new double[length], type.Unit)
+                : MathBlockValue.Vector(new float[length], type.Unit),
+            MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(new bool[length]),
+            MathBlockValueKind.Matrix => doubles
+                ? MathBlockValue.Matrix(new MathBlockDoubleMatrix(type.Rows, type.Columns, new double[checked(type.Rows * type.Columns)]), type.Unit)
+                : MathBlockValue.Matrix(new MathBlockMatrix(type.Rows, type.Columns, new float[checked(type.Rows * type.Columns)]), type.Unit),
+            MathBlockValueKind.ComplexVector => MathBlockValue.ComplexVector(new Complex[length], type.Unit),
+            MathBlockValueKind.ComplexMatrix => MathBlockValue.ComplexMatrix(
+                new MathBlockComplexMatrix(type.Rows, type.Columns, new Complex[checked(type.Rows * type.Columns)]), type.Unit),
+            _ => throw new NotSupportedException($"The harness has no prototype for an invalid '{type.Kind}' value.")
+        };
+    }
+
+    private static (IntPtr Module, IntPtr Function) Load(MathBlockDomainOptions domainOptions)
+    {
+        Driver.Initialize();
+        return Modules.GetOrAdd(
+            MathBlockCudaDeviceModule.GetSourceFingerprint(domainOptions),
+            _ => new Lazy<(IntPtr Module, IntPtr Function)>(() =>
+            {
+                var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "mathblocks-test-program.cu", domainOptions);
+                Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+                Driver.Require(Driver.cuModuleGetFunction(out var function, module, KernelName), "cuModuleGetFunction");
+                return (module, function);
+            })).Value;
+    }
+
+    private static MathBlockCudaHarnessResult Launch(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        MathBlockPrecision precision,
+        int blockSize,
+        int scratchGuardBytes,
+        Layout layout,
+        IntPtr module,
+        IntPtr function)
+    {
+        var host = Marshal.AllocHGlobal(layout.DataBytes);
+        var stepsHost = Marshal.AllocHGlobal(checked((layout.Steps.Length + 1) * sizeof(int)));
+        var arguments = Marshal.AllocHGlobal(3 * IntPtr.Size);
+        var slotsArgument = Marshal.AllocHGlobal(sizeof(ulong));
+        var stepsArgument = Marshal.AllocHGlobal(sizeof(ulong));
+        var countArgument = Marshal.AllocHGlobal(sizeof(int));
+        var arena = 0ul;
+        var steps = 0ul;
+        try
+        {
+            Driver.Require(Driver.cuMemAlloc(out arena, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemAlloc");
+            Driver.Require(Driver.cuMemsetD8(arena, 0, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
+            foreach (var guard in Guards(layout, scratchGuardBytes))
+                Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
+            Write(program, inputs, precision, layout, host, arena);
+            Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
+
+            var stepBytes = new UIntPtr((ulong)(layout.Steps.Length + 1) * sizeof(int));
+            Marshal.WriteInt32(stepsHost, layout.Steps.Length * sizeof(int), 0);
+            Marshal.Copy(layout.Steps, 0, stepsHost, layout.Steps.Length);
+            Driver.Require(Driver.cuMemAlloc(out steps, stepBytes), "cuMemAlloc");
+            Driver.Require(Driver.cuMemcpyHtoD(steps, stepsHost, stepBytes), "cuMemcpyHtoD");
+
+            Driver.Require(
+                Driver.cuModuleGetGlobal(out var counts, out var countBytes, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
+                "cuModuleGetGlobal");
+            Driver.Require(Driver.cuMemsetD8(counts, 0, countBytes), "cuMemsetD8");
+
+            Marshal.WriteInt64(slotsArgument, unchecked((long)arena));
+            Marshal.WriteInt64(stepsArgument, unchecked((long)steps));
+            Marshal.WriteInt32(countArgument, layout.StepCount);
+            Marshal.WriteIntPtr(arguments, 0, slotsArgument);
+            Marshal.WriteIntPtr(arguments, IntPtr.Size, stepsArgument);
+            Marshal.WriteIntPtr(arguments, 2 * IntPtr.Size, countArgument);
+            Driver.Require(
+                Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+                "cuLaunchKernel");
+            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
+            return new MathBlockCudaHarnessResult(
+                Read(program, precision, layout, host),
+                ReadCounts(counts, checked((int)countBytes)),
+                DamagedGuards(layout, scratchGuardBytes, arena));
+        }
+        finally
+        {
+            if (steps != 0ul)
+                _ = Driver.cuMemFree(steps);
+            if (arena != 0ul)
+                _ = Driver.cuMemFree(arena);
+            Marshal.FreeHGlobal(countArgument);
+            Marshal.FreeHGlobal(stepsArgument);
+            Marshal.FreeHGlobal(slotsArgument);
+            Marshal.FreeHGlobal(arguments);
+            Marshal.FreeHGlobal(stepsHost);
+            Marshal.FreeHGlobal(host);
+        }
+    }
+
+    // Where the guard of each node with scratch starts: the first byte after the planned scratch.
+    private static IEnumerable<(int Node, ulong Offset)> Guards(Layout layout, int guardBytes)
+    {
+        for (var index = 0; guardBytes > 0 && index < layout.ScratchBytes.Length; index++)
+        {
+            if (layout.ScratchBytes[index] > 0)
+                yield return (index, (ulong)(layout.ScratchOffsets[index] + layout.ScratchBytes[index]));
+        }
+    }
+
+    private static List<int> DamagedGuards(Layout layout, int guardBytes, ulong arena)
+    {
+        var damaged = new List<int>();
+        var host = Marshal.AllocHGlobal(guardBytes + 1);
+        try
+        {
+            foreach (var guard in Guards(layout, guardBytes))
+            {
+                Driver.Require(Driver.cuMemcpyDtoH(host, arena + guard.Offset, new UIntPtr((ulong)guardBytes)), "cuMemcpyDtoH");
+                var bytes = new byte[guardBytes];
+                Marshal.Copy(host, bytes, 0, guardBytes);
+                if (bytes.Any(value => value != GuardPattern))
+                    damaged.Add(guard.Node);
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(host);
+        }
+
+        return damaged;
+    }
+
+    /// <summary>Writes the slots and the input and constant payloads of a program into the host copy of its arena. Needs no device.</summary>
+    internal static void Write(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue> inputs,
+        MathBlockPrecision precision,
+        Layout layout,
+        IntPtr host,
+        ulong arena)
+    {
+        Marshal.Copy(new byte[layout.DataBytes], 0, host, layout.DataBytes);
+        foreach (var node in program.PlanNodes)
+        {
+            var slot = node.Index * MathBlockCudaSlotLayout.Size;
+            var payload = layout.PayloadOffsets[node.Index];
+            var payloadPointer = payload < 0 ? 0ul : arena + (ulong)payload;
+            var scratch = layout.ScratchOffsets[node.Index];
+            var scratchPointer = scratch < 0 ? 0ul : arena + (ulong)scratch;
+            if (node.Kind == MathBlockProgramNodeKind.Operation)
+            {
+                MathBlockCudaValueCodec.WriteHeader(
+                    host, slot, payloadPointer, scratchPointer, layout.Capacities[node.Index], layout.Types[node.Index], valid: false, precision);
+            }
+            else
+            {
+                MathBlockCudaValueCodec.WriteValue(
+                    host,
+                    slot,
+                    payload,
+                    payloadPointer,
+                    scratchPointer,
+                    layout.Capacities[node.Index],
+                    node.Kind == MathBlockProgramNodeKind.Constant ? node.Value : inputs[node.Name!]);
+            }
+        }
+    }
+
+    // An invalid operation result has the node's type, as the result of MathBlockProgram.Evaluate does.
+    private static Dictionary<string, MathBlockValue> Read(MathBlockProgram program, MathBlockPrecision precision, Layout layout, IntPtr host)
+    {
+        var outputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
+        foreach (var (name, index) in program.OutputNodeIndexes)
+        {
+            var node = program.PlanNodes[index];
+            var value = MathBlockCudaValueCodec.ReadValue(
+                host, index * MathBlockCudaSlotLayout.Size, layout.PayloadOffsets[index], layout.Types[index], precision);
+            if (!value.IsValid && node.Kind == MathBlockProgramNodeKind.Operation && value.Type != node.Type)
+            {
+                value = precision == MathBlockPrecision.Double
+                    ? MathBlockValue.InvalidDouble(node.Type, value.InvalidReason!)
+                    : MathBlockValue.Invalid(node.Type, value.InvalidReason!);
+            }
+
+            outputs.Add(name, value);
+        }
+
+        return outputs;
+    }
+
+    // The module's counters are in the order of MathBlockCudaDeviceModule.Operations.
+    private static Dictionary<string, long> ReadCounts(ulong counts, int bytes)
+    {
+        var host = Marshal.AllocHGlobal(bytes);
+        try
+        {
+            Driver.Require(Driver.cuMemcpyDtoH(host, counts, new UIntPtr((ulong)bytes)), "cuMemcpyDtoH");
+            var result = new Dictionary<string, long>(StringComparer.Ordinal);
+            var operations = MathBlockCudaDeviceModule.Operations;
+            for (var index = 0; index < operations.Count; index++)
+            {
+                var count = Marshal.ReadInt64(host, index * sizeof(long));
+                if (count != 0)
+                    result.Add(operations[index].Identity, count);
+            }
+
+            return result;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(host);
+        }
+    }
+
+    private static int Align(int value) => checked(value + Alignment - 1) & -Alignment;
+
+    // The offset of an allocation of the arena, or -1 for none.
+    private static int Allocate(ref int cursor, int bytes)
+    {
+        if (bytes == 0)
+            return -1;
+        var offset = Align(cursor);
+        cursor = checked(offset + bytes);
+        return offset;
+    }
+}
