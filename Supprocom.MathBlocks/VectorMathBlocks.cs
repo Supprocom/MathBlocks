@@ -112,20 +112,6 @@ internal static partial class VectorMathBlocks
         inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         sample, MathBlockValue.Vector(expected), 3e-5f, 64);
 
-    private static MathBlockOperation CreateVectorUnary(
-        string identifier,
-        Func<IReadOnlyList<float>, float[]> function,
-        float[] sample,
-        float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Vector(function(inputs[0].AsVector()), type.Unit, true);
-        },
-        [MathBlockValue.Vector(sample)], MathBlockValue.Vector(expected), 3e-5f, 64);
-
     private static MathBlockOperation CreateVectorScalar(
         string identifier,
         Func<IReadOnlyList<float>, float, float[]> function,

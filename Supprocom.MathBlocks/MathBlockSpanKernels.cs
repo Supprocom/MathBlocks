@@ -145,9 +145,9 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
-            MathBlockVectorMath.StandardizeSpan(values, output[..rows]);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+            var slice = context.Output(output, rows);
+            MathBlockVectorMath.StandardizeSpan(values, slice);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator Repeat() =>

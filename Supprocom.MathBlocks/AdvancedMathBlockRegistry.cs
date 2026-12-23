@@ -5,7 +5,7 @@ internal static partial class AdvancedMathBlocks
 {
 
     // An operation whose one implementation is its span kernel.
-    private static MathBlockOperation CreateVectorFromKernel(
+    private static MathBlockOperation CreateVectorUnary(
         string identifier,
         MathBlockValue sample,
         float[] expected,
@@ -14,22 +14,6 @@ internal static partial class AdvancedMathBlocks
         inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 1e-4f, 8);
 
-    private static MathBlockOperation CreateVectorUnary(
-        string identifier,
-        Func<IReadOnlyList<float>, float[]> function,
-        MathBlockValue sample,
-        float[] expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            var values = inputs[0].AsVector();
-            return values.Count > 0
-                ? MathBlockValue.Vector(function(values), type.Unit, true)
-                : MathBlockValue.Invalid(type, "The vector is empty.");
-        },
-        [sample], MathBlockValue.Vector(expected), 1e-4f, 8);
 
     private static MathBlockOperation CreateVectorScalar(
         string identifier,
