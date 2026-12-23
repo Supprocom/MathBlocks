@@ -64,10 +64,14 @@ internal static unsafe class MathBlockDistanceWindow
         return (double)high * 18446744073709551616.0 + (double)low;
     }
 
-    // The quantised value: the nearest whole number of units.
+    // The quantised value: the nearest whole number of units, a half going to the even one.
     private static long Quantise(float value, double scale)
     {
-        return (long)MathBlockBits64.Round(value * scale);
+        double units = value * scale;
+        double whole = System.Math.Floor(units);
+        double fraction = units - whole;
+        long below = (long)whole;
+        return fraction > 0.5 || (fraction == 0.5 && (below & 1L) != 0L) ? below + 1L : below;
     }
 
     private static long Distance(long left, long right)
