@@ -52,7 +52,7 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         var varianceX = (square * (2.0 * totals[4])) - (twice * Wide(totals[10], totals[11])) + (sa * sa);
         var varianceY = (square * (2.0 * totals[5])) - (twice * Wide(totals[12], totals[13])) + (sb * sb);
         covariance = covariance > 0.0 ? covariance : 0.0;
-        return (float)Math.Sqrt(covariance / Math.Sqrt(varianceX * varianceY));
+        return (float)System.Math.Sqrt(covariance / System.Math.Sqrt(varianceX * varianceY));
     }
 
     private static double Wide(long low, long high) => (high * 18446744073709551616.0) + (ulong)low;
