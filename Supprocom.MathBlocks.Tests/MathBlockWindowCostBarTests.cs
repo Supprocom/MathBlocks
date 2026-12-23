@@ -1,0 +1,394 @@
+using System.Collections;
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Supprocom.MathBlocks.Cuda;
+using Supprocom.MathBlocks.Tests.Proof;
+using Xunit.Abstractions;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>
+/// The window cost bar: no window operation costs more than 10 times window.vector.mean of the same width, at 12, 89 and
+/// 256, on every input class, in processor time on CoreCLR and in kernel time on the device. Each ratio is measured in
+/// turns (mean, operation, mean) and each cost is the median of several runs after a warm-up, so that the load of the
+/// machine hits both alike. The operations are every window form of the catalog, the validity forms included. An
+/// operation that is not yet fast enough stands in the list of its route with the release it is due in; the test fails
+/// on an operation above the bar that is not listed, on a listed one that is within it, and on an entry due in the
+/// version being built or an earlier one. MATHBLOCKS_BAR_FILTER restricts a run: "k/n" takes the k-th of n parts, and
+/// anything else is a comma-separated list of substrings of operation identifiers.
+/// </summary>
+public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
+{
+    private const double Bar = 10.0;
+
+    private const string Mean = "window.vector.mean";
+
+    private const string FilterVariable = "MATHBLOCKS_BAR_FILTER";
+
+    private const int DeviceRows = 1 << 16;
+
+    // Operation identifier to the release it is due in.
+    private static readonly Dictionary<string, string> SlowOnCoreCLR = new(StringComparer.Ordinal)
+    {
+    };
+
+    private static readonly Dictionary<string, string> SlowOnTheDevice = new(StringComparer.Ordinal)
+    {
+    };
+
+    private static readonly int[] Widths = [12, 89, 256];
+
+    private static readonly string[] Classes = ["noise", "trend", "ties", "constant", "heavy-tailed", "mixed", "subnormal", "extreme"];
+
+    /// <summary>Measures the processor time per row of every window operation against the window mean.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void EveryWindowOperationIsWithinTheBarOnCoreCLR() => Report("CoreCLR", SlowOnCoreCLR, CoreCLRCost);
+
+    /// <summary>Measures the kernel time per row of every window operation against the window mean.</summary>
+    [Fact]
+    [Trait("Category", "Performance")]
+    [Trait("Category", "CudaDevice")]
+    public void EveryWindowOperationIsWithinTheBarOnTheDevice()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        VectorBlockDriver.Initialize();
+        using var device = new DeviceTimer();
+        Report("device", SlowOnTheDevice, device.Cost);
+    }
+
+    private static MathBlockOperation[] Operations(string? filter)
+    {
+        var all = MathBlockCatalog.Standard.Operations
+            .Where(operation => operation.Identifier.StartsWith("window", StringComparison.Ordinal))
+            .OrderBy(operation => operation.Identifier, StringComparer.Ordinal)
+            .ToArray();
+        if (string.IsNullOrEmpty(filter))
+            return all;
+        var parts = filter.Split('/');
+        if (parts.Length == 2)
+        {
+            var part = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            var count = int.Parse(parts[1], CultureInfo.InvariantCulture);
+            return [.. all.Where((_, index) => index % count == part - 1)];
+        }
+
+        return [.. all.Where(operation => filter.Split(',')
+            .Any(text => operation.Identifier.Contains(text, StringComparison.Ordinal)))];
+    }
+
+    private void Report(
+        string route,
+        Dictionary<string, string> listed,
+        Func<MathBlockOperation, int, string, double> cost)
+    {
+        var clock = Stopwatch.StartNew();
+        var filter = Environment.GetEnvironmentVariable(FilterVariable);
+        var operations = Operations(filter);
+        Assert.NotEmpty(operations);
+        var name = string.IsNullOrEmpty(filter) ? "all" : filter.Replace('/', '-').Replace(',', '-');
+        var file = Path.Combine(AppContext.BaseDirectory, $"window-cost-bar-{route}-{name}.tsv");
+        File.WriteAllText(file, "operation\twidth\tdata\tratio" + Environment.NewLine);
+        var mean = MathBlockCatalog.Standard.Get(Mean);
+        var rows = new List<(double Ratio, string Text)>();
+        var above = new List<string>();
+        var fastAgain = new List<string>();
+        foreach (var operation in operations)
+        {
+            var worst = 0.0;
+            var cases = new List<string>();
+            foreach (var width in Widths)
+            {
+                var widest = 0.0;
+                var widestData = Classes[0];
+                foreach (var label in Classes)
+                {
+                    var before = cost(mean, width, label);
+                    var measured = cost(operation, width, label);
+                    var ratio = measured / ((before + cost(mean, width, label)) / 2.0);
+                    cases.Add(string.Create(CultureInfo.InvariantCulture, $"{operation.Identifier}\t{width}\t{label}\t{ratio:F2}"));
+                    if (ratio > widest)
+                    {
+                        widest = ratio;
+                        widestData = label;
+                    }
+                }
+
+                rows.Add((widest, string.Create(CultureInfo.InvariantCulture,
+                    $"{route} {widest,9:F1}  w={width,-3} {widestData,-12} {operation.Identifier}")));
+                worst = Math.Max(worst, widest);
+            }
+
+            // Written operation by operation, so that a run that is stopped keeps what it measured.
+            File.AppendAllLines(file, cases);
+            var due = listed.GetValueOrDefault(operation.Identifier);
+            if (worst > Bar && due is null)
+                above.Add(string.Create(CultureInfo.InvariantCulture, $"{operation.Identifier}: {worst:F1} times the mean"));
+            else if (worst <= Bar && due is not null)
+                fastAgain.Add(string.Create(CultureInfo.InvariantCulture, $"{operation.Identifier}: {worst:F1} times the mean, listed for {due}"));
+        }
+
+        var built = typeof(MathBlockCatalog).Assembly.GetName().Version!;
+        var overdue = listed.Where(entry => Version.Parse(entry.Value) <= built)
+            .Select(entry => $"{entry.Key}: due in {entry.Value}")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var line in rows.OrderByDescending(row => row.Ratio).Select(row => row.Text))
+            output.WriteLine(line);
+        var took = string.Create(CultureInfo.InvariantCulture,
+            $"{route} part {name}: {operations.Length} operations in {clock.Elapsed.TotalSeconds:F0} s; table {file}");
+        output.WriteLine(took);
+        Console.WriteLine(took);
+        Assert.True(above.Count == 0 && fastAgain.Count == 0 && overdue.Length == 0,
+            string.Join(Environment.NewLine,
+            [
+                $"Above {Bar} times the mean and not listed ({above.Count}):", .. above,
+                $"Listed and now within the bar, to be taken off the list ({fastAgain.Count}):", .. fastAgain,
+                $"Listed for the version being built ({built}) or an earlier one ({overdue.Length}):", .. overdue
+            ]));
+    }
+
+    // Nanoseconds of processor time of this thread per row with a full window: the median of several runs after a warm-up.
+    private static double CoreCLRCost(MathBlockOperation operation, int width, string label)
+    {
+        for (var rows = Math.Max(256, 2 * width); ; rows *= 2)
+        {
+            var inputs = Inputs(operation, width, rows + width - 1, label);
+            _ = operation.Evaluate(inputs);
+            var first = Time(operation, inputs);
+            if (first < 1_000_000L && rows < 1 << 16)
+                continue;
+            var times = new long[first < 100_000_000L ? 5 : 3];
+            times[0] = first;
+            for (var run = 1; run < times.Length; run++)
+                times[run] = Time(operation, inputs);
+            Array.Sort(times);
+            return (double)times[times.Length / 2] / rows;
+        }
+
+        static long Time(MathBlockOperation operation, MathBlockValue[] inputs)
+        {
+            var started = ThreadNanoseconds();
+            _ = operation.Evaluate(inputs);
+            return ThreadNanoseconds() - started;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TimeSpecification
+    {
+        public long Seconds;
+        public long Nanoseconds;
+    }
+
+    [DllImport("libc", EntryPoint = "clock_gettime")]
+    private static extern int ClockGetTime(int clock, out TimeSpecification time);
+
+    private static long ThreadNanoseconds()
+    {
+        const int threadProcessorClock = 3;
+        if (OperatingSystem.IsLinux() && ClockGetTime(threadProcessorClock, out var time) == 0)
+            return (time.Seconds * 1_000_000_000L) + time.Nanoseconds;
+        return Process.GetCurrentProcess().TotalProcessorTime.Ticks * 100L;
+    }
+
+    // Kernel time per row on the device. A program is compiled and run once, so that its inputs are on the device, and its
+    // own head and row kernels are then launched again between two events. The programs of the mean are kept, one per
+    // width and input class; of the measured operation only the last one.
+    private sealed class DeviceTimer : IDisposable
+    {
+        private readonly MathBlocksCUDAWorker worker = new();
+        private readonly Dictionary<(int, string), MathBlocksCUDAProgram> means = [];
+        private (string Identifier, int Width) key;
+        private MathBlocksCUDAProgram? current;
+        private readonly IntPtr started;
+        private readonly IntPtr finished;
+
+        internal DeviceTimer()
+        {
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
+            VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
+        }
+
+        internal double Cost(MathBlockOperation operation, int width, string label)
+        {
+            if (string.Equals(operation.Identifier, Mean, StringComparison.Ordinal))
+            {
+                if (!means.TryGetValue((width, label), out var kept))
+                {
+                    var inputs = Named(operation, width, label);
+                    var compiled = Compile(operation, inputs);
+                    _ = compiled.Execute(inputs);
+                    means[(width, label)] = kept = compiled;
+                }
+
+                return Launch(operation, kept);
+            }
+
+            var named = Named(operation, width, label);
+            if (current is null || key != (operation.Identifier, width))
+            {
+                current?.Dispose();
+                current = Compile(operation, named);
+                key = (operation.Identifier, width);
+            }
+
+            _ = current.Execute(named);
+            return Launch(operation, current);
+        }
+
+        private static Dictionary<string, MathBlockValue> Named(MathBlockOperation operation, int width, string label) =>
+            Inputs(operation, width, DeviceRows + width - 1, label)
+                .Select((input, index) => (Name: $"input-{index}", Value: input))
+                .ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal);
+
+        private MathBlocksCUDAProgram Compile(MathBlockOperation operation, Dictionary<string, MathBlockValue> inputs)
+        {
+            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+            var nodes = Enumerable.Range(0, inputs.Count)
+                .Select(index => builder.Input($"input-{index}", inputs[$"input-{index}"].Type))
+                .ToArray();
+            var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+            return worker.Compile(program, inputs);
+        }
+
+        private double Launch(MathBlockOperation operation, MathBlocksCUDAProgram compiled)
+        {
+            var library = typeof(MathBlockCatalog).Assembly;
+            var module = library.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaKernelModule", throwOnError: true)!;
+            var resolve = module.GetMethod("Resolve", BindingFlags.Static | BindingFlags.Public, [typeof(string)])!;
+            var binding = resolve.Invoke(null, [$"{operation.Identifier}@{operation.Version}"])!;
+            var rowFunction = (IntPtr)binding.GetType().GetProperty("Function")!.GetValue(binding)!;
+            var headFunction = (IntPtr)binding.GetType().GetProperty("HeadFunction")!.GetValue(binding)!;
+            var arguments = ((IEnumerable)typeof(MathBlocksCUDAProgram)
+                .GetField("kernelArguments", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(compiled)!).Cast<object>()
+                .Select(storage => (IntPtr)storage.GetType().GetProperty("PointerArray")!.GetValue(storage)!)
+                .ToArray();
+            Assert.Equal(2, arguments.Length);
+            var launch = Assert.Single(compiled.Launches);
+            var warmUp = Once();
+            var times = new double[warmUp < 200.0 ? 5 : 1];
+            for (var run = 0; run < times.Length; run++)
+                times[run] = Once();
+            Array.Sort(times);
+            return times[times.Length / 2] * 1e6 / DeviceRows;
+
+            double Once()
+            {
+                VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
+                VectorBlockDriver.Require(
+                    VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
+                    "cuLaunchKernel");
+                VectorBlockDriver.Require(
+                    VectorBlockDriver.cuLaunchKernel(rowFunction, (uint)launch.Blocks, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[1], IntPtr.Zero),
+                    "cuLaunchKernel");
+                VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
+                VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
+                VectorBlockDriver.Require(VectorBlockDriver.cuEventElapsedTime(out var milliseconds, started, finished), "cuEventElapsedTime");
+                return milliseconds;
+            }
+        }
+
+        public void Dispose()
+        {
+            current?.Dispose();
+            foreach (var program in means.Values)
+                program.Dispose();
+            _ = VectorBlockDriver.cuEventDestroy(started);
+            _ = VectorBlockDriver.cuEventDestroy(finished);
+        }
+    }
+
+    // The inputs of a window operation in the shape of its regression sample: series of the input class, the masked forms'
+    // presence with a few rows absent, the sample's scalar parameters, and the given width.
+    private static MathBlockValue[] Inputs(MathBlockOperation operation, int width, int count, string label)
+    {
+        var sample = operation.RegressionCases[0].Inputs;
+        var masked = operation.Identifier.StartsWith("window-masked", StringComparison.Ordinal);
+        var validity = operation.Identifier[..operation.Identifier.IndexOf('.')].EndsWith("-valid", StringComparison.Ordinal);
+        // The trailing inputs are the width, the masked forms' maximum missing count and, except for validity, the fill.
+        var widthIndex = sample.Count - (masked ? 2 : 1) - (validity ? 0 : 1);
+        var distribution = operation.Identifier.Contains(".information.", StringComparison.Ordinal);
+        var random = new Random(20_261_223);
+        var result = new MathBlockValue[sample.Count];
+        for (var index = 0; index < sample.Count; index++)
+        {
+            var value = sample[index];
+            if (value.Type.Kind == MathBlockValueKind.Vector)
+                result[index] = MathBlockValue.Vector(
+                    distribution ? Distribution(label, width, count, random) : Series(label, count, random), value.Type.Unit);
+            else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
+                result[index] = MathBlockValue.BooleanVector(
+                    Enumerable.Range(0, count).Select(row => index == 0 ? random.Next(3) != 0 : row % 37 != 5).ToArray());
+            else
+                result[index] = value;
+        }
+
+        result[widthIndex] = MathBlockValue.Scalar(width);
+        return result;
+    }
+
+    private static float Draw(string label, int row, Random random) => label switch
+    {
+        "noise" => 0.5f + (random.NextSingle() * 1.5f),
+        "trend" => 1f + (row * 0.001f) + (random.NextSingle() * 0.01f),
+        "ties" => 0.5f * (1 + random.Next(4)),
+        "constant" => 1.25f,
+        "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
+        "mixed" => random.Next(8) == 0
+            ? 0f
+            : (random.Next(2) == 0 ? -1f : 1f) * MathF.Pow(10f, (random.NextSingle() * 12f) - 6f),
+        "subnormal" => BitConverter.Int32BitsToSingle(random.Next(1, 0x0080_0000)),
+        _ => random.Next(6) switch
+        {
+            0 => float.MaxValue,
+            1 => -float.MaxValue,
+            2 => 1e38f,
+            3 => 1e-38f,
+            4 => float.Epsilon,
+            _ => 1f
+        }
+    };
+
+    private static float[] Series(string label, int count, Random random)
+    {
+        var values = new float[count];
+        for (var row = 0; row < count; row++)
+            values[row] = Draw(label, row, random);
+        return values;
+    }
+
+    // A series with the period of the width whose every window is a distribution.
+    private static float[] Distribution(string label, int width, int count, Random random)
+    {
+        var cell = new float[width];
+        var total = 0.0;
+        for (var index = 0; index < width; index++)
+        {
+            cell[index] = label switch
+            {
+                "noise" => 0.1f + random.NextSingle(),
+                "trend" => index + 1f,
+                "ties" => 1 + random.Next(4),
+                "constant" => 1f,
+                "heavy-tailed" => MathF.Pow(1f - random.NextSingle(), -1.5f),
+                "mixed" => random.Next(4) == 0 ? 0f : MathF.Pow(10f, (random.NextSingle() * 6f) - 3f),
+                "subnormal" => index % 2 == 0 ? 1f : 0f,
+                _ => index == 0 ? 1f : 0f
+            };
+            total += cell[index];
+        }
+
+        for (var index = 0; index < width; index++)
+            cell[index] = (float)(cell[index] / total);
+        if (string.Equals(label, "subnormal", StringComparison.Ordinal))
+            for (var index = 1; index < width; index += 2)
+                cell[index] = BitConverter.Int32BitsToSingle(random.Next(1, 0x0080_0000));
+        var values = new float[count];
+        for (var row = 0; row < count; row++)
+            values[row] = cell[row % width];
+        return values;
+    }
+}

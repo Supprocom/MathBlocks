@@ -40,6 +40,12 @@ internal static class WindowCudaBlockCatalog
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
     private const int LongestTrueRun = 25;
+    private const int RawMoment = 16;
+    private const int PowerVariation = 28;
+    private const int ShannonEntropy = 35;
+    private const int RenyiEntropy = 36;
+    private const int TsallisEntropy = 37;
+    private const int BinaryShannonEntropy = 39;
     private const int GeometricMean = 44;
     private const int Median = 47;
     private const int Quantile = 48;
@@ -198,7 +204,9 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, quantile): a share of its block's sorted group (OrderScratch). Otherwise for one window: the logarithms
+    // median, quantile): a share of its block's sorted group (OrderScratch). The sources over the block's terms (raw moment,
+    // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
+    // Otherwise for one window: the logarithms
     // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the pair values and a
     // merge buffer of equal size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
@@ -210,7 +218,8 @@ internal static class WindowCudaBlockCatalog
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
-        _ => GatheredScratchDoubles(source, width)
+        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or BinaryShannonEntropy => width,
+        _ => SourceScratch(source, width)
     };
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
@@ -236,8 +245,8 @@ internal static class WindowCudaBlockCatalog
         return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
     }
 
-    // Scratch values one thread needs to evaluate one window on its own, as the masked forms do on their gathered slots.
-    private static long GatheredScratchDoubles(int source, long width) => source switch
+    // The scratch of the per-window function of a source, which the masked forms run on their gathered values.
+    private static long SourceScratch(int source, long width) => source switch
     {
         GeometricMean or Median or Quantile => width,
         DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
@@ -263,7 +272,7 @@ internal static class WindowCudaBlockCatalog
         var source = MaskedSources[maskedIndex];
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        return GatheredScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
+        return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
     }
 
     private static int[] CreateMaskedSourceNumbers()
