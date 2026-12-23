@@ -903,11 +903,7 @@ public static partial class MathBlockFormulaInterchange
     {
         // A symbol of the catalog's own dictionaries names exactly that operation; a standard one follows the types of its operands.
         if (!IsOfficialSymbol(symbol))
-        {
-            if (state.Active is not null)
-                throw Refuse(symbol, state, inputs, "it is not imported inside a piecewise; only the standard's operators are.");
             return ApplyElement(state, symbol, operation.Identifier, operation.Version, inputs);
-        }
         return TryApplyToArrays(state, symbol, operation.Identifier, inputs, out var node)
             ? node
             : ApplyElement(state, symbol, operation.Identifier, operation.Version, Guard(state, symbol, operation.Identifier, inputs));

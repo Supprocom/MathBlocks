@@ -87,15 +87,17 @@ public static partial class MathBlockFormulaInterchange
         MathBlockFormulaFormat format,
         int depth)
     {
-        // An operation by name is not guarded, so a piece that is not chosen could make the result invalid.
-        if (state.Active is not null)
-            throw new FormatException($"The operation '{operation.Identifier}' is not imported inside a piecewise; only the standard's operators are.");
         var count = element.Children.Length - 1;
         if (count != operation.Arity)
             throw new FormatException($"The operation '{operation.Identifier}' takes {operation.Arity} argument(s), not {count}.");
         var inputs = new int[count];
+        // An operation by name is calculated as written, also inside a piece that is not chosen: its operands get no harmless values,
+        // which would be other data for it and could make it invalid on their own.
+        var active = state.Active;
+        state.Active = null;
         for (var index = 0; index < count; index++)
             inputs[index] = ParseExpression(element.Children[index + 1], state, format, depth + 1);
+        state.Active = active;
         try
         {
             return state.Builder.Apply(operation.Identifier, operation.Version, inputs);

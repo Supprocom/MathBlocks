@@ -37,4 +37,30 @@ public sealed class MathBlockFormulaImportNamedOperationTests
         Assert.InRange(Run(MathBlockFormulaFormat.ContentMathMl, mathMl), Expected - 1e-6f, Expected + 1e-6f);
         Assert.InRange(Run(MathBlockFormulaFormat.OpenMath, openMath), Expected - 1e-6f, Expected + 1e-6f);
     }
+
+    /// <summary>Verifies that a piece can name an operation, and that the operation is calculated whichever piece is chosen.</summary>
+    [Fact]
+    public void AnOperationByNameIsImportedInsideAPiecewise()
+    {
+        static string Piecewise(string value) =>
+            $"<piecewise><piece>{value}<apply><gt/><ci>s</ci><cn>0</cn></apply></piece><otherwise><cn>7</cn></otherwise></piecewise>";
+        var types = new Dictionary<string, MathBlockType>(Series, StringComparer.Ordinal) { ["s"] = MathBlockType.Scalar() };
+        MathBlockValue Evaluate(string value, float s) =>
+            MathBlockFormulaInterchange.Import(Piecewise(value), MathBlockFormulaFormat.ContentMathMl, types, "result").Program
+                .Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+                {
+                    ["prediction"] = MathBlockValue.Vector([1f, 2f, 3f, 4f]),
+                    ["target"] = MathBlockValue.Vector([2f, 4f, 5f, 9f]),
+                    ["s"] = MathBlockValue.Scalar(s)
+                })["result"];
+
+        const string correlation = "<apply><csymbol>statistics.pearson-correlation</csymbol><ci>prediction</ci><ci>target</ci></apply>";
+        Assert.InRange(Evaluate(correlation, 1f).AsScalar(), Expected - 1e-6f, Expected + 1e-6f);
+        Assert.Equal(7f, Evaluate(correlation, -1f).AsScalar());
+
+        // The logarithm by name of a negative number is invalid, and every piece is calculated.
+        const string logarithm = "<apply><csymbol>scalar.natural-logarithm</csymbol><ci>s</ci></apply>";
+        Assert.True(Evaluate(logarithm, 1f).IsValid);
+        Assert.False(Evaluate(logarithm, -1f).IsValid);
+    }
 }

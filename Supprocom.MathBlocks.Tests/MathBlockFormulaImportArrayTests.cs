@@ -366,4 +366,16 @@ public sealed class MathBlockFormulaImportArrayTests
         Check(truth, With(0.5f), MathBlockValueKind.Boolean, 0f);
         CheckInvalid(truth, With(-1f));
     }
+
+    /// <summary>Verifies that vectors of different lengths make the result invalid also in a piece that is not chosen.</summary>
+    [Fact]
+    public void DifferentLengthsInAPieceThatIsNotChosenAreInvalid()
+    {
+        Dictionary<string, MathBlockValue> With(float value) => Values(("s", Scalar(value)), ("y", Vector(2f, -3f)), ("w", Vector(1f, 2f, 3f)));
+        var piecewise = A("piece1", "piecewise",
+            A("piece1", "piece", A("linalg1", "scalarproduct", Y, V("w")), A("relation1", "gt", S, N(0f))),
+            A("piece1", "otherwise", N(7f)));
+        CheckInvalid(piecewise, With(1f));
+        CheckInvalid(piecewise, With(-1f));
+    }
 }

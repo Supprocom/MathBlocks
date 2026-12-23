@@ -159,15 +159,25 @@ by `s` and `y`:
 | `plus`, `minus`, unary `minus` | numbers, or elementwise on vectors of one length or matrices of one shape |
 | elementary functions, `abs`, `floor`, `ceiling`, `root`, `log` | elementwise on a vector or a matrix |
 | `max`, `min` of two or more | elementwise on vectors |
-| `times` | a number scales a number, vector or matrix; matrix by matrix or vector is the matrix product |
-| `divide` | by a number only |
-| `power` | a number base; a vector elementwise with a number exponent; a square matrix with a whole exponent that is not negative |
+| `times` | a number scales a number, vector or matrix; two vectors elementwise; matrix by matrix or vector is the matrix product |
+| `divide` | numbers and vectors, elementwise; a matrix by a number only |
+| `power` | a number or a vector as base and as exponent, elementwise; a square matrix with a whole exponent that is not negative |
 | relations | numbers; two vectors give a Boolean vector |
 
+Vectors are calculated per element, as software such as SymPy means `x*y` when
+`x` and `y` are vectors: `times`, `divide`, `plus`, `minus` and `power` of two
+vectors of one length work element by element, and a number with a vector is
+used for each element. Vectors of different lengths are invalid; a shorter one
+is never repeated. One number from two vectors is `scalarproduct`:
+
+```xml
+<apply><times/><ci>x</ci><ci>y</ci></apply>
+<apply><scalarproduct/><ci>x</ci><ci>y</ci></apply>
+```
+
+For `x = (6, 8)` and `y = (8, 6)` the first is `(48, 48)` and the second is 96.
 One element outside the domain of a function makes the whole result invalid.
-Refused: a product of two vectors (write `scalarproduct`, or the operation
-`vector.multiply` for the elementwise product), a vector times a matrix, and
-division by a vector or a matrix.
+Refused: a vector times a matrix, and division by a matrix.
 
 ### Statistics, linear algebra, selector and piecewise
 
@@ -182,8 +192,11 @@ division by a vector or a matrix.
   gives the row) or a row and a column. An index outside gives an invalid result.
 - `vector`, `matrix` and `matrixrow` build values from numbers and variables.
 - `piecewise` takes the first true piece. Without `otherwise`, no true piece
-  gives an invalid result. A piece that is not chosen does not make the result
-  invalid. Inside a piecewise only the standard's operators are imported.
+  gives an invalid result. A value outside the domain of a standard operator in
+  a piece that is not chosen does not make the result invalid. All pieces are
+  calculated, so vectors of different lengths are invalid also in a piece that
+  is not chosen, and so is an invalid result of an operation that the piece
+  names itself; its operands are calculated as written.
 
 ### Standard operators
 
