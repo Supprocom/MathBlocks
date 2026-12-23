@@ -456,14 +456,14 @@ internal static partial class MathBlockSpanKernels
             var alpha = inputs[1].AsScalar();
             var values = inputs[0].AsVector().Span;
             if (values.Length == 0 || alpha is <= 0f or > 1f)
-                return Invalid(context);
+                return Invalid(context, "The smoothing input is outside the operation domain.");
             var rows = values.Length;
-            RequireLength(output, rows);
-            output[0] = values[0];
+            var slice = context.Output(output, rows);
+            slice[0] = values[0];
             var complement = 1f - alpha;
             for (var index = 1; index < rows; index++)
-                output[index] = alpha * values[index] + complement * output[index - 1];
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+                slice[index] = alpha * values[index] + complement * slice[index - 1];
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator SequenceOffset(int kind, bool validity) =>
@@ -1427,15 +1427,15 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             var reference = inputs[1].AsScalar();
             var rows = values.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             var sum = 0f;
             for (var index = 0; index < rows; index++)
             {
                 sum += values[index] - reference;
-                output[index] = sum;
+                slice[index] = sum;
             }
 
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator PathHysteresis() =>
@@ -1444,10 +1444,10 @@ internal static partial class MathBlockSpanKernels
             var lower = inputs[1].AsScalar();
             var upper = inputs[2].AsScalar();
             if (!(lower < upper))
-                return Invalid(context);
+                return Invalid(context, "The lower threshold must be less than the upper threshold.");
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             var state = 0f;
             for (var index = 0; index < rows; index++)
             {
@@ -1455,7 +1455,7 @@ internal static partial class MathBlockSpanKernels
                     state = 1f;
                 else if (values[index] <= lower)
                     state = -1f;
-                output[index] = state;
+                slice[index] = state;
             }
 
             return Result(true, rows, context);
@@ -1466,19 +1466,19 @@ internal static partial class MathBlockSpanKernels
         {
             var increments = inputs[0].AsVector().Span;
             if (increments.Length == 0)
-                return Invalid(context);
+                return Invalid(context, "The path is empty.");
             var rows = increments.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             var cumulative = 0f;
             var minimum = 0f;
             for (var index = 0; index < rows; index++)
             {
                 cumulative += increments[index];
                 minimum = Math.Min(minimum, cumulative);
-                output[index] = cumulative - minimum;
+                slice[index] = cumulative - minimum;
             }
 
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator PathSignatureLevelOne() =>
@@ -1486,12 +1486,12 @@ internal static partial class MathBlockSpanKernels
         {
             var path = inputs[0].AsMatrix();
             if (path.Rows <= 0)
-                return Invalid(context);
+                return Invalid(context, "The path is empty.");
             var cols = path.Columns;
-            RequireLength(output, cols);
+            var slice = context.Output(output, cols);
             for (var column = 0; column < cols; column++)
-                output[column] = path[path.Rows - 1, column] - path[0, column];
-            return Result(MathBlockSimd.AllFinite(output[..cols]), cols, context);
+                slice[column] = path[path.Rows - 1, column] - path[0, column];
+            return Result(MathBlockSimd.AllFinite(slice), cols, context);
         };
 
     private static SpanEvaluator PathSignatureLevelThree() =>
@@ -1499,11 +1499,10 @@ internal static partial class MathBlockSpanKernels
         {
             var path = inputs[0].AsMatrix();
             if (path.Rows < 1)
-                return Invalid(context);
+                return Invalid(context, "The path is empty.");
             var dim = path.Columns;
             var rows = checked(dim * dim * dim);
-            RequireLength(output, rows);
-            var third = output[..rows];
+            var third = context.Output(output, rows);
             third.Clear();
             var first = FloatScratchA(dim);
             var second = FloatScratchB(dim * dim);
@@ -1541,10 +1540,9 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             if (!IsPowerOfTwoLength(values.Length))
-                return Invalid(context);
+                return Invalid(context, "The set-function length is invalid.");
             var rows = values.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             values.CopyTo(slice);
             var bits = Math.FloorLog2((uint)rows);
             for (var bit = 0; bit < bits; bit++)
@@ -1564,10 +1562,9 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             if (values.Length > domainOptions.MaximumExplicitSubsetSize)
-                return Invalid(context);
+                return Invalid(context, "The vector is too large for explicit subset enumeration.");
             var rows = (1 << values.Length) - 1;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             for (var mask = 1; mask <= rows; mask++)
             {
                 var sum = 0f;
@@ -1613,10 +1610,9 @@ internal static partial class MathBlockSpanKernels
         {
             var coalitions = inputs[0].AsVector().Span;
             if (!IsPowerOfTwoLength(coalitions.Length) || coalitions.Length > domainOptions.MaximumShapleyCoalitionValues)
-                return Invalid(context);
+                return Invalid(context, "The coalition vector length is invalid.");
             var playerCount = Math.FloorLog2((uint)coalitions.Length);
-            RequireLength(output, playerCount);
-            var slice = output[..playerCount];
+            var slice = context.Output(output, playerCount);
             slice.Clear();
             var denominator = MathBlockProbability.Factorial(playerCount);
             for (var player = 0; player < playerCount; player++)
@@ -1641,11 +1637,12 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[1].AsVector().Span;
             var queries = inputs[2].AsVector().Span;
             var lipschitz = inputs[3].AsScalar();
-            if (locations.Length == 0 || locations.Length != values.Length || !(lipschitz >= 0f))
-                return Invalid(context);
+            if (locations.Length == 0 || !(lipschitz >= 0f))
+                return Invalid(context, "The inputs are outside the operation domain.");
+            if (locations.Length != values.Length)
+                return Invalid(context, "The number of values does not fit the other input. (Parameter 'values')");
             var rows = queries.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             if (mcshane)
             {
                 for (var query = 0; query < rows; query++)
@@ -1678,23 +1675,23 @@ internal static partial class MathBlockSpanKernels
             var points = inputs[0].AsPointSet();
             var triangle = inputs[1].AsPointSet();
             if (points.Count != 1 || triangle.Count != 3)
-                return Invalid(context);
+                return Invalid(context, "The operation requires one point and one triangle.");
             var point = points[0];
             var first = triangle[0];
             var second = triangle[1];
             var third = triangle[2];
             var denominator = MathBlockGeometry.BarycentricDenominator(first, second, third);
             if (!Math.IsFinite(denominator))
-                return Invalid(context);
+                return Invalid(context, "The vector result contains a nonfinite value.");
             var firstWeight = ((second.Y - third.Y) * (point.X - third.X) + (third.X - second.X) * (point.Y - third.Y)) / denominator;
             var secondWeight = ((third.Y - first.Y) * (point.X - third.X) + (first.X - third.X) * (point.Y - third.Y)) / denominator;
             var thirdWeight = 1f - firstWeight - secondWeight;
             if (!Math.IsFinite(firstWeight) || !Math.IsFinite(secondWeight) || !Math.IsFinite(thirdWeight))
-                return Invalid(context);
-            RequireLength(output, 3);
-            output[0] = firstWeight;
-            output[1] = secondWeight;
-            output[2] = thirdWeight;
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            var slice = context.Output(output, 3);
+            slice[0] = firstWeight;
+            slice[1] = secondWeight;
+            slice[2] = thirdWeight;
             return Result(true, 3, context);
         };
 

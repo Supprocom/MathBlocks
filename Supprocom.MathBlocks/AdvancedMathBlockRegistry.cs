@@ -93,15 +93,10 @@ internal static partial class AdvancedMathBlocks
         [sample], MathBlockValue.Boolean(expected), performanceIterations: 8);
 
     private static MathBlockOperation CreateLipschitzExtension(
-        string identifier,
-        Func<IReadOnlyList<float>, IReadOnlyList<float>, IReadOnlyList<float>, float, float[]> function) =>
+        string identifier) =>
         MathBlockOperationFactory.Create(
             identifier, 4, LipschitzType,
-            inputs => inputs[0].AsVector().Count > 0 &&
-                      inputs[3].AsScalar() >= 0f
-                ? MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector(), inputs[2].AsVector(),
-                    inputs[3].AsScalar()), inputs[1].Type.Unit, true)
-                : MathBlockOperationFactory.Invalid(LipschitzType, inputs, "The inputs are outside the operation domain."),
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", LipschitzType, inputs, MathBlockDomainOptions.Default),
             [MathBlockValue.Vector([0f, 2f]), MathBlockValue.Vector([0f, 2f]),
              MathBlockValue.Vector([1f]), MathBlockValue.Scalar(1f)],
             MathBlockValue.Vector([1f]), performanceIterations: 8);

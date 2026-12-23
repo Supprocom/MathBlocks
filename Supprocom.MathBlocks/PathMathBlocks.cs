@@ -37,18 +37,11 @@ internal static partial class PathMathBlocks
 
     private static MathBlockOperation CreatePathVector(
         string identifier,
-        Func<IReadOnlyList<float>, float[]> function,
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return inputs[0].AsVector().Count > 0
-                ? MathBlockValue.Vector(function(inputs[0].AsVector()), type.Unit, true)
-                : MathBlockValue.Invalid(type, "The path is empty.");
-        },
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 3e-5f, 16);
 
     private static MathBlockOperation CreateComplexProjection(
