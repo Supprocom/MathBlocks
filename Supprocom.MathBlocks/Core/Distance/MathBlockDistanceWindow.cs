@@ -104,8 +104,27 @@ internal static unsafe class MathBlockDistanceWindow
     // The window x[end - width + 1 .. end] and y, with bits from Bits(width). sums holds 2 * width row sums, a then b, each
     // a ring whose slot is the row modulo width. totals[0] is 0, or totals and sums hold the window that ended one row
     // earlier. Returns whether the window has distances (a constant series has none); Correlation then gives the row from the
-    // totals, and the row is computed when that value is finite.
+    // totals, and the row is computed when that value is finite. The device takes the same parts in equal steps
+    // (WindowModule): Units, then Slide or Begin and Pairs, then Moments.
     public static bool Row(float* x, float* y, int end, int width, int bits, long* totals, uint* sums)
+    {
+        int exponentX = 0;
+        int exponentY = 0;
+        if (!Units(x, y, end, width, bits, totals, &exponentX, &exponentY))
+            return false;
+        if (Slides(totals, exponentX, exponentY))
+            Slide(x, y, end, width, exponentX, exponentY, totals, sums);
+        else
+        {
+            Begin(totals, sums, width, exponentX, exponentY);
+            Pairs(x, y, end, width, totals, sums, end - width + 2, long.MaxValue);
+        }
+        Moments(width, totals, sums);
+        return true;
+    }
+
+    // The exponents of the window's two units; false for a constant series, which also drops the held window.
+    public static bool Units(float* x, float* y, int end, int width, int bits, long* totals, int* exponentX, int* exponentY)
     {
         int first = end - width + 1;
         float lowX = x[first];
@@ -126,15 +145,22 @@ internal static unsafe class MathBlockDistanceWindow
             totals[0] = 0L;
             return false;
         }
-        int exponentX = Unit(lowX, highX, bits);
-        int exponentY = Unit(lowY, highY, bits);
+        *exponentX = Unit(lowX, highX, bits);
+        *exponentY = Unit(lowY, highY, bits);
+        return true;
+    }
+
+    // Whether the held window, one row earlier, is in the same units.
+    public static bool Slides(long* totals, int exponentX, int exponentY)
+    {
+        return totals[0] == 1L && totals[1] == exponentX && totals[2] == exponentY;
+    }
+
+    // The sums of products of the row sums, added as 128-bit numbers.
+    public static void Moments(int width, long* totals, uint* sums)
+    {
         uint* a = sums;
         uint* b = sums + width;
-        if (totals[0] == 1L && totals[1] == exponentX && totals[2] == exponentY)
-            Slide(x, y, end, width, exponentX, exponentY, totals, sums);
-        else
-            Start(x, y, end, width, exponentX, exponentY, totals, sums);
-
         ulong productsLow = 0UL;
         ulong productsHigh = 0UL;
         ulong squaresALow = 0UL;
@@ -153,7 +179,6 @@ internal static unsafe class MathBlockDistanceWindow
         totals[11] = (long)squaresAHigh;
         totals[12] = (long)squaresBLow;
         totals[13] = (long)squaresBHigh;
-        return true;
     }
 
     // The value of the row whose window Row has just taken: the root of the covariance over the root of the product of the
@@ -193,24 +218,33 @@ internal static unsafe class MathBlockDistanceWindow
         return MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64(high), shift), rounded);
     }
 
-    // The row sums and totals of the window that ends at end, from all its pairs.
-    private static void Start(
-        float* x, float* y, int end, int width, int exponentX, int exponentY, long* totals, uint* sums)
+    // Empties the row sums and totals for a window that is built from its pairs.
+    public static void Begin(long* totals, uint* sums, int width, int exponentX, int exponentY)
+    {
+        for (int place = 0; place < 2 * width; place++)
+            sums[place] = 0U;
+        totals[0] = 0L;
+        totals[1] = exponentX;
+        totals[2] = exponentY;
+        totals[3] = 0L;
+        totals[4] = 0L;
+        totals[5] = 0L;
+    }
+
+    // Adds the pairs of the window's rows from row on, each with the rows before it in the window, until at least limit pairs
+    // are added or the window's last row is done. Returns the next row; past end the totals hold the window.
+    public static int Pairs(
+        float* x, float* y, int end, int width, long* totals, uint* sums, int row, long limit)
     {
         uint* a = sums;
         uint* b = sums + width;
         int first = end - width + 1;
-        for (int place = 0; place < width; place++)
-        {
-            a[place] = 0U;
-            b[place] = 0U;
-        }
-        long p = 0L;
-        long tx = 0L;
-        long ty = 0L;
-        long sumA = 0L;
-        long sumB = 0L;
-        for (int row = first + 1; row <= end; row++)
+        int exponentX = (int)totals[1];
+        int exponentY = (int)totals[2];
+        long p = totals[3];
+        long tx = totals[4];
+        long ty = totals[5];
+        for (long added = 0L; row <= end && added < limit; row++)
         {
             long rowX = Quantise(x[row], exponentX);
             long rowY = Quantise(y[row], exponentY);
@@ -228,24 +262,29 @@ internal static unsafe class MathBlockDistanceWindow
                 tx += dx * dx;
                 ty += dy * dy;
             }
+            added += row - first;
         }
-        for (int place = 0; place < width; place++)
-        {
-            sumA += a[place];
-            sumB += b[place];
-        }
-        totals[0] = 1L;
-        totals[1] = exponentX;
-        totals[2] = exponentY;
         totals[3] = p;
         totals[4] = tx;
         totals[5] = ty;
-        totals[6] = sumA;
-        totals[7] = sumB;
+        if (row > end)
+        {
+            long sumA = 0L;
+            long sumB = 0L;
+            for (int place = 0; place < width; place++)
+            {
+                sumA += a[place];
+                sumB += b[place];
+            }
+            totals[0] = 1L;
+            totals[6] = sumA;
+            totals[7] = sumB;
+        }
+        return row;
     }
 
     // The value at end takes the slot of the value that leaves, and the other members' row sums follow.
-    private static void Slide(float* x, float* y, int end, int width, int exponentX, int exponentY, long* totals, uint* sums)
+    public static void Slide(float* x, float* y, int end, int width, int exponentX, int exponentY, long* totals, uint* sums)
     {
         uint* a = sums;
         uint* b = sums + width;
