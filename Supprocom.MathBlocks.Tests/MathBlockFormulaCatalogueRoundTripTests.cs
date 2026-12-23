@@ -1,0 +1,183 @@
+using System.Globalization;
+using System.Text;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>
+/// Takes every operation of the standard catalog, alone and nested, out to both formats and back. The operations, their argument types and
+/// their values come from the catalog; numbers (lags, window widths, thresholds) are written into the formula.
+/// </summary>
+public sealed class MathBlockFormulaCatalogueRoundTripTests
+{
+    private static readonly MathBlockFormulaFormat[] Formats = [MathBlockFormulaFormat.ContentMathMl, MathBlockFormulaFormat.OpenMath];
+
+    private const int Levels = 3;
+
+    // One formula: a variable, a written number or an operation on formulas.
+    private sealed record Term(MathBlockOperation? Operation, Term[] Arguments, MathBlockValue Value);
+
+    private static Term Leaf(MathBlockValue value) => new(null, [], value);
+
+    private static Term Call(MathBlockOperation operation) =>
+        new(operation, operation.PerformanceCase.Inputs.ToArray().Select(Leaf).ToArray(), default!);
+
+    private sealed class Written(MathBlockFormulaFormat format)
+    {
+        private readonly MathBlockProgramBuilder builder = new(MathBlockCatalog.Standard);
+        public StringBuilder Text { get; } = new();
+        public Dictionary<string, MathBlockType> Types { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, MathBlockValue> Values { get; } = new(StringComparer.Ordinal);
+
+        public int Add(Term term)
+        {
+            var openMath = format == MathBlockFormulaFormat.OpenMath;
+            if (term.Operation is { } operation)
+            {
+                Text.Append(openMath
+                    ? $"<OMA><OMS name=\"{operation.Identifier}@{operation.Version}\"/>"
+                    : $"<apply><csymbol>{operation.Identifier}@{operation.Version}</csymbol>");
+                var inputs = term.Arguments.Select(Add).ToArray();
+                Text.Append(openMath ? "</OMA>" : "</apply>");
+                return builder.Apply(operation.Identifier, operation.Version, inputs);
+            }
+            // A plain number is written in the formula; everything else is a variable.
+            if (term.Value.Type.Kind == MathBlockValueKind.Scalar && term.Value.Type.Unit == default && term.Value.IsValid)
+            {
+                var number = term.Value.AsScalar().ToString("R", CultureInfo.InvariantCulture);
+                Text.Append(openMath ? $"<OMF dec=\"{number}\"/>" : $"<cn>{number}</cn>");
+                return builder.Constant(term.Value);
+            }
+            var name = $"v{Values.Count}";
+            Values.Add(name, term.Value);
+            Types.Add(name, term.Value.Type);
+            Text.Append(openMath ? $"<OMV name=\"{name}\"/>" : $"<ci>{name}</ci>");
+            return builder.Input(name, term.Value.Type);
+        }
+
+        public MathBlockProgram Build(int root) => builder.Output("result", root).Build();
+    }
+
+    // Value bits and validity of a result, or the exception evaluation throws.
+    private static string Outcome(MathBlockProgram program, Dictionary<string, MathBlockValue> values)
+    {
+        try
+        {
+            var result = program.Evaluate(values)["result"];
+            return result.IsValid
+                ? MathBlockOpenMathValueText(result)
+                : "invalid: " + result.InvalidReason;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException or NotSupportedException)
+        {
+            return exception.GetType().Name + ": " + exception.Message;
+        }
+    }
+
+    // The canonical export of a constant holds every bit of a value of any kind.
+    private static string MathBlockOpenMathValueText(MathBlockValue value)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        return MathBlockOpenMath.Export(builder.Output("value", builder.Constant(value)).Build(), "value");
+    }
+
+    private static string? Check(Term term, string label)
+    {
+        foreach (var format in Formats)
+        {
+            try
+            {
+                var written = new Written(format);
+                var root = written.Add(term);
+                var program = written.Build(root);
+                var expected = Outcome(program, written.Values);
+                var fromText = MathBlockFormulaInterchange.Import(written.Text.ToString(), format, written.Types, "result").Program;
+                if (!string.Equals(program.Fingerprint, fromText.Fingerprint, StringComparison.Ordinal))
+                    return $"{label}/{format}: the written formula imports to another program";
+                foreach (var exportFormat in Formats)
+                {
+                    var exported = MathBlockFormulaInterchange.Export(program, "result", exportFormat);
+                    var again = MathBlockFormulaInterchange.Import(exported, exportFormat).Program;
+                    if (!string.Equals(program.Fingerprint, again.Fingerprint, StringComparison.Ordinal))
+                        return $"{label}/{exportFormat}: the export imports to another program";
+                    if (!string.Equals(expected, Outcome(again, written.Values), StringComparison.Ordinal))
+                        return $"{label}/{exportFormat}: the export imports with other bits";
+                }
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or FormatException or NotSupportedException)
+            {
+                return $"{label}/{format}: {exception.GetType().Name}: {exception.Message}";
+            }
+        }
+        return null;
+    }
+
+    private static void Report(List<string> failures) =>
+        Assert.True(failures.Count == 0, $"{failures.Count} failures{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(40))}");
+
+    /// <summary>Verifies every operation alone.</summary>
+    [Fact]
+    public void EveryOperationGoesOutAndComesBack()
+    {
+        var failures = new List<string>();
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        {
+            if (Check(Call(operation), operation.Identity) is { } failure)
+                failures.Add(failure);
+        }
+        Report(failures);
+    }
+
+    /// <summary>
+    /// Verifies every operation with operations as its arguments: each argument is replaced by the first other operation of the catalog whose
+    /// result has the argument's type, a few levels deep.
+    /// </summary>
+    [Fact]
+    public void EveryOperationGoesOutAndComesBackNested()
+    {
+        var producers = new Dictionary<MathBlockType, List<MathBlockOperation>>();
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        {
+            MathBlockValue result;
+            try
+            {
+                result = operation.Evaluate(operation.PerformanceCase.Inputs.ToArray());
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException)
+            {
+                continue;
+            }
+            if (!result.IsValid)
+                continue;
+            if (!producers.TryGetValue(result.Type, out var list))
+                producers.Add(result.Type, list = []);
+            list.Add(operation);
+        }
+
+        var failures = new List<string>();
+        var nested = 0;
+        var turn = 0;
+        Term Deepen(Term term, int level)
+        {
+            if (level == 0)
+                return term;
+            var arguments = (Term[])term.Arguments.Clone();
+            for (var index = 0; index < arguments.Length; index++)
+            {
+                if (!producers.TryGetValue(arguments[index].Value.Type, out var list))
+                    continue;
+                // The producers are taken in turn, so that many operations appear inside others.
+                arguments[index] = Deepen(Call(list[turn++ % list.Count]), level - 1);
+                nested++;
+            }
+            return term with { Arguments = arguments };
+        }
+
+        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        {
+            if (Check(Deepen(Call(operation), Levels), operation.Identity) is { } failure)
+                failures.Add(failure);
+        }
+        Assert.True(nested > MathBlockCatalog.Standard.Operations.Count, $"only {nested} nested operations");
+        Report(failures);
+    }
+}
