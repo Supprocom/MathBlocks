@@ -1123,7 +1123,7 @@ internal static unsafe class SequencePathModule
                     int dimension = first->columns;
                     if (!mathblocks_sequence_set_matrix_shape(output, dimension, dimension))
                         break;
-                    if (scratch == null && dimension > 0)
+                    if (first->rows < 1 || (scratch == null && dimension > 0))
                     {
                         output->valid = 0;
                     }
