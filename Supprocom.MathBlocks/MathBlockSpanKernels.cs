@@ -106,16 +106,28 @@ internal static partial class MathBlockSpanKernels
     }
 
     // The value evaluation of an operation is its span kernel, writing into an array of the result's own length.
-    internal static MathBlockValue EvaluateValue(string identity, MathBlockTypeResolver resolver, IReadOnlyList<MathBlockValue> inputs)
+    internal static MathBlockValue EvaluateValue(
+        string identity,
+        MathBlockTypeResolver resolver,
+        IReadOnlyList<MathBlockValue> inputs,
+        MathBlockDomainOptions options)
     {
         var values = MathBlockCollectionPrimitives.Map(inputs, static input => input);
         var kernel = Find(identity) ?? throw new InvalidOperationException($"Operation '{identity}' has no span evaluator.");
-        var context = new MathBlockDomainContext(MathBlockDomainOptions.Default);
+        var context = new MathBlockDomainContext(options);
         context.OwnOutput();
-        var evaluation = kernel(values, default, MathBlockDomainOptions.Default, context);
+        var evaluation = kernel(values, default, options, context);
         var type = resolver(MathBlockCollectionPrimitives.Map(values, static input => input.Type));
         if (context.OwnedOutput is { } output)
         {
+            if (type.Kind == MathBlockValueKind.BooleanVector)
+            {
+                var flags = new bool[output.Length];
+                for (var index = 0; index < flags.Length; index++)
+                    flags[index] = output[index] != 0f;
+                return MathBlockValue.BooleanVector(flags, true);
+            }
+
             // A result that is not valid after the output was written holds a nonfinite element, which the value names.
             return MathBlockValue.Vector(output, type.Unit, true);
         }
@@ -149,9 +161,9 @@ internal static partial class MathBlockSpanKernels
         {
             var count = VectorMathBlocks.RequireNonnegativeInteger(inputs[1].AsScalar());
             if (count > domainOptions.MaximumGeneratedVectorLength)
-                return Invalid(context);
-            RequireLength(output, count);
-            output[..count].Fill(inputs[0].AsScalar());
+                return Invalid(context, "The output length exceeds the operation limit.");
+            var slice = context.Output(output, count);
+            slice.Fill(inputs[0].AsScalar());
             return Result(true, count, context);
         };
 
@@ -218,11 +230,11 @@ internal static partial class MathBlockSpanKernels
             var left = inputs[0].AsVector().Span;
             var right = inputs[1].AsVector().Span;
             if (left.Length != right.Length)
-                return Invalid(context);
+                return Invalid(context, "The inputs must have the same length.");
             var rows = left.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = function(left[index], right[index]) ? 1f : 0f;
+                slice[index] = function(left[index], right[index]) ? 1f : 0f;
             return Result(true, rows, context);
         };
 
@@ -232,11 +244,11 @@ internal static partial class MathBlockSpanKernels
             var left = inputs[0].AsBooleanVector().Span;
             var right = inputs[1].AsBooleanVector().Span;
             if (left.Length != right.Length)
-                return Invalid(context);
+                return Invalid(context, "The input row counts must be equal.");
             var rows = left.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = function(left[index], right[index]) ? 1f : 0f;
+                slice[index] = function(left[index], right[index]) ? 1f : 0f;
             return Result(true, rows, context);
         };
 
@@ -245,9 +257,9 @@ internal static partial class MathBlockSpanKernels
         {
             var flags = inputs[0].AsBooleanVector().Span;
             var rows = flags.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = flags[index] ? 0f : 1f;
+                slice[index] = flags[index] ? 0f : 1f;
             return Result(true, rows, context);
         };
 
@@ -258,11 +270,11 @@ internal static partial class MathBlockSpanKernels
             var whenTrue = inputs[1].AsVector().Span;
             var whenFalse = inputs[2].AsVector().Span;
             if (condition.Length != whenTrue.Length || whenTrue.Length != whenFalse.Length)
-                return Invalid(context);
+                return Invalid(context, "The inputs must have the same length.");
             var rows = condition.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = condition[index] ? whenTrue[index] : whenFalse[index];
+                slice[index] = condition[index] ? whenTrue[index] : whenFalse[index];
             return Result(true, rows, context);
         };
 

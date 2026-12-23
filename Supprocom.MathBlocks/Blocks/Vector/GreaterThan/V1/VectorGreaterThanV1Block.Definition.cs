@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.greater-than@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorComparison("vector.greater-than", MathBlockVectorMath.GreaterThan, [false, false, true, true]);
+        internal static MathBlockOperation Create() => CreateVectorComparison("vector.greater-than", [false, false, true, true]);
     }
 }

@@ -109,7 +109,7 @@ internal static partial class VectorMathBlocks
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, sample.Length, resolver,
-        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs),
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         sample, MathBlockValue.Vector(expected), 3e-5f, 64);
 
     private static MathBlockOperation CreateVectorUnary(
@@ -212,30 +212,16 @@ internal static partial class VectorMathBlocks
 
     private static MathBlockOperation CreateVectorComparison(
         string identifier,
-        Func<IReadOnlyList<float>, IReadOnlyList<float>, bool[]> function,
         bool[] expected) => MathBlockOperationFactory.Create(
         identifier, 2, VectorComparisonType,
-        inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count
-            ? MathBlockValue.BooleanVector(function(inputs[0].AsVector(), inputs[1].AsVector()), true)
-            : MathBlockOperationFactory.Invalid(VectorComparisonType, inputs, "The inputs must have the same length."),
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", VectorComparisonType, inputs, MathBlockDomainOptions.Default),
         [sampleVector, secondVector], MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 
     private static MathBlockOperation CreateBooleanVectorBinary(
         string identifier,
-        Func<bool, bool, bool> function,
         bool[] expected) => MathBlockOperationFactory.Create(
         identifier, 2, BooleanVectorBinaryType,
-        inputs =>
-        {
-            var left = inputs[0].AsBooleanVector();
-            var right = inputs[1].AsBooleanVector();
-            if (left.Count != right.Count)
-                return MathBlockOperationFactory.Invalid(BooleanVectorBinaryType, inputs, RowCountsDiffer);
-            var result = new bool[left.Count];
-            for (var index = 0; index < result.Length; index++)
-                result[index] = function(left[index], right[index]);
-            return MathBlockValue.BooleanVector(result, true);
-        },
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", BooleanVectorBinaryType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.BooleanVector([true, false, true]), MathBlockValue.BooleanVector([false, false, true])],
         MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 

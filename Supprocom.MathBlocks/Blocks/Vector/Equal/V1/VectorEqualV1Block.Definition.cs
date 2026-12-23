@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.equal@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorComparison("vector.equal", MathBlockVectorMath.Equal, [false, false, false, false]);
+        internal static MathBlockOperation Create() => CreateVectorComparison("vector.equal", [false, false, false, false]);
     }
 }
