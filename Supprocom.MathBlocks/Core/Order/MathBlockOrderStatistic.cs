@@ -16,7 +16,7 @@ internal static unsafe class MathBlockOrderStatistic
     // every NaN equal and below all numbers, as float.CompareTo orders them.
     internal static ulong Key(float value, int position)
     {
-        var bits = value == 0.0f ? 0 : BitConverter.SingleToInt32Bits(value);
+        var bits = value == 0.0f ? 0 : System.BitConverter.SingleToInt32Bits(value);
         var order = bits < 0 ? ~(uint)bits : (uint)bits | 0x80000000u;
         if (float.IsNaN(value))
             order = 0u;
@@ -66,7 +66,7 @@ internal static unsafe class MathBlockOrderStatistic
     private static int Place(int kind, int side, int width, float probability)
     {
         var at = kind == Quantile ? probability : (kind == InterquartileRange ? (side == 0 ? 0.25f : 0.75f) : 0.5f);
-        return (int)MathF.Floor(at * (width - 1));
+        return (int)System.MathF.Floor(at * (width - 1));
     }
 
     // The member of the cursor's side, walked to the place-th smallest of the width members.
@@ -99,8 +99,8 @@ internal static unsafe class MathBlockOrderStatistic
     private static float Interpolate(ulong* words, float* sorted, int rank, int width, float probability)
     {
         var position = probability * (width - 1);
-        var lower = (int)MathF.Floor(position);
-        var upper = (int)MathF.Ceiling(position);
+        var lower = (int)System.MathF.Floor(position);
+        var upper = (int)System.MathF.Ceiling(position);
         var weight = position - lower;
         var lowerValue = sorted[rank];
         if (width == 1)
@@ -132,7 +132,7 @@ internal static unsafe class MathBlockOrderStatistic
 
     // |v - median| of the window's k-th smallest member.
     private static float Distance(ulong* words, int* counts, int capacity, float* sorted, int k, float median) =>
-        MathF.Abs(sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median);
+        System.MathF.Abs(sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median);
 
     // The median of |v - median|. The members up to split - 1 are not above the median and those from split on not below it, so their
     // distances are two ascending runs: left(i) = distance of member split - 1 - i and right(j) = distance of member split + j.
@@ -140,8 +140,8 @@ internal static unsafe class MathBlockOrderStatistic
     private static float Deviation(ulong* words, int* counts, int capacity, float* sorted, int width, float median)
     {
         var position = 0.5f * (width - 1);
-        var lower = (int)MathF.Floor(position);
-        var upper = (int)MathF.Ceiling(position);
+        var lower = (int)System.MathF.Floor(position);
+        var upper = (int)System.MathF.Ceiling(position);
         var weight = position - lower;
         if (width == 1)
             return Distance(words, counts, capacity, sorted, 0, median);
@@ -182,7 +182,7 @@ internal static unsafe class MathBlockOrderStatistic
         if (taken > 0)
             lowerValue = Distance(words, counts, capacity, sorted, split - taken, median);
         if (fromRight > 0)
-            lowerValue = MathF.Max(lowerValue, Distance(words, counts, capacity, sorted, split + fromRight - 1, median));
+            lowerValue = System.MathF.Max(lowerValue, Distance(words, counts, capacity, sorted, split + fromRight - 1, median));
         var upperValue = lowerValue;
         if (upper != lower)
         {
@@ -190,7 +190,7 @@ internal static unsafe class MathBlockOrderStatistic
             if (taken < split)
                 upperValue = Distance(words, counts, capacity, sorted, split - 1 - taken, median);
             if (fromRight < right)
-                upperValue = MathF.Min(upperValue, Distance(words, counts, capacity, sorted, split + fromRight, median));
+                upperValue = System.MathF.Min(upperValue, Distance(words, counts, capacity, sorted, split + fromRight, median));
         }
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
