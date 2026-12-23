@@ -349,14 +349,17 @@ internal static class WindowCudaBlockCatalog
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 
-    // The threads a launch of the sources below shares its series over: 32 blocks of 128. On a device with 38
-    // multiprocessors, the order statistics and distance correlation were fastest at about one block each.
+    // The threads a launch of the sources below shares its series over: 32 blocks of 128. This is the best of the measured
+    // run lengths, not a property of a device: on an NVIDIA GeForce RTX 3060 Ti (38 multiprocessors), 23 Dec 2026, in
+    // kernel time at widths 89 and 256, about 27 to 44 blocks did better than 19 and fewer or 54 and more. The launch options name
+    // no number of blocks that fills a device.
     // UGG override: UGG7001
     // Why: the number only sets how many consecutive rows one thread takes, so it changes speed and no result bit.
     private const long SharedThreads = 4096;
 
     // The series shared over SharedThreads, held between lower and upper rows per thread.
-    internal static long SharedRows(long rows, long lower, long upper) => Math.Clamp(rows / SharedThreads, lower, Math.Max(lower, upper));
+    internal static long SharedRows(long rows, long lower, long upper) =>
+        Math.Max(lower, rows / SharedThreads < upper ? rows / SharedThreads : upper);
 
     // The rows per thread of a launch over rows rows. A short series takes short runs, so that more threads work at once; a
     // long one takes long runs, up to RowsPerThread for the order statistics and twice the width for distance correlation,
