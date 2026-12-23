@@ -2,9 +2,10 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockFeatureIndex
 {
-    // UGG override: UGG7001
-    // Why: the number of entries of the feature index this file lists.
-    internal const int Count = 337;
+    private static readonly Lazy<int> listed = new(() => CreateOperations().Length);
+
+    // The number of operations the list below creates.
+    internal static int Count => listed.Value;
 
     internal static MathBlockOperation[] CreateOperations() =>
         [

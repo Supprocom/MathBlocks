@@ -37,11 +37,11 @@ public sealed class MathBlockFusedExpression
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
     /// <summary>Gets the largest number of vector inputs (Vector or BooleanVector).</summary>
     // UGG override: UGG7001
-    // Why: the fused kernel's parameter layout has this many vector input slots.
+    // Why: the fused kernel's parameter layout has this many vector input slots; until 0.7.8.
     public const int MaximumVectorInputs = 16;
     /// <summary>Gets the largest number of outputs.</summary>
     // UGG override: UGG7001
-    // Why: the fused kernel's parameter layout has this many output slots.
+    // Why: the fused kernel's parameter layout has this many output slots; until 0.7.8.
     public const int MaximumOutputs = 4;
 
     private const string FingerprintFormat = "mathblocks-fused-expression-v1";
