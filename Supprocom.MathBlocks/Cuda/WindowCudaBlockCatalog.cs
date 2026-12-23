@@ -7,8 +7,7 @@ namespace Supprocom.MathBlocks.Cuda;
 // rule below, which mirrors mathblocks_window_scratch_count. The window-masked.* forms and window-masked-valid.* siblings
 // (WindowMaskedMathBlocks.Sources, in that frozen order) take the opcodes 118 + 2 * index + sibling, so their source number
 // opcode / 2 is 59 + index; they are the only entries with a source number of 59 or more. Their rows are one per thread, and
-// their scratch is the unmasked source's scratch plus the gathered slots (MaskedScratchDoubles). Every rule for the sources 0 to
-// 58 is unchanged.
+// their scratch is that of MaskedScratchDoubles. Every rule for the sources 0 to 58 is unchanged.
 internal static class WindowCudaBlockCatalog
 {
     // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
@@ -47,6 +46,10 @@ internal static class WindowCudaBlockCatalog
     private const int Sum = 40;
     private const int Mean = 41;
     private const int LongestTrueRun = 25;
+    private const int Minimum = 42;
+    private const int Maximum = 43;
+    private const int ArgMaximum = 49;
+    private const int ArgMinimum = 50;
     private const int CentralMoment = 1;
     private const int MaximumRelativeDecline = 27;
     private const int GiniImpurity = 38;
@@ -254,31 +257,19 @@ internal static class WindowCudaBlockCatalog
         _ => 0
     };
 
-    // The sources whose input is two series (the others read one); the masked gather copies each float series.
+    // The sources whose input is two series (the others read one).
     internal static int SeriesCount(int source) => source is DistanceCorrelation or KendallTauB or LinearIntercept or LinearRSquared
         or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
         or WeightedMean or WeightedPopulationVariance ? 2 : 1;
 
-    // Scratch values one thread needs for one masked window of the given width: the unmasked source's rule plus the gather
-    // area: the gathered float series (none for path.longest-true-run, source 25, whose series is Boolean), the width window
-    // offsets, and for source 25 the width gathered flags. It mirrors mathblocks_window_masked_scratch_count. The gather is always
-    // at most the width, so the width bounds every row.
-    internal static long MaskedScratchDoubles(int maskedIndex, long width)
-    {
-        var source = MaskedSources[maskedIndex];
-        // The term sources keep a term per row instead of a gather; central moment and maximum relative decline walk the window.
-        if (source is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or
-            GiniImpurity or BinaryShannonEntropy)
-            return width;
-        // So do the reductions, numbered as in mathblocks_window_is_reduction.
-        if (source is CentralMoment or MaximumRelativeDecline or LinearIntercept or LinearRSquared or LinearSlope or
-            PearsonCorrelation or PopulationCovariance or PopulationStandardDeviation or PopulationVariance or
-            SampleCovariance or SampleStandardDeviation or SampleVariance or Sum or Mean)
-            return 0;
-        var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
-        var intSlots = source == LongestTrueRun ? 2 : 1;
-        return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
-    }
+    // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources and the
+    // ring of the extreme sources. Every other masked row walks its window and keeps nothing. The order statistics have their
+    // own rule (BlockScratchDoubles).
+    internal static long MaskedScratchDoubles(int maskedIndex, long width) =>
+        MaskedSources[maskedIndex] is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
+            TsallisEntropy or GiniImpurity or BinaryShannonEntropy or Minimum or Maximum or ArgMaximum or ArgMinimum
+            ? width
+            : 0;
 
     private static int[] CreateMaskedSourceNumbers()
     {

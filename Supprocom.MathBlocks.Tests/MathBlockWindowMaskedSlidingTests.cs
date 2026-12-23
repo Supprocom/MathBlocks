@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowMaskedTestSupport;
@@ -9,7 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Proves the sliding fast path of the masked extreme kernel (window-masked(.valid).vector.minimum, maximum, arg-minimum, arg-maximum) bit for bit
-/// against the gather path, on CoreCLR and on the device.
+/// against the source on each window's present values, on CoreCLR, and the device against CoreCLR.
 /// </summary>
 public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
 {
@@ -27,15 +26,13 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
     ];
 
     /// <summary>
-    /// Verifies the fast rows equal the gather rows, values by bits and validity, for each source and both forms over the widths, K in {0, 1, W - 1},
+    /// Verifies the fast rows equal the reference rows, values by bits and validity, for each source and both forms over the widths, K in {0, 1, W - 1},
     /// seven presence patterns, value patterns with ties and signed zeros, and series lengths 1, W - 1, W, W + 1 and 1000.
     /// </summary>
     [Theory]
     [MemberData(nameof(ExtremeSources))]
-    public void FastPathEqualsGatherOverTheMatrix(string source)
+    public void FastPathEqualsReferenceOverTheMatrix(string source)
     {
-        var gatherForm = GatherReference(source, validity: false);
-        var gatherValidity = GatherReference(source, validity: true);
         var cases = 0;
         var counter = 0;
         foreach (var width in Widths)
@@ -49,7 +46,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
                         var random = new Random(HashCode.Combine(width, missing, length, pattern.Length, counter));
                         var presence = Presence(pattern, length, missing, random);
                         var values = Series(counter % 4, length, width, random);
-                        AssertEqual(source, gatherForm, gatherValidity, values, presence, width, missing);
+                        AssertEqual(source, values, presence, width, missing);
                         cases++;
                         counter++;
                     }
@@ -61,7 +58,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
 
     /// <summary>Verifies a few hand-built rows: the tie, the signed zero and the original-slot index per ruling (b).</summary>
     [Fact]
-    public void TiesAndSignedZerosKeepTheGatherChoice()
+    public void TiesAndSignedZerosKeepTheFirstSlot()
     {
         // Slots: 0 absent, 1 present 2, 2 present 2, 3 absent, 4 present 2, 5 present -0, 6 present +0. Width 6, K 2.
         float[] values = [9f, 2f, 2f, 9f, 2f, -0f, 0f];
@@ -78,15 +75,13 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         Assert.Equal(0f, maximum.AsVector()[6]);
     }
 
-    /// <summary>Verifies 10^6 random rows per source and form against the gather path.</summary>
+    /// <summary>Verifies 10^6 random rows per source and form against the reference.</summary>
     [Theory]
     [MemberData(nameof(ExtremeSources))]
     [Trait("Category", "Exhaustive")]
-    public void FastPathEqualsGatherOnAMillionRows(string source)
+    public void FastPathEqualsReferenceOnAMillionRows(string source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var gatherForm = GatherReference(source, validity: false);
-        var gatherValidity = GatherReference(source, validity: true);
         var random = new Random(0x6d6f + source.Length);
         var stopwatch = Stopwatch.StartNew();
         long rows = 0;
@@ -98,7 +93,7 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
             var length = width + random.Next(2000);
             var presence = Presence(PatternNames[random.Next(PatternNames.Length)], length, missing, random);
             var values = Series(round % 4, length, width, random);
-            AssertEqual(source, gatherForm, gatherValidity, values, presence, width, missing);
+            AssertEqual(source, values, presence, width, missing);
             rows += length;
             round++;
         }
@@ -140,67 +135,49 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    /// <summary>Prints the gather and sliding cost of the masked minimum and arg-minimum on 10^6 rows, best of 7.</summary>
-    [Theory]
-    [InlineData("vector.minimum", 34)]
-    [InlineData("vector.minimum", 89)]
-    [InlineData("vector.arg-minimum", 34)]
-    [InlineData("vector.arg-minimum", 89)]
-    [Trait("Category", "Performance")]
-    public void SlidingCostAgainstGather(string source, int width)
+    // The reference: the source's own operation on the present values of each window, one window at a time. An index is
+    // mapped back to its window offset.
+    private static (float[] Values, bool[] Valid) Reference(string source, float[] values, bool[] presence, int width, int missing)
     {
-        const int count = 1_000_000;
-        var random = new Random(31);
-        var values = Series(0, count, width, random);
-        var presence = new bool[count];
-        for (var row = 0; row < count; row++)
-            presence[row] = random.Next(10) != 0;
-        var gather = GatherReference(source, validity: false);
-        var inputs = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, 2, Fill, true);
-        var gatherMilliseconds = Time(() => gather.Evaluate(inputs));
-        var slidingMilliseconds = Time(() => MaskedForm(source).Evaluate(inputs));
-        output.WriteLine(string.Create(
-            CultureInfo.InvariantCulture,
-            $"{source} W={width} K=2 10% absent, 1e6 rows: gather {gatherMilliseconds:F1} ms, sliding {slidingMilliseconds:F1} ms ({gatherMilliseconds / slidingMilliseconds:F1}x)"));
-        Assert.True(slidingMilliseconds < gatherMilliseconds, "The sliding path must be faster than the gather path.");
-    }
+        var operation = MathBlockCatalog.Standard.Get(source);
+        var mapsIndex = source.Contains(".arg-", StringComparison.Ordinal);
+        var result = new float[values.Length];
+        Array.Fill(result, Fill);
+        var valid = new bool[values.Length];
+        for (var end = width - 1; end < values.Length; end++)
+        {
+            var offsets = Enumerable.Range(0, width).Where(offset => presence[end - width + 1 + offset]).ToArray();
+            if (!presence[end] || width - offsets.Length > missing)
+                continue;
+            var value = operation.Evaluate([MathBlockValue.Vector(offsets.Select(offset => values[end - width + 1 + offset]).ToArray())]);
+            if (!value.IsValid)
+                continue;
+            result[end] = mapsIndex ? offsets[(int)value.AsScalar()] : value.AsScalar();
+            valid[end] = true;
+        }
 
-    private static MathBlockOperation GatherReference(string source, bool validity) =>
-        (MathBlockOperation)typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.WindowMaskedMathBlocks", throwOnError: true)!
-            .GetMethod("CreateGatherReference", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [source, validity])!;
+        return (result, valid);
+    }
 
     private static int[] MissingValues(int width) => [.. new[] { 0, 1, width - 1 }.Where(missing => missing < width).Distinct()];
 
-    private static void AssertEqual(
-        string source,
-        MathBlockOperation gatherForm,
-        MathBlockOperation gatherValidity,
-        float[] values,
-        bool[] presence,
-        int width,
-        int missing)
+    private static void AssertEqual(string source, float[] values, bool[] presence, int width, int missing)
     {
         var form = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, true);
         var sibling = MaskedInputs(source, [MathBlockValue.Vector(values)], presence, width, missing, Fill, false);
         var label = string.Create(CultureInfo.InvariantCulture, $"{source} w{width} k{missing} n{values.Length}");
-        var expected = gatherForm.Evaluate(form);
         var actual = MaskedForm(source).Evaluate(form);
-        Assert.Equal(expected.IsValid, actual.IsValid);
-        if (expected.IsValid)
-        {
-            var left = expected.AsVector();
-            var right = actual.AsVector();
-            Assert.Equal(left.Count, right.Count);
-            for (var row = 0; row < left.Count; row++)
-                Assert.True(BitsEqual(left[row], right[row]), $"{label} row {row}: gather {left[row]}, sliding {right[row]}");
-        }
-        var expectedValid = gatherValidity.Evaluate(sibling);
         var actualValid = MaskedValidity(source).Evaluate(sibling);
-        Assert.Equal(expectedValid.IsValid, actualValid.IsValid);
-        if (expectedValid.IsValid)
-            Assert.True(expectedValid.AsBooleanVector().SequenceEqual(actualValid.AsBooleanVector()), $"{label}: validity differs");
+        Assert.Equal(width <= values.Length, actual.IsValid);
+        Assert.Equal(width <= values.Length, actualValid.IsValid);
+        if (width > values.Length)
+            return;
+        var expected = Reference(source, values, presence, width, missing);
+        var rows = actual.AsVector();
+        Assert.Equal(expected.Values.Length, rows.Count);
+        for (var row = 0; row < rows.Count; row++)
+            Assert.True(BitsEqual(expected.Values[row], rows[row]), $"{label} row {row}: expected {expected.Values[row]}, got {rows[row]}");
+        Assert.True(actualValid.AsBooleanVector().SequenceEqual(expected.Valid), $"{label}: validity differs");
     }
 
     private static bool[] Presence(string pattern, int length, int missing, Random random)
@@ -256,19 +233,6 @@ public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
             }
         }
         return values;
-    }
-
-    private static double Time(Action action)
-    {
-        action();
-        var best = double.MaxValue;
-        for (var run = 0; run < 7; run++)
-        {
-            var stopwatch = Stopwatch.StartNew();
-            action();
-            best = Math.Min(best, stopwatch.Elapsed.TotalMilliseconds);
-        }
-        return best;
     }
 
     // The inputs are those of the masked form (series, presence, width, maxMissing, fill); the sibling takes all but the fill.

@@ -65,46 +65,23 @@ public sealed class MathBlockWindowMaskedPlanTests
     }
 
     /// <summary>
-    /// Verifies the masked scratch: a term per row for the term sources, none for the sources that walk their window, the unmasked form's share of
-    /// the sorted group for the order statistics, and for every other source the unmasked source's scratch plus the gathered series, the offsets and
-    /// for the Boolean series the flags.
+    /// Verifies the masked scratch: the unmasked form's share of the sorted group for the order statistics, a term per row for the term sources,
+    /// the ring for the extreme sources and nothing for every other source, whose rows walk their window.
     /// </summary>
     [Fact]
-    public void MaskedScratchHoldsTheSourceScratchAndTheGather()
+    public void MaskedScratchHoldsTheTermsOrTheRing()
     {
-        var perWindow = Catalog.GetMethod("SourceScratch", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var index = 0; index < Sources.Length; index++)
         {
             var source = FrozenSourceMap[index];
-            if (IsOrderStatistic(source))
-            {
-                foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
-                    Assert.Equal((long)scratch.Invoke(null, [source, width])!, (long)scratch.Invoke(null, [59 + index, width])!);
-                continue;
-            }
-
-            var flags = string.Equals(Sources[index], "path.longest-true-run", StringComparison.Ordinal);
-            var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
-                // Term sources: raw moment, power variation, the entropies, gini impurity and the geometric mean.
-                if (source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44)
-                {
-                    Assert.Equal(width, (long)scratch.Invoke(null, [59 + index, width])!);
-                    continue;
-                }
-
-                // Central moment, maximum relative decline and the reductions walk their window.
-                if (source is 1 or 27 or 5 or 6 or 7 or 9 or 10 or 13 or 14 or 18 or 19 or 20 or 40 or 41)
-                {
-                    Assert.Equal(0L, (long)scratch.Invoke(null, [59 + index, width])!);
-                    continue;
-                }
-
-                var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
-                Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
-                Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
+                var actual = (long)scratch.Invoke(null, [59 + index, width])!;
+                if (IsOrderStatistic(source))
+                    Assert.Equal((long)scratch.Invoke(null, [source, width])!, actual);
+                else
+                    Assert.Equal(source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 42 or 43 or 49 or 50 ? width : 0L, actual);
             }
         }
     }

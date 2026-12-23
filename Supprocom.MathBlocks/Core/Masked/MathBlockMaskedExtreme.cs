@@ -5,15 +5,14 @@ namespace Supprocom.MathBlocks;
 // and indices, with no allocation, no collections and no generics, so one source serves CoreCLR and the device. The
 // presence series is ints, 0 for false and 1 for true, as the device holds it.
 //
-// Every row has the bits of the gather path (MathBlockMaskedGather.Row, then the source on the gathered slots, then
-// MathBlockMaskedGather.Result):
+// Every row has the bits of the source on the window's present values:
 //   - The row is the fill (flag false) when slot end is absent, or when more than maxMissing slots of the window are absent.
 //     The absent count of the window is kept by adding and removing one slot per row.
 //   - vector.minimum and vector.maximum fold the gathered slots with the IEEE minimum and maximum, which put -0 below +0.
 //     The deque compares the total order key of the values (every value is finite), so its head holds the folded result.
 //   - vector.arg-minimum and vector.arg-maximum return the first gathered slot whose value compares strictly lower (higher),
 //     -0 equal to +0. The deque pops only strictly worse values, so among equal values the earliest slot stays at the head.
-//     The result is that slot's offset in the original window, which is what Result maps the gathered index to.
+//     The result is that slot's offset in the original window, which is the window offset the form returns.
 // Only present slots enter the deque, so an absent slot's value is never read. The cost per row is amortized constant in the
 // width; the work of one call is the rows plus width - 1 priming slots, whatever the mask holds. The deque is a ring of
 // capacity width in the caller's int scratch.
