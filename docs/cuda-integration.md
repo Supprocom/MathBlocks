@@ -23,12 +23,17 @@ prototype inputs, so plan with a prototype that covers the largest shapes you'll
 
 ## Slot and value ABI
 
-`MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
+`MathBlockCudaSlotDescriptor` defines the 56-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
 reserved: a host writes 0 there and the dispatcher writes 0 there in every output. A kernel and a host from different
 MathBlocks versions therefore refuse each other: every result is invalid, and `ReadValue` says so in the reason text.
 In Double precision the scalar value fills offsets 0 to 7, and the `valid` flag stays at offset 28.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
 using internal types. Mark a slot as valid only if its data holds finite numbers: not every kernel checks the elements it reads.
+
+Offset 48 holds `scratch_bytes`, the size of the memory behind the scratch pointer; offset 52 is reserved and written as 0.
+Write `MathBlockCudaOperationPlan.ScratchBytes` there (`MathBlockCudaValueCodec.WriteHeader` takes it, and refuses a size
+above 0 with a null pointer). A plan covers inputs up to the sizes it was made for: larger inputs need a new plan. When an
+operation needs more scratch than its output slot holds, the dispatcher gives an invalid result.
 
 On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 
