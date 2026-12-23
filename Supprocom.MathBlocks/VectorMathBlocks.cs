@@ -126,22 +126,6 @@ internal static partial class VectorMathBlocks
         },
         [MathBlockValue.Vector(sample)], MathBlockValue.Vector(expected), 3e-5f, 64);
 
-    private static MathBlockOperation CreateVectorBinary(
-        string identifier,
-        Func<IReadOnlyList<float>, IReadOnlyList<float>, float[]> function,
-        float[] expected,
-        MathBlockTypeResolver resolver,
-        bool paired = true) => MathBlockOperationFactory.Create(
-        identifier, 2, resolver,
-        inputs =>
-        {
-            if (paired && inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inputs must have the same length.");
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit, true);
-        },
-        [sampleVector, secondVector], MathBlockValue.Vector(expected), 3e-5f, 64);
-
     private static MathBlockOperation CreateVectorScalar(
         string identifier,
         Func<IReadOnlyList<float>, float, float[]> function,

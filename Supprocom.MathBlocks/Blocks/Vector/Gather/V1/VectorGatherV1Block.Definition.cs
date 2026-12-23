@@ -7,17 +7,7 @@ internal static partial class StructuralMathBlocks
         internal const string Identity = "vector.gather@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Forward;
         internal static MathBlockOperation Create() => CreateGather();
-        private static MathBlockOperation CreateGather() => MathBlockOperationFactory.Create("vector.gather", 2, GatherType, inputs => MathBlockCollectionPrimitives.All(
-            inputs[1].AsVector(),
-            value => TryNonnegativeInteger(value, out var index) && index < inputs[0].AsVector().Count)
-            ? MathBlockValue.Vector(
-                MathBlockStructure.Gather(inputs[0].AsVector(), inputs[1].AsVector()),
-                inputs[0].Type.Unit,
-                true)
-            : MathBlockOperationFactory.Invalid(
-                GatherType,
-                inputs,
-                "An index is outside the vector domain."),
+        private static MathBlockOperation CreateGather() => MathBlockOperationFactory.Create("vector.gather", 2, GatherType, inputs => MathBlockSpanKernels.EvaluateValue("vector.gather@1", GatherType, inputs, MathBlockDomainOptions.Default),
             [vector, MathBlockValue.Vector([3f, 1f])],
             MathBlockValue.Vector([4f, 2f]),
             performanceIterations: 16);

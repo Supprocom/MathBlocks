@@ -52,21 +52,19 @@ internal static partial class StructuralMathBlocks
     private static readonly MathBlockValue vector = MathBlockValue.Vector([1f, 2f, 3f, 4f]);
     private static readonly MathBlockValue matrix = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 2f, 3f, 4f]));
 
+    private static MathBlockType AppendType(IReadOnlyList<MathBlockType> types)
+    {
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
+        MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
+        if (types[0].Unit != types[1].Unit)
+            throw new InvalidOperationException("The input units must be equal.");
+        return MathBlockType.Vector(types[0].Unit, types[0].Rows == 0 ? 0 : types[0].Rows + 1);
+    }
+
     private static MathBlockOperation CreateAppend(string identifier, bool prepend) => MathBlockOperationFactory.Create(
         identifier, 2,
-        types =>
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
-            MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
-            if (types[0].Unit != types[1].Unit)
-                throw new InvalidOperationException("The input units must be equal.");
-            return MathBlockType.Vector(types[0].Unit, types[0].Rows == 0 ? 0 : types[0].Rows + 1);
-        },
-        inputs => MathBlockValue.Vector(
-            prepend
-                ? MathBlockStructure.Prepend(inputs[1].AsScalar(), inputs[0].AsVector())
-                : MathBlockStructure.Append(inputs[0].AsVector(), inputs[1].AsScalar()),
-            inputs[0].Type.Unit, true),
+        AppendType,
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", AppendType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.Vector([1f, 2f]), MathBlockValue.Scalar(3f)],
         MathBlockValue.Vector(prepend ? [3f, 1f, 2f] : [1f, 2f, 3f]), performanceIterations: 32);
 

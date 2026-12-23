@@ -199,12 +199,12 @@ internal static partial class MathBlockSpanKernels
                     rows++;
             }
 
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             var cursor = 0;
             for (var index = 0; index < flags.Length; index++)
             {
                 if (flags[index])
-                    output[cursor++] = index;
+                    slice[cursor++] = index;
             }
 
             return Result(true, rows, context);
@@ -216,16 +216,16 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             var scalar = inputs[1].AsScalar();
             var rows = checked(values.Length + 1);
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             if (prepend)
             {
-                output[0] = scalar;
-                values.CopyTo(output[1..rows]);
+                slice[0] = scalar;
+                values.CopyTo(slice[1..]);
             }
             else
             {
-                values.CopyTo(output[..values.Length]);
-                output[values.Length] = scalar;
+                values.CopyTo(slice[..values.Length]);
+                slice[values.Length] = scalar;
             }
 
             return Result(true, rows, context);
@@ -237,9 +237,9 @@ internal static partial class MathBlockSpanKernels
             var left = inputs[0].AsVector().Span;
             var right = inputs[1].AsVector().Span;
             var rows = checked(left.Length + right.Length);
-            RequireLength(output, rows);
-            left.CopyTo(output[..left.Length]);
-            right.CopyTo(output.Slice(left.Length, right.Length));
+            var slice = context.Output(output, rows);
+            left.CopyTo(slice[..left.Length]);
+            right.CopyTo(slice.Slice(left.Length, right.Length));
             return Result(true, rows, context);
         };
 
@@ -283,13 +283,13 @@ internal static partial class MathBlockSpanKernels
             for (var index = 0; index < indices.Length; index++)
             {
                 if (!TryNonnegativeInt(indices[index], out var target) || target >= values.Length)
-                    return Invalid(context);
+                    return Invalid(context, "An index is outside the vector domain.");
             }
 
             var rows = indices.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = values[(int)indices[index]];
+                slice[index] = values[(int)indices[index]];
             return Result(true, rows, context);
         };
 
@@ -298,20 +298,20 @@ internal static partial class MathBlockSpanKernels
         {
             var count = VectorMathBlocks.RequirePositiveInteger(inputs[2].AsScalar());
             if (count > domainOptions.MaximumGeneratedVectorLength)
-                return Invalid(context);
-            RequireLength(output, count);
+                return Invalid(context, "The output length exceeds the operation limit.");
+            var slice = context.Output(output, count);
             var start = inputs[0].AsScalar();
             var end = inputs[1].AsScalar();
             if (count == 1)
             {
-                output[0] = start;
+                slice[0] = start;
                 return Result(true, 1, context);
             }
 
             var step = (end - start) / (count - 1);
             for (var index = 0; index < count; index++)
-                output[index] = index == count - 1 ? end : start + step * index;
-            return Result(MathBlockSimd.AllFinite(output[..count]), count, context);
+                slice[index] = index == count - 1 ? end : start + step * index;
+            return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
 
     private static SpanEvaluator VectorNormalizeL1() =>
@@ -339,9 +339,9 @@ internal static partial class MathBlockSpanKernels
     private static SpanEvaluator VectorPair() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
-            RequireLength(output, 2);
-            output[0] = inputs[0].AsScalar();
-            output[1] = inputs[1].AsScalar();
+            var slice = context.Output(output, 2);
+            slice[0] = inputs[0].AsScalar();
+            slice[1] = inputs[1].AsScalar();
             return Result(true, 2, context);
         };
 
@@ -360,9 +360,9 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = values[rows - index - 1];
+                slice[index] = values[rows - index - 1];
             return Result(true, rows, context);
         };
 
@@ -373,9 +373,9 @@ internal static partial class MathBlockSpanKernels
             var length = VectorMathBlocks.RequireNonnegativeInteger(inputs[2].AsScalar());
             var values = inputs[0].AsVector().Span;
             if (start > values.Length || length > values.Length - start)
-                return Invalid(context);
-            RequireLength(output, length);
-            values.Slice(start, length).CopyTo(output[..length]);
+                return Invalid(context, "The slice is outside the vector domain.");
+            var slice = context.Output(output, length);
+            values.Slice(start, length).CopyTo(slice);
             return Result(true, length, context);
         };
 
@@ -384,8 +384,7 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             values.CopyTo(slice);
             if (rows >= 2)
                 MathBlockCollectionPrimitives.SortFloatsAscending(slice, FloatScratchA(rows));
@@ -413,8 +412,8 @@ internal static partial class MathBlockSpanKernels
                     scratch[count++] = values[index];
             }
 
-            RequireLength(output, count);
-            scratch[..count].CopyTo(output[..count]);
+            var slice = context.Output(output, count);
+            scratch[..count].CopyTo(slice);
             return Result(true, count, context);
         };
 
