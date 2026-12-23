@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The order-statistic windows (vector.median, vector.quantile, statistics.interquartile-range,
-/// statistics.median-absolute-deviation) on the device: the bits of CoreCLR over several groups of rows and on every
+/// statistics.median-absolute-deviation) and the rolling median and quantile on the device: the bits of CoreCLR over several groups of rows and on every
 /// kind of value, and the cost per row next to the mean's. Filter: Category=WindowOrderCuda.
 /// </summary>
 [Trait("Category", "CudaDevice")]
@@ -79,6 +79,32 @@ public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper out
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>Checks that the device gives the CoreCLR bits of the rolling median and quantile.</summary>
+    [Fact]
+    public void DeviceRollingRowsHaveTheCoreClrBits()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var worker = new MathBlocksCUDAWorker();
+        var failures = new List<string>();
+        var median = MathBlockCatalog.Standard.Get("sequence.rolling-median");
+        var quantile = MathBlockCatalog.Standard.Get("sequence.rolling-quantile");
+        foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2500 })
+        {
+            foreach (var count in new[] { width, width + 1, 40_000 })
+            {
+                for (var kind = 0; kind < 6; kind++)
+                {
+                    var series = MathBlockValue.Vector(Data(kind, count, 191 + width + kind));
+                    Compare(worker, median, [series, MathBlockValue.Scalar(width)], $"rolling-median w={width} n={count} data {kind}", failures);
+                    foreach (var probability in new[] { 0f, 0.3333f, 1f })
+                        Compare(worker, quantile, [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(probability)], $"rolling-quantile w={width} n={count} data {kind} p={probability}", failures);
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
+    }
+
     private static MathBlockValue[] Inputs(string source, MathBlockValue series, float probability, int width) =>
         string.Equals(source, "vector.quantile", StringComparison.Ordinal)
             ? [series, MathBlockValue.Scalar(probability), MathBlockValue.Scalar(width)]
@@ -107,7 +133,7 @@ public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper out
 
     private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
     {
-        var builder = new MathBlockProgramBuilder(Windowed);
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         return worker.Compile(program, named);
