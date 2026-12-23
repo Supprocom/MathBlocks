@@ -26,6 +26,7 @@ internal sealed class MathBlockDomainContext
         nonConverged = 0;
         ownsOutput = false;
         OwnedOutput = null;
+        OwnedFlags = null;
         InvalidReason = null;
     }
 
@@ -33,6 +34,17 @@ internal sealed class MathBlockDomainContext
 
     // The array a span kernel wrote into when the context owns the output; null before the kernel asked for it.
     internal float[]? OwnedOutput { get; private set; }
+
+    // The same for a Boolean result: the kernel writes the flags themselves, and nothing is converted.
+    internal bool[]? OwnedFlags { get; private set; }
+
+    internal MathBlockFlagOutput Flags(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+            return new MathBlockFlagOutput(default, OwnedFlags = new bool[rows]);
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return new MathBlockFlagOutput(caller[..rows], default);
+    }
 
     // Why a span kernel refused the inputs: a constant text, read by the value evaluation.
     internal string? InvalidReason { get; set; }

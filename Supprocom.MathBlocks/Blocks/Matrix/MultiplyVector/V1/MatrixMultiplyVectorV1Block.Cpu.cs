@@ -5,6 +5,6 @@ internal static partial class MatrixMathBlocks
     internal static class MatrixMultiplyVectorV1BlockCpu
     {
         internal static MathBlockOperation Create() => CreateMatrixVector();
-        private static MathBlockOperation CreateMatrixVector() => MathBlockOperationFactory.Create("matrix.multiply-vector", 2, MatrixVectorType, inputs => MathBlockValue.Vector(MathBlockLinearAlgebra.Multiply(inputs[0].AsMatrix(), inputs[1].AsVector()), inputs[0].Type.Unit.Multiply(inputs[1].Type.Unit), true), [matrixA, MathBlockValue.Vector([1f, 2f])], MathBlockValue.Vector([5f, 11f]), performanceIterations: 8);
+        private static MathBlockOperation CreateMatrixVector() => MathBlockOperationFactory.Create("matrix.multiply-vector", 2, MatrixVectorType, inputs => MathBlockSpanKernels.EvaluateValue("matrix.multiply-vector@1", MatrixVectorType, inputs, MathBlockDomainOptions.Default), [matrixA, MathBlockValue.Vector([1f, 2f])], MathBlockValue.Vector([5f, 11f]), performanceIterations: 8);
     }
 }

@@ -967,10 +967,9 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var vector = inputs[1].AsVector().Span;
             if (vector.Length != matrix.Columns)
-                return Invalid(context);
+                return Invalid(context, "The number of values does not fit the other input. (Parameter 'vector')");
             var rows = matrix.Rows;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             for (var r = 0; r < rows; r++)
             {
                 var sum = 0f;

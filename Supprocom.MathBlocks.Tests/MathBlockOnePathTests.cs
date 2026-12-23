@@ -181,6 +181,8 @@ public sealed class MathBlockOnePathTests
                 yield return MathBlockValue.Vector(values.Append(1f), unit);
                 yield return MathBlockValue.Vector(values.SkipLast(1), unit);
                 yield return MathBlockValue.Vector(Specials, unit);
+                // Equal keys of both signs next to denormals: a sort keeps them in their order.
+                yield return MathBlockValue.Vector([0f, -0f, 1.4e-45f, -0f, 0f, -1.4e-45f, 0f, -0f, 1.1754942e-38f, -0f], unit);
                 break;
             case MathBlockValueKind.BooleanVector:
                 var flags = input.AsBooleanVector().ToArray();

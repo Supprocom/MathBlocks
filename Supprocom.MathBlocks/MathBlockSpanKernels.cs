@@ -118,16 +118,10 @@ internal static partial class MathBlockSpanKernels
         context.OwnOutput();
         var evaluation = kernel(values, default, options, context);
         var type = resolver(MathBlockCollectionPrimitives.Map(values, static input => input.Type));
+        if (context.OwnedFlags is { } flags)
+            return MathBlockValue.BooleanVector(flags, true);
         if (context.OwnedOutput is { } output)
         {
-            if (type.Kind == MathBlockValueKind.BooleanVector)
-            {
-                var flags = new bool[output.Length];
-                for (var index = 0; index < flags.Length; index++)
-                    flags[index] = output[index] != 0f;
-                return MathBlockValue.BooleanVector(flags, true);
-            }
-
             // A result that is not valid after the output was written holds a nonfinite element, which the value names.
             return MathBlockValue.Vector(output, type.Unit, true);
         }
@@ -232,9 +226,9 @@ internal static partial class MathBlockSpanKernels
             if (left.Length != right.Length)
                 return Invalid(context, "The inputs must have the same length.");
             var rows = left.Length;
-            var slice = context.Output(output, rows);
+            var result = context.Flags(output, rows);
             for (var index = 0; index < rows; index++)
-                slice[index] = function(left[index], right[index]) ? 1f : 0f;
+                result.Set(index, function(left[index], right[index]));
             return Result(true, rows, context);
         };
 
@@ -246,9 +240,9 @@ internal static partial class MathBlockSpanKernels
             if (left.Length != right.Length)
                 return Invalid(context, "The input row counts must be equal.");
             var rows = left.Length;
-            var slice = context.Output(output, rows);
+            var result = context.Flags(output, rows);
             for (var index = 0; index < rows; index++)
-                slice[index] = function(left[index], right[index]) ? 1f : 0f;
+                result.Set(index, function(left[index], right[index]));
             return Result(true, rows, context);
         };
 
@@ -257,9 +251,9 @@ internal static partial class MathBlockSpanKernels
         {
             var flags = inputs[0].AsBooleanVector().Span;
             var rows = flags.Length;
-            var slice = context.Output(output, rows);
+            var result = context.Flags(output, rows);
             for (var index = 0; index < rows; index++)
-                slice[index] = flags[index] ? 0f : 1f;
+                result.Set(index, !flags[index]);
             return Result(true, rows, context);
         };
 
