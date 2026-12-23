@@ -1079,7 +1079,7 @@ __device__ float mathblocks_window_term(
 __device__ void mathblocks_window_term_rows(
     int source,
     const float* a,
-    const int* present,
+    int* present,
     int count,
     int width,
     int missing,
@@ -11824,7 +11824,7 @@ __device__ float mathblocks_window_term(
 __device__ void mathblocks_window_term_rows(
     int source,
     const float* a,
-    const int* present,
+    int* present,
     int count,
     int width,
     int missing,
