@@ -65,6 +65,12 @@
     <None Include="..\formula\v2\*.*"
           Link="formula\v2\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\formula\v3\*.*"
+          Link="formula\v3\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="SymPy\**\*.json;SymPy\exports\*.xml"
+          Link="SymPy\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
