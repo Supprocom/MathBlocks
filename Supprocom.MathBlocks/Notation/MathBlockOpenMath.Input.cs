@@ -1656,8 +1656,6 @@ public static partial class MathBlockOpenMath
         {
             var header = ReadHeader(reader);
             ElementRole role;
-            // UGG override: UGG3105
-            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
             {
                 if (rootSeen)
@@ -1683,8 +1681,6 @@ public static partial class MathBlockOpenMath
 
         private void EndElement(XmlReader reader)
         {
-            // UGG override: UGG3105
-            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
                 throw InvalidFormat("The OpenMath source is not valid XML.");
             var frame = frames.Pop();
@@ -1699,7 +1695,7 @@ public static partial class MathBlockOpenMath
         private void AddText(string value)
         {
             // UGG override: UGG3105
-            // Why: text outside the document element is refused below unless it is white space.
+            // Why: white space outside the document element carries nothing in the notation; other text is refused here.
             if (frames.Count == 0)
             {
                 if (!IsXmlWhitespace(value))
@@ -1711,8 +1707,6 @@ public static partial class MathBlockOpenMath
 
         private void AddUnsupportedContent()
         {
-            // UGG override: UGG3105
-            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
             {
                 RejectUnsupportedContent();
@@ -1740,8 +1734,6 @@ public static partial class MathBlockOpenMath
                 rootComplete = true;
                 return;
             }
-            // UGG override: UGG3105
-            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
                 throw InvalidFormat("The OpenMath source is not valid XML.");
             AddCompletedChild(frames.Peek(), completed);
