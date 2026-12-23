@@ -1,0 +1,198 @@
+using System;
+
+namespace Supprocom.MathBlocks;
+
+// The order statistics of one window held as a set of ranks (MathBlockRankSet) over a group: sorted[r] is the value of rank r, the
+// group's values ordered by (value, position) with -0 equal to +0. The k-th smallest member is therefore the k-th element of the stable
+// sort of the window, and every result has the bits of the source's expression on that sort. Plain static methods over pointers, one
+// source for CoreCLR and the device.
+internal static unsafe class MathBlockOrderStatistic
+{
+    // The kinds: vector.quantile (and vector.median at probability 0.5), statistics.interquartile-range and
+    // statistics.median-absolute-deviation.
+    internal const int Quantile = 0;
+    internal const int InterquartileRange = 1;
+    internal const int MedianAbsoluteDeviation = 2;
+
+    // The sort key of the value at a position: unsigned order of the keys is (value, position) with -0 equal to +0, and with
+    // every NaN equal and below all numbers, as float.CompareTo orders them.
+    internal static ulong Key(float value, int position)
+    {
+        var bits = value == 0.0f ? 0 : BitConverter.SingleToInt32Bits(value);
+        var order = bits < 0 ? ~(uint)bits : (uint)bits | 0x80000000u;
+        if (float.IsNaN(value))
+            order = 0u;
+        return ((ulong)order << 32) | (uint)position;
+    }
+
+    internal static float Value(
+        int kind, ulong* words, int* counts, int capacity, float* sorted, int width, float probability, int* cursor)
+    {
+        var at = kind == Quantile ? probability : (kind == InterquartileRange ? 0.25f : 0.5f);
+        var rank = Seek(words, cursor, 0, Place(kind, 0, width, probability), width);
+        var first = Interpolate(words, sorted, rank, width, at);
+        if (kind == Quantile)
+            return first;
+        if (kind == InterquartileRange)
+        {
+            rank = Seek(words, cursor, 1, Place(kind, 1, width, probability), width);
+            return Interpolate(words, sorted, rank, width, 0.75f) - first;
+        }
+        return Deviation(words, counts, capacity, sorted, width, first);
+    }
+
+    // Sliding a full window moves the members at a probability by a few places, so a run of rows keeps cursors instead of
+    // searching each row: Cursors ints, the ranks of the members at the kind's two lower probabilities, then the number of
+    // members below each. Start places them on the first full window, Track keeps the numbers across the removal (change -1)
+    // or the addition (1) of a member, and Value walks them to their places.
+    internal const int Cursors = 4;
+
+    internal static void Start(int kind, ulong* words, int* counts, int capacity, int width, float probability, int* cursor)
+    {
+        for (var side = 0; side < 2; side++)
+        {
+            var place = Place(kind, side, width, probability);
+            cursor[side] = MathBlockRankSet.Kth(words, counts, capacity, place);
+            cursor[2 + side] = place;
+        }
+    }
+
+    internal static void Track(int* cursor, int changed, int change)
+    {
+        if (changed < cursor[0])
+            cursor[2] += change;
+        if (changed < cursor[1])
+            cursor[3] += change;
+    }
+
+    private static int Place(int kind, int side, int width, float probability)
+    {
+        var at = kind == Quantile ? probability : (kind == InterquartileRange ? (side == 0 ? 0.25f : 0.75f) : 0.5f);
+        return (int)MathF.Floor(at * (width - 1));
+    }
+
+    // The member of the cursor's side, walked to the place-th smallest of the width members.
+    private static int Seek(ulong* words, int* cursor, int side, int place, int width)
+    {
+        var rank = cursor[side];
+        var below = cursor[2 + side];
+        if ((words[rank >> 6] & (1UL << (rank & 63))) == 0UL)
+        {
+            if (below < width)
+            {
+                rank = MathBlockRankSet.Next(words, rank);
+            }
+            else
+            {
+                rank = MathBlockRankSet.Previous(words, rank);
+                below--;
+            }
+        }
+        for (; below < place; below++)
+            rank = MathBlockRankSet.Next(words, rank);
+        for (; below > place; below--)
+            rank = MathBlockRankSet.Previous(words, rank);
+        cursor[side] = rank;
+        cursor[2 + side] = below;
+        return rank;
+    }
+
+    // The interpolation between the member at rank, the floor(probability * (width - 1))-th smallest, and the next one.
+    private static float Interpolate(ulong* words, float* sorted, int rank, int width, float probability)
+    {
+        var position = probability * (width - 1);
+        var lower = (int)MathF.Floor(position);
+        var upper = (int)MathF.Ceiling(position);
+        var weight = position - lower;
+        var lowerValue = sorted[rank];
+        if (width == 1)
+            return lowerValue;
+        var upperValue = upper == lower ? lowerValue : sorted[MathBlockRankSet.Next(words, rank)];
+        return lowerValue * (1.0f - weight) + upperValue * weight;
+    }
+
+    // The maximum as the rolling forms take it: the first of the equal values, which only -0 and +0 tell apart.
+    internal static float FirstMaximum(ulong* words, int* counts, int capacity, float* sorted, int width)
+    {
+        var rank = MathBlockRankSet.Kth(words, counts, capacity, width - 1);
+        var value = sorted[rank];
+        if (value != 0.0f)
+            return value;
+        var low = 0;
+        var high = rank;
+        while (low < high)
+        {
+            var middle = low + ((high - low) >> 1);
+            if (sorted[middle] < 0.0f)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        var earliest = MathBlockRankSet.CountBelow(words, counts, capacity, low);
+        return sorted[MathBlockRankSet.Kth(words, counts, capacity, earliest)];
+    }
+
+    // |v - median| of the window's k-th smallest member.
+    private static float Distance(ulong* words, int* counts, int capacity, float* sorted, int k, float median) =>
+        MathF.Abs(sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median);
+
+    // The median of |v - median|. The members up to split - 1 are not above the median and those from split on not below it, so their
+    // distances are two ascending runs: left(i) = distance of member split - 1 - i and right(j) = distance of member split + j.
+    // The first lower + 1 distances of the merged runs take `taken` from the left run, found by bisection.
+    private static float Deviation(ulong* words, int* counts, int capacity, float* sorted, int width, float median)
+    {
+        var position = 0.5f * (width - 1);
+        var lower = (int)MathF.Floor(position);
+        var upper = (int)MathF.Ceiling(position);
+        var weight = position - lower;
+        if (width == 1)
+            return Distance(words, counts, capacity, sorted, 0, median);
+        var split = lower + 1;
+        // The interpolation of two equal or adjacent subnormal values can round outside them; then the split is counted.
+        if (!(sorted[MathBlockRankSet.Kth(words, counts, capacity, lower)] <= median &&
+              sorted[MathBlockRankSet.Kth(words, counts, capacity, split)] >= median))
+        {
+            var low = 0;
+            var high = capacity;
+            while (low < high)
+            {
+                var middle = low + ((high - low) >> 1);
+                if (sorted[middle] < median)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+            split = MathBlockRankSet.CountBelow(words, counts, capacity, low);
+        }
+        var take = lower + 1;
+        var right = width - split;
+        var from = take > right ? take - right : 0;
+        var to = take < split ? take : split;
+        while (from < to)
+        {
+            var middle = from + ((to - from) >> 1);
+            if (Distance(words, counts, capacity, sorted, split - 1 - middle, median) <
+                Distance(words, counts, capacity, sorted, split + lower - middle, median))
+                from = middle + 1;
+            else
+                to = middle;
+        }
+        var taken = from;
+        var fromRight = take - taken;
+        var lowerValue = 0.0f;
+        if (taken > 0)
+            lowerValue = Distance(words, counts, capacity, sorted, split - taken, median);
+        if (fromRight > 0)
+            lowerValue = MathF.Max(lowerValue, Distance(words, counts, capacity, sorted, split + fromRight - 1, median));
+        var upperValue = lowerValue;
+        if (upper != lower)
+        {
+            upperValue = float.PositiveInfinity;
+            if (taken < split)
+                upperValue = Distance(words, counts, capacity, sorted, split - 1 - taken, median);
+            if (fromRight < right)
+                upperValue = MathF.Min(upperValue, Distance(words, counts, capacity, sorted, split + fromRight, median));
+        }
+        return lowerValue * (1.0f - weight) + upperValue * weight;
+    }
+}

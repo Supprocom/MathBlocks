@@ -138,7 +138,7 @@ public sealed partial class MathBlocksCUDAProgram
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
-        var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width);
+        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize);
         if (perThread == 0L)
             return new RowStripedPlan(
                 new WindowLaunch((int)rowBlocks, 0, 0),
@@ -300,21 +300,18 @@ public sealed partial class MathBlocksCUDAProgram
     [StructLayout(LayoutKind.Sequential)]
     internal readonly record struct WindowLaunch(int GridX, int ScratchCapacity, int ScratchBytes);
 
+    // The scratch of sequence.rolling-median and rolling-quantile: that of one block of 128 threads of the order-statistic
+    // windows (WindowCudaBlockCatalog.OrderPoolBytes), whose groups are at most the input's rows.
     internal static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
     {
-        if (inputCount <= 0 || windowWidth <= MathBlockSampleSizes.Single)
+        if (inputCount <= 0 || windowWidth <= 0)
             return 0;
         if (windowWidth > inputCount)
         {
             throw new InvalidOperationException(
                 "CUDA rolling window shape exceeds its input.");
         }
-        // The 36 bytes per input row and the 8 bytes per window row are the 64-bit keys and the int32 and 64-bit work arrays of the rolling
-        // order-statistic kernel, not values, so they do not depend on the precision.
-        var bytes = checked(
-            checked((long)inputCount * 36) +
-            checked((long)windowWidth * 8) +
-            checked((long)MathBlockCudaDeviceModule.VirtualLaneCount * sizeof(int) * 2));
+        var bytes = WindowCudaBlockCatalog.OrderPoolBytes(inputCount, windowWidth, MathBlockCudaDeviceModule.VirtualLaneCount);
         if (bytes > int.MaxValue)
         {
             throw new InvalidOperationException(

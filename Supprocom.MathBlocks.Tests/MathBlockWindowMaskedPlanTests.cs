@@ -76,14 +76,14 @@ public sealed class MathBlockWindowMaskedPlanTests
             var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
-                var expected = (long)scratch.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
+                var expected = EarlierScratch(source, width) + ((series + 1 + (flags ? 1 : 0)) * width);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
                 Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
             }
         }
     }
 
-    /// <summary>Verifies one row per thread for every masked form, and that the rows per thread and scratch of the sources 0 to 58 are the earlier rules.</summary>
+    /// <summary>Verifies one row per thread for every masked form, and the rows per thread and scratch of the sources 0 to 58 other than the order statistics.</summary>
     [Fact]
     public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
     {
@@ -91,6 +91,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
+            // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
+            if (source is 2 or 3 or 8 or 47 or 48)
+                continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
             Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L])!);
@@ -154,7 +157,7 @@ public sealed class MathBlockWindowMaskedPlanTests
 
     private static long EarlierRowsPerThread(int source, long? width)
     {
-        if (source is not (47 or 48 or >= 53))
+        if (source < 53)
             return 1;
         if (width is not { } planned)
             return 256;

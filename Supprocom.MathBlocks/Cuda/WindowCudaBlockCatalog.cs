@@ -197,14 +197,48 @@ internal static class WindowCudaBlockCatalog
             ? feature
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
-    // Scratch doubles one thread needs for one window: the sorted copy (interquartile range, median, quantile),
-    // the logarithms (geometric mean), two rows of means (distance correlation), the sorted copy and deviations
-    // (median absolute deviation), two rank vectors (Spearman), or the pair values and a merge buffer of equal
-    // size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact accumulator of 59
-    // 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations, whatever the width.
-    internal static long ScratchDoubles(int source, long width) => source switch
+    // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
+    // median, quantile): a share of its block's sorted group (OrderScratch). Otherwise for one window: the logarithms
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the pair values and a
+    // merge buffer of equal size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact
+    // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
+    // whatever the width.
+    internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
+
+    // The same for blocks of blockSize threads, which only the order-statistic sources' shares depend on.
+    internal static long BlockScratchDoubles(int source, long width, int blockSize) => source switch
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
+        _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
+        _ => GatheredScratchDoubles(source, width)
+    };
+
+    // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
+    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
+
+    // Rows of one group, as mathblocks_window_order_group (WindowModule.cs).
+    private static long OrderGroupRows(long width, long lanes) => Math.Max(64L * lanes, 4L * width);
+
+    // Scratch values per thread of an order-statistic source, as mathblocks_window_order_scratch_count.
+    private static long OrderScratch(long width, int lanes)
+    {
+        var values = (OrderPoolBytes(long.MaxValue, width, lanes) + (4L * lanes) - 1) / (4L * lanes);
+        return (values + 1) / 2 * 2;
+    }
+
+    // Bytes of one block's scratch: two arrays of sort keys over a group, or the ranks and sorted values of the group and
+    // one set of ranks with its cursors per thread. rows bounds the group: the series has no more values.
+    internal static long OrderPoolBytes(long rows, long width, int lanes)
+    {
+        var capacity = Math.Min(rows, OrderGroupRows(width, lanes) + width - 1);
+        var counts = ((capacity + 16383) / 16384) + ((capacity + 511) / 512) + MathBlockOrderStatistic.Cursors;
+        var setBytes = ((8 * ((capacity + 63) / 64)) + (4 * counts) + 7) / 8 * 8;
+        return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
+    }
+
+    // Scratch values one thread needs to evaluate one window on its own, as the masked forms do on their gathered slots.
+    private static long GatheredScratchDoubles(int source, long width) => source switch
+    {
         GeometricMean or Median or Quantile => width,
         DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
         TheilSenSlope => width * (width - 1),
@@ -229,7 +263,7 @@ internal static class WindowCudaBlockCatalog
         var source = MaskedSources[maskedIndex];
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        return ScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
+        return GatheredScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
     }
 
     private static int[] CreateMaskedSourceNumbers()
@@ -267,14 +301,14 @@ internal static class WindowCudaBlockCatalog
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
-        if (ScratchDoubles(source, int.MaxValue) <= limit)
+        if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (ScratchDoubles(source, middle) <= limit)
+            if (BlockScratchDoubles(source, middle, blockSize) <= limit)
                 low = middle;
             else
                 high = middle - 1;
@@ -283,8 +317,9 @@ internal static class WindowCudaBlockCatalog
         return low;
     }
 
-    // Rows each thread evaluates. The median, the quantile and the window-accurate sources slide their state over a
-    // block of consecutive rows after adding the width - 1 rows before it, so a block of twice the width (at least
+    // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
+    // sources slide their state over a block of consecutive rows after adding the width - 1 rows before it, so a block of
+    // twice the width (at least
     // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. The
     // other sources evaluate one row per thread. The block size changes only the speed: every row's bits are those
     // of the sequential pass.
@@ -292,7 +327,9 @@ internal static class WindowCudaBlockCatalog
     {
         if (source >= FirstMaskedSource)
             return 1;
-        if (source is not (Median or Quantile or >= AccurateSum))
+        if (IsOrderStatistic(source))
+            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
+        if (source != DistanceCorrelation && source < AccurateSum)
             return 1;
         if (width is not { } planned)
             return 256;

@@ -1058,23 +1058,15 @@ public sealed class LaneWindowRouteTests
             runs[lane]?.Dispose();
     }
 
-    // The scratch of one 128-thread block of the form: the per-thread doubles of the planner (WindowCudaBlockCatalog.ScratchDoubles at source = opcode / 2; the catalog is internal, so the table is
-    // repeated here) times 4 bytes times the block size, as ResolveWindowLaunch computes blockBytes. The result is 0 for a source without scratch.
+    // The scratch of one 128-thread block of the form: the planner's per-thread elements (WindowCudaBlockCatalog.ScratchDoubles at
+    // source = opcode / 2; the catalog is internal) times 4 bytes times the block size, as ResolveWindowLaunch computes
+    // blockBytes. The result is 0 for a source without scratch.
     private static long BlockScratchBytes(Form form, int width)
     {
-        long w = width;
+        var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
+        var scratch = catalog.GetMethod("ScratchDoubles", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
         var source = MathBlockCudaDeviceModule.GetOperation(form.Identity).Opcode / 2;
-        var doubles = source switch
-        {
-            44 or 47 or 48 => w,
-            2 or 3 or 4 or 8 or 21 => w * 2,
-            22 => w * (w - 1),
-            15 => w * (w + 1),
-            53 or 54 => 118,
-            55 or 56 or 57 or 58 => 236,
-            _ => 0
-        };
-        return doubles * sizeof(float) * BlockSize;
+        return (long)scratch.Invoke(null, [source, (long)width])! * sizeof(float) * BlockSize;
     }
 
     private static string Sibling(string identity) => "window-valid." + identity["window.".Length..];

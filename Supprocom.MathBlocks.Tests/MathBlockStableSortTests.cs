@@ -165,7 +165,7 @@ public sealed class MathBlockStableSortTests
             index = source.IndexOf(InsertionShift, index + 1, StringComparison.Ordinal);
         }
 
-        Assert.Equal(["mathblocks_advanced_dispatch", "mathblocks_sort_copy_values", "mathblocks_window_sorted_rows"], owners);
+        Assert.Equal(["mathblocks_advanced_dispatch", "mathblocks_sort_copy_values"], owners);
     }
 
     /// <summary>Verifies the window scratch of the interquartile range holds the merge array and the pair forms keep theirs.</summary>
@@ -175,10 +175,11 @@ public sealed class MathBlockStableSortTests
         var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var scratch = catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         long Doubles(int source, long width) => (long)scratch.Invoke(null, [source, width])!;
-        Assert.Equal(192L, Doubles(3, 96));
+        // The order-statistic sources: a block's share of one group of rows, whatever the source.
+        Assert.Equal(412L, Doubles(3, 96));
         Assert.Equal(96L * 97L, Doubles(15, 96));
         Assert.Equal(96L * 95L, Doubles(22, 96));
-        Assert.Equal(96L, Doubles(47, 96));
+        Assert.Equal(412L, Doubles(47, 96));
     }
 
     /// <summary>

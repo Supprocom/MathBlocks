@@ -118,6 +118,13 @@ internal static class MathBlockWindowMaskedTestSupport
                     inputs[index] = MathBlockValue.BooleanVector(
                         offsets.Select(slot => sourceInputs[index].AsBooleanVector()[start + slot]).ToArray());
             }
+            if (string.Equals(source, "statistics.distance-correlation", StringComparison.Ordinal))
+            {
+                var (computed, value) = MathBlockWindowTestSupport.WindowAlone(source, inputs);
+                if (computed)
+                    (valid[end], values[end]) = (true, value);
+                continue;
+            }
             var result = operation.Evaluate(inputs);
             if (!result.IsValid)
                 continue;
