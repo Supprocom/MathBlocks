@@ -18,14 +18,15 @@ public sealed class MathBlockFormulaProfileDescriptor
         MathBlockOpenMathProfileDescriptor openMathProfile,
         IReadOnlyList<MathBlockFormulaOperationMapping> operations,
         IReadOnlyList<MathBlockFormulaProfileArtifact> artifacts,
-        string fingerprint)
+        string fingerprint,
+        string suffix)
     {
-        var suffix = openMathProfile.ProfileVersion;
+        var version = int.Parse(suffix, NumberStyles.None, CultureInfo.InvariantCulture);
         OpenMathProfile = openMathProfile;
         OpenMathVersion = MathBlockFormulaInterchange.OpenMathVersion;
         ContentMathMlVersion = MathBlockFormulaInterchange.ContentMathMlVersion;
         ProfileVersion = suffix;
-        ContentDictionaryBase = PublishedContentDictionaryBase(openMathProfile.Version);
+        ContentDictionaryBase = PublishedContentDictionaryBase(version);
         ContentDictionaryGroup = string.Concat(
             ContentDictionaryBase,
             "/mathblocks_formula_profile",
@@ -38,7 +39,7 @@ public sealed class MathBlockFormulaProfileDescriptor
             suffix,
             "+xml");
         FormulaDictionary = string.Concat("mathblocks_formula", suffix);
-        FormulaOperationDictionary = OperationDictionaryName(openMathProfile.Version);
+        FormulaOperationDictionary = OperationDictionaryName(version);
         FormulaValueDictionary = string.Concat("mathblocks_formula_values", suffix);
         AnnotationSymbol = string.Concat("profile", suffix);
         Operations = Array.AsReadOnly(MathBlockCollectionPrimitives.Copy(operations));
@@ -55,6 +56,13 @@ public sealed class MathBlockFormulaProfileDescriptor
             byOperation.Add(mapping.Operation, mapping);
             if (!bySymbol.TryAdd(mapping.Symbol, mapping.Operation))
             {
+                // A standard operator stands for one operation per operand kind; the symbol alone names the one on numbers, or the first.
+                if (mapping.Kind == MathBlockFormulaMappingKind.OfficialContentDictionary)
+                {
+                    if (mapping.Operation.Identifier.StartsWith("scalar.", StringComparison.Ordinal))
+                        bySymbol[mapping.Symbol] = mapping.Operation;
+                    continue;
+                }
                 throw new InvalidOperationException(
                     "The formula profile contains a duplicate operation symbol.");
             }

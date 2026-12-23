@@ -27,7 +27,7 @@ for (var index = 0; index < args.Length; index += 2)
             mathMlSampleOption = args[index + 1];
             break;
         case "--profile":
-            if (args[index + 1] is not ("1" or "2"))
+            if (args[index + 1] is not ("1" or "2" or "3"))
             {
                 Console.Error.WriteLine($"The formula profile version '{args[index + 1]}' is not supported.");
                 return 2;
@@ -85,7 +85,7 @@ Console.WriteLine(
 return 0;
 
 static MathBlockFormulaProfileDescriptor PublishedProfile(int version) =>
-    version == FormulaProfileArtifacts.FirstProfileVersion ? MathBlockFormulaInterchange.Profile : MathBlockFormulaInterchange.Profile2;
+    MathBlockFormulaInterchange.Profiles[version - FormulaProfileArtifacts.FirstProfileVersion];
 
 static MathBlockProgram CreateSampleProgram()
 {

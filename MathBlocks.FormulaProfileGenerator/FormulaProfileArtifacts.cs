@@ -10,11 +10,12 @@ namespace MathBlocks.FormulaProfileGenerator;
 internal static class FormulaProfileArtifacts
 {
     // The published profile versions.
-    internal const int FirstProfileVersion = 1, SecondProfileVersion = 2;
+    internal const int FirstProfileVersion = 1, SecondProfileVersion = 2, ThirdProfileVersion = 3;
 
     private const string ContentDictionaryNamespace = "http://www.openmath.org/OpenMathCD";
     private const string ContentDictionaryGroupNamespace = "http://www.openmath.org/OpenMathCDG";
     private const string MappingNamespacePrefix = "https://supprocom.github.io/MathBlocks/formula-mapping/";
+    private const string OfficialContentDictionaryBase = "http://www.openmath.org/cd";
     private const string PublishedBase =
         "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v";
 
@@ -26,6 +27,15 @@ internal static class FormulaProfileArtifacts
         ("relation1", "3"),
         ("rounding1", "3"),
         ("transc1", "3")
+    ];
+
+    // The dictionaries of the standard operators that Profile 3 adds.
+    private static readonly (string Name, string Version)[] ThirdProfileDictionaries =
+    [
+        ("linalg1", "3"),
+        ("minmax1", "3"),
+        ("s_data1", "3"),
+        ("set1", "3")
     ];
 
     /// <summary>Gets the operation mappings of a profile version at generation time.</summary>
@@ -48,8 +58,25 @@ internal static class FormulaProfileArtifacts
                     mapping.Symbol))
             ];
         }
+        if (version == ThirdProfileVersion)
+            return [.. Mappings(version, MathBlockCatalog.Standard.Operations).Select(WithStandardOperator)];
         ArgumentOutOfRangeException.ThrowIfNotEqual(version, SecondProfileVersion);
         return Mappings(version, MathBlockCatalog.Standard.Operations);
+    }
+
+    // Profile 3 writes the standard's operator for the operations of the table.
+    private static GeneratedMapping WithStandardOperator(GeneratedMapping mapping)
+    {
+        if (MathBlockFormulaStandardOperators.Find(mapping.Operation.Identifier) is not { } row)
+            return mapping;
+        return mapping with
+        {
+            Classification = row.IsStructured
+                ? MathBlockFormulaMappingClassification.CanonicalPatternMapping
+                : mapping.Classification,
+            Kind = MathBlockFormulaMappingKind.OfficialContentDictionary,
+            Symbol = new MathBlockFormulaSymbol(OfficialContentDictionaryBase, row.Dictionary, row.Name)
+        };
     }
 
     /// <summary>Maps operations for a profile version above 1 by the Profile 2 rule.</summary>
@@ -133,7 +160,8 @@ internal static class FormulaProfileArtifacts
                         string.Format(
                             CultureInfo.InvariantCulture,
                             "This attribution contains the canonical MathBlocks OpenMath Profile {0} program for the selected formula output.",
-                            suffix))
+                            // Formula Profile 3 carries the OpenMath Profile 2 program.
+                            version == ThirdProfileVersion ? "2" : suffix))
                 ])
         };
 
@@ -262,7 +290,10 @@ internal static class FormulaProfileArtifacts
                 writer.WriteEndElement();
             }
 
-            foreach (var (memberName, memberVersion) in OfficialDictionaries)
+            var official = string.Equals(context.Version, "3", StringComparison.Ordinal)
+                ? OfficialDictionaries.Concat(ThirdProfileDictionaries)
+                : OfficialDictionaries;
+            foreach (var (memberName, memberVersion) in official)
             {
                 writer.WriteStartElement("CDGroupMember", ContentDictionaryGroupNamespace);
                 WriteElement(writer, ContentDictionaryGroupNamespace, "CDName", memberName);
@@ -373,6 +404,10 @@ internal static class FormulaProfileArtifacts
                 "2026-11-02",
                 "2031-11-02",
                 "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.6.0 standard catalog."),
+            ThirdProfileVersion => new(
+                "2026-12-28",
+                "2031-12-28",
+                "This content dictionary provides exact extension symbols for every operation in the MathBlocks 0.7.7 standard catalog."),
             _ => throw new ArgumentOutOfRangeException(nameof(version))
         };
     }

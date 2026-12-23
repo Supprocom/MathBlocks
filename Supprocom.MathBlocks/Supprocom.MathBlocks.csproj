@@ -62,6 +62,9 @@
     <None Include="..\formula\v2\**\*"
           Pack="true"
           PackagePath="formula/v2/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\formula\v3\**\*"
+          Pack="true"
+          PackagePath="formula/v3/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\openmath\v1\mathblocks_operations1.ocd"
                       LogicalName="Supprocom.MathBlocks.OpenMath.v1.mathblocks_operations1.ocd" />
     <EmbeddedResource Include="..\openmath\v1\mathblocks_profile1.cdg"
@@ -94,6 +97,8 @@
                       LogicalName="Supprocom.MathBlocks.OpenMath.v2.README.md" />
     <EmbeddedResource Include="..\formula\v2\*.*"
                       LogicalName="Supprocom.MathBlocks.Formula.v2.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\formula\v3\*.*"
+                      LogicalName="Supprocom.MathBlocks.Formula.v3.%(Filename)%(Extension)" />
     <AssemblyMetadata Include="RepositoryCommit" Value="$(RepositoryCommit)" Condition="'$(RepositoryCommit)' != ''" />
     <AssemblyMetadata Include="RepositoryBranch" Value="$(RepositoryBranch)" Condition="'$(RepositoryBranch)' != ''" />
   </ItemGroup>

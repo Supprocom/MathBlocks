@@ -42,16 +42,25 @@ public static partial class MathBlockFormulaInterchange
         new(CreateProfile1);
     private static readonly Lazy<MathBlockFormulaProfileDescriptor> Profile2State =
         new(CreateProfile2);
+    private static readonly Lazy<MathBlockFormulaProfileDescriptor> Profile3State =
+        new(CreateProfile3);
+    // Profile 3 covers the operations of Profile 2, so an export without a profile never chooses it.
     private static readonly Lazy<MathBlockFormulaProfileDescriptor>[] PublishedProfiles =
-        [Profile1State, Profile2State];
+        [Profile1State, Profile2State, Profile3State];
     private static readonly Lazy<IReadOnlyList<MathBlockFormulaProfileDescriptor>> ProfileList =
-        new(() => Array.AsReadOnly(new[] { Profile1State.Value, Profile2State.Value }));
+        new(() => Array.AsReadOnly(new[] { Profile1State.Value, Profile2State.Value, Profile3State.Value }));
 
     /// <summary>Gets the immutable, total Formula Interchange Profile 1 descriptor.</summary>
     public static MathBlockFormulaProfileDescriptor Profile => Profile1State.Value;
 
     /// <summary>Gets the immutable, total Formula Interchange Profile 2 descriptor.</summary>
     public static MathBlockFormulaProfileDescriptor Profile2 => Profile2State.Value;
+
+    /// <summary>
+    /// Gets the immutable, total Formula Interchange Profile 3 descriptor, which writes the standard's operator wherever it means exactly
+    /// the same as the operation.
+    /// </summary>
+    public static MathBlockFormulaProfileDescriptor Profile3 => Profile3State.Value;
 
     /// <summary>Gets every supported Formula Interchange profile in ascending version order.</summary>
     public static IReadOnlyList<MathBlockFormulaProfileDescriptor> Profiles => ProfileList.Value;
@@ -163,13 +172,33 @@ public static partial class MathBlockFormulaInterchange
         return profile;
     }
 
+    private static MathBlockFormulaProfileDescriptor CreateProfile3()
+    {
+        FormulaArtifactAuthority[] authority =
+        [
+            new("mathblocks_formula3.ocd", 867, "3DA69A989B6EDD0395790B584225EEEA7798ADA18F67CE8FA5D6859AD044D8AC", true),
+            new("mathblocks_formula_mappings3.xml", 186980, "71361A7601779C22EBFA943B3444F6BA87958930D0134DF5B84A9737B98C7BEA", true),
+            new("mathblocks_formula_mappings3.rnc", 807, "05CF240FC20468B5F07C0F5898472447258CA359849D8BE44BC6D9AEF0D4A293", true),
+            new("mathblocks_formula_mathml3.rnc", 968, "B0047C8DF435248FC8889E1569ECF403C166A3AFEF42EA4BD166072DE8A094DE", true),
+            new("mathblocks_formula_openmath3.rnc", 1325, "4B8265C7C81EF0A8E02B553DC24AFAE1B3DE974D467815750AA7C4EC610AC7A9", true),
+            new("mathblocks_formula_operations3.ocd", 181249, "DF928BED1D425A4E47518E995FA27F4C9374FC7731927D440A5FE7B655AE7942", true),
+            new("mathblocks_formula_profile3.cdg", 2750, "58DDCF32457C183B234191AD5304446EA6B059523EFE11EB2C2F102C7571CF76", true),
+            new("mathblocks_formula_values3.ocd", 2891, "0CCE8B07C4EB4DA3FA10DA20DC3D230CA2C274047DD0317FAD0CDC5BB055214D", true),
+            new("README.md", 2066, "124B65CF0B48857C222A57C0823B9EFD2536D10F33F2ACFDC883B0E13001B773", false)
+        ];
+        return CreateProfile(MathBlockOpenMath.Profile2, CreateArtifacts(3, authority), 3);
+    }
+
     // The mapping of each operation follows the OpenMath profile's operation order. The
     // fingerprint binds the profile version and every ordered mapping.
     private static MathBlockFormulaProfileDescriptor CreateProfile(
         MathBlockOpenMathProfileDescriptor openMathProfile,
-        IReadOnlyList<MathBlockFormulaProfileArtifact> artifacts)
+        IReadOnlyList<MathBlockFormulaProfileArtifact> artifacts,
+        int? formulaVersion = null)
     {
-        var version = openMathProfile.Version;
+        var version = formulaVersion ?? openMathProfile.Version;
+        var suffix = version.ToString(CultureInfo.InvariantCulture);
+        var standardOperators = version > MathBlockOpenMath.Profile2.Version;
         var contentDictionaryBase = MathBlockFormulaProfileDescriptor.PublishedContentDictionaryBase(version);
         var operationDictionary = MathBlockFormulaProfileDescriptor.OperationDictionaryName(version);
         var catalog = openMathProfile.Operations;
@@ -177,7 +206,7 @@ public static partial class MathBlockFormulaInterchange
         var fingerprintSource = new StringBuilder();
         fingerprintSource
             .Append("mathblocks-formula-profile-")
-            .Append(openMathProfile.ProfileVersion)
+            .Append(suffix)
             .Append('\n');
 
         for (var index = 0; index < catalog.Count; index++)
@@ -188,9 +217,17 @@ public static partial class MathBlockFormulaInterchange
                 contentDictionaryBase,
                 operationDictionary,
                 out var kind);
+            var classification = MathBlockFormulaMappingClassification.DirectMapping;
+            if (standardOperators && MathBlockFormulaStandardOperators.Find(operation.Identifier) is { } row)
+            {
+                kind = MathBlockFormulaMappingKind.OfficialContentDictionary;
+                symbol = new MathBlockFormulaSymbol(OfficialContentDictionaryBase, row.Dictionary, row.Name);
+                if (row.IsStructured)
+                    classification = MathBlockFormulaMappingClassification.CanonicalPatternMapping;
+            }
             var mapping = new MathBlockFormulaOperationMapping(
                 operation,
-                MathBlockFormulaMappingClassification.DirectMapping,
+                classification,
                 kind,
                 symbol);
             mappings[index] = mapping;
@@ -210,7 +247,8 @@ public static partial class MathBlockFormulaInterchange
             openMathProfile,
             mappings,
             artifacts,
-            fingerprint);
+            fingerprint,
+            suffix);
     }
 
     private static MathBlockFormulaProfileArtifact[] CreateArtifacts(

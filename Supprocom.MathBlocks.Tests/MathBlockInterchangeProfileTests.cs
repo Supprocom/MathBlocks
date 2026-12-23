@@ -137,7 +137,16 @@ public sealed class MathBlockInterchangeProfileTests
         Assert.Equal("application/vnd.supprocom.mathblocks.openmath-profile2+xml", formula.ExactAnnotationMediaType);
         Assert.Equal(MathBlockFormulaInterchange.ExactAnnotationMediaType, MathBlockFormulaInterchange.Profile.ExactAnnotationMediaType);
         Assert.Equal(standard.Count, formula.Operations.Count);
-        Assert.Equal([MathBlockFormulaInterchange.Profile, formula], MathBlockFormulaInterchange.Profiles);
+        Assert.Equal(
+            [MathBlockFormulaInterchange.Profile, formula, MathBlockFormulaInterchange.Profile3],
+            MathBlockFormulaInterchange.Profiles);
+        var third = FormulaProfileArtifacts.Mappings(3);
+        foreach (var artifact in FormulaProfileArtifacts.Create(3, third))
+            AssertLockedArtifact(MathBlockFormulaInterchange.Profile3.Artifacts, "formula", 3, artifact.Name, artifact.Content);
+        Assert.Equal(MathBlockFormulaInterchange.Profile3.Fingerprint, FormulaProfileArtifacts.Fingerprint(3, third));
+        Assert.Equal(
+            MathBlockFormulaInterchange.Profile3.Operations.Select(mapping => (mapping.Identity, mapping.Kind, mapping.Symbol)),
+            third.Select(mapping => (mapping.Operation.Identity, mapping.Kind, mapping.Symbol)));
         for (var index = 0; index < standard.Count; index++)
         {
             var mapping = formula.Operations[index];

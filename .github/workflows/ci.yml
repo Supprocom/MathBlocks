@@ -403,12 +403,18 @@ jobs:
             --output "$env:FORMULA_EVIDENCE/generated-profile2" `
             --openmath-sample "$env:FORMULA_EVIDENCE/sample2.openmath.xml" `
             --mathml-sample "$env:FORMULA_EVIDENCE/sample2.mathml"
+          dotnet $generator `
+            --profile 3 `
+            --output "$env:FORMULA_EVIDENCE/generated-profile3" `
+            --openmath-sample "$env:FORMULA_EVIDENCE/sample3.openmath.xml" `
+            --mathml-sample "$env:FORMULA_EVIDENCE/sample3.mathml"
 
       - name: Verify generated formula profile artifacts
         shell: pwsh
         run: |
           foreach ($profile in @(@{ Generated = 'generated-profile'; Tracked = 'formula/v1' },
-                                 @{ Generated = 'generated-profile2'; Tracked = 'formula/v2' })) {
+                                 @{ Generated = 'generated-profile2'; Tracked = 'formula/v2' },
+                                 @{ Generated = 'generated-profile3'; Tracked = 'formula/v3' })) {
               $generatedRoot = Join-Path $env:FORMULA_EVIDENCE $profile.Generated
               $generatedFiles = @(Get-ChildItem $generatedRoot -File | Sort-Object Name)
               if ($generatedFiles.Count -ne 5) {
@@ -523,6 +529,25 @@ jobs:
             xmllint --c14n11 "$FORMULA_EVIDENCE/$document" > "$FORMULA_EVIDENCE/$document.c14n11"
             cmp "$FORMULA_EVIDENCE/$document" "$FORMULA_EVIDENCE/$document.c14n11"
           done
+          for document in formula/v3/*.ocd; do
+            jing -c "$schema_root/omcd2.rnc" "$document"
+          done
+          jing -c "$schema_root/omcdgroup2.rnc" formula/v3/mathblocks_formula_profile3.cdg
+          jing -c "$schema_root/openmath2.rnc" "$FORMULA_EVIDENCE/sample3.openmath.xml"
+          jing -c formula/v3/mathblocks_formula_openmath3.rnc "$FORMULA_EVIDENCE/sample3.openmath.xml"
+          jing "$FORMULA_EVIDENCE/w3c-mathml3/mathml3/mathml3.rng" \
+            "$FORMULA_EVIDENCE/sample3.mathml"
+          jing -c formula/v3/mathblocks_formula_mathml3.rnc "$FORMULA_EVIDENCE/sample3.mathml"
+          jing -c formula/v3/mathblocks_formula_mappings3.rnc \
+            formula/v3/mathblocks_formula_mappings3.xml
+          xmllint --noout formula/v3/mathblocks_formula_mappings3.xml
+          count3="$(grep -c '<operation ' formula/v3/mathblocks_formula_mappings3.xml)"
+          test "$(grep -cE 'classification="(direct|canonical-pattern)-mapping"' formula/v3/mathblocks_formula_mappings3.xml)" -eq "$count3"
+          grep -F "count=\"$count3\"" formula/v3/mathblocks_formula_mappings3.xml
+          for document in sample3.openmath.xml sample3.mathml; do
+            xmllint --c14n11 "$FORMULA_EVIDENCE/$document" > "$FORMULA_EVIDENCE/$document.c14n11"
+            cmp "$FORMULA_EVIDENCE/$document" "$FORMULA_EVIDENCE/$document.c14n11"
+          done
 
       - name: Restore the exact package candidate
         run: >-
@@ -597,11 +622,21 @@ jobs:
             formula/v2/mathblocks_formula_openmath2.rnc \
             formula/v2/mathblocks_formula_operations2.ocd \
             formula/v2/mathblocks_formula_profile2.cdg \
-            formula/v2/mathblocks_formula_values2.ocd; do
+            formula/v2/mathblocks_formula_values2.ocd \
+            formula/v3/README.md \
+            formula/v3/mathblocks_formula3.ocd \
+            formula/v3/mathblocks_formula_mappings3.rnc \
+            formula/v3/mathblocks_formula_mappings3.xml \
+            formula/v3/mathblocks_formula_mathml3.rnc \
+            formula/v3/mathblocks_formula_openmath3.rnc \
+            formula/v3/mathblocks_formula_operations3.ocd \
+            formula/v3/mathblocks_formula_profile3.cdg \
+            formula/v3/mathblocks_formula_values3.ocd; do
             grep -Fx "$required" "$PACKAGE_EVIDENCE/nupkg-contents.txt"
           done
           test "$(grep -c '^openmath/v2/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 7
           test "$(grep -c '^formula/v2/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 9
+          test "$(grep -c '^formula/v3/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 9
           unzip -p "$nupkg" README.md > "$PACKAGE_EVIDENCE/README.md"
           cmp README.md "$PACKAGE_EVIDENCE/README.md"
 
@@ -712,11 +747,13 @@ jobs:
             'Supprocom.MathBlocks/Notation/MathBlockFormulaInterchange.Profile.cs'
           $authoritySource = Get-Content $authorityPath -Raw
           $profile2Start = $authoritySource.IndexOf('CreateProfile2()', [StringComparison]::Ordinal)
-          if ($profile2Start -lt 0) {
-              throw 'The embedded formula Profile 2 authority is missing.'
+          $profile3Start = $authoritySource.IndexOf('CreateProfile3()', [StringComparison]::Ordinal)
+          if ($profile2Start -lt 0 -or $profile3Start -lt $profile2Start) {
+              throw 'The embedded formula Profile 2 or 3 authority is missing.'
           }
           foreach ($profile in @(@{ Root = 'formula/v1'; Count = 9; Source = $authoritySource.Substring(0, $profile2Start) },
-                                 @{ Root = 'formula/v2'; Count = 9; Source = $authoritySource.Substring($profile2Start) })) {
+                                 @{ Root = 'formula/v2'; Count = 9; Source = $authoritySource.Substring($profile2Start, $profile3Start - $profile2Start) },
+                                 @{ Root = 'formula/v3'; Count = 9; Source = $authoritySource.Substring($profile3Start) })) {
           $matches = [regex]::Matches(
             $profile.Source,
             'new\("(?<name>[^\"]+)", (?<length>[0-9]+), "(?<sha>[0-9A-F]{64})", (?:true|false)\)')

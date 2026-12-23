@@ -14,6 +14,7 @@ static Supprocom.MathBlocks.MathBlockFormulaInterchange.Export(Supprocom.MathBlo
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.ExportUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> byte[]!
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.GetUtf8ByteCount(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile) -> int
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile2.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
+static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profile3.get -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.Profiles.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!>!
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.SelectProfile(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName) -> Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor!
 static Supprocom.MathBlocks.MathBlockFormulaInterchange.TryWriteUtf8(Supprocom.MathBlocks.MathBlockProgram! program, string! outputName, Supprocom.MathBlocks.MathBlockFormulaFormat format, Supprocom.MathBlocks.MathBlockFormulaProfileDescriptor! profile, System.Span<byte> destination, out int bytesWritten) -> bool

@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Supprocom.MathBlocks\Notation\MathBlockFormulaStandardOperators.cs" Link="MathBlockFormulaStandardOperators.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Supprocom.MathBlocks\Supprocom.MathBlocks.csproj" />
   </ItemGroup>
 

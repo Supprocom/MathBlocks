@@ -275,6 +275,18 @@ of the formula, and `SelectProfile` returns it. A Profile 2 document uses the
 names ending in 2 where this guide shows names ending in 1. The rest of this
 section describes Profile 1.
 
+### Profile 3: the standard's operators
+
+Profile 3 (`MathBlockFormulaInterchange.Profile3`) holds the same operations as
+Profile 2 and writes a standard operator wherever it means exactly the same as
+the operation, so that other software reads the export: `plus`, `minus`,
+`times`, `divide` and `power` on vectors (element by element) and matrices,
+`abs`, `root`, `ln`, `exp`, `log`, `max`, `min`, `scalarproduct`,
+`outerproduct`, `determinant`, `transpose`, `mean`, `median`, `sdev`,
+`variance` and `moment`. Every other operation keeps its own name. Ask for it
+with the export overload that takes a profile; without one, the export does not
+choose it. The import reads all three profiles without being told which.
+
 `MathBlockFormulaInterchange.Profile.Operations` contains exactly 337 entries
 in standard-catalog order. Every entry has an explicit mapping classification:
 

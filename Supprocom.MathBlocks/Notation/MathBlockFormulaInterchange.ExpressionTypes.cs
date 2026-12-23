@@ -126,27 +126,25 @@ public static partial class MathBlockFormulaInterchange
             return ApplyElement(state, symbol, operation, 1, operands);
         }
 
+        // The operators whose meaning on these operands is one operation come from the table that the export uses too.
+        if (FindArrayOperation(symbol, kinds) is var (row, swapped))
+        {
+            int[] operands = swapped ? [inputs[1], inputs[0]] : [inputs[0], .. inputs[1..]];
+            node = ApplyRow(state, symbol, row, operands);
+            return true;
+        }
+
         switch (identifier)
         {
             case "scalar.add":
-                node = (first, second) switch
-                {
-                    (vector, vector) => Guarded("vector.add", inputs[0], inputs[1]),
-                    (matrix, matrix) => Guarded("matrix.add", inputs[0], inputs[1]),
-                    (vector, scalar) => Guarded("vector.add-scalar", inputs[0], inputs[1]),
-                    (scalar, vector) => Guarded("vector.add-scalar", inputs[1], inputs[0]),
-                    _ => throw Refuse(symbol, state, inputs, "a sum takes numbers and vectors, or two matrices of one shape.")
-                };
-                return true;
+                throw Refuse(symbol, state, inputs, "a sum takes numbers and vectors, or two matrices of one shape.");
             case "scalar.subtract":
-                node = (first, second) switch
-                {
-                    (vector, vector) => Guarded("vector.subtract", inputs[0], inputs[1]),
-                    (matrix, matrix) => Guarded("matrix.subtract", inputs[0], inputs[1]),
-                    (vector, scalar) => Guarded("vector.add-scalar", inputs[0], Negated(state, symbol, inputs[1])),
-                    (scalar, vector) => Guarded("vector.add-scalar", Guarded("vector.scale", inputs[1], Number(state, -1f)), inputs[0]),
-                    _ => throw Refuse(symbol, state, inputs, "a difference takes numbers and vectors, or two matrices of one shape.")
-                };
+                if (first == vector && second == scalar)
+                    node = Guarded("vector.add-scalar", inputs[0], Negated(state, symbol, inputs[1]));
+                else if (first == scalar && second == vector)
+                    node = Guarded("vector.add-scalar", Guarded("vector.scale", inputs[1], Number(state, -1f)), inputs[0]);
+                else
+                    throw Refuse(symbol, state, inputs, "a difference takes numbers and vectors, or two matrices of one shape.");
                 return true;
             case "scalar.negate":
                 node = Guarded(first == vector ? "vector.scale" : "matrix.scale", inputs[0], Number(state, -1f));
@@ -154,30 +152,12 @@ public static partial class MathBlockFormulaInterchange
                     state.KeepShape(inputs[0], node);
                 return true;
             case "scalar.multiply":
-                node = (first, second) switch
-                {
-                    (scalar, vector) => Guarded("vector.scale", inputs[1], inputs[0]),
-                    (vector, scalar) => Guarded("vector.scale", inputs[0], inputs[1]),
-                    (scalar, matrix) => Guarded("matrix.scale", inputs[1], inputs[0]),
-                    (matrix, scalar) => Guarded("matrix.scale", inputs[0], inputs[1]),
-                    (matrix, matrix) => Guarded("matrix.multiply", inputs[0], inputs[1]),
-                    (matrix, vector) => Guarded("matrix.multiply-vector", inputs[0], inputs[1]),
-                    // Element by element; the scalar product is the operator scalarproduct.
-                    (vector, vector) => Guarded("vector.multiply", inputs[0], inputs[1]),
-                    (vector, matrix) => throw Refuse(symbol, state, inputs,
-                        "a vector counts as a matrix with one column; write transpose of the vector for a row vector."),
-                    _ => throw Refuse(symbol, state, inputs, "no product is defined for these types.")
-                };
-                if (first == scalar && second == matrix)
-                    state.KeepShape(inputs[1], node);
-                else if (first == matrix && second == scalar)
-                    state.KeepShape(inputs[0], node);
-                return true;
+                throw Refuse(symbol, state, inputs,
+                    "a vector counts as a matrix with one column; write transpose of the vector for a row vector.");
             case "scalar.divide":
-                if (second == vector && first is scalar or vector)
+                if (first == scalar && second == vector)
                 {
-                    var dividend = first == scalar ? Repeated(state, inputs[0], inputs[1]) : inputs[0];
-                    node = ApplyElement(state, symbol, "vector.divide", 1, dividend, OneWhereNotChosen(state, inputs[1]));
+                    node = ApplyElement(state, symbol, "vector.divide", 1, Repeated(state, inputs[0], inputs[1]), OneWhereNotChosen(state, inputs[1]));
                     return true;
                 }
                 if (second != scalar)
@@ -185,28 +165,12 @@ public static partial class MathBlockFormulaInterchange
                 node = ApplyElementwise(state, symbol, identifier, inputs);
                 return true;
             case "scalar.power":
-                if (second == vector && first is scalar or vector)
-                {
-                    var bases = first == scalar ? Repeated(state, inputs[0], inputs[1]) : inputs[0];
-                    node = ApplyElementwise(state, symbol, identifier, [bases, inputs[1]]);
-                    return true;
-                }
-                if (second != scalar || first is not (vector or matrix))
+                if (first == scalar && second == vector)
+                    node = ApplyElementwise(state, symbol, identifier, [Repeated(state, inputs[0], inputs[1]), inputs[1]]);
+                else if (first == vector && second is scalar or vector)
+                    node = ApplyElementwise(state, symbol, identifier, inputs);
+                else
                     throw Refuse(symbol, state, inputs, "a power takes a number or a vector as its exponent; a matrix takes a whole number.");
-                if (first == vector)
-                {
-                    node = state.Builder.TypeOf(inputs[0]).Unit == default && state.Builder.TypeOf(inputs[1]).Unit == default
-                        ? ApplyElement(state, symbol, "vector.power", 1, OneWhereNotChosen(state, inputs[0]), Guard(state, symbol, "vector.power", [inputs[1]])[0])
-                        : ApplyElementwise(state, symbol, identifier, inputs);
-                    return true;
-                }
-                if (state.TryGetConstant(inputs[1], out var exponent) && exponent.AsScalar() is var written &&
-                    (written < 0f || written != MathF.Truncate(written)))
-                {
-                    throw Refuse(symbol, state, inputs, "the exponent of a matrix has to be a whole number that is not negative.");
-                }
-                node = Guarded("matrix.integer-power", inputs[0], inputs[1]);
-                state.KeepShape(inputs[0], node);
                 return true;
             case "scalar.equal":
             case "scalar.not-equal":
@@ -279,6 +243,65 @@ public static partial class MathBlockFormulaInterchange
         var scaled = state.Builder.Apply("vector.scale", 1, vector, indicator);
         var fill = state.Builder.Apply("scalar.subtract", 1, Number(state, 1f), indicator);
         return state.Builder.Apply("vector.add-scalar", 1, scaled, fill);
+    }
+
+    // The row of the table for the operator and the kinds; a number first with a vector or matrix uses the row with the number second.
+    private static (MathBlockFormulaStandardOperators.Row Row, bool Swapped)? FindArrayOperation(
+        MathBlockFormulaSymbol symbol,
+        MathBlockValueKind[] kinds)
+    {
+        var operands = string.Concat(kinds.Select(KindLetter));
+        if (MathBlockFormulaStandardOperators.Find(symbol.Dictionary, symbol.Name, operands) is { } row)
+            return (row, false);
+        if (operands is "SV" or "SM" && symbol.Name is "plus" or "times" &&
+            MathBlockFormulaStandardOperators.Find(symbol.Dictionary, symbol.Name, operands is "SV" ? "VS" : "MS") is { } swapped)
+        {
+            return (swapped, true);
+        }
+        return null;
+    }
+
+    private static string KindLetter(MathBlockValueKind kind) => kind switch
+    {
+        MathBlockValueKind.Scalar => "S",
+        MathBlockValueKind.Vector => "V",
+        MathBlockValueKind.Matrix => "M",
+        _ => "?"
+    };
+
+    private static int ApplyRow(
+        VisibleExpressionState state,
+        MathBlockFormulaSymbol symbol,
+        MathBlockFormulaStandardOperators.Row row,
+        int[] operands)
+    {
+        var identifier = row.Operation;
+        switch (identifier)
+        {
+            // A value of a piece that is not chosen is 1 where 0 would be outside the domain.
+            case "vector.divide":
+                return ApplyElement(state, symbol, identifier, 1, Guard(state, symbol, identifier, [operands[0]])[0], OneWhereNotChosen(state, operands[1]));
+            case "vector.natural-logarithm":
+                return ApplyElement(state, symbol, identifier, 1, OneWhereNotChosen(state, operands[0]));
+            case "vector.power":
+                // The operation takes plain numbers; with units each element is raised by the elementwise operation.
+                return state.Builder.TypeOf(operands[0]).Unit == default && state.Builder.TypeOf(operands[1]).Unit == default
+                    ? ApplyElement(state, symbol, identifier, 1, OneWhereNotChosen(state, operands[0]), Guard(state, symbol, identifier, [operands[1]])[0])
+                    : ApplyElementwise(state, symbol, "scalar.power", operands);
+            case "matrix.integer-power":
+                if (state.TryGetConstant(operands[1], out var exponent) && exponent.AsScalar() is var written &&
+                    (written < 0f || written != MathF.Truncate(written)))
+                {
+                    throw Refuse(symbol, state, operands, "the exponent of a matrix has to be a whole number that is not negative.");
+                }
+                break;
+            default:
+                break;
+        }
+        var node = ApplyElement(state, symbol, identifier, 1, Guard(state, symbol, identifier, operands));
+        if (row.Operands is "MS" or "MM" && identifier is not ("matrix.multiply"))
+            state.KeepShape(operands[0], node);
+        return node;
     }
 
     /// <summary>A scalar operation on each element of a vector or a matrix; the first operand is the array.</summary>
