@@ -97,7 +97,7 @@ public sealed partial class MathBlocksCUDAProgram
     }
 
     // A window kernel runs GridX blocks of the block size over the rows, one row or one block of rows per thread
-    // (WindowCudaBlockCatalog.RowsPerThread). Each thread owns ScratchCapacity values for the planned width, so
+    // (WindowCudaBlockCatalog.PlannedRowsPerThread). Each thread owns ScratchCapacity values for the planned width, so
     // ScratchBytes = ScratchCapacity * ElementBytes * threads (4 in Single, 8 in Double). The width is the exact width input (a constant or prototype);
     // without one, the series length bounds the width of the O(w) sources. The grid is the smaller of the blocks
     // the rows need (WantedBlocks), MaximumGridX, and the blocks whose slices fit the scratch budget, and at least one
@@ -132,7 +132,7 @@ public sealed partial class MathBlocksCUDAProgram
             width = rows;
         }
         var blockSize = (long)options.BlockSize;
-        var rowsPerThread = WindowCudaBlockCatalog.RowsPerThread(source, plannedWidth);
+        var rowsPerThread = WindowCudaBlockCatalog.PlannedRowsPerThread(source, plannedWidth, rows);
         var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
         var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
         var rowBlocks = wantedBlocks;

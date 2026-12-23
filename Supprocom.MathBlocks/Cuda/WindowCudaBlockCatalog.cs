@@ -325,10 +325,7 @@ internal static class WindowCudaBlockCatalog
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
     // sources slide their state over a block of consecutive rows after adding the width - 1 rows before it, so a block of
     // twice the width (at least
-    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. Distance
-    // correlation takes a quarter of the width (at least 32 rows): its time is one thread's run, so shorter runs, which
-    // are more threads, finish sooner, although the first window, half of width^2 pairs, is then up to two thirds of the
-    // about 3 width^2 / 4 steps of the run's rows. The
+    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. The
     // other sources evaluate one row per thread. The block size changes only the speed: every row's bits are those
     // of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
@@ -343,20 +340,35 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source is DistanceCorrelation)
-        {
-            // UGG override: UGG7001
-            // Why: the run only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
-            return width is not { } distanceWidth ? 256 : distanceWidth < 128 ? 32 : distanceWidth / 4;
-        }
-
-        if (source is not (Pseudomedian or >= AccurateSum))
+        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
         // UGG override: UGG7001
         // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
         return planned * 2 < 32 ? 32 : planned * 2;
+    }
+
+    // The threads a launch of the sources below shares its series over: 32 blocks of 128. On a device with 38
+    // multiprocessors, the order statistics and distance correlation were fastest at about one block each.
+    // UGG override: UGG7001
+    // Why: the number only sets how many consecutive rows one thread takes, so it changes speed and no result bit.
+    private const long SharedThreads = 4096;
+
+    // The series shared over SharedThreads, held between lower and upper rows per thread.
+    internal static long SharedRows(long rows, long lower, long upper) => Math.Clamp(rows / SharedThreads, lower, Math.Max(lower, upper));
+
+    // The rows per thread of a launch over rows rows. A short series takes short runs, so that more threads work at once; a
+    // long one takes long runs, up to RowsPerThread for the order statistics and twice the width for distance correlation,
+    // whose thread first builds its window from all pairs.
+    internal static long PlannedRowsPerThread(int source, long? width, long rows)
+    {
+        var upper = RowsPerThread(source, width);
+        if (IsOrderStatistic(UnmaskedSource(source)))
+            return SharedRows(rows, Math.Max(16L, (4L * (width ?? 0L)) / BlockSize), upper);
+        if (source is DistanceCorrelation && width is { } planned && planned > 0)
+            return SharedRows(rows, Math.Min(planned, Math.Max(32L, planned / 4)), 2 * planned);
+        return upper;
     }
 
     // Theil-Sen needs w^2 scratch per thread, so its plan needs the width itself rather
