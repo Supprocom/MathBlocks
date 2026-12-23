@@ -105,48 +105,21 @@ internal static class MathBlockWindowRemainingKernels
         }
     }
 
-    // 8-15. Paired linear and weighted statistical window forms (all 8 non-held-out):
-    // population-covariance, sample-covariance, pearson-correlation, linear-r-squared, linear-slope, linear-intercept,
-    // weighted-mean, weighted-population-variance.
+    // 8-15. The weighted window forms; the paired linear ones are MathBlockWindowReductionKernel.
     internal sealed class PairedLinearStatistic(PairedLinearStatistic.Form form)
         : MathBlockWindowPairSliceKernel
     {
         internal enum Form
         {
-            PopulationCovariance,
-            SampleCovariance,
-            PearsonCorrelation,
-            LinearRSquared,
-            LinearSlope,
-            LinearIntercept,
             WeightedMean,
             WeightedPopulationVariance
         }
 
         protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) => form switch
         {
-            Form.PopulationCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right),
-            Form.SampleCovariance => MathBlockStatistics.PopulationCovarianceSpan(left, right) * left.Length / (left.Length - 1f),
-            Form.PearsonCorrelation => MathBlockStatistics.PearsonCorrelationSpan(left, right),
-            Form.LinearRSquared => LinearRSquaredSpan(left, right),
-            Form.LinearSlope => MathBlockStatistics.LinearSlopeSpan(left, right),
-            Form.LinearIntercept => MathBlockStatistics.LinearInterceptSpan(left, right),
             Form.WeightedMean => MathBlockVectorMath.DotSpan(left, right, MathBlockWindowScratch.Products(left.Length)) / MathBlockVectorMath.SumSpan(right),
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
-
-        private static float LinearRSquaredSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
-        {
-            var correlation = MathBlockStatistics.PearsonCorrelationSpan(left, right);
-            return correlation * correlation;
-        }
-    }
-
-    // 16-17. window.statistics.population-variance and window.statistics.sample-variance.
-    internal sealed class Variance(bool sample) : MathBlockWindowSliceKernel
-    {
-        protected override float Evaluate(ReadOnlySpan<float> window) =>
-            sample ? MathBlockStatistics.SampleVarianceSpan(window) : MathBlockStatistics.PopulationVarianceSpan(window);
     }
 
     // 19. window.path.longest-true-run (BooleanVector series).

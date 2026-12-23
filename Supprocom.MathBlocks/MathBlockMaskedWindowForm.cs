@@ -13,6 +13,8 @@ namespace Supprocom.MathBlocks;
 // with a MathBlockWindowPresentKernel does not gather either: its kernel walks the presence, with the same bits.
 // Median, quantile, interquartile range and median absolute deviation do not gather either: the present values enter and
 // leave the set of ranks of the unmasked rows (MathBlockOrderRows), with the bits of the gather path on every row.
+// Sum, mean, the variances, standard deviations, covariances, correlation and regressions walk the presence in the plain
+// form's own kernel (MathBlockWindowReductionKernel), with the bits of the gather path on every row.
 internal sealed class MathBlockMaskedWindowForm
 {
     private readonly MathBlockWindowForm lifted;
@@ -173,6 +175,14 @@ internal sealed class MathBlockMaskedWindowForm
 
         if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
             RunPresentInto(kernel, inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm, output);
+        else if (lifted.Kernel is MathBlockWindowReductionKernel reduction)
+        {
+            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
+            reduction.RunPresent(
+                inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm ? default : output[..count], rowValid);
+            for (var row = 0; row < rowValid.Length; row++)
+                output[row] = rowValid[row] ? 1f : 0f;
+        }
         else if (slides)
             RunSlidingInto(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, validityForm, output);
         else if (orderKind >= 0)
@@ -621,6 +631,13 @@ internal sealed class MathBlockMaskedWindowForm
         {
             var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
             kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts, width, maxMissing, fill, values, valid);
+        }
+        else if (slide && lifted.Kernel is MathBlockWindowReductionKernel reduction)
+        {
+            var series = new MathBlockValue[seriesCount];
+            for (var index = 0; index < seriesCount; index++)
+                series[index] = inputs[index];
+            reduction.RunPresent(series, presenceInts, width, maxMissing, fill, values, valid);
         }
         else if (slide && slides)
             RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);

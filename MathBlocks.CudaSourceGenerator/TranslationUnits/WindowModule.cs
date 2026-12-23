@@ -33,6 +33,18 @@ internal static unsafe class WindowModule
     }
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_shift(float value, int exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_statistics_scale_exponent(float scale) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_statistics_correlation_value(float covariance, float left_variance, float right_variance) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_compensated_absolute_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -317,6 +329,160 @@ internal static unsafe class WindowModule
         return sum + correction;
     }
 
+    // The window sources whose masked forms walk the window with the presence: sum, mean, the variances, standard deviations,
+    // covariances, correlation and regressions. An absent row contributes nothing and the present rows are counted.
+    [CudaDevice]
+    private static bool mathblocks_window_is_reduction(int source)
+    {
+        return source == 5 || source == 6 || source == 7 || source == 9 || source == 10 || source == 13 || source == 14 ||
+            source == 18 || source == 19 || source == 20 || source == 40 || source == 41;
+    }
+
+    // mathblocks_square_values_scale of the present values.
+    [CudaDevice]
+    private static float mathblocks_window_present_scale(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count,
+        int high_exponent)
+    {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = mathblocks_window_includes(present, index) ? MathF.Abs(values[index]) : 0.0f;
+            largest = magnitude > largest ? magnitude : largest;
+        }
+        return mathblocks_square_scale(largest, high_exponent);
+    }
+
+    // mathblocks_scaled_sum of the present values.
+    [CudaDevice]
+    private static float mathblocks_window_present_scaled_sum(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count,
+        float scale)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = mathblocks_window_includes(present, index) ? values[index] * scale : 0.0f;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
+    // The population covariance of the present left values times left_scale and right values times right_scale.
+    [CudaDevice]
+    private static float mathblocks_window_present_covariance(
+        [CudaReadOnly] float* left,
+        [CudaReadOnly] float* right,
+        [CudaReadOnly] int* present,
+        int count,
+        int rows,
+        float left_scale,
+        float right_scale)
+    {
+        float left_mean = mathblocks_window_present_scaled_sum(left, present, count, left_scale) / rows;
+        float right_mean = mathblocks_window_present_scaled_sum(right, present, count, right_scale) / rows;
+        float sum = 0.0f;
+        for (int index = 0; index < count; index++)
+            sum += mathblocks_window_includes(present, index)
+                ? (left[index] * left_scale - left_mean) * (right[index] * right_scale - right_mean)
+                : 0.0f;
+        return sum / rows;
+    }
+
+    // The population variance of the present values times scale.
+    [CudaDevice]
+    private static float mathblocks_window_present_variance(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count,
+        int rows,
+        float scale)
+    {
+        float mean = mathblocks_window_present_scaled_sum(values, present, count, scale) / rows;
+        float sum = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float difference = mathblocks_window_includes(present, index) ? values[index] * scale - mean : 0.0f;
+            sum += difference * difference;
+        }
+        return sum / rows;
+    }
+
+    // A reduction source on the rows present values of a window of count slots, by the source's own steps in its order.
+    [CudaDevice]
+    private static bool mathblocks_window_present_reduction(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        [CudaReadOnly] int* present,
+        int count,
+        int rows,
+        float* value)
+    {
+        if (source == 40 || source == 41)
+        {
+            float sum = mathblocks_window_present_sum(a, present, count);
+            *value = source == 41 ? sum / rows : sum;
+        }
+        else if (source == 13 || source == 14 || source == 19 || source == 20)
+        {
+            float scale = mathblocks_window_present_scale(a, present, count, 16);
+            float variance = mathblocks_window_present_variance(a, present, count, rows, scale);
+            if (source == 19 || source == 20)
+                variance = variance * rows / (rows - 1.0f);
+            *value = source == 13 || source == 19
+                ? mathblocks_square_root(variance) / scale
+                : variance / scale / scale;
+        }
+        else
+        {
+            bool correlation = source == 6 || source == 9;
+            int high_exponent = correlation ? 16 : 47;
+            float left_scale = mathblocks_window_present_scale(a, present, count, high_exponent);
+            float right_scale = mathblocks_window_present_scale(b, present, count, high_exponent);
+            float covariance = mathblocks_window_present_covariance(a, b, present, count, rows, left_scale, right_scale);
+            if (source == 10 || source == 18)
+            {
+                float population = mathblocks_statistics_shift(
+                    covariance,
+                    -mathblocks_statistics_scale_exponent(left_scale) - mathblocks_statistics_scale_exponent(right_scale));
+                *value = source == 10 ? population : population * rows / (rows - 1.0f);
+            }
+            else
+            {
+                float left_variance = mathblocks_window_present_variance(a, present, count, rows, left_scale);
+                if (correlation)
+                {
+                    float right_variance = mathblocks_window_present_variance(b, present, count, rows, right_scale);
+                    float pearson = mathblocks_statistics_correlation_value(covariance, left_variance, right_variance);
+                    *value = source == 6 ? pearson * pearson : pearson;
+                }
+                else if (source == 7)
+                {
+                    *value = mathblocks_statistics_shift(
+                        covariance / left_variance,
+                        mathblocks_statistics_scale_exponent(left_scale) - mathblocks_statistics_scale_exponent(right_scale));
+                }
+                else
+                {
+                    float slope = covariance / left_variance;
+                    float left_mean = mathblocks_window_present_scaled_sum(a, present, count, left_scale) / rows;
+                    float right_mean = mathblocks_window_present_scaled_sum(b, present, count, right_scale) / rows;
+                    *value = mathblocks_statistics_shift(
+                        right_mean - slope * left_mean, -mathblocks_statistics_scale_exponent(right_scale));
+                }
+            }
+        }
+        return float.IsFinite(*value);
+    }
+
     // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
     // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
     // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
@@ -464,6 +630,9 @@ internal static unsafe class WindowModule
         float* scratch,
         float* value)
     {
+        // A masked walk of a reduction source: the plain forms pass no presence.
+        if (present != null && mathblocks_window_is_reduction(source))
+            return mathblocks_window_present_reduction(source, a, b, present, count, rows, value);
         switch (source)
         {
             case 0:
@@ -2016,6 +2185,8 @@ internal static unsafe class WindowModule
     private static long mathblocks_window_masked_scratch_count(int index, int width)
     {
         int source = mathblocks_window_masked_source(index);
+        if (mathblocks_window_is_reduction(source))
+            return 0;
         if (mathblocks_window_has_terms(source))
             return width;
         if (source == 1 || source == 27)
@@ -2118,9 +2289,9 @@ internal static unsafe class WindowModule
             valid = false;
         bool order = mathblocks_window_is_order(source);
         bool terms = mathblocks_window_has_terms(source);
-        // Central moment and maximum relative decline walk each window; their masked forms pass the presence and gather
-        // nothing.
-        bool walks = masked && (source == 1 || source == 27);
+        // Central moment, maximum relative decline and the reductions walk each window; their masked forms pass the presence
+        // and gather nothing.
+        bool walks = masked && (source == 1 || source == 27 || mathblocks_window_is_reduction(source));
         long required = 0;
         if (valid)
             required = order

@@ -33,13 +33,19 @@ internal static class WindowCudaBlockCatalog
     private const int MedianAbsoluteDeviation = 8;
     private const int PearsonCorrelation = 9;
     private const int PopulationCovariance = 10;
+    private const int PopulationStandardDeviation = 13;
+    private const int PopulationVariance = 14;
     private const int Pseudomedian = 15;
     private const int SampleCovariance = 18;
+    private const int SampleStandardDeviation = 19;
+    private const int SampleVariance = 20;
     private const int SpearmanCorrelation = 21;
     private const int RecurrenceRate = 30;
     private const int TheilSenSlope = 22;
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
+    private const int Sum = 40;
+    private const int Mean = 41;
     private const int LongestTrueRun = 25;
     private const int CentralMoment = 1;
     private const int MaximumRelativeDecline = 27;
@@ -264,7 +270,10 @@ internal static class WindowCudaBlockCatalog
         if (source is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or
             GiniImpurity or BinaryShannonEntropy)
             return width;
-        if (source is CentralMoment or MaximumRelativeDecline)
+        // So do the reductions, numbered as in mathblocks_window_is_reduction.
+        if (source is CentralMoment or MaximumRelativeDecline or LinearIntercept or LinearRSquared or LinearSlope or
+            PearsonCorrelation or PopulationCovariance or PopulationStandardDeviation or PopulationVariance or
+            SampleCovariance or SampleStandardDeviation or SampleVariance or Sum or Mean)
             return 0;
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;

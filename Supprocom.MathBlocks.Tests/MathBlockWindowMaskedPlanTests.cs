@@ -95,8 +95,8 @@ public sealed class MathBlockWindowMaskedPlanTests
                     continue;
                 }
 
-                // Central moment and maximum relative decline walk their window.
-                if (source is 1 or 27)
+                // Central moment, maximum relative decline and the reductions walk their window.
+                if (source is 1 or 27 or 5 or 6 or 7 or 9 or 10 or 13 or 14 or 18 or 19 or 20 or 40 or 41)
                 {
                     Assert.Equal(0L, (long)scratch.Invoke(null, [59 + index, width])!);
                     continue;
