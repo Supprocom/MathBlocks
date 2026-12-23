@@ -327,6 +327,14 @@ public sealed class MathBlockProgram
         public MathBlockValue Value { get; }
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
+
+        // UGG override: UGG4003
+        // Why: only an operation node is asked for its operation, and its definition carries a non-null one.
+        public MathBlockOperation AppliedOperation => Operation!;
+
+        // UGG override: UGG4003
+        // Why: only an input node is asked for its name, and its definition carries a non-null one.
+        public string InputName => Name!;
     }
 
     private sealed record Output(string Name, int NodeIndex);
