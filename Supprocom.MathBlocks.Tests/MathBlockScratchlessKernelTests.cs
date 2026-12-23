@@ -52,6 +52,7 @@ public sealed class MathBlockScratchlessKernelTests
         }
         """;
 
+    /// <summary>Verifies that a kernel without its scratch buffer reports an invalid result for a non-empty input.</summary>
     [Theory]
     [InlineData(0, 0, 0, 0)]
     [InlineData(1, 1, 1, 1)]
