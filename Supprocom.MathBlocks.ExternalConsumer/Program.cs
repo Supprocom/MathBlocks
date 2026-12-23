@@ -91,7 +91,10 @@ internal static class Program
                 "cuMemcpyHtoD(external arena)");
 
             var source = CreateKernelSource(nested);
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(source, "mathblocks-external-consumer.cu");
+            var ptx = Nvrtc.Compile(
+                MathBlockCudaDeviceModule.ComposeSource(source),
+                "mathblocks-external-consumer.cu",
+                [$"--gpu-architecture={CudaDriver.Architecture()}", .. MathBlockCudaDeviceModule.CompileOptions]);
             CudaDriver.Require(CudaDriver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             CudaDriver.Require(
                 CudaDriver.cuModuleGetFunction(out var function, module, "external_operation_contract"),
@@ -133,7 +136,7 @@ internal static class Program
             Console.WriteLine($"operations={cases.Length}");
             Console.WriteLine($"families={Enum.GetValues<MathBlockCudaOperationFamily>().Length}");
             Console.WriteLine($"abi={MathBlockCudaDeviceModule.AbiFingerprint}");
-            Console.WriteLine($"nvrtc={MathBlockCudaNvrtcLibrary.Current}");
+            Console.WriteLine($"nvrtc={Nvrtc.Version()}");
             Console.WriteLine($"arena-bytes={arenaBytes}");
             // These fixed tokens are CI evidence, not localized user-facing text.
 #pragma warning disable CA1303
@@ -651,15 +654,14 @@ internal static class Program
     {
         static CudaDriver()
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                NativeLibrary.SetDllImportResolver(
-                    typeof(CudaDriver).Assembly,
-                    static (name, _, _) =>
-                        string.Equals(name, "nvcuda.dll", StringComparison.Ordinal)
-                            ? LoadCuda()
-                            : IntPtr.Zero);
-            }
+            NativeLibrary.SetDllImportResolver(
+                typeof(CudaDriver).Assembly,
+                static (name, _, _) => name switch
+                {
+                    "nvcuda.dll" when !OperatingSystem.IsWindows() => LoadCuda(),
+                    Nvrtc.LibraryName => Nvrtc.Load(),
+                    _ => IntPtr.Zero
+                });
         }
 
         public static void Initialize()
@@ -668,6 +670,18 @@ internal static class Program
             Require(cuDeviceGet(out var device, 0), "cuDeviceGet");
             Require(cuDevicePrimaryCtxRetain(out var context, device), "cuDevicePrimaryCtxRetain");
             Require(cuCtxSetCurrent(context), "cuCtxSetCurrent");
+        }
+
+        // CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR and _MINOR of the CUDA driver API.
+        private const int ComputeCapabilityMajor = 75, ComputeCapabilityMinor = 76;
+
+        /// <summary>Gets the compute architecture of device 0, such as <c>compute_86</c>.</summary>
+        public static string Architecture()
+        {
+            Require(cuDeviceGet(out var device, 0), "cuDeviceGet");
+            Require(cuDeviceGetAttribute(out var major, ComputeCapabilityMajor, device), "cuDeviceGetAttribute");
+            Require(cuDeviceGetAttribute(out var minor, ComputeCapabilityMinor, device), "cuDeviceGetAttribute");
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"compute_{major}{minor}");
         }
 
         public static void Require(int result, string operation)
@@ -688,6 +702,9 @@ internal static class Program
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDeviceGet(out int device, int ordinal);
+
+        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDevicePrimaryCtxRetain(out IntPtr context, int device);
