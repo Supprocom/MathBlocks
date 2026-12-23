@@ -1848,6 +1848,18 @@ internal static unsafe class WindowModule
         }
     }
 
+    // statistics.pseudomedian of count values in ascending order with zeros held as +0, called from the Statistics unit; the
+    // generator declares it ahead of the units.
+    [CudaDevice]
+    private static float mathblocks_pseudomedian_of_sorted(float* sorted, int count)
+    {
+        int sample_count = Supprocom.MathBlocks.MathBlockPseudomedian.Count(count);
+        float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
+        for (int index = 0; index < sample_count; index++)
+            samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
+        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count);
+    }
+
     // Thread 0 writes the output header; the other threads only write rows.
     [CudaDevice]
     private static void mathblocks_window_publish(MathBlockSlot* output, bool valid, int count, int thread)

@@ -229,6 +229,9 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaExternal]
+    private static float mathblocks_pseudomedian_of_sorted(float* sorted, int count) => throw new NotSupportedException();
+
+    [CudaExternal]
     private static float* mathblocks_stable_merge_sort(float* values, float* buffer, int count, bool descending) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -568,8 +571,8 @@ internal static unsafe class StatisticsModule
         return float.IsFinite(*value);
     }
 
-    // statistics.pseudomedian: the values sorted with zeros held as +0, then the samples and their pair averages by the core
-    // CoreCLR runs too (MathBlockPseudomedian). values and the merge sort's buffer are the two halves of the scratch.
+    // statistics.pseudomedian: the values sorted with zeros held as +0, the merge sort's buffer the second half of the
+    // scratch; the samples and their pair averages are the Window unit's, which holds the core (MathBlockPseudomedian).
     [CudaDevice]
     private static float mathblocks_statistics_pseudomedian(
         [CudaReadOnly] float* values,
@@ -578,12 +581,7 @@ internal static unsafe class StatisticsModule
     {
         for (int index = 0; index < count; index++)
             scratch[index] = values[index] + 0.0f;
-        float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
-        int sample_count = Supprocom.MathBlocks.MathBlockPseudomedian.Count(count);
-        float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
-        for (int index = 0; index < sample_count; index++)
-            samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
-        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count);
+        return mathblocks_pseudomedian_of_sorted(mathblocks_stable_merge_sort(scratch, scratch + count, count, false), count);
     }
 
     // Writes the pair slopes of the Theil-Sen estimator for left < right with distinct x in row order and
