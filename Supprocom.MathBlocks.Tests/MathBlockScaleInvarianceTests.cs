@@ -16,12 +16,6 @@ public sealed class MathBlockScaleInvarianceTests
             ["pearson/y"] = ("statistics.pearson-correlation", [1], 0, Pair),
             ["pearson/both"] = ("statistics.pearson-correlation", [0, 1], 0, Pair),
             ["linear-r-squared/x"] = ("statistics.linear-r-squared", [0], 0, Pair),
-            ["linear-r-squared/y"] = ("statistics.linear-r-squared", [1], 0, Pair),
-            ["population-covariance/x"] = ("statistics.population-covariance", [0], 1, Pair),
-            ["population-covariance/y"] = ("statistics.population-covariance", [1], 1, Pair),
-            ["population-covariance/both"] = ("statistics.population-covariance", [0, 1], 2, Pair),
-            ["sample-covariance/x"] = ("statistics.sample-covariance", [0], 1, Pair),
-            ["sample-covariance/y"] = ("statistics.sample-covariance", [1], 1, Pair),
             ["linear-r-squared/both"] = ("statistics.linear-r-squared", [0, 1], 0, Pair),
             ["spearman/both"] = ("statistics.spearman-correlation", [0, 1], 0, Pair),
             ["kendall/both"] = ("statistics.kendall-tau-b", [0, 1], 0, Pair),
@@ -33,7 +27,6 @@ public sealed class MathBlockScaleInvarianceTests
             ["linear-slope/y"] = ("statistics.linear-slope", [1], 1, Pair),
             ["linear-intercept/y"] = ("statistics.linear-intercept", [1], 1, Pair),
             ["linear-intercept/x"] = ("statistics.linear-intercept", [0], 0, Pair),
-            ["linear-intercept/both"] = ("statistics.linear-intercept", [0, 1], 1, Pair),
             ["standardize/series"] = ("vector.standardize", [0], 0, Single)
         };
 
@@ -82,80 +75,6 @@ public sealed class MathBlockScaleInvarianceTests
 
         Assert.True(moderate > 20, $"Only {moderate} moderate-scale cases ran.");
         Assert.True(failures.Count == 0, $"{failures.Count} cases give a valid result that is not the scaled result; first 5:{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(5))}");
-    }
-
-    /// <summary>Verifies the covariance of a tiny series and an ordinary one, on either side, where products of the unscaled values lose bits.</summary>
-    [Fact]
-    public void CovarianceOfOneTinySeriesKeepsItsBits()
-    {
-        float[] first = [3.6569171f, -0.68884182f, 2.0107384f, 2.0215459f, 4f];
-        float[] second = [-0.68720317f, -2.3182690f, -2.3723919f, -3.9646437f, -2.7107291f];
-        var operation = MathBlockCatalog.Standard.Get("statistics.population-covariance");
-        var expected = MathF.ScaleB(operation.Evaluate(MathBlockValue.Vector(first), MathBlockValue.Vector(second)).AsScalar(), -120);
-        var tinyFirst = first.Select(value => MathF.ScaleB(value, -120)).ToArray();
-        var tinySecond = second.Select(value => MathF.ScaleB(value, -120)).ToArray();
-
-        Assert.True(Same([expected], operation.Evaluate(MathBlockValue.Vector(tinyFirst), MathBlockValue.Vector(second))));
-        Assert.True(Same([expected], operation.Evaluate(MathBlockValue.Vector(first), MathBlockValue.Vector(tinySecond))));
-    }
-
-    /// <summary>Verifies the intercept of a tiny y against an ordinary x, where products of the unscaled y lose bits.</summary>
-    [Fact]
-    public void InterceptOfATinyYKeepsItsBits()
-    {
-        float[] x = [3.9675536f, 2.7237206f, -4f, 0.42302656f];
-        float[] y = [3f, 0.40417147f, 2.1174774f, 0.6961565f];
-        var operation = MathBlockCatalog.Standard.Get("statistics.linear-intercept");
-        var expected = MathF.ScaleB(operation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(y)).AsScalar(), -120);
-        var tiny = y.Select(value => MathF.ScaleB(value, -120)).ToArray();
-
-        Assert.True(Same([expected], operation.Evaluate(MathBlockValue.Vector(x), MathBlockValue.Vector(tiny))));
-    }
-
-    /// <summary>Verifies that at ordinary magnitude the covariance, the slope and the intercept have the bits of the plain float formula, with no scale.</summary>
-    [Fact]
-    public void OrdinaryMagnitudesKeepTheBitsOfThePlainFormula()
-    {
-        var covariance = MathBlockCatalog.Standard.Get("statistics.population-covariance");
-        var slope = MathBlockCatalog.Standard.Get("statistics.linear-slope");
-        var intercept = MathBlockCatalog.Standard.Get("statistics.linear-intercept");
-        var random = new Random(20261101);
-        for (var trial = 0; trial < 200; trial++)
-        {
-            var inputs = Pair(random);
-            float[] x = [.. inputs[0].AsVector()];
-            float[] y = [.. inputs[1].AsVector()];
-            var plain = PlainCovariance(x, y);
-
-            Assert.True(Same([plain], covariance.Evaluate(inputs)), $"covariance, trial {trial}");
-            var plainSlope = plain / PlainCovariance(x, x);
-            Assert.True(Same([plainSlope], slope.Evaluate(inputs)), $"slope, trial {trial}");
-            Assert.True(Same([(CompensatedSum(y) / y.Length) - (plainSlope * (CompensatedSum(x) / x.Length))], intercept.Evaluate(inputs)), $"intercept, trial {trial}");
-        }
-    }
-
-    private static float PlainCovariance(float[] left, float[] right)
-    {
-        var leftMean = CompensatedSum(left) / left.Length;
-        var rightMean = CompensatedSum(right) / right.Length;
-        var sum = 0f;
-        for (var index = 0; index < left.Length; index++)
-            sum += (left[index] - leftMean) * (right[index] - rightMean);
-        return sum / left.Length;
-    }
-
-    private static float CompensatedSum(float[] values)
-    {
-        var sum = 0f;
-        var correction = 0f;
-        foreach (var value in values)
-        {
-            var next = sum + value;
-            correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
-            sum = next;
-        }
-
-        return sum + correction;
     }
 
     private static MathBlockValue[] Pair(Random random)

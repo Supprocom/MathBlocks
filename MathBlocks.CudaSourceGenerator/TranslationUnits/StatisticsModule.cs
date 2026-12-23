@@ -107,21 +107,6 @@ internal static unsafe class StatisticsModule
         return mathblocks_square_root(variance) / scale;
     }
 
-    // MathBlockSquareScale.ExponentOf.
-    [CudaDevice]
-    private static int mathblocks_statistics_scale_exponent(float scale)
-    {
-        return (BitConverter.SingleToInt32Bits(scale) >> 23) - 127;
-    }
-
-    // MathBlockSquareScale.Shift.
-    [CudaDevice]
-    private static float mathblocks_statistics_shift(float value, int exponent)
-    {
-        int half = exponent / 2;
-        return value * BitConverter.Int32BitsToSingle((127 + half) << 23) * BitConverter.Int32BitsToSingle((127 + exponent - half) << 23);
-    }
-
     // The population covariance of the left values times left_scale and the right values times right_scale.
     [CudaDevice]
     private static float mathblocks_statistics_scaled_covariance(
@@ -145,27 +130,22 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
-        float left_scale = mathblocks_square_values_scale(left, count, 47);
-        float right_scale = mathblocks_square_values_scale(right, count, 47);
-        return mathblocks_statistics_shift(
-            mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale),
-            -mathblocks_statistics_scale_exponent(left_scale) - mathblocks_statistics_scale_exponent(right_scale));
+        return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
     }
 
-    // MathBlockStatistics.ScaledLinearSlope: the slope of y times y_scale against x times x_scale.
+    // MathBlockStatistics.ScaledLinearSlope: the slope of y against x times x_scale.
     [CudaDevice]
     private static float mathblocks_statistics_scaled_slope(
         [CudaReadOnly] float* x,
         [CudaReadOnly] float* y,
         int count,
-        float x_scale,
-        float y_scale)
+        float x_scale)
     {
-        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, y_scale) /
+        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, 1.0f) /
             mathblocks_statistics_scaled_variance(x, count, x_scale);
     }
 
-    // MathBlockStatistics.LinearSlope: each side has its own scale.
+    // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
     [CudaDevice]
     private static float mathblocks_statistics_linear_slope(
         [CudaReadOnly] float* x,
@@ -173,13 +153,10 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale = mathblocks_square_values_scale(x, count, 47);
-        float y_scale = mathblocks_square_values_scale(y, count, 47);
-        return mathblocks_statistics_shift(
-            mathblocks_statistics_scaled_covariance(x, y, count, x_scale, y_scale) / mathblocks_statistics_scaled_variance(x, count, x_scale),
-            mathblocks_statistics_scale_exponent(x_scale) - mathblocks_statistics_scale_exponent(y_scale));
+        return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
     }
 
-    // MathBlockStatistics.LinearIntercept: computed at the scale of y.
+    // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
     [CudaDevice]
     private static float mathblocks_statistics_linear_intercept(
         [CudaReadOnly] float* x,
@@ -187,11 +164,9 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale = mathblocks_square_values_scale(x, count, 47);
-        float y_scale = mathblocks_square_values_scale(y, count, 47);
-        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale, y_scale);
+        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
         float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
-        float y_mean = mathblocks_scaled_sum(y, count, y_scale) / count;
-        return mathblocks_statistics_shift(y_mean - slope * x_mean, -mathblocks_statistics_scale_exponent(y_scale));
+        return mathblocks_statistics_mean(y, count) - slope * x_mean;
     }
 
     // covariance / (sd(left) * sd(right)).

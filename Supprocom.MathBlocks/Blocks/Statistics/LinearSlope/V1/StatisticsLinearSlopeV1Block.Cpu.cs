@@ -13,24 +13,18 @@ public static partial class MathBlockStatistics
         if (ySpan.Length == xSpan.Length)
             return LinearSlopeSpan(xSpan, ySpan);
         var xScale = MathBlockSquareScale.Of(xSpan, MathBlockSquareScale.SlopeHighExponent);
-        var yScale = MathBlockSquareScale.Of(ySpan, MathBlockSquareScale.SlopeHighExponent);
-        return MathBlockSquareScale.Shift(
-            LongerSecondCovariance(xSpan, ySpan, xScale, yScale) / ScaledPopulationVariance(xSpan, xScale),
-            MathBlockSquareScale.ExponentOf(xScale) - MathBlockSquareScale.ExponentOf(yScale));
+        return LongerSecondCovariance(xSpan, ySpan, xScale, 1f) / ScaledPopulationVariance(xSpan, xScale) * xScale;
     }
 
-    // The span form of LinearSlope, shared with the window kernels. Each side has its own scale: the slope of the scaled
-    // values, times the x scale, over the y scale.
+    // The span form of LinearSlope, shared with the window kernels. Only x, which enters squared, is scaled: the slope
+    // against the scaled x, times that scale.
     internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
         var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
-        var yScale = MathBlockSquareScale.Of(y[..x.Length], MathBlockSquareScale.SlopeHighExponent);
-        return MathBlockSquareScale.Shift(
-            ScaledLinearSlope(x, y, xScale, yScale),
-            MathBlockSquareScale.ExponentOf(xScale) - MathBlockSquareScale.ExponentOf(yScale));
+        return ScaledLinearSlope(x, y, xScale) * xScale;
     }
 
-    // The slope of y times yScale against x times xScale.
-    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale, float yScale) =>
-        ScaledPopulationCovariance(x, y, xScale, yScale) / ScaledPopulationVariance(x, xScale);
+    // The slope of y against x times xScale.
+    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale) =>
+        ScaledPopulationCovariance(x, y, xScale, 1f) / ScaledPopulationVariance(x, xScale);
 }
