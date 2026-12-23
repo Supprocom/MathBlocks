@@ -23,7 +23,7 @@ public static partial class MathBlockVectorMath
     private const uint FourTrueFlags = 0x0101_0101u;
     // UGG override: UGG7001
     // Why: which of the equivalent sweeps runs for a width; speed only, the rows are the same.
-    private const int ByteSweepWidth = 8, PackedSweepWidth = 16, SkipWorthRows = 16;
+    private const int ByteSweepWidth = 8, PackedSweepWidth = 16;
     private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
     private static readonly double FloatOverflowThreshold = (double)float.MaxValue + HalfFloatMaxUlp;
     private static readonly double DoubleUnitRoundoff = BitConverter.Int64BitsToDouble((1023L - 53L) << 52);
@@ -745,7 +745,7 @@ public static partial class MathBlockVectorMath
         for (var relBlock = startBlock; relBlock < chunkRows; relBlock += width)
         {
             var blockRows = Math.Min(width, chunkRows - relBlock);
-            if (blockRows >= SkipWorthRows && !AnyValidRow(ref flags, chunkRow + relBlock, blockRows))
+            if (!AnyValidRow(ref flags, chunkRow + relBlock, blockRows))
                 continue;
 
             var curMax = 0.0;

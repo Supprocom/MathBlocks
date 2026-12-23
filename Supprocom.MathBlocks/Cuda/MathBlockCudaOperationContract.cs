@@ -258,8 +258,7 @@ public sealed class MathBlockCudaOperationContract
         return spanRowKernel;
     }
 
-    // One type array per input count and thread, refilled on every call, so resolving the output type allocates nothing.
-    // Input counts beyond the table are rare enough to allocate.
+    // Refilled on every call, so resolving the output type allocates nothing.
     [ThreadStatic]
     private static MathBlockType[]?[]? typeBuffers;
 
@@ -284,45 +283,25 @@ public sealed class MathBlockCudaOperationContract
         spanContext = context;
     }
 
-    // UGG override: UGG7001
-    // Why: the number of input types built on the stack or kept per thread; more inputs take an array, with the same result.
-    private const int StackedTypes = 8;
 
     private MathBlockType ResolveOutputType(ReadOnlySpan<MathBlockValue> inputs)
     {
-        if (inputs.Length == operation.Arity && inputs.Length <= StackedTypes && operation.TypeSignature is { } signature)
-        {
-            Span<MathBlockType> stackTypes = stackalloc MathBlockType[StackedTypes];
-            for (var index = 0; index < inputs.Length; index++)
-                stackTypes[index] = inputs[index].Type;
-            if (MathBlockTypeSignatures.ResolveStatus(signature, stackTypes[..inputs.Length], out var resolved) == MathBlockTypeRuleStatus.Ok)
-                return resolved;
-        }
-
-        var buffers = typeBuffers ??= new MathBlockType[]?[StackedTypes];
-        MathBlockType[] types;
-        if (inputs.Length < buffers.Length && buffers[inputs.Length] is { } cached)
-        {
-            buffers[inputs.Length] = null;
-            types = cached;
-        }
-        else
-        {
-            types = new MathBlockType[inputs.Length];
-        }
-
+        var types = MathBlockArityCache.Rent(ref typeBuffers, inputs.Length);
         for (var index = 0; index < inputs.Length; index++)
             types[index] = inputs[index].Type;
         try
         {
+            if (inputs.Length == operation.Arity && operation.TypeSignature is { } signature &&
+                MathBlockTypeSignatures.ResolveStatus(signature, types, out var resolved) == MathBlockTypeRuleStatus.Ok)
+            {
+                return resolved;
+            }
+
             return operation.ResolveOutputTypeForSpan(types);
         }
         finally
         {
-            for (var index = 0; index < types.Length; index++)
-                types[index] = default;
-            if (inputs.Length < buffers.Length)
-                buffers[inputs.Length] = types;
+            MathBlockArityCache.Return(typeBuffers, types);
         }
     }
 

@@ -81,14 +81,11 @@ internal sealed class MathBlockMaskedWindowForm
         return new MathBlockTypeSignature(identity, MathBlockTypeRuleKind.MaskedWindowForm, inner.Parameters, operands);
     }
 
-    // UGG override: UGG7001
-    // Why: the number of input counts whose buffers are kept per thread; more inputs take a new array, with the same result.
-    private const int CachedArities = 8;
 
     private int WidthIndex => lifted.SourceArity + 1;
 
     [ThreadStatic]
-    private static MathBlockType[][]? liftedTypeBuffers;
+    private static MathBlockType[]?[]? liftedTypeBuffers;
 
     [ThreadStatic]
     private static int[]? presenceScratch;
@@ -118,7 +115,7 @@ internal sealed class MathBlockMaskedWindowForm
     private static bool[]? rowOutValidScratch;
 
     [ThreadStatic]
-    private static MathBlockValue[][]? windowInputLists;
+    private static MathBlockValue[]?[]? windowInputLists;
 
     [ThreadStatic]
     private static float[]?[][]? gatheredFloatBuffers;
@@ -220,17 +217,7 @@ internal sealed class MathBlockMaskedWindowForm
         var rowValues = GrowFloat(ref rowOutValuesScratch, width);
         var rowValid = GrowBool(ref rowOutValidScratch, width);
 
-        var lists = windowInputLists ??= new MathBlockValue[CachedArities][];
-        MathBlockValue[] windowInputs;
-        if (sourceArity < lists.Length && lists[sourceArity] is { } cachedInputs)
-        {
-            lists[sourceArity] = null!;
-            windowInputs = cachedInputs;
-        }
-        else
-        {
-            windowInputs = new MathBlockValue[sourceArity];
-        }
+        var windowInputs = MathBlockArityCache.Rent(ref windowInputLists, sourceArity);
 
         EnsureGatherTableCapacity(width);
         var firstIsVector = inputs[0].Type.Kind == MathBlockValueKind.Vector;
@@ -285,10 +272,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            for (var index = 0; index < windowInputs.Length; index++)
-                windowInputs[index] = default;
-            if (sourceArity < lists.Length)
-                lists[sourceArity] = windowInputs;
+            MathBlockArityCache.Return(windowInputLists, windowInputs);
         }
     }
 
@@ -464,17 +448,7 @@ internal sealed class MathBlockMaskedWindowForm
         MathBlockTypeRules.RequireKind(types[WidthIndex + 1], MathBlockValueKind.Scalar);
         MathBlockTypeRules.RequireDimensionless(types[WidthIndex + 1]);
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffers = liftedTypeBuffers ??= new MathBlockType[CachedArities][];
-        MathBlockType[] buffer;
-        if (targetCount < buffers.Length && buffers[targetCount] is { } cached)
-        {
-            buffers[targetCount] = null!;
-            buffer = cached;
-        }
-        else
-        {
-            buffer = new MathBlockType[targetCount];
-        }
+        var buffer = MathBlockArityCache.Rent(ref liftedTypeBuffers, targetCount);
 
         try
         {
@@ -488,10 +462,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            for (var index = 0; index < buffer.Length; index++)
-                buffer[index] = default;
-            if (targetCount < buffers.Length)
-                buffers[targetCount] = buffer;
+            MathBlockArityCache.Return(liftedTypeBuffers, buffer);
         }
     }
 

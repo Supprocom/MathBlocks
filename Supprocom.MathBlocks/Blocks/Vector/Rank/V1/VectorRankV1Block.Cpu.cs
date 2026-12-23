@@ -1,17 +1,9 @@
+using System.Buffers;
+
 namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockVectorMath
 {
-    [ThreadStatic]
-    private static int[]? rankIndicesScratch;
-
-    [ThreadStatic]
-    private static int[]? rankWorkScratch;
-
-    // UGG override: UGG7001
-    // Why: up to this many values the working array is on the stack, above it per thread; the ranks are the same.
-    private const int StackedRanks = 256;
-
     /// <summary>Computes the <c>vector.rank@1</c> mathematical operation.</summary>
     public static float[] Rank(IReadOnlyList<float> values)
     {
@@ -27,19 +19,17 @@ public static partial class MathBlockVectorMath
         var count = values.Length;
         if (count == 0)
             return;
-        if (count <= StackedRanks)
+        var indices = ArrayPool<int>.Shared.Rent(count);
+        var work = ArrayPool<int>.Shared.Rent(count);
+        try
         {
-            Span<int> stackIndices = stackalloc int[count];
-            Span<int> stackWork = stackalloc int[count];
-            RankWithScratch(values, stackIndices, stackWork, destination);
-            return;
+            RankWithScratch(values, indices.AsSpan(0, count), work.AsSpan(0, count), destination);
         }
-
-        if (rankIndicesScratch is null || rankIndicesScratch.Length < count)
-            rankIndicesScratch = new int[count];
-        if (rankWorkScratch is null || rankWorkScratch.Length < count)
-            rankWorkScratch = new int[count];
-        RankWithScratch(values, rankIndicesScratch.AsSpan(0, count), rankWorkScratch.AsSpan(0, count), destination);
+        finally
+        {
+            ArrayPool<int>.Shared.Return(indices);
+            ArrayPool<int>.Shared.Return(work);
+        }
     }
 
     private static void RankWithScratch(

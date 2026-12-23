@@ -37,9 +37,6 @@ internal sealed class MathBlockWindowForm
     // The same form evaluated by the direct lift, kept as the reference for the kernels.
     internal MathBlockWindowForm WithoutKernel() => new(source, lift, series, null);
 
-    // UGG override: UGG7001
-    // Why: the number of input counts whose buffers are kept per thread; more inputs take a new array, with the same result.
-    private const int CachedArities = 8;
 
     // The call-local copy of the inputs that the kernels read as a list, kept per thread and cleared after each call, so
     // the span path does not allocate an array of the inputs.
@@ -63,18 +60,7 @@ internal sealed class MathBlockWindowForm
         // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var list = listBuffers ??= new MathBlockValue[]?[CachedArities];
-        MathBlockValue[] buffer;
-        if (inputs.Length < list.Length && list[inputs.Length] is { } cached)
-        {
-            list[inputs.Length] = null;
-            buffer = cached;
-        }
-        else
-        {
-            buffer = new MathBlockValue[inputs.Length];
-        }
-
+        var buffer = MathBlockArityCache.Rent(ref listBuffers, inputs.Length);
         inputs.CopyTo(buffer);
         try
         {
@@ -83,10 +69,7 @@ internal sealed class MathBlockWindowForm
         }
         finally
         {
-            for (var index = 0; index < buffer.Length; index++)
-                buffer[index] = default;
-            if (inputs.Length < list.Length)
-                list[inputs.Length] = buffer;
+            MathBlockArityCache.Return(listBuffers, buffer);
         }
 
         if (validityForm)
@@ -216,17 +199,7 @@ internal sealed class MathBlockWindowForm
 
     private MathBlockType ResolveSourceType(IReadOnlyList<MathBlockType> types, out int rows)
     {
-        var buffers = sourceTypeBuffers ??= new MathBlockType[]?[CachedArities];
-        MathBlockType[] sourceTypes;
-        if (source.Arity < buffers.Length && buffers[source.Arity] is { } cached)
-        {
-            buffers[source.Arity] = null;
-            sourceTypes = cached;
-        }
-        else
-        {
-            sourceTypes = new MathBlockType[source.Arity];
-        }
+        var sourceTypes = MathBlockArityCache.Rent(ref sourceTypeBuffers, source.Arity);
 
         rows = 0;
         var consistent = true;
@@ -261,10 +234,7 @@ internal sealed class MathBlockWindowForm
         }
         finally
         {
-            for (var index = 0; index < sourceTypes.Length; index++)
-                sourceTypes[index] = default;
-            if (source.Arity < buffers.Length)
-                buffers[source.Arity] = sourceTypes;
+            MathBlockArityCache.Return(sourceTypeBuffers, sourceTypes);
         }
     }
 

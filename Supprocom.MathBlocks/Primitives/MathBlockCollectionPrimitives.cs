@@ -2,6 +2,10 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockCollectionPrimitives
 {
+    // UGG override: UGG7001
+    // Why: the run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
+    private const int MergeRunLength = 8;
+
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
 
@@ -216,12 +220,9 @@ internal static class MathBlockCollectionPrimitives
     internal static void StableSortIndices(ReadOnlySpan<float> values, Span<int> indices, Span<int> scratch, bool descending = false)
     {
         var count = values.Length;
-        // UGG override: UGG7001
-        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             indices[chunkStart] = chunkStart;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
@@ -241,11 +242,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : indices;
@@ -295,12 +296,9 @@ internal static class MathBlockCollectionPrimitives
         Span<int> scratch)
     {
         var count = leftValues.Length;
-        // UGG override: UGG7001
-        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             indices[chunkStart] = chunkStart;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
@@ -326,11 +324,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : indices;
@@ -378,12 +376,9 @@ internal static class MathBlockCollectionPrimitives
         var count = values.Length;
 
         long inversions = 0;
-        // UGG override: UGG7001
-        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
-        const int runWidth = 8;
-        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {
-            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var chunkEnd = count - chunkStart < MergeRunLength ? count : chunkStart + MergeRunLength;
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
                 var current = values[index];
@@ -399,11 +394,11 @@ internal static class MathBlockCollectionPrimitives
             }
         }
 
-        if (count <= runWidth)
+        if (count <= MergeRunLength)
             return inversions;
 
         var inScratch = false;
-        var width = runWidth;
+        var width = MergeRunLength;
         while (true)
         {
             var source = inScratch ? scratch : values;

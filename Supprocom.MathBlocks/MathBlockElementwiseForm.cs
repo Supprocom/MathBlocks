@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
@@ -21,9 +22,6 @@ internal sealed class MathBlockElementwiseForm
     // The second of the at most three operands of an elementwise source.
     private const int SecondOperand = 1;
 
-    // UGG override: UGG7001
-    // Why: the most operands an elementwise source has; more take an array, with the same result.
-    private const int StackedOperands = 3;
 
     internal MathBlockElementwiseForm(MathBlockOperation source)
     {
@@ -179,9 +177,27 @@ internal sealed class MathBlockElementwiseForm
         Span<bool> valid,
         MathBlockDomainContext domain)
     {
+        var rented = ArrayPool<MathBlockType>.Shared.Rent(source.Arity);
+        try
+        {
+            RunRows(inputs, rented.AsSpan(0, source.Arity), count, fill, values, valid, domain);
+        }
+        finally
+        {
+            ArrayPool<MathBlockType>.Shared.Return(rented, clearArray: true);
+        }
+    }
+
+    private void RunRows(
+        IReadOnlyList<MathBlockValue> inputs,
+        Span<MathBlockType> types,
+        int count,
+        float fill,
+        Span<float> values,
+        Span<bool> valid,
+        MathBlockDomainContext domain)
+    {
         var arity = source.Arity;
-        Span<MathBlockType> stackTypes = stackalloc MathBlockType[StackedOperands];
-        var types = arity <= StackedOperands ? stackTypes[..arity] : new MathBlockType[arity];
         MathBlockVector? v0 = null;
         MathBlockVector? v1 = null;
         MathBlockVector? v2 = null;
