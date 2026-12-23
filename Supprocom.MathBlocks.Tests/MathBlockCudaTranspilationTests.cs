@@ -75,13 +75,13 @@ public sealed class MathBlockCudaTranspilationTests
         Assert.Equal(MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions.Default), MathBlockCudaDeviceModule.Source);
         Assert.True(
             string.Equals(
-                "1FC175916A9E68802098384F617F0FA7F3141D3E6268DFDC05B4ABA843747F43",
+                "504D09151E1EAE1003E7D6316CE8C6FE431FE5B425B474C5A2ED099B7244119B",
                 MathBlockCudaDeviceModule.SourceFingerprint,
                 StringComparison.Ordinal),
             "The source fingerprint is " + MathBlockCudaDeviceModule.SourceFingerprint);
         Assert.True(
             string.Equals(
-                "2E9F799F4A7B02C72B661BC92AEEC981F1025284E854B27D1CE3AC84EF7F72AF",
+                "77D107E75A60BF8FBAC92B92BBE0ED3569919A44A66F3FF9FBA9DB3C7309E1AC",
                 MathBlockCudaDeviceModule.Abi.OperationTableFingerprint,
                 StringComparison.Ordinal),
             "The operation table fingerprint is " + MathBlockCudaDeviceModule.Abi.OperationTableFingerprint);
