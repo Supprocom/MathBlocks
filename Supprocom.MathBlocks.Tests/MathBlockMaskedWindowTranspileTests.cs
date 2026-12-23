@@ -56,13 +56,7 @@ public sealed class MathBlockMaskedWindowTranspileTests
 
             // NVRTC needs a kernel to emit PTX for; the device functions compile with a trivial entry that calls none of them.
             var source = "extern \"C\" __global__ void masked_window_probe() {}\n" + result.Source;
-            var compile = typeof(MathBlockCatalog).Assembly
-                .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-                .GetMethod(
-                    "CompilePtxWithoutDevice",
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
-                    [typeof(string), typeof(string), typeof(string)])!;
-            var ptx = (byte[])compile.Invoke(null, [source, "masked-window.cu", Architecture])!;
+            var ptx = MathBlockCudaTestPtx.CompileSource(source, "masked-window.cu", Architecture);
             Assert.Contains(".entry", Encoding.UTF8.GetString(ptx), StringComparison.Ordinal);
         }
         finally

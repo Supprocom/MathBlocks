@@ -15,13 +15,12 @@ public sealed class MathBlockCudaTriangleCountDeviceTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var random = new Random(20261222);
         var (program, prototype) = Build(RandomGraph(random));
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, prototype);
 
         for (var round = 0; round < 500; round++)
         {
             var inputs = Build(RandomGraph(random)).Inputs;
             Assert.True(
-                MathBlockDomainWiringTests.Same(program.Evaluate(inputs)["result"], compiled.Execute(inputs)["result"]),
+                MathBlockDomainWiringTests.Same(program.Evaluate(inputs)["result"], MathBlockCudaHarness.Execute(program, inputs)["result"]),
                 $"Round {round} differs.");
         }
     }
@@ -88,8 +87,7 @@ public sealed class MathBlockCudaTriangleCountDeviceTests
     private static (MathBlockValue CoreCLR, MathBlockValue Cuda) Run(MathBlockGraph graph)
     {
         var (program, inputs) = Build(graph);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        return (program.Evaluate(inputs)["result"], compiled.Execute(inputs)["result"]);
+        return (program.Evaluate(inputs)["result"], MathBlockCudaHarness.Execute(program, inputs)["result"]);
     }
 
     // Every graph has the same vertex and edge counts, so one compiled program takes them all.

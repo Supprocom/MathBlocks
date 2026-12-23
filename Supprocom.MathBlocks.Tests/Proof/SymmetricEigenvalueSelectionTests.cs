@@ -55,10 +55,7 @@ public sealed class SymmetricEigenvalueSelectionTests
         _ = builder.Output("result", builder.Apply(identifier, 1, node));
         var program = builder.Build();
         var expected = program.Evaluate(inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
-        compiled.ExecuteResident();
-        var actual = compiled.ReadOutputs()["result"];
+        var actual = MathBlockCudaHarness.Execute(program, inputs)["result"];
         var label = string.Create(CultureInfo.InvariantCulture, $"{identifier} {matrix.AsMatrix().Rows}x{matrix.AsMatrix().Columns} first entries {string.Join(',', matrix.AsMatrix().ToArray().Take(4).Select(item => item.ToString("R", CultureInfo.InvariantCulture)))}");
         if (expected.IsValid != actual.IsValid || (expected.IsValid && !Bits(expected).SequenceEqual(Bits(actual))))
             failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");

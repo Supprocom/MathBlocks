@@ -32,10 +32,7 @@ public sealed class MaximalMinorsOrderTests
         }
 
         var program = builder.Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
-        compiled.ExecuteResident();
-        var outputs = compiled.ReadOutputs();
+        var outputs = MathBlockCudaHarness.Execute(program, inputs);
 
         var contract = MathBlockCudaDeviceModule.GetOperation("matrix.maximal-minors@1");
         var failures = new List<string>();

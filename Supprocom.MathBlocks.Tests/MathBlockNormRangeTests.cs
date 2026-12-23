@@ -131,8 +131,7 @@ public sealed class MathBlockNormRangeTests
     {
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
         var coreclr = Evaluate(identity, values);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{identity}: CoreCLR valid={coreclr.IsValid}, CUDA valid={cuda.IsValid}");
     }
 

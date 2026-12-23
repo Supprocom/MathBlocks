@@ -59,10 +59,7 @@ public sealed class MathBlockMaskedExpansionDeviceTests
 
         var program = builder.Build();
         var coreclr = program.Evaluate(named);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
+        var cuda = MathBlockCudaHarness.Execute(program, named);
         foreach (ref readonly var identifier in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(outputs))
             Assert.True(IsExact(coreclr[identifier], cuda[identifier]), $"{identifier} {name}: CoreCLR {coreclr[identifier].IsValid} {coreclr[identifier].Type}, CUDA {cuda[identifier].IsValid} {cuda[identifier].Type}");
     }

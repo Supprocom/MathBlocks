@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using Soft = MathBlockSoftDouble;
@@ -111,10 +110,7 @@ public sealed class MathBlockSoftDoubleDeviceTests
     private static IntPtr LoadModule(out string kernelSource)
     {
         kernelSource = MathBlockSoftDoubleTranspileTests.TranspileSoftDouble();
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod("CompilePtxWithoutDevice", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, [typeof(string), typeof(string), typeof(string)])!;
-        var ptx = (byte[])compile.Invoke(null, [kernelSource, "mathblocks-soft-double.cu", "compute_86"])!;
+        var ptx = MathBlockCudaTestPtx.CompileSource(kernelSource, "mathblocks-soft-double.cu", "compute_86");
         Driver.Initialize();
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         return module;

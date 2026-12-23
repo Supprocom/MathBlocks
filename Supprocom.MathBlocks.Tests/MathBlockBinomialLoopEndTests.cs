@@ -40,7 +40,7 @@ public sealed class MathBlockBinomialLoopEndTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "binomial-loop-end.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "binomial-loop-end.cu", MathBlockDomainOptions.Default);
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         Driver.Require(Driver.cuModuleGetFunction(out var function, module, "binomial_loop_end"), "cuModuleGetFunction");
         Driver.Require(Driver.cuMemAlloc(out var device, new UIntPtr(sizeof(float))), "cuMemAlloc");

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Supprocom.CSharp2CUDA;
@@ -48,14 +47,8 @@ public sealed class MathBlockBitsDeviceSourceTests
     [Trait("Category", "PtxAllowList")]
     public void TheBitLevelKernelsCompileAndPassThePtxAllowList()
     {
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
         var source = TranspiledSource();
-        var bytes = (byte[])compile.Invoke(null, [source, "mathblocks-bits.cu", Architecture])!;
+        var bytes = MathBlockCudaTestPtx.CompileSource(source, "mathblocks-bits.cu", Architecture);
         var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         // MATHBLOCKS_BITS_DUMP names a folder that receives the CUDA source and the PTX, to read what an instruction compiles to.
         var dump = Environment.GetEnvironmentVariable("MATHBLOCKS_BITS_DUMP");

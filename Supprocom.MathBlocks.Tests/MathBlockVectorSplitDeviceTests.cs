@@ -42,7 +42,7 @@ public sealed class MathBlockVectorSplitDeviceTests
             Marshal.WriteInt64(host, pointerOffset + sizeof(ulong), (long)(device + (ulong)size));
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
 
-            var ptx = MathBlockCudaDeviceModule.CompilePtx("// The kernels of the module only.", "vector-split.cu");
+            var ptx = MathBlockCudaTestPtx.Compile("// The kernels of the module only.", "vector-split.cu", MathBlockDomainOptions.Default);
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, "mathblocks_vector_split"), "cuModuleGetFunction");
             // Phase 1 is the head, one block; phase 2 the rows, a grid sized from the rows.

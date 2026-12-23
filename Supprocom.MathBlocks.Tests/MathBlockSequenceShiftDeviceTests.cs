@@ -35,10 +35,7 @@ public sealed class MathBlockSequenceShiftDeviceTests
             var named = used.Select((input, index) => (Name: $"input-{index}", Input: input))
                 .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
             var coreclr = program.Evaluate(named)["result"];
-            using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-            compiled.UploadInputs(named);
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, named)["result"];
 
             Assert.True(IsExact(coreclr, cuda), $"{identifier} {name}: CoreCLR {coreclr.IsValid} {coreclr.Type}, CUDA {cuda.IsValid} {cuda.Type}");
         }

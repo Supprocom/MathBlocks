@@ -73,8 +73,7 @@ public sealed class MathBlockEigenvalueScaleTests
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build("matrix.symmetric-eigenvalues@1", values);
 
         var coreclr = Run("matrix.symmetric-eigenvalues@1", values);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(coreclr.IsValid);
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda));
@@ -97,8 +96,7 @@ public sealed class MathBlockEigenvalueScaleTests
         var (program, inputs) = MathBlockCudaDomainDeviceTests.Build(identity, values);
 
         var coreclr = Run(identity, values);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(coreclr.IsValid);
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), identity);

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -51,15 +50,9 @@ public sealed partial class MathBlockSoftDoubleTranspileTests
 
     internal static string CompileToPtx(string source)
     {
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
         try
         {
-            var bytes = (byte[])compile.Invoke(null, [source, "mathblocks-soft-double.cu", Architecture])!;
+            var bytes = MathBlockCudaTestPtx.CompileSource(source, "mathblocks-soft-double.cu", Architecture);
             return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)

@@ -60,7 +60,7 @@ public sealed class MathBlockScratchlessKernelTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "scratchless.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "scratchless.cu", MathBlockDomainOptions.Default);
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         Driver.Require(Driver.cuModuleGetFunction(out var function, module, "scratchless_probe"), "cuModuleGetFunction");
         var host = new List<IntPtr>();

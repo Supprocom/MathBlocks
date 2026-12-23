@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Supprocom.MathBlocks.Cuda;
@@ -9,13 +8,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed partial class MathBlockBinomialTableNvrtcTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string), typeof(bool)])!;
 
     // A consumer kernel that reads and writes the table through its public name, and evaluates a pair through the memo function.
     private const string Consumer =
@@ -37,7 +29,7 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
         var composed = MathBlockCudaDeviceModule.ComposeSource(Consumer, options);
         try
         {
-            var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-binomial-consumer.cu", Architecture, false])!;
+            var bytes = MathBlockCudaTestPtx.CompileSource(composed, "mathblocks-binomial-consumer.cu", Architecture, false);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)

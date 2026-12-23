@@ -21,7 +21,7 @@ internal sealed class ProofDeviceSession : IDisposable
     internal ProofDeviceSession(string source, string name)
     {
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(source, name);
+        var ptx = MathBlockCudaTestPtx.Compile(source, name, MathBlockDomainOptions.Default);
         Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
     }
 

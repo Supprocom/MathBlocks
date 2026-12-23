@@ -87,10 +87,7 @@ public sealed class MathBlockWindowMaskedDeviceTests
         builder.Output(sibling, builder.Apply(sibling, 1, nodes[..^1]));
         var program = builder.Build();
         var coreclr = program.Evaluate(named);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, planned);
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
+        var cuda = MathBlockCudaHarness.Execute(program, named);
         foreach (var identifier in new[] { form, sibling })
         {
             if (!IsExact(coreclr[identifier], cuda[identifier]))

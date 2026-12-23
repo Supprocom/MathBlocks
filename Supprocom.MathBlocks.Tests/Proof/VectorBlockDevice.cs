@@ -79,7 +79,7 @@ internal sealed class VectorBlockDevice : IDisposable
     private readonly IntPtr finished;
 
     private static readonly Lazy<byte[]> CompiledPtx =
-        new(() => MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu"));
+        new(() => MathBlockCudaTestPtx.Compile(KernelSource, "proof-vector-blocks.cu", MathBlockDomainOptions.Default));
 
     private static readonly Lazy<(IntPtr Function, IntPtr LanesFunction)> LoadedModule =
         new(() =>

@@ -30,10 +30,7 @@ public sealed class ComplexMatrixPickCountTests
         var program = builder.Build();
 
         var expected = MathBlockCudaDeviceModule.GetOperation("complex-matrix.pick@1").EvaluateCoreCLR(inputs["first"], inputs["second"]);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
-        compiled.ExecuteResident();
-        var actual = compiled.ReadOutputs()["result"];
+        var actual = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.False(expected.IsValid);
         Assert.False(actual.IsValid);

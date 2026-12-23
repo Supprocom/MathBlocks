@@ -204,7 +204,6 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         builder.Output("result", builder.Apply(contract.Identifier, contract.Version, quotient, builder.Constant(MathBlockValue.Scalar(Width)), builder.Input("fill", fill.Type)));
         var program = builder.Build();
         var prototype = Named(column, divisor, fill);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, prototype);
         var numerator = (float[])clean.Clone();
         var denominator = (float[])ones.Clone();
         if (bad.Row >= 0)
@@ -216,10 +215,7 @@ public sealed class ZeroCrossingNonFiniteRouteTests
         var named = Named(MathBlockValue.Vector(numerator, MathBlockUnit.Dimensionless), MathBlockValue.Vector(denominator, MathBlockUnit.Dimensionless), fill);
         var onCoreCLR = program.Evaluate(named)["result"];
         Say($"  graph route on CoreCLR (program.Evaluate): valid={onCoreCLR.IsValid}");
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        compiled.Synchronize();
-        return Outcome.From("graph", compiled.ReadOutputs()["result"], null);
+        return Outcome.From("graph", MathBlockCudaHarness.Execute(program, named)["result"], null);
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue series, MathBlockValue divisor, MathBlockValue fill) =>

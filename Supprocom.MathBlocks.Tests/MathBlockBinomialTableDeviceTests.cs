@@ -68,10 +68,9 @@ public sealed class MathBlockBinomialTableDeviceTests
         var (program, inputs) = Build(identity, first, second);
 
         var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
-        var cold = compiled.Execute(inputs)["result"];
-        var warm = compiled.Execute(inputs)["result"];
-        var warmAgain = compiled.Execute(inputs)["result"];
+        var cold = MathBlockCudaHarness.Execute(program, inputs)["result"];
+        var warm = MathBlockCudaHarness.Execute(program, inputs)["result"];
+        var warmAgain = MathBlockCudaHarness.Execute(program, inputs)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cold), $"{identity}: the cold table differs from CoreCLR.");
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, warm), $"{identity}: the warm table differs from CoreCLR.");
@@ -87,17 +86,16 @@ public sealed class MathBlockBinomialTableDeviceTests
         var (first, second) = Rows(1_000_000);
         var (program, inputs) = Build(BallotCount, first, second);
         var coreclr = MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs);
 
         var started = Stopwatch.GetTimestamp();
-        var cold = compiled.Execute(inputs)["result"];
+        var cold = MathBlockCudaHarness.Execute(program, inputs)["result"];
         var coldMilliseconds = (float)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         var warmMilliseconds = float.MaxValue;
         var warm = cold;
         for (var pass = 0; pass < 3; pass++)
         {
             started = Stopwatch.GetTimestamp();
-            warm = compiled.Execute(inputs)["result"];
+            warm = MathBlockCudaHarness.Execute(program, inputs)["result"];
             warmMilliseconds = Math.Min(warmMilliseconds, (float)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
 

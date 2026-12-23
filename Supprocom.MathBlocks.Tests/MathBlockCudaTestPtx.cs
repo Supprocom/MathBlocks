@@ -52,6 +52,18 @@ internal static class MathBlockCudaTestPtx
         }
     }
 
+    /// <summary>
+    /// Gets the PTX of a source as it stands, nothing added, for an architecture, with either contraction setting a consumer may choose, optionally
+    /// as relocatable device code. Needs NVRTC and no device.
+    /// </summary>
+    internal static byte[] CompileSource(string source, string sourceName, string architecture, bool fusedMultiplyAdd = false, bool relocatable = false)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceName);
+        var options = Options(architecture)
+            .Select(option => fusedMultiplyAdd && string.Equals(option, "--fmad=false", StringComparison.Ordinal) ? "--fmad=true" : option);
+        return Nvrtc(source, relocatable ? [.. options, "--relocatable-device-code=true"] : [.. options]);
+    }
+
     private static string DeviceArchitecture()
     {
         Driver.Initialize();

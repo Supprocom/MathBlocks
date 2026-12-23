@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Supprocom.MathBlocks.Cuda;
@@ -42,13 +41,7 @@ public sealed partial class MathBlockPtxAllowListTests
     [Trait("Category", "PtxAllowList")]
     public void ModulePtxHasNoApproximateFlushingTensorOrLibdeviceInstruction()
     {
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
-        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaDeviceModule.Source, "mathblocks.cu", Architecture])!;
+        var bytes = MathBlockCudaTestPtx.CompileSource(MathBlockCudaDeviceModule.Source, "mathblocks.cu", Architecture);
         var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         Assert.Contains(".entry", ptx, StringComparison.Ordinal);
 

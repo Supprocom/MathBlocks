@@ -134,7 +134,7 @@ public sealed class MathBlockCudaOperationContractTests
             }
             """;
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(source, "external-nested-formula.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(source, "external-nested-formula.cu", MathBlockDomainOptions.Default);
 
         Assert.True(ptx.Length > 1_000);
         Assert.Contains(

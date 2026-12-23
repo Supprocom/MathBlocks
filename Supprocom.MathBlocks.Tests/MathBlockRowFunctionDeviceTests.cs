@@ -138,7 +138,7 @@ public sealed class MathBlockRowFunctionDeviceTests
         try
         {
             Driver.Initialize();
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel(), "row-functions-dispatch.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel(), "row-functions-dispatch.cu", MathBlockDomainOptions.Default);
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(
                 Driver.cuModuleGetFunction(out var function, module, "row_vs_dispatch"),

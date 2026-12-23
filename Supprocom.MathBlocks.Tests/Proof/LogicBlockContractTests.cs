@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -12,13 +11,6 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 public sealed class LogicBlockContractTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string), typeof(bool)])!;
 
     /// <summary>Verifies every logic block has a device contract and a catalog entry, and that greater-or-equal, less-or-equal and not-equal exist as scalar blocks.</summary>
     [Fact]
@@ -92,7 +84,7 @@ public sealed class LogicBlockContractTests
         string ptx;
         try
         {
-            ptx = Encoding.UTF8.GetString((byte[])Compile.Invoke(null, [composed, "mathblocks-logic-consumer.cu", Architecture, false])!);
+            ptx = Encoding.UTF8.GetString(MathBlockCudaTestPtx.CompileSource(composed, "mathblocks-logic-consumer.cu", Architecture, false));
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)
         {

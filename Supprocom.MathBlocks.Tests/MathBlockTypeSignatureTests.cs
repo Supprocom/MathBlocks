@@ -236,11 +236,7 @@ public sealed class MathBlockTypeSignatureTests
             "    mathblocks_type_resolve(rows + offsets[operation], inputs, counts[operation], outputs);",
             "}",
             "");
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod("CompilePtxWithoutDevice", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, [typeof(string), typeof(string), typeof(string)])!;
-
-        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule.cu", "compute_86"])!;
+        var bytes = MathBlockCudaTestPtx.CompileSource(MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule.cu", "compute_86");
         var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 
         Assert.Contains(".entry mathblocks_type_resolve_probe", ptx, StringComparison.Ordinal);

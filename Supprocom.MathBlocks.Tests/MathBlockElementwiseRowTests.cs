@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -12,13 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockElementwiseRowTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string)])!;
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
@@ -61,7 +53,7 @@ public sealed class MathBlockElementwiseRowTests
         var options = configured ? Configured() : MathBlockDomainOptions.Default;
         var composed = MathBlockCudaDeviceModule.ComposeSource(RowKernel, options);
 
-        var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-elementwise-row.cu", Architecture])!;
+        var bytes = MathBlockCudaTestPtx.CompileSource(composed, "mathblocks-elementwise-row.cu", Architecture);
 
         Assert.Contains(".entry mathblocks_row_probe", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
     }

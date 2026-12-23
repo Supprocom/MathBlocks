@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -12,13 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockFusedNvrtcTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string), typeof(bool)])!;
 
     /// <summary>Gets the domain option sets of the fused and domain device tests, by name, with the defaults first.</summary>
     internal static IEnumerable<(string Name, MathBlockDomainOptions Options)> OptionSets()
@@ -124,7 +116,7 @@ public sealed class MathBlockFusedNvrtcTests
         var composed = MathBlockCudaDeviceModule.ComposeSource(source, options);
         try
         {
-            var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-fused.cu", Architecture, fusedMultiplyAdd])!;
+            var bytes = MathBlockCudaTestPtx.CompileSource(composed, "mathblocks-fused.cu", Architecture, fusedMultiplyAdd);
             Assert.Contains(".entry", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)

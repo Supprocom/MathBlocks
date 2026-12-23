@@ -69,10 +69,7 @@ public sealed class SequenceOffsetCudaTests
         }
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         var coreclr = program.Evaluate(named)["result"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs()["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, named)["result"];
         var description = $"{identifier} start={start} end={end}";
         Assert.True(coreclr.Type == cuda.Type, $"{description}: CoreCLR {coreclr.Type}, CUDA {cuda.Type}");
         Assert.True(coreclr.IsValid == cuda.IsValid, $"{description}: validity differs");

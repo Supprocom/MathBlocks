@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -13,13 +12,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockConsumerRowFunctionSourceTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string), typeof(bool), typeof(bool)])!;
 
     // A consumer kernel that calls every row function. Its name does not start with mathblocks_row_, so any mathblocks_row_ name left in the PTX
     // is a row function that was not inlined. NVRTC ignores source line endings; this is not a fingerprinted fixture.
@@ -146,7 +138,7 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
     {
         try
         {
-            var bytes = (byte[])Compile.Invoke(null, [source, name, Architecture, false, true])!;
+            var bytes = MathBlockCudaTestPtx.CompileSource(source, name, Architecture, false, true);
             return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)

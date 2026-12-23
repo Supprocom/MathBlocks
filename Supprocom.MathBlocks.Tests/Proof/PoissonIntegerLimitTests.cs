@@ -111,10 +111,8 @@ public sealed class PoissonIntegerLimitTests
         }
 
         _ = builder.Output("result", builder.Apply(contract.Identifier, contract.Version, nodes));
-        using var compiled = new MathBlocksCUDAWorker().Compile(builder.Build(), inputs);
-        compiled.UploadInputs(inputs);
-        compiled.ExecuteResident();
-        return compiled.ReadOutputs()["result"];
+        var compiledProgram = builder.Build();
+        return MathBlockCudaHarness.Execute(compiledProgram, inputs)["result"];
     }
 
     private static bool Same(MathBlockValue expected, MathBlockValue actual)
