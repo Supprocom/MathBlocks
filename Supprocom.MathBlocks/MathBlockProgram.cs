@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -113,8 +114,6 @@ public sealed class MathBlockProgram
         for (var nodeIndex = 0; nodeIndex < nodes.Length; nodeIndex++)
         {
             var node = nodes[nodeIndex];
-            // UGG override: UGG3105
-            // Why: the three node kinds are all listed, here and where the text is built; an operation node needs no value here.
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
@@ -195,8 +194,6 @@ public sealed class MathBlockProgram
             var node = nodes[index];
             builder.Append(index).Append('|').Append((int)node.Kind).Append('|');
             AppendType(builder, node.Type);
-            // UGG override: UGG3105
-            // Why: the three node kinds are all listed, here and where the text is built; an operation node needs no value here.
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
@@ -211,6 +208,8 @@ public sealed class MathBlockProgram
                     foreach (var input in node.Inputs)
                         builder.Append(input).Append(',');
                     break;
+                default:
+                    throw new UnreachableException($"There is no case for {node.Kind}.");
             }
             builder.Append('\n');
         }
@@ -241,8 +240,6 @@ public sealed class MathBlockProgram
     private static void AppendValue(StringBuilder builder, MathBlockValue value)
     {
         builder.Append((int)value.Type.Kind).Append(':');
-        // UGG override: UGG3105
-        // Why: every value kind has a case, so every payload is written.
         switch (value.Type.Kind)
         {
             case MathBlockValueKind.Scalar:
@@ -303,6 +300,8 @@ public sealed class MathBlockProgram
                 foreach (var item in value.AsBooleanVector())
                     builder.Append(item ? '1' : '0');
                 break;
+            default:
+                throw new UnreachableException($"There is no case for {value.Type.Kind}.");
         }
     }
 

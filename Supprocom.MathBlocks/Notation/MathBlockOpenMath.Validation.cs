@@ -293,6 +293,8 @@ public static partial class MathBlockOpenMath
                 MathBlockOpenMathDiagnosticCode.InvalidProgramConstant,
             "A program output has an invalid node." =>
                 MathBlockOpenMathDiagnosticCode.InvalidProgramOutput,
+            // UGG override: UGG3103
+            // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
             _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
         };
         return new MathBlockOpenMathDiagnostic(code, exception.Message);

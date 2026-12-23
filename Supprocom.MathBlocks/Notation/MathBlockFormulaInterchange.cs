@@ -731,31 +731,15 @@ public static partial class MathBlockFormulaInterchange
         }
         // UGG override: UGG3103
         // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
-        catch (ArgumentException exception)
+        catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
         {
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(
-                    MathBlockFormulaDiagnosticCode.InvalidOutputName,
-                    exception.Message));
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
-        catch (KeyNotFoundException exception)
-        {
-            return new MathBlockFormulaValidationResult(
-                false,
-                new MathBlockFormulaDiagnostic(
-                    MathBlockFormulaDiagnosticCode.MissingOutput,
-                    exception.Message));
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
-        catch (InvalidOperationException exception)
-        {
-            var code = exception.Data.Contains(OutsideProfileKey)
-                ? MathBlockFormulaDiagnosticCode.OperationOutsideProfile
-                : MathBlockFormulaDiagnosticCode.InvalidProgram;
+            var code = exception switch
+            {
+                ArgumentException => MathBlockFormulaDiagnosticCode.InvalidOutputName,
+                KeyNotFoundException => MathBlockFormulaDiagnosticCode.MissingOutput,
+                _ when exception.Data.Contains(OutsideProfileKey) => MathBlockFormulaDiagnosticCode.OperationOutsideProfile,
+                _ => MathBlockFormulaDiagnosticCode.InvalidProgram
+            };
             return new MathBlockFormulaValidationResult(
                 false,
                 new MathBlockFormulaDiagnostic(code, exception.Message));

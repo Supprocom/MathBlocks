@@ -928,6 +928,8 @@ public static partial class MathBlockOpenMath
             _ when message.StartsWith("An OpenMath ", StringComparison.Ordinal) &&
                    message.EndsWith(" name is invalid.", StringComparison.Ordinal) =>
                 MathBlockOpenMathDiagnosticCode.InvalidValue,
+            // UGG override: UGG3103
+            // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
             _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
         };
 #pragma warning restore MA0051
@@ -993,7 +995,7 @@ public static partial class MathBlockOpenMath
         {
             if (string.Equals(head.Dictionary, profile.ProgramDictionary, StringComparison.Ordinal) && string.Equals(head.Name, "input", StringComparison.Ordinal))
             {
-                if (children.Length != NodeChildCount)
+                if (children.Length != NodeChildren.Length)
                     throw InvalidFormat("An OpenMath input node is invalid.");
                 var name = ParseName(children[1], "input");
                 var type = ParseType(children[2], profile);
@@ -1004,7 +1006,7 @@ public static partial class MathBlockOpenMath
 
             if (string.Equals(head.Dictionary, profile.ProgramDictionary, StringComparison.Ordinal) && string.Equals(head.Name, "constant", StringComparison.Ordinal))
             {
-                if (children.Length != NodeChildCount)
+                if (children.Length != NodeChildren.Length)
                     throw InvalidFormat("An OpenMath constant node is invalid.");
                 var type = ParseType(children[1], profile);
                 var elements = GetValueElementCount(children[2], type.Kind);
@@ -1083,7 +1085,7 @@ public static partial class MathBlockOpenMath
             element.Column);
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != NodeChildCount)
+        if (children.Length != NodeChildren.Length)
             throw InvalidFormat("An OpenMath output is invalid.");
         RequireParsedSymbol(children[0], profile.ProgramDictionary, "output");
         var name = ParseName(children[1], "output");
@@ -1117,7 +1119,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != TypeChildCount)
+        if (children.Length != TypeChildren.Length)
             throw InvalidFormat("An OpenMath type is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "type");
         var kindSymbol = ParseSymbol(children[1]);
@@ -1138,7 +1140,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != UnitChildCount)
+        if (children.Length != UnitChildren.Length)
             throw InvalidFormat("An OpenMath unit is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "unit");
         return new MathBlockUnit(
@@ -1154,7 +1156,7 @@ public static partial class MathBlockOpenMath
     {
         RequireOnlyBufferedAttributes(element);
         var children = ReadBufferedApplication(element);
-        if (children.Length != RationalChildCount)
+        if (children.Length != RationalChildren.Length)
             throw InvalidFormat("An OpenMath rational is invalid.");
         RequireParsedSymbol(children[0], profile.TypeDictionary, "rational");
         var numerator = ParseInteger(children[1]);
@@ -1218,7 +1220,7 @@ public static partial class MathBlockOpenMath
         {
             MathBlockValueKind.Scalar or
             MathBlockValueKind.Boolean or
-            MathBlockValueKind.Complex => 1,
+            MathBlockValueKind.Complex => MathBlockSampleSizes.Single,
             MathBlockValueKind.Graph => GetGraphElementCount(element),
             MathBlockValueKind.Vector or
             MathBlockValueKind.Matrix or
@@ -1226,14 +1228,14 @@ public static partial class MathBlockOpenMath
             MathBlockValueKind.ComplexMatrix or
             MathBlockValueKind.PointSet or
             MathBlockValueKind.RunSet or
-            MathBlockValueKind.BooleanVector => Math.Max(0, element.Children.Length - 1),
+            MathBlockValueKind.BooleanVector => Math.Max(0, element.Children.Length - MathBlockSampleSizes.Single),
             _ => 0
         };
 
     // Each vertex takes a place in the results of the graph operations, so it counts like an edge.
-    private static long GetGraphElementCount(BufferedElement element) => element.Children.Length < 2
+    private static long GetGraphElementCount(BufferedElement element) => element.Children.Length < MathBlockSampleSizes.Pair
         ? 0
-        : (long)Math.Max(0, ParseInteger(element.Children[1])) + element.Children.Length - 2;
+        : (long)Math.Max(0, ParseInteger(element.Children[1])) + element.Children.Length - MathBlockSampleSizes.Pair;
 
     private static MathBlockValue ParseVector(
         BufferedElement element,
@@ -1265,7 +1267,7 @@ public static partial class MathBlockOpenMath
         MathBlockOpenMathProfileDescriptor profile)
     {
         var children = ReadBufferedValueApplication(element, "complex", profile);
-        if (children.Length != ComplexChildCount)
+        if (children.Length != ComplexChildren.Length)
             throw InvalidFormat("An OpenMath complex value is invalid.");
         return new MathBlockComplexValue(ParseDouble(children[1]), ParseDouble(children[2]));
     }
@@ -1307,7 +1309,7 @@ public static partial class MathBlockOpenMath
         for (var index = 0; index < values.Length; index++)
         {
             var pointChildren = ReadBufferedValueApplication(children[index + 1], "point", profile);
-            if (pointChildren.Length != PointChildCount)
+            if (pointChildren.Length != PointChildren.Length)
                 throw InvalidFormat("An OpenMath point is invalid.");
             values[index] = new MathBlockPoint(
                 ParseDouble(pointChildren[1]),
@@ -1329,7 +1331,7 @@ public static partial class MathBlockOpenMath
         for (var index = 0; index < edges.Length; index++)
         {
             var edgeChildren = ReadBufferedValueApplication(children[index + 2], "edge", profile);
-            if (edgeChildren.Length != EdgeChildCount)
+            if (edgeChildren.Length != EdgeChildren.Length)
                 throw InvalidFormat("An OpenMath graph edge is invalid.");
             edges[index] = new MathBlockGraphEdge(
                 ParseInteger(edgeChildren[1]),
@@ -1349,7 +1351,7 @@ public static partial class MathBlockOpenMath
         for (var index = 0; index < values.Length; index++)
         {
             var runChildren = ReadBufferedValueApplication(children[index + 1], "run", profile);
-            if (runChildren.Length != RunChildCount)
+            if (runChildren.Length != RunChildren.Length)
                 throw InvalidFormat("An OpenMath run is invalid.");
             values[index] = new MathBlockRun(
                 ParseInteger(runChildren[1]),
@@ -1654,6 +1656,8 @@ public static partial class MathBlockOpenMath
         {
             var header = ReadHeader(reader);
             ElementRole role;
+            // UGG override: UGG3105
+            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
             {
                 if (rootSeen)
@@ -1679,6 +1683,8 @@ public static partial class MathBlockOpenMath
 
         private void EndElement(XmlReader reader)
         {
+            // UGG override: UGG3105
+            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
                 throw InvalidFormat("The OpenMath source is not valid XML.");
             var frame = frames.Pop();
@@ -1692,6 +1698,8 @@ public static partial class MathBlockOpenMath
 
         private void AddText(string value)
         {
+            // UGG override: UGG3105
+            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
             {
                 if (!IsXmlWhitespace(value))
@@ -1703,6 +1711,8 @@ public static partial class MathBlockOpenMath
 
         private void AddUnsupportedContent()
         {
+            // UGG override: UGG3105
+            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
             {
                 RejectUnsupportedContent();
@@ -1730,6 +1740,8 @@ public static partial class MathBlockOpenMath
                 rootComplete = true;
                 return;
             }
+            // UGG override: UGG3105
+            // Why: text outside the document element is refused below unless it is white space.
             if (frames.Count == 0)
                 throw InvalidFormat("The OpenMath source is not valid XML.");
             AddCompletedChild(frames.Peek(), completed);
@@ -1738,7 +1750,7 @@ public static partial class MathBlockOpenMath
         private Supprocom.MathBlocks.MathBlockOpenMath.RootResult CompleteRoot(ElementFrame frame)
         {
             RequireStructuralContent(frame);
-            if (frame.ChildCount != RootChildCount)
+            if (frame.ChildCount != RootChildren.Length)
                 throw InvalidFormat("The OpenMath root must contain one object.");
             if (frame.Children[0] is not ProgramResult program)
                 throw InvalidFormat("The OpenMath root must contain one object.");
@@ -1761,17 +1773,25 @@ public static partial class MathBlockOpenMath
             return RootResult.Instance;
         }
 
-        private Supprocom.MathBlocks.MathBlockOpenMath.ProgramResult CompleteProgram(ElementFrame frame)
+        // The failure of a part of the program is kept in the part's result and thrown when the program element completes.
+        private static FormatException? Deferred(Action complete)
         {
             try
             {
-                CompleteProgramCore(frame, RootProfile);
-                return new ProgramResult(null);
+                complete();
+                return null;
             }
+            // UGG override: UGG3103
+            // Why: the failure is returned and kept in the result of the part; the program element throws it.
             catch (FormatException exception)
             {
-                return new ProgramResult(exception);
+                return exception;
             }
+        }
+
+        private Supprocom.MathBlocks.MathBlockOpenMath.ProgramResult CompleteProgram(ElementFrame frame)
+        {
+            return new ProgramResult(Deferred(() => CompleteProgramCore(frame, RootProfile)));
         }
 
         private static void CompleteProgramCore(
@@ -1816,15 +1836,8 @@ public static partial class MathBlockOpenMath
 
         private Supprocom.MathBlocks.MathBlockOpenMath.NodesResult CompleteNodeCollection(ElementFrame frame)
         {
-            try
-            {
-                nodeCount = CompleteNodes(frame, RootProfile);
-                return new NodesResult(nodeCount, frame.DeferredError);
-            }
-            catch (FormatException exception)
-            {
-                return new NodesResult(0, exception);
-            }
+            var error = Deferred(() => nodeCount = CompleteNodes(frame, RootProfile));
+            return error is null ? new NodesResult(nodeCount, frame.DeferredError) : new NodesResult(0, error);
         }
 
         private static void CompleteOutputsCore(
@@ -1847,15 +1860,7 @@ public static partial class MathBlockOpenMath
 
         private Supprocom.MathBlocks.MathBlockOpenMath.OutputsResult CompleteOutputs(ElementFrame frame)
         {
-            try
-            {
-                CompleteOutputsCore(frame, RootProfile);
-                return new OutputsResult(null);
-            }
-            catch (FormatException exception)
-            {
-                return new OutputsResult(exception);
-            }
+            return new OutputsResult(Deferred(() => CompleteOutputsCore(frame, RootProfile)));
         }
 
         private void AddCompletedChild(ElementFrame parent, object child)
@@ -1870,7 +1875,7 @@ public static partial class MathBlockOpenMath
                     parent.AddBufferedChild((BufferedElement)child);
                     break;
                 case ElementRole.Nodes when parent.ChildCount > 0:
-                    if (parent.ChildCount - 1 >= options.MaximumNodes)
+                    if (parent.ChildCount - MathBlockSampleSizes.Single >= options.MaximumNodes)
                     {
                         parent.RecordError(
                             InvalidFormat("The OpenMath source exceeds the node limit."));
@@ -1909,7 +1914,7 @@ public static partial class MathBlockOpenMath
                     parent.Children.Add(NodeResult.Instance);
                     break;
                 case ElementRole.Outputs when parent.ChildCount > 0:
-                    if (parent.ChildCount - 1 >= options.MaximumOutputs)
+                    if (parent.ChildCount - MathBlockSampleSizes.Single >= options.MaximumOutputs)
                     {
                         parent.RecordError(
                             InvalidFormat("The OpenMath source exceeds the output limit."));

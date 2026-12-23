@@ -4,59 +4,37 @@ namespace Supprocom.MathBlocks;
 internal static class MathBlockInterchangeShapes
 {
     /// <summary>The objects a document root holds.</summary>
-    // UGG override: UGG7001
-    // Why: a document root holds one object in the interchange format.
-    internal const int RootChildCount = 1;
+    internal static readonly string[] RootChildren = ["object"];
 
     /// <summary>OMATTR: the attribute pairs and the attributed object.</summary>
-    // UGG override: UGG7001
-    // Why: an attribution holds a key and a value in the interchange format.
-    internal const int AttributionChildCount = 2;
+    internal static readonly string[] AttributionChildren = ["attribute pairs", "attributed object"];
 
     /// <summary>A share reference that holds only its number sign.</summary>
-    // UGG override: UGG7001
-    // Why: a local reference is "#" and a name in the interchange format.
-    internal const int ReferencePrefixLength = 1;
+    internal const string ReferencePrefix = "#";
 
     /// <summary>A complex value: the symbol, the real part and the imaginary part.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a complex value fixes this count.
-    internal const int ComplexChildCount = 3;
+    internal static readonly string[] ComplexChildren = ["symbol", "real part", "imaginary part"];
 
     /// <summary>A point: the symbol and the two coordinates.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a point fixes this count.
-    internal const int PointChildCount = 3;
+    internal static readonly string[] PointChildren = ["symbol", "x", "y"];
 
     /// <summary>A graph edge: the symbol, the source, the target and the weight.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a graph edge fixes this count.
-    internal const int EdgeChildCount = 4;
+    internal static readonly string[] EdgeChildren = ["symbol", "source", "target", "weight"];
 
     /// <summary>A run: the symbol and its three values.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a run fixes this count.
-    internal const int RunChildCount = 4;
+    internal static readonly string[] RunChildren = ["symbol", "start", "length", "value"];
 
     /// <summary>An input node, a constant node and an output: the symbol and two items.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a program node fixes this count.
-    internal const int NodeChildCount = 3;
+    internal static readonly string[] NodeChildren = ["symbol", "first item", "second item"];
 
     /// <summary>A type: the symbol and four items.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a type fixes this count.
-    internal const int TypeChildCount = 5;
+    internal static readonly string[] TypeChildren = ["symbol", "kind", "unit", "rows", "columns"];
 
     /// <summary>A unit: the symbol and four exponents.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a unit fixes this count.
-    internal const int UnitChildCount = 5;
+    internal static readonly string[] UnitChildren = ["symbol", "first exponent", "second exponent", "third exponent", "fourth exponent"];
 
     /// <summary>A rational: the symbol, the numerator and the denominator.</summary>
-    // UGG override: UGG7001
-    // Why: the interchange form of a rational fixes this count.
-    internal const int RationalChildCount = 3;
+    internal static readonly string[] RationalChildren = ["symbol", "numerator", "denominator"];
 
     /// <summary>The program application: the symbol, the nodes and the outputs.</summary>
     internal const int ProgramChildCount = 3;

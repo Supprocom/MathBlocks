@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -176,38 +177,7 @@ public sealed class MathBlockCudaOperationContract
         if (outputType.Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
             throw new InvalidOperationException("The operation does not return a vector or a Boolean vector.");
         var evaluate = SpanKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no span evaluator.");
-        var context = RentContext(domainOptions);
-        try
-        {
-            var result = evaluate(inputs, output, domainOptions, context);
-            if (!result.IsValid)
-                return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
-            RequireDeclaredShape(outputType, result.Rows);
-            RequireOutput(output, result.Rows);
-            return result;
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (ArithmeticException)
-        {
-            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (ArgumentOutOfRangeException)
-        {
-            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (IndexOutOfRangeException)
-        {
-            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-        }
-        finally
-        {
-            ReturnContext(context);
-        }
+        return Run(evaluate, null, inputs, output, [], domainOptions, outputType);
     }
 
     /// <summary>Evaluates an elementwise form on CoreCLR into caller-owned spans with a validity flag per row, without allocating in the common case.</summary>
@@ -232,10 +202,25 @@ public sealed class MathBlockCudaOperationContract
         if (AnyInvalid(inputs))
             return new MathBlockEvaluation(false, outputType.Rows, 0);
         var evaluate = SpanRowKernel ?? throw new InvalidOperationException($"Operation '{Identity}' has no row-validity span evaluator.");
+        return Run(null, evaluate, inputs, output, rowValid, domainOptions, outputType);
+    }
+
+    // One of the two evaluators is given. A failure of the arithmetic or of an index or argument is the operation's invalid result.
+    private static MathBlockEvaluation Run(
+        MathBlockSpanKernels.SpanEvaluator? values,
+        MathBlockSpanKernels.RowEvaluator? rows,
+        ReadOnlySpan<MathBlockValue> inputs,
+        Span<float> output,
+        Span<bool> rowValid,
+        MathBlockDomainOptions domainOptions,
+        MathBlockType outputType)
+    {
         var context = RentContext(domainOptions);
         try
         {
-            var result = evaluate(inputs, output, rowValid, domainOptions, context);
+            var result = rows is not null ? rows(inputs, output, rowValid, domainOptions, context)
+                : values is not null ? values(inputs, output, domainOptions, context)
+                : throw new UnreachableException("No evaluator was given.");
             if (!result.IsValid)
                 return new MathBlockEvaluation(false, outputType.Rows, result.NonConvergedCount);
             RequireDeclaredShape(outputType, result.Rows);
@@ -244,19 +229,7 @@ public sealed class MathBlockCudaOperationContract
         }
         // UGG override: UGG3103
         // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (ArithmeticException)
-        {
-            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (ArgumentOutOfRangeException)
-        {
-            return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
-        }
-        // UGG override: UGG3103
-        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (IndexOutOfRangeException)
+        catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }

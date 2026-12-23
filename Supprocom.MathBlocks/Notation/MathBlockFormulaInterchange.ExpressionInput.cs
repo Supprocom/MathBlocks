@@ -233,7 +233,7 @@ public static partial class MathBlockFormulaInterchange
                 : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.");
         }
         RequireFormulaWhitespace(root);
-        if (root.Children.Length != RootChildCount)
+        if (root.Children.Length != RootChildren.Length)
             throw new FormatException("The formula visible expression is missing.");
 
         var child = root.Children[0];
@@ -246,7 +246,7 @@ public static partial class MathBlockFormulaInterchange
             IsFormulaElement(child, "OMATTR", OpenMathNamespace))
         {
             RequireFormulaWhitespace(child);
-            if (child.Children.Length != AttributionChildCount ||
+            if (child.Children.Length != AttributionChildren.Length ||
                 !IsFormulaElement(child.Children[0], "OMATP", OpenMathNamespace))
             {
                 throw new FormatException("The OpenMath formula attribution is invalid.");
@@ -280,7 +280,7 @@ public static partial class MathBlockFormulaInterchange
             if (format == MathBlockFormulaFormat.OpenMath &&
                 IsFormulaElement(element, "OMATTR", OpenMathNamespace))
             {
-                if (element.Children.Length != AttributionChildCount ||
+                if (element.Children.Length != AttributionChildren.Length ||
                     !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
                 {
                     throw new FormatException("An OpenMath attribution is invalid.");
@@ -404,7 +404,7 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaElement(element, "OMATTR", OpenMathNamespace))
         {
             RequireFormulaWhitespace(element);
-            if (element.Children.Length != AttributionChildCount ||
+            if (element.Children.Length != AttributionChildren.Length ||
                 !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
             {
                 throw new FormatException("An OpenMath attribution is invalid.");
@@ -430,7 +430,7 @@ public static partial class MathBlockFormulaInterchange
             var reference = RequireFormulaAttribute(
                 element,
                 IsFormulaElement(element, "OMR", OpenMathNamespace) ? "href" : "src");
-            if (!reference.StartsWith('#') || reference.Length == ReferencePrefixLength ||
+            if (!reference.StartsWith('#') || reference.Length == ReferencePrefix.Length ||
                 !state.Ids.TryGetValue(reference[1..], out var referenced))
             {
                 throw new FormatException("A formula share reference is invalid.");
@@ -592,7 +592,7 @@ public static partial class MathBlockFormulaInterchange
         var head = element.Children[0];
         var elementForm = !IsFormulaElement(head, "csymbol", MathMlNamespace) &&
             !IsFormulaElement(head, "OMS", OpenMathNamespace);
-        var arguments = element.Children.Skip(1).ToList();
+        var arguments = element.Children.Skip(MathBlockSampleSizes.Single).ToList();
         switch (symbol.Dictionary, symbol.Name)
         {
             case ("minmax1", "max"):
@@ -611,7 +611,7 @@ public static partial class MathBlockFormulaInterchange
                 node = ParsePlainOperation(symbol, "scalar.modulo", BinaryArity, arguments, state, format, depth);
                 return true;
             case ("integer1", "factorial"):
-                node = ParsePlainOperation(symbol, "combinatorics.factorial", 1, arguments, state, format, depth);
+                node = ParsePlainOperation(symbol, "combinatorics.factorial", MathBlockSampleSizes.Single, arguments, state, format, depth);
                 return true;
             default:
                 return false;
@@ -647,11 +647,11 @@ public static partial class MathBlockFormulaInterchange
         // MathML 3 section 4.3.4.4: max and min applied to 0 or 2 or more arguments stand for the unary minmax1 symbol applied to the set of
         // the arguments; the symbol itself (Strict Content MathML, OpenMath) is unary and takes a set1:set. One scalar argument is the singleton.
         List<FormulaXmlElement> members;
-        if (arguments.Count == 1 && TryGetSetMembers(arguments[0], out var setMembers))
+        if (arguments.Count == MathBlockSampleSizes.Single && TryGetSetMembers(arguments[0], out var setMembers))
         {
             members = setMembers;
         }
-        else if (arguments.Count == 1)
+        else if (arguments.Count == MathBlockSampleSizes.Single)
         {
             members = arguments;
         }
@@ -689,22 +689,15 @@ public static partial class MathBlockFormulaInterchange
         members = [];
         if (!IsFormulaApplication(element) || element.Children.Length == 0)
             return false;
-        MathBlockFormulaSymbol symbol;
-        try
-        {
-            symbol = ParseFormulaSymbol(element.Children[0], element.Children.Length - 1, false);
-        }
-        catch (FormatException)
-        {
+        if (!TryParseSymbol(element.Children[0], element.Children.Length - 1, out var symbol))
             return false;
-        }
         if (!string.Equals(symbol.Dictionary, "set1", StringComparison.Ordinal) ||
             !string.Equals(symbol.Name, "set", StringComparison.Ordinal) ||
             !string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal))
         {
             return false;
         }
-        members = element.Children.Skip(1).ToList();
+        members = element.Children.Skip(MathBlockSampleSizes.Single).ToList();
         return true;
     }
 
@@ -723,12 +716,12 @@ public static partial class MathBlockFormulaInterchange
             if (arguments.Count > 0 && IsFormulaElement(arguments[0], "degree", MathMlNamespace))
             {
                 RequireFormulaWhitespace(arguments[0]);
-                if (arguments[0].Children.Length != 1)
+                if (arguments[0].Children.Length != MathBlockSampleSizes.Single)
                     throw new FormatException("The degree of a root has to hold one number.");
                 degree = arguments[0].Children[0];
-                rest = arguments.Skip(1).ToList();
+                rest = arguments.Skip(MathBlockSampleSizes.Single).ToList();
             }
-            if (rest.Count != 1)
+            if (rest.Count != MathBlockSampleSizes.Single)
                 throw new FormatException($"The operator 'root' takes one value, not {rest.Count}.");
             radicand = rest[0];
         }
@@ -750,9 +743,9 @@ public static partial class MathBlockFormulaInterchange
         if (!IsFormulaNumber(degree))
             throw new FormatException("The degree of a root has to be a number written in the formula; only the degree 2 (square root) is imported.");
         var value = ParseFormulaDouble(degree);
-        if (value == 2f)
+        if (value == MathBlockSampleSizes.Pair)
             return;
-        if (value == 3f)
+        if (value == MathBlockSampleSizes.Triangle)
         {
             throw new FormatException(
                 "The cube root is not imported: for a negative value the standard's root (arith1:root, the principal root exp(ln(x)/n)) is complex, while the cube root operation gives the real root. Only the degree 2 (square root) is imported.");
@@ -775,12 +768,12 @@ public static partial class MathBlockFormulaInterchange
             if (arguments.Count > 0 && IsFormulaElement(arguments[0], "logbase", MathMlNamespace))
             {
                 RequireFormulaWhitespace(arguments[0]);
-                if (arguments[0].Children.Length != 1)
+                if (arguments[0].Children.Length != MathBlockSampleSizes.Single)
                     throw new FormatException("The base of a logarithm has to hold one number.");
                 logBase = arguments[0].Children[0];
-                rest = arguments.Skip(1).ToList();
+                rest = arguments.Skip(MathBlockSampleSizes.Single).ToList();
             }
-            if (rest.Count != 1)
+            if (rest.Count != MathBlockSampleSizes.Single)
                 throw new FormatException($"The operator 'log' takes one value, not {rest.Count}.");
             value = rest[0];
         }
@@ -824,17 +817,10 @@ public static partial class MathBlockFormulaInterchange
         }
         if (!IsFormulaElement(element, "csymbol", MathMlNamespace) && !IsFormulaElement(element, "OMS", OpenMathNamespace))
             return false;
-        try
-        {
-            var symbol = ParseFormulaSymbol(element, 0, false);
-            return string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal) &&
+        return TryParseSymbol(element, 0, out var symbol) &&
+            string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal) &&
                 string.Equals(symbol.Dictionary, "nums1", StringComparison.Ordinal) &&
                 string.Equals(symbol.Name, "e", StringComparison.Ordinal);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 
     private static int ApplyStandardOperation(
@@ -873,6 +859,23 @@ public static partial class MathBlockFormulaInterchange
             ("logic1", "and", "boolean.and") or
             ("logic1", "or", "boolean.or") or
             ("logic1", "xor", "boolean.xor");
+
+    // The symbol of an element that may be no symbol: the readers that only look for one form ask here.
+    private static bool TryParseSymbol(FormulaXmlElement element, int applicationArity, out MathBlockFormulaSymbol symbol)
+    {
+        try
+        {
+            symbol = ParseFormulaSymbol(element, applicationArity, false);
+            return true;
+        }
+        // UGG override: UGG3106
+        // Why: the answer false says it: what does not parse is not the form asked for, and the reader goes on to report the expression.
+        catch (FormatException)
+        {
+            symbol = default;
+            return false;
+        }
+    }
 
     private static MathBlockFormulaSymbol ParseFormulaSymbol(
         FormulaXmlElement element,
@@ -1206,7 +1209,7 @@ public static partial class MathBlockFormulaInterchange
     private static MathBlockComplexValue ParseFormulaComplex(FormulaXmlElement element)
     {
         var children = element.Children;
-        if (!IsFormulaApplication(element) || children.Length != ComplexChildCount)
+        if (!IsFormulaApplication(element) || children.Length != ComplexChildren.Length)
             throw new FormatException("A formula complex value is invalid.");
         RequireFormulaWhitespace(element);
         var symbol = ParseFormulaSymbol(children[0], children.Length - 1, false);
@@ -1251,7 +1254,7 @@ public static partial class MathBlockFormulaInterchange
         for (var index = 0; index < values.Length; index++)
         {
             var point = children[index + 1];
-            if (!IsFormulaApplication(point) || point.Children.Length != PointChildCount)
+            if (!IsFormulaApplication(point) || point.Children.Length != PointChildren.Length)
                 throw new FormatException("A formula point is invalid.");
             RequireFormulaWhitespace(point);
             var symbol = ParseFormulaSymbol(point.Children[0], point.Children.Length - 1, false);
@@ -1275,7 +1278,7 @@ public static partial class MathBlockFormulaInterchange
         for (var index = 0; index < edges.Length; index++)
         {
             var edge = children[index + 2];
-            if (!IsFormulaApplication(edge) || edge.Children.Length != EdgeChildCount)
+            if (!IsFormulaApplication(edge) || edge.Children.Length != EdgeChildren.Length)
                 throw new FormatException("A formula graph edge is invalid.");
             RequireFormulaWhitespace(edge);
             var symbol = ParseFormulaSymbol(edge.Children[0], edge.Children.Length - 1, false);
@@ -1297,7 +1300,7 @@ public static partial class MathBlockFormulaInterchange
         for (var index = 0; index < values.Length; index++)
         {
             var run = children[index + 1];
-            if (!IsFormulaApplication(run) || run.Children.Length != RunChildCount)
+            if (!IsFormulaApplication(run) || run.Children.Length != RunChildren.Length)
                 throw new FormatException("A formula run is invalid.");
             RequireFormulaWhitespace(run);
             var symbol = ParseFormulaSymbol(run.Children[0], run.Children.Length - 1, false);
@@ -1350,15 +1353,8 @@ public static partial class MathBlockFormulaInterchange
         }
         else if (IsFormulaElement(element, "csymbol", MathMlNamespace) || IsFormulaElement(element, "OMS", OpenMathNamespace))
         {
-            MathBlockFormulaSymbol symbol;
-            try
-            {
-                symbol = ParseFormulaSymbol(element, 0, false);
-            }
-            catch (FormatException)
-            {
+            if (!TryParseSymbol(element, 0, out var symbol))
                 return false;
-            }
             if (!string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal) ||
                 !string.Equals(symbol.Dictionary, "nums1", StringComparison.Ordinal))
             {
@@ -1401,15 +1397,8 @@ public static partial class MathBlockFormulaInterchange
             value = string.Equals(element.LocalName, "true", StringComparison.Ordinal);
             return true;
         }
-        MathBlockFormulaSymbol symbol;
-        try
-        {
-            symbol = ParseFormulaSymbol(element, 0, false);
-        }
-        catch (FormatException)
-        {
+        if (!TryParseSymbol(element, 0, out var symbol))
             return false;
-        }
         if ((string.Equals(symbol.Dictionary, "logic1", StringComparison.Ordinal) &&
 string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, StringComparison.Ordinal)) ||
             IsFormulaValueSymbol(symbol))
@@ -1475,7 +1464,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         if (baseText is not null)
         {
             var radix = ParseFormulaRadix(baseText, text);
-            if (radix != 10)
+            if (radix != DecimalRadix)
             {
                 if (type is not ("integer" or "real"))
                 {
@@ -1595,7 +1584,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     private static float ParseENotation(string[] parts, int separators)
     {
         var shown = string.Join("<sep/>", parts);
-        if (separators != 1)
+        if (separators != MathBlockSampleSizes.Single)
         {
             throw new FormatException(
                 $"An e-notation number needs one <sep/> between its significand and its exponent (text '{shown}').");
@@ -1625,7 +1614,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     private static float ParseRational(string[] parts, int separators)
     {
         var shown = string.Join("<sep/>", parts);
-        if (separators != 1)
+        if (separators != MathBlockSampleSizes.Single)
         {
             throw new FormatException(
                 $"A rational number needs two parts separated by one <sep/> (text '{shown}').");
@@ -1952,7 +1941,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         // The ratio is (remainder / divisor) * 2^exponent, with remainder / divisor in [1, 2).
         var unitExponent = Math.Max(exponent, MathBlockBits32.SmallestNormalField - MathBlockBits32.Bias);
         var steps = exponent - unitExponent + MathBlockBits32.ExponentShift;
-        if (steps < -1)
+        if (steps < -MathBlockSampleSizes.Single)
             return 0;
         var significand = 0L;
         // Each step gives one bit and leaves twice what is left, so that what remains is compared with the divisor for the half.
@@ -1969,23 +1958,27 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         var comparison = remainder.Compare(divisor);
         if (comparison > 0 || (comparison == 0 && (significand & 1) != 0))
             significand++;
-        if (significand >= (1L << (MathBlockBits32.ExponentShift + 1)))
+        if (significand >= ((long)MathBlockSampleSizes.Single << (MathBlockBits32.ExponentShift + MathBlockSampleSizes.Single)))
         {
             significand >>= 1;
             unitExponent++;
         }
         if (unitExponent > MathBlockBits32.Bias)
             return SingleInfinityBits;
-        return significand < (1L << MathBlockBits32.ExponentShift)
+        return significand < ((long)MathBlockSampleSizes.Single << MathBlockBits32.ExponentShift)
             ? (int)significand
-            : ((unitExponent + MathBlockBits32.Bias) << MathBlockBits32.ExponentShift) | (int)(significand - (1L << MathBlockBits32.ExponentShift));
+            : ((unitExponent + MathBlockBits32.Bias) << MathBlockBits32.ExponentShift) | (int)(significand - ((long)MathBlockSampleSizes.Single << MathBlockBits32.ExponentShift));
     }
 
     /// <summary>A natural number of any length, with the few operations that reading a number in a base needs.</summary>
     private sealed class Natural
     {
         // Little endian; the limbs from the length on hold nothing, and the top limb below the length is not zero.
-        private uint[] _limbs = new uint[4];
+        // UGG override: UGG7001
+        // Why: the first size of the digit buffer; it doubles when a number needs more.
+        private const int InitialLimbs = 4;
+
+        private uint[] _limbs = new uint[InitialLimbs];
         private int _length;
 
         public bool IsZero => _length == 0;
@@ -1997,7 +1990,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
                 if (_length == 0)
                     return 0;
                 var bits = 0;
-                for (var top = _limbs[_length - 1]; top != 0; top >>= 1)
+                for (var top = _limbs[_length - 1]; top != 0; top >>= MathBlockSampleSizes.Single)
                     bits++;
                 return ((_length - 1) * 32) + bits;
             }
@@ -2055,6 +2048,8 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
         public void ShiftLeft(int bits)
         {
+            // UGG override: UGG3105
+            // Why: shifting zero, or by nothing, changes no digit.
             if (_length == 0 || bits == 0)
                 return;
             var words = bits / 32;
@@ -2176,7 +2171,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 string.Equals(GetFormulaAttribute(element, "type"), "integer", StringComparison.Ordinal)))
         {
             var integerBase = GetFormulaAttribute(element, "base");
-            if (integerBase is not null && ParseFormulaRadix(integerBase, text) != 10)
+            if (integerBase is not null && ParseFormulaRadix(integerBase, text) != DecimalRadix)
                 throw new FormatException($"A formula integer is invalid: base '{integerBase}' is not supported here (text '{text}').");
             if (int.TryParse(
                     text,

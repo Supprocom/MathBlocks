@@ -1,3 +1,4 @@
+using System.Diagnostics;
 
 namespace Supprocom.MathBlocks;
 
@@ -310,18 +311,12 @@ public readonly struct MathBlockValue
     {
         // UGG override: UGG3105
         // Why: the answer false is the record: the two values differ.
-        if (Type != other.Type || IsValid != other.IsValid)
-            return false;
-        // UGG override: UGG3105
-        // Why: the answer false is the record: the two values differ.
-        if (Precision != other.Precision)
+        if (Type != other.Type || IsValid != other.IsValid || Precision != other.Precision)
             return false;
         if (!IsValid)
             return true;
         if (Precision == MathBlockPrecision.Double)
             return DoubleNear(other, tolerance);
-        // UGG override: UGG3103
-        // Why: every kind is listed; the answer false for another says the values are not equal.
         return Type.Kind switch
         {
             MathBlockValueKind.Scalar => Near(scalar, other.scalar, tolerance),
@@ -336,7 +331,7 @@ public readonly struct MathBlockValue
             MathBlockValueKind.Graph => GraphNear(AsGraph(), other.AsGraph(), tolerance),
             MathBlockValueKind.RunSet => RunSetNear(AsRunSet(), other.AsRunSet(), tolerance),
             MathBlockValueKind.BooleanVector => BooleanSequenceEqual(AsBooleanVector(), other.AsBooleanVector()),
-            _ => false
+            _ => throw new UnreachableException($"A value of kind {Type.Kind} has no comparison.")
         };
     }
 

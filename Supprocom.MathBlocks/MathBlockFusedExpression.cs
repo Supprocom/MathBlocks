@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
@@ -633,8 +634,6 @@ public sealed class MathBlockFusedExpression
         var node = step.Node;
         var opcode = step.Operation.Opcode;
         var finite = true;
-        // UGG override: UGG3105
-        // Why: the three fused kinds are all listed.
         switch (step.Operation.Result)
         {
             case MathBlockFusedKind.Number:
@@ -661,6 +660,8 @@ public sealed class MathBlockFusedExpression
                 complex[node] = new Complex(number[arguments[0]], number[arguments[1]]);
                 finite = Math.IsFinite(complex[node].Real) && Math.IsFinite(complex[node].Imaginary);
                 break;
+            default:
+                throw new UnreachableException($"There is no case for {step.Operation.Result}.");
         }
 
         var valid = true;
