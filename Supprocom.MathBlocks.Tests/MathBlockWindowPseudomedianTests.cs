@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// window.statistics.pseudomedian finds the median of the pair averages by counting with at most three walks, an
 /// approximation where the wanted rank is not beside a trial value. This bounds its error against the source on each window.
 /// </summary>
-public sealed class MathBlockWindowPseudomedianTests
+public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 {
     private const string Source = "statistics.pseudomedian";
 
@@ -84,5 +84,62 @@ public sealed class MathBlockWindowPseudomedianTests
             var rootMeanSquare = Math.Sqrt(square / Windows);
             Assert.True(rootMeanSquare <= 0.1 * spread, $"{kind} w={width}: error {rootMeanSquare:G3}, spread {spread:G3}.");
         }
+    }
+
+    /// <summary>
+    /// The number for the release notes: the largest absolute error over the statistic's spread from window to window, per
+    /// kind of data and width, written to the test output.
+    /// </summary>
+    [Theory]
+    [InlineData("noise")]
+    [InlineData("trend")]
+    [InlineData("walk")]
+    [InlineData("cauchy")]
+    [InlineData("ties")]
+    public void LargestErrorIsBelowTheSpread(string kind)
+    {
+        const int Windows = 20_000;
+        var worst = new List<string>();
+        var largestOfAll = 0.0;
+        foreach (var width in new[] { 13, 24, 48, 64, 89, 256 })
+        {
+            var random = new Random(41 + width);
+            var walk = 100.0;
+            var series = new float[Windows + width - 1];
+            for (var row = 0; row < series.Length; row++)
+            {
+                var normal = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                walk += normal;
+                series[row] = kind switch
+                {
+                    "noise" => (float)normal,
+                    "trend" => (float)((0.5 * row) + (3 * normal)),
+                    "walk" => (float)walk,
+                    "cauchy" => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
+                    _ => random.Next(5)
+                };
+            }
+
+            var values = Form(Source).Evaluate(
+                [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
+            var operation = MathBlockCatalog.Standard.Get(Source);
+            var exact = new double[Windows];
+            var largest = 0.0;
+            for (var start = 0; start < Windows; start++)
+            {
+                exact[start] = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(start, width).ToArray())]).AsScalar();
+                largest = Math.Max(largest, Math.Abs(values[start + width - 1] - exact[start]));
+            }
+
+            var mean = exact.Average();
+            var spread = Math.Sqrt(exact.Average(value => (value - mean) * (value - mean)));
+            var ratio = largest / spread;
+            worst.Add($"{kind} w={width}: largest error {largest:G3}, spread {spread:G3}, ratio {ratio:G3}");
+            largestOfAll = Math.Max(largestOfAll, ratio);
+        }
+
+        var lines = string.Join(Environment.NewLine, worst);
+        output.WriteLine(lines);
+        Assert.True(largestOfAll <= 1.0, lines);
     }
 }
