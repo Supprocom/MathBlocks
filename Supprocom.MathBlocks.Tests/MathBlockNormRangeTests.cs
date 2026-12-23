@@ -22,7 +22,7 @@ public sealed class MathBlockNormRangeTests
             var norm = MathF.ScaleB(MathF.Sqrt(2f), k);
             AssertBits(norm, MathBlockVectorMath.L2Norm(values));
             AssertBits(norm, Evaluate("vector.l2-norm@1", MathBlockValue.Vector(values)).AsScalar());
-            AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(1, 2, values))).AsScalar());
+            AssertBits(norm, Evaluate("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [values[0], 0f, 0f, values[1]]))).AsScalar());
             AssertBits(MathF.ScaleB(1f, k), MathBlockStatistics.RootMeanSquare(values));
             AssertBits(MathF.ScaleB(1f, k), Evaluate("statistics.root-mean-square@1", MathBlockValue.Vector(values)).AsScalar());
         }

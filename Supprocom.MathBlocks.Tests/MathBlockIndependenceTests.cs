@@ -196,7 +196,7 @@ public sealed partial class MathBlockIndependenceTests
             "Minor release with a breaking change: every value is single precision",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
-        Assert.Equal(new Version(0, 8, 0, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
+        Assert.Equal(new Version(0, 7, 5, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
         Assert.Contains("## Build a program", readme, StringComparison.Ordinal);
         Assert.Contains("## Exchange formulas", readme, StringComparison.Ordinal);
         Assert.Contains("## Choose an API", readme, StringComparison.Ordinal);
