@@ -202,8 +202,8 @@ public sealed class MathBlockCudaOptionsTests
     [Fact]
     public void CompileKeepsAWindowFormOverTheDefaultBudgetOnOneBlock()
     {
-        // The pseudomedian at width 2,047 needs about 2.1 GB for one block of 128 threads: over the default budget, under int.MaxValue.
-        var (program, inputs) = WindowProgram("statistics.pseudomedian", 2_100, 2_047);
+        // The Theil-Sen slope at width 2,048 needs about 2.1 GB for one block of 128 threads: over the default budget, under int.MaxValue.
+        var (program, inputs) = WindowProgram("statistics.theil-sen-slope", 2_100, 2_048);
 
         var plan = Plan(program, inputs, MathBlocksCudaOptions.Default, enforce: false);
         var launch = Assert.Single(plan.Launches);
@@ -321,14 +321,14 @@ public sealed class MathBlockCudaOptionsTests
     [InlineData(1_024)]
     public void TheLargestWindowWidthFollowsTheBlockSize(int blockSize)
     {
-        var maximumWidth = ReflectMaximumWidth("statistics.pseudomedian", blockSize);
+        var maximumWidth = ReflectMaximumWidth("statistics.theil-sen-slope", blockSize);
         var options = new MathBlocksCudaOptions { BlockSize = blockSize, WindowScratchBudgetBytes = int.MaxValue };
         if (blockSize == 128)
-            Assert.Equal(2_047L, maximumWidth);
-        Assert.True(maximumWidth < ReflectMaximumWidth("statistics.pseudomedian", blockSize / 2));
+            Assert.Equal(2_048L, maximumWidth);
+        Assert.True(maximumWidth < ReflectMaximumWidth("statistics.theil-sen-slope", blockSize / 2));
 
-        var (accepted, acceptedInputs) = WindowProgram("statistics.pseudomedian", (int)maximumWidth + 2, (int)maximumWidth);
-        var (rejected, rejectedInputs) = WindowProgram("statistics.pseudomedian", (int)maximumWidth + 2, (int)maximumWidth + 1);
+        var (accepted, acceptedInputs) = WindowProgram("statistics.theil-sen-slope", (int)maximumWidth + 2, (int)maximumWidth);
+        var (rejected, rejectedInputs) = WindowProgram("statistics.theil-sen-slope", (int)maximumWidth + 2, (int)maximumWidth + 1);
         _ = Plan(accepted, acceptedInputs, options, enforce: true);
         var exception = Assert.Throws<TargetInvocationException>(() => Plan(rejected, rejectedInputs, options, enforce: true));
 
