@@ -203,10 +203,10 @@ internal static class WindowCudaBlockCatalog
     // merge buffer of equal size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
-    internal static long ScratchDoubles(int source, long width) => ScratchDoubles(source, width, (int)BlockSize);
+    internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
     // The same for blocks of blockSize threads, which only the order-statistic sources' shares depend on.
-    internal static long ScratchDoubles(int source, long width, int blockSize) => source switch
+    internal static long BlockScratchDoubles(int source, long width, int blockSize) => source switch
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
@@ -301,14 +301,14 @@ internal static class WindowCudaBlockCatalog
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
         // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
-        if (ScratchDoubles(source, int.MaxValue, blockSize) <= limit)
+        if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
         long high = int.MaxValue;
         while (low < high)
         {
             var middle = low + ((high - low + 1) / 2);
-            if (ScratchDoubles(source, middle, blockSize) <= limit)
+            if (BlockScratchDoubles(source, middle, blockSize) <= limit)
                 low = middle;
             else
                 high = middle - 1;

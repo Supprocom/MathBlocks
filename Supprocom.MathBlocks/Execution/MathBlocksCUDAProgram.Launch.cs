@@ -138,7 +138,7 @@ public sealed partial class MathBlocksCUDAProgram
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
-        var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width, options.BlockSize);
+        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize);
         if (perThread == 0L)
             return new RowStripedPlan(
                 new WindowLaunch((int)rowBlocks, 0, 0),

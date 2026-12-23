@@ -294,7 +294,7 @@ public sealed class MathBlockCudaOptionsTests
         Assert.Equal(("scalar.add@1", 1, 1, 1L), (scalar.Operation, scalar.Blocks, scalar.ThreadsPerBlock, scalar.WantedBlocks));
     }
 
-    /// <summary>Verifies the scratch of the rank radix sort holds 128 virtual lanes whatever the block size.</summary>
+    /// <summary>Verifies the scratch of the rolling order statistics is that of 128 threads whatever the block size.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(32)]
@@ -309,7 +309,8 @@ public sealed class MathBlockCudaOptionsTests
         var launch = Assert.Single(Plan(program, inputs, new MathBlocksCudaOptions { BlockSize = blockSize }, enforce: true).Launches);
 
         Assert.Equal(reference.ScratchBytesPerBlock, launch.ScratchBytesPerBlock);
-        var expected = 300L * 36 + 17L * 8 + MathBlockCudaDeviceModule.VirtualLaneCount * sizeof(int) * 2L;
+        // The ranks and sorted values of the 300 rows, and one set of ranks of 64 bytes per thread.
+        var expected = 300L * 8 + MathBlockCudaDeviceModule.VirtualLaneCount * 64L;
         Assert.Equal(expected, launch.ScratchBytesPerBlock);
     }
 
