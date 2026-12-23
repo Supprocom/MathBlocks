@@ -24,6 +24,29 @@ internal sealed class MathBlockDomainContext
     {
         Options = options;
         nonConverged = 0;
+        ownsOutput = false;
+        OwnedOutput = null;
+        InvalidReason = null;
+    }
+
+    private bool ownsOutput;
+
+    // The array a span kernel wrote into when the context owns the output; null before the kernel asked for it.
+    internal float[]? OwnedOutput { get; private set; }
+
+    // Why a span kernel refused the inputs: a constant text, read by the value evaluation.
+    internal string? InvalidReason { get; set; }
+
+    // The next output is an array of the result's own length, not a caller's span.
+    internal void OwnOutput() => ownsOutput = true;
+
+    // A kernel asks for its output here, once it knows the number of rows.
+    internal Span<float> Output(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+            return OwnedOutput = new float[rows];
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return caller[..rows];
     }
 
     internal void RecordNonConvergence()

@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.divide@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorBinary("vector.divide", MathBlockVectorMath.Divide, [0.25f, 2f / 3f, 1.5f, 4f], QuotientVectors);
+        internal static MathBlockOperation Create() => CreateFromKernel("vector.divide", [sampleVector, secondVector], [0.25f, 2f / 3f, 1.5f, 4f], QuotientVectors);
     }
 }

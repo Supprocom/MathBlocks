@@ -99,6 +99,31 @@ internal static partial class MathBlockSpanKernels
     private static MathBlockEvaluation Invalid(MathBlockDomainContext context) =>
         new(false, 0, context.NonConverged);
 
+    private static MathBlockEvaluation Invalid(MathBlockDomainContext context, string reason)
+    {
+        context.InvalidReason = reason;
+        return Invalid(context);
+    }
+
+    // The value evaluation of an operation is its span kernel, writing into an array of the result's own length.
+    internal static MathBlockValue EvaluateValue(string identity, MathBlockTypeResolver resolver, IReadOnlyList<MathBlockValue> inputs)
+    {
+        var values = MathBlockCollectionPrimitives.Map(inputs, static input => input);
+        var kernel = Find(identity) ?? throw new InvalidOperationException($"Operation '{identity}' has no span evaluator.");
+        var context = new MathBlockDomainContext(MathBlockDomainOptions.Default);
+        context.OwnOutput();
+        var evaluation = kernel(values, default, MathBlockDomainOptions.Default, context);
+        var type = resolver(MathBlockCollectionPrimitives.Map(values, static input => input.Type));
+        if (context.OwnedOutput is { } output)
+        {
+            // A result that is not valid after the output was written holds a nonfinite element, which the value names.
+            return MathBlockValue.Vector(output, type.Unit, true);
+        }
+
+        return MathBlockValue.Invalid(type, context.InvalidReason
+            ?? throw new InvalidOperationException($"Operation '{identity}' gave no result and no reason after {evaluation.Rows} rows."));
+    }
+
     internal static void RequireLength(Span<float> output, int rows)
     {
         if (output.Length < rows)
@@ -135,8 +160,7 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             block(values, slice);
             return Result(alwaysFinite || MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -146,10 +170,10 @@ internal static partial class MathBlockSpanKernels
         {
             var values = inputs[0].AsVector().Span;
             var rows = values.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = function(values[index]);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+                slice[index] = function(values[index]);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator Arithmetic(Action<ReadOnlySpan<float>, ReadOnlySpan<float>, Span<float>> block) =>
@@ -158,10 +182,9 @@ internal static partial class MathBlockSpanKernels
             var left = inputs[0].AsVector().Span;
             var right = inputs[1].AsVector().Span;
             if (left.Length != right.Length)
-                return Invalid(context);
+                return Invalid(context, "The inputs must have the same length.");
             var rows = left.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             block(left, right, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -172,8 +195,7 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             var scalar = inputs[1].AsScalar();
             var rows = values.Length;
-            RequireLength(output, rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             block(values, scalar, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
@@ -184,10 +206,10 @@ internal static partial class MathBlockSpanKernels
             var values = inputs[0].AsVector().Span;
             var scalar = inputs[1].AsScalar();
             var rows = values.Length;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = function(values[index], scalar);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
+                slice[index] = function(values[index], scalar);
+            return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
     private static SpanEvaluator Comparison(Func<float, float, bool> function) =>

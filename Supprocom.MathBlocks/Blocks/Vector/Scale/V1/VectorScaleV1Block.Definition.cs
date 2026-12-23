@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.scale@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorScalar("vector.scale", MathBlockVectorMath.Scale, 2f, [2f, 4f, 6f, 8f], ScaleType);
+        internal static MathBlockOperation Create() => CreateFromKernel("vector.scale", [sampleVector, MathBlockValue.Scalar(2f)], [2f, 4f, 6f, 8f], ScaleType);
     }
 }

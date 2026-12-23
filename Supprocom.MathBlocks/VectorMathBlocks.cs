@@ -102,6 +102,16 @@ internal static partial class VectorMathBlocks
     private static readonly MathBlockValue sampleVector = MathBlockValue.Vector([1f, 2f, 3f, 4f]);
     private static readonly MathBlockValue secondVector = MathBlockValue.Vector([4f, 3f, 2f, 1f]);
 
+    // An operation whose one implementation is its span kernel.
+    private static MathBlockOperation CreateFromKernel(
+        string identifier,
+        MathBlockValue[] sample,
+        float[] expected,
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        identifier, sample.Length, resolver,
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs),
+        sample, MathBlockValue.Vector(expected), 3e-5f, 64);
+
     private static MathBlockOperation CreateVectorUnary(
         string identifier,
         Func<IReadOnlyList<float>, float[]> function,
