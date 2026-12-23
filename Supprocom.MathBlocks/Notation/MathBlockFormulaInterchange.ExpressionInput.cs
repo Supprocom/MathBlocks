@@ -1676,7 +1676,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         var scale = (long)(numeratorLength - numeratorCount) - (denominatorLength - denominatorCount);
         // A head lies from 2^(length - 1) up to but below 2^length, so their ratio lies within one power of two of this.
         var headRatio = numeratorHead.BitLength - denominatorHead.BitLength;
-        var scaleLog2 = scale * Math.Log2(DecimalRadix);
+        var scaleLog2 = scale * double.Log2(DecimalRadix);
         if (headRatio - 1 + scaleLog2 > CertainOverflowLog2)
             return SingleInfinityBits;
         if (headRatio + 1 + scaleLog2 < CertainUnderflowLog2)
@@ -1837,7 +1837,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
         // The value is M * radix^(-fractionDigits), M being the significant digits. Rounding is monotonic, so when the lower and the
         // upper bound given by the leading digits round to the same float, every longer text rounds to it too; otherwise the text
         // is compared with the half-way point between the two floats.
-        var log2Radix = Math.Log2(radix);
+        var log2Radix = double.Log2(radix);
         var count = Math.Min(significant, FirstRoundingDigits);
         var tail = significant - count;
         var head = new Natural();
