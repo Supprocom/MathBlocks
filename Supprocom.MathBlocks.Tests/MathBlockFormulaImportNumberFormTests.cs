@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Numerics;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies e-notation and rational numbers, hexadecimal and spaced OpenMath integers, and radix numbers with an empty integer or fraction part.</summary>
-public sealed class MathBlockFormulaImportNumberFormTests
+public sealed class MathBlockFormulaImportNumberFormTests(ITestOutputHelper output)
 {
     private const string MathMl = "http://www.w3.org/1998/Math/MathML";
     private const string OpenMath = "http://www.openmath.org/OpenMath";
@@ -181,6 +182,63 @@ public sealed class MathBlockFormulaImportNumberFormTests
             var decimalValue = (scaled * BigInteger.Pow(10, padding)) + side;
             Assert.Equal(expected, Bits(Cn(" type=\"e-notation\"", $"{decimalValue}<sep/>-{places + padding}")));
         }
+    }
+
+    // The import of one rational against the exact quotient formed with BigInteger, its time written out.
+    private void AssertRationalIsExact(string name, BigInteger numerator, BigInteger denominator)
+    {
+        var content = $"{numerator}<sep/>{denominator}";
+        var expected = MathBlockFormulaImportNumberBaseTests.ExactNearestRatio(numerator, denominator);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        if (expected is null)
+        {
+            _ = Assert.Throws<FormatException>(() => Cn(" type=\"rational\"", content));
+            return;
+        }
+        var actual = Bits(Cn(" type=\"rational\"", content));
+        watch.Stop();
+        Assert.Equal(expected.Value, actual);
+        if (name.Length != 0)
+            output.WriteLine($"{name}: {watch.Elapsed.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture)} ms");
+    }
+
+    /// <summary>Verifies rationals at, just above and just below the half-way points at both ends of the floats, and beyond the largest.</summary>
+    [Fact]
+    public void RationalsAtTheEndsOfTheRangeMatchAnIndependentExactRounding()
+    {
+        var half = BigInteger.One << 150; // the reciprocal of half the smallest subnormal
+        var beyond = (BigInteger.One << 128) - (BigInteger.One << 103); // half way from the largest float to 2^128
+        foreach (var scale in new[] { BigInteger.One, BigInteger.Pow(10, 90) + 7 })
+        {
+            foreach (var side in new[] { -1, 0, 1 })
+            {
+                AssertRationalIsExact(string.Empty, scale + side, half * scale);
+                AssertRationalIsExact(string.Empty, (3 * scale) + side, half * scale);
+                AssertRationalIsExact(string.Empty, (beyond * scale) + side, scale);
+            }
+            AssertRationalIsExact(string.Empty, (BigInteger.One << 128) * scale, scale);
+        }
+    }
+
+    /// <summary>Verifies rationals with 100,000 digits above and below, at and next to a half-way point and with random digits.</summary>
+    [Fact]
+    public void RationalsOfAHundredThousandDigitsAreRoundedExactly()
+    {
+        var common = BigInteger.Pow(10, 99_992) * 7;
+        common += common / 9;
+        var numerator = common * 16_777_217;
+        var denominator = common * 16_777_216;
+        AssertRationalIsExact("half-way", numerator, denominator);
+        AssertRationalIsExact("just above", numerator + 1, denominator);
+        AssertRationalIsExact("just below", numerator - 1, denominator);
+        var random = new Random(20261226);
+        var digits = new char[200_000];
+        for (var index = 0; index < digits.Length; index++)
+            digits[index] = (char)('0' + random.Next(index % 100_000 == 0 ? 1 : 0, 10));
+        AssertRationalIsExact(
+            "random",
+            BigInteger.Parse(new string(digits, 0, 100_000), NumberStyles.None, CultureInfo.InvariantCulture),
+            BigInteger.Parse(new string(digits, 100_000, 100_000), NumberStyles.None, CultureInfo.InvariantCulture));
     }
 
     private static string Times(string digits, int factor)
