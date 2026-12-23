@@ -434,45 +434,6 @@ internal static unsafe class StatisticsModule
             *value = mathblocks_quiet_nan();
             return false;
         }
-        if (count <= 24)
-        {
-            long concordant_small = 0;
-            long discordant_small = 0;
-            long left_ties_small = 0;
-            long right_ties_small = 0;
-            for (int first = 0; first < count - 1; first++)
-            {
-                float x_first = left_values[first];
-                float y_first = right_values[first];
-                for (int second = first + 1; second < count; second++)
-                {
-                    float x_second = left_values[second];
-                    float y_second = right_values[second];
-                    if (x_first == x_second)
-                    {
-                        if (y_first != y_second)
-                            left_ties_small++;
-                    }
-                    else if (y_first == y_second)
-                    {
-                        right_ties_small++;
-                    }
-                    else if ((x_first < x_second) == (y_first < y_second))
-                    {
-                        concordant_small++;
-                    }
-                    else
-                    {
-                        discordant_small++;
-                    }
-                }
-            }
-            *value = (float)(concordant_small - discordant_small) /
-                mathblocks_square_root(
-                    (float)(concordant_small + discordant_small + left_ties_small) *
-                    (float)(concordant_small + discordant_small + right_ties_small));
-            return float.IsFinite(*value);
-        }
         int* first_half = (int*)scratch;
         int* second_half = first_half + (count * stride);
         int* ordered = mathblocks_stable_pair_index_sort(left_values, right_values, count, first_half, second_half, stride);

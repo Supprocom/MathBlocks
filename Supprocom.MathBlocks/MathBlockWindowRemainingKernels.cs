@@ -272,48 +272,6 @@ internal static class MathBlockWindowRemainingKernels
             sample ? MathBlockStatistics.SampleVarianceSpan(window) : MathBlockStatistics.PopulationVarianceSpan(window);
     }
 
-    // 18. window.path.recurrence-rate.
-    internal sealed class RecurrenceRate : MathBlockWindowKernel
-    {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
-            int width,
-            float fill,
-            Span<float> values,
-            Span<bool> valid)
-        {
-            var threshold = inputs[1].AsScalar();
-            if (!(threshold >= 0f))
-            {
-                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-                return;
-            }
-
-            var series = inputs[0].AsVector().Span;
-            var total = (long)width * width;
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            for (var end = width - 1; end < count; end++)
-            {
-                var window = series.Slice(end - width + 1, width);
-                var recurrent = 0L;
-                for (var left = 0; left < window.Length; left++)
-                {
-                    var leftValue = window[left];
-                    for (var right = 0; right < window.Length; right++)
-                    {
-                        if (Math.Abs(leftValue - window[right]) <= threshold)
-                            recurrent++;
-                    }
-                }
-
-                MathBlockWindowSliceKernel.StoreRow(end, (float)recurrent / total, fill, values, valid);
-            }
-        }
-    }
-
     // 19. window.path.longest-true-run (BooleanVector series).
     internal sealed class LongestTrueRun : MathBlockWindowKernel
     {

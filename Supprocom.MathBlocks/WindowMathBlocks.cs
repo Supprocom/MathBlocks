@@ -304,7 +304,7 @@ internal static class WindowMathBlocks
         "statistics.population-variance" => new MathBlockWindowRemainingKernels.Variance(sample: false),
         "statistics.sample-variance" => new MathBlockWindowRemainingKernels.Variance(sample: true),
         "path.quadratic-variation" => new MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form.QuadraticVariation),
-        "path.recurrence-rate" => new MathBlockWindowRemainingKernels.RecurrenceRate(),
+        "path.recurrence-rate" => new MathBlockWindowRecurrenceRateKernel(),
         "path.longest-true-run" => new MathBlockWindowRemainingKernels.LongestTrueRun(),
         _ => throw new InvalidOperationException($"Window source '{sourceIdentifier}' has no kernel.")
     };
