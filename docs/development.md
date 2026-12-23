@@ -14,15 +14,15 @@ committed or redistributed as repository content.
 
 ## Prerequisites
 
-MathBlocks targets .NET 10. CoreCLR development needs only the .NET 10 SDK. CUDA development and CUDA tests also need an NVIDIA device, its driver, and an installed CUDA Toolkit 12.0 or later. MathBlocks loads the driver and the toolkit's NVRTC at run time; it does not install or ship either.
+MathBlocks targets .NET 10. CoreCLR development needs only the .NET 10 SDK. CUDA tests also need an NVIDIA device, its driver, and an installed CUDA Toolkit 12.0 or later. The test project loads the driver and the toolkit's NVRTC at run time; the library loads neither, and nothing from NVIDIA is shipped.
 
 | Environment | Requirement |
 | --- | --- |
-| Windows CUDA | x64 Windows, the NVIDIA driver (`nvcuda.dll`), and CUDA Toolkit 12.0 or later. MathBlocks looks for `nvrtc64_130_0.dll`, then `nvrtc64_120_0.dll`, in `%CUDA_PATH%\bin`, `%CUDA_PATH%\bin\x64`, and then each absolute `PATH` directory. |
-| Linux CUDA | x64 Linux, the NVIDIA driver (`libcuda.so.1`), and CUDA Toolkit 12.0 or later. MathBlocks asks the system library loader for `libnvrtc.so.13`, then `libnvrtc.so.12`, then `libnvrtc.so`; the toolkit's library directory must be on the loader path (for example through `ldconfig` or `LD_LIBRARY_PATH`). |
+| Windows CUDA tests | x64 Windows, the NVIDIA driver (`nvcuda.dll`), and `nvrtc64_130_0.dll` or `nvrtc64_120_0.dll` on the loader path. |
+| Linux CUDA tests | x64 Linux, the NVIDIA driver (`libcuda.so.1`), and `libnvrtc.so.13`, `libnvrtc.so.12` or `libnvrtc.so` on the loader path. |
 | CoreCLR build and portable tests | .NET 10 SDK |
 
-The package declares no dependencies. Use an NVRTC version new enough for your device's compute capability, and a driver that supports that CUDA version: a newer NVRTC can generate PTX that an older driver rejects. `MathBlockCudaNvrtcLibrary.Current` reports the NVRTC version and file in use. If no supported NVRTC is found, CUDA compilation fails with a message that lists every name and path searched. Recorded third-party identities and terms are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+The package declares no dependencies. Use an NVRTC version new enough for your device's compute capability, and a driver that supports that CUDA version: a newer NVRTC can generate PTX that an older driver rejects. Recorded third-party identities and terms are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 ## Restore
 

@@ -72,7 +72,7 @@ The same operation contract drives CoreCLR type resolution, CoreCLR execution, C
 planning, and CUDA dispatch. CUDA parity includes value bits, type, shape,
 unit, and invalid state.
 
-The managed and device-level CUDA paths are documented in
+The device-level CUDA path is documented in
 [CUDA integration](cuda-integration.md).
 
 ## Assembly boundary

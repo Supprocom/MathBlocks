@@ -7,7 +7,7 @@ through both OpenMath 2.0 and Strict Content MathML 3.0.
 
 ## Install
 
-Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. You need an NVIDIA driver and an installed CUDA Toolkit 12.0 or later when you run CUDA: MathBlocks compiles its device module with the toolkit's NVRTC and does not ship NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/development.md).
+Install the `Supprocom.MathBlocks` package from NuGet.org. You do not need CUDA to build programs, evaluate them on CoreCLR, or exchange formulas. To run CUDA, your program compiles the device module with the NVRTC of an installed CUDA Toolkit 12.0 or later and launches it through the NVIDIA driver; MathBlocks does neither and ships no NVIDIA binaries. See the [development guide](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/development.md).
 
 ```text
 dotnet add package Supprocom.MathBlocks --version 0.7.5
@@ -59,14 +59,14 @@ var imported = MathBlockFormulaInterchange.Import(
 ## Choose an API
 
 Each public entry point has one focused responsibility, so consumers can use
-notation, managed execution, or low-level CUDA composition independently.
+notation, CoreCLR execution, or CUDA composition independently.
 
 | Goal | Entry point | Guide |
 | --- | --- | --- |
 | Build and evaluate a typed graph | `MathBlockProgramBuilder`, `MathBlockProgram` | [Programming model](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/programming-model.md) |
 | Preserve a complete typed program | `MathBlockOpenMath` | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/openmath-api.md) |
 | Exchange one standard formula | `MathBlockFormulaInterchange` | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/formula-interchange-api.md) |
-| Compose or run CUDA work | `MathBlockCudaDeviceModule`, `MathBlocksCUDAWorker` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/cuda-integration.md) |
+| Compose CUDA work | `MathBlockCudaDeviceModule` | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/cuda-integration.md) |
 
 ## Documentation
 
@@ -79,7 +79,7 @@ guides below.
 | Operations, values, programs, and CoreCLR execution | [Programming model](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/programming-model.md) |
 | Canonical full-program OpenMath | [OpenMath API](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/openmath-api.md) |
 | OpenMath and Content MathML formula exchange | [Formula interchange API](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/formula-interchange-api.md) |
-| Device dispatch, managed CUDA, ABI, and performance | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/cuda-integration.md) |
+| Device dispatch, ABI, and performance | [CUDA integration](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/cuda-integration.md) |
 | Prerequisites, dependencies, build, test, and packaging | [Development guide](https://github.com/Supprocom/MathBlocks/blob/eb69fe91abf1a223e576c507e52436bce7fe85bf/docs/development.md) |
 
 ## Build from source

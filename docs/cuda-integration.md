@@ -1,7 +1,7 @@
 # MathBlocks CUDA Integration
 
 This guide describes the public device module, consumer-owned kernel
-composition, managed resident programs, fingerprints, parity rules, and
+composition, fingerprints, parity rules, and
 performance contracts in MathBlocks 0.7.5.
 
 ## Device module
@@ -18,7 +18,12 @@ and fingerprint.
 same checked shape, capacity, and scratch authority used by CUDA execution.
 
 A `PlanCUDA` plan is made for its prototype inputs: their shapes, the input values that set a size (such as a window width or a count) and the block size. Plan again
-before you launch with others, and allocate at least the planned `ScratchBytes`.
+before you launch with others, and allocate at least the planned `ScratchBytes`. A plan sizes its outputs from its
+prototype inputs, so plan with a prototype that covers the largest shapes you'll execute. A window operation's scratch is planned within
+`windowScratchBudgetBytes` (default 256 MiB) and `maximumWindowBlocks` (default 65,535), optional arguments of `PlanCUDA`;
+at least one block is always planned. Both defaults are the
+library's choice, not hardware limits. Results don't depend on them. A larger value can raise `ScratchBytes`, and
+`mathblocks_operation_dispatch`, which runs a window operation in one block, gains nothing from more than one block.
 
 ## Slot and value ABI
 
@@ -28,6 +33,8 @@ MathBlocks versions therefore refuse each other: every result is invalid, and `R
 In Double precision the scalar value fills offsets 0 to 7, and the `valid` flag stays at offset 28.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
 using internal types. Mark a slot as valid only if its data holds finite numbers: not every kernel checks the elements it reads.
+
+On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
 
 The ABI fingerprint binds the dispatcher signature, slot layout, graph-edge
 layout, run layout, versioned value-codec schema, codec implementation, device
@@ -40,8 +47,10 @@ compiled from an older version has no such symbol.
 
 ## Consumer-owned kernels
 
-A consumer can append its kernel with `ComposeSource` or compile the complete
-source with `CompilePtx`. The supported dispatcher signature is:
+A consumer appends its kernel with `ComposeSource`, compiles the result with NVRTC and every option of
+`MathBlockCudaDeviceModule.CompileOptions`, and loads and launches it through the CUDA driver. MathBlocks does none of
+these steps itself. CUDA results match CoreCLR results, including data bits, shape, type, unit, and invalid state, when
+the source is compiled with these options. The supported dispatcher signature is:
 
 ```cuda
 __device__ void mathblocks_operation_dispatch(
@@ -93,23 +102,6 @@ That gate performs one immutable arena upload, one kernel launch, one
 synchronization, and one download. MathBlocks supplies operation contracts and
 device code but does not control the consumer's transaction.
 
-## Managed CUDA programs
-
-`MathBlocksCUDAWorker` compiles a typed `MathBlockProgram` into one resident
-CUDA graph while remaining a stateless operation utility.
-
-The first input update performs one upload. A resident execution performs one
-graph launch, one synchronization, and one output download. Callers may queue
-resident executions before synchronization, and the compiled program
-serializes state changes for safe concurrent calls.
-
-The parity policy requires CUDA results to match CoreCLR results, including data
-bits, shape, type, unit, and invalid state.
-
-A compiled CUDA program sizes its outputs from its prototype inputs; an execution whose result needs more than that planned capacity returns an invalid value, where CoreCLR computes it. Compile with a prototype that covers the largest shapes you'll execute.
-
-On CUDA, a slot says whether it holds a vector: a vector, empty or not, has `columns` = 1, and a scalar has `columns` = 0 and `count` = 0. An elementwise form takes the kinds of its arguments from the `columns` of the input slots, so an empty vector gives the result CoreCLR gives (an empty vector, or an invalid result when the other vector is not empty). `MathBlockCudaValueCodec` writes `columns` = 1 for every vector. A slot you fill yourself for a vector must set `columns` = 1; an empty vector without it describes a scalar and is read as one, and a vector with elements and `columns` = 0 gives an invalid result.
-
 ## Fingerprints
 
 Each operation fingerprint binds its identity, version, family, opcode, arity,
@@ -145,4 +137,4 @@ an unrepresentable resource requirement before launch.
 
 ## Runtime prerequisites
 
-MathBlocks composes and fingerprints the CUDA device module without any CUDA installation. Compiling and running it needs an NVIDIA device, its driver, and the NVRTC of an installed CUDA Toolkit 12.0 or later; the [development guide](development.md) lists the file names and the search order. MathBlocks does not ship NVIDIA binaries. `MathBlockCudaNvrtcLibrary.Current` reports the NVRTC version and file that compile the module, so a parity run can record them.
+MathBlocks composes and fingerprints the CUDA device module without any CUDA installation. Compiling and running it needs an NVIDIA device, its driver, and the NVRTC of an installed CUDA Toolkit 12.0 or later, which your program loads. MathBlocks ships no NVIDIA binaries and calls none.
