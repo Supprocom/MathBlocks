@@ -15,7 +15,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAPrefixDifferenceMatchesTheCoreCLROnContractCasesAndSeededSeries()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var cases = new List<(string Name, MathBlockValue[] Inputs)>();
         foreach (var (name, inputs) in PrefixDifferenceCases.Valid())
@@ -35,7 +34,7 @@ public sealed partial class MathBlockCudaWorkerTests
                     ? PrefixDifferenceCases.ValidityInputs(inputs)
                     : inputs;
                 var coreclr = operation.Evaluate(operationInputs);
-                var cuda = ExecuteElementwiseCase(worker, operation, operationInputs, operationInputs);
+                var cuda = ExecuteElementwiseCase(operation, operationInputs, operationInputs);
                 if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                     failures.Add($"{identity}/{name}: {difference}");
             }

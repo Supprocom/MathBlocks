@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
@@ -40,10 +39,7 @@ public sealed class MathBlockBitsDeviceTests
     public void TheDeviceReferenceEqualsCoreCLRAndTheInstructionsAreMeasured()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod("CompilePtx", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, [typeof(string), typeof(string)])!;
-        var ptx = (byte[])compile.Invoke(null, [MathBlockBitsDeviceSourceTests.TranspiledSource(), "mathblocks-bits.cu"])!;
+        var ptx = MathBlockCudaTestPtx.CompileSource(MathBlockBitsDeviceSourceTests.TranspiledSource(), "mathblocks-bits.cu", MathBlockCudaTestPtx.Architecture);
         Driver.Initialize();
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         Driver.Require(Driver.cuMemAlloc(out var partial, new UIntPtr((uint)(Blocks * Threads * sizeof(ulong)))), "cuMemAlloc");

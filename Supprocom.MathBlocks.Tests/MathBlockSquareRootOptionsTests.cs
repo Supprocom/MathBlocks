@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -77,10 +76,7 @@ public sealed class MathBlockSquareRootOptionsTests
 
     // The option that names the architecture, as the library writes it.
     private static string ArchitectureOption(string architecture) =>
-        (string)typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod("ArchitectureOption", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, [architecture])!;
+        $"--gpu-architecture={architecture}";
 
     private static float[] Run(byte[] ptx, float[] x, out int validRows)
     {

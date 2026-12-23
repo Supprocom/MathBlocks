@@ -23,7 +23,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchTheCoreCLRLiftOnSamplesAndEdgeCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var caseCount = 0;
         var invalidCount = 0;
@@ -35,7 +34,7 @@ public sealed partial class MathBlockCudaWorkerTests
                 var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
                 if (!coreclr.IsValid)
                     invalidCount++;
-                var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
+                var cuda = ExecuteWindowCase(windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
                 if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                     failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
             }
@@ -57,7 +56,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowOrderStatisticsPreserveSignedZeroBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         foreach (var (source, width) in new[]
                  {
@@ -72,7 +70,7 @@ public sealed partial class MathBlockCudaWorkerTests
                 [.. series.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
             var inputs = FormInputs(series, width, MathBlockValue.Scalar(WindowSentinel, unit));
             var coreclr = Form(source).Evaluate(inputs);
-            var cuda = ExecuteWindowCase(worker, Form(source), inputs, inputs);
+            var cuda = ExecuteWindowCase(Form(source), inputs, inputs);
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{source}: {difference}");
             if (string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
@@ -99,7 +97,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchTheCoreCLRLiftAtFullLength(string source)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var computedWidths = 0;
         foreach (var width in new[] { 2, 17, 96 })
@@ -114,8 +111,8 @@ public sealed partial class MathBlockCudaWorkerTests
             Parallel.Invoke(
                 () => coreclrForm = Form(source).Evaluate(formInputs),
                 () => coreclrValidity = Validity(source).Evaluate(validityInputs));
-            var cudaForm = ExecuteWindowCase(worker, Form(source), formInputs, formInputs);
-            var cudaValidity = ExecuteWindowCase(worker, Validity(source), validityInputs, validityInputs);
+            var cudaForm = ExecuteWindowCase(Form(source), formInputs, formInputs);
+            var cudaValidity = ExecuteWindowCase(Validity(source), validityInputs, validityInputs);
             if (DescribeWindowDifference(coreclrForm, cudaForm) is { } formDifference)
                 failures.Add($"window.{source} w={width}: {formDifference}");
             if (DescribeWindowDifference(coreclrValidity, cudaValidity) is { } validityDifference)
@@ -215,7 +212,6 @@ public sealed partial class MathBlockCudaWorkerTests
     // Compiles the operation with the prototype inputs (which set the static width and scratch plan) and runs it
     // on the inputs.
     private static MathBlockValue ExecuteWindowCase(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[] prototype,
         MathBlockValue[] inputs)
@@ -223,8 +219,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(Windowed);
         var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = worker.Compile(program, NameWindowInputs(prototype));
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        return MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
     }
 
     private static Dictionary<string, MathBlockValue> NameWindowInputs(MathBlockValue[] inputs) =>

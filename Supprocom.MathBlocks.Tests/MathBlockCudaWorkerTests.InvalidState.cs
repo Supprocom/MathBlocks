@@ -168,10 +168,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         var coreclr = program.Evaluate(named)["result"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs()["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, named)["result"];
 
         Assert.True(
             IsExact(coreclr, cuda),
@@ -217,11 +214,8 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, Named(sample));
         var coreclr = program.Evaluate(Named(invalid))["result"];
-        compiled.UploadInputs(Named(invalid));
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs()["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, Named(invalid))["result"];
         testOutput.WriteLine($"{identifier}: CoreCLR {DescribeBits(coreclr)} {coreclr.Type}, CUDA {DescribeBits(cuda)} {cuda.Type}");
 
         Assert.True(
@@ -300,9 +294,8 @@ public sealed partial class MathBlockCudaWorkerTests
             ["width"] = MathBlockValue.Scalar(2f)
         };
         var coreclr = program.Evaluate(inputs)["logarithm"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, prototype);
-        Assert.True(IsExact(program.Evaluate(prototype)["logarithm"], compiled.Execute(prototype)["logarithm"]), "The finite case differs.");
-        var cuda = compiled.Execute(inputs)["logarithm"];
+        Assert.True(IsExact(program.Evaluate(prototype)["logarithm"], MathBlockCudaHarness.Execute(program, prototype)["logarithm"]), "The finite case differs.");
+        var cuda = MathBlockCudaHarness.Execute(program, inputs)["logarithm"];
 
         Assert.False(coreclr.IsValid);
         Assert.True(IsExact(coreclr, cuda), $"CoreCLR={DescribeBits(coreclr)} ({coreclr.Type}), CUDA={DescribeBits(cuda)} ({cuda.Type})");
@@ -413,8 +406,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var named = inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
             .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
         var coreclr = program.Evaluate(named)["result"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, named);
-        var cuda = compiled.Execute(named)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, named)["result"];
 
         Assert.True(
             IsExact(coreclr, cuda),
@@ -476,16 +468,13 @@ public sealed partial class MathBlockCudaWorkerTests
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var program = builder.Output("result", overflow.Build(builder)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, Named(overflow.Finite));
         var failures = new List<string>();
         foreach (var (label, inputs) in new[] { ("finite", overflow.Finite), ("overflow", overflow.Overflowing) })
         {
             var coreclr = program.Evaluate(Named(inputs))["result"];
             if (string.Equals(label, "finite", StringComparison.Ordinal) != coreclr.IsValid)
                 failures.Add($"{label}: CoreCLR gave {DescribeBits(coreclr)}");
-            compiled.UploadInputs(Named(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, Named(inputs))["result"];
             if (!IsExact(coreclr, cuda))
                 failures.Add($"{label}: CoreCLR={DescribeBits(coreclr)} ({coreclr.Type}), CUDA={DescribeBits(cuda)} ({cuda.Type})");
         }

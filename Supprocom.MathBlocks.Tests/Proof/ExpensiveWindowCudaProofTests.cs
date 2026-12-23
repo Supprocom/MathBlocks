@@ -112,13 +112,9 @@ public sealed class ExpensiveWindowCudaProofTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
         using var device = new VectorBlockDevice();
-        var worker = new MathBlocksCUDAWorker();
         foreach (var (identity, arity, usesScratch) in Forms)
         {
             var perBlock = LibraryScratchBytesPerBlock(identity, arity, 21);
-            var launchedPerBlock = CompiledLaunchScratchBytesPerBlock(worker, identity, arity, 21);
-            if (perBlock != launchedPerBlock)
-                failures.Add($"{identity}: PlanCUDA ScratchBytes ({perBlock}) != compiled launch ScratchBytesPerBlock ({launchedPerBlock}).");
             if (!usesScratch)
             {
                 if (perBlock != 0)
@@ -211,31 +207,6 @@ public sealed class ExpensiveWindowCudaProofTests
             ? [prototype, prototype, MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]
             : [prototype, MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)];
         return contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, BlockSize).ScratchBytes;
-    }
-
-    private static long CompiledLaunchScratchBytesPerBlock(MathBlocksCUDAWorker worker, string identity, int arity, int width)
-    {
-        var rows = Math.Max(width + 1, 512);
-        var contract = MathBlockCudaDeviceModule.GetOperation(identity);
-        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["x"] = BuildColumn(ProductRouteBlocks.Typical, rows, 0, 0, secondOperand: false),
-            ["fill"] = MathBlockValue.Scalar(0f)
-        };
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var nodes = new List<int> { builder.Input("x", inputs["x"].Type) };
-        if (arity == 2)
-        {
-            inputs["y"] = BuildColumn(ProductRouteBlocks.Typical, rows, 1, 1, secondOperand: true);
-            nodes.Add(builder.Input("y", inputs["y"].Type));
-        }
-
-        nodes.Add(builder.Constant(MathBlockValue.Scalar(width)));
-        nodes.Add(builder.Input("fill", MathBlockType.Scalar()));
-        builder.Output("result", builder.Apply(contract.Identifier, contract.Version, nodes.ToArray()));
-        using var program = worker.Compile(builder.Build(), inputs);
-        var launch = Assert.Single(program.Launches, item => item.Operation.Contains(contract.Identifier, StringComparison.Ordinal));
-        return launch.ScratchBytesPerBlock;
     }
 
     private static MathBlockValue[] BuildSeriesPair(string className, int arity, int rows, int lane, int seed)

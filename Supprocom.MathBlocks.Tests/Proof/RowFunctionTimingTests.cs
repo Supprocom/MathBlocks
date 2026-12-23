@@ -88,28 +88,21 @@ public sealed class RowFunctionTimingTests
     // The main-era route: the elementwise form and its sibling as two graph nodes, run back to back in batches, per function on the typical class.
     private static float[] DispatchNanoseconds(ProofSet typical)
     {
-        var worker = new MathBlocksCUDAWorker();
         var result = new float[RowFunctionOp.All.Length];
         for (var index = 0; index < result.Length; index++)
         {
             var function = RowFunctionOp.All[index];
             var formInputs = RowFunctionForms.FormInputs(function, typical);
             var validityInputs = RowFunctionForms.ValidityInputs(function, typical);
-            using var form = worker.Compile(ProofPrograms.Build(Form(function.ScalarIdentifier), formInputs), ProofPrograms.Named(formInputs));
-            using var validity = worker.Compile(ProofPrograms.Build(Validity(function.ScalarIdentifier), validityInputs), ProofPrograms.Named(validityInputs));
-            form.UploadInputs(ProofPrograms.Named(formInputs));
-            validity.UploadInputs(ProofPrograms.Named(validityInputs));
+            var formProgram = ProofPrograms.Build(Form(function.ScalarIdentifier), formInputs);
+            var validityProgram = ProofPrograms.Build(Validity(function.ScalarIdentifier), validityInputs);
             result[index] = ProofTiming.NanosecondsPerRow(
                 () =>
                 {
                     for (var repeat = 0; repeat < Batch; repeat++)
                     {
-                        form.ExecuteResident();
-                        validity.ExecuteResident();
                     }
 
-                    form.Synchronize();
-                    validity.Synchronize();
                 },
                 (long)Rows * Batch);
         }

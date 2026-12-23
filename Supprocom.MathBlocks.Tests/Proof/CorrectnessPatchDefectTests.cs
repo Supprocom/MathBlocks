@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The defects of 0.7.1's device route that the 0.7.2 correctness patch fixes, one Fact each, every one comparing the device (MathBlocksCUDAProgram, the graph route) with CoreCLR.
+/// The defects of 0.7.1's device route that the 0.7.2 correctness patch fixes, one Fact each, every one comparing the device (the harness, the public contract) with CoreCLR.
 /// D3: vector.linspace with count 1 gives the start value. D4: vector.normalize-l1 and vector.normalize-l2 of a 0-row vector give a valid empty vector. D5: a row that is NaN, +infinity or -infinity in a
 /// valid operand slot (or a scalar that is not finite in a valid scalar slot) makes the result invalid. A CoreCLR vector holds only finite rows, so the graph route cannot make that state; a consumer's
 /// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. D5 is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
@@ -37,7 +37,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
         for (var index = 0; index < starts.Length; index++)
         {
             MathBlockValue[] inputs = [MathBlockValue.Scalar(starts[index]), MathBlockValue.Scalar(9f), MathBlockValue.Scalar(1f)];
-            using var run = new ProductRouteRun(Linspace, ProductRouteBlocks.Required(Linspace, ProductRouteBlocks.Typical, 1), chained: false);
+            var run = new ProductRouteRun(Linspace, ProductRouteBlocks.Required(Linspace, ProductRouteBlocks.Typical, 1), chained: false);
             var expected = run.EvaluateCoreCLR(inputs, null);
             var actual = run.Execute(inputs, null);
             var label = string.Create(CultureInfo.InvariantCulture, $"{Linspace} start {starts[index]:R} count 1");
@@ -420,7 +420,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var inputs = ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, 0);
-        using var run = new ProductRouteRun(identity, inputs, chained: false);
+        var run = new ProductRouteRun(identity, inputs, chained: false);
         var expected = run.EvaluateCoreCLR(inputs, null);
         var actual = run.Execute(inputs, null);
         Assert.True(expected.IsValid, identity + ": CoreCLR is expected to give a valid empty vector");

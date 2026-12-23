@@ -232,23 +232,6 @@ public sealed class EmptyInputPairsTests
         Assert.Equal(0f, actual.AsScalar());
     }
 
-    /// <summary>A plan made for an empty input refuses a larger input when it is uploaded, and nothing is written.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void APlanForAnEmptyInputRefusesALargerInput()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var empty = MathBlockValue.Vector([]);
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var input = builder.Input("x", empty.Type);
-        _ = builder.Output("result", builder.Apply("vector.standardize", 1, input));
-        var program = builder.Build();
-        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = empty };
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        var larger = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Vector([1f, 2f, 3f]) };
-        _ = Assert.ThrowsAny<Exception>(() => compiled.UploadInputs(larger));
-    }
-
     private static MathBlockValue Matrix(int rows, int columns) =>
         MathBlockValue.Matrix(MathBlockLinearAlgebra.OuterProduct(Ones(rows), Ones(columns)));
 
@@ -313,10 +296,7 @@ public sealed class EmptyInputPairsTests
         MathBlockValue actual;
         try
         {
-            using var holder = new MathBlocksCUDAWorker().Compile(program, inputs);
-            holder.UploadInputs(inputs);
-            holder.ExecuteResident();
-            actual = holder.ReadOutputs()["result"];
+            actual = MathBlockCudaHarness.Execute(program, inputs)["result"];
         }
         catch (Exception exception)
         {

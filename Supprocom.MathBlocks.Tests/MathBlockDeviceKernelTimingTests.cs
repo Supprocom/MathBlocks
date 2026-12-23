@@ -43,7 +43,7 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
             var vector = MathBlockValue.Vector([0f]).Type;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource)), "cuModuleLoadData");
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var started, 0), "cuEventCreate");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var finished, 0), "cuEventCreate");
             try
@@ -178,14 +178,13 @@ public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
             parameters[4] = (IntPtr)(&outputTable);
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
-            var options = MathBlocksCudaOptions.Default;
-            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + options.FusedBlockSize - 1L) / options.FusedBlockSize);
+            var blocks = (uint)Math.Min(4_096L, (rows + 256 - 1L) / 256);
             var times = new double[Launches];
             for (var launch = -Warmups; launch < Launches; launch++)
             {
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
                 VectorBlockDriver.Require(
-                    VectorBlockDriver.cuLaunchKernel(function, blocks, 1, 1, (uint)options.FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                    VectorBlockDriver.cuLaunchKernel(function, blocks, 1, 1, (uint)256, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                     "cuLaunchKernel");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");

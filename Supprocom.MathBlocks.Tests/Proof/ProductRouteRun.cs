@@ -1,15 +1,12 @@
-using System.Diagnostics;
 using System.Globalization;
-using Supprocom.MathBlocks.Cuda;
-
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// One block compiled through the public MathBlocksCUDAProgram (the route consumers use): a program with one input per operand and one output, compiled from a valid prototype of the
-/// same types, so that an invalid operand uploaded later takes the device path and is not folded. With <c>chained</c> the first float vector operand is the quotient of a program input
+/// One block run through the harness (the public contract): a program with one input per operand and one output, whose operands are all program inputs, so
+/// that an invalid operand takes the device path. With <c>chained</c> the first float vector operand is the quotient of a program input
 /// and a divisor input (prototype and default: all ones), so that the block receives a vector that the device itself produced, which may hold a row that is not finite.
 /// </summary>
-internal sealed class ProductRouteRun : IDisposable
+internal sealed class ProductRouteRun
 {
     private const string Result = "result";
     private const string Divisor = "divisor";
@@ -17,9 +14,8 @@ internal sealed class ProductRouteRun : IDisposable
     private readonly int divisorOperand;
     private readonly bool chained;
     private readonly MathBlockProgram program;
-    private readonly MathBlocksCUDAProgram compiled;
 
-    /// <summary>Builds and compiles the program of the block for the prototype operands.</summary>
+    /// <summary>Builds the program of the block for the prototype operands.</summary>
     internal ProductRouteRun(string identity, MathBlockValue[] prototype, bool chained)
     {
         this.chained = chained;
@@ -36,33 +32,13 @@ internal sealed class ProductRouteRun : IDisposable
         }
 
         program = builder.Output(Result, builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        compiled = new MathBlocksCUDAWorker().Compile(program, Named(prototype, null));
     }
 
     /// <summary>Evaluates the program on CoreCLR. The divisor is used by a chained run only; null is all ones.</summary>
     internal MathBlockValue EvaluateCoreCLR(MathBlockValue[] inputs, MathBlockValue? divisor) => program.Evaluate(Named(inputs, divisor))[Result];
 
-    /// <summary>Uploads the operands and runs the resident graph; returns the output. The divisor is used by a chained run only; null is all ones.</summary>
-    internal MathBlockValue Execute(MathBlockValue[] inputs, MathBlockValue? divisor)
-    {
-        compiled.UploadInputs(Named(inputs, divisor));
-        compiled.ExecuteResident();
-        compiled.Synchronize();
-        return compiled.ReadOutputs()[Result];
-    }
-
-    /// <summary>Uploads the operands, then times the resident graph (its upload copy, the kernels and the download copy) from the launch to the synchronization, in nanoseconds.</summary>
-    internal float TimeLaunch(MathBlockValue[] inputs)
-    {
-        compiled.UploadInputs(Named(inputs, null));
-        var started = Stopwatch.GetTimestamp();
-        compiled.ExecuteResident();
-        compiled.Synchronize();
-        return (float)Stopwatch.GetElapsedTime(started).TotalNanoseconds;
-    }
-
-    /// <summary>Releases the compiled program.</summary>
-    public void Dispose() => compiled.Dispose();
+    /// <summary>Runs the program on the device; returns the output. The divisor is used by a chained run only; null is all ones.</summary>
+    internal MathBlockValue Execute(MathBlockValue[] inputs, MathBlockValue? divisor) => MathBlockCudaHarness.Execute(program, Named(inputs, divisor))[Result];
 
     private static string Name(int index) => string.Concat("input-", index.ToString(CultureInfo.InvariantCulture));
 

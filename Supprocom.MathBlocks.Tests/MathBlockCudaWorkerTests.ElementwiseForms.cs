@@ -31,7 +31,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchTheCoreCLRLiftOnSamplesAndEdgeCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var caseCount = 0;
         var invalidCount = 0;
@@ -74,7 +73,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAElementwiseFormsMatchTheCoreCLRLiftAtFullLength(string source)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var computedRows = 0;
         foreach (var mask in BroadcastMasks(source))
@@ -86,8 +84,8 @@ public sealed partial class MathBlockCudaWorkerTests
             Parallel.Invoke(
                 () => coreclrForm = Form(source).Evaluate(formInputs),
                 () => coreclrValidity = Validity(source).Evaluate(arguments));
-            var cudaForm = ExecuteElementwiseCase(worker, Form(source), formInputs, formInputs);
-            var cudaValidity = ExecuteElementwiseCase(worker, Validity(source), arguments, arguments);
+            var cudaForm = ExecuteElementwiseCase(Form(source), formInputs, formInputs);
+            var cudaValidity = ExecuteElementwiseCase(Validity(source), arguments, arguments);
             var label = DescribeMask(source, mask);
             if (DescribeWindowDifference(coreclrForm, cudaForm) is { } formDifference)
                 failures.Add($"elementwise.{source} [{label}]: {formDifference}");
@@ -123,16 +121,13 @@ public sealed partial class MathBlockCudaWorkerTests
         var nodes = Enumerable.Range(0, 3).Select(index => builder.Input($"input-{index}", MathBlockType.Scalar())).ToArray();
         var program = builder.Output("result", builder.Apply("scalar.clamp", 1, nodes)).Build();
         MathBlockValue[] prototype = [MathBlockValue.Scalar(5f), MathBlockValue.Scalar(0f), MathBlockValue.Scalar(3f)];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(prototype));
         var failures = new List<string>();
         var invalid = 0;
         foreach (var item in cases)
         {
             var inputs = item.Select(value => MathBlockValue.Scalar(value)).ToArray();
             var coreclr = clamp.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (!coreclr.IsValid)
                 invalid++;
             if (!IsExact(coreclr, cuda))
@@ -190,16 +185,13 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(cases[0]));
         var failures = new List<string>();
         var valid = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (coreclr.IsValid)
                 valid++;
             if (!IsExact(coreclr, cuda))
@@ -241,16 +233,13 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = cases[0].Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, NameWindowInputs(cases[0]));
         var failures = new List<string>();
         var subnormal = 0;
         for (var index = 0; index < cases.Count; index++)
         {
             var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(NameWindowInputs(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
             if (coreclr.IsValid && coreclr.AsScalar() != 0f && Math.Abs(coreclr.AsScalar()) < 1.1754943e-38f)
                 subnormal++;
             if (!IsExact(coreclr, cuda))
@@ -369,7 +358,6 @@ public sealed partial class MathBlockCudaWorkerTests
 
     // Compiles the operation with the prototype inputs (which set the capacities) and runs it on the inputs.
     private static MathBlockValue ExecuteElementwiseCase(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[] prototype,
         MathBlockValue[] inputs)
@@ -377,8 +365,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = worker.Compile(program, NameWindowInputs(prototype));
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        return MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
     }
 
     private sealed record ElementwiseCase(

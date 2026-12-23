@@ -74,12 +74,11 @@ public sealed class SequenceDeviceParityTests
     private static void Compare(string name, ProofSet[] sets, ProofParameter[] parameters)
     {
         var failures = new List<string>();
-        var worker = new MathBlocksCUDAWorker();
         for (var sibling = 0; sibling < 2; sibling++)
         {
             var operation = SequenceOps.Operation(name, sibling == 1);
             var prototype = Case(name, sibling == 1, sets[0], 0, parameters[0]);
-            using var compiled = worker.Compile(ProofPrograms.Build(operation, prototype), ProofPrograms.Named(prototype));
+            var compiledProgram = ProofPrograms.Build(operation, prototype);
             for (var setIndex = 0; setIndex < sets.Length; setIndex++)
             {
                 for (var kind = 0; kind < ProofCounts.SafetyKinds; kind++)
@@ -89,9 +88,7 @@ public sealed class SequenceDeviceParityTests
                         var inputs = Case(name, sibling == 1, sets[setIndex], kind, parameters[parameterIndex]);
                         var label = $"{operation.Identity} class {sets[setIndex].Name} counts {ProofCounts.Name(kind, GapPeriod, SeriesPeriod)} parameter {parameters[parameterIndex].Label}";
                         var coreclr = operation.Evaluate(inputs);
-                        compiled.UploadInputs(ProofPrograms.Named(inputs));
-                        compiled.ExecuteResident();
-                        var cuda = compiled.ReadOutputs()["result"];
+                        var cuda = MathBlockCudaHarness.Execute(compiledProgram, ProofPrograms.Named(inputs))["result"];
                         Difference(label, coreclr, cuda, failures);
                     }
                 }

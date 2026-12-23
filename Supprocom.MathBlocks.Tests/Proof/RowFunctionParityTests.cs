@@ -69,26 +69,21 @@ public sealed class RowFunctionParityTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var sets = ProofSets.ForRows(Rows, includeSpoof: true);
         using var harness = new RowFunctionHarness(Rows);
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         for (var functionIndex = 0; functionIndex < RowFunctionOp.All.Length; functionIndex++)
         {
             var function = RowFunctionOp.All[functionIndex];
             var formPrototype = RowFunctionForms.FormInputs(function, sets[0]);
             var validityPrototype = RowFunctionForms.ValidityInputs(function, sets[0]);
-            using var form = worker.Compile(ProofPrograms.Build(Form(function.ScalarIdentifier), formPrototype), ProofPrograms.Named(formPrototype));
-            using var validity = worker.Compile(ProofPrograms.Build(Validity(function.ScalarIdentifier), validityPrototype), ProofPrograms.Named(validityPrototype));
+            var formProgram = ProofPrograms.Build(Form(function.ScalarIdentifier), formPrototype);
+            var validityProgram = ProofPrograms.Build(Validity(function.ScalarIdentifier), validityPrototype);
             for (var setIndex = 0; setIndex < sets.Length; setIndex++)
             {
                 var set = sets[setIndex];
                 if (!IsFinite(set.First) || !IsFinite(set.Second))
                     continue;
                 var rows = harness.Run(function, set.First, set.Second);
-                form.UploadInputs(ProofPrograms.Named(RowFunctionForms.FormInputs(function, set)));
-                form.ExecuteResident();
-                validity.UploadInputs(ProofPrograms.Named(RowFunctionForms.ValidityInputs(function, set)));
-                validity.ExecuteResident();
-                CompareWorker(function.Name + " " + set.Name, rows, form.ReadOutputs()["result"].AsVector().ToArray(), validity.ReadOutputs()["result"].AsBooleanVector().ToArray(), failures);
+                CompareWorker(function.Name + " " + set.Name, rows, MathBlockCudaHarness.Execute(formProgram, ProofPrograms.Named(RowFunctionForms.FormInputs(function, set)))["result"].AsVector().ToArray(), MathBlockCudaHarness.Execute(validityProgram, ProofPrograms.Named(RowFunctionForms.ValidityInputs(function, set)))["result"].AsBooleanVector().ToArray(), failures);
             }
         }
 

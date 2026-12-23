@@ -91,8 +91,7 @@ public sealed class MathBlockCudaDomainLargeDeviceTests
         Assert.Equal(size, reference.Columns);
 
         Summary actual;
-        using (var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, item.Other))
-            actual = Summarize(compiled.Execute(inputs)["result"], sampledRows);
+        actual = Summarize(MathBlockCudaHarness.Execute(program, inputs, item.Other)["result"], sampledRows);
 
         Assert.True(actual.Valid, $"{name}: the CUDA result is invalid.");
         Assert.Equal(reference.Rows, actual.Rows);

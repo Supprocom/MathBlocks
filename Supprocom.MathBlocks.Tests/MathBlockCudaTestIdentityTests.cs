@@ -60,7 +60,7 @@ public sealed partial class MathBlockCudaTestIdentityTests
                 var text = File.ReadAllText(file);
                 return text.Contains("CudaTestDevice.Available", StringComparison.Ordinal) ||
                     text.Contains("MathBlockCudaDeviceModule", StringComparison.Ordinal) ||
-                    text.Contains("MathBlocksCUDAWorker", StringComparison.Ordinal);
+                    text.Contains("MathBlockCudaHarness", StringComparison.Ordinal);
             })
             .Order(StringComparer.Ordinal);
     }

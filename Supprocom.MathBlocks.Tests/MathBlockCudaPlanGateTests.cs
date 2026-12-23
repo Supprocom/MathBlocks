@@ -1,20 +1,14 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Verifies without a CUDA device that the CUDA planner accepts the programs the CUDA tests compile from prototype inputs:
-/// it runs <c>MathBlocksCUDAProgram.PlanArena</c>, the planning of <c>Create</c> up to its first device call (the program
-/// validation, every node's payload layout including the constant folding of scalar nodes, the arena and the scratch), and
-/// the plan must not throw. A plan that throws here would fail the CUDA test at its <c>Compile</c> call before any kernel runs.
+/// it runs the harness planner (<c>PlanCUDA</c> of every node and
+/// the layout of the arena), and the plan must not throw. A plan that throws here would fail the CUDA test before any kernel runs.
 /// </summary>
 public sealed class MathBlockCudaPlanGateTests
 {
-    private static readonly MethodInfo PlanArena = typeof(MathBlockCudaDeviceModule).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
-        .GetMethod("PlanArena", BindingFlags.Static | BindingFlags.NonPublic)!;
-
     /// <summary>Gets the names of the self-compiled CUDA cases.</summary>
     public static TheoryData<string> SelfCompiledNames => MathBlockCudaWorkerTests.SelfCompiledCaseNames;
 
@@ -50,13 +44,6 @@ public sealed class MathBlockCudaPlanGateTests
     {
         var named = inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
             .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
-        try
-        {
-            PlanArena.Invoke(null, [program, named]);
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            Assert.Fail($"The CUDA plan threw {exception.InnerException.GetType().Name}: {exception.InnerException.Message}");
-        }
+        _ = MathBlockCudaHarness.Plan(program, named, MathBlockDomainOptions.Default, MathBlockCudaDeviceModule.DispatcherBlockSize);
     }
 }

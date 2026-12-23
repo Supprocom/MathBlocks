@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 
@@ -72,7 +71,7 @@ public sealed partial class MathBlockCudaWorkerTests
             }
         }
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule-grid.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule-grid.cu", MathBlockDomainOptions.Default);
         var actual = TypeRuleDevice.Run(ptx, tableRows, [.. rowOffsets], [.. inputs], [.. inputStarts], [.. counts]);
 
         var failures = new List<string>();
@@ -121,10 +120,7 @@ public sealed partial class MathBlockCudaWorkerTests
         internal static TypeRuleDeviceType[] Run(byte[] ptx, int[] rows, int[] rowOffsets, TypeRuleDeviceType[] inputs, int[] inputStarts, int[] counts)
         {
             _ = ResolverSet;
-            typeof(MathBlockCatalog).Assembly
-                .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-                .GetMethod("EnsureContext", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!
-                .Invoke(null, [0]);
+            MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver.Initialize();
             Check(cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
             Check(cuModuleGetFunction(out var function, module, "mathblocks_type_resolve_grid\0"u8.ToArray()), "cuModuleGetFunction");
             var caseCount = counts.Length;
