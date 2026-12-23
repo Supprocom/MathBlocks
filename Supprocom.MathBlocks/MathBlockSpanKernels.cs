@@ -110,13 +110,16 @@ internal static partial class MathBlockSpanKernels
         string identity,
         MathBlockTypeResolver resolver,
         IReadOnlyList<MathBlockValue> inputs,
-        MathBlockDomainOptions options)
+        MathBlockDomainOptions options,
+        MathBlockDomainContext? caller = null)
     {
         var values = MathBlockCollectionPrimitives.Map(inputs, static input => input);
         var kernel = Find(identity) ?? throw new InvalidOperationException($"Operation '{identity}' has no span evaluator.");
         var context = new MathBlockDomainContext(options);
         context.OwnOutput();
         var evaluation = kernel(values, default, options, context);
+        if (context.NonConverged > 0)
+            caller?.RecordNonConvergence();
         var type = resolver(MathBlockCollectionPrimitives.Map(values, static input => input.Type));
         if (context.OwnedFlags is { } flags)
             return MathBlockValue.BooleanVector(flags, true);

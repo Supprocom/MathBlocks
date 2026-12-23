@@ -960,14 +960,15 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var right = inputs[1].AsVector().Span;
             var size = matrix.Rows;
-            if (!MathBlockGuard.IsSquare(matrix) || right.Length != size)
-                return Invalid(context);
+            if (!MathBlockGuard.IsSquare(matrix))
+                return Invalid(context, "The matrix must be square. (Parameter 'matrix')");
+            if (right.Length != size)
+                return Invalid(context, "The number of values does not fit the other input. (Parameter 'right')");
             var augmented = FloatScratchA(size * (size + 1));
             var solution = FloatScratchB(size);
             if (!TrySolveInto(matrix, right, augmented, solution))
-                return Invalid(context);
-            RequireLength(output, size);
-            solution.CopyTo(output[..size]);
+                return Invalid(context, "The matrix is singular.");
+            solution.CopyTo(context.Output(output, size));
             return Result(true, size, context);
         };
 
@@ -1068,10 +1069,20 @@ internal static partial class MathBlockSpanKernels
         {
             var matrix = inputs[0].AsMatrix();
             if (!MathBlockLinearAlgebra.IsSymmetric(matrix))
-                return Invalid(context);
+                return Invalid(context, "The matrix is not symmetric.");
             var size = matrix.Rows;
             var values = FloatScratchA(size * size);
             matrix.Span.CopyTo(values);
+            // Large entries are scaled down and the eigenvalues back up, as the card's kernel does.
+            var scale = MathBlockLinearAlgebra.PowerOfTwoScale(values, MathBlockLinearAlgebra.SymmetricScaleLimit);
+            if (float.IsNaN(scale))
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            if (scale != 1f)
+            {
+                for (var index = 0; index < values.Length; index++)
+                    values[index] *= scale;
+            }
+
             var budget = (long)domainOptions.JacobiRotationMultiplier * size * size;
             var converged = false;
             for (var iteration = 0L; ; iteration++)
@@ -1127,7 +1138,7 @@ internal static partial class MathBlockSpanKernels
             {
                 context.RecordNonConvergence();
                 if (domainOptions.JacobiNonConvergence == MathBlockNonConvergencePolicy.Invalid)
-                    return Invalid(context);
+                    return Invalid(context, "The Jacobi iteration did not converge.");
             }
 
             var eigs = FloatScratchB(size);
@@ -1135,10 +1146,15 @@ internal static partial class MathBlockSpanKernels
                 eigs[index] = values[index * size + index];
             if (size >= 2)
                 MathBlockCollectionPrimitives.SortFloatsAscending(eigs, FloatScratchC(size));
+            if (scale != 1f)
+            {
+                for (var index = 0; index < size; index++)
+                    eigs[index] /= scale;
+            }
+
             if (!MathBlockSimd.AllFinite(eigs))
-                return Invalid(context);
-            RequireLength(output, size);
-            eigs.CopyTo(output[..size]);
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            eigs.CopyTo(context.Output(output, size));
             return Result(true, size, context);
         };
 
@@ -1146,13 +1162,14 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var matrix = inputs[0].AsMatrix();
-            if (!MathBlockGuard.IsSquare(matrix) ||
-                !IsNonnegativeMatrix(matrix) ||
+            if (!IsNonnegativeMatrix(matrix) ||
                 !TryInt(inputs[1].AsScalar(), out var iterations) ||
                 iterations <= 0 ||
                 iterations > domainOptions.MaximumIterationCount)
             {
-                return Invalid(context);
+                return Invalid(context, "The inputs are outside the operation domain.");
+            if (!MathBlockGuard.IsSquare(matrix))
+                return Invalid(context, "The matrix must be square. (Parameter 'matrix')");
             }
 
             var size = matrix.Rows;
@@ -1175,9 +1192,8 @@ internal static partial class MathBlockSpanKernels
             }
 
             if (!MathBlockSimd.AllFinite(vector))
-                return Invalid(context);
-            RequireLength(output, size);
-            vector.CopyTo(output[..size]);
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            vector.CopyTo(context.Output(output, size));
             return Result(true, size, context);
         };
 
@@ -1196,13 +1212,14 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var matrix = inputs[0].AsMatrix();
-            if (!MathBlockGuard.IsSquare(matrix) || matrix.Rows > domainOptions.MaximumExplicitSubsetSize)
-                return Invalid(context);
+            if (matrix.Rows > domainOptions.MaximumExplicitSubsetSize)
+                return Invalid(context, "The explicit subset limit is twenty.");
+            if (!MathBlockGuard.IsSquare(matrix))
+                return Invalid(context, "The matrix must be square. (Parameter 'matrix')");
             var rows = (1 << matrix.Rows) - 1;
-            RequireLength(output, rows);
-            var submatrix = FloatScratchA(matrix.Rows * matrix.Rows);
+                        var submatrix = FloatScratchA(matrix.Rows * matrix.Rows);
             var indices = IntScratchA(matrix.Rows);
-            var slice = output[..rows];
+            var slice = context.Output(output, rows);
             for (var mask = 1; mask <= rows; mask++)
             {
                 var subSize = 0;
@@ -1229,12 +1246,11 @@ internal static partial class MathBlockSpanKernels
         {
             var matrix = inputs[0].AsMatrix();
             if (matrix.Rows > matrix.Columns || matrix.Columns > domainOptions.MaximumMaximalMinorColumns)
-                return Invalid(context);
+                return Invalid(context, "The matrix shape is outside the operation domain.");
             var order = matrix.Rows;
             var cols = matrix.Columns;
             var count = BinomialCount(cols, order);
-            RequireLength(output, count);
-            var slice = output[..count];
+            var slice = context.Output(output, count);
             var comb = IntScratchA(order);
             for (var i = 0; i < order; i++)
                 comb[i] = i;
@@ -1306,11 +1322,10 @@ internal static partial class MathBlockSpanKernels
         {
             var graph = inputs[0].AsGraph();
             if (!MathBlockGraphMath.TryHodgePotential(graph, out var potential))
-                return Invalid(context);
+                return Invalid(context, "The graph does not have a unique anchored potential.");
             if (!MathBlockSimd.AllFinite(potential))
-                return Invalid(context);
-            RequireLength(output, potential.Length);
-            potential.AsSpan().CopyTo(output[..potential.Length]);
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            potential.AsSpan().CopyTo(context.Output(output, potential.Length));
             return Result(true, potential.Length, context);
         };
 
@@ -1320,10 +1335,13 @@ internal static partial class MathBlockSpanKernels
             var graph = inputs[0].AsGraph();
             var damping = inputs[1].AsScalar();
             var iterations = inputs[2].AsScalar();
+            if (graph.VertexCount <= 0)
+                return Invalid(context, "The inputs are outside the operation domain.");
+
             foreach (var edge in graph)
             {
                 if (edge.Weight < 0f)
-                    return Invalid(context);
+                    return Invalid(context, "The inputs are outside the operation domain.");
             }
 
             if (damping is < 0f or > 1f ||
@@ -1331,7 +1349,7 @@ internal static partial class MathBlockSpanKernels
                 iterations < 1f ||
                 iterations > domainOptions.MaximumIterationCount)
             {
-                return Invalid(context);
+                return Invalid(context, "The inputs are outside the operation domain.");
             }
 
             var count = graph.VertexCount;
@@ -1363,9 +1381,8 @@ internal static partial class MathBlockSpanKernels
             }
 
             if (!MathBlockSimd.AllFinite(rank))
-                return Invalid(context);
-            RequireLength(output, count);
-            rank.CopyTo(output[..count]);
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            rank.CopyTo(context.Output(output, count));
             return Result(true, count, context);
         };
 
@@ -1721,7 +1738,7 @@ internal static partial class MathBlockSpanKernels
                 iterations <= 0 ||
                 iterations > domainOptions.MaximumIterationCount)
             {
-                return Invalid(context);
+                return Invalid(context, "The inputs are outside the operation domain.");
             }
 
             var size = transition.Rows;
@@ -1742,9 +1759,8 @@ internal static partial class MathBlockSpanKernels
             }
 
             if (!MathBlockSimd.AllFinite(distribution))
-                return Invalid(context);
-            RequireLength(output, size);
-            distribution.CopyTo(output[..size]);
+                return Invalid(context, "The vector result contains a nonfinite value.");
+            distribution.CopyTo(context.Output(output, size));
             return Result(true, size, context);
         };
 
@@ -2063,11 +2079,12 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var cost = inputs[0].AsMatrix();
-            if (!MathBlockGuard.IsSquare(cost) || cost.Rows > domainOptions.MaximumExplicitSubsetSize)
-                return Invalid(context);
+            if (cost.Rows > domainOptions.MaximumExplicitSubsetSize)
+                return Invalid(context, "The matrix is too large for exact assignment.");
+            if (!MathBlockGuard.IsSquare(cost))
+                return Invalid(context, "The matrix must be square. (Parameter 'cost')");
             var size = cost.Rows;
-            RequireLength(output, size);
-            var stateCount = 1 << size;
+                        var stateCount = 1 << size;
             var dpValues = FloatScratchA(stateCount);
             var previousMask = IntScratchA(stateCount);
             var chosenColumn = IntScratchB(stateCount);
@@ -2094,7 +2111,7 @@ internal static partial class MathBlockSpanKernels
                 }
             }
 
-            var slice = output[..size];
+            var slice = context.Output(output, size);
             var current = stateCount - 1;
             for (var row = size - 1; row >= 0; row--)
             {

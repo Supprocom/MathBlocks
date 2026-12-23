@@ -208,6 +208,9 @@ public sealed class MathBlockOnePathTests
                 yield return Filled(columns, rows, index => index % cells);
                 yield return Filled(rows + 1, columns, static index => index + 1f);
                 yield return Filled(1, 1, static _ => 2f);
+                // Symmetric with large entries, which the eigenvalue kernel scales, and symmetric with NaN.
+                yield return Filled(rows, columns, index => 1.2e21f * (1 + index / Math.Max(1, columns) + index % Math.Max(1, columns)));
+                yield return Filled(rows, columns, static _ => float.NaN);
                 break;
             case MathBlockValueKind.ComplexVector:
                 var complex = input.AsComplexVector().ToArray();
@@ -219,6 +222,7 @@ public sealed class MathBlockOnePathTests
             case MathBlockValueKind.Graph:
                 var graph = input.AsGraph();
                 var vertices = graph.VertexCount;
+                yield return MathBlockValue.Graph(new MathBlockGraph(0, []), input.Type.Unit);
                 yield return MathBlockValue.Graph(new MathBlockGraph(vertices, []), input.Type.Unit);
                 yield return MathBlockValue.Graph(new MathBlockGraph(vertices + 1, graph), input.Type.Unit);
                 yield return MathBlockValue.Graph(new MathBlockGraph(vertices, graph.Concat(graph)), input.Type.Unit);
