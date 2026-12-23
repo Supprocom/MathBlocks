@@ -19,8 +19,10 @@ namespace Supprocom.MathBlocks;
 // A sum beyond the singles is infinite. A window that holds an infinity or NaN gives NaN.
 //
 // Variance: a window whose values all compare equal gives +0 exactly. Otherwise the values are taken as differences
-// d = x - x[kw] from a value of every window that ends in segment k, exact as pairs, and scaled by 2^-4. D1 = sum d and
-// D2 = sum d^2 are held in three singles each, renormalized after every term. M = D2 - D1^2 / w is evaluated in pair
+// d = x - x[kw] from a value of every window that ends in segment k, exact as pairs, and scaled by the power of two 2^-p,
+// p = max(4, the exponent of x[kw]). With |x[kw]| < 32, sum (d 2^-4)^2 is finite while S2 = sum x^2 is; above that,
+// |x[kw] 2^-p| < 2, so (d 2^-p)^2 <= 2 (x 2^-p)^2 + 8. So no square overflows while S2 is finite. The results are scaled
+// back exactly. D1 = sum d and D2 = sum d^2 are held in three singles each, renormalized after every term. M = D2 - D1^2 / w is evaluated in pair
 // arithmetic, divided by w (population) or w - 1 (sample) as a pair and rounded once. The last bits can depend on the row
 // number modulo w, which fixes x[kw] and the order of the additions.
 //
@@ -31,13 +33,14 @@ namespace Supprocom.MathBlocks;
 // (4) and the pair product by D1 (8), times D1^2 / w <= S2; the pair subtraction (Joldes, Muller and Popescu, ACM TOMS
 // 44(2), 2017, Algorithm 6: 3, of M <= S2); the renormalized three-single sums add at most 12 w u^3 S2, below 1.
 // That is 25; the pair division of M adds 4 u^2 v, and the single rounding u v. 32 covers the products of these.
-// The 2^-139 is for the error terms that underflow. Since kappa_d <= w, the whole is at most 2 u v for w <= 2^19 and
-// v >= 2^-115.
+// The 2^-139 is for the error terms that underflow where p = 4. Where p > 4, a small value beside x[kw] can fall below the
+// normal range when scaled: a window that is not constant then has a difference of at least 2^-25 |x[kw]|, so
+// v >= x[kw]^2 2^-51 / w, and all the underflows together are below u^2 v, which the 32 also covers. Since kappa_d <= w,
+// the whole is at most 2 u v for w <= 2^19 and v >= 2^-115.
 //
 // Which variance rows are computed: S2, S1^2 and S1^2 / w (S = the values themselves) are 0 (S1 exactly 0) or within
 // [2^-101, the largest single], S1^2 / w is at most 2^115, and M is at least 2^-101: roughly, windows of values between
-// 4e-16 and 2e17 in magnitude. S1 = w x[kw] + D1 and S2 = M + S1^2 / w are formed for this test. A row whose D2 overflows
-// is not computed either.
+// 4e-16 and 2e17 in magnitude. S1 = w x[kw] + D1 and S2 = M + S1^2 / w are formed for this test.
 internal static unsafe class MathBlockWindowAccurateSegment
 {
     internal const int Sum = 0;
@@ -50,10 +53,10 @@ internal static unsafe class MathBlockWindowAccurateSegment
     private const int SumFields = 11;
     private const int MomentFields = 7;
 
-    // The differences from the anchor are held at 2^-4 of their size; a square and M at 2^-8.
-    private const float Shrink = 0.0625f;
-    private const float Grow = 16.0f;
-    private const float GrowSquare = 256.0f;
+    // The smallest power of two by which the differences from the anchor are divided, and the largest that is a normal
+    // single with a finite reciprocal.
+    private const int SmallestShift = 4;
+    private const int LargestShift = 126;
 
     // c = ceil(sqrt(width)): the spacing of the held suffixes, and the length of a rebuilt run.
     internal static int Chunk(int width)
@@ -168,6 +171,8 @@ internal static unsafe class MathBlockWindowAccurateSegment
         var length = count - begin < width ? count - begin : width;
         var previous = begin - width;
         var anchor = x[begin];
+        var shift = Shift(anchor);
+        var shrink = System.BitConverter.Int32BitsToSingle((127 - shift) << 23);
         float* state = stackalloc float[MomentFields];
         float* suffix = stackalloc float[MomentFields];
         if (segment > 0)
@@ -175,7 +180,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
             Clear(state);
             for (var offset = width - 1; offset > 0; offset--)
             {
-                Add(state, x[previous + offset], anchor);
+                Add(state, x[previous + offset], anchor, shrink);
                 if (offset % chunk == 0)
                     Store(scratch, stride, offset / chunk, state);
             }
@@ -184,7 +189,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
         Clear(state);
         for (var row = 0; row < length; row++)
         {
-            Add(state, x[begin + row], anchor);
+            Add(state, x[begin + row], anchor, shrink);
             var from = row + 1;
             if (segment == 0 && from < width)
             {
@@ -204,7 +209,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
                     var lowest = first < 1 ? 1 : first;
                     for (var offset = top - 1; offset >= lowest; offset--)
                     {
-                        Add(suffix, x[previous + offset], anchor);
+                        Add(suffix, x[previous + offset], anchor, shrink);
                         Store(scratch, stride, chunk + offset - first, suffix);
                     }
                 }
@@ -212,7 +217,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
                 Load(scratch, stride, chunk + from - first, suffix);
             }
 
-            rows[row] = Read(suffix, state, width, divisor, anchor);
+            rows[row] = Read(suffix, state, width, divisor, anchor, shift);
         }
     }
 
@@ -381,11 +386,20 @@ internal static unsafe class MathBlockWindowAccurateSegment
             state[field] = scratch[((long)entry * MomentFields + field) * stride];
     }
 
-    private static void Add(float* state, float value, float anchor)
+    // p = max(4, the exponent of the anchor), at most 126; the anchor is finite in every row that is computed.
+    private static int Shift(float anchor)
+    {
+        var exponent = ((System.BitConverter.SingleToInt32Bits(anchor) >> 23) & 255) - 127;
+        if (exponent < SmallestShift)
+            return SmallestShift;
+        return exponent > LargestShift ? LargestShift : exponent;
+    }
+
+    private static void Add(float* state, float value, float anchor, float shrink)
     {
         float high = 0.0f;
         float low = 0.0f;
-        TwoSum(value * Shrink, -anchor * Shrink, &high, &low);
+        TwoSum(value * shrink, -anchor * shrink, &high, &low);
         float square = 0.0f;
         float error = 0.0f;
         TwoProduct(high, high, &square, &error);
@@ -413,7 +427,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
     }
 
     // The variance of the window made of the two states.
-    private static float Read(float* suffix, float* prefix, int width, int divisor, float anchor)
+    private static float Read(float* suffix, float* prefix, int width, int divisor, float anchor, int shift)
     {
         var none = System.BitConverter.Int32BitsToSingle(0x7fc00000);
         if (suffix[6] == 0.0f && prefix[6] == 0.0f)
@@ -443,7 +457,9 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float momentHigh = 0.0f;
         float momentLow = 0.0f;
         AddPairs(secondHigh, secondLow, -squareHigh, -squareLow, &momentHigh, &momentLow);
-        var moment = momentHigh * GrowSquare;
+        // 2^p, applied twice for M: 2^(2 p) alone may not be a single.
+        var grow = System.BitConverter.Int32BitsToSingle((127 + shift) << 23);
+        var moment = momentHigh * grow * grow;
 
         // The range test, on S1 and S2 of the values themselves.
         float levelHigh = 0.0f;
@@ -451,7 +467,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
         TwoProduct(anchor, width, &levelHigh, &levelLow);
         float totalHigh = 0.0f;
         float totalLow = 0.0f;
-        AddPairs(levelHigh, levelLow, high * Grow, low * Grow, &totalHigh, &totalLow);
+        AddPairs(levelHigh, levelLow, high * grow, low * grow, &totalHigh, &totalLow);
         var square = totalHigh * totalHigh;
         var ratio = square / width;
         var second = moment + ratio;
@@ -465,7 +481,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
             return none;
         float variance = 0.0f;
         float rest = 0.0f;
-        DivideByInteger(moment, momentLow * GrowSquare, divisor, &variance, &rest);
+        DivideByInteger(moment, momentLow * grow * grow, divisor, &variance, &rest);
         return variance;
     }
 
