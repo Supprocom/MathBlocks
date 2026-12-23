@@ -53,7 +53,7 @@ public sealed partial class MathBlockCudaValueCodecLayoutTextTests
         Assert.Equal(Convert.ToHexString(expected), Convert.ToHexString(actual));
     }
 
-    /// <summary>Verifies the slot line names every byte of the 48-byte slot, and each field is at the offset the text gives and the codec writes.</summary>
+    /// <summary>Verifies the slot line names every byte of the 56-byte slot, and each field is at the offset the text gives and the codec writes.</summary>
     [Fact]
     public void TheSlotLineNamesEveryByteAtTheOffsetsTheCodecWrites()
     {
@@ -82,6 +82,7 @@ public sealed partial class MathBlockCudaValueCodecLayoutTextTests
         Assert.Equal(MathBlockCudaSlotLayout.ColumnsOffset, offsets["columns"]);
         Assert.Equal(MathBlockCudaSlotLayout.CountOffset, offsets["count"]);
         Assert.Equal(MathBlockCudaSlotLayout.CapacityOffset, offsets["capacity"]);
+        Assert.Equal(MathBlockCudaSlotLayout.ScratchBytesOffset, offsets["scratch-bytes"]);
 
         var vector = Write(MathBlockValue.Vector([1.5f, 2.5f, 3.5f]), 5, MathBlockCudaValueCodec.GetPayloadByteCount(MathBlockValueKind.Vector, 5), 0x1111222233334444UL, 0x5555666677778888UL);
         Assert.Equal(0, BitConverter.ToInt32(vector, offsets["scalar"]));
@@ -94,6 +95,8 @@ public sealed partial class MathBlockCudaValueCodecLayoutTextTests
         Assert.Equal(1, BitConverter.ToInt32(vector, offsets["columns"]));
         Assert.Equal(3, BitConverter.ToInt32(vector, offsets["count"]));
         Assert.Equal(5, BitConverter.ToInt32(vector, offsets["capacity"]));
+        Assert.Equal(0, BitConverter.ToInt32(vector, offsets["scratch-bytes"]));
+        Assert.Equal(0, BitConverter.ToInt32(vector, offsets["reserved-after-scratch"]));
 
         var flag = Write(MathBlockValue.Boolean(true), 0, 0, 0UL, 0UL);
         Assert.Equal(1, BitConverter.ToInt32(flag, offsets["boolean"]));

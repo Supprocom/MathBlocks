@@ -22,6 +22,8 @@ internal static unsafe class GeometryModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -546,7 +548,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 4:
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -626,7 +628,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 5:
-                    if (first->count < 2 || scratch == null)
+                    if (first->count < 2)
                     {
                         output->valid = 0;
                         break;
@@ -737,7 +739,7 @@ internal static unsafe class GeometryModule
                     break;
                 }
                 case 7:
-                    if (first->count <= 0 || second->count <= 0 || scratch == null)
+                    if (first->count <= 0 || second->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -1040,7 +1042,7 @@ internal static unsafe class GeometryModule
                         result[index] = a[index];
                     break;
                 case 21:
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;

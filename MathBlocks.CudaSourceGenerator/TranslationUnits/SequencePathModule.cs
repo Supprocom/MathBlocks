@@ -25,6 +25,8 @@ internal static unsafe class SequencePathModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal]
@@ -1342,7 +1344,7 @@ internal static unsafe class SequencePathModule
                 {
                     if (!mathblocks_sequence_set_vector_shape(output, first->count))
                         break;
-                    if (!mathblocks_sequence_is_power_of_two(first->count) || scratch == null)
+                    if (!mathblocks_sequence_is_power_of_two(first->count))
                     {
                         output->valid = 0;
                     }
@@ -1423,7 +1425,7 @@ internal static unsafe class SequencePathModule
                 {
                     int rows_count = first->count;
                     int columns_count = second->count;
-                    if (rows_count <= 0 || columns_count <= 0 || scratch == null)
+                    if (rows_count <= 0 || columns_count <= 0)
                     {
                         Cuda.SyncThreads();
                         if (thread == 0)
@@ -1658,7 +1660,7 @@ internal static unsafe class SequencePathModule
                     int count = cells > 2147483647L ? -1 : (int)cells;
                     if (!mathblocks_sequence_set_vector_shape(output, count))
                         break;
-                    if (first->rows < 1 || (scratch == null && dimension > 0))
+                    if (first->rows < 1)
                     {
                         output->valid = 0;
                     }
@@ -1707,11 +1709,6 @@ internal static unsafe class SequencePathModule
                     int dimension = first->columns;
                     if (!mathblocks_sequence_set_matrix_shape(output, dimension, dimension))
                         break;
-                    if (scratch == null && dimension > 0)
-                    {
-                        output->valid = 0;
-                    }
-                    else
                     {
                         float* cumulative = scratch;
                         float* increment = scratch + dimension;

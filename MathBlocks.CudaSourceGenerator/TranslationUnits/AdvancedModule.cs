@@ -34,6 +34,8 @@ internal static unsafe class AdvancedModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -205,7 +207,7 @@ internal static unsafe class AdvancedModule
                 case 0:
                     // No values need no working memory: the capacity has one entry and the integral is 0.
                     if (first->count > mathblocks_limit_choquet_player_count() ||
-                        second->count != (1 << first->count) || (scratch == null && first->count > 0))
+                        second->count != (1 << first->count))
                     {
                         output->valid = 0;
                         break;
@@ -327,7 +329,7 @@ internal static unsafe class AdvancedModule
                 case 7:
                     if (!mathblocks_sequence_set_vector_shape(output, first->count + 1))
                         break;
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -376,7 +378,7 @@ internal static unsafe class AdvancedModule
                 case 9:
                     if (!mathblocks_sequence_set_vector_shape(output, first->rows))
                         break;
-                    if (!mathblocks_advanced_transition(a, first->rows, first->columns) || (scratch == null && first->rows > 0))
+                    if (!mathblocks_advanced_transition(a, first->rows, first->columns))
                     {
                         output->valid = 0;
                         break;
@@ -405,7 +407,7 @@ internal static unsafe class AdvancedModule
                 case 10:
                     if (!mathblocks_sequence_set_vector_shape(output, first->count))
                         break;
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -441,7 +443,7 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 11:
-                    if (first->count != second->count || (scratch == null && first->count > 0))
+                    if (first->count != second->count)
                     {
                         output->valid = 0;
                         break;
@@ -497,7 +499,7 @@ internal static unsafe class AdvancedModule
                 case 16:
                     if (!mathblocks_sequence_set_vector_shape(output, first->count))
                         break;
-                    if (first->count <= 0 || scratch == null)
+                    if (first->count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -535,11 +537,6 @@ internal static unsafe class AdvancedModule
                     break;
                 }
                 case 14:
-                    if (first->count > 0 && scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                     for (int index = 0; index < first->count; index++)
                         scratch[index] = a[index];
                     output->boolean_value = 1;

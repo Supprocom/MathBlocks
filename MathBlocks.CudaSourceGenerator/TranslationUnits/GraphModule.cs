@@ -31,6 +31,8 @@ internal static unsafe class GraphModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal]
@@ -399,11 +401,6 @@ internal static unsafe class GraphModule
                         output->scalar_value = 0.0f;
                         break;
                     }
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                 {
                     float* laplacian = scratch;
                     float* work = laplacian + vertex_count * vertex_count;
@@ -494,11 +491,6 @@ internal static unsafe class GraphModule
                 }
                 case 2:
                 case 7:
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                 {
                     int* visited = (int*)scratch;
                     int* queue = visited + vertex_count;
@@ -573,11 +565,6 @@ internal static unsafe class GraphModule
                         result[0] = 0.0f;
                         break;
                     }
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                     result[0] = 0.0f;
                 {
                     int size = vertex_count - 1;
@@ -649,11 +636,6 @@ internal static unsafe class GraphModule
                     break;
                 }
                 case 8:
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                 {
                     MathBlockGraphKernelEdge* work = (MathBlockGraphKernelEdge*)scratch;
                     for (int index = 0; index < first->count; index++)
@@ -698,7 +680,7 @@ internal static unsafe class GraphModule
                 case 9:
                     if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
                         break;
-                    if (vertex_count <= 0 || scratch == null)
+                    if (vertex_count <= 0)
                     {
                         output->valid = 0;
                         break;
@@ -779,11 +761,6 @@ internal static unsafe class GraphModule
                     }
                     break;
                 case 11:
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                 {
                     long count = mathblocks_graph_triangle_count(edges, first->count, (long*)scratch);
                     if (count > 2147483647L)
@@ -795,11 +772,6 @@ internal static unsafe class GraphModule
                 case 14:
                     if (!mathblocks_sequence_set_vector_shape(output, vertex_count))
                         break;
-                    if (scratch == null)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
                 {
                     int source = 0;
                     if (!mathblocks_nonnegative_integer(second->scalar_value, &source) || source >= vertex_count)

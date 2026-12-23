@@ -32,6 +32,8 @@ internal static unsafe class ElementwiseModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal]

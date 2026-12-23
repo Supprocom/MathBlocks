@@ -25,6 +25,8 @@ internal static unsafe class TransportModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -175,7 +177,7 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 3:
-                    if (first->rows != first->columns || first->rows > mathblocks_limit_explicit_subset_size() || scratch == null)
+                    if (first->rows != first->columns || first->rows > mathblocks_limit_explicit_subset_size())
                     {
                         output->valid = 0;
                         break;
@@ -277,7 +279,7 @@ internal static unsafe class TransportModule
                     if (first->rows != second->count || first->columns != third->count ||
                         !mathblocks_advanced_distribution(b, second->count) ||
                         !mathblocks_advanced_distribution(c, third->count) ||
-                        fourth->scalar_value <= 0.0f || scratch == null)
+                        fourth->scalar_value <= 0.0f)
                     {
                         output->valid = 0;
                         break;
@@ -327,7 +329,7 @@ internal static unsafe class TransportModule
                 }
                 case 7:
                     if (first->count <= 0 || first->count != second->count ||
-                        third->scalar_value < 1.0f || scratch == null)
+                        third->scalar_value < 1.0f)
                     {
                         output->valid = 0;
                         break;
@@ -349,7 +351,7 @@ internal static unsafe class TransportModule
                 }
                 case 8:
                     if (first->count <= 0 || first->count != second->count ||
-                        third->count <= 0 || third->count != fourth->count || scratch == null ||
+                        third->count <= 0 || third->count != fourth->count ||
                         !mathblocks_advanced_distribution(b, second->count) ||
                         !mathblocks_advanced_distribution(d, fourth->count))
                     {

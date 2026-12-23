@@ -245,6 +245,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
                 inputs.Length * MathBlockCudaSlotLayout.Size,
                 outputOffset < 0 ? 0ul : device + (ulong)outputOffset,
                 scratchOffset < 0 ? 0ul : device + (ulong)scratchOffset,
+                plan.ScratchBytes,
                 plan.OutputCapacity,
                 new MathBlockType(plan.OutputType.Kind, plan.OutputType.Unit, plan.OutputRows, plan.OutputColumns),
                 valid: false);

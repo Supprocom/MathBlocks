@@ -66,17 +66,19 @@ internal static class MathBlockCudaHarness
     /// <param name="domainOptions">The domain options the device source is compiled with (null for the defaults).</param>
     /// <param name="blockSize">The threads of the one block that runs the program.</param>
     /// <param name="scratchGuardBytes">Bytes of a fixed pattern right behind each node's planned scratch; the result names the nodes whose pattern changed.</param>
+    /// <param name="scratchShortBytes">Bytes taken off the scratch size each operation's slot holds; the memory itself keeps the planned size.</param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         MathBlockDomainOptions? domainOptions = null,
         int blockSize = MathBlockCudaDeviceModule.DispatcherBlockSize,
-        int scratchGuardBytes = 0)
+        int scratchGuardBytes = 0,
+        int scratchShortBytes = 0)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
         var layout = Plan(program, inputs, domainOptions, blockSize, scratchGuardBytes);
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, layout, module, function);
+        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -203,6 +205,7 @@ internal static class MathBlockCudaHarness
         MathBlockPrecision precision,
         int blockSize,
         int scratchGuardBytes,
+        int scratchShortBytes,
         Layout layout,
         IntPtr module,
         IntPtr function)
@@ -221,7 +224,7 @@ internal static class MathBlockCudaHarness
             Driver.Require(Driver.cuMemsetD8(arena, 0, new UIntPtr((ulong)layout.ArenaBytes)), "cuMemsetD8");
             foreach (var guard in Guards(layout, scratchGuardBytes))
                 Driver.Require(Driver.cuMemsetD8(arena + guard.Offset, GuardPattern, new UIntPtr((ulong)scratchGuardBytes)), "cuMemsetD8");
-            Write(program, inputs, precision, layout, host, arena);
+            Write(program, inputs, precision, layout, host, arena, scratchShortBytes);
             Driver.Require(Driver.cuMemcpyHtoD(arena, host, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyHtoD");
 
             var stepBytes = new UIntPtr((ulong)(layout.Steps.Length + 1) * sizeof(int));
@@ -306,7 +309,8 @@ internal static class MathBlockCudaHarness
         MathBlockPrecision precision,
         Layout layout,
         IntPtr host,
-        ulong arena)
+        ulong arena,
+        int scratchShortBytes = 0)
     {
         Marshal.Copy(new byte[layout.DataBytes], 0, host, layout.DataBytes);
         foreach (var node in program.PlanNodes)
@@ -319,7 +323,7 @@ internal static class MathBlockCudaHarness
             if (node.Kind == MathBlockProgramNodeKind.Operation)
             {
                 MathBlockCudaValueCodec.WriteHeader(
-                    host, slot, payloadPointer, scratchPointer, layout.Capacities[node.Index], layout.Types[node.Index], valid: false, precision);
+                    host, slot, payloadPointer, scratchPointer, Math.Max(layout.ScratchBytes[node.Index] - scratchShortBytes, 0), layout.Capacities[node.Index], layout.Types[node.Index], valid: false, precision);
             }
             else
             {

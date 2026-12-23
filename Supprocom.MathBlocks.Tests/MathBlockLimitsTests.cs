@@ -69,7 +69,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(4, Value("fused.maximum-outputs"));
         Assert.Equal(3, Value("fused.maximum-source-arity"));
         Assert.True(Value("fused.operation-count") > 26);
-        Assert.Equal(48, Value("cuda.slot.size-bytes"));
+        Assert.Equal(56, Value("cuda.slot.size-bytes"));
         Assert.Equal(59, Value("cuda.window-accurate.accumulator-words"));
         Assert.Equal(28, Value("cuda.window-accurate.accumulator-chunks"));
         Assert.Equal(118, Value("cuda.window-accurate.variance-accumulator-words"));

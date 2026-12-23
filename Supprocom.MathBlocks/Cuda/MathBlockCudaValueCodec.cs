@@ -8,7 +8,7 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Single"/>: every number is an IEEE binary32 (f32); the slot's scalar cell is 8 bytes of which a Single value uses the first 4.</summary>
     public const string SchemaDefinition = """
         byte-order=little-endian
-        slot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f32,valid:i32,data:u64,scratch:u64,boolean:i32,reserved:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,reserved-after-scratch:i32
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f32,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
@@ -29,7 +29,7 @@ public static class MathBlockCudaValueCodec
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Double"/>: every number is an IEEE binary64 (f64), the slot's scalar cell holds the whole double, and the kinds that exist in Single only are marked.</summary>
     public const string SchemaDefinitionDouble = """
         byte-order=little-endian
-        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
+        slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,reserved-after-scratch:i32
         invalid=valid:0,count:0,payload:none
         scalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0
         boolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0
@@ -133,23 +133,31 @@ public static class MathBlockCudaValueCodec
             $"The CUDA value ABI does not support '{value.Type.Kind}'.")
     };
 
-    /// <summary>Writes a formula or typed MathBlocks program in the selected interchange format.</summary>
+    /// <summary>Writes the header of a Single slot.</summary>
+    /// <remarks>See the overload that takes a precision.</remarks>
     public static unsafe void WriteHeader(
         IntPtr arena,
         int slotOffset,
         ulong payloadPointer,
         ulong scratchPointer,
+        int scratchBytes,
         int capacity,
         MathBlockType type,
         bool valid) =>
-        WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, capacity, type, valid, MathBlockPrecision.Single);
+        WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, scratchBytes, capacity, type, valid, MathBlockPrecision.Single);
 
     /// <summary>Writes the header of a slot of a precision: the valid flag goes where that precision reads it.</summary>
+    /// <remarks>
+    /// <paramref name="scratchBytes"/> is the size of the memory at <paramref name="scratchPointer"/>, the
+    /// <see cref="MathBlockCudaOperationPlan.ScratchBytes"/> of the plan. An input larger than the planned one needs a new plan: the dispatcher
+    /// gives an invalid result when the operation needs more than the slot holds. A size above 0 needs a pointer.
+    /// </remarks>
     public static unsafe void WriteHeader(
         IntPtr arena,
         int slotOffset,
         ulong payloadPointer,
         ulong scratchPointer,
+        int scratchBytes,
         int capacity,
         MathBlockType type,
         bool valid,
@@ -158,8 +166,12 @@ public static class MathBlockCudaValueCodec
         RequireArena(arena);
         RequireOffset(slotOffset, nameof(slotOffset));
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
+        ArgumentOutOfRangeException.ThrowIfNegative(scratchBytes);
+        if (scratchBytes > 0 && scratchPointer == 0)
+            throw new ArgumentException($"A scratch of {scratchBytes} bytes needs a scratch pointer.", nameof(scratchPointer));
         var slot = new MathBlockCudaSlotDescriptor
         {
+            ScratchBytes = scratchBytes,
             DataPointer = payloadPointer,
             ScratchPointer = scratchPointer,
             Valid = valid && precision == MathBlockPrecision.Single ? 1 : 0,

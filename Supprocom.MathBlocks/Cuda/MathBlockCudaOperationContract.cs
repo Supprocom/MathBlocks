@@ -383,6 +383,8 @@ public sealed class MathBlockCudaOperationContract
     /// The dispatcher gives every operation the same results at every block size. Only the scratch of the window forms depends on it: each of
     /// the block's threads owns its own slice of the scratch, so <see cref="MathBlockCudaOperationPlan.ScratchBytes"/> grows with <paramref name="blockSize"/>
     /// (and the largest window width shrinks with it). The scratch of every other operation, including the rolling median and quantile, does not depend on it.
+    /// A plan covers inputs up to the sizes it was made for: larger inputs need a new plan. The host writes <see cref="MathBlockCudaOperationPlan.ScratchBytes"/>
+    /// into the output slot, and the dispatcher gives an invalid result when the operation needs more than the slot holds.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="blockSize"/> is below 1.</exception>
     public MathBlockCudaOperationPlan PlanCUDA(

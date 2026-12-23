@@ -45,7 +45,7 @@ public sealed class MathBlockCudaLargeShapePlanTests
         try
         {
             var type = new MathBlockType(plan.OutputType.Kind, plan.OutputType.Unit, plan.OutputRows, plan.OutputColumns);
-            MathBlockCudaValueCodec.WriteHeader(buffer, 0, 0ul, 0ul, plan.OutputCapacity, type, valid: false);
+            MathBlockCudaValueCodec.WriteHeader(buffer, 0, 0ul, 0ul, 0, plan.OutputCapacity, type, valid: false);
         }
         finally
         {

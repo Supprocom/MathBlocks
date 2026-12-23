@@ -19,9 +19,9 @@ const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.DataPointerOffset = 8 ->
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.RowsOffset = 32 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ScalarValueOffset = 0 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ScratchPointerOffset = 16 -> int
-const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.Size = 48 -> int
+const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.Size = 56 -> int
 const Supprocom.MathBlocks.Cuda.MathBlockCudaSlotLayout.ValidOffset = 28 -> int
-const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f64,imaginary:f64],count:1,rows:0,columns:0\nvector=payload:f64[count],rows:count,columns:0\nboolean-vector=payload:i32[count],rows:count,columns:0\nmatrix=payload:f64[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f64,imaginary:f64][count],rows:count,columns:0\ncomplex-matrix=payload:[real:f64,imaginary:f64][rows*columns],count:rows*columns\npoint-set=payload:[x:f64,y:f64][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
+const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaDefinition = "byte-order=little-endian\nslot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32,scratch-bytes:i32,reserved-after-scratch:i32\ninvalid=valid:0,count:0,payload:none\nscalar=slot.scalar:f64,payload:none,count:0,rows:0,columns:0\nboolean=slot.boolean:i32,payload:none,count:0,rows:0,columns:0\ncomplex=payload:[real:f64,imaginary:f64],count:1,rows:0,columns:0\nvector=payload:f64[count],rows:count,columns:0\nboolean-vector=payload:i32[count],rows:count,columns:0\nmatrix=payload:f64[rows*columns],count:rows*columns\ncomplex-vector=payload:[real:f64,imaginary:f64][count],rows:count,columns:0\ncomplex-matrix=payload:[real:f64,imaginary:f64][rows*columns],count:rows*columns\npoint-set=payload:[x:f64,y:f64][count],rows:count,columns:0\ngraph=payload:graph-edge[count],rows:vertex-count,columns:0\nrun-set=payload:run[count],rows:count,columns:0\nheader-count=static-matrix-product|complex-one|declared-capacity\nread-validity=valid-zero-is-invalid\ncapacity=count-must-not-exceed-capacity" -> string!
 const Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaVersion = 1 -> int
 const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentDictionaryBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1" -> string!
 const Supprocom.MathBlocks.MathBlockFormulaInterchange.ContentDictionaryGroup = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1/mathblocks_formula_profile1.cdg" -> string!
@@ -89,7 +89,7 @@ static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.ImplementationFingerpri
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.ReadValue(nint arena, int slotOffset, int payloadOffset, Supprocom.MathBlocks.MathBlockType type) -> Supprocom.MathBlocks.MathBlockValue
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.Schema.get -> Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.SchemaFingerprint.get -> string!
-static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena, int slotOffset, ulong payloadPointer, ulong scratchPointer, int capacity, Supprocom.MathBlocks.MathBlockType type, bool valid) -> void
+static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena, int slotOffset, ulong payloadPointer, ulong scratchPointer, int scratchBytes, int capacity, Supprocom.MathBlocks.MathBlockType type, bool valid) -> void
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteValue(nint arena, int slotOffset, int payloadOffset, ulong payloadPointer, ulong scratchPointer, int capacity, Supprocom.MathBlocks.MathBlockValue value) -> void
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.operator !=(Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema left, Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema right) -> bool
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.operator ==(Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema left, Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema right) -> bool
@@ -667,10 +667,10 @@ Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.CountOffset.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.CountOffset.init -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.DataPointerOffset.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.DataPointerOffset.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.Deconstruct(out int Size, out int ScalarValueOffset, out int DataPointerOffset, out int ScratchPointerOffset, out int BooleanValueOffset, out int ValidOffset, out int RowsOffset, out int ColumnsOffset, out int CountOffset, out int CapacityOffset) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.Deconstruct(out int Size, out int ScalarValueOffset, out int DataPointerOffset, out int ScratchPointerOffset, out int BooleanValueOffset, out int ValidOffset, out int RowsOffset, out int ColumnsOffset, out int CountOffset, out int CapacityOffset, out int ScratchBytesOffset) -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.Equals(Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi other) -> bool
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.MathBlockCudaSlotAbi() -> void
-Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.MathBlockCudaSlotAbi(int Size, int ScalarValueOffset, int DataPointerOffset, int ScratchPointerOffset, int BooleanValueOffset, int ValidOffset, int RowsOffset, int ColumnsOffset, int CountOffset, int CapacityOffset) -> void
+Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.MathBlockCudaSlotAbi(int Size, int ScalarValueOffset, int DataPointerOffset, int ScratchPointerOffset, int BooleanValueOffset, int ValidOffset, int RowsOffset, int ColumnsOffset, int CountOffset, int CapacityOffset, int ScratchBytesOffset) -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.RowsOffset.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.RowsOffset.init -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ScalarValueOffset.get -> int

@@ -233,7 +233,7 @@ public sealed class MathBlockConsumerDispatchTests
             var scratchPointer = item.ScratchOffset < 0 ? 0UL : device + (ulong)item.ScratchOffset;
             var layoutType = new MathBlockType(item.Plan.OutputType.Kind, item.Plan.OutputType.Unit, item.Plan.OutputRows, item.Plan.OutputColumns);
             var outputSlotOffset = slotBase + item.OutputSlot * MathBlockCudaSlotLayout.Size;
-            MathBlockCudaValueCodec.WriteHeader(host, outputSlotOffset, outputPointer, scratchPointer, item.Plan.OutputCapacity, layoutType, valid: false);
+            MathBlockCudaValueCodec.WriteHeader(host, outputSlotOffset, outputPointer, scratchPointer, item.Plan.ScratchBytes, item.Plan.OutputCapacity, layoutType, valid: false);
             if (oldHostLayout)
                 ToEarlierLayout(host, outputSlotOffset);
             if (staleOutputValid)

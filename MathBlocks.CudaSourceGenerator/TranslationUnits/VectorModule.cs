@@ -22,6 +22,8 @@ internal static unsafe class VectorModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -895,8 +897,7 @@ internal static unsafe class VectorModule
                 break;
             case 14:
                 if (thread == 0 &&
-                    (output->scratch_pointer == 0 ||
-                     !mathblocks_vector_geometric_mean_value(a, first->count, (float*)output->scratch_pointer, &output->scalar_value)))
+                    !mathblocks_vector_geometric_mean_value(a, first->count, (float*)output->scratch_pointer, &output->scalar_value))
                     output->valid = 0;
                 break;
             case 16:
@@ -1161,11 +1162,7 @@ internal static unsafe class VectorModule
                     break;
                 if (thread == 0)
                 {
-                    // An empty vector needs no scratch; every other one merges through it.
-                    if (first->count > 0 && output->scratch_pointer == 0)
-                        output->valid = 0;
-                    else
-                        mathblocks_copy_and_sort(first, output);
+                    mathblocks_copy_and_sort(first, output);
                 }
                 break;
             case 46:

@@ -24,7 +24,7 @@ public sealed class MathBlockAbiVersionSymbolTests
         var source = MathBlockCudaDeviceModule.ComposeSource(Kernel);
         Assert.Equal(1, CountOf(source, definition));
         Assert.Equal(1, CountOf(source, MathBlockCudaDeviceModule.AbiVersionSymbol + " ="));
-        Assert.Equal(3, MathBlockCudaDeviceModule.AbiVersion);
+        Assert.Equal(4, MathBlockCudaDeviceModule.AbiVersion);
     }
 
     /// <summary>Verifies the driver finds the symbol in a module whose kernels never use it, with the ABI version as its value, and no other name.</summary>

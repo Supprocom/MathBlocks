@@ -12,7 +12,7 @@ public static class MathBlockCudaDeviceModule
         LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Gets the abi version value.</summary>
-    public const int AbiVersion = 3;
+    public const int AbiVersion = 4;
     /// <summary>Gets the default threads per block of the dispatcher, the value the ABI fingerprint and <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue})"/> use.</summary>
     /// <remarks>The dispatcher accepts any block size from 1 up to the CUDA device maximum with the same results; plan the scratch with <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> when launching another size.</remarks>
     public const int DispatcherBlockSize = 128;
@@ -124,6 +124,10 @@ public static class MathBlockCudaDeviceModule
     /// <summary>Gets the dispatch function name value.</summary>
     public const string DispatchFunctionName = "mathblocks_operation_dispatch";
     /// <summary>Gets the dispatch signature value.</summary>
+    /// <remarks>
+    /// The output slot holds the size of its scratch (<see cref="MathBlockCudaSlotLayout.ScratchBytesOffset"/>). Inputs larger than those of the plan need a
+    /// new plan: when the operation needs more scratch than the slot holds, the result is invalid.
+    /// </remarks>
     public const string DispatchSignature =
         "__device__ void mathblocks_operation_dispatch(int family, int opcode, " +
         "const MathBlockSlot* const* inputs, int input_count, MathBlockSlot* output)";
@@ -256,7 +260,8 @@ public static class MathBlockCudaDeviceModule
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Rows)),
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Columns)),
                 OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Count)),
-                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Capacity))),
+                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.Capacity)),
+                OffsetOf<MathBlockCudaSlotDescriptor>(nameof(MathBlockCudaSlotDescriptor.ScratchBytes))),
             new MathBlockCudaGraphEdgeAbi(
                 Marshal.SizeOf<MathBlockCudaGraphEdgeDescriptor>(),
                 OffsetOf<MathBlockCudaGraphEdgeDescriptor>(nameof(MathBlockCudaGraphEdgeDescriptor.From)),

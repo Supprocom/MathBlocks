@@ -326,6 +326,7 @@ internal static class Program
                 outputSlotOffset,
                 outputPointer,
                 scratchPointer,
+                item.Plan.ScratchBytes,
                 item.Plan.OutputCapacity,
                 layoutType,
                 valid: false);
@@ -350,6 +351,7 @@ internal static class Program
             0ul,
             0ul,
             0,
+            0,
             MathBlockType.Scalar(),
             valid: false);
         WriteScalar(arena, deviceArena, slotBaseOffset, nested.MultiplierSlot, 4f);
@@ -358,6 +360,7 @@ internal static class Program
             SlotOffset(slotBaseOffset, nested.OutputSlot),
             0ul,
             0ul,
+            0,
             0,
             MathBlockType.Scalar(),
             valid: false);

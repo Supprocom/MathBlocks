@@ -19,6 +19,8 @@ internal static unsafe class StatisticsModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -798,7 +800,7 @@ internal static unsafe class StatisticsModule
                     if (!mathblocks_sequence_set_matrix_shape(output, columns, columns))
                         break;
                     // Observations without columns have an empty covariance matrix, with or without rows.
-                    if (columns > 0 && (rows <= 0 || scratch == null))
+                    if (columns > 0 && rows <= 0)
                     {
                         output->valid = 0;
                         break;

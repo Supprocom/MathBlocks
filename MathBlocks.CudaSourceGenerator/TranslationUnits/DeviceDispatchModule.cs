@@ -19,6 +19,8 @@ internal static unsafe class DeviceDispatchModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal]
@@ -103,6 +105,41 @@ internal static unsafe class DeviceDispatchModule
         return finite;
     }
 
+    // The one check of the working memory: what the operation needs for these shapes, by the formula the planner sizes it with, against the size
+    // the output slot holds. A slot without scratch holds 0, so a missing pointer fails here too. On false thread 0 writes an invalid result and
+    // no operation runs. The formula counts units of eight bytes.
+    [CudaDevice]
+    private static bool mathblocks_scratch_fits(
+        int family,
+        int opcode,
+        [CudaReadOnly] MathBlockSlot** inputs,
+        int input_count,
+        MathBlockSlot* output)
+    {
+        MathBlockSlot** slots = mathblocks_dispatch_inputs(inputs);
+        MathBlockSlot* first = input_count > 0 ? slots[0] : null;
+        MathBlockSlot* second = input_count > 1 ? slots[1] : null;
+        MathBlockSlot* third = input_count > 2 ? slots[2] : null;
+        long units = Supprocom.MathBlocks.MathBlockScratchRequirement.Units(
+            family,
+            opcode,
+            first == null ? 0 : first->count,
+            second == null ? 0 : second->count,
+            third == null ? 0 : third->count,
+            first == null ? 0 : first->rows,
+            first == null ? 0 : first->columns);
+        bool fits = units <= output->scratch_bytes / 8;
+        if (!fits && Cuda.ThreadIdx.X == 0)
+        {
+            output->scalar_value = 0.0f;
+            output->boolean_value = 0;
+            output->rows = 0;
+            output->count = 0;
+            output->valid = 0;
+        }
+        return fits;
+    }
+
     [CudaDevice]
     private static void mathblocks_operation_dispatch(
         int family,
@@ -112,7 +149,8 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output) ||
+            !mathblocks_scratch_fits(family, opcode, inputs, input_count, output))
         {
             Cuda.SyncThreads();
             return;

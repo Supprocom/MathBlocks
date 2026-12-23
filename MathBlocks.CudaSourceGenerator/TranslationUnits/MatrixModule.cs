@@ -49,6 +49,8 @@ internal static unsafe class MatrixModule
         public int columns;
         public int count;
         public int capacity;
+        public int scratch_bytes;
+        public int reserved_after_scratch;
     }
 
     [CudaExternal(IsPure = true)]
@@ -969,7 +971,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 26)
         {
-            if (first->rows != first->columns || scratch == null)
+            if (first->rows != first->columns)
             {
                 output->valid = 0;
                 return;
@@ -983,7 +985,7 @@ internal static unsafe class MatrixModule
         {
             int size = first->rows;
             int count = first->count;
-            if (size != first->columns || (scratch == null && first->count > 0))
+            if (size != first->columns)
             {
                 output->valid = 0;
                 return;
@@ -1055,8 +1057,7 @@ internal static unsafe class MatrixModule
         {
             int exponent = 0;
             if (first->rows != first->columns ||
-                !mathblocks_nonnegative_integer(second->scalar_value, &exponent) ||
-                (scratch == null && first->count > 0))
+                !mathblocks_nonnegative_integer(second->scalar_value, &exponent))
             {
                 output->valid = 0;
                 return;
@@ -1094,7 +1095,7 @@ internal static unsafe class MatrixModule
         if (opcode == 29)
         {
             int size = first->rows;
-            if (size != first->columns || (scratch == null && first->count > 0))
+            if (size != first->columns)
             {
                 output->valid = 0;
                 return;
@@ -1118,12 +1119,6 @@ internal static unsafe class MatrixModule
 
         if (opcode == 30)
         {
-            // As every operation that needs scratch.
-            if (first->rows == first->columns && first->rows > 0 && scratch == null)
-            {
-                output->valid = 0;
-                return;
-            }
             output->boolean_value = first->rows == first->columns &&
                 mathblocks_matrix_is_positive_definite(a, first->rows, scratch);
             return;
@@ -1137,7 +1132,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 32)
         {
-            if (first->rows > mathblocks_limit_totally_nonnegative_size() || first->columns > mathblocks_limit_totally_nonnegative_size() || (scratch == null && first->count > 0))
+            if (first->rows > mathblocks_limit_totally_nonnegative_size() || first->columns > mathblocks_limit_totally_nonnegative_size())
             {
                 output->valid = 0;
                 return;
@@ -1180,7 +1175,7 @@ internal static unsafe class MatrixModule
         {
             int size = first->rows;
             // An empty matrix has no largest and no smallest eigenvalue.
-            if (size != first->columns || (opcode != 43 && size == 0) || (scratch == null && size > 0))
+            if (size != first->columns || (opcode != 43 && size == 0))
             {
                 output->valid = 0;
                 return;
@@ -1220,7 +1215,7 @@ internal static unsafe class MatrixModule
 
         if (opcode == 34)
         {
-            if (first->rows > first->columns || first->columns > mathblocks_limit_maximal_minor_columns() || (scratch == null && first->count > 0))
+            if (first->rows > first->columns || first->columns > mathblocks_limit_maximal_minor_columns())
             {
                 output->valid = 0;
                 return;
@@ -1275,7 +1270,7 @@ internal static unsafe class MatrixModule
             int size = first->rows;
             if (size != first->columns ||
                 !mathblocks_nonnegative_integer(second->scalar_value, &iterations) ||
-                iterations <= 0 || iterations > mathblocks_limit_iteration_count() || (scratch == null && first->count > 0))
+                iterations <= 0 || iterations > mathblocks_limit_iteration_count())
             {
                 output->valid = 0;
                 return;
@@ -1331,7 +1326,7 @@ internal static unsafe class MatrixModule
         if (opcode == 37)
         {
             int size = first->rows;
-            if (size != first->columns || size > mathblocks_limit_explicit_subset_size() || (scratch == null && first->count > 0))
+            if (size != first->columns || size > mathblocks_limit_explicit_subset_size())
             {
                 output->valid = 0;
                 return;
@@ -1359,11 +1354,6 @@ internal static unsafe class MatrixModule
 
         if (opcode == 38)
         {
-            if (scratch == null && first->count > 0)
-            {
-                output->valid = 0;
-                return;
-            }
             output->scalar_value = (float)mathblocks_matrix_rank(
                 a,
                 first->rows,
@@ -1378,7 +1368,7 @@ internal static unsafe class MatrixModule
             int size = first->rows;
             if (size != first->columns ||
                 !mathblocks_nonnegative_integer(second->scalar_value, &retained) ||
-                retained <= 0 || retained >= size || scratch == null)
+                retained <= 0 || retained >= size)
             {
                 output->valid = 0;
                 return;
@@ -1458,7 +1448,7 @@ internal static unsafe class MatrixModule
         if (opcode == 41)
         {
             int size = first->rows;
-            if (size != first->columns || second->count != size || (scratch == null && first->count > 0))
+            if (size != first->columns || second->count != size)
             {
                 output->valid = 0;
                 return;
@@ -1475,7 +1465,7 @@ internal static unsafe class MatrixModule
             int iterations = 0;
             if (!mathblocks_nonnegative_integer(second->scalar_value, &iterations) ||
                 iterations <= 0 || iterations > mathblocks_limit_iteration_count() ||
-                first->columns == 0 || scratch == null)
+                first->columns == 0)
             {
                 output->valid = 0;
                 return;

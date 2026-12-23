@@ -223,7 +223,7 @@ public sealed class MathBlockDoubleValueTests
         {
             Clear(arena, MathBlockCudaSlotLayout.Size);
             var type = MathBlockType.Scalar();
-            MathBlockCudaValueCodec.WriteHeader(arena, 0, 0, 0, 0, type, true, MathBlockPrecision.Double);
+            MathBlockCudaValueCodec.WriteHeader(arena, 0, 0, 0, 0, 0, type, true, MathBlockPrecision.Double);
             Assert.True(MathBlockCudaValueCodec.ReadValue(arena, 0, -1, type, MathBlockPrecision.Double).IsValid);
         }
         finally

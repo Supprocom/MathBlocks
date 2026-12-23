@@ -183,8 +183,14 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
 
     private static string GenerateDispatch(GeneratorOptions options, CudaTranspilationOptions transpilationOptions)
     {
-        var result = CudaTranspiler.TranspileFile(
-            Path.Combine(options.TranslationRoot, "DeviceDispatchModule.cs"), options: transpilationOptions);
+        // The dispatcher checks a slot's scratch with the formula the planner sizes it with (MathBlockScratchRequirement.cs), a plain file of
+        // Supprocom.MathBlocks that is translated together with it.
+        var result = CudaTranspiler.TranspileFiles(
+            [
+                Path.Combine(options.TranslationRoot, "DeviceDispatchModule.cs"),
+                Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Scratch", "MathBlockScratchRequirement.cs")
+            ],
+            options: transpilationOptions);
         if (!result.Succeeded)
             throw new InvalidOperationException(
                 $"Device dispatch CUDA translation failed: {string.Join(Environment.NewLine, result.Diagnostics)}");

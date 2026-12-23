@@ -1035,7 +1035,4 @@ internal static partial class MathBlockCudaPlanner
             throw new InvalidOperationException($"CUDA shape input for node {node.Index} is not a nonnegative integer.");
         return (int)scalar;
     }
-
-    private static int ResolvePayloadBytes(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
-        MathBlockCudaValueCodec.GetPayloadByteCount(kind, capacity, precision);
 }
