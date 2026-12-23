@@ -184,6 +184,52 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>A path without points does not move, so its signatures are zeros of the declared shape.</summary>
+    [Fact]
+    public void TheSignaturesOfAPathWithoutPointsAreZero()
+    {
+        foreach (var (identifier, length) in new[] { ("path.signature-level-one", 3), ("path.signature-level-two", 9), ("path.signature-level-three", 27) })
+        {
+            var signature = MathBlockCatalog.Standard.Get(identifier).Evaluate(Matrix(0, 3));
+            Assert.True(signature.IsValid);
+            var values = identifier.EndsWith("two", StringComparison.Ordinal) ? signature.AsMatrix().ToArray() : signature.AsVector().ToArray();
+            Assert.Equal(new float[length], values);
+        }
+    }
+
+    /// <summary>Rows without columns hold no points: invalid, with the declared shape and without an exception.</summary>
+    [Fact]
+    public void RowsWithoutColumnsAreNoPointSet()
+    {
+        var points = MathBlockCatalog.Standard.Get("point-set.from-matrix").Evaluate(Matrix(3, 0));
+        Assert.False(points.IsValid);
+        Assert.Equal(3, points.Type.Rows);
+    }
+
+    /// <summary>vector.repeat with a count that is not a whole number, or does not fit.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void VectorRepeatAgreesOnUnfittingCounts()
+    {
+        var failures = new List<string>();
+        foreach (var count in new[] { 0f, 3f, -1f, 1.5f })
+            Check("vector.repeat@1", [MathBlockValue.Scalar(2f), MathBlockValue.Scalar(count)], failures);
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>vector.linspace with a count that is not a whole number, or does not fit.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void VectorLinspaceAgreesOnUnfittingCounts()
+    {
+        var failures = new List<string>();
+        foreach (var count in new[] { 0f, 3f, -1f, 1.5f })
+            Check("vector.linspace@1", [MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(count)], failures);
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     /// <summary>vector.slice: an empty vector, a slice of no elements of a filled one, and a start or a count that does not fit.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

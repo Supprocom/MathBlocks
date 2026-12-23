@@ -14,7 +14,7 @@ internal static partial class PathMathBlocks
             {
                 MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
                 return MathBlockType.Vector(types[0].Unit, types[0].Columns);
-            }, inputs => inputs[0].AsMatrix().Rows > 0 ? MathBlockValue.Vector(MathBlockPath.SignatureLevelOne(inputs[0].AsMatrix()), inputs[0].Type.Unit, true) : MathBlockValue.Invalid(MathBlockType.Vector(inputs[0].Type.Unit), "The path is empty."), [sample], MathBlockValue.Vector([1f, 2f]), performanceIterations: 8);
+            }, inputs => MathBlockValue.Vector(MathBlockPath.SignatureLevelOne(inputs[0].AsMatrix()), inputs[0].Type.Unit, true), [sample], MathBlockValue.Vector([1f, 2f]), performanceIterations: 8);
         }
     }
 }

@@ -1318,12 +1318,10 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var path = inputs[0].AsMatrix();
-            if (path.Rows <= 0)
-                return Invalid(context);
             var cols = path.Columns;
             RequireLength(output, cols);
             for (var column = 0; column < cols; column++)
-                output[column] = path[path.Rows - 1, column] - path[0, column];
+                output[column] = path.Rows > 0 ? path[path.Rows - 1, column] - path[0, column] : 0f;
             return Result(MathBlockSimd.AllFinite(output[..cols]), cols, context);
         };
 
@@ -1331,8 +1329,6 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var path = inputs[0].AsMatrix();
-            if (path.Rows < 1)
-                return Invalid(context);
             var dim = path.Columns;
             var rows = checked(dim * dim * dim);
             RequireLength(output, rows);

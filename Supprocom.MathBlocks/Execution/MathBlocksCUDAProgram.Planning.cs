@@ -40,10 +40,13 @@ public sealed partial class MathBlocksCUDAProgram
         foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
             outputNodeIndexes[outputNodeIndex] = true;
         var plannedArenaSize = 0;
-        void AllocateNode(MathBlockProgramNode node)
+        void AllocateHeader(MathBlockProgramNode node)
         {
             plannedSlotOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
+        }
+        void AllocatePayload(MathBlockProgramNode node)
+        {
             var payloadBytes = ResolvePayloadBytes(
                 payloadLayout.ResolvedTypes[node.Index].Kind,
                 plannedPayloadCapacities[node.Index],
@@ -54,9 +57,19 @@ public sealed partial class MathBlocksCUDAProgram
             plannedArenaSize = checked(plannedPayloadOffsets[node.Index] + payloadBytes);
         }
 
+        // The arena has three regions. The first is uploaded: what the host writes, which is every slot header, the input
+        // pointer tables and the payloads of the input and constant nodes. The second holds the payloads of the operations and
+        // is cleared on the device. The third is the scratch, neither uploaded nor cleared. The download is one range over the
+        // end of the first region (the output headers and the output payloads the host wrote) and the start of the second (the
+        // output payloads of the operations).
         foreach (var node in program.PlanNodes)
-            if (!outputNodeIndexes[node.Index])
-                AllocateNode(node);
+        {
+            if (outputNodeIndexes[node.Index])
+                continue;
+            AllocateHeader(node);
+            if (node.Kind != MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        }
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
@@ -65,6 +78,27 @@ public sealed partial class MathBlocksCUDAProgram
             // The input table holds one 64-bit device pointer per input, whatever the precision.
             plannedArenaSize = checked(plannedInputPointerOffsets[node.Index] + node.Inputs.Count * sizeof(ulong));
         }
+        var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
+        plannedArenaSize = plannedDownloadArenaOffset;
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index])
+                AllocateHeader(node);
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index] && node.Kind != MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        var plannedUploadSize = AlignArenaOffset(plannedArenaSize);
+        plannedArenaSize = plannedUploadSize;
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
+        var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
+        foreach (var node in program.PlanNodes)
+            if (!outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
+        var plannedClearedSize = checked(plannedArenaSize - plannedUploadSize);
+        // The scratch: its content before a launch is not defined.
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
@@ -77,13 +111,6 @@ public sealed partial class MathBlocksCUDAProgram
             scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(scratchOffsets[node.Index] + scratchBytes);
         }
-        var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
-        plannedArenaSize = plannedDownloadArenaOffset;
-        foreach (var node in program.PlanNodes)
-            if (outputNodeIndexes[node.Index])
-                AllocateNode(node);
-        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
-        var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
         var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);
         return new ArenaPlan(
             plannedSlotOffsets,
@@ -92,6 +119,8 @@ public sealed partial class MathBlocksCUDAProgram
             plannedInputPointerOffsets,
             scratchOffsets,
             plannedArenaSize,
+            plannedUploadSize,
+            plannedClearedSize,
             plannedDownloadArenaOffset,
             plannedDownloadArenaSize,
             plannedLaunches);
@@ -105,6 +134,8 @@ public sealed partial class MathBlocksCUDAProgram
         int[] InputPointerOffsets,
         int[] ScratchOffsets,
         int ArenaSize,
+        int UploadSize,
+        int ClearedSize,
         int DownloadArenaOffset,
         int DownloadArenaSize,
         IReadOnlyList<MathBlockCudaLaunch> Launches);
@@ -415,11 +446,19 @@ public sealed partial class MathBlocksCUDAProgram
         if ((string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) || string.Equals(identity, "vector.linspace@1", StringComparison.Ordinal)))
         {
             var countInput = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 1 : 2;
-            if (TryGetExactInteger(inputExactValues, countInput, out var count))
+            if (TryGetExactScalar(inputExactValues, countInput, out _))
             {
+                // A count that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
+                var whole = TryGetExactNonnegativeInteger(inputExactValues, countInput, out var count);
                 var minimum = string.Equals(identity, "vector.repeat@1", StringComparison.Ordinal) ? 0 : 1;
-                RequireDomain(count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
+                RequireDomain(whole && count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
             }
+        }
+        // A slice length that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
+        if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
+            TryGetExactScalar(inputExactValues, 2, out _))
+        {
+            RequireDomain(TryGetExactNonnegativeInteger(inputExactValues, 2, out _), node, "slice length");
         }
         if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 1, out var start) &&

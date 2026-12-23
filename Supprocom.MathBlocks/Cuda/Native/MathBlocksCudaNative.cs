@@ -271,6 +271,31 @@ internal static class MathBlocksCudaNative
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    internal struct MemsetParameters
+    {
+        public ulong Destination;
+        public UIntPtr Pitch;
+        public uint Value;
+        public uint ElementSize;
+        public UIntPtr Width;
+        public UIntPtr Height;
+
+        // One row of bytes set to zero.
+        public static MemsetParameters Bytes(ulong destination, int bytes)
+        {
+            var size = new UIntPtr(checked((uint)bytes));
+            return new MemsetParameters
+            {
+                Destination = destination,
+                Pitch = size,
+                ElementSize = 1,
+                Width = size,
+                Height = new UIntPtr(1)
+            };
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     internal struct MemoryCopy3D
     {
         public UIntPtr SourceXInBytes;
@@ -420,6 +445,15 @@ internal static class MathBlocksCudaNative
         [In] IntPtr[]? dependencies,
         UIntPtr dependencyCount,
         ref KernelNodeParameters parameters);
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuGraphAddMemsetNode(
+        out IntPtr graphNode,
+        IntPtr graph,
+        [In] IntPtr[]? dependencies,
+        UIntPtr dependencyCount,
+        ref MemsetParameters memsetParameters,
+        IntPtr context);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuGraphAddMemcpyNode(

@@ -111,7 +111,7 @@ public sealed class MathBlockNormRangeTests
             AssertDevice("vector.l2-norm@1", MathBlockValue.Vector(values));
             AssertDevice("vector.normalize-l2@1", MathBlockValue.Vector(values));
             AssertDevice("statistics.root-mean-square@1", MathBlockValue.Vector(values));
-            AssertDevice("matrix.frobenius-norm@1", MathBlockValue.Matrix(new MathBlockMatrix(1, values.Length, values)));
+            AssertDevice("matrix.frobenius-norm@1", Diagonal(values));
         }
 
         foreach (var width in Widths)
@@ -119,6 +119,15 @@ public sealed class MathBlockNormRangeTests
             AssertDevice("window.vector.l2-norm@1", WindowInputs(Jump(), width));
             AssertDevice("window.statistics.root-mean-square@1", WindowInputs(Jump(), width));
         }
+    }
+
+    // The square matrix with the values on its diagonal: its Frobenius norm is the values' L2 norm.
+    private static MathBlockValue Diagonal(float[] values)
+    {
+        var cells = new float[values.Length * values.Length];
+        for (var index = 0; index < values.Length; index++)
+            cells[index * values.Length + index] = values[index];
+        return MathBlockValue.Matrix(new MathBlockMatrix(values.Length, values.Length, cells));
     }
 
     internal static MathBlockValue Evaluate(string identity, params MathBlockValue[] values)
