@@ -41,8 +41,8 @@ internal static unsafe class MathBlockDistanceWindow
     {
         int exponent = Exponent(high - low) + 1 - bits;
         double largest = high > -low ? high : -low;
-        int floor = Exponent(largest) - 60;
-        exponent = exponent > floor ? exponent : floor;
+        int lowest = Exponent(largest) - 60;
+        exponent = exponent > lowest ? exponent : lowest;
         return ((exponent + 3) >> 2) << 2;
     }
 
