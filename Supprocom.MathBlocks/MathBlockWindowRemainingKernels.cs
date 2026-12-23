@@ -71,35 +71,48 @@ internal static class MathBlockWindowRemainingKernels
     }
 
     // 5. window.statistics.autocorrelation (non-held-out).
-    internal sealed class Autocorrelation : MathBlockWindowKernel
+    internal sealed class Autocorrelation : MathBlockWindowPresentKernel
     {
+        protected override bool HasParameter => true;
+
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
+        protected override void Rows(
+            ReadOnlySpan<float> series,
+            float parameter,
+            ReadOnlySpan<int> present,
             int width,
+            int maxMissing,
             float fill,
             Span<float> values,
             Span<bool> valid)
         {
-            var lagValue = inputs[1].AsScalar();
-            if (!(lagValue == Math.Truncate(lagValue) && lagValue > 0f && lagValue < width))
+            var count = series.Length;
+            if (!(parameter == Math.Truncate(parameter) && parameter > 0f && parameter < width))
             {
                 MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
                 return;
             }
 
-            var lag = (int)lagValue;
-            var sliceLength = width - lag;
-            var series = inputs[0].AsVector().Span;
+            var lag = (int)parameter;
+            var masked = !present.IsEmpty;
+            var held = masked ? MathBlockWindowPackedRows.First(series, present) : series;
+            var through = masked ? MathBlockWindowPackedRows.Before(present, width) : width - 1;
+            var slots = new MathBlockPresentSlots(present, width, maxMissing);
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
             for (var end = width - 1; end < count; end++)
             {
-                var start = end - width + 1;
-                var result = MathBlockStatistics.PearsonCorrelationSpan(
-                    series.Slice(start, sliceLength),
-                    series.Slice(start + lag, sliceLength));
+                through += masked ? present[end] : 1;
+                var rows = slots.Next(end);
+                var result = float.NaN;
+                if (lag < rows)
+                {
+                    var start = through - rows;
+                    var sliceLength = rows - lag;
+                    result = MathBlockStatistics.PearsonCorrelationSpan(
+                        held.Slice(start, sliceLength),
+                        held.Slice(start + lag, sliceLength));
+                }
+
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
             }
         }
@@ -123,9 +136,8 @@ internal static class MathBlockWindowRemainingKernels
     }
 
     // 19. window.path.longest-true-run (BooleanVector series).
-    internal sealed class LongestTrueRun : MathBlockWindowKernel
+    internal sealed class LongestTrueRun : MathBlockWindowPresentSeriesKernel
     {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal override void Run(
             object? prepared,
             IReadOnlyList<MathBlockValue> inputs,
@@ -133,28 +145,51 @@ internal static class MathBlockWindowRemainingKernels
             int width,
             float fill,
             Span<float> values,
+            Span<bool> valid) =>
+            Rows(inputs[0].AsBooleanVector().Span[..count], default, width, 0, fill, values, valid);
+
+        internal override void RunPresent(
+            ReadOnlySpan<MathBlockValue> inputs,
+            ReadOnlySpan<int> present,
+            int width,
+            int maxMissing,
+            float fill,
+            Span<float> values,
+            Span<bool> valid) =>
+            Rows(inputs[0].AsBooleanVector().Span, present, width, maxMissing, fill, values, valid);
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void Rows(
+            ReadOnlySpan<bool> flags,
+            ReadOnlySpan<int> present,
+            int width,
+            int maxMissing,
+            float fill,
+            Span<float> values,
             Span<bool> valid)
         {
-            var flags = inputs[0].AsBooleanVector().Span;
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            if (!valid.IsEmpty)
-                valid[(width - 1)..count].Fill(true);
-            if (values.IsEmpty)
-                return;
-
-            for (var end = width - 1; end < count; end++)
+            var masked = !present.IsEmpty;
+            var held = masked ? MathBlockWindowPackedRows.Flags(flags, present) : flags;
+            var through = masked ? MathBlockWindowPackedRows.Before(present, width) : width - 1;
+            var slots = new MathBlockPresentSlots(present, width, maxMissing);
+            for (var end = width - 1; end < flags.Length; end++)
             {
-                var window = flags.Slice(end - width + 1, width);
+                through += masked ? present[end] : 1;
+                var rows = slots.Next(end);
                 var maximum = 0;
                 var current = 0;
-                for (var index = 0; index < window.Length; index++)
+                for (var index = through - rows; index < through; index++)
                 {
-                    current = window[index] ? current + 1 : 0;
+                    current = held[index] ? current + 1 : 0;
                     if (current > maximum)
                         maximum = current;
                 }
 
-                values[end] = maximum;
+                if (!values.IsEmpty)
+                    values[end] = rows != 0 ? maximum : fill;
+                if (!valid.IsEmpty)
+                    valid[end] = rows != 0;
             }
         }
     }

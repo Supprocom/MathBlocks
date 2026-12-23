@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 // numeric code on the window slice of the series, with no copy and no evaluation wrapper, and applies the direct
 // lift's row rule: a finite result is the value of a valid row, anything else is the fill of an invalid row.
 // Rows before the first full window get fill and invalid.
-internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
+internal abstract class MathBlockWindowSliceKernel : MathBlockWindowPresentKernel
 {
     // True when the row is invalid on the exceptions MathBlockOperation.EvaluateWith turns into an invalid result
     // (ArithmeticException, ArgumentOutOfRangeException, IndexOutOfRangeException). No target op throws on a
@@ -17,17 +17,24 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
     protected abstract float Evaluate(ReadOnlySpan<float> window);
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal sealed override void Run(
-        object? prepared,
-        IReadOnlyList<MathBlockValue> inputs,
-        int count,
+    protected sealed override void Rows(
+        ReadOnlySpan<float> series,
+        float parameter,
+        ReadOnlySpan<int> present,
         int width,
+        int maxMissing,
         float fill,
         Span<float> values,
         Span<bool> valid)
     {
-        var series = inputs[0].AsVector().Span;
+        var count = series.Length;
         FillPrefix(width - 1, fill, values, valid);
+        if (!present.IsEmpty)
+        {
+            RunPacked(series, present, width, maxMissing, fill, values, valid);
+            return;
+        }
+
         if (InvalidOnDomainException)
         {
             RunGuarded(series, count, width, fill, values, valid);
@@ -62,6 +69,42 @@ internal abstract class MathBlockWindowSliceKernel : MathBlockWindowKernel
         {
             for (var end = width - 1; end < count; end++)
                 valid[end] = Math.IsFinite(Evaluate(series.Slice(end - width + 1, width)));
+        }
+    }
+
+    // The masked rows: the form's code on the present values of each window.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void RunPacked(
+        ReadOnlySpan<float> series,
+        ReadOnlySpan<int> present,
+        int width,
+        int maxMissing,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
+        var packed = MathBlockWindowPackedRows.First(series, present);
+        var through = MathBlockWindowPackedRows.Before(present, width);
+        var slots = new MathBlockPresentSlots(present, width, maxMissing);
+        for (var end = width - 1; end < series.Length; end++)
+        {
+            through += present[end];
+            var rows = slots.Next(end);
+            var result = float.NaN;
+            if (rows != 0)
+            {
+                try
+                {
+                    result = Evaluate(packed.Slice(through - rows, rows));
+                }
+                catch (Exception exception) when (InvalidOnDomainException &&
+                    exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+                {
+                    result = float.NaN;
+                }
+            }
+
+            StoreRow(end, result, fill, values, valid);
         }
     }
 

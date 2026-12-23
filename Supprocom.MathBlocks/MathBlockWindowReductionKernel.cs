@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks;
 // route: each row walks its window in order, an absent row contributes nothing, and the count of present rows divides.
 // A window with every row present runs the source's own code, so the plain form is the masked one with every row present.
 // The masked rows have the bits of the source on the gathered present values: an absent 0 leaves every running sum as it is.
-internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKernel.Form form) : MathBlockWindowKernel
+internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKernel.Form form) : MathBlockWindowPresentSeriesKernel
 {
     // The forms from PopulationCovariance on take two series.
     internal enum Form
@@ -45,7 +45,7 @@ internal sealed class MathBlockWindowReductionKernel(MathBlockWindowReductionKer
 
     // The masked form's rows: row t is computed when slot t is present and at most maxMissing slots of its window are not.
     // secondInput is read by the forms over two series only.
-    internal void RunPresent(
+    internal override void RunPresent(
         ReadOnlySpan<MathBlockValue> inputs,
         ReadOnlySpan<int> present,
         int width,

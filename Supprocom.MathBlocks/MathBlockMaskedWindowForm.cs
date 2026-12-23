@@ -175,10 +175,10 @@ internal sealed class MathBlockMaskedWindowForm
 
         if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
             RunPresentInto(kernel, inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm, output);
-        else if (lifted.Kernel is MathBlockWindowReductionKernel reduction)
+        else if (lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
         {
             var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
-            reduction.RunPresent(
+            several.RunPresent(
                 inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm ? default : output[..count], rowValid);
             for (var row = 0; row < rowValid.Length; row++)
                 output[row] = rowValid[row] ? 1f : 0f;
@@ -632,12 +632,12 @@ internal sealed class MathBlockMaskedWindowForm
             var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
             kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts, width, maxMissing, fill, values, valid);
         }
-        else if (slide && lifted.Kernel is MathBlockWindowReductionKernel reduction)
+        else if (slide && lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
         {
             var series = new MathBlockValue[seriesCount];
             for (var index = 0; index < seriesCount; index++)
                 series[index] = inputs[index];
-            reduction.RunPresent(series, presenceInts, width, maxMissing, fill, values, valid);
+            several.RunPresent(series, presenceInts, width, maxMissing, fill, values, valid);
         }
         else if (slide && slides)
             RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
