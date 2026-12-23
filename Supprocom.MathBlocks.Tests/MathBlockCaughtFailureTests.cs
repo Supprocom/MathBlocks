@@ -177,7 +177,7 @@ public sealed class MathBlockCaughtFailureTests
     {
         const int size = 64, offset = 16;
         const ulong deviceArena = 0x1_0000_0000UL;
-        var program = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlocksCUDAProgram", throwOnError: true)!;
+        var program = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
         var write = program.GetMethod("WriteInputPointers", BindingFlags.Static | BindingFlags.NonPublic)!;
         var arena = Marshal.AllocHGlobal(size);
         try
