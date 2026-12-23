@@ -1,4 +1,3 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -319,77 +318,6 @@ internal static class MathBlockFusedTestSupport
             }
         }
         return undefined;
-    }
-
-    public static MathBlockFusedResult[] RunCuda(
-        string consumerSource,
-        bool fusedMultiplyAdd,
-        IReadOnlyList<MathBlockFusedExpression> expressions,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity)
-    {
-        var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType(
-            "Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner",
-            throwOnError: true)!;
-        var run = runner.GetMethod("Run", BindingFlags.Public | BindingFlags.Static)!;
-        try
-        {
-            return (MathBlockFusedResult[])run.Invoke(
-                null,
-                [consumerSource, fusedMultiplyAdd, expressions, inputs, validity])!;
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            throw exception.InnerException;
-        }
-    }
-
-    public static MathBlockFusedResult[] RunCudaWithOptions(
-        string consumerSource,
-        bool fusedMultiplyAdd,
-        IReadOnlyList<MathBlockFusedExpression> expressions,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity,
-        MathBlocksCudaOptions options)
-    {
-        var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType(
-            "Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner",
-            throwOnError: true)!;
-        var run = runner.GetMethod("RunWithOptions", BindingFlags.Public | BindingFlags.Static)!;
-        try
-        {
-            return (MathBlockFusedResult[])run.Invoke(
-                null,
-                [consumerSource, fusedMultiplyAdd, expressions, inputs, validity, options])!;
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            throw exception.InnerException;
-        }
-    }
-
-    public static MathBlockFusedResult[] RunCudaWithDomain(
-        string consumerSource,
-        IReadOnlyList<MathBlockFusedExpression> expressions,
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions)
-    {
-        var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType(
-            "Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner",
-            throwOnError: true)!;
-        var run = runner.GetMethod("RunWithDomain", BindingFlags.Public | BindingFlags.Static)!;
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity = [.. expressions.Select(_ => (IReadOnlyDictionary<string, MathBlockValue>?)null)];
-        try
-        {
-            return (MathBlockFusedResult[])run.Invoke(
-                null,
-                [consumerSource, false, expressions, inputs, validity, options, domainOptions])!;
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            throw exception.InnerException;
-        }
     }
 
     private static int PickNode(Random random, List<int> nodes) =>

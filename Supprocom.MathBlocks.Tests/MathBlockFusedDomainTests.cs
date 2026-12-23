@@ -48,8 +48,8 @@ public sealed class MathBlockFusedDomainTests
         var (expression, inputs) = BetaExpression();
 
         var defaults = expression.EvaluateCoreCLR(inputs);
-        var invalid = expression.EvaluateCoreCLR(inputs, null, Options("invalid"), MathBlocksCudaOptions.Default);
-        var converging = expression.EvaluateCoreCLR(inputs, null, Options("converging"), MathBlocksCudaOptions.Default);
+        var invalid = expression.EvaluateCoreCLR(inputs, null, Options("invalid"));
+        var converging = expression.EvaluateCoreCLR(inputs, null, Options("converging"));
 
         Assert.Equal((long)Rows, defaults.NonConvergedEvaluations[Form]);
         Assert.Equal((long)Rows, defaults.NonConvergedEvaluations[Sibling]);
@@ -59,13 +59,12 @@ public sealed class MathBlockFusedDomainTests
         Assert.Equal(Enumerable.Repeat(-1f, Rows), invalid.Outputs["values"].AsVector().ToArray());
         Assert.Empty(converging.NonConvergedEvaluations);
         Assert.All(converging.Outputs["valid"].AsBooleanVector().ToArray(), flag => Assert.True(flag));
-        Assert.Throws<ArgumentOutOfRangeException>(() => expression.EvaluateCoreCLR(inputs, null, new MathBlockDomainOptions { IncompleteBetaMaximumIterations = 0 }, MathBlocksCudaOptions.Default));
+        Assert.Throws<ArgumentOutOfRangeException>(() => expression.EvaluateCoreCLR(inputs, null, new MathBlockDomainOptions { IncompleteBetaMaximumIterations = 0 }));
     }
 
     /// <summary>Verifies the fused CUDA kernel, built with the domain options, gives the CoreCLR outputs and counts under each option set.</summary>
     [Theory]
     [Trait("Category", "CudaDevice")]
-    [Trait("Category", "LaunchOptions")]
     [MemberData(nameof(OptionSets))]
     public void CUDAFusedKernelEqualsCoreCLRUnderTheDomainOptions(string optionSet)
     {
@@ -74,8 +73,8 @@ public sealed class MathBlockFusedDomainTests
         var (expression, inputs) = BetaExpression();
         var domain = Options(optionSet);
 
-        var reference = expression.EvaluateCoreCLR(inputs, null, domain, MathBlocksCudaOptions.Default);
-        var results = MathBlockFusedTestSupport.RunCudaWithDomain(expression.CudaSource, [expression], [inputs], MathBlocksCudaOptions.Default, domain);
+        var reference = expression.EvaluateCoreCLR(inputs, null, domain);
+        var results = MathBlockCudaFusedHarness.Run(expression.CudaSource, false, [expression], [inputs], [null], domain);
 
         Assert.Single(results);
         Assert.Equal(reference.InvalidMask, results[0].InvalidMask);

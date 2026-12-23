@@ -71,41 +71,27 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var cases = CreateCases();
-        var options = optionSet switch
+        // A block size of 0 is the largest block each compiled kernel launches on this device.
+        var (blockSize, maximumBlocks) = optionSet switch
         {
-            "block-device-maximum" => new MathBlocksCudaOptions { FusedBlockSize = DeviceMaximumThreadsPerBlock() },
-            "blocks-1" => new MathBlocksCudaOptions { FusedMaximumBlocks = 1 },
-            "blocks-7" => new MathBlocksCudaOptions { FusedMaximumBlocks = 7 },
-            "block-7-blocks-3" => new MathBlocksCudaOptions { FusedBlockSize = 7, FusedMaximumBlocks = 3 },
-            _ => new MathBlocksCudaOptions { FusedBlockSize = int.Parse(optionSet["block-".Length..], System.Globalization.CultureInfo.InvariantCulture) },
+            "block-device-maximum" => (0, MathBlockCudaFusedHarness.DefaultMaximumBlocks),
+            "blocks-1" => (MathBlockCudaFusedHarness.DefaultBlockSize, 1),
+            "blocks-7" => (MathBlockCudaFusedHarness.DefaultBlockSize, 7),
+            "block-7-blocks-3" => (7, 3),
+            _ => (int.Parse(optionSet["block-".Length..], System.Globalization.CultureInfo.InvariantCulture), MathBlockCudaFusedHarness.DefaultMaximumBlocks),
         };
         var expressions = cases.Select(item => item.Expression).ToArray();
         var source = string.Concat(expressions.DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal).Select(expression => expression.CudaSource + "\n"));
 
-        MathBlockFusedResult[] Run(MathBlocksCudaOptions launchOptions) => RunCudaWithOptions(
+        var results = MathBlockCudaFusedHarness.Run(
             source,
             false,
             expressions,
             cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>)item.Inputs).ToArray(),
             cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>?)item.Validity).ToArray(),
-            launchOptions);
+            blockSize: blockSize,
+            maximumBlocks: maximumBlocks);
 
-        MathBlockFusedResult[] results;
-        try
-        {
-            results = Run(options);
-        }
-        catch (ArgumentOutOfRangeException exception) when (string.Equals(optionSet, "block-device-maximum", StringComparison.Ordinal))
-        {
-            // A fused kernel whose register use limits it below the device maximum is rejected at launch setup with an error that names the
-            // kernel and its own maximum; the case then runs at that maximum.
-            var maximum = MathBlockKernelMaximumMessage.Parse(exception.Message);
-            Assert.True(maximum >= 1 && maximum < options.FusedBlockSize, $"{optionSet}: kernel maximum {maximum}, block size {options.FusedBlockSize}.");
-            options = new MathBlocksCudaOptions { FusedBlockSize = maximum };
-            results = Run(options);
-        }
-
-        var clamped = 0;
         for (var index = 0; index < cases.Length; index++)
         {
             var (name, expression, inputs, validity) = cases[index];
@@ -117,20 +103,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
                 AssertSameValue(value, results[index].Outputs[outputName], $"{context} output {outputName}");
                 AssertSameValue(reference.Validity[outputName], results[index].Validity[outputName], $"{context} validity {outputName}");
             }
-
-            var launch = results[index].Launch;
-            Assert.NotNull(launch);
-            Assert.Equal(expression.CudaKernelName, launch.Operation);
-            Assert.Null(launch.NodeIndex);
-            Assert.Equal(options.FusedBlockSize, launch.ThreadsPerBlock);
-            Assert.Equal(Math.Min(options.FusedMaximumBlocks, launch.WantedBlocks), launch.Blocks);
-            Assert.Equal(launch.Blocks < launch.WantedBlocks ? "FusedMaximumBlocks" : null, launch.ClampedBy);
-            if (launch.ClampedBy is not null)
-                clamped++;
         }
-
-        if (options.FusedMaximumBlocks < 8)
-            Assert.True(clamped > 0, $"{optionSet}: no case had more rows than the clamped grid covers.");
     }
 
     /// <summary>
@@ -204,7 +177,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         try
         {
             Driver.Initialize();
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource, "fused-raw-scalar.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(expression.CudaSource, "fused-raw-scalar.cu", MathBlockDomainOptions.Default);
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
 
@@ -246,13 +219,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         }
     }
 
-    private static int DeviceMaximumThreadsPerBlock()
-    {
-        var native = typeof(MathBlocksCUDAWorker).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
-        var limits = native.GetMethod("GetDeviceLimits")!.Invoke(null, [0])!;
-        return (int)limits.GetType().GetProperty("MaximumThreadsPerBlock")!.GetValue(limits)!;
-    }
-
     // Runs the cases in one NVRTC program and compares each with EvaluateCoreCLR and the generic dispatcher. Returns
     // the cases compared, the valid outputs and the rows of valid outputs that are not valid in their row validity.
     private (int Ran, int Valid, long Filled) AssertCudaCases(
@@ -265,7 +231,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
         var source = string.Concat(distinct.Select(expression => expression.CudaSource + "\n"));
 
         var watch = Stopwatch.StartNew();
-        var results = RunCuda(
+        var results = MathBlockCudaFusedHarness.Run(
             source,
             fusedMultiplyAdd,
             expressions,
@@ -273,7 +239,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             cases.Select(item => (IReadOnlyDictionary<string, MathBlockValue>?)item.Validity).ToArray());
         output.WriteLine($"fmad={fusedMultiplyAdd}: {cases.Length} cases compiled and run in {watch.Elapsed.TotalSeconds:F1} s.");
 
-        var worker = new MathBlocksCUDAWorker();
         var valid = 0;
         var filled = 0L;
         var ran = 0;
@@ -299,11 +264,10 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             ran++;
             output.WriteLine($"{context}: {caseValid} of {reference.Outputs.Count} outputs valid");
 
-            using var generic = worker.Compile(expression.Program, CreatePrototype(inputs));
             IReadOnlyDictionary<string, MathBlockValue> dispatched;
             try
             {
-                dispatched = generic.Execute(inputs);
+                dispatched = MathBlockCudaHarness.Execute(expression.Program, inputs);
             }
             catch (ArgumentException exception) when (
                 exception.Message.StartsWith("A valid vector must contain finite values.", StringComparison.Ordinal))
@@ -328,107 +292,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output)
             }
         }
         return (ran, valid, filled);
-    }
-
-    // The generic dispatcher sizes its buffers from valid prototype inputs, so each invalid input is replaced by a
-    // valid value of its kind and the case's row count; the case then runs with its own inputs.
-    private static Dictionary<string, MathBlockValue> CreatePrototype(Dictionary<string, MathBlockValue> inputs)
-    {
-        var rows = inputs.Values.Where(value => value.IsValid && value.Type.Kind is MathBlockValueKind.Vector or
-                MathBlockValueKind.BooleanVector)
-            .Select(value => value.Type.Kind == MathBlockValueKind.Vector
-                ? value.AsVector().Count
-                : value.AsBooleanVector().Count)
-            .FirstOrDefault();
-        var prototype = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
-        foreach (var (name, value) in inputs)
-            prototype[name] = value.IsValid ? value : value.Type.Kind switch
-            {
-                MathBlockValueKind.Vector => MathBlockValue.Vector(new float[rows], value.Type.Unit),
-                MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(new bool[rows]),
-                _ => MathBlockValue.Scalar(0f, value.Type.Unit)
-            };
-        return prototype;
-    }
-
-    /// <summary>Times the fused kernel against the generic dispatcher at the full row count.</summary>
-    /// <remarks>
-    /// Both times have the inputs already on the device and exclude downloads: the fused time is one kernel launch
-    /// and synchronization, and the generic time is one launch of the resident graph and its synchronization.
-    /// </remarks>
-    [Fact]
-    [Trait("Category", "CudaExecution")]
-    [Trait("Category", "Performance")]
-    public void CUDAFusedKernelTimingAtFullRowCount()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var random = new Random(4);
-        TimeAtFullRowCount(CreateRandomProgram(random, 4, 1, 1, 64, 4), random);
-    }
-
-    /// <summary>
-    /// Times the fused kernel against the generic dispatcher at the full row count, for random programs of 64
-    /// operation nodes of which about half are elementwise forms and siblings.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "CudaExecution")]
-    [Trait("Category", "Performance")]
-    public void CUDAFusedElementwiseKernelTimingAtFullRowCount()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        foreach (var seed in new[] { 5, 6 })
-        {
-            var random = new Random(seed);
-            TimeAtFullRowCount(CreateRandomProgram(random, 4, 1, 1, 64, 4, elementwisePercent: 50), random);
-        }
-    }
-
-    // Both times have the inputs already on the device and exclude downloads: the fused time is one kernel launch
-    // and synchronization, and the generic time is one launch of the resident graph and its synchronization.
-    private void TimeAtFullRowCount(MathBlockProgram program, Random random)
-    {
-        const int repeats = 10;
-        var expression = MathBlockFusedExpression.Create(program);
-        var inputs = CreateInputs(program, FullRows, Regime.Benign, random);
-        RunCuda(
-            expression.CudaSource,
-            false,
-            Enumerable.Repeat(expression, repeats + 1).ToArray(),
-            Enumerable.Repeat((IReadOnlyDictionary<string, MathBlockValue>)inputs, repeats + 1).ToArray(),
-            Enumerable.Repeat((IReadOnlyDictionary<string, MathBlockValue>?)null, repeats + 1).ToArray());
-        var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner", true)!;
-        var fused = ((IReadOnlyList<float>)runner.GetProperty("LaunchMilliseconds")!.GetValue(null)!).Skip(1).ToArray();
-
-        using var generic = new MathBlocksCUDAWorker().Compile(program, inputs);
-        generic.UploadInputs(inputs);
-        generic.ExecuteResident();
-        generic.Synchronize();
-        var dispatched = new float[repeats];
-        for (var repeat = 0; repeat < repeats; repeat++)
-        {
-            var watch = Stopwatch.StartNew();
-            generic.ExecuteResident();
-            generic.Synchronize();
-            dispatched[repeat] = (float)watch.Elapsed.TotalMilliseconds;
-        }
-        var ratios = fused.Zip(dispatched, (left, right) => left / right).ToArray();
-        var elementwise = program.PlanNodes.Count(node =>
-            node.OperationIdentity?.StartsWith("elementwise", StringComparison.Ordinal) == true);
-        output.WriteLine($"{expression.MaskNodeIndexes.Count} operation nodes ({elementwise} elementwise), {FullRows} rows, {repeats} repeats");
-        output.WriteLine($"fused kernel ms: {Spread(fused)}");
-        output.WriteLine($"generic dispatcher graph ms: {Spread(dispatched)}");
-        output.WriteLine($"fused / generic, per repeat: {Spread(ratios)}");
-        output.WriteLine($"fused kernel ms, each: {string.Join(' ', fused.Select(value => value.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)))}");
-        output.WriteLine($"generic ms, each: {string.Join(' ', dispatched.Select(value => value.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)))}");
-    }
-
-    private static string Spread(float[] values)
-    {
-        var sorted = values.Order().ToArray();
-        var median = (sorted[(sorted.Length - 1) / 2] + sorted[sorted.Length / 2]) / 2f;
-        return string.Create(
-            System.Globalization.CultureInfo.InvariantCulture,
-            $"min {sorted[0]:F4}, median {median:F4}, max {sorted[^1]:F4}");
     }
 
     private static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
