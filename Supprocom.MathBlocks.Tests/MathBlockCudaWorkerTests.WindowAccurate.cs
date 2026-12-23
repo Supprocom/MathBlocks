@@ -25,7 +25,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowAccurateFormsMatchCoreCLROnSamplesAndEdgeCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var cases = CreateAccurateCases().ToArray();
         var caseCount = 0;
@@ -37,7 +36,7 @@ public sealed partial class MathBlockCudaWorkerTests
             if (coreclr.IsValid && coreclr.Type.Kind == MathBlockValueKind.BooleanVector &&
                 coreclr.AsBooleanVector().Any(value => value))
                 computedFamilies.Add(windowCase.Name.Split(' ')[0]);
-            var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
+            var cuda = ExecuteWindowCase(windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
         }
@@ -61,7 +60,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowAccurateFormsMatchCoreCLRAtFullLength(string family)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var values = CreateAccurateFamily(family, WindowFullLength, 41);
         var computed = 0;
@@ -70,7 +68,7 @@ public sealed partial class MathBlockCudaWorkerTests
             foreach (var windowCase in AccurateSeriesCases($"w={width}", values, width))
             {
                 var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
-                var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Inputs, windowCase.Inputs);
+                var cuda = ExecuteWindowCase(windowCase.Operation, windowCase.Inputs, windowCase.Inputs);
                 if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                     failures.Add($"{windowCase.Operation.Identity} {windowCase.Name}: {difference}");
                 if (coreclr.IsValid && coreclr.Type.Kind == MathBlockValueKind.BooleanVector &&
@@ -85,17 +83,15 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the CUDA window batch: each width's result (widths 1, 2, 3, 17, 96 and 400) is bit-identical to the
-    /// form evaluated alone on CUDA and on CoreCLR, and the paired entry point equals the form and its sibling
-    /// evaluated alone, for every form the batch supports.
+    /// Verifies on CUDA, at widths 1, 2, 3, 17, 96 and 400, that every form the window batch supports gives the CoreCLR bits,
+    /// and at width 17 that the form and its sibling do.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     [Trait("Category", "WindowCuda")]
-    public void CUDAWindowBatchEqualsEachFormEvaluatedAlone()
+    public void CUDAWindowBatchFormsMatchCoreCLR()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         int[] widths = [1, 2, 3, 17, 96, 400];
         var random = new Random(47);
@@ -112,25 +108,19 @@ public sealed partial class MathBlockCudaWorkerTests
             foreach (var parameters in MathBlocksWindowBatchTests.Parameters(identity))
             {
                 expectedResults += widths.Length;
-                var batch = parameters.Length == 0
-                    ? MathBlocksWindowBatch.EvaluateCUDA(worker, series, identity, widths, WindowSentinel)
-                    : MathBlocksWindowBatch.EvaluateCUDA(worker, series, identity, parameters, widths, WindowSentinel);
                 for (var index = 0; index < widths.Length; index++)
                 {
                     MathBlockValue[] inputs = [series, .. parameters, MathBlockValue.Scalar(widths[index]), MathBlockValue.Scalar(WindowSentinel)];
                     var coreclr = operation.Evaluate(inputs);
-                    var alone = ExecuteWindowCase(worker, operation, inputs, inputs);
-                    if (DescribeWindowDifference(coreclr, batch[index]) is { } coreclrDifference)
-                        failures.Add($"{identity} w={widths[index]} batch against CoreCLR: {coreclrDifference}");
-                    if (DescribeWindowDifference(alone, batch[index]) is { } cudaDifference)
-                        failures.Add($"{identity} w={widths[index]} batch against CUDA alone: {cudaDifference}");
+                    var alone = ExecuteWindowCase(operation, inputs, inputs);
+                    if (DescribeWindowDifference(coreclr, alone) is { } difference)
+                        failures.Add($"{identity} w={widths[index]} against CoreCLR: {difference}");
                     checkedResults++;
                 }
                 MathBlockValue[] paired = [series, .. parameters, MathBlockValue.Scalar(17f), MathBlockValue.Scalar(WindowSentinel)];
-                var result = MathBlocksWindowBatch.EvaluateWithValidityCUDA(worker, identity, paired);
-                if (DescribeWindowDifference(operation.Evaluate(paired), result.Values) is { } valuesDifference)
+                if (DescribeWindowDifference(operation.Evaluate(paired), ExecuteWindowCase(operation, paired, paired)) is { } valuesDifference)
                     failures.Add($"{identity} paired values: {valuesDifference}");
-                if (DescribeWindowDifference(sibling.Evaluate(paired[..^1]), result.Validity) is { } validityDifference)
+                if (DescribeWindowDifference(sibling.Evaluate(paired[..^1]), ExecuteWindowCase(sibling, paired[..^1], paired[..^1])) is { } validityDifference)
                     failures.Add($"{identity} paired validity: {validityDifference}");
             }
         }

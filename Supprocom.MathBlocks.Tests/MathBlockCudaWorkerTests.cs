@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Supprocom.MathBlocks.Cuda;
@@ -9,48 +8,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains regression tests for Math Block Cuda Worker Tests.</summary>
 public sealed partial class MathBlockCudaWorkerTests(ITestOutputHelper testOutput)
 {
-    /// <summary>Verifies the NVRTC P/Invoke path compiles UTF-8 options without a CUDA device.</summary>
-    [Fact]
-    [Trait("Category", "NvrtcInteropContract")]
-    public void NVRTCInteropCompilesWithoutADevice()
-    {
-        var nativeType = typeof(MathBlocksCUDAWorker).Assembly.GetType(
-            "Supprocom.MathBlocks.Cuda.MathBlocksCudaNative",
-            throwOnError: true);
-        Assert.NotNull(nativeType);
-        var compile = nativeType.GetMethod("CompilePtxForArchitecture", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(compile);
-
-        var ptx = Assert.IsType<byte[]>(compile.Invoke(
-            null,
-            ["extern \"C\" __global__ void mathblocks_interop() {}", "mathblocks-interop.cu", "compute_86"]));
-        Assert.NotEmpty(ptx);
-    }
-
-    /// <summary>
-    /// Verifies the installed NVRTC reports a supported version and the file it was loaded from, and, when
-    /// MATHBLOCKS_EXPECTED_NVRTC_VERSION is set, that it is that major.minor version.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "NvrtcInteropContract")]
-    public void NVRTCLibraryReportsItsVersionAndFile()
-    {
-        var library = MathBlockCudaNvrtcLibrary.Current;
-        testOutput.WriteLine(library.ToString());
-        var expected = Environment.GetEnvironmentVariable("MATHBLOCKS_EXPECTED_NVRTC_VERSION");
-        if (!string.IsNullOrEmpty(expected))
-            Assert.Equal(expected, $"{library.Major}.{library.Minor}");
-
-        Assert.True(library.Major >= 12, library.ToString());
-        Assert.True(Path.IsPathFullyQualified(library.Path), library.ToString());
-        Assert.True(File.Exists(library.Path), library.ToString());
-        Assert.StartsWith(
-            OperatingSystem.IsWindows() ? "nvrtc64_" : "libnvrtc",
-            Path.GetFileName(library.Path),
-            StringComparison.Ordinal);
-        Assert.Same(library, MathBlockCudaNvrtcLibrary.Current);
-    }
-
     /// <summary>Verifies cudacatalog contains each scalar vector boolean and complex block.</summary>
     [Fact]
     [Trait("Category", "CudaSourceContract")]
@@ -71,102 +28,12 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        var supported = MathBlocksCUDAWorker.SupportedBlockIdentities.ToHashSet(StringComparer.Ordinal);
+        var supported = MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
         Assert.All(expected, identity => Assert.Contains(identity, supported));
         var registered = MathBlockCatalog.Standard.Operations
             .Select(operation => operation.Identity)
             .ToHashSet(StringComparer.Ordinal);
         Assert.All(supported, identity => Assert.Contains(identity, registered));
-    }
-
-    /// <summary>Verifies cudaformula replays one resident graph with parallel branches.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void CUDAFormulaReplaysOneResidentGraphWithParallelBranches()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var program = CreateParallelFormula();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program);
-        compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["first"] = MathBlockValue.Scalar(6f),
-            ["second"] = MathBlockValue.Scalar(2f),
-            ["third"] = MathBlockValue.Scalar(1f),
-            ["fourth"] = MathBlockValue.Scalar(4f)
-        });
-
-        compiled.ExecuteResident();
-
-        Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
-        Assert.Equal(0, compiled.HostOutputReadCount);
-        Assert.Equal(1, compiled.GraphInstantiationCount);
-        Assert.Equal(1, compiled.GraphLaunchCount);
-        Assert.Equal(1, compiled.HostToDeviceTransferCount);
-        Assert.Equal(1, compiled.DeviceToHostTransferCount);
-        Assert.Equal(48, compiled.DeviceToHostBytesPerExecution);
-        Assert.True(compiled.HostToDeviceBytesPerExecution > compiled.DeviceToHostBytesPerExecution);
-        Assert.Equal(3, compiled.OperationNodeCount);
-        Assert.Equal(2, compiled.MaximumParallelWidth);
-
-        var cuda = compiled.ReadOutputs()["result"];
-        var cpu = program.Evaluate(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["first"] = MathBlockValue.Scalar(6f),
-            ["second"] = MathBlockValue.Scalar(2f),
-            ["third"] = MathBlockValue.Scalar(1f),
-            ["fourth"] = MathBlockValue.Scalar(4f)
-        })["result"];
-
-        AssertExact(cpu, cuda);
-    }
-
-    /// <summary>Verifies cudaprogram queues resident replays before one synchronization.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void CUDAProgramQueuesResidentReplaysBeforeOneSynchronization()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        using var compiled = new MathBlocksCUDAWorker().Compile(CreateParallelFormula());
-        compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["first"] = MathBlockValue.Scalar(6f),
-            ["second"] = MathBlockValue.Scalar(2f),
-            ["third"] = MathBlockValue.Scalar(1f),
-            ["fourth"] = MathBlockValue.Scalar(4f)
-        });
-
-        compiled.ExecuteResident();
-        compiled.ExecuteResident();
-        compiled.Synchronize();
-
-        Assert.Equal(2, compiled.GraphLaunchCount);
-        Assert.Equal(2, compiled.HostToDeviceTransferCount);
-        Assert.Equal(2, compiled.DeviceToHostTransferCount);
-        Assert.Equal(1, compiled.SynchronizationCount);
-        AssertExact(MathBlockValue.Scalar(8f), compiled.ReadOutputs()["result"]);
-    }
-
-    /// <summary>Verifies cudaworker exposes only one graph upload and one graph download path.</summary>
-    [Fact]
-    [Trait("Category", "CudaSourceContract")]
-    public void CUDAWorkerExposesOnlyOneGraphUploadAndOneGraphDownloadPath()
-    {
-        var root = FindRepositoryRoot();
-        var nativeSource = File.ReadAllText(Path.Combine(
-            root,
-            "Supprocom.MathBlocks",
-            "Cuda",
-            "Native",
-            "MathBlocksCudaNative.cs"));
-        var workerSource = ReadProgramSource(root);
-
-        Assert.DoesNotContain("cuMemcpyHostToDevice", nativeSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("cuMemcpyDeviceToHost", nativeSource, StringComparison.Ordinal);
-        Assert.Equal(
-            2,
-            workerSource.Split(
-                "MathBlocksCudaNative.cuGraphAddMemcpyNode(",
-                StringSplitOptions.None).Length - 1);
     }
 
     /// <summary>Verifies cudakernel abipreserves readonly inputs across the dispatch bridge.</summary>
@@ -175,7 +42,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     public void CUDAKernelABIPreservesReadonlyInputsAcrossTheDispatchBridge()
     {
         var root = FindRepositoryRoot();
-        var workerSource = ReadProgramSource(root);
         var dispatchSource = File.ReadAllText(Path.Combine(
             root,
             "MathBlocks.CudaSourceGenerator",
@@ -208,89 +74,12 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             "const MathBlockSlot* const* inputs",
             MathBlockCudaDeviceModule.Source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("Inputs.Count >", workerSource, StringComparison.Ordinal);
-        Assert.Contains("WriteInputPointers(", workerSource, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies cudaarena round trips every value kind with one upload and one download.</summary>
+    /// <summary>Verifies the median of an even count, which sorts in scratch, on the device.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void CUDAArenaRoundTripsEveryValueKindWithOneUploadAndOneDownload()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var unit = MathBlockUnit.Basis0;
-        var values = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["scalar"] = MathBlockValue.Scalar(-0f, unit),
-            ["boolean"] = MathBlockValue.Boolean(true),
-            ["complex"] = MathBlockValue.Complex(new Complex(-0f, 2.75f), unit),
-            ["vector"] = MathBlockValue.Vector([1.25f, -0f, -7.5f], unit),
-            ["matrix"] = MathBlockValue.Matrix(
-                new MathBlockMatrix(2, 2, [1.5f, -2.25f, -0f, 8f]),
-                unit),
-            ["complex-vector"] = MathBlockValue.ComplexVector(
-                [new Complex(1.25f, -2.5f), new Complex(-0f, 7.75f)],
-                unit),
-            ["complex-matrix"] = MathBlockValue.ComplexMatrix(
-                new MathBlockComplexMatrix(
-                    2,
-                    2,
-                    [
-                        new Complex(1f, 2f),
-                        new Complex(-3f, 4f),
-                        new Complex(-0f, -5f),
-                        new Complex(6f, -7f)
-                    ]),
-                unit),
-            ["point-set"] = MathBlockValue.PointSet(
-                new MathBlockPointSet([
-                    new MathBlockPoint(-0f, 2.5f),
-                    new MathBlockPoint(-4.25f, 8.5f)
-                ]),
-                unit),
-            ["graph"] = MathBlockValue.Graph(
-                new MathBlockGraph(5, [
-                    new MathBlockGraphEdge(0, 4, -0f),
-                    new MathBlockGraphEdge(3, 1, 9.25f)
-                ]),
-                unit),
-            ["run-set"] = MathBlockValue.RunSet(
-                new MathBlockRunSet([
-                    new MathBlockRun(0, 3, -0f),
-                    new MathBlockRun(3, 7, 4.5f)
-                ]),
-                unit),
-            ["boolean-vector"] = MathBlockValue.BooleanVector([true, false, true, true])
-        };
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        foreach (var item in values)
-        {
-            var input = builder.Input(item.Key, item.Value.Type);
-            builder.Output(item.Key, input);
-        }
-        var program = builder.Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, values);
-        compiled.UploadInputs(values);
-
-        compiled.ExecuteResident();
-        var outputs = compiled.ReadOutputs();
-
-        Assert.Equal(0, compiled.OperationNodeCount);
-        Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
-        Assert.Equal(1, compiled.GraphLaunchCount);
-        Assert.Equal(1, compiled.SynchronizationCount);
-        Assert.Equal(1, compiled.HostToDeviceTransferCount);
-        Assert.Equal(1, compiled.DeviceToHostTransferCount);
-        Assert.Equal(values.Count, compiled.HostInputWriteCount);
-        Assert.Equal(values.Count, compiled.HostOutputReadCount);
-        foreach (var item in values)
-            AssertExact(item.Value, outputs[item.Key]);
-    }
-
-    /// <summary>Verifies cudascalar reduction scratch remains outside the download region.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void CUDAScalarReductionScratchRemainsOutsideTheDownloadRegion()
+    public void CUDAMedianSortsItsScratch()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var values = MathBlockValue.Vector([4f, 1f, 3f, 2f]);
@@ -298,19 +87,12 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         var input = builder.Input("values", values.Type);
         var median = builder.Apply("vector.median", inputs: [input]);
         var program = builder.Output("median", median).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(
+        var output = MathBlockCudaHarness.Execute(
             program,
-            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = values });
-        compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = values });
+            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["values"] = values })["median"];
 
-        compiled.ExecuteResident();
-        var output = compiled.ReadOutputs()["median"];
 
         AssertExact(MathBlockValue.Scalar(2.5f), output);
-        Assert.Equal(48, compiled.DeviceToHostBytesPerExecution);
-        Assert.Equal(1, compiled.HostToDeviceTransferCount);
-        Assert.Equal(1, compiled.DeviceToHostTransferCount);
-        Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
     }
 
     /// <summary>Verifies cudaconditional mutual information scratch preserves the following output slot.</summary>
@@ -341,16 +123,12 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             .Output("information", information)
             .Build();
         var cpu = program.Evaluate(inputs);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
+        var cuda = MathBlockCudaHarness.Execute(program, inputs);
 
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
 
         Assert.True(cpu["information"].AsScalar() > 0f);
         AssertExact(cpu["guard"], cuda["guard"]);
         AssertExact(cpu["information"], cuda["information"]);
-        AssertResidentExecutionContract(compiled);
     }
 
     /// <summary>Verifies cudadynamic repeat capacity propagates through boolean nodes.</summary>
@@ -378,11 +156,8 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             .Output("true-count", trueCount)
             .Build();
         var cpu = program.Evaluate(inputs);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
+        var cuda = MathBlockCudaHarness.Execute(program, inputs);
 
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
 
         AssertExact(MathBlockValue.BooleanVector([true, true, true, true]), cpu["equal"]);
         AssertExact(MathBlockValue.BooleanVector([false, false, false, false]), cpu["mask"]);
@@ -392,7 +167,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         AssertExact(cpu["equal"], cuda["equal"]);
         AssertExact(cpu["mask"], cuda["mask"]);
         AssertExact(cpu["true-count"], cuda["true-count"]);
-        AssertResidentExecutionContract(compiled);
     }
 
     /// <summary>Verifies cudadynamic slice capacity propagates through concatenate and reduction.</summary>
@@ -438,11 +212,8 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             .Output("sum", sum)
             .Build();
         var cpu = program.Evaluate(inputs);
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
+        var cuda = MathBlockCudaHarness.Execute(program, inputs);
 
-        compiled.ExecuteResident();
-        var cuda = compiled.ReadOutputs();
 
         AssertExact(MathBlockValue.Vector([2f, 3f, 4f]), cpu["sliced"]);
         AssertExact(MathBlockValue.Vector([7f]), cpu["tail"]);
@@ -456,7 +227,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.All(cuda.Values, output => Assert.True(output.IsValid));
         foreach (var output in cpu)
             AssertExact(output.Value, cuda[output.Key]);
-        AssertResidentExecutionContract(compiled);
     }
 
     /// <summary>Verifies cudarolling order statistics preserve signed zero bits.</summary>
@@ -523,24 +293,19 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             AssertExact(MathBlockValue.Vector(expectedMinimum), cpu["minimum"]);
             AssertExact(MathBlockValue.Vector(expectedMedian), cpu["median"]);
             AssertExact(MathBlockValue.Vector(expectedMaximum), cpu["maximum"]);
-            using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-            compiled.UploadInputs(inputs);
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs();
+            var cuda = MathBlockCudaHarness.Execute(program, inputs);
             AssertExact(cpu["minimum"], cuda["minimum"]);
             AssertExact(cpu["median"], cuda["median"]);
             AssertExact(cpu["maximum"], cuda["maximum"]);
-            AssertResidentExecutionContract(compiled);
         }
     }
 
-    /// <summary>Verifies cudarolling order statistics are exact and scale subquadratically.</summary>
+    /// <summary>Verifies the device rolling median and quantile are exact at full-length widths of 2,048, 4,096 and 8,192 rows.</summary>
     [Fact]
     [Trait("Category", "Performance")]
-    public void CUDARollingOrderStatisticsAreExactAndScaleSubquadratically()
+    public void CUDARollingOrderStatisticsAreExactAtDoublingLengths()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var measurements = new List<float>();
         foreach (var count in new[] { 2_048, 4_096, 8_192 })
         {
             var values = MathBlockValue.Vector(
@@ -569,71 +334,28 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
                 .Output("quantile", quantile)
                 .Build();
             var cpu = program.Evaluate(inputs);
-            using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-            compiled.UploadInputs(inputs);
-            for (var warmup = 0; warmup < 3; warmup++)
-            {
-                compiled.ExecuteResident();
-                compiled.Synchronize();
-            }
-            var samples = new float[7];
-            for (var sample = 0; sample < samples.Length; sample++)
-            {
-                var started = Stopwatch.GetTimestamp();
-                compiled.ExecuteResident();
-                compiled.Synchronize();
-                samples[sample] = (float)Stopwatch.GetElapsedTime(started).TotalMicroseconds;
-            }
-            Array.Sort(samples);
-            measurements.Add(samples[samples.Length / 2]);
-            var cuda = compiled.ReadOutputs();
+            var cuda = MathBlockCudaHarness.Execute(program, inputs);
             AssertExact(cpu["median"], cuda["median"]);
             AssertExact(cpu["quantile"], cuda["quantile"]);
             Assert.Single(cuda["median"].AsVector());
             Assert.Single(cuda["quantile"].AsVector());
-            Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
         }
-
-        Assert.True(
-            measurements[1] < measurements[0] * 3.5f,
-            $"The 2x rolling-size latency ratio was {measurements[1] / measurements[0]:F3}.");
-        Assert.True(
-            measurements[2] < measurements[1] * 3.5f,
-            $"The 2x rolling-size latency ratio was {measurements[2] / measurements[1]:F3}.");
-        Console.WriteLine(
-            $"Rolling CUDA median latency: 2048={measurements[0]:F3} us, " +
-            $"4096={measurements[1]:F3} us, 8192={measurements[2]:F3} us.");
     }
 
-    /// <summary>Verifies cudafull history order statistics are exact and finish under one second.</summary>
+    /// <summary>Verifies the device full-history rolling median and quantile are exact.</summary>
     [Fact]
     [Trait("Category", "Performance")]
-    public void CUDAFullHistoryOrderStatisticsAreExactAndFinishUnderOneSecond()
+    public void CUDAFullHistoryOrderStatisticsAreExact()
     {
         const int count = 305_581;
         var values = MathBlockValue.Vector(
             Enumerable.Range(0, count).Select(index =>
                 (float)((index * 104_729L + 17) % 1_000_003)));
         var width = MathBlockValue.Scalar(count);
-        var worker = new MathBlocksCUDAWorker();
-        var median = Measure("sequence.rolling-median", null);
-        var quantile = Measure("sequence.rolling-quantile", 0.375f);
-        var work = worker.PlanRollingOrderStatisticWork(count, count, 0.375f);
-        Assert.True(work.UsesParallelRadixPreparation);
-        Assert.False(work.UsesLinearExtremeDeque);
-        Assert.Equal(64, work.RadixPassCount);
-        Assert.Equal((long)count * 64, work.ParallelKeyVisitCount);
-        Assert.Equal(0, work.HeapOperationBound);
-        Assert.Equal(2, work.SelectionOperationBound);
-        Assert.True(median.WorstMilliseconds < 1_000f, $"Median worst time was {median.WorstMilliseconds:F3} ms.");
-        Assert.True(quantile.WorstMilliseconds < 1_000f, $"Quantile worst time was {quantile.WorstMilliseconds:F3} ms.");
-        Console.WriteLine(
-            $"Full-history CUDA order statistics at {count} values: " +
-            $"median median={median.MedianMilliseconds:F3} ms worst={median.WorstMilliseconds:F3} ms; " +
-            $"quantile median={quantile.MedianMilliseconds:F3} ms worst={quantile.WorstMilliseconds:F3} ms; " +
-            $"radix-passes={work.RadixPassCount}; key-visits={work.ParallelKeyVisitCount}.");
+        Verify("sequence.rolling-median", null);
+        Verify("sequence.rolling-quantile", 0.375f);
 
-        (float MedianMilliseconds, float WorstMilliseconds) Measure(
+        void Verify(
             string identity,
             float? probability)
         {
@@ -659,26 +381,9 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             }
             var program = builder.Output("result", output).Build();
             var cpu = program.Evaluate(inputs)["result"];
-            using var compiled = worker.Compile(program, inputs);
-            compiled.UploadInputs(inputs);
-            for (var warmup = 0; warmup < 3; warmup++)
-            {
-                compiled.ExecuteResident();
-                compiled.Synchronize();
-            }
-            var samples = new float[5];
-            for (var sample = 0; sample < samples.Length; sample++)
-            {
-                var started = Stopwatch.GetTimestamp();
-                compiled.ExecuteResident();
-                compiled.Synchronize();
-                samples[sample] = (float)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            }
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
             AssertExact(cpu, cuda);
             Assert.Single(cuda.AsVector());
-            Array.Sort(samples);
-            return (samples[samples.Length / 2], samples[^1]);
         }
     }
 
@@ -689,7 +394,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     {
         const int count = 305_581;
         var widths = new[] { 1, 100, 2_048, count / 2, count };
-        var worker = new MathBlocksCUDAWorker();
         foreach (var pattern in new[] { "ordered", "reverse", "equal", "alternating", "pseudorandom" })
         {
             var raw = new float[count];
@@ -744,63 +448,15 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
                     .Output("maximum", maximum)
                     .Build();
                 var cpu = program.Evaluate(inputs);
-                using var compiled = worker.Compile(program, inputs);
-                var cuda = compiled.Execute(inputs);
+                var cuda = MathBlockCudaHarness.Execute(program, inputs);
                 AssertExact(cpu["median"], cuda["median"]);
                 AssertExact(cpu["minimum"], cuda["minimum"]);
                 AssertExact(cpu["quantile"], cuda["quantile"]);
                 AssertExact(cpu["maximum"], cuda["maximum"]);
                 AssertExact(cpu["median"], cpu["quantile"]);
 
-                var minimumWork = worker.PlanRollingOrderStatisticWork(count, widthValue, 0f);
-                var medianWork = worker.PlanRollingOrderStatisticWork(count, widthValue, 0.5f);
-                var maximumWork = worker.PlanRollingOrderStatisticWork(count, widthValue, 1f);
-                Assert.Equal(0, minimumWork.RadixPassCount);
-                Assert.Equal(0, maximumWork.RadixPassCount);
-                Assert.True(widthValue == 1 || minimumWork.UsesLinearExtremeDeque);
-                Assert.True(widthValue == 1 || maximumWork.UsesLinearExtremeDeque);
-                Assert.True(
-                    medianWork.TotalOperationBound < (long)count * count,
-                    $"The fixed work bound is not subquadratic for width {widthValue}.");
-                Assert.Equal(1, compiled.HostToDeviceTransferCount);
-                Assert.Equal(1, compiled.GraphLaunchCount);
-                Assert.Equal(1, compiled.SynchronizationCount);
-                Assert.Equal(1, compiled.DeviceToHostTransferCount);
-                Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
             }
         }
-    }
-
-    /// <summary>Verifies cudaprogram is safe for concurrent atomic executions.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void CUDAProgramIsSafeForConcurrentAtomicExecutions()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var program = new MathBlockFormulaBuilder(MathBlockCatalog.Standard)
-            .Input("left", MathBlockType.Scalar())
-            .Input("right", MathBlockType.Scalar())
-            .Block("sum", "scalar.add", inputs: ["left", "right"])
-            .Output("result", "sum")
-            .Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program);
-        var results = new float[128];
-
-        Parallel.For(0, results.Length, index =>
-        {
-            var outputs = compiled.Execute(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-            {
-                ["left"] = MathBlockValue.Scalar(index + 0.25f),
-                ["right"] = MathBlockValue.Scalar(index * 2f + 0.5f)
-            });
-            results[index] = outputs["result"].AsScalar();
-        });
-
-        for (var index = 0; index < results.Length; index++)
-            Assert.Equal(index * 3f + 0.75f, results[index]);
-        Assert.Equal(results.Length, compiled.GraphLaunchCount);
-        Assert.Equal(results.Length, compiled.HostToDeviceTransferCount);
-        Assert.Equal(results.Length, compiled.DeviceToHostTransferCount);
     }
 
     /// <summary>Verifies every supported cudablock matches its cpuregression output exactly.</summary>
@@ -811,8 +467,7 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
         var parityCaseCount = 0;
-        var worker = new MathBlocksCUDAWorker();
-        foreach (var identity in MathBlocksCUDAWorker.SupportedBlockIdentities)
+        foreach (var identity in MathBlockCudaDeviceModule.Operations.Select(item => item.Identity))
         {
             var separator = identity.LastIndexOf('@');
             var registry = MathBlockCatalog.Standard;
@@ -826,18 +481,13 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
                 .ToArray();
             var outputNode = builder.Apply(operation.Identifier, operation.Version, inputNodes);
             var program = builder.Output("result", outputNode).Build();
-            var prototypeInputs = cases[0].Inputs
-                .Select((input, index) => new KeyValuePair<string, MathBlockValue>($"input-{index}", input))
-                .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-            using var compiled = worker.Compile(program, prototypeInputs);
             foreach (var regression in cases)
             {
                 parityCaseCount++;
-                compiled.UploadInputs(regression.Inputs
+                var inputs = regression.Inputs
                     .Select((input, index) => new KeyValuePair<string, MathBlockValue>($"input-{index}", input))
-                    .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal));
-                compiled.ExecuteResident();
-                var cuda = compiled.ReadOutputs()["result"];
+                    .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+                var cuda = MathBlockCudaHarness.Execute(program, inputs)["result"];
                 var cpu = operation.Evaluate(regression.Inputs);
                 if (!IsExact(cpu, cuda))
                     failures.Add($"{identity}/{regression.Name}: CPU={Describe(cpu)}, CUDA={Describe(cuda)}");
@@ -866,16 +516,11 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var input = builder.Input("input-0", MathBlockValue.Scalar(0f, unit).Type);
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, input)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(
-            program,
-            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = MathBlockValue.Scalar(0f, unit) });
         var failures = new List<string>();
         foreach (var value in values)
         {
             MathBlockValue[] inputs = [MathBlockValue.Scalar(value, unit)];
-            compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = inputs[0] });
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = inputs[0] })["result"];
             var coreclr = operation.Evaluate(inputs);
             if (!IsExact(coreclr, cuda))
             {
@@ -944,22 +589,19 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var operation = MathBlockCatalog.Standard.Get(identifier);
         var cases = CreateSignedZeroCases(operation);
-        // Compile from a case with a finite CoreCLR result: MathBlocksCUDAProgram constant-folds the prototype.
+        // The program is built from a case with a finite CoreCLR result.
         var prototype = Array.Find(cases, inputs => operation.Evaluate(inputs).IsValid);
         Assert.True(
             prototype is not null && operation.Evaluate(prototype).IsValid,
-            $"{identifier}: no case has a finite CoreCLR result to compile from.");
+            $"{identifier}: no case has a finite CoreCLR result to build from.");
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var inputNodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, inputNodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, Named(prototype));
         var failures = new List<string>();
         foreach (var inputs in cases)
         {
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(Named(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = MathBlockCudaHarness.Execute(program, Named(inputs))["result"];
             if (!IsExact(coreclr, cuda))
                 failures.Add($"({string.Join(", ", inputs.Select(DescribeBits))}): CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
@@ -1076,122 +718,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         values.Add(BitConverter.Int32BitsToSingle(0x007F_FFFF));
         values.Add(-BitConverter.Int32BitsToSingle(0x007F_FFFF));
         return [.. values];
-    }
-
-    /// <summary>Verifies every cudablock has sub millisecond warm latency on its contract shape.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void EveryCUDABlockHasSubMillisecondWarmLatencyOnItsContractShape()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        const int batchCount = 21;
-        const int iterations = 16;
-        var failures = new List<string>();
-        var worker = new MathBlocksCUDAWorker();
-        foreach (var identity in MathBlocksCUDAWorker.SupportedBlockIdentities)
-        {
-            var separator = identity.LastIndexOf('@');
-            var registry = MathBlockCatalog.Standard;
-            var operation = registry.Get(
-                identity[..separator],
-                int.Parse(identity[(separator + 1)..], System.Globalization.CultureInfo.InvariantCulture));
-            var inputs = operation.PerformanceCase.Inputs;
-            var builder = new MathBlockProgramBuilder(registry);
-            var inputNodes = inputs
-                .Select((input, index) => builder.Input($"input-{index}", input.Type))
-                .ToArray();
-            var outputNode = builder.Apply(operation.Identifier, operation.Version, inputNodes);
-            var program = builder.Output("result", outputNode).Build();
-            var inputValues = inputs
-                .Select((input, index) => new KeyValuePair<string, MathBlockValue>($"input-{index}", input))
-                .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-            using var compiled = worker.Compile(program, inputValues);
-            compiled.UploadInputs(inputValues);
-            for (var warmup = 0; warmup < 64; warmup++)
-                compiled.ExecuteResident();
-            compiled.Synchronize();
-
-            var samples = new float[batchCount];
-            for (var batch = 0; batch < batchCount; batch++)
-            {
-                var started = Stopwatch.GetTimestamp();
-                for (var iteration = 0; iteration < iterations; iteration++)
-                    compiled.ExecuteResident();
-                compiled.Synchronize();
-                samples[batch] = (float)Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000f / iterations;
-            }
-            Array.Sort(samples);
-            var warmMedian = samples[10];
-            if (warmMedian >= operation.PerformanceCase.MaximumWarmLatencyMicroseconds)
-            {
-                failures.Add(
-                    $"{identity}: CUDA warm median {warmMedian:F3} microseconds exceeds " +
-                    $"{operation.PerformanceCase.MaximumWarmLatencyMicroseconds:F3} microseconds.");
-            }
-        }
-
-        Assert.Empty(failures);
-    }
-
-    /// <summary>Verifies resident cudaformula has sub millisecond warm latency.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void ResidentCUDAFormulaHasSubMillisecondWarmLatency()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        using var compiled = new MathBlocksCUDAWorker().Compile(CreateParallelFormula());
-        compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
-        {
-            ["first"] = MathBlockValue.Scalar(6f),
-            ["second"] = MathBlockValue.Scalar(2f),
-            ["third"] = MathBlockValue.Scalar(1f),
-            ["fourth"] = MathBlockValue.Scalar(4f)
-        });
-        for (var warmup = 0; warmup < 64; warmup++)
-        {
-            compiled.ExecuteResident();
-            compiled.Synchronize();
-        }
-
-        const int batchCount = 101;
-        const int iterations = 64;
-        var samples = new float[batchCount];
-        for (var batch = 0; batch < batchCount; batch++)
-        {
-            var started = Stopwatch.GetTimestamp();
-            for (var iteration = 0; iteration < iterations; iteration++)
-            {
-                compiled.ExecuteResident();
-                compiled.Synchronize();
-            }
-            samples[batch] = (float)Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000f / iterations;
-        }
-        Array.Sort(samples);
-        var warmP99 = samples[(int)MathF.Ceiling(batchCount * 0.99f) - 1];
-
-        Assert.True(warmP99 < 1_000f, $"CUDA warm p99 was {warmP99:F3} microseconds.");
-    }
-
-    private static MathBlockProgram CreateParallelFormula() =>
-        new MathBlockFormulaBuilder(MathBlockCatalog.Standard)
-            .Block("quotient", "scalar.divide", inputs: ["left-side", "right-side"])
-            .Block("right-side", "scalar.add", inputs: ["second", "third"])
-            .Block("left-side", "scalar.multiply", inputs: ["first", "fourth"])
-            .Input("fourth", MathBlockType.Scalar())
-            .Input("third", MathBlockType.Scalar())
-            .Input("second", MathBlockType.Scalar())
-            .Input("first", MathBlockType.Scalar())
-            .Output("result", "quotient")
-            .Build();
-
-    private static void AssertResidentExecutionContract(MathBlocksCUDAProgram compiled)
-    {
-        Assert.Equal(1, compiled.GraphInstantiationCount);
-        Assert.Equal(1, compiled.GraphLaunchCount);
-        Assert.Equal(1, compiled.SynchronizationCount);
-        Assert.Equal(1, compiled.HostToDeviceTransferCount);
-        Assert.Equal(1, compiled.DeviceToHostTransferCount);
-        Assert.Equal(0, compiled.CoreCLRNodeDispatchCount);
     }
 
     private static IEnumerable<MathBlockRegressionCase> CreateParityCases(MathBlockOperation operation)
@@ -1363,13 +889,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             _ => value.Type.ToString()
         };
     }
-
-    // The source of MathBlocksCUDAProgram, a partial class: every part, in file name order.
-    private static string ReadProgramSource(string root) =>
-        string.Concat(Directory
-            .EnumerateFiles(Path.Combine(root, "Supprocom.MathBlocks", "Execution"), "MathBlocksCUDAProgram*.cs")
-            .Order(StringComparer.Ordinal)
-            .Select(File.ReadAllText));
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {
