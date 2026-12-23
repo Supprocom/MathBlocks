@@ -87,6 +87,9 @@ public static partial class MathBlockFormulaInterchange
         MathBlockFormulaFormat format,
         int depth)
     {
+        // An operation by name is not guarded, so a piece that is not chosen could make the result invalid.
+        if (state.Active is not null)
+            throw new FormatException($"The operation '{operation.Identifier}' is not imported inside a piecewise; only the standard's operators are.");
         var count = element.Children.Length - 1;
         if (count != operation.Arity)
             throw new FormatException($"The operation '{operation.Identifier}' takes {operation.Arity} argument(s), not {count}.");
