@@ -169,8 +169,12 @@ internal static unsafe class MathBlockOrderStatistic
     }
 
     // |v - median| of the window's k-th smallest member.
-    private static float Distance(ulong* words, int* counts, int capacity, float* sorted, int k, float median) =>
-        System.MathF.Abs(sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median);
+    private static float Distance(ulong* words, int* counts, int capacity, float* sorted, int k, float median)
+    {
+        var difference = sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median;
+        // The absolute value: the sign bit cleared.
+        return System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(difference) & int.MaxValue);
+    }
 
     // The median of |v - median|. The members up to split - 1 are not above the median and those from split on not below it, so their
     // distances are two ascending runs: left(i) = distance of member split - 1 - i and right(j) = distance of member split + j.
