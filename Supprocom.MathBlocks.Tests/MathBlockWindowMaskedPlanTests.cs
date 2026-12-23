@@ -76,7 +76,9 @@ public sealed class MathBlockWindowMaskedPlanTests
             var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
-                var expected = EarlierScratch(source, width) + ((series + 1 + (flags ? 1 : 0)) * width);
+                // Distance correlation: the longs of its window state, and an even slice.
+                var distance = source == 2;
+                var expected = (distance ? 8 * width + 16 + (width & 1) : EarlierScratch(source, width)) + ((series + 1 + (flags ? 1 : 0)) * width);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
                 Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
             }
@@ -92,7 +94,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         for (var source = 0; source < 59; source++)
         {
             // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
-            if (source is 3 or 8 or 47 or 48)
+            if (source is 2 or 3 or 8 or 47 or 48)
                 continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
@@ -147,7 +149,7 @@ public sealed class MathBlockWindowMaskedPlanTests
     private static long EarlierScratch(int source, long width) => source switch
     {
         44 or 47 or 48 => width,
-        2 or 3 or 4 or 8 or 21 => width * 2,
+        3 or 4 or 8 or 21 => width * 2,
         22 => width * (width - 1),
         15 => width * (width + 1),
         53 or 54 => 118,

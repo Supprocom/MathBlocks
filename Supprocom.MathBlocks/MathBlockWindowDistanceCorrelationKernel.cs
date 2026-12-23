@@ -1,67 +1,33 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.distance-correlation: doubly centred Euclidean distance moments with 2 * w floats
-// of reused row-mean scratch (mirroring WindowModule.mathblocks_window_distance_correlation and matching
-// MathBlockStatistics.DistanceCorrelation bit for bit in row-major order).
-internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowPairSliceKernel
+// The kernel of window.statistics.distance-correlation: MathBlockDistanceWindow, which the device runs too, slid over
+// the series. A masked window is one call with its gathered values as the series.
+internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    internal override unsafe void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
     {
-        var count = left.Length;
-        // Each side has its own scale, as in the block.
-        var leftScaled = MathBlockWindowScratch.Sorted(count);
-        var rightScaled = MathBlockWindowScratch.SortWork(count);
-        _ = MathBlockSquareScale.Apply(left, leftScaled);
-        _ = MathBlockSquareScale.Apply(right, rightScaled);
-        var leftMeans = MathBlockWindowScratch.LeftScratch(count)[..count];
-        var rightMeans = MathBlockWindowScratch.RightScratch(count)[..count];
-        var leftTotal = RowMeans(leftScaled, leftMeans);
-        var rightTotal = RowMeans(rightScaled, rightMeans);
-        var covarianceSquare = 0f;
-        var leftVarianceSquare = 0f;
-        var rightVarianceSquare = 0f;
-        for (var row = 0; row < count; row++)
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var memory = new long[checked((int)MathBlockDistanceWindow.MemoryLength(width))];
+        var bits = MathBlockDistanceWindow.Bits(width);
+        fixed (float* x = inputs[0].AsVector().Span, y = inputs[1].AsVector().Span)
+        fixed (long* state = memory)
         {
-            var leftRow = leftScaled[row];
-            var rightRow = rightScaled[row];
-            var leftRowMean = leftMeans[row];
-            var rightRowMean = rightMeans[row];
-            for (var column = 0; column < count; column++)
+            for (var end = width - 1; end < count; end++)
             {
-                var leftCentered = Math.Abs(leftRow - leftScaled[column]) - (leftRowMean + leftMeans[column] - leftTotal);
-                var rightCentered = Math.Abs(rightRow - rightScaled[column]) - (rightRowMean + rightMeans[column] - rightTotal);
-                covarianceSquare += leftCentered * rightCentered;
-                leftVarianceSquare += leftCentered * leftCentered;
-                rightVarianceSquare += rightCentered * rightCentered;
+                var value = 0f;
+                var computed = MathBlockDistanceWindow.Row(x, y, end, width, bits, state, &value);
+                if (!values.IsEmpty)
+                    values[end] = computed ? value : fill;
+                if (!valid.IsEmpty)
+                    valid[end] = computed;
             }
         }
-
-        var squareCount = (float)(count * count);
-        covarianceSquare /= squareCount;
-        leftVarianceSquare /= squareCount;
-        rightVarianceSquare /= squareCount;
-        var denominator = Math.Sqrt(leftVarianceSquare * rightVarianceSquare);
-        return Math.Sqrt(covarianceSquare / denominator);
-    }
-
-    private static float RowMeans(ReadOnlySpan<float> values, Span<float> rowMeans)
-    {
-        var count = values.Length;
-        var totalMean = 0f;
-        for (var row = 0; row < count; row++)
-        {
-            var rowSum = 0f;
-            var rowValue = values[row];
-            for (var column = 0; column < count; column++)
-            {
-                var distance = Math.Abs(rowValue - values[column]);
-                rowSum += distance;
-                totalMean += distance;
-            }
-
-            rowMeans[row] = rowSum / count;
-        }
-
-        return totalMean / (count * count);
     }
 }

@@ -8,8 +8,8 @@ using Supprocom.CSharp2CUDA;
 // window kernel passes the grid-wide thread index and count, the device dispatch path the thread index in the
 // block. Most sources take the rows end = thread, thread + threads, ..., and row end >= width - 1 calls the
 // source's per-thread function on rows end - width + 1 .. end of each series. The order-statistic sources share a
-// block's rows (mathblocks_window_order_rows), and the window-accurate sources give each thread one block of
-// consecutive rows and slide their state through it.
+// block's rows (mathblocks_window_order_rows), and distance correlation and the window-accurate sources give each
+// thread one block of consecutive rows and slide their state through it.
 // Warm-up rows and rows whose result is invalid hold the fill (form) or false (sibling).
 [TranspileToCUDA]
 internal static unsafe class WindowModule
@@ -82,9 +82,6 @@ internal static unsafe class WindowModule
 
     [CudaExternal]
     private static bool mathblocks_sequence_positive_integer(float value, int* result) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_statistics_distance_correlation_value(float covariance_square, float left_variance_square, float right_variance_square) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_pearson([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
@@ -228,6 +225,7 @@ internal static unsafe class WindowModule
             case 48:
                 return count;
             case 2:
+                return 2 * Supprocom.MathBlocks.MathBlockDistanceWindow.MemoryLength(count);
             case 3:
             case 4:
             case 8:
@@ -250,73 +248,51 @@ internal static unsafe class WindowModule
         }
     }
 
-    // Row means of the count x count distance matrix |values[row] - values[column]| and its total mean, summed in
-    // the row-major order of mathblocks_statistics_center_distance.
+    // One distance-correlation window (the masked forms' gathered values): MathBlockDistanceWindow, started on it.
     [CudaDevice]
-    private static float mathblocks_window_distance_row_means(
-        [CudaReadOnly] float* values,
-        int count,
-        float scale,
-        float* row_means)
-    {
-        float total_mean = 0.0f;
-        for (int row = 0; row < count; row++)
-        {
-            row_means[row] = 0.0f;
-            for (int column = 0; column < count; column++)
-            {
-                float distance = MathF.Abs(values[row] * scale - values[column] * scale);
-                row_means[row] += distance;
-                total_mean += distance;
-            }
-            row_means[row] /= count;
-        }
-        total_mean /= count * count;
-        return total_mean;
-    }
-
-    // Distance correlation with 2 * count doubles of scratch. Each centred entry
-    // |x[row] - x[column]| - (rowMean[row] + rowMean[column] - totalMean) is recomputed from the same operands
-    // with the same operations as the source's centred matrix, and the three sums run in its row-major order.
-    [CudaDevice]
-    private static bool mathblocks_window_distance_correlation(
+    private static bool mathblocks_window_distance(
         [CudaReadOnly] float* left_values,
         [CudaReadOnly] float* right_values,
         int count,
-        float* row_means,
+        float* scratch,
         float* value)
     {
         if (count <= 0)
             return false;
-        float* left_means = row_means;
-        float* right_means = row_means + count;
-        // Each side has its own scale, as in the block.
-        float left_scale = mathblocks_square_values_scale(left_values, count, 16);
-        float right_scale = mathblocks_square_values_scale(right_values, count, 16);
-        float left_total = mathblocks_window_distance_row_means(left_values, count, left_scale, left_means);
-        float right_total = mathblocks_window_distance_row_means(right_values, count, right_scale, right_means);
-        float covariance_square = 0.0f;
-        float left_variance_square = 0.0f;
-        float right_variance_square = 0.0f;
-        for (int row = 0; row < count; row++)
+        long* memory = (long*)scratch;
+        Supprocom.MathBlocks.MathBlockDistanceWindow.Start(memory);
+        return Supprocom.MathBlocks.MathBlockDistanceWindow.Row(
+            (float*)left_values, (float*)right_values, count - 1, count,
+            Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(count), memory, value);
+    }
+
+    // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them.
+    [CudaDevice]
+    private static void mathblocks_window_distance_rows(
+        float* x,
+        float* y,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        long* memory)
+    {
+        int bits = Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(width);
+        Supprocom.MathBlocks.MathBlockDistanceWindow.Start(memory);
+        for (int end = first_row; end < last_row; end++)
         {
-            for (int column = 0; column < count; column++)
-            {
-                float left = MathF.Abs(left_values[row] * left_scale - left_values[column] * left_scale) -
-                    (left_means[row] + left_means[column] - left_total);
-                float right = MathF.Abs(right_values[row] * right_scale - right_values[column] * right_scale) -
-                    (right_means[row] + right_means[column] - right_total);
-                covariance_square += left * right;
-                left_variance_square += left * left;
-                right_variance_square += right * right;
-            }
+            bool row_valid = false;
+            float value = 0.0f;
+            if (end >= width - 1)
+                row_valid = Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, memory, &value);
+            if (sibling)
+                boolean_result[end] = row_valid;
+            else
+                result[end] = row_valid ? value : fill;
         }
-        covariance_square /= count * count;
-        left_variance_square /= count * count;
-        right_variance_square /= count * count;
-        *value = mathblocks_statistics_distance_correlation_value(
-            covariance_square, left_variance_square, right_variance_square);
-        return float.IsFinite(*value);
     }
 
     // Sifts values[root] down in the max-heap of the first end values.
@@ -507,7 +483,7 @@ internal static unsafe class WindowModule
             case 16:
                 return mathblocks_statistics_moment_value(a, count, first_parameter->scalar_value, source == 1, value);
             case 2:
-                return mathblocks_window_distance_correlation(a, b, count, scratch, value);
+                return mathblocks_window_distance(a, b, count, scratch, value);
             case 3:
                 if (count <= 0 || scratch == null)
                     return false;
@@ -1654,7 +1630,8 @@ internal static unsafe class WindowModule
         int source = mathblocks_window_masked_source(index);
         long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
         long int_slots = source == 25 ? 2 : 1;
-        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
+        // A distance-correlation slice holds longs, so it stays even.
+        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width) + (source == 2 ? width & 1 : 0);
     }
 
     // One masked form or sibling. The inputs are the source's series, the presence, the source's parameters, the width W, the
@@ -1833,6 +1810,20 @@ internal static unsafe class WindowModule
                 threads / lanes,
                 false,
                 output);
+            return;
+        }
+        if (!masked && source == 2)
+        {
+            // Distance correlation slides a state over consecutive rows too: one block of rows per thread.
+            long share = ((long)count + threads - 1) / threads;
+            long begin = thread * share;
+            if (begin >= count)
+                return;
+            long stop = count - begin < share ? count : begin + share;
+            mathblocks_window_distance_rows(
+                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (long*)scratch);
+            mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);
+            mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
         if (!masked && source >= 53)

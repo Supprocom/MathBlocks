@@ -162,6 +162,12 @@ internal static class MathBlockWindowTestSupport
                 else
                     window[index] = input;
             }
+            if (string.Equals(source, "statistics.distance-correlation", StringComparison.Ordinal))
+            {
+                isChecked[end] = true;
+                (valid[end], values[end]) = WindowAlone(source, window);
+                return;
+            }
             var result = operation.Evaluate(window);
             isChecked[end] = true;
             valid[end] = result.IsValid;
@@ -175,6 +181,17 @@ internal static class MathBlockWindowTestSupport
         for (var row = 0; row < width - 1; row++)
             isChecked[row] = true;
         return (isChecked, valid, values);
+    }
+
+    // The window form on the window's own values as the whole series: the reference of a form whose row is an
+    // approximation of its source (distance correlation, tested against the exact value in its own class). It depends on
+    // the window alone, so a form slid along a series has to give its bits.
+    public static (bool Valid, float Value) WindowAlone(string source, MathBlockValue[] window)
+    {
+        var width = window[0].AsVector().Count;
+        var valid = Validity(source).Evaluate(ValidityInputs(window, width)).AsBooleanVector()[width - 1];
+        var value = Form(source).Evaluate(FormInputs(window, width, MathBlockValue.Scalar(0f))).AsVector()[width - 1];
+        return (valid, value);
     }
 
     public static MathBlockValue[] FormInputs(

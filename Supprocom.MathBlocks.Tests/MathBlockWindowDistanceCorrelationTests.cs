@@ -1,0 +1,175 @@
+using System.Reflection;
+using Supprocom.MathBlocks.Cuda;
+using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>
+/// window.statistics.distance-correlation: an approximation on whole numbers whose row is a function of its window. A row
+/// slid along a series has the bits of the row built from its window alone, and it is close to the definition.
+/// </summary>
+public sealed class MathBlockWindowDistanceCorrelationTests
+{
+    private const string Source = "statistics.distance-correlation";
+
+    /// <summary>The kinds of data of the device and CoreCLR tests.</summary>
+    internal const int Kinds = 10;
+
+    /// <summary>Checks rows slid over a series against rows built from their own window.</summary>
+    [Fact]
+    public void SlidRowsHaveTheBitsOfRebuiltRows()
+    {
+        foreach (var width in new[] { 2, 3, 12, 89, 256 })
+        {
+            for (var kind = 0; kind < Kinds; kind++)
+            {
+                var (x, y) = Data(kind, width + 300, 7 + width + kind);
+                MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+                var rows = Form(Source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
+                var valid = Validity(Source).Evaluate(ValidityInputs(series, width)).AsBooleanVector();
+                for (var end = width - 1; end < x.Length; end++)
+                {
+                    var start = end - width + 1;
+                    var (computed, value) = WindowAlone(
+                        Source, [MathBlockValue.Vector(x[start..(end + 1)]), MathBlockValue.Vector(y[start..(end + 1)])]);
+                    Assert.True(computed == valid[end], $"w={width} data {kind} row {end}");
+                    if (computed)
+                        Assert.True(BitConverter.SingleToInt32Bits(value) == BitConverter.SingleToInt32Bits(rows[end]), $"w={width} data {kind} row {end}: {rows[end]:R} {value:R}");
+                }
+            }
+        }
+    }
+
+    /// <summary>Checks the largest absolute error against the definition on the window's values.</summary>
+    [Fact]
+    public void RowsAreCloseToTheDefinition()
+    {
+        foreach (var width in new[] { 2, 3, 12, 89, 256, 1024 })
+        {
+            for (var kind = 0; kind < Kinds; kind++)
+            {
+                var (x, y) = Data(kind, width + (width < 256 ? 200 : 8), 31 + width + kind);
+                MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+                var rows = Form(Source).Evaluate(FormInputs(series, width, MathBlockValue.Scalar(-7f))).AsVector();
+                var valid = Validity(Source).Evaluate(ValidityInputs(series, width)).AsBooleanVector();
+                var worst = 0.0;
+                for (var end = width - 1; end < x.Length; end++)
+                {
+                    var exact = Exact(x.AsSpan(end - width + 1, width), y.AsSpan(end - width + 1, width));
+                    Assert.True(double.IsFinite(exact) == valid[end], $"w={width} data {kind} row {end}");
+                    if (valid[end])
+                        worst = Math.Max(worst, Math.Abs(exact - rows[end]));
+                }
+                Assert.True(worst <= 2e-6, $"w={width} data {kind}: {worst:E2}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks that a value that is not finite leaves nothing behind in the slid state. A vector value holds finite values
+    /// only, so this calls the shared core, which the device also runs on its input memory.
+    /// </summary>
+    [Fact]
+    public unsafe void ARowAfterNaNAndInfinityHaveLeftIsTheRebuiltRow()
+    {
+        var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockDistanceWindow", throwOnError: true)!;
+        var row = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
+        var bitsOf = core.GetMethod("Bits", BindingFlags.Static | BindingFlags.Public)!;
+        const int width = 12;
+        const int count = 200;
+        var (x, y) = Data(0, count, 3);
+        x[40] = float.NaN;
+        y[90] = float.PositiveInfinity;
+        x[140] = float.NegativeInfinity;
+        var bits = (int)bitsOf.Invoke(null, [width])!;
+        var slid = new long[8 + (4 * width)];
+        var alone = new long[8 + (4 * width)];
+        var compared = 0;
+        fixed (float* px = x, py = y)
+        fixed (long* state = slid, fresh = alone)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var value = 0f;
+                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(&value, typeof(float*))])!;
+                if (Enumerable.Range(end - width + 1, width).Any(index => !float.IsFinite(x[index]) || !float.IsFinite(y[index])))
+                    continue;
+                alone[0] = 0L;
+                var rebuilt = 0f;
+                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(&rebuilt, typeof(float*))])!;
+                Assert.Equal(rebuiltComputed, computed);
+                Assert.Equal(BitConverter.SingleToInt32Bits(rebuilt), BitConverter.SingleToInt32Bits(value));
+                compared++;
+            }
+        }
+        Assert.True(compared > 100);
+    }
+
+    // Normal dependent and independent, random walks, tied, mixed magnitudes, subnormal, extreme, a large level with a
+    // small range, spikes, mostly constant.
+    internal static (float[] X, float[] Y) Data(int kind, int count, int seed)
+    {
+        var random = new Random(seed);
+        var x = new float[count];
+        var y = new float[count];
+        var walkX = 100f;
+        var walkY = 100f;
+        float Normal() => (float)(Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble()));
+        for (var row = 0; row < count; row++)
+        {
+            var u = Normal();
+            var v = Normal();
+            (x[row], y[row]) = kind switch
+            {
+                0 => (u, (0.5f * u) + v),
+                1 => (u, v),
+                2 => (walkX += u * 0.1f, walkY += v * 0.1f),
+                3 => (random.Next(4), random.Next(3)),
+                4 => random.Next(5) == 0 ? (u * 1000f, v + (u * 10f)) : (u, v + (u * 0.01f)),
+                5 => (BitConverter.Int32BitsToSingle(random.Next(1, 1000)), BitConverter.Int32BitsToSingle(random.Next(1, 1000))),
+                6 => (u * 1e37f, v * 1e-37f),
+                7 => (1e7f + random.Next(0, 8), -3e20f * (1f + (random.Next(0, 4) * 2e-7f))),
+                8 => (random.Next(50) == 0 ? 1e30f : u, v),
+                _ => (random.Next(20) == 0 ? u : 5f, v)
+            };
+        }
+        return (x, y);
+    }
+
+    // The doubly centred distance moments of the definition, in double; NaN when a series is constant.
+    private static double Exact(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    {
+        var count = x.Length;
+        var rowX = new double[count];
+        var rowY = new double[count];
+        var totalX = 0.0;
+        var totalY = 0.0;
+        for (var i = 0; i < count; i++)
+        {
+            for (var j = 0; j < count; j++)
+            {
+                rowX[i] += Math.Abs((double)x[i] - x[j]);
+                rowY[i] += Math.Abs((double)y[i] - y[j]);
+            }
+            totalX += rowX[i];
+            totalY += rowY[i];
+        }
+        var meanX = totalX / count / count;
+        var meanY = totalY / count / count;
+        var covariance = 0.0;
+        var varianceX = 0.0;
+        var varianceY = 0.0;
+        for (var i = 0; i < count; i++)
+        {
+            for (var j = 0; j < count; j++)
+            {
+                var a = Math.Abs((double)x[i] - x[j]) - (rowX[i] / count) - (rowX[j] / count) + meanX;
+                var b = Math.Abs((double)y[i] - y[j]) - (rowY[i] / count) - (rowY[j] / count) + meanY;
+                covariance += a * b;
+                varianceX += a * a;
+                varianceY += b * b;
+            }
+        }
+        return totalX > 0 && totalY > 0 ? Math.Sqrt(Math.Max(covariance, 0) / Math.Sqrt(varianceX * varianceY)) : double.NaN;
+    }
+}

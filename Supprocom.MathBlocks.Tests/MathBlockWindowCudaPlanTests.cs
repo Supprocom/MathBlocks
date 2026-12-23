@@ -54,14 +54,14 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w(w + 1), distance correlation, MAD and Spearman 2w, the
+    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w(w + 1), MAD and Spearman 2w, distance correlation 8w + 16 (its window state; threads take blocks of max(2w, 32) rows), the
     /// order statistics and geometric mean w, every other source none. The median and quantile threads each take a
     /// block of max(2w, 32) rows, so their grid is smaller.
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 266_993_664)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 232_685_568)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 5_218_304)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
