@@ -111,6 +111,27 @@ internal static unsafe class MathBlockOrderStatistic
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
 
+    // The maximum as the rolling forms take it: the first of the equal values, which only -0 and +0 tell apart.
+    internal static float FirstMaximum(ulong* words, int* counts, int capacity, float* sorted, int width)
+    {
+        var rank = MathBlockRankSet.Kth(words, counts, capacity, width - 1);
+        var value = sorted[rank];
+        if (value != 0.0f)
+            return value;
+        var low = 0;
+        var high = rank;
+        while (low < high)
+        {
+            var middle = low + ((high - low) >> 1);
+            if (sorted[middle] < 0.0f)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        var earliest = MathBlockRankSet.CountBelow(words, counts, capacity, low);
+        return sorted[MathBlockRankSet.Kth(words, counts, capacity, earliest)];
+    }
+
     // |v - median| of the window's k-th smallest member.
     private static float Distance(ulong* words, int* counts, int capacity, float* sorted, int k, float median) =>
         MathF.Abs(sorted[MathBlockRankSet.Kth(words, counts, capacity, k)] - median);

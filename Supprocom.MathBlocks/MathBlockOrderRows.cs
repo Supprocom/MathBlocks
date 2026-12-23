@@ -87,7 +87,7 @@ internal static unsafe class MathBlockOrderRows
                     else
                         MathBlockOrderStatistic.Track(cursor, rank[position], 1);
                     var result = firstMaximum
-                        ? FirstMaximum(word, countsPointer, size, sorted, width)
+                        ? MathBlockOrderStatistic.FirstMaximum(word, countsPointer, size, sorted, width)
                         : MathBlockOrderStatistic.Value(kind, word, countsPointer, size, sorted, width, probability, cursor);
                     var row = first + position - (width - 1) + offset;
                     if (rolling)
@@ -107,26 +107,6 @@ internal static unsafe class MathBlockOrderRows
                 }
             }
         }
-    }
-
-    private static float FirstMaximum(ulong* word, int* countsPointer, int size, float* sorted, int width)
-    {
-        var rank = MathBlockRankSet.Kth(word, countsPointer, size, width - 1);
-        var value = sorted[rank];
-        if (value != 0.0f)
-            return value;
-        var low = 0;
-        var high = rank;
-        while (low < high)
-        {
-            var middle = low + ((high - low) >> 1);
-            if (sorted[middle] < 0.0f)
-                low = middle + 1;
-            else
-                high = middle;
-        }
-        var earliest = MathBlockRankSet.CountBelow(word, countsPointer, size, low);
-        return sorted[MathBlockRankSet.Kth(word, countsPointer, size, earliest)];
     }
 
     // The ranks of a group: a stable radix sort of the keys on their value part, so equal values keep their positions' order.

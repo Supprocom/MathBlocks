@@ -219,16 +219,21 @@ internal static class WindowCudaBlockCatalog
     // Rows of one group, as mathblocks_window_order_group (WindowModule.cs).
     private static long OrderGroupRows(long width, long lanes) => Math.Max(64L * lanes, 4L * width);
 
-    // Scratch values per thread of an order-statistic source, as mathblocks_window_order_scratch_count: two arrays of sort
-    // keys per block, or the ranks and sorted values of a group and one set of ranks per thread.
-    private static long OrderScratch(long width, long lanes)
+    // Scratch values per thread of an order-statistic source, as mathblocks_window_order_scratch_count.
+    private static long OrderScratch(long width, int lanes)
     {
-        var capacity = OrderGroupRows(width, lanes) + width - 1;
+        var values = (OrderPoolBytes(long.MaxValue, width, lanes) + (4L * lanes) - 1) / (4L * lanes);
+        return (values + 1) / 2 * 2;
+    }
+
+    // Bytes of one block's scratch: two arrays of sort keys over a group, or the ranks and sorted values of the group and
+    // one set of ranks with its cursors per thread. rows bounds the group: the series has no more values.
+    internal static long OrderPoolBytes(long rows, long width, int lanes)
+    {
+        var capacity = Math.Min(rows, OrderGroupRows(width, lanes) + width - 1);
         var counts = ((capacity + 16383) / 16384) + ((capacity + 511) / 512) + MathBlockOrderStatistic.Cursors;
         var setBytes = ((8 * ((capacity + 63) / 64)) + (4 * counts) + 7) / 8 * 8;
-        var bytes = Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
-        var values = (bytes + (4 * lanes) - 1) / (4 * lanes);
-        return (values + 1) / 2 * 2;
+        return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
     }
 
     // Scratch values one thread needs to evaluate one window on its own, as the masked forms do on their gathered slots.
