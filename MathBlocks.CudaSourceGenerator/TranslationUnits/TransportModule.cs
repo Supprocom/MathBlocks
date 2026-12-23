@@ -222,14 +222,14 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 4:
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->count, second->count))
+                        break;
                     if (!mathblocks_advanced_distribution(a, first->count) ||
                         !mathblocks_advanced_distribution(b, second->count))
                     {
                         output->valid = 0;
                         break;
                     }
-                    if (!mathblocks_sequence_set_matrix_shape(output, first->count, second->count))
-                        break;
                     for (int index = 0; index < output->count; index++)
                         result[index] = 0.0f;
                 {
@@ -272,17 +272,12 @@ internal static unsafe class TransportModule
                     break;
                 }
                 case 6:
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, first->columns))
+                        break;
                     if (first->rows != second->count || first->columns != third->count ||
                         !mathblocks_advanced_distribution(b, second->count) ||
                         !mathblocks_advanced_distribution(c, third->count) ||
-                        fourth->scalar_value <= 0.0f)
-                    {
-                        output->valid = 0;
-                        break;
-                    }
-                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, first->columns))
-                        break;
-                    if (scratch == null)
+                        fourth->scalar_value <= 0.0f || scratch == null)
                     {
                         output->valid = 0;
                         break;
@@ -392,13 +387,13 @@ internal static unsafe class TransportModule
                 }
                 case 9:
                 case 10:
+                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, second->columns))
+                        break;
                     if (first->columns != second->rows)
                     {
                         output->valid = 0;
                         break;
                     }
-                    if (!mathblocks_sequence_set_matrix_shape(output, first->rows, second->columns))
-                        break;
                     for (int row = 0; row < first->rows; row++)
                         for (int column = 0; column < second->columns; column++)
                         {
