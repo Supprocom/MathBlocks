@@ -128,8 +128,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(4, byValue[2_097_151]);
         Assert.Equal(2, byValue[2_048]);
         // The order statistics: a thread's share of its block's sorted group.
-        Assert.Equal(8, byValue[17_158_387]);
-        Assert.Equal(86, byValue[int.MaxValue]);
+        Assert.Equal(10, byValue[17_158_387]);
+        Assert.Equal(84, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
@@ -162,7 +162,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
             var source = MathBlockWindowMaskedTestSupport.Sources[index];
             var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
             var expected = source is "vector.median" or "vector.quantile" or "statistics.interquartile-range" or
-                "statistics.median-absolute-deviation"
+                "statistics.median-absolute-deviation" or "vector.rank"
                 ? 17_158_387L
                 : perRow == 0 ? int.MaxValue : limitValues / perRow;
             Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));

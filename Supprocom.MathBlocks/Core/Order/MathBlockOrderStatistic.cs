@@ -8,11 +8,12 @@ namespace Supprocom.MathBlocks;
 // source for CoreCLR and the device.
 internal static unsafe class MathBlockOrderStatistic
 {
-    // The kinds: vector.quantile (and vector.median at probability 0.5), statistics.interquartile-range and
-    // statistics.median-absolute-deviation.
+    // The kinds: vector.quantile (and vector.median at probability 0.5), statistics.interquartile-range,
+    // statistics.median-absolute-deviation and vector.rank at the window's last value (LastRank; it needs no cursors).
     internal const int Quantile = 0;
     internal const int InterquartileRange = 1;
     internal const int MedianAbsoluteDeviation = 2;
+    internal const int Rank = 3;
 
     // The sort key of the value at a position: unsigned order of the keys is (value, position) with -0 equal to +0, and with
     // every NaN equal and below all numbers, as float.CompareTo orders them.
@@ -111,6 +112,37 @@ internal static unsafe class MathBlockOrderStatistic
         return lowerValue * (1.0f - weight) + upperValue * weight;
     }
 
+    // The average 1-based rank, among the members, of the value of the member at rank, as vector.rank takes it: the members below
+    // the first rank of the group with an equal value are the lower ones, those below the first greater value the lower and
+    // equal ones. The searches count a NaN below every number, where the keys put it.
+    internal static float LastRank(ulong* words, int* counts, int capacity, float* sorted, int rank)
+    {
+        var value = sorted[rank];
+        var first = 0;
+        var high = rank;
+        while (first < high)
+        {
+            var middle = first + ((high - first) >> 1);
+            if (!(sorted[middle] >= value))
+                first = middle + 1;
+            else
+                high = middle;
+        }
+        var after = rank + 1;
+        var end = capacity;
+        while (after < end)
+        {
+            var middle = after + ((end - after) >> 1);
+            if (!(sorted[middle] > value))
+                after = middle + 1;
+            else
+                end = middle;
+        }
+        var lower = MathBlockRankSet.CountBelow(words, counts, capacity, first);
+        var through = MathBlockRankSet.CountBelow(words, counts, capacity, after);
+        return (lower + 1f + through) / 2f;
+    }
+
     // The maximum as the rolling forms take it: the first of the equal values, which only -0 and +0 tell apart.
     internal static float FirstMaximum(ulong* words, int* counts, int capacity, float* sorted, int width)
     {
@@ -157,7 +189,8 @@ internal static unsafe class MathBlockOrderStatistic
             while (low < high)
             {
                 var middle = low + ((high - low) >> 1);
-                if (sorted[middle] < median)
+                // A NaN of an absent slot is in the group, below every number.
+                if (!(sorted[middle] >= median))
                     low = middle + 1;
                 else
                     high = middle;

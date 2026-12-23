@@ -157,8 +157,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
-    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
+    // The window sources of the interquartile range, the median absolute deviation, the median, the quantile and the rank.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48 or 51;
 
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)

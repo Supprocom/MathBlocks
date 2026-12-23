@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Supprocom.MathBlocks;
 
 // The CPU rows of the order-statistic windows (window.vector.median and quantile, window.statistics.interquartile-range and
-// median-absolute-deviation, sequence.rolling-median and rolling-quantile). The window ends are taken in groups: a group's
+// median-absolute-deviation, window.vector.rank, sequence.rolling-median and rolling-quantile). The window ends are taken in groups: a group's
 // values (its rows and the width - 1 before them) are sorted once by (value, position), and the window slides over the group as
 // a set of ranks (MathBlockRankSet). The device does the same with the same core (MathBlockOrderStatistic). The masked forms
 // (window-masked.*) are the same rows with a presence series: only present values enter the set, so the number of members
@@ -122,7 +122,11 @@ internal static unsafe class MathBlockOrderRows
                     }
                     var computed = MathBlockMaskedGather.IsAdmissible(here, width, members, maxMissing);
                     var result = fill;
-                    if (computed)
+                    if (computed && kind == MathBlockOrderStatistic.Rank)
+                    {
+                        result = MathBlockOrderStatistic.LastRank(word, countsPointer, size, sorted, rank[position]);
+                    }
+                    else if (computed)
                     {
                         if (!started)
                             MathBlockOrderStatistic.Start(kind, word, countsPointer, size, members, probability, cursor);

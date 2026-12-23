@@ -5,7 +5,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The masked order statistics (vector.median, vector.quantile, statistics.interquartile-range,
-/// statistics.median-absolute-deviation) against the direct reference: the source on the present values of each window.
+/// statistics.median-absolute-deviation, vector.rank) against the direct reference: the source on the present values of each window.
 /// </summary>
 public sealed class MathBlockWindowMaskedOrderStatisticTests
 {
@@ -24,6 +24,7 @@ public sealed class MathBlockWindowMaskedOrderStatisticTests
     [InlineData("vector.quantile", 1.5f)]
     [InlineData("statistics.interquartile-range", 0.5f)]
     [InlineData("statistics.median-absolute-deviation", 0.5f)]
+    [InlineData("vector.rank", 0.5f)]
     public void RowsHaveTheBitsOfTheDirectReference(string source, float probability)
     {
         foreach (var width in new[] { 1, 2, 3, 12, 89, 300 })
@@ -52,6 +53,7 @@ public sealed class MathBlockWindowMaskedOrderStatisticTests
     [InlineData("vector.quantile", 0.9f)]
     [InlineData("statistics.interquartile-range", 0.5f)]
     [InlineData("statistics.median-absolute-deviation", 0.5f)]
+    [InlineData("vector.rank", 0.5f)]
     public void NaNInAbsentSlotsChangesNoRow(string source, float probability)
     {
         foreach (var width in new[] { 2, 12, 89 })

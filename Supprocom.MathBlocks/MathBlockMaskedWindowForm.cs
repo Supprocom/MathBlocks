@@ -11,7 +11,7 @@ namespace Supprocom.MathBlocks;
 // The four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) do not gather: they slide a
 // monotone deque over the present slots (MathBlockMaskedExtreme), with the bits of the gather path on every row. A source
 // with a MathBlockWindowPresentKernel does not gather either: its kernel walks the presence, with the same bits.
-// Median, quantile, interquartile range and median absolute deviation do not gather either: the present values enter and
+// Median, quantile, interquartile range, median absolute deviation and rank do not gather either: the present values enter and
 // leave the set of ranks of the unmasked rows (MathBlockOrderRows), with the bits of the gather path on every row.
 internal sealed class MathBlockMaskedWindowForm
 {
@@ -47,6 +47,7 @@ internal sealed class MathBlockMaskedWindowForm
             "vector.median" or "vector.quantile" => MathBlockOrderStatistic.Quantile,
             "statistics.interquartile-range" => MathBlockOrderStatistic.InterquartileRange,
             "statistics.median-absolute-deviation" => MathBlockOrderStatistic.MedianAbsoluteDeviation,
+            "vector.rank" => MathBlockOrderStatistic.Rank,
             _ => -1
         };
         FormTypeResolver = ResolveFormType;

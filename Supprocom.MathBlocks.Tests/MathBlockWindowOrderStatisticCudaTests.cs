@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The order-statistic windows (vector.median, vector.quantile, statistics.interquartile-range,
-/// statistics.median-absolute-deviation) and the rolling median and quantile on the device: the bits of CoreCLR over several groups of rows and on every
+/// statistics.median-absolute-deviation, vector.rank) and the rolling median and quantile on the device: the bits of CoreCLR over several groups of rows and on every
 /// kind of value, and the cost per row next to the mean's. Filter: Category=WindowOrderCuda.
 /// </summary>
 [Trait("Category", "CudaDevice")]
@@ -15,7 +15,7 @@ public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper out
 {
     private static readonly string[] Sources =
     [
-        "vector.median", "vector.quantile", "statistics.interquartile-range", "statistics.median-absolute-deviation"
+        "vector.median", "vector.quantile", "statistics.interquartile-range", "statistics.median-absolute-deviation", "vector.rank"
     ];
 
     /// <summary>Checks that the device gives the CoreCLR bits of the forms and their validity siblings.</summary>

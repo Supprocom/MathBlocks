@@ -135,9 +135,6 @@ internal static unsafe class WindowModule
     private static bool mathblocks_vector_arg_extreme_value([CudaReadOnly] float* values, int count, bool maximum, float* value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_vector_rank_at([CudaReadOnly] float* values, int count, int position) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_exponential(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -606,9 +603,6 @@ internal static unsafe class WindowModule
             case 49:
             case 50:
                 return mathblocks_vector_arg_extreme_value(a, count, source == 49, value);
-            case 51:
-                *value = mathblocks_vector_rank_at(a, count, count - 1);
-                return true;
             case 52:
                 return mathblocks_window_standardize_last(a, count, value);
             default:
@@ -1106,7 +1100,7 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
-        return source == 3 || source == 8 || source == 47 || source == 48;
+        return source == 3 || source == 8 || source == 47 || source == 48 || source == 51;
     }
 
     // Rows of one group for blocks of lanes threads: 64 rows per thread, and four widths so that building a thread's
@@ -1279,7 +1273,7 @@ internal static unsafe class WindowModule
         int missing,
         MathBlockSlot* output)
     {
-        int kind = source == 3 ? 1 : (source == 8 ? 2 : 0);
+        int kind = source == 3 ? 1 : (source == 8 ? 2 : (source == 51 ? 3 : 0));
         bool computable = source == 3 || source == 8 || !(probability < 0.0f || probability > 1.0f);
         bool first_maximum = rolling && probability == 1.0f;
         int offset = rolling ? 0 : width - 1;
@@ -1346,7 +1340,15 @@ internal static unsafe class WindowModule
                 bool computed = false;
                 float value = 0.0f;
                 // A probability outside [0, 1] places no member.
-                if (computable && Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing))
+                bool admissible = computable &&
+                    Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing);
+                if (admissible && kind == 3)
+                {
+                    value = Supprocom.MathBlocks.MathBlockOrderStatistic.LastRank(
+                        words, counts, size, sorted, rank[index + width - 1]);
+                    computed = float.IsFinite(value);
+                }
+                else if (admissible)
                 {
                     if (!started)
                         Supprocom.MathBlocks.MathBlockOrderStatistic.Start(
