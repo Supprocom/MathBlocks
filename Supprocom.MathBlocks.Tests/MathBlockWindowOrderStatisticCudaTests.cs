@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 

@@ -1,4 +1,5 @@
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
