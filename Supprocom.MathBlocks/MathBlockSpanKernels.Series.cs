@@ -15,6 +15,9 @@ internal static partial class MathBlockSpanKernels
     private static float[]? seriesFloatScratchC;
 
     [ThreadStatic]
+    private static int[]? seriesIntScratchA;
+
+    [ThreadStatic]
     private static int[]? seriesIntScratchB;
 
     private static Span<bool> BoolScratch(int length)
@@ -43,6 +46,13 @@ internal static partial class MathBlockSpanKernels
         if (seriesFloatScratchC is null || seriesFloatScratchC.Length < length)
             seriesFloatScratchC = new float[length];
         return seriesFloatScratchC.AsSpan(0, length);
+    }
+
+    private static Span<int> IntScratchA(int length)
+    {
+        if (seriesIntScratchA is null || seriesIntScratchA.Length < length)
+            seriesIntScratchA = new int[length];
+        return seriesIntScratchA.AsSpan(0, length);
     }
 
     private static Span<int> IntScratchB(int length)

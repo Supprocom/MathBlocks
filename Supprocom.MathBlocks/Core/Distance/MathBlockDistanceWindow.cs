@@ -67,7 +67,7 @@ internal static unsafe class MathBlockDistanceWindow
     // The quantised value: the nearest whole number of units.
     private static long Quantise(float value, double scale)
     {
-        return (long)System.Math.Round(value * scale);
+        return (long)System.Math.Round(value * scale, System.MidpointRounding.ToEven);
     }
 
     private static long Distance(long left, long right)
@@ -108,50 +108,7 @@ internal static unsafe class MathBlockDistanceWindow
         if (totals[0] == 1L && totals[1] == exponentX && totals[2] == exponentY)
             Slide(x, y, end, width, scaleX, scaleY, totals, sums);
         else
-        {
-            for (int place = 0; place < width; place++)
-            {
-                a[place] = 0U;
-                b[place] = 0U;
-            }
-            long p = 0L;
-            long tx = 0L;
-            long ty = 0L;
-            long sumA = 0L;
-            long sumB = 0L;
-            for (int row = first + 1; row <= end; row++)
-            {
-                long rowX = Quantise(x[row], scaleX);
-                long rowY = Quantise(y[row], scaleY);
-                int place = row % width;
-                for (int other = first; other < row; other++)
-                {
-                    long dx = Distance(rowX, Quantise(x[other], scaleX));
-                    long dy = Distance(rowY, Quantise(y[other], scaleY));
-                    int slot = other % width;
-                    a[place] += (uint)dx;
-                    a[slot] += (uint)dx;
-                    b[place] += (uint)dy;
-                    b[slot] += (uint)dy;
-                    p += dx * dy;
-                    tx += dx * dx;
-                    ty += dy * dy;
-                }
-            }
-            for (int place = 0; place < width; place++)
-            {
-                sumA += a[place];
-                sumB += b[place];
-            }
-            totals[0] = 1L;
-            totals[1] = exponentX;
-            totals[2] = exponentY;
-            totals[3] = p;
-            totals[4] = tx;
-            totals[5] = ty;
-            totals[6] = sumA;
-            totals[7] = sumB;
-        }
+            Start(x, y, end, width, scaleX, scaleY, exponentX, exponentY, totals, sums);
 
         ulong productsLow = 0UL;
         ulong productsHigh = 0UL;
@@ -175,6 +132,57 @@ internal static unsafe class MathBlockDistanceWindow
         covariance = covariance > 0.0 ? covariance : 0.0;
         *value = (float)System.Math.Sqrt(covariance / System.Math.Sqrt(varianceX * varianceY));
         return float.IsFinite(*value);
+    }
+
+    // The row sums and totals of the window that ends at end, from all its pairs.
+    private static void Start(
+        float* x, float* y, int end, int width, double scaleX, double scaleY, int exponentX, int exponentY, long* totals, uint* sums)
+    {
+        uint* a = sums;
+        uint* b = sums + width;
+        int first = end - width + 1;
+        for (int place = 0; place < width; place++)
+        {
+            a[place] = 0U;
+            b[place] = 0U;
+        }
+        long p = 0L;
+        long tx = 0L;
+        long ty = 0L;
+        long sumA = 0L;
+        long sumB = 0L;
+        for (int row = first + 1; row <= end; row++)
+        {
+            long rowX = Quantise(x[row], scaleX);
+            long rowY = Quantise(y[row], scaleY);
+            int place = row % width;
+            for (int other = first; other < row; other++)
+            {
+                long dx = Distance(rowX, Quantise(x[other], scaleX));
+                long dy = Distance(rowY, Quantise(y[other], scaleY));
+                int slot = other % width;
+                a[place] += (uint)dx;
+                a[slot] += (uint)dx;
+                b[place] += (uint)dy;
+                b[slot] += (uint)dy;
+                p += dx * dy;
+                tx += dx * dx;
+                ty += dy * dy;
+            }
+        }
+        for (int place = 0; place < width; place++)
+        {
+            sumA += a[place];
+            sumB += b[place];
+        }
+        totals[0] = 1L;
+        totals[1] = exponentX;
+        totals[2] = exponentY;
+        totals[3] = p;
+        totals[4] = tx;
+        totals[5] = ty;
+        totals[6] = sumA;
+        totals[7] = sumB;
     }
 
     // The value at end takes the slot of the value that leaves, and the other members' row sums follow.

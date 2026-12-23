@@ -1,5 +1,3 @@
-using System;
-
 namespace Supprocom.MathBlocks;
 
 // The order statistics of one window held as a set of ranks (MathBlockRankSet) over a group: sorted[r] is the value of rank r, the

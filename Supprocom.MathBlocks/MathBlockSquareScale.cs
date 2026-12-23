@@ -30,7 +30,7 @@ internal static class MathBlockSquareScale
     internal static float Of(ReadOnlySpan<float> values, int highExponent = HighExponent)
     {
         var largest = 0f;
-        foreach (var value in values)
+        foreach (ref readonly var value in values)
             largest = Larger(largest, value);
         return Of(largest, highExponent);
     }
