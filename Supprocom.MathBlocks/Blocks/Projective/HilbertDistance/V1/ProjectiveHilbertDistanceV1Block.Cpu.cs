@@ -8,7 +8,7 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
         var minimum = Math.PositiveInfinity;
         var maximum = Math.NegativeInfinity;
         for (var index = 0; index < left.Count; index++)

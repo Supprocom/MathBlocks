@@ -11,6 +11,8 @@ internal static partial class AdvancedMathBlocks
         {
             MathBlockTypeRules.SameBinary(types, MathBlockValueKind.Vector);
             return MathBlockType.Boolean;
-        }, inputs => MathBlockValue.Boolean(function(inputs[0].AsVector(), inputs[1].AsVector())), [left, right], MathBlockValue.Boolean(expected), performanceIterations: 8);
+        }, inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count
+            ? MathBlockValue.Boolean(function(inputs[0].AsVector(), inputs[1].AsVector()))
+            : MathBlockValue.Invalid(MathBlockType.Boolean, "The inputs must have the same length."), [left, right], MathBlockValue.Boolean(expected), performanceIterations: 8);
     }
 }

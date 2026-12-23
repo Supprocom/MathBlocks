@@ -38,6 +38,13 @@ internal static class MathBlockGuard
             throw new ArgumentOutOfRangeException(parameter, "The number of values does not fit the other input.");
     }
 
+    // A second argument may be longer than the first one needs: the extra values are not read.
+    internal static void RequireAtLeast(int actual, int required, string parameter)
+    {
+        if (actual < required)
+            throw new ArgumentOutOfRangeException(parameter, "The argument has too few values.");
+    }
+
     internal static void RequireDimensionlessScalar(MathBlockType type)
     {
         MathBlockTypeRules.RequireKind(type, MathBlockValueKind.Scalar);

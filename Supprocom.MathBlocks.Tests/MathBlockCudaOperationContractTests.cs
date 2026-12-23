@@ -281,7 +281,7 @@ public sealed class MathBlockCudaOperationContractTests
             Enum.GetValues<MathBlockValueKind>().Order(),
             values.Keys.Order());
         Assert.Equal(
-            "392EC6788991AA87BCC3099513B68BCA7513AFDD1166A0E65267509F7A7B0D85",
+            "CD56559141CAF941B059191A93ECE04709E5A9E765D65B885B7F3422E35AABA0",
             MathBlockCudaValueCodec.SchemaFingerprint);
         Assert.DoesNotContain("\r", MathBlockCudaValueCodec.SchemaDefinition, StringComparison.Ordinal);
         Assert.Equal(64, MathBlockCudaValueCodec.SchemaFingerprint.Length);

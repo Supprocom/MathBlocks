@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Ties the published layout text (<see cref="MathBlockCudaValueCodec.SchemaDefinition"/>) to the bytes the codec really writes:
-/// the element widths the text names must equal the widths of <see cref="MathBlockCudaValueCodec.GetPayloadByteCount"/> and of
+/// the element widths the text names must equal the widths of <see cref="MathBlockCudaValueCodec.GetPayloadByteCount(MathBlockValueKind, int)"/> and of
 /// the bytes <see cref="MathBlockCudaValueCodec.WriteValue"/> produces for each value kind.
 /// </summary>
 public sealed partial class MathBlockCudaValueCodecLayoutTextTests
