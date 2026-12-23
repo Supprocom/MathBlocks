@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
@@ -9,7 +10,11 @@ namespace Supprocom.MathBlocks.Tests;
 internal sealed record MathBlockCudaHarnessResult(
     IReadOnlyDictionary<string, MathBlockValue> Outputs,
     IReadOnlyDictionary<string, long> NonConvergedEvaluations,
-    IReadOnlyList<int> NodesThatWrotePastTheirScratch);
+    IReadOnlyList<int> NodesThatWrotePastTheirScratch)
+{
+    /// <summary>Gets the time of the fastest launch of the kernel, from the launch to the end of the synchronisation.</summary>
+    internal TimeSpan KernelTime { get; init; }
+}
 
 /// <summary>
 /// Runs a program on the card with what a customer has: <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/>
@@ -67,18 +72,27 @@ internal static class MathBlockCudaHarness
     /// <param name="blockSize">The threads of the one block that runs the program.</param>
     /// <param name="scratchGuardBytes">Bytes of a fixed pattern right behind each node's planned scratch; the result names the nodes whose pattern changed.</param>
     /// <param name="scratchShortBytes">Bytes taken off the scratch size each operation's slot holds; the memory itself keeps the planned size.</param>
+    /// <param name="scratchPlanInputs">
+    /// Inputs whose plan gives the scratch size each operation's slot holds, and where its guard starts, in place of the plan of
+    /// <paramref name="inputs"/>: what a consumer does who keeps the plan of smaller inputs. Everything else is planned for <paramref name="inputs"/>.
+    /// </param>
+    /// <param name="launches">How often the kernel is launched on the same arena; <see cref="MathBlockCudaHarnessResult.KernelTime"/> is the fastest.</param>
     internal static MathBlockCudaHarnessResult Run(
         MathBlockProgram program,
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         MathBlockDomainOptions? domainOptions = null,
         int blockSize = MathBlockCudaDeviceModule.DispatcherBlockSize,
         int scratchGuardBytes = 0,
-        int scratchShortBytes = 0)
+        int scratchShortBytes = 0,
+        IReadOnlyDictionary<string, MathBlockValue>? scratchPlanInputs = null,
+        int launches = 1)
     {
         domainOptions ??= MathBlockDomainOptions.Default;
         var layout = Plan(program, inputs, domainOptions, blockSize, scratchGuardBytes);
+        if (scratchPlanInputs is not null)
+            layout = layout with { ScratchBytes = Plan(program, scratchPlanInputs, domainOptions, blockSize).ScratchBytes };
         var (module, function) = Load(domainOptions);
-        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, layout, module, function);
+        return Launch(program, inputs, domainOptions.Precision, blockSize, scratchGuardBytes, scratchShortBytes, launches, layout, module, function);
     }
 
     /// <summary>Where every slot, payload and scratch of a program lies in one arena, and the steps of the kernel. Needs no device.</summary>
@@ -206,6 +220,7 @@ internal static class MathBlockCudaHarness
         int blockSize,
         int scratchGuardBytes,
         int scratchShortBytes,
+        int launches,
         Layout layout,
         IntPtr module,
         IntPtr function)
@@ -244,15 +259,27 @@ internal static class MathBlockCudaHarness
             Marshal.WriteIntPtr(arguments, 0, slotsArgument);
             Marshal.WriteIntPtr(arguments, IntPtr.Size, stepsArgument);
             Marshal.WriteIntPtr(arguments, 2 * IntPtr.Size, countArgument);
-            Driver.Require(
-                Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
-                "cuLaunchKernel");
-            Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+            var fastest = TimeSpan.MaxValue;
+            for (var launch = 0; launch < launches; launch++)
+            {
+                var started = Stopwatch.GetTimestamp();
+                Driver.Require(
+                    Driver.cuLaunchKernel(function, 1, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+                    "cuLaunchKernel");
+                Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
+                var elapsed = Stopwatch.GetElapsedTime(started);
+                if (elapsed < fastest)
+                    fastest = elapsed;
+            }
+
             Driver.Require(Driver.cuMemcpyDtoH(host, arena, new UIntPtr((ulong)layout.DataBytes)), "cuMemcpyDtoH");
             return new MathBlockCudaHarnessResult(
                 Read(program, precision, layout, host),
                 ReadCounts(counts, checked((int)countBytes)),
-                DamagedGuards(layout, scratchGuardBytes, arena));
+                DamagedGuards(layout, scratchGuardBytes, arena))
+            {
+                KernelTime = fastest
+            };
         }
         finally
         {

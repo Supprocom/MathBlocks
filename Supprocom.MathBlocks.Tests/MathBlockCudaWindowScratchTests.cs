@@ -49,8 +49,8 @@ public sealed class MathBlockCudaWindowScratchTests
             : value.AsVector().Select(BitConverter.SingleToInt32Bits).ToArray();
     }
 
-    // The regression inputs of the operation, with every series made long and the window width set.
-    private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) Case(string identity)
+    // The regression inputs of the operation, with every series of the given length and the window width set.
+    internal static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) Case(string identity, int rows = Rows, int width = Width)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var sample = contract.RegressionCases[0].Inputs;
@@ -66,11 +66,11 @@ public sealed class MathBlockCudaWindowScratchTests
             var value = sample[index].Type.Kind switch
             {
                 MathBlockValueKind.Vector => MathBlockValue.Vector(
-                    Enumerable.Range(0, Rows).Select(_ => 0.25f + random.NextSingle()).ToArray(), sample[index].Type.Unit),
+                    Enumerable.Range(0, rows).Select(_ => 0.25f + random.NextSingle()).ToArray(), sample[index].Type.Unit),
                 // A presence flag is true in every row; a flag series of a source takes both values.
                 MathBlockValueKind.BooleanVector => MathBlockValue.BooleanVector(
-                    Enumerable.Range(0, Rows).Select(row => masked || row % 3 != 0).ToArray()),
-                _ => index == widthInput ? MathBlockValue.Scalar((float)Width, sample[index].Type.Unit) : sample[index]
+                    Enumerable.Range(0, rows).Select(row => masked || row % 3 != 0).ToArray()),
+                _ => index == widthInput ? MathBlockValue.Scalar((float)width, sample[index].Type.Unit) : sample[index]
             };
             var name = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"input{index}");
             inputs.Add(name, value);
