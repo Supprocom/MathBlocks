@@ -83,25 +83,15 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>Verifies one row per thread for every masked form, and that the rows per thread and scratch of the sources 0 to 58 are the earlier rules.</summary>
+    /// <summary>Verifies the scratch rules of the sources 0 to 58 are the earlier rules.</summary>
     [Fact]
-    public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
+    public void ScratchRulesOfTheUnmaskedFormsAreUnchanged()
     {
-        var rows = Catalog.GetMethod("RowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
-            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
-            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
-            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L])!);
             foreach (var width in new long[] { 1, 5, 34, 89 })
                 Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
-        }
-
-        for (var index = 0; index < Sources.Length; index++)
-        {
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, null])!);
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, 13L])!);
         }
     }
 
@@ -140,7 +130,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         return [.. pairs.OrderBy(pair => pair.Index)];
     }
 
-    // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
+    // The scratch rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
         44 or 47 or 48 => width,
@@ -151,15 +141,6 @@ public sealed class MathBlockWindowMaskedPlanTests
         55 or 56 or 57 or 58 => 236,
         _ => 0
     };
-
-    private static long EarlierRowsPerThread(int source, long? width)
-    {
-        if (source is not (47 or 48 or >= 53))
-            return 1;
-        if (width is not { } planned)
-            return 256;
-        return planned * 2 < 32 ? 32 : planned * 2;
-    }
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {

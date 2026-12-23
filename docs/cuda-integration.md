@@ -19,11 +19,7 @@ same checked shape, capacity, and scratch authority used by CUDA execution.
 
 A `PlanCUDA` plan is made for its prototype inputs: their shapes, the input values that set a size (such as a window width or a count) and the block size. Plan again
 before you launch with others, and allocate at least the planned `ScratchBytes`. A plan sizes its outputs from its
-prototype inputs, so plan with a prototype that covers the largest shapes you'll execute. A window operation's scratch is planned within
-`windowScratchBudgetBytes` (default 256 MiB) and `maximumWindowBlocks` (default 65,535), optional arguments of `PlanCUDA`;
-at least one block is always planned. Both defaults are the
-library's choice, not hardware limits. Results don't depend on them. A larger value can raise `ScratchBytes`, and
-`mathblocks_operation_dispatch`, which runs a window operation in one block, gains nothing from more than one block.
+prototype inputs, so plan with a prototype that covers the largest shapes you'll execute. The dispatcher runs a window operation in one block, and its `ScratchBytes` is the scratch of one block.
 
 ## Slot and value ABI
 

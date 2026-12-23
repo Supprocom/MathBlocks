@@ -7,11 +7,6 @@ internal static partial class MathBlockCudaPlanner
     // Why: a rolling quantile takes its values, its width and its probability.
     private const int QuantileInputCount = 3;
 
-    // The bounds of a window form's scratch: it is sized for at most this many blocks (one per block of rows) and for as many whole blocks as
-    // fit this many bytes, and always for at least one block.
-    private const int MaximumWindowScratchBlocks = 65_535;
-    private const long WindowScratchBytes = 256L * 1024 * 1024;
-
     // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
     // operation domain also makes.
     internal static int ResolveScratchBytesOrMarkInvalid(
@@ -278,10 +273,9 @@ internal static partial class MathBlockCudaPlanner
         return checked(2 * (1 << size));
     }
 
-    // A window kernel runs one row or one block of rows per thread (WindowCudaBlockCatalog.RowsPerThread). Each thread owns the scratch values
-    // of the planned width, so a block takes those values x the bytes of one number of the precision x the block size. The width is the exact
-    // width input (a prototype); without one, the series length bounds the width of the O(w) sources. The scratch is for the blocks the rows
-    // need, within MaximumWindowScratchBlocks and WindowScratchBytes, and for at least one block.
+    // The dispatcher runs a window operation in one block, so the plan is for one block. Each thread owns the scratch values of the
+    // planned width: those values x the bytes of one number of the precision x the block size. The width is the exact width input
+    // (a prototype); without one, the series length bounds the width of the O(w) sources.
     private static int ResolveWindowScratchBytes(
         MathBlockProgramNode node,
         MathBlockCudaPayloadLayout payloadLayout,
@@ -294,13 +288,11 @@ internal static partial class MathBlockCudaPlanner
         var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
         var rows = (long)payloadLayout.Capacities[node.Index];
         long width;
-        long? plannedWidth = null;
         if (payloadLayout.ExactValues[node.Inputs[ResolveWindowWidthInput(node)]] is { } widthValue &&
             widthValue.Type.Kind == MathBlockValueKind.Scalar)
         {
             var exact = widthValue.AsScalar();
             width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
-            plannedWidth = width;
         }
         else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
         {
@@ -310,10 +302,6 @@ internal static partial class MathBlockCudaPlanner
         {
             width = rows;
         }
-        var rowsPerThread = WindowCudaBlockCatalog.RowsPerThread(source, plannedWidth);
-        var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
-        var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
-        var rowBlocks = Math.Min(wantedBlocks, MaximumWindowScratchBlocks);
         var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width);
         if (perThread == 0L)
             return 0;
@@ -323,10 +311,7 @@ internal static partial class MathBlockCudaPlanner
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, blockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
         }
-        var blockBytes = perThread * elementBytes * blockSize;
-        var budgetBlocks = WindowScratchBytes / blockBytes;
-        var blocks = Math.Max(1L, Math.Min(budgetBlocks, rowBlocks));
-        return (int)(blockBytes * blocks);
+        return (int)(perThread * elementBytes * blockSize);
     }
 
     // The width follows the source inputs: second to last for a form (fill is last), last for a sibling. A masked form has the

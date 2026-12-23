@@ -45,7 +45,7 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(
             210,
             MathBlockCudaDeviceModule.Operations.Count(contract => contract.Family == MathBlockCudaOperationFamily.Window));
-        Assert.Equal(675, MathBlocksCUDAWorker.SupportedBlockIdentities.Count);
+        Assert.Equal(675, MathBlockCudaDeviceModule.Operations.Count);
         Assert.Equal(
             210,
             MathBlockCatalog.Standard.Operations.Count(operation =>
@@ -53,26 +53,25 @@ public sealed class MathBlockWindowCudaPlanTests
     }
 
     /// <summary>
-    /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w(w + 1), distance correlation, MAD and Spearman 2w, the
-    /// order statistics and geometric mean w, every other source none. The median and quantile threads each take a
-    /// block of max(2w, 32) rows, so their grid is smaller.
+    /// Verifies the plan is one block of 128 threads, each with the scratch of the planned width: Theil-Sen w(w - 1),
+    /// pseudomedian w(w + 1), distance correlation, MAD and Spearman 2w, the order statistics and geometric mean w,
+    /// every other source none.
     /// </summary>
     [Theory]
-    [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 266_993_664)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 232_685_568)]
-    [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
-    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
+    [InlineData("statistics.theil-sen-slope", 302_893, 96, 4_669_440)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 4_767_744)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 98_304)]
+    [InlineData("statistics.interquartile-range", 1_000, 17, 17_408)]
+    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 17_408)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
     [InlineData("vector.quantile", 1_000, 17, 8_704)]
-    [InlineData("vector.median", 302_893, 96, 638_976)]
-    [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
+    [InlineData("vector.median", 302_893, 96, 49_152)]
+    [InlineData("vector.geometric-mean", 1_000, 17, 8_704)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
-    [InlineData("statistics.kendall-tau-b", 302_893, 96, 232_685_568)]
+    [InlineData("statistics.kendall-tau-b", 302_893, 96, 98_304)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,
@@ -96,13 +95,13 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the window-accurate plans give each thread one exact accumulator (59 words) for the sum and mean
-    /// and two for the variances and deviations, whatever the width, with one thread per block of max(2w, 32) rows.
+    /// and two for the variances and deviations, whatever the width, for the one block of the dispatcher.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 13 * 128 * 59 * 8)]
-    [InlineData("mean", 302_893, 2, 74 * 128 * 59 * 8)]
-    [InlineData("population-variance", 302_893, 96, 13 * 128 * 118 * 8)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 70 * 128 * 118 * 8)]
+    [InlineData("sum", 302_893, 96, 128 * 59 * 8)]
+    [InlineData("mean", 302_893, 2, 128 * 59 * 8)]
+    [InlineData("population-variance", 302_893, 96, 128 * 118 * 8)]
+    [InlineData("sample-standard-deviation", 302_893, 17, 128 * 118 * 8)]
     [InlineData("sample-variance", 6, 3, 128 * 118 * 8)]
     public void WindowAccurateCUDAPlanGivesEachThreadAConstantAccumulatorScratch(
         string name,

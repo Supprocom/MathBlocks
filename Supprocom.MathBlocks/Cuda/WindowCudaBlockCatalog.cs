@@ -11,10 +11,6 @@ namespace Supprocom.MathBlocks.Cuda;
 // 58 is unchanged.
 internal static class WindowCudaBlockCatalog
 {
-    // Each thread's scratch slice is planned so that every slice of the grid fits this budget.
-    internal const long ScratchBudgetBytes = 256L * 1024 * 1024;
-    internal const int MaximumGridX = 65_535;
-
     // The source number of the first window-masked form (opcode 118); the masked index is the source number minus this.
     // UGG override: UGG7001
     // Why: the source number of the first masked form in the generated device table.
@@ -281,24 +277,6 @@ internal static class WindowCudaBlockCatalog
         }
 
         return low;
-    }
-
-    // Rows each thread evaluates. The median, the quantile and the window-accurate sources slide their state over a
-    // block of consecutive rows after adding the width - 1 rows before it, so a block of twice the width (at least
-    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. The
-    // other sources evaluate one row per thread. The block size changes only the speed: every row's bits are those
-    // of the sequential pass.
-    internal static long RowsPerThread(int source, long? width)
-    {
-        if (source >= FirstMaskedSource)
-            return 1;
-        if (source is not (Median or Quantile or >= AccurateSum))
-            return 1;
-        if (width is not { } planned)
-            return 256;
-        // UGG override: UGG7001
-        // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
-        return planned * 2 < 32 ? 32 : planned * 2;
     }
 
     // Theil-Sen and the pseudomedian need w^2 scratch per thread, so their plan needs the width itself rather
