@@ -44,7 +44,7 @@ internal sealed class MathBlockWindowForm
     // The call-local copy of the inputs that the kernels read as a list, kept per thread and cleared after each call, so
     // the span path does not allocate an array of the inputs.
     [ThreadStatic]
-    private static MathBlockValue[][]? listBuffers;
+    private static MathBlockValue[]?[]? listBuffers;
 
     // Computes the rows of the form (or of its validity sibling) into a caller-owned span, with the kernel's own row code,
     // so the rows are those of EvaluateForm and EvaluateValidity.
@@ -63,13 +63,11 @@ internal sealed class MathBlockWindowForm
         // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var list = listBuffers ??= new MathBlockValue[CachedArities][];
+        var list = listBuffers ??= new MathBlockValue[]?[CachedArities];
         MathBlockValue[] buffer;
         if (inputs.Length < list.Length && list[inputs.Length] is { } cached)
         {
-            // UGG override: UGG4003
-            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
-            list[inputs.Length] = null!;
+            list[inputs.Length] = null;
             buffer = cached;
         }
         else
@@ -214,17 +212,15 @@ internal sealed class MathBlockWindowForm
         ResolveSourceType(sourceTypes, out _).Unit;
 
     [ThreadStatic]
-    private static MathBlockType[][]? sourceTypeBuffers;
+    private static MathBlockType[]?[]? sourceTypeBuffers;
 
     private MathBlockType ResolveSourceType(IReadOnlyList<MathBlockType> types, out int rows)
     {
-        var buffers = sourceTypeBuffers ??= new MathBlockType[CachedArities][];
+        var buffers = sourceTypeBuffers ??= new MathBlockType[]?[CachedArities];
         MathBlockType[] sourceTypes;
         if (source.Arity < buffers.Length && buffers[source.Arity] is { } cached)
         {
-            // UGG override: UGG4003
-            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
-            buffers[source.Arity] = null!;
+            buffers[source.Arity] = null;
             sourceTypes = cached;
         }
         else

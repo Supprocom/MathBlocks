@@ -71,16 +71,12 @@ public sealed class MathBlockProgram
             var result = MathBlockCausality.NotSeries;
             for (var index = 0; index < nodes.Length; index++)
             {
-                var operation = nodes[index].Operation;
-                // UGG override: UGG3105
-                // Why: an input or constant node has no operation and so no causality to add.
-                if (operation is null)
-                    continue;
-                var kind = operation.Causality.Kind;
-                if (kind == MathBlockCausality.NotSeries)
-                    continue;
-                if (result == MathBlockCausality.NotSeries || kind > result)
+                // An input or constant node has no operation and so no causality to add.
+                if (nodes[index].Operation is { Causality.Kind: var kind } && kind != MathBlockCausality.NotSeries &&
+                    (result == MathBlockCausality.NotSeries || kind > result))
+                {
                     result = kind;
+                }
             }
             return result;
         }

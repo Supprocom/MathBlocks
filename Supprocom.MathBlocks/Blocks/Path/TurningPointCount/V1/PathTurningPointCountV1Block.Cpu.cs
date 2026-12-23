@@ -18,13 +18,12 @@ public static partial class MathBlockPath
         for (var index = 1; index < values.Length; index++)
         {
             var direction = Math.Sign(values[index] - values[index - 1]);
-            // UGG override: UGG3105
-            // Why: two equal neighbours have no direction; the definition of a turning point passes over them.
-            if (direction == 0)
-                continue;
-            if (previousDirection != 0 && direction != previousDirection)
-                count++;
-            previousDirection = direction;
+            if (direction != 0)
+            {
+                if (previousDirection != 0 && direction != previousDirection)
+                    count++;
+                previousDirection = direction;
+            }
         }
 
         return count;

@@ -16,21 +16,20 @@ public static partial class MathBlockTransport
         for (var mask = 0; mask < stateCount; mask++)
         {
             var row = Math.PopulationCount((uint)mask);
-            // UGG override: UGG3105
-            // Why: a full mask has no next row, and a partial cost that is not finite cannot start an assignment with a finite total.
-            if (row >= size || !Math.IsFinite(values[mask]))
-                continue;
-            for (var column = 0; column < size; column++)
+            if (row < size && Math.IsFinite(values[mask]))
             {
-                if ((mask & (1 << column)) != 0)
-                    continue;
-                var next = mask | (1 << column);
-                var candidate = values[mask] + cost[row, column];
-                if (candidate >= values[next])
-                    continue;
-                values[next] = candidate;
-                previousMask[next] = mask;
-                chosenColumn[next] = column;
+                for (var column = 0; column < size; column++)
+                {
+                    if ((mask & (1 << column)) != 0)
+                        continue;
+                    var next = mask | (1 << column);
+                    var candidate = values[mask] + cost[row, column];
+                    if (candidate >= values[next])
+                        continue;
+                    values[next] = candidate;
+                    previousMask[next] = mask;
+                    chosenColumn[next] = column;
+                }
             }
         }
 

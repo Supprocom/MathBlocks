@@ -170,29 +170,28 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             MathBlockPrecisionSupport.RequireValues(inputs.Values, Precision);
             foreach (var node in program.PlanNodes)
             {
-                // UGG override: UGG3002
-                // Why: only input nodes take a value from the caller.
-                if (node.Kind != MathBlockProgramNodeKind.Input)
-                    continue;
-                if (!inputs.TryGetValue(node.RequiredName, out var value))
-                    throw new KeyNotFoundException($"Program input '{node.Name}' is missing.");
-                if (!node.Type.Accepts(value.Type))
+                if (node.Kind == MathBlockProgramNodeKind.Input)
                 {
-                    throw new InvalidOperationException(
-                        $"Program input '{node.Name}' requires '{node.Type}', but received '{value.Type}'.");
+                    if (!inputs.TryGetValue(node.RequiredName, out var value))
+                        throw new KeyNotFoundException($"Program input '{node.Name}' is missing.");
+                    if (!node.Type.Accepts(value.Type))
+                    {
+                        throw new InvalidOperationException(
+                            $"Program input '{node.Name}' requires '{node.Type}', but received '{value.Type}'.");
+                    }
+                    var payloadPointer = payloadOffsets[node.Index] < 0
+                        ? 0ul
+                        : checked(deviceArena + (ulong)payloadOffsets[node.Index]);
+                    MathBlockCudaValueCodec.WriteValue(
+                        uploadArena,
+                        slotOffsets[node.Index],
+                        payloadOffsets[node.Index],
+                        payloadPointer,
+                        0ul,
+                        payloadCapacities[node.Index],
+                        value);
+                    HostInputWriteCount++;
                 }
-                var payloadPointer = payloadOffsets[node.Index] < 0
-                    ? 0ul
-                    : checked(deviceArena + (ulong)payloadOffsets[node.Index]);
-                MathBlockCudaValueCodec.WriteValue(
-                    uploadArena,
-                    slotOffsets[node.Index],
-                    payloadOffsets[node.Index],
-                    payloadPointer,
-                    0ul,
-                    payloadCapacities[node.Index],
-                    value);
-                HostInputWriteCount++;
             }
             inputsUploaded = true;
         }

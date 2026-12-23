@@ -261,7 +261,7 @@ public sealed class MathBlockCudaOperationContract
     // One type array per input count and thread, refilled on every call, so resolving the output type allocates nothing.
     // Input counts beyond the table are rare enough to allocate.
     [ThreadStatic]
-    private static MathBlockType[][]? typeBuffers;
+    private static MathBlockType[]?[]? typeBuffers;
 
     [ThreadStatic]
     private static MathBlockDomainContext? spanContext;
@@ -299,13 +299,11 @@ public sealed class MathBlockCudaOperationContract
                 return resolved;
         }
 
-        var buffers = typeBuffers ??= new MathBlockType[StackedTypes][];
+        var buffers = typeBuffers ??= new MathBlockType[]?[StackedTypes];
         MathBlockType[] types;
         if (inputs.Length < buffers.Length && buffers[inputs.Length] is { } cached)
         {
-            // UGG override: UGG4003
-            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
-            buffers[inputs.Length] = null!;
+            buffers[inputs.Length] = null;
             types = cached;
         }
         else

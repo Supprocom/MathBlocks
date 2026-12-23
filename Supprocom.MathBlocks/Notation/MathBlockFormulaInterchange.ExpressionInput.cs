@@ -2048,10 +2048,6 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
 
         public void ShiftLeft(int bits)
         {
-            // UGG override: UGG3105
-            // Why: shifting zero, or by nothing, changes no digit.
-            if (_length == 0 || bits == 0)
-                return;
             var words = bits / 32;
             var rest = bits % 32;
             var length = _length + words + 1;

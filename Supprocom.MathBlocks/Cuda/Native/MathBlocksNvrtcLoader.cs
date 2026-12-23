@@ -172,28 +172,20 @@ internal static class MathBlocksNvrtcLoader
     {
         if (OperatingSystem.IsWindows() || !NativeLibrary.TryGetExport(handle, "nvrtcVersion", out var export))
             return candidate;
-        try
+        var address = unchecked((ulong)export.ToInt64());
+        foreach (var line in File.ReadLines("/proc/self/maps"))
         {
-            var address = unchecked((ulong)export.ToInt64());
-            foreach (var line in File.ReadLines("/proc/self/maps"))
+            var fields = line.Split(' ', MapsFieldCount, StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length < MapsFieldCount)
+                continue;
+            var range = fields[0].Split('-');
+            if (range.Length == MapsRangeEnds &&
+                ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
+                ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
+                address >= start && address < end)
             {
-                var fields = line.Split(' ', MapsFieldCount, StringSplitOptions.RemoveEmptyEntries);
-                if (fields.Length < MapsFieldCount)
-                    continue;
-                var range = fields[0].Split('-');
-                if (range.Length == MapsRangeEnds &&
-                    ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
-                    ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
-                    address >= start && address < end)
-                {
-                    return fields[5].Trim();
-                }
+                return fields[5].Trim();
             }
-        }
-        // UGG override: UGG3106
-        // Why: the library stays named by the path it was loaded from; the memory map only refines it.
-        catch (IOException)
-        {
         }
         return candidate;
     }

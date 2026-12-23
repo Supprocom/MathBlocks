@@ -309,14 +309,13 @@ public readonly struct MathBlockValue
     // Why: the tolerance a comparison uses when the caller states none; every caller can pass its own.
     public bool ApproximatelyEquals(MathBlockValue other, float tolerance = 2e-6f)
     {
-        // UGG override: UGG3105
-        // Why: the answer false is the record: the two values differ.
-        if (Type != other.Type || IsValid != other.IsValid || Precision != other.Precision)
-            return false;
-        if (!IsValid)
-            return true;
-        if (Precision == MathBlockPrecision.Double)
-            return DoubleNear(other, tolerance);
+        // Values of another type, validity or precision differ; two invalid values of one type are equal.
+        return Type == other.Type && IsValid == other.IsValid && Precision == other.Precision &&
+               (!IsValid || (Precision == MathBlockPrecision.Double ? DoubleNear(other, tolerance) : SingleNear(other, tolerance)));
+    }
+
+    private bool SingleNear(MathBlockValue other, float tolerance)
+    {
         return Type.Kind switch
         {
             MathBlockValueKind.Scalar => Near(scalar, other.scalar, tolerance),
