@@ -122,11 +122,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(4, byValue.Count);
-        Assert.Equal(8, byValue[4_194_303]);
-        Assert.Equal(10, byValue[2_097_151]);
+        Assert.Equal(5, byValue.Count);
+        // A value per thread and width: geometric mean, pseudomedian, raw moment, power variation and the four entropies.
+        Assert.Equal(16, byValue[4_194_303]);
+        Assert.Equal(4, byValue[2_097_151]);
         Assert.Equal(2, byValue[2_048]);
-        Assert.Equal(98, byValue[int.MaxValue]);
+        // The order statistics: a thread's share of its block's sorted group.
+        Assert.Equal(8, byValue[17_158_387]);
+        Assert.Equal(88, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
@@ -139,7 +142,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
 
     /// <summary>
     /// Verifies each of the 92 masked window forms has a width record at the default block size, derived from its scratch (the source's
-    /// scratch plus the gather, linear in the width), so the largest width is floor(4,194,303 / scratch values per row).
+    /// scratch plus the gather, linear in the width), so the largest width is floor(4,194,303 / scratch values per row). The order statistics
+    /// gather nothing: their masked forms have the width record of the unmasked form.
     /// </summary>
     [Fact]
     public void MaskedWindowWidthRecordsFollowTheirScratch()
@@ -155,8 +159,11 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         const long limitValues = int.MaxValue / (4L * 128L);
         for (var index = 0; index < 46; index++)
         {
-            var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
-            var expected = limitValues / perRow;
+            var source = MathBlockWindowMaskedTestSupport.Sources[index];
+            var expected = source is "vector.median" or "vector.quantile" or "statistics.interquartile-range" or
+                "statistics.median-absolute-deviation"
+                ? 17_158_387L
+                : limitValues / (long)scratch.Invoke(null, [59 + index, 1L])!;
             Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
             Assert.Equal(expected, Width(widths, $"window-masked-valid.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
         }

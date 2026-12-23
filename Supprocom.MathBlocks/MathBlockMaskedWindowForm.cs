@@ -10,6 +10,8 @@ namespace Supprocom.MathBlocks;
 // gathered slot. All other sources see the gathered values as a shorter, contiguous series.
 // The four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) do not gather: they slide a
 // monotone deque over the present slots (MathBlockMaskedExtreme), with the bits of the gather path on every row.
+// Median, quantile, interquartile range and median absolute deviation do not gather either: the present values enter and
+// leave the set of ranks of the unmasked rows (MathBlockOrderRows), with the bits of the gather path on every row.
 internal sealed class MathBlockMaskedWindowForm
 {
     private readonly MathBlockWindowForm lifted;
@@ -17,6 +19,8 @@ internal sealed class MathBlockMaskedWindowForm
     private readonly bool mapsIndex;
     private readonly bool slides;
     private readonly bool slidesMaximum;
+    // The MathBlockOrderStatistic kind of an order-statistic source, -1 for the others.
+    private readonly int orderKind;
 
     internal MathBlockMaskedWindowForm(MathBlockWindowForm lifted)
     {
@@ -37,6 +41,13 @@ internal sealed class MathBlockMaskedWindowForm
             string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) || mapsIndex;
         slidesMaximum = string.Equals(lifted.Source.Identifier, "vector.maximum", StringComparison.Ordinal) ||
             string.Equals(lifted.Source.Identifier, "vector.arg-maximum", StringComparison.Ordinal);
+        orderKind = lifted.Source.Identifier switch
+        {
+            "vector.median" or "vector.quantile" => MathBlockOrderStatistic.Quantile,
+            "statistics.interquartile-range" => MathBlockOrderStatistic.InterquartileRange,
+            "statistics.median-absolute-deviation" => MathBlockOrderStatistic.MedianAbsoluteDeviation,
+            _ => -1
+        };
         FormTypeResolver = ResolveFormType;
         ValidityTypeResolver = ResolveValidityType;
     }
@@ -161,6 +172,16 @@ internal sealed class MathBlockMaskedWindowForm
 
         if (slides)
             RunSlidingInto(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, validityForm, output);
+        else if (orderKind >= 0)
+        {
+            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
+            RunOrder(
+                inputs[0].AsVector().Span, presenceInts.AsSpan(0, count),
+                lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill,
+                validityForm ? default : output[..count], rowValid);
+            for (var row = 0; row < rowValid.Length; row++)
+                output[row] = rowValid[row] ? 1f : 0f;
+        }
         else
             RunGatherInto(inputs, presenceInts, count, width, maxMissing, fill, validityForm, output);
 
@@ -568,6 +589,10 @@ internal sealed class MathBlockMaskedWindowForm
         var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().Span);
         if (slide && slides)
             RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
+        else if (slide && orderKind >= 0)
+            RunOrder(
+                inputs[0].AsVector().Span, presenceInts,
+                lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill, values, valid);
         else
             RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
     }
@@ -673,6 +698,27 @@ internal sealed class MathBlockMaskedWindowForm
             if (values is not null)
                 values[end] = computed ? value : fill;
         }
+    }
+
+    // The order statistics over the present slots (MathBlockOrderRows). Only vector.quantile has a parameter; a probability
+    // outside [0, 1] makes every row invalid, as for the source.
+    private void RunOrder(
+        ReadOnlySpan<float> series,
+        ReadOnlySpan<int> presence,
+        float probability,
+        int width,
+        int maxMissing,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
+        if (probability is not (>= 0f and <= MathBlockBounds.UnitMaximum))
+        {
+            MathBlockWindowSliceKernel.FillPrefix(presence.Length, fill, values, valid);
+            return;
+        }
+
+        MathBlockOrderRows.MaskedWindow(orderKind, series, presence, width, maxMissing, probability, fill, values, valid);
     }
 
     // The extreme kernel over the present slots: one pass of the shared sliding core.
