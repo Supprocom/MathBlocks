@@ -318,15 +318,22 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             var value = sample[index];
             if (value.Type.Kind == MathBlockValueKind.Vector)
                 result[index] = MathBlockValue.Vector(
-                    distribution ? Distribution(label, width, count, random) : Series(label, count, random), value.Type.Unit);
+                    distribution ? Distribution(label, width, count, masked, random) : Series(label, count, random), value.Type.Unit);
             else if (value.Type.Kind == MathBlockValueKind.BooleanVector)
+                // Flags and, in the masked forms, the presence: a third of the rows are false, the absent ones. A distribution
+                // series holds its zeros there, so that the present values of a window still sum to one.
                 result[index] = MathBlockValue.BooleanVector(
-                    Enumerable.Range(0, count).Select(row => index == 0 ? random.Next(3) != 0 : row % 37 != 5).ToArray());
+                    Enumerable.Range(0, count)
+                        .Select(row => distribution && masked ? !IsAbsentCell(row % width) : random.Next(3) != 0)
+                        .ToArray());
             else
                 result[index] = value;
         }
 
         result[widthIndex] = MathBlockValue.Scalar(width);
+        // Every row with a present last slot is computed.
+        if (masked)
+            result[widthIndex + 1] = MathBlockValue.Scalar(width - 1);
         return result;
     }
 
@@ -360,8 +367,10 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
         return values;
     }
 
-    // A series with the period of the width whose every window is a distribution.
-    private static float[] Distribution(string label, int width, int count, Random random)
+    private static bool IsAbsentCell(int cell) => cell % 3 == 2;
+
+    // A series with the period of the width whose every window is a distribution; for a masked form the absent cells are 0.
+    private static float[] Distribution(string label, int width, int count, bool masked, Random random)
     {
         var cell = new float[width];
         var total = 0.0;
@@ -378,6 +387,8 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
                 "subnormal" => index % 2 == 0 ? 1f : 0f,
                 _ => index == 0 ? 1f : 0f
             };
+            if (masked && IsAbsentCell(index))
+                cell[index] = 0f;
             total += cell[index];
         }
 

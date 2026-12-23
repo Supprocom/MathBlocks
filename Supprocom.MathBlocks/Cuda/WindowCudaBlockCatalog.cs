@@ -41,6 +41,9 @@ internal static class WindowCudaBlockCatalog
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
     private const int LongestTrueRun = 25;
+    private const int CentralMoment = 1;
+    private const int MaximumRelativeDecline = 27;
+    private const int GiniImpurity = 38;
     private const int RawMoment = 16;
     private const int PowerVariation = 28;
     private const int ShannonEntropy = 35;
@@ -219,7 +222,7 @@ internal static class WindowCudaBlockCatalog
     {
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
-        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or BinaryShannonEntropy => width,
+        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         _ => SourceScratch(source, width)
     };
 
@@ -246,7 +249,7 @@ internal static class WindowCudaBlockCatalog
         return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
     }
 
-    // The scratch of the per-window function of a source, which the masked forms run on their gathered values.
+    // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width) => source switch
     {
         GeometricMean or Median or Quantile => width,
@@ -274,6 +277,12 @@ internal static class WindowCudaBlockCatalog
     internal static long MaskedScratchDoubles(int maskedIndex, long width)
     {
         var source = MaskedSources[maskedIndex];
+        // The term sources keep a term per row instead of a gather; central moment and maximum relative decline walk the window.
+        if (source is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or
+            GiniImpurity or BinaryShannonEntropy)
+            return width;
+        if (source is CentralMoment or MaximumRelativeDecline)
+            return 0;
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
         return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
