@@ -73,6 +73,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
     [InlineData("statistics.kendall-tau-b", 302_893, 96, 3_637_248)]
+    [InlineData("path.recurrence-rate", 302_893, 96, 1_212_416)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,
@@ -93,6 +94,33 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(MathBlockValueKind.BooleanVector, siblingPlan.OutputType.Kind);
         Assert.Equal(count, siblingPlan.OutputRows);
     }
+
+    /// <summary>
+    /// Verifies the plan and the kernel give the pair counts the same scratch per thread: two buffers of 64-bit numbers, three
+    /// counts for Kendall tau-b (48 bytes) and one for the recurrence rate (16 bytes).
+    /// </summary>
+    [Theory]
+    [InlineData("statistics.kendall-tau-b", 4, 48)]
+    [InlineData("path.recurrence-rate", 30, 16)]
+    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, int number, int bytesPerThread)
+    {
+        // 128 rows at width 17 are one block of 128 threads.
+        var series = CreateSourceInputs(source, 128, 17, 11);
+        var plan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1")
+            .PlanCUDA(FormInputs(series, 17, FillFor(source, series)));
+        var kernel = File.ReadAllText(Path.Combine(
+            Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"))
+            .ReplaceLineEndings("\n");
+        var rule = kernel.IndexOf("static long mathblocks_window_scratch_count(", StringComparison.Ordinal);
+        var label = $"case {number}:\n                return ";
+        var start = kernel.IndexOf(label, rule, StringComparison.Ordinal) + label.Length;
+        var values = int.Parse(kernel[start..kernel.IndexOf(';', start)], System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(128 * bytesPerThread, plan.ScratchBytes);
+        Assert.Equal(bytesPerThread, values * sizeof(float));
+    }
+
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
     /// Verifies the window-accurate plans give each thread one exact accumulator (59 words) for the sum and mean
