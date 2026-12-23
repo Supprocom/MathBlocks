@@ -185,6 +185,26 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>vector.slice: an empty vector, a slice of no elements of a filled one, and a start or a count that does not fit.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void VectorSliceAgreesOnEmptyAndUnfittingSlices()
+    {
+        var failures = new List<string>();
+        (int Length, float Start, float Count)[] cases =
+        [
+            (0, 0f, 0f), (4, 0f, 0f), (4, 2f, 0f), (4, 4f, 0f), (4, 1f, 2f),
+            (0, 0f, 1f), (0, 1f, 0f), (4, 5f, 0f), (4, 2f, 3f), (4, -1f, 1f), (4, 1f, -1f), (4, 0.5f, 1f), (4, 1f, 1.5f)
+        ];
+        foreach (var (length, start, count) in cases)
+        {
+            var values = MathBlockValue.Vector(Enumerable.Range(0, length).Select(position => (float)(position + 1)));
+            Check("vector.slice@1", [values, MathBlockValue.Scalar(start), MathBlockValue.Scalar(count)], failures);
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     /// <summary>A matrix without rows has one maximal minor, the determinant of the empty matrix.</summary>
     [Theory]
     [InlineData(0)]
