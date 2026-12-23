@@ -1084,9 +1084,10 @@ internal static unsafe class WindowModule
         float fill,
         bool sibling,
         float* result,
-        CudaInt32* boolean_result,
-        long* scratch)
+        CudaInt32* boolean_result)
     {
+        // The accumulators are the thread's own memory, which the device interleaves across threads.
+        long* scratch = stackalloc long[118];
         bool variance = source >= 55;
         bool sample = source == 56 || source == 58;
         bool deviation = source >= 57;
@@ -1842,8 +1843,7 @@ internal static unsafe class WindowModule
                 fill,
                 sibling,
                 result,
-                boolean_result,
-                (long*)scratch);
+                boolean_result);
             mathblocks_window_clear_owned(a, (int)first_row, (int)last_row, output);
             return;
         }
