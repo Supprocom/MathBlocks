@@ -182,9 +182,9 @@ public static partial class MathBlockLinearAlgebra
         MathBlockMatrix right,
         Func<float, float, float> function)
     {
-        MathBlockGuard.RequireSameShape(left, right, nameof(right));
         var leftValues = left.ToArray();
         var rightValues = right.ToArray();
+        MathBlockGuard.RequireAtLeast(rightValues.Length, leftValues.Length, nameof(right));
         for (var index = 0; index < leftValues.Length; index++)
             leftValues[index] = function(leftValues[index], rightValues[index]);
         return new MathBlockMatrix(left.Rows, left.Columns, leftValues, true);
@@ -237,12 +237,17 @@ internal static partial class MatrixMathBlocks
         string identifier,
         Func<MathBlockMatrix, MathBlockMatrix, MathBlockMatrix> function,
         MathBlockMatrix expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver,
+        bool sameShape = true) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
         inputs =>
         {
+            var left = inputs[0].AsMatrix();
+            var right = inputs[1].AsMatrix();
+            if (sameShape && (left.Rows != right.Rows || left.Columns != right.Columns))
+                return MathBlockOperationFactory.Invalid(resolver, inputs, "The matrices must have the same shape.");
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Matrix(function(inputs[0].AsMatrix(), inputs[1].AsMatrix()), type.Unit);
+            return MathBlockValue.Matrix(function(left, right), type.Unit);
         },
         [matrixA, matrixB], MathBlockValue.Matrix(expected), 3e-5f, 8);
 

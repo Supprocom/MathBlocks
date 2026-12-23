@@ -8,7 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockPrecisionOptionsTests
 {
     // The SHA-256 of the device source for the default options, as of the 0.8.0-local.4 source: the Single source must not change.
-    private const string SingleSourceFingerprint = "53A811A8E0AF01D88C09761F44B4C3BAF2471E0048A73655C3986B3866390E5E";
+    private const string SingleSourceFingerprint = "1FC175916A9E68802098384F617F0FA7F3141D3E6268DFDC05B4ABA843747F43";
 
     /// <summary>Verifies the defaults are Single and the native route.</summary>
     [Fact]

@@ -184,6 +184,26 @@ public sealed class EmptyInputPairsTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    /// <summary>vector.slice: an empty vector, a slice of no elements of a filled one, and a start or a count that does not fit.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void VectorSliceAgreesOnEmptyAndUnfittingSlices()
+    {
+        var failures = new List<string>();
+        (int Length, float Start, float Count)[] cases =
+        [
+            (0, 0f, 0f), (4, 0f, 0f), (4, 2f, 0f), (4, 4f, 0f), (4, 1f, 2f),
+            (0, 0f, 1f), (0, 1f, 0f), (4, 5f, 0f), (4, 2f, 3f), (4, -1f, 1f), (4, 1f, -1f), (4, 0.5f, 1f), (4, 1f, 1.5f)
+        ];
+        foreach (var (length, start, count) in cases)
+        {
+            var values = MathBlockValue.Vector(Enumerable.Range(0, length).Select(position => (float)(position + 1)));
+            Check("vector.slice@1", [values, MathBlockValue.Scalar(start), MathBlockValue.Scalar(count)], failures);
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     /// <summary>A matrix without rows has one maximal minor, the determinant of the empty matrix.</summary>
     [Theory]
     [InlineData(0)]
@@ -192,10 +212,9 @@ public sealed class EmptyInputPairsTests
     public void TheMaximalMinorOfAMatrixWithoutRowsIsOne(int columns)
     {
         var failures = new List<string>();
-        var actual = Check("matrix.maximal-minors@1", [Matrix(0, columns)], failures);
+        var actual = Required("matrix.maximal-minors@1", [Matrix(0, columns)], failures);
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-        Assert.NotNull(actual);
         Assert.True(actual.IsValid);
         Assert.Equal([1f], actual.AsVector().ToArray());
     }
@@ -206,10 +225,9 @@ public sealed class EmptyInputPairsTests
     public void TheChoquetIntegralOfNoValuesIsZero()
     {
         var failures = new List<string>();
-        var actual = Check("capacity.choquet-integral@1", [MathBlockValue.Vector([]), MathBlockValue.Vector([0f])], failures);
+        var actual = Required("capacity.choquet-integral@1", [MathBlockValue.Vector([]), MathBlockValue.Vector([0f])], failures);
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-        Assert.NotNull(actual);
         Assert.True(actual.IsValid);
         Assert.Equal(0f, actual.AsScalar());
     }
@@ -245,6 +263,14 @@ public sealed class EmptyInputPairsTests
         var values = Enumerable.Range(0, length).Select(position => (float)(position + 1) + (position * 0.5f));
         // Strictly decreasing values for the shape test (a completely monotone sequence), positive for the weights and the paths.
         return MathBlockValue.Vector(string.Equals(identity, "shape.is-completely-monotone@1", StringComparison.Ordinal) ? values.Reverse() : values, template.Type.Unit);
+    }
+
+    // The CUDA result of a pair that has one; the test fails with the operation's name where there is none.
+    private static MathBlockValue Required(string identity, MathBlockValue[] values, List<string> failures)
+    {
+        var actual = Check(identity, values, failures);
+        Assert.True(actual.HasValue, $"{identity}: no CUDA result. {string.Join(Environment.NewLine, failures)}");
+        return actual.Value;
     }
 
     // The registered block as a program on CoreCLR against the same program on CUDA. Returns what CUDA gave.
@@ -300,8 +326,8 @@ public sealed class EmptyInputPairsTests
             return null;
         }
 
-        if (expected is not null && (expected.IsValid != actual.IsValid || (expected.IsValid && !Same(expected, actual))))
-            failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");
+        if (expected is not null && (expected.Value.IsValid != actual.IsValid || (expected.Value.IsValid && !Same(expected.Value, actual))))
+            failures.Add($"{label}: CoreCLR {Describe(expected.Value)}; CUDA {Describe(actual)}");
 
         return actual;
     }

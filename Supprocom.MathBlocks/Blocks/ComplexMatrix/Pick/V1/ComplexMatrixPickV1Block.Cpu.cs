@@ -8,7 +8,7 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(values);
-        MathBlockGuard.RequireCount(values.Count, nodes.Count, nameof(values));
+        MathBlockGuard.RequireAtLeast(values.Count, nodes.Count, nameof(values));
         var result = new Complex[nodes.Count * nodes.Count];
         for (var row = 0; row < nodes.Count; row++)
             for (var column = 0; column < nodes.Count; column++)
