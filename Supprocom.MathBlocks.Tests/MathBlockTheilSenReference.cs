@@ -4,7 +4,7 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The exact reference of window.statistics.theil-sen-slope: every pair of one window, the values as whole numbers of the
-/// window's grid 2^(E - 51), the slopes compared as fractions, and the median's slopes rounded to float once.
+/// window's grid 2^(E - 51), each slope its exact quotient rounded once to float, and the median of those.
 /// </summary>
 internal static class MathBlockTheilSenReference
 {
@@ -12,7 +12,7 @@ internal static class MathBlockTheilSenReference
     {
         var (onX, exponentX) = Grid(x);
         var (onY, exponentY) = Grid(y);
-        var slopes = new List<(long Rise, long Run)>();
+        var slopes = new List<float>();
         for (var first = 0; first < onX.Length; first++)
         {
             for (var second = first + 1; second < onX.Length; second++)
@@ -20,16 +20,18 @@ internal static class MathBlockTheilSenReference
                 var run = onX[second] - onX[first];
                 var rise = onY[second] - onY[first];
                 if (run != 0)
-                    slopes.Add(run > 0 ? (rise, run) : (-rise, -run));
+                    slopes.Add(Nearest(run > 0 ? (rise, run) : (-rise, -run), exponentY - exponentX) + 0f);
             }
         }
 
         if (slopes.Count == 0)
             return (false, 0f);
-        slopes.Sort((left, right) => ((BigInteger)left.Rise * right.Run).CompareTo((BigInteger)right.Rise * left.Run));
-        var lower = Nearest(slopes[(slopes.Count - 1) / 2], exponentY - exponentX);
-        var upper = Nearest(slopes[slopes.Count / 2], exponentY - exponentX);
-        var median = (slopes.Count & 1) != 0 ? lower : (lower * 0.5f) + (upper * 0.5f);
+        if (!slopes.TrueForAll(float.IsFinite))
+            return (false, 0f);
+        slopes.Sort();
+        var lower = slopes[(slopes.Count - 1) / 2];
+        var upper = slopes[slopes.Count / 2];
+        var median = (slopes.Count & 1) != 0 ? lower : (lower * 0.5f) + (upper * 0.5f) + 0f;
         return (float.IsFinite(median), median);
     }
 

@@ -1,28 +1,36 @@
 namespace Supprocom.MathBlocks;
 
 // The Theil-Sen slope of trailing windows, the one route of CoreCLR and the device (window.statistics.theil-sen-slope and its
-// masked forms): the exact median of the pair slopes (y[j] - y[i]) / (x[j] - x[i]) over the pairs with x[j] != x[i].
+// masked forms): each pair slope (y[j] - y[i]) / (x[j] - x[i]) over the pairs with x[j] != x[i] is the exact quotient rounded
+// once to float, ties to even, and the result is the median of those. A window with a slope that rounds to infinity is invalid.
 //
 // Each series of a window is held as whole numbers of 2^(E - 51), E the exponent of the window's largest magnitude, taken
 // from the float's bits. A float within a factor 2^28 of the largest is exact; a smaller one is rounded to the nearest, ties
-// to even. Differences are exact, and every decision is made on whole numbers of up to 128 bits: no decision rounds.
+// to even. Differences are exact, and every decision is made on whole numbers of up to 128 bits.
 //
-// The window's rows are kept in the order of their residuals y - b*x at the current trial slope b, with the number K of pairs
-// that b passes (slope <= b, or slope < b for a strict trial). A row enters or leaves in one pass over the order. b then moves
-// to the median: the slopes of ranks K - 1 and K are those of neighbours in the order, and re-sorting by insertion at a new b
-// exchanges exactly the pairs passed. A trial is a slope itself, taken from two neighbours, or a number mantissa * 2^k. The
-// steps are secant steps on K, and after FreeSteps every second one halves the interval between the bounds over the bit
-// patterns of b. Every step passes at least one more pair's slope, so the loop ends; the halvings end it within
-// FreeSteps + 130 steps unless slopes are too close for any pattern to lie between them, and those are walked one by one.
-// The one rounding is that of the result, to float. The result is a function of the window alone.
+// The window's rows are kept in the order of their residuals y - b*x at a trial b, with the number K of pairs whose slope b
+// passes. A trial is the midpoint between a float f and the next one, with equality passed when f is even, so that b passes
+// exactly the slopes that round to f or below. A row enters or leaves in one pass over the order. The slopes of ranks K - 1
+// and K are those of neighbours in the order, and re-sorting by insertion at a new b exchanges exactly the pairs passed.
+//
+// The search is over the floats in their order. The first 32 steps are secant steps on K or steps to the neighbouring slope;
+// every later one halves the interval between the bounds. There are fewer than 2^32 floats, so 32 halvings leave one for any
+// data: StepLimit is 64. The result is a function of the window alone.
 //
 // The state is 8 + 2*width + (width + 1) / 2 64-bit words: the totals, then x and y in residual order, then their row numbers.
 internal static unsafe class MathBlockTheilSen
 {
-    private const int FreeSteps = 8;
+    private const int FreeSteps = 32;
+    private const int StepLimit = 64;
 
-    // 64 halvings of the bit patterns, one every second step, and two steps to spare.
-    private const int HalvingSteps = 130;
+    // The float ordinal of positive infinity; that of negative infinity is its negation.
+    private const int Infinity = 2139095040;
+
+    // A slope rounds to infinity from (2^25 - 1) * 2^103 on. A quotient of whole numbers is at most 2^53, so none does while
+    // the exponent of y is less than 75 above that of x.
+    private const int OverflowMantissa = 33554431;
+    private const int OverflowPower = 103;
+    private const int OverflowScale = 75;
 
     // state[0] is 0 before the first row, or the state holds the window that ended one row earlier. Returns whether the row
     // is computed: every value finite, two distinct x, and a finite median.
@@ -58,52 +66,67 @@ internal static unsafe class MathBlockTheilSen
                 keep = keep && Exact(x[row], oldX) && Exact(x[row], exponentX) && Exact(y[row], oldY) && Exact(y[row], exponentY);
         }
 
-        // The trial is numerator / denominator * 2^power in whole grid units of y per grid unit of x.
-        long numerator = keep ? state[5] : 0L;
-        long denominator = keep ? state[6] : 1L;
-        long packed = keep ? state[7] : 0L;
-        int power = keep ? (int)((packed >> 32) & 65535L) - 32768 : 0;
-        int strict = keep ? (int)((packed >> 48) & 1L) : 0;
-        float density = keep ? System.BitConverter.Int32BitsToSingle((int)packed) : 0.0f;
+        int scale = exponentY - exponentX;
+        // The trial is the midpoint above the float of this ordinal, the same slope on every grid.
+        int trial = keep ? (int)state[5] : 0;
+        float density = keep ? System.BitConverter.Int32BitsToSingle((int)state[6]) : 0.0f;
         long passed = keep ? state[3] : 0L;
         long pairs = keep ? state[4] : 0L;
+        long infinite = keep ? state[7] : 0L;
+        long mantissa;
+        int power;
+        int strict;
+        Midpoint(trial, scale, &mantissa, &power, &strict);
         if (keep)
         {
-            Remove(orderX, orderY, rows, width, end - width, &passed, &pairs);
+            int leaving = 0;
+            while (leaving < width - 1 && rows[leaving] != end - width)
+                leaving++;
+            // Counted on the grid the pairs were counted on.
+            if (oldY - oldX >= OverflowScale)
+                infinite -= Overflows(orderX, orderY, width, leaving, orderX[leaving], orderY[leaving], oldY - oldX);
+            Remove(orderX, orderY, rows, width, leaving, &passed, &pairs);
             if (oldX != exponentX || oldY != exponentY)
             {
                 // The order and the count stay: the same slopes and the same trial in the new units.
                 Rescale(orderX, width - 1, oldX - exponentX);
                 Rescale(orderY, width - 1, oldY - exponentY);
-                power += (oldY - oldX) - (exponentY - exponentX);
             }
-            Insert(orderX, orderY, rows, width - 1, Units(x[end], exponentX), Units(y[end], exponentY), end,
-                numerator, denominator, power, strict, &passed, &pairs);
+            long enteringX = Units(x[end], exponentX);
+            long enteringY = Units(y[end], exponentY);
+            if (scale >= OverflowScale)
+                infinite += Overflows(orderX, orderY, width - 1, width - 1, enteringX, enteringY, scale);
+            Insert(orderX, orderY, rows, width - 1, enteringX, enteringY, end, mantissa, power, strict, &passed, &pairs);
         }
         else
         {
             for (int size = 0; size < width; size++)
-                Insert(orderX, orderY, rows, size, Units(x[first + size], exponentX), Units(y[first + size], exponentY), first + size,
-                    numerator, denominator, power, strict, &passed, &pairs);
+            {
+                long enteringX = Units(x[first + size], exponentX);
+                long enteringY = Units(y[first + size], exponentY);
+                if (scale >= OverflowScale)
+                    infinite += Overflows(orderX, orderY, size, size, enteringX, enteringY, scale);
+                Insert(orderX, orderY, rows, size, enteringX, enteringY, first + size, mantissa, power, strict, &passed, &pairs);
+            }
         }
+        // No pair overflows on a grid that rules it out, so none is left from an earlier grid.
+        if (scale < OverflowScale)
+            infinite = 0L;
         state[0] = 1L;
         state[1] = exponentX;
         state[2] = exponentY;
 
         bool computed = false;
-        if (pairs > 0L)
+        if (pairs > 0L && infinite == 0L)
         {
             long lowerRank = (pairs - 1L) / 2L;
             long upperRank = pairs / 2L;
-            // The bounds are slopes of pairs: lower is at most the wanted slope, upper at least.
-            long lowerRise = 0L;
-            long lowerRun = 0L;
-            long upperRise = 0L;
-            long upperRun = 0L;
+            // The ordinals of floats at most and at least the wanted slope.
+            int lower = -Infinity;
+            int upper = Infinity;
             float previous = 0.0f;
             long previousPassed = -1L;
-            long limit = FreeSteps + HalvingSteps + pairs;
-            for (long step = 0L; step < limit; step++)
+            for (int step = 0; step < StepLimit; step++)
             {
                 long belowRise;
                 long belowRun;
@@ -111,42 +134,35 @@ internal static unsafe class MathBlockTheilSen
                 long aboveRun;
                 Neighbours(orderX, orderY, width, &belowRise, &belowRun, &aboveRise, &aboveRun);
                 // below is the slope of rank passed - 1 and above the slope of rank passed; a run of 0 is none.
+                float below = belowRun > 0L ? Nearest(belowRise, belowRun, scale) : 0.0f;
+                float above = aboveRun > 0L ? Nearest(aboveRise, aboveRun, scale) : 0.0f;
                 if ((pairs & 1L) != 0L && (passed == lowerRank + 1L || passed == lowerRank))
                 {
-                    *value = passed == lowerRank
-                        ? Nearest(aboveRise, aboveRun, exponentY - exponentX)
-                        : Nearest(belowRise, belowRun, exponentY - exponentX);
+                    *value = passed == lowerRank ? above + 0.0f : below + 0.0f;
                     computed = true;
                     break;
                 }
                 if ((pairs & 1L) == 0L && passed == upperRank)
                 {
-                    *value = Nearest(belowRise, belowRun, exponentY - exponentX) * 0.5f +
-                        Nearest(aboveRise, aboveRun, exponentY - exponentX) * 0.5f;
+                    *value = below * 0.5f + above * 0.5f + 0.0f;
                     computed = true;
                     break;
                 }
                 bool up = passed <= lowerRank;
                 if (up)
-                {
-                    lowerRise = aboveRise;
-                    lowerRun = aboveRun;
-                }
+                    lower = Ordinal(above);
                 else
+                    upper = Ordinal(below);
+                // Slopes that round alike: the count jumps over the wanted ranks, and both bounds are then that float.
+                if (lower >= upper)
                 {
-                    upperRise = belowRise;
-                    upperRun = belowRun;
-                }
-                // Tied slopes: the count jumps over the wanted ranks, and both bounds are then that slope.
-                if (lowerRun > 0L && upperRun > 0L && Compare(lowerRise, lowerRun, upperRise, upperRun, 0) >= 0)
-                {
-                    *value = Nearest(lowerRise, lowerRun, exponentY - exponentX);
+                    *value = Float(lower);
                     computed = true;
                     break;
                 }
 
-                // The next trial: secant steps in float only choose where to look, and decide nothing.
-                float current = Approximate(numerator, denominator, power);
+                // The next trial: a secant step in float only chooses where to look, and decides nothing.
+                float current = Float(trial);
                 if (previousPassed >= 0L && (passed - previousPassed >= 8L || previousPassed - passed >= 8L) && current != previous)
                 {
                     float slopeDensity = (passed - previousPassed) / (current - previous);
@@ -156,62 +172,30 @@ internal static unsafe class MathBlockTheilSen
                 previous = current;
                 previousPassed = passed;
                 long missing = ((pairs & 1L) != 0L ? lowerRank + 1L : upperRank) - passed;
-                // The neighbour step: the next slope above, or all pairs strictly below the next slope under.
-                long nextNumerator = up ? aboveRise : belowRise;
-                long nextDenominator = up ? aboveRun : belowRun;
-                int nextPower = 0;
-                int nextStrict = up ? 0 : 1;
-                bool halve = step >= FreeSteps && ((step - FreeSteps) & 1L) == 0L;
-                if (!halve && (missing > 4L || missing < -4L) && density > 0.0f)
+                // The neighbour step: through the next slope above, or all slopes that round below the next one under.
+                int next = up ? lower : upper - 1;
+                if ((missing > 4L || missing < -4L) && density > 0.0f)
                 {
                     float guess = current + missing / density;
-                    int guessBits = System.BitConverter.SingleToInt32Bits(guess);
-                    if ((guessBits & 2139095040) != 2139095040)
-                    {
-                        long mantissa = (guessBits & 8388607) | ((guessBits & 2139095040) != 0 ? 8388608 : 0);
-                        long signedMantissa = guessBits < 0 ? -mantissa : mantissa;
-                        int guessPower = ((guessBits >> 23) & 255) - 150 + ((guessBits & 2139095040) != 0 ? 0 : 1);
-                        // Taken only between the bounds, so that the step passes a new slope.
-                        if ((lowerRun == 0L || Compare(lowerRise, lowerRun, signedMantissa, 1L, guessPower) <= 0) &&
-                            (upperRun == 0L || Compare(upperRise, upperRun, signedMantissa, 1L, guessPower) > 0))
-                        {
-                            nextNumerator = signedMantissa;
-                            nextDenominator = 1L;
-                            nextPower = guessPower;
-                            nextStrict = 0;
-                        }
-                    }
+                    int ordinal = Ordinal(guess);
+                    // Taken only between the bounds, so that the step passes a new slope.
+                    if (ordinal >= lower && ordinal < upper)
+                        next = ordinal;
                 }
-                if (halve)
-                {
-                    // The bit patterns from the first at or above lower to the last below upper.
-                    long low = lowerRun > 0L ? Ceiling(lowerRise, lowerRun) : -4877398396442247168L;
-                    long high = (upperRun > 0L ? Ceiling(upperRise, upperRun) : 4877398396442247168L) - 1L;
-                    if (low <= high)
-                    {
-                        long middle = low + ((high - low) >> 1);
-                        long magnitude = middle < 0L ? -middle : middle;
-                        long mantissa = (magnitude & 4503599627370495L) | (magnitude >= 4503599627370496L ? 4503599627370496L : 0L);
-                        nextNumerator = middle < 0L ? -mantissa : mantissa;
-                        nextDenominator = 1L;
-                        nextPower = magnitude >= 4503599627370496L ? (int)(magnitude >> 52) - 1075 : -1074;
-                        nextStrict = 0;
-                    }
-                }
+                if (step >= FreeSteps)
+                    next = (int)(lower + (((long)upper - lower) >> 1));
                 if (density == 0.0f)
-                    density = pairs / (1.0f + System.MathF.Abs(Approximate(nextNumerator, nextDenominator, nextPower)));
-                numerator = nextNumerator;
-                denominator = nextDenominator;
-                power = nextPower;
-                strict = nextStrict;
-                Sort(orderX, orderY, rows, width, numerator, denominator, power, strict, &passed);
+                    density = pairs / (1.0f + System.MathF.Abs(Float(next)));
+                trial = next;
+                Midpoint(trial, scale, &mantissa, &power, &strict);
+                Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
             }
         }
         state[3] = passed;
         state[4] = pairs;
-        state[5] = numerator;
-        state[6] = denominator;
-        state[7] = (long)(uint)System.BitConverter.SingleToInt32Bits(density) | ((long)(power + 32768) << 32) | ((long)strict << 48);
+        state[5] = trial;
+        state[6] = System.BitConverter.SingleToInt32Bits(density);
+        state[7] = infinite;
         return computed && float.IsFinite(*value);
     }
 
@@ -280,37 +264,53 @@ internal static unsafe class MathBlockTheilSen
         *high = leftHigh * rightHigh + (middle >> 32) + (sum < bottom ? 1UL : 0UL);
     }
 
-    // The sign of rise / run - other / divisor * 2^power, for run and divisor above 0, every magnitude at most 2^53.
-    private static int Compare(long rise, long run, long other, long divisor, int power)
+    // The sign of rise / run - other / divisor, for run and divisor above 0, every magnitude at most 2^53.
+    private static int Compare(long rise, long run, long other, long divisor)
     {
         int leftSign = rise > 0L ? 1 : (rise < 0L ? -1 : 0);
         int rightSign = other > 0L ? 1 : (other < 0L ? -1 : 0);
         if (leftSign != rightSign)
             return leftSign > rightSign ? 1 : -1;
-        if (leftSign == 0)
-            return 0;
         ulong leftHigh;
         ulong leftLow;
         ulong rightHigh;
         ulong rightLow;
         Multiply((ulong)(rise < 0L ? -rise : rise), (ulong)divisor, &leftHigh, &leftLow);
         Multiply((ulong)(other < 0L ? -other : other), (ulong)run, &rightHigh, &rightLow);
-        int leftLength = leftHigh != 0UL ? 64 + Length(leftHigh) : Length(leftLow);
-        int rightLength = (rightHigh != 0UL ? 64 + Length(rightHigh) : Length(rightLow)) + power;
+        int order = leftHigh != rightHigh ? (leftHigh > rightHigh ? 1 : -1) : (leftLow != rightLow ? (leftLow > rightLow ? 1 : -1) : 0);
+        return leftSign * order;
+    }
+
+    // The sign of rise / run - mantissa * 2^power, for run above 0 and a mantissa that is not 0 and below 2^26.
+    private static int Against(long rise, long run, long mantissa, int power)
+    {
+        int rightSign = mantissa > 0L ? 1 : -1;
+        int leftSign = rise > 0L ? 1 : (rise < 0L ? -1 : 0);
+        if (leftSign != rightSign)
+            return -rightSign;
+        ulong left = (ulong)(rise < 0L ? -rise : rise);
+        ulong factor = (ulong)(mantissa < 0L ? -mantissa : mantissa);
+        ulong bottom = ((ulong)run & 4294967295UL) * factor;
+        ulong middle = ((ulong)run >> 32) * factor;
+        ulong low = bottom + (middle << 32);
+        ulong high = (middle >> 32) + (low < bottom ? 1UL : 0UL);
+        int leftLength = Length(left);
+        int rightLength = (high != 0UL ? 64 + Length(high) : Length(low)) + power;
         int order = 0;
         if (leftLength != rightLength)
             order = leftLength > rightLength ? 1 : -1;
+        else if (power >= 0)
+        {
+            // The product has at most as many bits as the rise here, so it moves up within 64.
+            ulong right = low << power;
+            order = left > right ? 1 : (left < right ? -1 : 0);
+        }
         else
         {
-            // Equal lengths: the shorter product moves up to the other's place, which stays below 128 bits.
-            if (power > 0)
-                Shift(&rightHigh, &rightLow, power);
-            else if (power < 0)
-                Shift(&leftHigh, &leftLow, -power);
-            if (leftHigh != rightHigh)
-                order = leftHigh > rightHigh ? 1 : -1;
-            else if (leftLow != rightLow)
-                order = leftLow > rightLow ? 1 : -1;
+            ulong leftHigh = 0UL;
+            ulong leftLow = left;
+            Shift(&leftHigh, &leftLow, -power);
+            order = leftHigh != high ? (leftHigh > high ? 1 : -1) : (leftLow != low ? (leftLow > low ? 1 : -1) : 0);
         }
         return leftSign * order;
     }
@@ -359,21 +359,6 @@ internal static unsafe class MathBlockTheilSen
         return quotient;
     }
 
-    // The bit pattern, counted in order with both zeros 0, of the smallest mantissa * 2^k of 53 bits at or above rise / run.
-    private static long Ceiling(long rise, long run)
-    {
-        if (rise == 0L)
-            return 0L;
-        int power;
-        bool inexact;
-        ulong quotient = Divide((ulong)(rise < 0L ? -rise : rise), (ulong)run, 53, &power, &inexact);
-        if (rise > 0L && inexact)
-            quotient++;
-        // A quotient of 2^53 carries into the exponent by the addition.
-        long pattern = ((long)(power + 52 + 1023) << 52) + ((long)quotient - 4503599627370496L);
-        return rise < 0L ? -pattern : pattern;
-    }
-
     // rise / run * 2^scale rounded to the nearest float, ties to even.
     private static float Nearest(long rise, long run, int scale)
     {
@@ -403,50 +388,70 @@ internal static unsafe class MathBlockTheilSen
         return System.BitConverter.Int32BitsToSingle(bits);
     }
 
-    private static float PowerOfTwo(int exponent)
+    // The floats in their order as whole numbers, both zeros 0.
+    private static int Ordinal(float value)
     {
-        return System.BitConverter.Int32BitsToSingle((exponent + 127) << 23);
+        int bits = System.BitConverter.SingleToInt32Bits(value);
+        return bits >= 0 ? bits : -(bits & 2147483647);
     }
 
-    // About numerator / denominator * 2^power, to choose a next trial only.
-    private static float Approximate(long numerator, long denominator, int power)
+    private static float Float(int ordinal)
     {
-        float ratio = (float)numerator / (float)denominator;
-        int first = power < -126 ? -126 : (power > 127 ? 127 : power);
-        int second = power - first;
-        second = second < -126 ? -126 : (second > 127 ? 127 : second);
-        return ratio * PowerOfTwo(first) * PowerOfTwo(second);
+        return System.BitConverter.Int32BitsToSingle(ordinal >= 0 ? ordinal : -ordinal | (-2147483647 - 1));
     }
 
-    // Whether the trial passes the slope rise / run, run above 0.
-    private static bool Passes(long rise, long run, long numerator, long denominator, int power, int strict)
+    // The trial above the float of an ordinal below that of infinity, in grid units: mantissa * 2^power is the midpoint to the
+    // next float (above the largest finite one, the point from which a quotient rounds to infinity), and a slope on the
+    // midpoint is passed when the float below it is even, as it is then what the slope rounds to.
+    private static void Midpoint(int ordinal, int scale, long* mantissa, int* power, int* strict)
     {
-        return Compare(rise, run, numerator, denominator, power) < 1 - strict;
+        int magnitude = ordinal >= 0 ? ordinal : -ordinal - 1;
+        int field = magnitude >> 23;
+        long whole = (magnitude & 8388607) | (field != 0 ? 8388608 : 0);
+        long odd = 2L * whole + 1L;
+        *mantissa = ordinal >= 0 ? odd : -odd;
+        *power = (field != 0 ? field : 1) - 151 - scale;
+        *strict = ordinal & 1;
+    }
+
+    // The pairs of the row (x, y) with the size rows of the order, but the one at skip, whose slope rounds to infinity.
+    private static long Overflows(long* orderX, long* orderY, int size, int skip, long x, long y, int scale)
+    {
+        long count = 0L;
+        for (int place = 0; place < size; place++)
+        {
+            long run = orderX[place] - x;
+            long rise = orderY[place] - y;
+            if (place != skip && run != 0L &&
+                Against(rise < 0L ? -rise : rise, run < 0L ? -run : run, OverflowMantissa, OverflowPower - scale) >= 0)
+                count++;
+        }
+        return count;
     }
 
     // Whether row i comes before row j in the order at the trial: by residual, then the larger x if the trial passes their
     // slope and the smaller if not, then for equal x by y and the row number.
-    private static bool Before(long xi, long yi, int rowI, long xj, long yj, int rowJ, long numerator, long denominator, int power, int strict)
+    private static bool Before(long xi, long yi, int rowI, long xj, long yj, int rowJ, long mantissa, int power, int strict)
     {
         long run = xj - xi;
         long rise = yj - yi;
         if (run > 0L)
-            return !Passes(rise, run, numerator, denominator, power, strict);
+            return Against(rise, run, mantissa, power) >= 1 - strict;
         if (run < 0L)
-            return Passes(-rise, -run, numerator, denominator, power, strict);
+            return Against(-rise, -run, mantissa, power) < 1 - strict;
         return rise != 0L ? rise > 0L : rowI < rowJ;
     }
 
     // Adds a row to the size rows of the order. A pair counts in passed when its larger x comes first.
     private static void Insert(long* orderX, long* orderY, int* rows, int size, long x, long y, int row,
-        long numerator, long denominator, int power, int strict, long* passed, long* pairs)
+        long mantissa, int power, int strict, long* passed, long* pairs)
     {
         int low = 0;
         int high = size;
         while (low < high)
         {
             int middle = low + ((high - low) >> 1);
-            if (Before(orderX[middle], orderY[middle], rows[middle], x, y, row, numerator, denominator, power, strict))
+            if (Before(orderX[middle], orderY[middle], rows[middle], x, y, row, mantissa, power, strict))
                 low = middle + 1;
             else
                 high = middle;
@@ -474,11 +479,8 @@ internal static unsafe class MathBlockTheilSen
         rows[low] = row;
     }
 
-    private static void Remove(long* orderX, long* orderY, int* rows, int width, int row, long* passed, long* pairs)
+    private static void Remove(long* orderX, long* orderY, int* rows, int width, int position, long* passed, long* pairs)
     {
-        int position = 0;
-        while (position < width - 1 && rows[position] != row)
-            position++;
         long x = orderX[position];
         for (int place = 0; place < position; place++)
         {
@@ -513,7 +515,7 @@ internal static unsafe class MathBlockTheilSen
             if (run > 0L)
             {
                 long rise = orderY[place + 1] - orderY[place];
-                if (smallestRun == 0L || Compare(rise, run, smallestRise, smallestRun, 0) < 0)
+                if (smallestRun == 0L || Compare(rise, run, smallestRise, smallestRun) < 0)
                 {
                     smallestRise = rise;
                     smallestRun = run;
@@ -522,7 +524,7 @@ internal static unsafe class MathBlockTheilSen
             else if (run < 0L)
             {
                 long rise = orderY[place] - orderY[place + 1];
-                if (largestRun == 0L || Compare(rise, -run, largestRise, largestRun, 0) > 0)
+                if (largestRun == 0L || Compare(rise, -run, largestRise, largestRun) > 0)
                 {
                     largestRise = rise;
                     largestRun = -run;
@@ -537,7 +539,7 @@ internal static unsafe class MathBlockTheilSen
 
     // Insertion sort of the almost sorted order at the trial: each exchange is one pair slope passed.
     private static void Sort(long* orderX, long* orderY, int* rows, int width,
-        long numerator, long denominator, int power, int strict, long* passed)
+        long mantissa, int power, int strict, long* passed)
     {
         for (int index = 1; index < width; index++)
         {
@@ -545,7 +547,7 @@ internal static unsafe class MathBlockTheilSen
             long y = orderY[index];
             int row = rows[index];
             int place = index - 1;
-            while (place >= 0 && Before(x, y, row, orderX[place], orderY[place], rows[place], numerator, denominator, power, strict))
+            while (place >= 0 && Before(x, y, row, orderX[place], orderY[place], rows[place], mantissa, power, strict))
             {
                 if (x > orderX[place])
                     *passed += 1L;

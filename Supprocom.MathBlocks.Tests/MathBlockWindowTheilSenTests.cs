@@ -40,6 +40,79 @@ public sealed class MathBlockWindowTheilSenTests
     }
 
     /// <summary>
+    /// Checks slopes that differ by less than any float, below a midpoint between two floats, on it and above it: from
+    /// (-tiny, -c) to (2^24, 2^24) the slope is (2^24 + c) / (2^24 + tiny), and with c = 1 or 3 it is at a midpoint below
+    /// an even float or below an odd one.
+    /// </summary>
+    [Fact]
+    public void SlopesAroundAMidpointRoundOnce()
+    {
+        const float Far = 16_777_216f;
+        float[] tiny = [0f, 0.0625f, 0.03125f, -0.0625f];
+        foreach (var width in new[] { 2, 3, 12, 89 })
+        {
+            foreach (var sign in new[] { 1f, -1f })
+            {
+                var random = new Random(5 + width);
+                var x = new float[width + 600];
+                var y = new float[x.Length];
+                for (var row = 0; row < x.Length; row++)
+                {
+                    var far = random.Next(2) == 0;
+                    x[row] = (far ? Far : 0f) - tiny[random.Next(tiny.Length)];
+                    y[row] = sign * ((far ? Far : -(1 + (2 * random.Next(2)))) - tiny[random.Next(tiny.Length)]);
+                }
+
+                MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width)];
+                var values = Form(Source).Evaluate([.. inputs, MathBlockValue.Scalar(-7f)]).AsVector();
+                for (var row = width - 1; row < x.Length; row++)
+                {
+                    var exact = MathBlockTheilSenReference.Window(x.AsSpan(row - width + 1, width), y.AsSpan(row - width + 1, width));
+                    Assert.Equal(
+                        BitConverter.SingleToInt32Bits(exact.Valid ? exact.Value : -7f),
+                        BitConverter.SingleToInt32Bits(values[row]));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks windows with slopes that round to infinity: they are invalid, and the rows after such a pair has left are not.
+    /// </summary>
+    [Fact]
+    public void ASlopeThatRoundsToInfinityInvalidatesItsWindows()
+    {
+        foreach (var width in new[] { 2, 3, 12, 89 })
+        {
+            var x = new float[width + 300];
+            var y = new float[x.Length];
+            for (var row = 0; row < x.Length; row++)
+            {
+                x[row] = row;
+                y[row] = row % 7;
+            }
+
+            // One run of 2^-100 under a rise of 2^100, far above the largest float.
+            x[width + 100] = 0f;
+            x[width + 101] = MathF.ScaleB(1f, -100);
+            y[width + 101] = MathF.ScaleB(1f, 100);
+            MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width)];
+            var values = Form(Source).Evaluate([.. inputs, MathBlockValue.Scalar(-7f)]).AsVector();
+            var invalid = 0;
+            for (var row = width - 1; row < x.Length; row++)
+            {
+                var exact = MathBlockTheilSenReference.Window(x.AsSpan(row - width + 1, width), y.AsSpan(row - width + 1, width));
+                invalid += exact.Valid ? 0 : 1;
+                Assert.Equal(
+                    BitConverter.SingleToInt32Bits(exact.Valid ? exact.Value : -7f),
+                    BitConverter.SingleToInt32Bits(values[row]));
+            }
+
+            Assert.InRange(invalid, 1, width);
+        }
+    }
+
+    /// <summary>
     /// Checks NaN and infinity entering and leaving the core's state. A MathBlockValue holds finite numbers only, so this
     /// calls the core itself.
     /// </summary>
