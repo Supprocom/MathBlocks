@@ -245,34 +245,29 @@ internal static unsafe class StatisticsModule
         return mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
     }
 
-    // The average rank of values[index]: the values below it plus half of the equal ones (itself included) plus a half.
-    // Both counts are exact integers; a NaN value counts nothing, so its rank is 0.5.
+    // The average ranks of values into ranks, as MathBlockVectorMath.Rank: the merge sort of Kendall tau-b orders the indices by
+    // value (the values as both of its keys), and each run of equal values takes the mean of its 1-based positions. order and
+    // buffer hold count ints.
     [CudaDevice]
-    private static float mathblocks_statistics_rank_at(
+    private static void mathblocks_statistics_sorted_ranks(
         [CudaReadOnly] float* values,
         int count,
-        int index)
+        float* ranks,
+        int* order,
+        int* buffer)
     {
-        int lower = 0;
-        int equal = 0;
-        for (int candidate = 0; candidate < count; candidate++)
+        int* sorted = mathblocks_stable_pair_index_sort(values, values, count, order, buffer, 1);
+        int start = 0;
+        while (start < count)
         {
-            if (values[candidate] < values[index])
-                lower++;
-            else if (values[candidate] == values[index])
-                equal++;
+            int end = start + 1;
+            while (end < count && values[sorted[end]] == values[sorted[start]])
+                end++;
+            float rank = (start + 1.0f + end) / 2.0f;
+            for (int index = start; index < end; index++)
+                ranks[sorted[index]] = rank;
+            start = end;
         }
-        return lower + (equal + 1.0f) / 2.0f;
-    }
-
-    [CudaDevice]
-    private static void mathblocks_statistics_rank(
-        [CudaReadOnly] float* values,
-        int count,
-        float* result)
-    {
-        for (int index = 0; index < count; index++)
-            result[index] = mathblocks_statistics_rank_at(values, count, index);
     }
 
     [CudaDevice]
@@ -433,45 +428,6 @@ internal static unsafe class StatisticsModule
         {
             *value = mathblocks_quiet_nan();
             return false;
-        }
-        if (count <= 24)
-        {
-            long concordant_small = 0;
-            long discordant_small = 0;
-            long left_ties_small = 0;
-            long right_ties_small = 0;
-            for (int first = 0; first < count - 1; first++)
-            {
-                float x_first = left_values[first];
-                float y_first = right_values[first];
-                for (int second = first + 1; second < count; second++)
-                {
-                    float x_second = left_values[second];
-                    float y_second = right_values[second];
-                    if (x_first == x_second)
-                    {
-                        if (y_first != y_second)
-                            left_ties_small++;
-                    }
-                    else if (y_first == y_second)
-                    {
-                        right_ties_small++;
-                    }
-                    else if ((x_first < x_second) == (y_first < y_second))
-                    {
-                        concordant_small++;
-                    }
-                    else
-                    {
-                        discordant_small++;
-                    }
-                }
-            }
-            *value = (float)(concordant_small - discordant_small) /
-                mathblocks_square_root(
-                    (float)(concordant_small + discordant_small + left_ties_small) *
-                    (float)(concordant_small + discordant_small + right_ties_small));
-            return float.IsFinite(*value);
         }
         int* first_half = (int*)scratch;
         int* second_half = first_half + (count * stride);
@@ -661,18 +617,6 @@ internal static unsafe class StatisticsModule
         float* b = Cuda.ReadOnly(second == null ? null : (float*)second->data_pointer);
         float* result = (float*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer;
-
-        // Spearman: the threads of the block count the ranks by index; each rank is an exact integer count, so the
-        // values are those of one thread counting them all. The condition is the one of the case below.
-        if (opcode == 23 && first->count > 0 && first->count == second->count && scratch != null)
-        {
-            for (int index = thread; index < first->count; index += Cuda.BlockDim.X)
-            {
-                scratch[index] = mathblocks_statistics_rank_at(a, first->count, index);
-                scratch[first->count + index] = mathblocks_statistics_rank_at(b, first->count, index);
-            }
-            Cuda.SyncThreads();
-        }
 
         // Distance correlation: the block builds both distance matrices by rows, then centres them. Every sum keeps the
         // order of the one thread: a row sum runs over its row's columns, each of the two matrix totals and each of
@@ -1002,9 +946,12 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    // The ranks were counted by the whole block before this switch.
+                    // Two rank vectors, then the two index arrays of the sort.
                     float* left_ranks = scratch;
                     float* right_ranks = scratch + first->count;
+                    int* order = (int*)(scratch + 2 * first->count);
+                    mathblocks_statistics_sorted_ranks(a, first->count, left_ranks, order, order + first->count);
+                    mathblocks_statistics_sorted_ranks(b, first->count, right_ranks, order, order + first->count);
                     output->scalar_value = mathblocks_statistics_pearson(
                         left_ranks,
                         right_ranks,

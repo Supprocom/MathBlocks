@@ -36,6 +36,7 @@ internal static class WindowCudaBlockCatalog
     private const int Pseudomedian = 15;
     private const int SampleCovariance = 18;
     private const int SpearmanCorrelation = 21;
+    private const int RecurrenceRate = 30;
     private const int TheilSenSlope = 22;
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
@@ -249,7 +250,10 @@ internal static class WindowCudaBlockCatalog
     private static long SourceScratch(int source, long width) => source switch
     {
         GeometricMean or Median or Quantile => width,
-        DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        DistanceCorrelation or InterquartileRange or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
+        KendallTauB => 12,
+        RecurrenceRate => 4,
         TheilSenSlope => width * (width - 1),
         Pseudomedian => width * (width + 1),
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
@@ -336,6 +340,12 @@ internal static class WindowCudaBlockCatalog
     {
         if (source >= FirstMaskedSource)
             return 1;
+        // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
+        if (source is KendallTauB or RecurrenceRate)
+            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
+        if (source is SpearmanCorrelation)
+            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
         if (IsOrderStatistic(source))
             return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
         if (source != DistanceCorrelation && source < AccurateSum)
