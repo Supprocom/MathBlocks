@@ -40,8 +40,10 @@ public sealed partial class MathBlocksCUDAProgram
         foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
             outputNodeIndexes[outputNodeIndex] = true;
         var plannedArenaSize = 0;
-        void AllocatePayload(MathBlockProgramNode node)
+        void AllocateNode(MathBlockProgramNode node)
         {
+            plannedSlotOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
+            plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
             var payloadBytes = ResolvePayloadBytes(
                 payloadLayout.ResolvedTypes[node.Index].Kind,
                 plannedPayloadCapacities[node.Index],
@@ -54,7 +56,7 @@ public sealed partial class MathBlocksCUDAProgram
 
         foreach (var node in program.PlanNodes)
             if (!outputNodeIndexes[node.Index])
-                AllocatePayload(node);
+                AllocateNode(node);
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
@@ -77,15 +79,9 @@ public sealed partial class MathBlocksCUDAProgram
         }
         var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
         plannedArenaSize = plannedDownloadArenaOffset;
-        // The download region holds the slot of every node, then the payloads of the output nodes.
-        foreach (var node in program.PlanNodes)
-        {
-            plannedSlotOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
-            plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
-        }
         foreach (var node in program.PlanNodes)
             if (outputNodeIndexes[node.Index])
-                AllocatePayload(node);
+                AllocateNode(node);
         plannedArenaSize = AlignArenaOffset(plannedArenaSize);
         var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
         var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);

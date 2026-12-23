@@ -638,53 +638,56 @@ static __device__ __forceinline__ short csharp2cuda_i16_pre_decrement(short& tar
 static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& target) { short result = target; target = csharp2cuda_i16_from_bits((unsigned int)(int)target - 1u); return result; }
 #endif
 
-#line 226 "DeviceDispatchModule.cs"
+#line 296 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_advanced(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 156 "DeviceDispatchModule.cs"
+#line 74 "DeviceDispatchModule.cs"
+__device__ void mathblocks_clear_reserved(MathBlockSlot* output);
+
+#line 205 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_complex(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 71 "DeviceDispatchModule.cs"
+#line 81 "DeviceDispatchModule.cs"
 __device__ MathBlockSlot** mathblocks_dispatch_inputs(
     const MathBlockSlot* const* inputs);
 
-#line 290 "DeviceDispatchModule.cs"
+#line 370 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_elementwise(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 206 "DeviceDispatchModule.cs"
+#line 270 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_geometry(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 216 "DeviceDispatchModule.cs"
+#line 283 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_graph(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 166 "DeviceDispatchModule.cs"
+#line 218 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_matrix(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 81 "DeviceDispatchModule.cs"
+#line 115 "DeviceDispatchModule.cs"
 __device__ void mathblocks_operation_dispatch(
     int family,
     int opcode,
@@ -692,49 +695,55 @@ __device__ void mathblocks_operation_dispatch(
     int input_count,
     MathBlockSlot* output);
 
-#line 176 "DeviceDispatchModule.cs"
+#line 231 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_probability(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 116 "DeviceDispatchModule.cs"
+#line 156 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_scalar(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 186 "DeviceDispatchModule.cs"
+#line 93 "DeviceDispatchModule.cs"
+__device__ bool mathblocks_scalar_inputs_finite(
+    const MathBlockSlot* const* inputs,
+    int input_count,
+    MathBlockSlot* output);
+
+#line 244 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_sequence_path(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 196 "DeviceDispatchModule.cs"
+#line 257 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_statistics(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 236 "DeviceDispatchModule.cs"
+#line 309 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_transport(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 126 "DeviceDispatchModule.cs"
+#line 169 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_vector(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 138 "DeviceDispatchModule.cs"
+#line 184 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_vector_split(
     int opcode,
     const MathBlockSlot* const* inputs,
@@ -742,7 +751,7 @@ extern "C" __global__ void mathblocks_vector_split(
     MathBlockSlot* output,
     int phase);
 
-#line 249 "DeviceDispatchModule.cs"
+#line 325 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_window(
     int opcode,
     const MathBlockSlot* const* inputs,
@@ -750,7 +759,7 @@ extern "C" __global__ void mathblocks_window(
     MathBlockSlot* output,
     int scratch_capacity);
 
-#line 270 "DeviceDispatchModule.cs"
+#line 349 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_window_head(
     int opcode,
     const MathBlockSlot* const* inputs,
@@ -758,229 +767,176 @@ extern "C" __global__ void mathblocks_window_head(
     MathBlockSlot* output,
     int scratch_capacity);
 
-#line 226 "DeviceDispatchModule.cs"
+#line 296 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_advanced(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 232 "DeviceDispatchModule.cs"
+#line 302 "DeviceDispatchModule.cs"
 {
-#line 233 "DeviceDispatchModule.cs"
-#line 233 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_advanced_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 303 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 304 "DeviceDispatchModule.cs"
+#line 304 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 305 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 306 "DeviceDispatchModule.cs"
+#line 306 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_advanced_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 156 "DeviceDispatchModule.cs"
+#line 74 "DeviceDispatchModule.cs"
+__device__ void mathblocks_clear_reserved(MathBlockSlot* output)
+#line 76 "DeviceDispatchModule.cs"
+{
+#line 77 "DeviceDispatchModule.cs"
+    if (((threadIdx.x) == (0)))
+    {
+#line 78 "DeviceDispatchModule.cs"
+#line 78 "DeviceDispatchModule.cs"
+        int* csharp2cuda_temp_0 = &((output)->reserved);
+        (*(csharp2cuda_temp_0) = 0);
+    }
+}
+
+#line 205 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_complex(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 162 "DeviceDispatchModule.cs"
+#line 211 "DeviceDispatchModule.cs"
 {
-#line 163 "DeviceDispatchModule.cs"
-#line 163 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_complex_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 212 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 213 "DeviceDispatchModule.cs"
+#line 213 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 214 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 215 "DeviceDispatchModule.cs"
+#line 215 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_complex_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 71 "DeviceDispatchModule.cs"
+#line 81 "DeviceDispatchModule.cs"
 __device__ MathBlockSlot** mathblocks_dispatch_inputs(
     const MathBlockSlot* const* inputs)
-#line 74 "DeviceDispatchModule.cs"
+#line 84 "DeviceDispatchModule.cs"
 {
-#line 78 "DeviceDispatchModule.cs"
+#line 88 "DeviceDispatchModule.cs"
     return ((MathBlockSlot**)(((unsigned long long)(inputs))));
 }
 
-#line 290 "DeviceDispatchModule.cs"
+#line 370 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_elementwise(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 296 "DeviceDispatchModule.cs"
+#line 376 "DeviceDispatchModule.cs"
 {
-#line 297 "DeviceDispatchModule.cs"
-#line 299 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_elementwise_run(opcode, csharp2cuda_temp_0, input_count, output, csharp2cuda_i32_add(csharp2cuda_i32_mul(blockIdx.x, blockDim.x), threadIdx.x), csharp2cuda_i32_mul(gridDim.x, blockDim.x));
+#line 377 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 378 "DeviceDispatchModule.cs"
+#line 378 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 379 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 380 "DeviceDispatchModule.cs"
+#line 382 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_elementwise_run(opcode, csharp2cuda_temp_1, input_count, output, csharp2cuda_i32_add(csharp2cuda_i32_mul(blockIdx.x, blockDim.x), threadIdx.x), csharp2cuda_i32_mul(gridDim.x, blockDim.x));
 }
 
-#line 206 "DeviceDispatchModule.cs"
+#line 270 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_geometry(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 212 "DeviceDispatchModule.cs"
+#line 276 "DeviceDispatchModule.cs"
 {
-#line 213 "DeviceDispatchModule.cs"
-#line 213 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_geometry_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 277 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 278 "DeviceDispatchModule.cs"
+#line 278 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 279 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 280 "DeviceDispatchModule.cs"
+#line 280 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_geometry_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 216 "DeviceDispatchModule.cs"
+#line 283 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_graph(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 222 "DeviceDispatchModule.cs"
+#line 289 "DeviceDispatchModule.cs"
 {
-#line 223 "DeviceDispatchModule.cs"
-#line 223 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_graph_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 290 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 291 "DeviceDispatchModule.cs"
+#line 291 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 292 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 293 "DeviceDispatchModule.cs"
+#line 293 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_graph_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 166 "DeviceDispatchModule.cs"
+#line 218 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_matrix(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 172 "DeviceDispatchModule.cs"
+#line 224 "DeviceDispatchModule.cs"
 {
-#line 173 "DeviceDispatchModule.cs"
-#line 173 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_matrix_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 225 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 226 "DeviceDispatchModule.cs"
+#line 226 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 227 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 228 "DeviceDispatchModule.cs"
+#line 228 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_matrix_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 81 "DeviceDispatchModule.cs"
+#line 115 "DeviceDispatchModule.cs"
 __device__ void mathblocks_operation_dispatch(
     int family,
-    int opcode,
-    const MathBlockSlot* const* inputs,
-    int input_count,
-    MathBlockSlot* output)
-#line 88 "DeviceDispatchModule.cs"
-{
-#line 89 "DeviceDispatchModule.cs"
-    MathBlockSlot** dispatchInputs = mathblocks_dispatch_inputs(inputs);
-#line 90 "DeviceDispatchModule.cs"
-    switch (family)
-    {
-#line 92 "DeviceDispatchModule.cs"
-        case 0:
-#line 92 "DeviceDispatchModule.cs"
-            mathblocks_advanced_dispatch(opcode, dispatchInputs, input_count, output);
-#line 92 "DeviceDispatchModule.cs"
-            break;
-#line 93 "DeviceDispatchModule.cs"
-        case 1:
-#line 93 "DeviceDispatchModule.cs"
-            mathblocks_complex_dispatch(opcode, dispatchInputs, input_count, output);
-#line 93 "DeviceDispatchModule.cs"
-            break;
-#line 94 "DeviceDispatchModule.cs"
-        case 2:
-#line 94 "DeviceDispatchModule.cs"
-            mathblocks_geometry_dispatch(opcode, dispatchInputs, input_count, output);
-#line 94 "DeviceDispatchModule.cs"
-            break;
-#line 95 "DeviceDispatchModule.cs"
-        case 3:
-#line 95 "DeviceDispatchModule.cs"
-            mathblocks_graph_dispatch(opcode, dispatchInputs, input_count, output);
-#line 95 "DeviceDispatchModule.cs"
-            break;
-#line 96 "DeviceDispatchModule.cs"
-        case 4:
-#line 96 "DeviceDispatchModule.cs"
-            mathblocks_matrix_dispatch(opcode, dispatchInputs, input_count, output);
-#line 96 "DeviceDispatchModule.cs"
-            break;
-#line 97 "DeviceDispatchModule.cs"
-        case 5:
-#line 97 "DeviceDispatchModule.cs"
-            mathblocks_probability_dispatch(opcode, dispatchInputs, input_count, output);
-#line 97 "DeviceDispatchModule.cs"
-            break;
-#line 98 "DeviceDispatchModule.cs"
-        case 6:
-#line 98 "DeviceDispatchModule.cs"
-            mathblocks_scalar_dispatch(opcode, dispatchInputs, input_count, output);
-#line 98 "DeviceDispatchModule.cs"
-            break;
-#line 99 "DeviceDispatchModule.cs"
-        case 7:
-#line 99 "DeviceDispatchModule.cs"
-            mathblocks_sequence_path_dispatch(opcode, dispatchInputs, input_count, output);
-#line 99 "DeviceDispatchModule.cs"
-            break;
-#line 100 "DeviceDispatchModule.cs"
-        case 8:
-#line 100 "DeviceDispatchModule.cs"
-            mathblocks_statistics_dispatch(opcode, dispatchInputs, input_count, output);
-#line 100 "DeviceDispatchModule.cs"
-            break;
-#line 101 "DeviceDispatchModule.cs"
-        case 9:
-#line 101 "DeviceDispatchModule.cs"
-            mathblocks_transport_dispatch(opcode, dispatchInputs, input_count, output);
-#line 101 "DeviceDispatchModule.cs"
-            break;
-#line 102 "DeviceDispatchModule.cs"
-        case 10:
-#line 102 "DeviceDispatchModule.cs"
-            mathblocks_vector_dispatch(opcode, dispatchInputs, input_count, output);
-#line 102 "DeviceDispatchModule.cs"
-            break;
-#line 103 "DeviceDispatchModule.cs"
-        case 11:
-#line 103 "DeviceDispatchModule.cs"
-            mathblocks_window_dispatch(opcode, dispatchInputs, input_count, output);
-#line 103 "DeviceDispatchModule.cs"
-            break;
-#line 104 "DeviceDispatchModule.cs"
-        case 12:
-#line 104 "DeviceDispatchModule.cs"
-            mathblocks_elementwise_dispatch(opcode, dispatchInputs, input_count, output);
-#line 104 "DeviceDispatchModule.cs"
-            break;
-#line 105 "DeviceDispatchModule.cs"
-        default:
-#line 106 "DeviceDispatchModule.cs"
-            if (((threadIdx.x) == (0)))
-#line 107 "DeviceDispatchModule.cs"
-            {
-#line 108 "DeviceDispatchModule.cs"
-#line 108 "DeviceDispatchModule.cs"
-                int* csharp2cuda_temp_0 = &((output)->valid);
-                (*(csharp2cuda_temp_0) = 0);
-#line 109 "DeviceDispatchModule.cs"
-#line 109 "DeviceDispatchModule.cs"
-                int* csharp2cuda_temp_1 = &((output)->count);
-                (*(csharp2cuda_temp_1) = 0);
-            }
-#line 111 "DeviceDispatchModule.cs"
-            break;
-    }
-#line 113 "DeviceDispatchModule.cs"
-    __syncthreads();
-}
-
-#line 176 "DeviceDispatchModule.cs"
-extern "C" __global__ void mathblocks_probability(
-    int opcode,
-    const MathBlockSlot* const* inputs,
-    int input_count,
-    MathBlockSlot* output)
-#line 182 "DeviceDispatchModule.cs"
-{
-#line 183 "DeviceDispatchModule.cs"
-#line 183 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_probability_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
-}
-
-#line 116 "DeviceDispatchModule.cs"
-extern "C" __global__ void mathblocks_scalar(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
@@ -988,138 +944,487 @@ extern "C" __global__ void mathblocks_scalar(
 #line 122 "DeviceDispatchModule.cs"
 {
 #line 123 "DeviceDispatchModule.cs"
-#line 123 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_scalar_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+    mathblocks_clear_reserved(output);
+#line 124 "DeviceDispatchModule.cs"
+#line 124 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+#line 125 "DeviceDispatchModule.cs"
+    {
+#line 126 "DeviceDispatchModule.cs"
+        __syncthreads();
+#line 127 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 129 "DeviceDispatchModule.cs"
+    MathBlockSlot** dispatchInputs = mathblocks_dispatch_inputs(inputs);
+#line 130 "DeviceDispatchModule.cs"
+    switch (family)
+    {
+#line 132 "DeviceDispatchModule.cs"
+        case 0:
+#line 132 "DeviceDispatchModule.cs"
+            mathblocks_advanced_dispatch(opcode, dispatchInputs, input_count, output);
+#line 132 "DeviceDispatchModule.cs"
+            break;
+#line 133 "DeviceDispatchModule.cs"
+        case 1:
+#line 133 "DeviceDispatchModule.cs"
+            mathblocks_complex_dispatch(opcode, dispatchInputs, input_count, output);
+#line 133 "DeviceDispatchModule.cs"
+            break;
+#line 134 "DeviceDispatchModule.cs"
+        case 2:
+#line 134 "DeviceDispatchModule.cs"
+            mathblocks_geometry_dispatch(opcode, dispatchInputs, input_count, output);
+#line 134 "DeviceDispatchModule.cs"
+            break;
+#line 135 "DeviceDispatchModule.cs"
+        case 3:
+#line 135 "DeviceDispatchModule.cs"
+            mathblocks_graph_dispatch(opcode, dispatchInputs, input_count, output);
+#line 135 "DeviceDispatchModule.cs"
+            break;
+#line 136 "DeviceDispatchModule.cs"
+        case 4:
+#line 136 "DeviceDispatchModule.cs"
+            mathblocks_matrix_dispatch(opcode, dispatchInputs, input_count, output);
+#line 136 "DeviceDispatchModule.cs"
+            break;
+#line 137 "DeviceDispatchModule.cs"
+        case 5:
+#line 137 "DeviceDispatchModule.cs"
+            mathblocks_probability_dispatch(opcode, dispatchInputs, input_count, output);
+#line 137 "DeviceDispatchModule.cs"
+            break;
+#line 138 "DeviceDispatchModule.cs"
+        case 6:
+#line 138 "DeviceDispatchModule.cs"
+            mathblocks_scalar_dispatch(opcode, dispatchInputs, input_count, output);
+#line 138 "DeviceDispatchModule.cs"
+            break;
+#line 139 "DeviceDispatchModule.cs"
+        case 7:
+#line 139 "DeviceDispatchModule.cs"
+            mathblocks_sequence_path_dispatch(opcode, dispatchInputs, input_count, output);
+#line 139 "DeviceDispatchModule.cs"
+            break;
+#line 140 "DeviceDispatchModule.cs"
+        case 8:
+#line 140 "DeviceDispatchModule.cs"
+            mathblocks_statistics_dispatch(opcode, dispatchInputs, input_count, output);
+#line 140 "DeviceDispatchModule.cs"
+            break;
+#line 141 "DeviceDispatchModule.cs"
+        case 9:
+#line 141 "DeviceDispatchModule.cs"
+            mathblocks_transport_dispatch(opcode, dispatchInputs, input_count, output);
+#line 141 "DeviceDispatchModule.cs"
+            break;
+#line 142 "DeviceDispatchModule.cs"
+        case 10:
+#line 142 "DeviceDispatchModule.cs"
+            mathblocks_vector_dispatch(opcode, dispatchInputs, input_count, output);
+#line 142 "DeviceDispatchModule.cs"
+            break;
+#line 143 "DeviceDispatchModule.cs"
+        case 11:
+#line 143 "DeviceDispatchModule.cs"
+            mathblocks_window_dispatch(opcode, dispatchInputs, input_count, output);
+#line 143 "DeviceDispatchModule.cs"
+            break;
+#line 144 "DeviceDispatchModule.cs"
+        case 12:
+#line 144 "DeviceDispatchModule.cs"
+            mathblocks_elementwise_dispatch(opcode, dispatchInputs, input_count, output);
+#line 144 "DeviceDispatchModule.cs"
+            break;
+#line 145 "DeviceDispatchModule.cs"
+        default:
+#line 146 "DeviceDispatchModule.cs"
+            if (((threadIdx.x) == (0)))
+#line 147 "DeviceDispatchModule.cs"
+            {
+#line 148 "DeviceDispatchModule.cs"
+#line 148 "DeviceDispatchModule.cs"
+                int* csharp2cuda_temp_1 = &((output)->valid);
+                (*(csharp2cuda_temp_1) = 0);
+#line 149 "DeviceDispatchModule.cs"
+#line 149 "DeviceDispatchModule.cs"
+                int* csharp2cuda_temp_2 = &((output)->count);
+                (*(csharp2cuda_temp_2) = 0);
+            }
+#line 151 "DeviceDispatchModule.cs"
+            break;
+    }
+#line 153 "DeviceDispatchModule.cs"
+    __syncthreads();
 }
 
-#line 186 "DeviceDispatchModule.cs"
+#line 231 "DeviceDispatchModule.cs"
+extern "C" __global__ void mathblocks_probability(
+    int opcode,
+    const MathBlockSlot* const* inputs,
+    int input_count,
+    MathBlockSlot* output)
+#line 237 "DeviceDispatchModule.cs"
+{
+#line 238 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 239 "DeviceDispatchModule.cs"
+#line 239 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 240 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 241 "DeviceDispatchModule.cs"
+#line 241 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_probability_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
+}
+
+#line 156 "DeviceDispatchModule.cs"
+extern "C" __global__ void mathblocks_scalar(
+    int opcode,
+    const MathBlockSlot* const* inputs,
+    int input_count,
+    MathBlockSlot* output)
+#line 162 "DeviceDispatchModule.cs"
+{
+#line 163 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 164 "DeviceDispatchModule.cs"
+#line 164 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 165 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 166 "DeviceDispatchModule.cs"
+#line 166 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_scalar_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
+}
+
+#line 93 "DeviceDispatchModule.cs"
+__device__ bool mathblocks_scalar_inputs_finite(
+    const MathBlockSlot* const* inputs,
+    int input_count,
+    MathBlockSlot* output)
+#line 98 "DeviceDispatchModule.cs"
+{
+#line 99 "DeviceDispatchModule.cs"
+    MathBlockSlot** slots = mathblocks_dispatch_inputs(inputs);
+#line 100 "DeviceDispatchModule.cs"
+    bool finite = true;
+#line 101 "DeviceDispatchModule.cs"
+    {
+#line 101 "DeviceDispatchModule.cs"
+        int index = 0;
+        while (true)
+        {
+            if (!(((index) < (input_count))))
+                break;
+#line 102 "DeviceDispatchModule.cs"
+#line 102 "DeviceDispatchModule.cs"
+            MathBlockSlot* csharp2cuda_temp_1 = (slots)[index];
+#line 102 "DeviceDispatchModule.cs"
+            bool csharp2cuda_temp_2;
+#line 102 "DeviceDispatchModule.cs"
+            if (((((void*)(csharp2cuda_temp_1))) != (((void*)(nullptr)))))
+            {
+#line 102 "DeviceDispatchModule.cs"
+                MathBlockSlot* csharp2cuda_temp_3 = (slots)[index];
+#line 102 "DeviceDispatchModule.cs"
+                int csharp2cuda_temp_4 = (csharp2cuda_temp_3)->columns;
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_2 = ((csharp2cuda_temp_4) == (0));
+            }
+            else
+            {
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_2 = false;
+            }
+#line 102 "DeviceDispatchModule.cs"
+            bool csharp2cuda_temp_5;
+#line 102 "DeviceDispatchModule.cs"
+            if (csharp2cuda_temp_2)
+            {
+#line 102 "DeviceDispatchModule.cs"
+                MathBlockSlot* csharp2cuda_temp_6 = (slots)[index];
+#line 102 "DeviceDispatchModule.cs"
+                int csharp2cuda_temp_7 = (csharp2cuda_temp_6)->count;
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_5 = ((csharp2cuda_temp_7) == (0));
+            }
+            else
+            {
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_5 = false;
+            }
+#line 102 "DeviceDispatchModule.cs"
+            bool csharp2cuda_temp_8;
+#line 102 "DeviceDispatchModule.cs"
+            if (csharp2cuda_temp_5)
+            {
+#line 102 "DeviceDispatchModule.cs"
+                MathBlockSlot* csharp2cuda_temp_9 = (slots)[index];
+#line 102 "DeviceDispatchModule.cs"
+                float csharp2cuda_temp_10 = (csharp2cuda_temp_9)->scalar_value;
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_8 = (!(isfinite(csharp2cuda_temp_10)));
+            }
+            else
+            {
+#line 102 "DeviceDispatchModule.cs"
+                csharp2cuda_temp_8 = false;
+            }
+            if (csharp2cuda_temp_8)
+            {
+#line 103 "DeviceDispatchModule.cs"
+#line 103 "DeviceDispatchModule.cs"
+                bool* csharp2cuda_temp_11 = &(finite);
+                (*(csharp2cuda_temp_11) = false);
+            }
+#line 101 "DeviceDispatchModule.cs"
+            int* csharp2cuda_temp_0 = &(index);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+        }
+    }
+#line 104 "DeviceDispatchModule.cs"
+#line 104 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_12;
+#line 104 "DeviceDispatchModule.cs"
+    if ((!(finite)))
+    {
+#line 104 "DeviceDispatchModule.cs"
+        csharp2cuda_temp_12 = ((threadIdx.x) == (0));
+    }
+    else
+    {
+#line 104 "DeviceDispatchModule.cs"
+        csharp2cuda_temp_12 = false;
+    }
+    if (csharp2cuda_temp_12)
+#line 105 "DeviceDispatchModule.cs"
+    {
+#line 106 "DeviceDispatchModule.cs"
+#line 106 "DeviceDispatchModule.cs"
+        float* csharp2cuda_temp_13 = &((output)->scalar_value);
+        (*(csharp2cuda_temp_13) = 0.0f);
+#line 107 "DeviceDispatchModule.cs"
+#line 107 "DeviceDispatchModule.cs"
+        int* csharp2cuda_temp_14 = &((output)->boolean_value);
+        (*(csharp2cuda_temp_14) = 0);
+#line 108 "DeviceDispatchModule.cs"
+#line 108 "DeviceDispatchModule.cs"
+        int* csharp2cuda_temp_15 = &((output)->rows);
+        (*(csharp2cuda_temp_15) = 0);
+#line 109 "DeviceDispatchModule.cs"
+#line 109 "DeviceDispatchModule.cs"
+        int* csharp2cuda_temp_16 = &((output)->count);
+        (*(csharp2cuda_temp_16) = 0);
+#line 110 "DeviceDispatchModule.cs"
+#line 110 "DeviceDispatchModule.cs"
+        int* csharp2cuda_temp_17 = &((output)->valid);
+        (*(csharp2cuda_temp_17) = 0);
+    }
+#line 112 "DeviceDispatchModule.cs"
+    return finite;
+}
+
+#line 244 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_sequence_path(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 192 "DeviceDispatchModule.cs"
+#line 250 "DeviceDispatchModule.cs"
 {
-#line 193 "DeviceDispatchModule.cs"
-#line 193 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_sequence_path_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 251 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 252 "DeviceDispatchModule.cs"
+#line 252 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 253 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 254 "DeviceDispatchModule.cs"
+#line 254 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_sequence_path_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 196 "DeviceDispatchModule.cs"
+#line 257 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_statistics(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 202 "DeviceDispatchModule.cs"
+#line 263 "DeviceDispatchModule.cs"
 {
-#line 203 "DeviceDispatchModule.cs"
-#line 203 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_statistics_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 264 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 265 "DeviceDispatchModule.cs"
+#line 265 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 266 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 267 "DeviceDispatchModule.cs"
+#line 267 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_statistics_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 236 "DeviceDispatchModule.cs"
+#line 309 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_transport(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 242 "DeviceDispatchModule.cs"
+#line 315 "DeviceDispatchModule.cs"
 {
-#line 243 "DeviceDispatchModule.cs"
-#line 243 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_transport_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 316 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 317 "DeviceDispatchModule.cs"
+#line 317 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 318 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 319 "DeviceDispatchModule.cs"
+#line 319 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_transport_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 126 "DeviceDispatchModule.cs"
+#line 169 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_vector(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output)
-#line 132 "DeviceDispatchModule.cs"
+#line 175 "DeviceDispatchModule.cs"
 {
-#line 133 "DeviceDispatchModule.cs"
-#line 133 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_vector_dispatch(opcode, csharp2cuda_temp_0, input_count, output);
+#line 176 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 177 "DeviceDispatchModule.cs"
+#line 177 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 178 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 179 "DeviceDispatchModule.cs"
+#line 179 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_vector_dispatch(opcode, csharp2cuda_temp_1, input_count, output);
 }
 
-#line 138 "DeviceDispatchModule.cs"
+#line 184 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_vector_split(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output,
     int phase)
-#line 145 "DeviceDispatchModule.cs"
+#line 191 "DeviceDispatchModule.cs"
 {
-#line 147 "DeviceDispatchModule.cs"
+#line 193 "DeviceDispatchModule.cs"
     int csharp2cuda_temp_0;
-#line 147 "DeviceDispatchModule.cs"
+#line 193 "DeviceDispatchModule.cs"
     if (((phase) == (2)))
     {
-#line 147 "DeviceDispatchModule.cs"
+#line 193 "DeviceDispatchModule.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_add(csharp2cuda_i32_mul(blockIdx.x, blockDim.x), threadIdx.x);
     }
     else
     {
-#line 147 "DeviceDispatchModule.cs"
+#line 193 "DeviceDispatchModule.cs"
         csharp2cuda_temp_0 = 2147483647;
     }
-#line 147 "DeviceDispatchModule.cs"
+#line 193 "DeviceDispatchModule.cs"
     int row_start = csharp2cuda_temp_0;
-#line 150 "DeviceDispatchModule.cs"
+#line 196 "DeviceDispatchModule.cs"
     int csharp2cuda_temp_1;
-#line 150 "DeviceDispatchModule.cs"
+#line 196 "DeviceDispatchModule.cs"
     if (((phase) == (2)))
     {
-#line 150 "DeviceDispatchModule.cs"
+#line 196 "DeviceDispatchModule.cs"
         csharp2cuda_temp_1 = csharp2cuda_i32_mul(gridDim.x, blockDim.x);
     }
     else
     {
-#line 150 "DeviceDispatchModule.cs"
+#line 196 "DeviceDispatchModule.cs"
         csharp2cuda_temp_1 = blockDim.x;
     }
-#line 150 "DeviceDispatchModule.cs"
+#line 196 "DeviceDispatchModule.cs"
     int row_stride = csharp2cuda_temp_1;
-#line 153 "DeviceDispatchModule.cs"
-#line 153 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_2 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_vector_phase(opcode, csharp2cuda_temp_2, input_count, output, phase, row_start, row_stride);
+#line 199 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 200 "DeviceDispatchModule.cs"
+#line 200 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_2 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_2)))
+    {
+#line 201 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 202 "DeviceDispatchModule.cs"
+#line 202 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_3 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_vector_phase(opcode, csharp2cuda_temp_3, input_count, output, phase, row_start, row_stride);
 }
 
-#line 249 "DeviceDispatchModule.cs"
+#line 325 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_window(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output,
     int scratch_capacity)
-#line 256 "DeviceDispatchModule.cs"
+#line 332 "DeviceDispatchModule.cs"
 {
-#line 257 "DeviceDispatchModule.cs"
-#line 259 "DeviceDispatchModule.cs"
-    MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
-    mathblocks_window_run(opcode, csharp2cuda_temp_0, input_count, output, csharp2cuda_i32_add(csharp2cuda_i32_mul(blockIdx.x, blockDim.x), threadIdx.x), csharp2cuda_i32_mul(gridDim.x, blockDim.x), scratch_capacity, 2);
+#line 333 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 334 "DeviceDispatchModule.cs"
+#line 334 "DeviceDispatchModule.cs"
+    bool csharp2cuda_temp_0 = mathblocks_scalar_inputs_finite(inputs, input_count, output);
+    if ((!(csharp2cuda_temp_0)))
+    {
+#line 335 "DeviceDispatchModule.cs"
+        return;
+    }
+#line 336 "DeviceDispatchModule.cs"
+#line 338 "DeviceDispatchModule.cs"
+    MathBlockSlot** csharp2cuda_temp_1 = mathblocks_dispatch_inputs(inputs);
+    mathblocks_window_run(opcode, csharp2cuda_temp_1, input_count, output, csharp2cuda_i32_add(csharp2cuda_i32_mul(blockIdx.x, blockDim.x), threadIdx.x), csharp2cuda_i32_mul(gridDim.x, blockDim.x), scratch_capacity, 2);
 }
 
-#line 270 "DeviceDispatchModule.cs"
+#line 349 "DeviceDispatchModule.cs"
 extern "C" __global__ void mathblocks_window_head(
     int opcode,
     const MathBlockSlot* const* inputs,
     int input_count,
     MathBlockSlot* output,
     int scratch_capacity)
-#line 277 "DeviceDispatchModule.cs"
+#line 356 "DeviceDispatchModule.cs"
 {
-#line 278 "DeviceDispatchModule.cs"
-#line 280 "DeviceDispatchModule.cs"
+#line 357 "DeviceDispatchModule.cs"
+    mathblocks_clear_reserved(output);
+#line 358 "DeviceDispatchModule.cs"
+#line 360 "DeviceDispatchModule.cs"
     MathBlockSlot** csharp2cuda_temp_0 = mathblocks_dispatch_inputs(inputs);
     mathblocks_window_run(opcode, csharp2cuda_temp_0, input_count, output, threadIdx.x, blockDim.x, scratch_capacity, 1);
 }

@@ -595,8 +595,6 @@ internal static unsafe class ProbabilityModule
                 }
                 for (int index = 0; index < first->count; index++)
                     if (a[index] < 0.0f) output->valid = 0;
-                if (!output->valid)
-                    return;
                 if (!mathblocks_set_vector_shape(output, first->count, thread))
                     return;
                 if (opcode == 24)
@@ -842,18 +840,18 @@ internal static unsafe class ProbabilityModule
                 output->valid = 0;
                 return;
             }
-            float leading = a[3];
-            if (leading == 0.0f)
-            {
-                output->valid = 0;
-                return;
-            }
             if (!mathblocks_complex_shape(output, 3))
                 return;
             MathBlockComplexValue* roots = (MathBlockComplexValue*)output->data_pointer;
             float constant = a[0];
             float linear = a[1];
             float quadratic = a[2];
+            float leading = a[3];
+            if (leading == 0.0f)
+            {
+                output->valid = 0;
+                return;
+            }
             float normalized_a = quadratic / leading;
             float normalized_b = linear / leading;
             float normalized_c = constant / leading;
