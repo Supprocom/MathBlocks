@@ -313,8 +313,7 @@ internal static class MathBlockDoublePower
             {
                 if (ix <= BelowOne)
                     return hy < 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
-                if (ix >= MathBlockDoubleHighWords.One)
-                    return hy > 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
+                return hy > 0 ? MathBlockDoubleWords.PositiveInfinity() : 0.0;
             }
 
             if (ix < BelowOne)

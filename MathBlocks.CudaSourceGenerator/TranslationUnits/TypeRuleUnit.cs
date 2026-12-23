@@ -571,6 +571,8 @@ internal static unsafe class MathBlockTypeRuleModule
         int consistent = 1;
         for (int index = 0; index < sourceArity; index++)
         {
+            // UGG override: UGG3105
+            // Why: an input the mask does not name is no series and has no kind to check.
             if (((seriesMask >> index) & 1) == 0)
                 continue;
             int kind = inputs[index].kind;
