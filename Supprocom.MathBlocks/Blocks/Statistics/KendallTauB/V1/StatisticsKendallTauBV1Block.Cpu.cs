@@ -10,7 +10,6 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var count = left.Count;
         if (count <= MathBlockSampleSizes.Single)
             return Math.NaN;
