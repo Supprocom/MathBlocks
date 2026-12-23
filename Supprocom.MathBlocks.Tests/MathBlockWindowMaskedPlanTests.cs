@@ -189,7 +189,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         4 => 12,
         30 => 4,
         // Theil-Sen keeps eight totals and the window in residual order as 64-bit words.
-        22 => 16 + (5 * width) + (width & 1),
+        22 => 20 + (11 * width) - (width & 1),
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,
         _ => 0

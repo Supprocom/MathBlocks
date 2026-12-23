@@ -25,9 +25,15 @@ namespace Supprocom.MathBlocks;
 // With an even number of pairs the two middle ranks can round to different floats: the bracket is that of the lower one, and
 // the upper one is the smallest slope above its upper midpoint, found by one pass over the order held there.
 //
-// The state is 8 + 2*width + (width + 1) / 2 64-bit words: the totals, then x and y in residual order, then their row numbers.
+// The state is StateWords(width) 64-bit words: the totals, x and y in residual order, the sort's buffer for them, then as
+// 32-bit numbers the row numbers, their buffer and the starts of the sort's runs.
 internal static unsafe class MathBlockTheilSen
 {
+    private const int HeaderWords = 9;
+
+    // The 64-bit words of one window's state: the plan and both kernels size it from this.
+    internal static long StateWords(long width) => HeaderWords + (4L * width) + (((3L * width) + 2L) / 2L);
+
     private const int FreeSteps = 32;
     private const int StepLimit = 64;
 
@@ -61,9 +67,10 @@ internal static unsafe class MathBlockTheilSen
         }
         int exponentX = (largestX >> 23) - 127;
         int exponentY = (largestY >> 23) - 127;
-        long* orderX = state + 8;
+        long* orderX = state + HeaderWords;
         long* orderY = orderX + width;
-        int* rows = (int*)(orderY + width);
+        // Two more arrays of x and y are the sort's buffer.
+        int* rows = (int*)(orderY + (3 * width));
         // On a new grid the state is kept only if every value that stays is exact on the old grid and on the new one.
         bool keep = state[0] != 0L;
         int oldX = keep ? (int)state[1] : exponentX;
@@ -86,6 +93,8 @@ internal static unsafe class MathBlockTheilSen
         long other = bottom != 0 ? high : low;
         long pairs = keep ? state[4] : 0L;
         long infinite = keep ? state[7] : 0L;
+        // The most comparisons and moves one sort of this state has taken; no result depends on it.
+        long largestSort = keep ? state[8] : 0L;
         int trial = bound - bottom;
         int away = bottom != 0 ? bound : bound - 1;
         long mantissa;
@@ -157,9 +166,11 @@ internal static unsafe class MathBlockTheilSen
                     int side = high <= lowerRank ? bound : bound - 1;
                     if (side != trial)
                     {
+                        bool rising = side > trial;
                         trial = side;
                         Midpoint(trial, scale, &mantissa, &power, &strict);
-                        Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                        long work = Sort(orderX, orderY, rows, width, mantissa, power, strict, rising, &passed);
+                        largestSort = work > largestSort ? work : largestSort;
                     }
                 }
                 // The ordinals of floats at most and at least the wanted one, and the pairs passed just below and at them.
@@ -224,9 +235,11 @@ internal static unsafe class MathBlockTheilSen
                         next = (int)(lower + (((long)upper - lower) >> 1));
                     if (density == 0.0f)
                         density = pairs / (1.0f + System.MathF.Abs(Float(next)));
+                    bool raised = next > trial;
                     trial = next;
                     Midpoint(trial, scale, &mantissa, &power, &strict);
-                    Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                    long sorted = Sort(orderX, orderY, rows, width, mantissa, power, strict, raised, &passed);
+                    largestSort = sorted > largestSort ? sorted : largestSort;
                 }
             }
             float lowerValue = Float(bound);
@@ -238,7 +251,8 @@ internal static unsafe class MathBlockTheilSen
                     bottom = 0;
                     trial = bound;
                     Midpoint(trial, scale, &mantissa, &power, &strict);
-                    Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                    long moved = Sort(orderX, orderY, rows, width, mantissa, power, strict, true, &passed);
+                    largestSort = moved > largestSort ? moved : largestSort;
                 }
                 long belowRise;
                 long belowRun;
@@ -255,6 +269,7 @@ internal static unsafe class MathBlockTheilSen
         state[5] = bound;
         state[6] = ((long)bottom << 32) | (System.BitConverter.SingleToInt32Bits(density) & 4294967295L);
         state[7] = infinite;
+        state[8] = largestSort;
         return computed && float.IsFinite(*value);
     }
 
@@ -611,30 +626,156 @@ internal static unsafe class MathBlockTheilSen
         *aboveRun = smallestRun;
     }
 
-    // Insertion sort of the almost sorted order at the trial: each exchange is one pair slope passed.
-    private static void Sort(long* orderX, long* orderY, int* rows, int width,
-        long mantissa, int power, int strict, long* passed)
+    // Orders the rows at a new trial by a merge sort that starts from the runs already there: one pass finds the ascending
+    // runs under the trial, and neighbouring runs are merged until one is left. Before a merge the rows of either run that are
+    // already in place are skipped, found by galloping from the boundary between the two, and only the rest of the left run is
+    // copied out. Every crossed pair is passed where the trial rises and no longer passed where it falls, so the count moves by
+    // the number of crossed pairs. Returns the comparisons plus the moves of rows: below width where nothing crosses, and at
+    // most a few times width * ceil(log2(runs)) for any data.
+    private static long Sort(long* orderX, long* orderY, int* rows, int width,
+        long mantissa, int power, int strict, bool rising, long* passed)
     {
-        for (int index = 1; index < width; index++)
+        long* spareX = orderY + width;
+        long* spareY = spareX + width;
+        int* spareRows = rows + width;
+        // Where each run starts, and width after the last one.
+        int* starts = spareRows + width;
+        int runs = 0;
+        starts[0] = 0;
+        long work = width - 1;
+        for (int place = 1; place < width; place++)
         {
-            long x = orderX[index];
-            long y = orderY[index];
-            int row = rows[index];
-            int place = index - 1;
-            while (place >= 0 && Before(x, y, row, orderX[place], orderY[place], rows[place], mantissa, power, strict))
+            if (Before(orderX[place], orderY[place], rows[place], orderX[place - 1], orderY[place - 1], rows[place - 1],
+                mantissa, power, strict))
             {
-                if (x > orderX[place])
-                    *passed += 1L;
-                else if (x < orderX[place])
-                    *passed -= 1L;
-                orderX[place + 1] = orderX[place];
-                orderY[place + 1] = orderY[place];
-                rows[place + 1] = rows[place];
-                place--;
+                runs++;
+                starts[runs] = place;
             }
-            orderX[place + 1] = x;
-            orderY[place + 1] = y;
-            rows[place + 1] = row;
         }
+        runs++;
+        starts[runs] = width;
+
+        long crossed = 0L;
+        while (runs > 1)
+        {
+            int merged = 0;
+            for (int run = 0; run + 1 < runs; run += 2)
+            {
+                int left = starts[run];
+                int middle = starts[run + 1];
+                int right = starts[run + 2];
+                // The first row of the left run that comes after the first of the right one.
+                long x = orderX[middle];
+                long y = orderY[middle];
+                int row = rows[middle];
+                int low = left;
+                int high = middle;
+                int reach = 1;
+                int probe = middle - 1;
+                while (probe >= left)
+                {
+                    work++;
+                    if (!Before(x, y, row, orderX[probe], orderY[probe], rows[probe], mantissa, power, strict))
+                    {
+                        low = probe + 1;
+                        break;
+                    }
+                    high = probe;
+                    probe -= reach;
+                    reach += reach;
+                }
+                while (low < high)
+                {
+                    int half = low + ((high - low) >> 1);
+                    work++;
+                    if (Before(x, y, row, orderX[half], orderY[half], rows[half], mantissa, power, strict))
+                        high = half;
+                    else
+                        low = half + 1;
+                }
+                merged++;
+                if (low < middle)
+                {
+                    // The first row of the right run that does not come before the last of the left one.
+                    x = orderX[middle - 1];
+                    y = orderY[middle - 1];
+                    row = rows[middle - 1];
+                    int from = middle;
+                    int end = right;
+                    reach = 1;
+                    probe = middle;
+                    while (probe < right)
+                    {
+                        work++;
+                        if (!Before(orderX[probe], orderY[probe], rows[probe], x, y, row, mantissa, power, strict))
+                        {
+                            end = probe;
+                            break;
+                        }
+                        from = probe + 1;
+                        probe += reach;
+                        reach += reach;
+                    }
+                    while (from < end)
+                    {
+                        int half = from + ((end - from) >> 1);
+                        work++;
+                        if (!Before(orderX[half], orderY[half], rows[half], x, y, row, mantissa, power, strict))
+                            end = half;
+                        else
+                            from = half + 1;
+                    }
+
+                    int kept = middle - low;
+                    for (int index = 0; index < kept; index++)
+                    {
+                        spareX[index] = orderX[low + index];
+                        spareY[index] = orderY[low + index];
+                        spareRows[index] = rows[low + index];
+                    }
+                    work += kept;
+                    int taken = 0;
+                    int other = middle;
+                    int target = low;
+                    while (taken < kept)
+                    {
+                        bool fromRight = false;
+                        if (other < from)
+                        {
+                            work++;
+                            fromRight = Before(orderX[other], orderY[other], rows[other],
+                                spareX[taken], spareY[taken], spareRows[taken], mantissa, power, strict);
+                        }
+                        if (fromRight)
+                        {
+                            crossed += kept - taken;
+                            orderX[target] = orderX[other];
+                            orderY[target] = orderY[other];
+                            rows[target] = rows[other];
+                            other++;
+                        }
+                        else
+                        {
+                            orderX[target] = spareX[taken];
+                            orderY[target] = spareY[taken];
+                            rows[target] = spareRows[taken];
+                            taken++;
+                        }
+                        target++;
+                        work++;
+                    }
+                }
+                // Read before written: run + 2 is never below merged.
+                starts[merged] = right;
+            }
+            if ((runs & 1) != 0)
+            {
+                merged++;
+                starts[merged] = width;
+            }
+            runs = merged;
+        }
+        *passed += rising ? crossed : -crossed;
+        return work;
     }
 }

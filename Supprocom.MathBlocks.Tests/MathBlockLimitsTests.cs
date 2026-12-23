@@ -162,7 +162,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         {
             var source = MathBlockWindowMaskedTestSupport.Sources[index];
             var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
-            // Theil-Sen's slice is 16 + 8 width values, plus 2 at an odd width: not a multiple of its value at width 1.
+            // Theil-Sen's slice is 20 + 14 width values: not a multiple of its value at width 1.
             var expected = source is "statistics.theil-sen-slope"
                 ? (long)catalog.GetMethod(
                     "MaximumWidth", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, [typeof(int), typeof(int)])!

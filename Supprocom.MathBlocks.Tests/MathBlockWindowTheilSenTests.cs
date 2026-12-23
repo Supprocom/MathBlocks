@@ -116,6 +116,59 @@ public sealed class MathBlockWindowTheilSenTests
     }
 
     /// <summary>
+    /// Checks the sort's work where the median jumps between two tied slopes: the slopes are 0 and 1, so it crosses about an
+    /// eighth of width squared pairs, and no sort takes width * ceil(log2 width) comparisons and moves. At an odd width it
+    /// jumps every row, at an even one every second row.
+    /// </summary>
+    [Theory]
+    [InlineData(89, 89 * 7)]
+    [InlineData(256, 256 * 8)]
+    public unsafe void ASortThatCrossesTiedSlopesStaysBelowWidthLogWidth(int width, long bound)
+    {
+        var x = new float[width + 200];
+        var y = new float[x.Length];
+        var half = width / 2;
+        for (var row = 0; row < x.Length; row++)
+        {
+            x[row] = row % 2;
+            y[row] = row % 2 != 0 ? (row / 2 % 2) ^ ((width % 2 == 0 ? row / 2 / half : 0) % 2) : 0;
+        }
+
+        var (method, words) = Core();
+        var state = new long[words(width)];
+        var value = new float[1];
+        var changes = 0;
+        var previous = float.NaN;
+        fixed (float* first = x)
+        fixed (float* second = y)
+        fixed (long* kept = state)
+        fixed (float* result = value)
+        {
+            for (var end = width - 1; end < x.Length; end++)
+            {
+                var computed = (bool)method.Invoke(
+                    null, [(IntPtr)first, (IntPtr)second, end, width, (IntPtr)kept, (IntPtr)result])!;
+                var exact = MathBlockTheilSenReference.Window(x.AsSpan(end - width + 1, width), y.AsSpan(end - width + 1, width));
+                Assert.Equal(exact.Valid, computed);
+                Assert.Equal(BitConverter.SingleToInt32Bits(exact.Value), BitConverter.SingleToInt32Bits(value[0]));
+                changes += value[0] != previous ? 1 : 0;
+                previous = value[0];
+            }
+        }
+
+        Assert.InRange(changes, 90, x.Length);
+        // The state's ninth word is the most comparisons and moves one sort took.
+        Assert.InRange(state[8], width, bound - 1);
+    }
+
+    private static (MethodInfo Row, Func<int, long> Words) Core()
+    {
+        var core = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockTheilSen", throwOnError: true)!;
+        var words = core.GetMethod("StateWords", BindingFlags.Static | BindingFlags.NonPublic)!;
+        return (core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!, width => (long)words.Invoke(null, [(long)width])!);
+    }
+
+    /// <summary>
     /// Checks NaN and infinity entering and leaving the core's state. A MathBlockValue holds finite numbers only, so this
     /// calls the core itself.
     /// </summary>
@@ -128,9 +181,8 @@ public sealed class MathBlockWindowTheilSenTests
         y[80] = float.PositiveInfinity;
         x[120] = float.NegativeInfinity;
         y[121] = float.NaN;
-        var core = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockTheilSen", throwOnError: true)!;
-        var method = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
-        var state = new long[8 + (2 * Width) + ((Width + 1) / 2)];
+        var (method, words) = Core();
+        var state = new long[words(Width)];
         var value = new float[1];
         fixed (float* first = x)
         fixed (float* second = y)

@@ -201,7 +201,7 @@ internal static unsafe class WindowModule
             case 30:
                 return 4;
             case 22:
-                return 16 + 5 * count + (count & 1);
+                return 2L * Supprocom.MathBlocks.MathBlockTheilSen.StateWords(count);
             case 15:
                 return count;
             case 53:
