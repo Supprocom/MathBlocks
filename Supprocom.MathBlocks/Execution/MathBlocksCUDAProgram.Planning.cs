@@ -744,7 +744,7 @@ public sealed partial class MathBlocksCUDAProgram
             if (string.Equals(identity, "matrix.principal-minors@1", StringComparison.Ordinal))
             {
                 var rows = RequireInputShapeRows(node, 0, inputShapeRows);
-                if (rows < 0 || rows > domainOptions.MaximumExplicitSubsetSize)
+                if (rows > domainOptions.MaximumExplicitSubsetSize)
                     throw new StaticDomainException("CUDA principal-minor shape is outside the operation domain.");
                 return checked((1 << rows) - 1);
             }
@@ -858,7 +858,7 @@ public sealed partial class MathBlocksCUDAProgram
                 var players = 0;
                 while (count > MathBlockSampleSizes.Single)
                 {
-                    count >>= 1;
+                    count >>= MathBlockSampleSizes.Single;
                     players++;
                 }
                 return players;

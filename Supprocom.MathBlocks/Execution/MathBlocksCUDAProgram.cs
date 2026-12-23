@@ -170,6 +170,8 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             MathBlockPrecisionSupport.RequireValues(inputs.Values, Precision);
             foreach (var node in program.PlanNodes)
             {
+                // UGG override: UGG3002
+                // Why: only input nodes take a value from the caller.
                 if (node.Kind != MathBlockProgramNodeKind.Input)
                     continue;
                 if (!inputs.TryGetValue(node.RequiredName, out var value))
@@ -235,7 +237,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             if (counterModule is not null)
             {
                 MathBlocksCudaNative.ThrowIfFailed(
-                    MathBlocksCudaNative.cuMemsetD8OnStream(counterModule.CountsPointer, 0, new UIntPtr((uint)counterModule.CountsBytes), stream),
+                    MathBlocksCudaNative.cuMemsetD8OnStream(counterModule.CountsPointer, byte.MinValue, new UIntPtr((uint)counterModule.CountsBytes), stream),
                     "cuMemsetD8Async(mathblocks non-convergence counters)");
             }
             MathBlocksCudaNative.ThrowIfFailed(

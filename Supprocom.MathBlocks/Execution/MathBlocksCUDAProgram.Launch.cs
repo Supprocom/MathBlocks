@@ -209,14 +209,9 @@ public sealed partial class MathBlocksCUDAProgram
                 var splitRows = family == MathBlockCudaFamily.Vector
                     ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
                     : 0;
-                var wanted = 1L;
-                var blocks = 1;
-                string? clampedBy = null;
-                if (splitRows > 0)
-                {
-                    blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
-                    clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
-                }
+                // No split rows ask for one block, which nothing clamps.
+                var blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                var clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,

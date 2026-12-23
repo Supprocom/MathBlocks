@@ -136,7 +136,11 @@ internal static class MathBlocksCudaKernelModule
         uint BlockX,
         bool RowStriped = false,
         bool ScratchCapacityArgument = false,
+        // UGG override: UGG7002
+        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr SplitFunction = default,
+        // UGG override: UGG7002
+        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr HeadFunction = default);
     // CountsPointer and CountsBytes are the non-convergence counters (MathBlockCudaDeviceModule.NonConvergenceCountsSymbol) of the
     // module. CountsLock orders the zeroing, the launch and the read of one execution against another program's on this module.

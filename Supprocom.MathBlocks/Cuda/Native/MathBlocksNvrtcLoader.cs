@@ -190,6 +190,8 @@ internal static class MathBlocksNvrtcLoader
                 }
             }
         }
+        // UGG override: UGG3106
+        // Why: the library stays named by the path it was loaded from; the memory map only refines it.
         catch (IOException)
         {
         }

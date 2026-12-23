@@ -4,6 +4,17 @@ using System.Text;
 
 namespace Supprocom.MathBlocks.Cuda;
 
+// The argument values of the CUDA driver API that MathBlocks passes, with the numbers of the driver's own enumerations.
+internal enum CudaFlags : uint { None }
+
+internal enum CudaLongFlags : ulong { None }
+
+internal enum CudaStreamFlags : uint { Default, NonBlocking }
+
+internal enum CudaDeviceAttribute { MaxThreadsPerBlock = 1, MaxGridDimX = 5, ComputeCapabilityMajor = 75, ComputeCapabilityMinor = 76 }
+
+internal enum CudaFunctionAttribute { MaxThreadsPerBlock }
+
 internal static class MathBlocksCudaNative
 {
     private static readonly Lock contextLock = new();
@@ -26,6 +37,8 @@ internal static class MathBlocksCudaNative
         }
         // Availability is a non-throwing probe across driver/load/runtime failures.
 #pragma warning disable CA1031
+        // UGG override: UGG3106
+        // Why: the answer false is the result: the probe asks whether CUDA can be used.
         catch
         {
             return false;
@@ -42,7 +55,7 @@ internal static class MathBlocksCudaNative
     }
 
     public static int cuMemAllocHost(out IntPtr pointer, UIntPtr bytes) =>
-        cuMemHostAlloc(out pointer, bytes, 0);
+        cuMemHostAlloc(out pointer, bytes, CudaFlags.None);
 
     // Makes the primary context of the device with the given ordinal current on the calling thread. The ordinal is checked
     // against the number of CUDA devices, and the error names that number.
@@ -50,7 +63,7 @@ internal static class MathBlocksCudaNative
     {
         lock (contextLock)
         {
-            ThrowIfFailed(cuInit(0), "cuInit");
+            ThrowIfFailed(cuInit(CudaFlags.None), "cuInit");
             if (!primaryContexts.TryGetValue(ordinal, out var context))
             {
                 var device = GetDevice(ordinal);
@@ -81,15 +94,15 @@ internal static class MathBlocksCudaNative
     {
         EnsureContext(ordinal);
         var device = GetDevice(ordinal);
-        ThrowIfFailed(cuDeviceGetAttribute(out var threads, 1, device), "cuDeviceGetAttribute(max threads per block)");
-        ThrowIfFailed(cuDeviceGetAttribute(out var grid, 5, device), "cuDeviceGetAttribute(max grid dim x)");
+        ThrowIfFailed(cuDeviceGetAttribute(out var threads, CudaDeviceAttribute.MaxThreadsPerBlock, device), "cuDeviceGetAttribute(max threads per block)");
+        ThrowIfFailed(cuDeviceGetAttribute(out var grid, CudaDeviceAttribute.MaxGridDimX, device), "cuDeviceGetAttribute(max grid dim x)");
         return new MathBlockCudaDeviceLimits(threads, grid);
     }
 
     // CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK (0): the most threads per block this compiled kernel can launch with.
     public static int GetKernelMaximumThreadsPerBlock(IntPtr function)
     {
-        ThrowIfFailed(cuFuncGetAttribute(out var threads, 0, function), "cuFuncGetAttribute(max threads per block)");
+        ThrowIfFailed(cuFuncGetAttribute(out var threads, CudaFunctionAttribute.MaxThreadsPerBlock, function), "cuFuncGetAttribute(max threads per block)");
         return threads;
     }
 
@@ -146,6 +159,8 @@ internal static class MathBlocksCudaNative
     {
         // Loads NVRTC, or throws the requirement message, before the first NVRTC import binds.
         _ = MathBlocksNvrtcLoader.Library;
+        // UGG override: UGG7001
+        // Why: no headers are passed: a count of 0 and two null arrays.
         ThrowIfFailed(nvrtcCreateProgram(out var program, source, name, 0, IntPtr.Zero, IntPtr.Zero), "nvrtcCreateProgram");
         try
         {
@@ -209,8 +224,8 @@ internal static class MathBlocksCudaNative
     private static string ResolvePtxArchitecture(int ordinal)
     {
         var device = GetDevice(ordinal);
-        ThrowIfFailed(cuDeviceGetAttribute(out var major, 75, device), "cuDeviceGetAttribute(major)");
-        ThrowIfFailed(cuDeviceGetAttribute(out var minor, 76, device), "cuDeviceGetAttribute(minor)");
+        ThrowIfFailed(cuDeviceGetAttribute(out var major, CudaDeviceAttribute.ComputeCapabilityMajor, device), "cuDeviceGetAttribute(major)");
+        ThrowIfFailed(cuDeviceGetAttribute(out var minor, CudaDeviceAttribute.ComputeCapabilityMinor, device), "cuDeviceGetAttribute(minor)");
         return $"compute_{major}{minor}";
     }
 
@@ -339,7 +354,7 @@ internal static class MathBlocksCudaNative
     }
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuInit(uint flags);
+    internal static extern int cuInit(CudaFlags flags);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuDeviceGet(out int device, int ordinal);
@@ -348,10 +363,10 @@ internal static class MathBlocksCudaNative
     internal static extern int cuDeviceGetCount(out int count);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
+    internal static extern int cuDeviceGetAttribute(out int value, CudaDeviceAttribute attribute, int device);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
+    internal static extern int cuFuncGetAttribute(out int value, CudaFunctionAttribute attribute, IntPtr function);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuDevicePrimaryCtxRetain(out IntPtr context, int device);
@@ -396,13 +411,13 @@ internal static class MathBlocksCudaNative
     internal static extern int cuMemcpyHtoD(ulong destination, IntPtr source, UIntPtr bytes);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    private static extern int cuMemHostAlloc(out IntPtr pointer, UIntPtr bytes, uint flags);
+    private static extern int cuMemHostAlloc(out IntPtr pointer, UIntPtr bytes, CudaFlags flags);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuMemFreeHost(IntPtr pointer);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuStreamCreate(out IntPtr stream, uint flags);
+    internal static extern int cuStreamCreate(out IntPtr stream, CudaStreamFlags flags);
 
     [DllImport("nvcuda.dll", EntryPoint = "cuStreamDestroy_v2", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuStreamDestroy(IntPtr stream);
@@ -411,7 +426,7 @@ internal static class MathBlocksCudaNative
     internal static extern int cuStreamSynchronize(IntPtr stream);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuGraphCreate(out IntPtr graph, uint flags);
+    internal static extern int cuGraphCreate(out IntPtr graph, CudaFlags flags);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuGraphAddKernelNode(
@@ -431,7 +446,7 @@ internal static class MathBlocksCudaNative
         IntPtr context);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int cuGraphInstantiateWithFlags(out IntPtr executable, IntPtr graph, ulong flags);
+    internal static extern int cuGraphInstantiateWithFlags(out IntPtr executable, IntPtr graph, CudaLongFlags flags);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuGraphLaunch(IntPtr executable, IntPtr stream);
