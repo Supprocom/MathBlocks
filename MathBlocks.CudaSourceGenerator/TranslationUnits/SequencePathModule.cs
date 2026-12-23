@@ -757,7 +757,7 @@ internal static unsafe class SequencePathModule
     // validity sibling at the next opcode. One thread walks the series once through MathBlockMaskedWindow.Expanding, the one source that
     // CoreCLR also runs (Supprocom.MathBlocks/Core/Masked/MathBlockMaskedWindow.cs, transpiled with this file). Its decay table of
     // K + 2 floats lives in the scratch of the output slot (K + 2 <= count + 2 floats, within the count + 1 eight-byte units that the
-    // planner reserves, MathBlocksCUDAProgram.ResolveScratchDoubles). The inputs are the series, its presence, the parameters of the base
+    // planner reserves, MathBlockScratchRequirement). The inputs are the series, its presence, the parameters of the base
     // operation (alpha, none, reference, lower and upper, none), the width W, the maximum missing K and, for the value form, the fill.
     // The whole call is invalid when an input is invalid, the lengths differ, a present value or a present row's result is non-finite (a data
     // error, at any K, as today's operation gives), a parameter leaves the base operation's domain, W is not

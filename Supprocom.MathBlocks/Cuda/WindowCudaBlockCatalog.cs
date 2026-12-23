@@ -49,8 +49,6 @@ internal static class WindowCudaBlockCatalog
     // Scratch values of one exact accumulator (59 words of 64 bits); the variances and deviations keep two.
     private const int ExactAccumulatorScratch = 118;
 
-    public static string KernelEntryPoint => "mathblocks_window";
-    public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
 
     internal static readonly MathBlockCudaFeature[] Features =

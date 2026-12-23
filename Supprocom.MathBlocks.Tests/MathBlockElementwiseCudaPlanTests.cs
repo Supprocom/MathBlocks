@@ -1,4 +1,3 @@
-using System.Reflection;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 
@@ -7,9 +6,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Verifies the CUDA contracts and plans of the elementwise forms without a CUDA device.</summary>
 public sealed class MathBlockElementwiseCudaPlanTests
 {
-    private static readonly Type Catalog = typeof(MathBlockCudaDeviceModule).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.ElementwiseCudaBlockCatalog", throwOnError: true)!;
-
     /// <summary>
     /// Verifies each elementwise form and sibling has a family 12 contract with opcode 2 * source + sibling, a
     /// block of 128 threads and the arity of the CoreCLR form.
@@ -39,20 +35,6 @@ public sealed class MathBlockElementwiseCudaPlanTests
             106,
             MathBlockCatalog.Standard.Operations.Count(operation =>
                 operation.Identifier.StartsWith("elementwise", StringComparison.Ordinal)));
-    }
-
-    /// <summary>Verifies the grid has one thread per row in blocks of 128, at least one block and at most 65,535.</summary>
-    [Fact]
-    public void ElementwiseCUDAGridCoversTheRows()
-    {
-        var gridX = Catalog.GetMethod("GridX", BindingFlags.NonPublic | BindingFlags.Static)!;
-        int Grid(int rows) => (int)gridX.Invoke(null, [rows])!;
-
-        Assert.Equal(1, Grid(0));
-        Assert.Equal(1, Grid(128));
-        Assert.Equal(2, Grid(129));
-        Assert.Equal(2_367, Grid(302_893));
-        Assert.Equal(65_535, Grid(int.MaxValue));
     }
 
     /// <summary>
