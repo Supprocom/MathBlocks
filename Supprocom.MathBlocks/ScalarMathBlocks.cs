@@ -5,9 +5,8 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockScalar
 {
     // UGG override: UGG7001
-    // Why: the range splits of the arctangent, sine, exponential and logarithm reductions and the largest exponent field of a normal single.
-    private const float TangentThreeEighthsPi = 2.4142135623730950488f, TangentEighthPi = 0.4142135623730950488f, QuarterPi = 0.78539816339744830962f,
-        ExponentialOverflow = 88.72283905206835f, ExponentialUnderflow = -103.97208065307015f, SquareRootHalf = 0.70710678118654752440f;
+    // Why: the range splits of the arctangent, exponential and logarithm reductions and the largest exponent field of a normal single.
+    private const float TangentThreeEighthsPi = 2.4142135623730950488f, TangentEighthPi = 0.4142135623730950488f, ExponentialOverflow = 88.72283905206835f, ExponentialUnderflow = -103.97208065307015f, SquareRootHalf = 0.70710678118654752440f;
 
     // UGG override: UGG7001
     // Why: 254 is the exponent field of the largest finite single; a result beyond it is scaled by the general path.
@@ -43,121 +42,6 @@ public static partial class MathBlockScalar
             432.8810604912902668951f) * z + 485.3903996359136964868f) * z +
             194.5506571482613964425f);
         return sign * (offset + x + x * z * numerator / denominator);
-    }
-
-    // Sine and cosine reduce the argument by quarter turns. pi/2 is split into seven pieces of at most 12 significant bits each (84 bits;
-    // the pieces are 3217/2^11, -2391/2^29, -3829/2^42, 1121/2^54, 3377/2^69, 1587/2^82 and 1303/2^96, the signed remainders of rounding each
-    // step to 12 bits, so the last piece leaves 8.5e-32 of pi/2 out), and the quarter-turn count n < 2^24 is split into two 12-bit halves,
-    // n = high + low. Every product of a half with a piece has at most 24 significant bits, so it is exact. The first three subtractions
-    // (high and low times the first piece, high times the second) are exact too: the result is a multiple of the smaller quantum and below 2^13.
-    // The remaining products are at most 0.02; they are summed from the smallest to the largest and subtracted once, so the reduced argument
-    // has the error of one rounding, at most 3.1e-8 over every float tried. The count comes from a single-precision product, which can be off
-    // by one above 2^23; a second pass with the count corrected by the sign test of the first pass's reduced argument (selects, no loop)
-    // restores |reduced| <= 0.82, so the cost is the same for every argument. The pieces are derived in the tests (TrigonometricReductionTests).
-    private static int DeterministicQuarterTurns(float x)
-    {
-        var count = (int)(x * 0.63661975f + 0.5f);
-        var high = (float)((count >> 12) << 12);
-        var low = (float)(count & 4095);
-        var leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
-        var correction = (leading > QuarterPi ? 1 : 0) - (leading < -QuarterPi ? 1 : 0);
-        return count + correction;
-    }
-
-    private static float DeterministicReduceByQuarterTurns(float x, int count)
-    {
-        var high = (float)((count >> 12) << 12);
-        var low = (float)(count & 4095);
-        var leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
-        var trailing = low * 1.6446172e-26f + high * 1.6446172e-26f;
-        trailing = trailing + low * 3.281839e-22f;
-        trailing = trailing + high * 3.281839e-22f;
-        trailing = trailing + low * 5.7208605e-18f;
-        trailing = trailing + high * 5.7208605e-18f;
-        trailing = trailing + low * 6.2228e-14f;
-        trailing = trailing + high * 6.2228e-14f;
-        trailing = trailing + low * -8.706138e-10f;
-        trailing = trailing + high * -8.706138e-10f;
-        trailing = trailing + low * -4.4535846e-06f;
-        return leading - trailing;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static float DeterministicSine(float value)
-    {
-        // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
-        if (value == 0f)
-            return value;
-        var sign = 1f;
-        var x = value;
-        if (x < 0f)
-        {
-            sign = -1f;
-            x = -x;
-        }
-        // Beyond the domain, and for NaN and the infinities, there is no value.
-        if (!(x <= Math.TrigonometricArgumentLimit))
-            return Math.NaN;
-        var count = DeterministicQuarterTurns(x);
-        var reduced = DeterministicReduceByQuarterTurns(x, count);
-        var quadrant = count & 3;
-        if ((quadrant & 2) != 0)
-            sign = -sign;
-        var square = reduced * reduced;
-        if ((quadrant & 1) != 0)
-        {
-            var polynomial = (((((
-                -0.0000000000113585365213876817300f * square +
-                0.00000000208757008419747316778f) * square -
-                0.000000275573141792967388112f) * square +
-                0.0000248015872888517045348f) * square -
-                0.00138888888888730564116f) * square +
-                0.0416666666666665929218f);
-            return sign * (1f - 0.5f * square + square * square * polynomial);
-        }
-        var sinePolynomial = (((((
-            0.000000000158962301576546568060f * square -
-            0.0000000250507477628578072866f) * square +
-            0.00000275573136213857245213f) * square -
-            0.000198412698295895385996f) * square +
-            0.00833333333332211858878f) * square -
-            0.166666666666666307295f);
-        return sign * (reduced + reduced * square * sinePolynomial);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static float DeterministicCosine(float value)
-    {
-        var x = Math.Abs(value);
-        // Beyond the domain, and for NaN and the infinities, there is no value.
-        if (!(x <= Math.TrigonometricArgumentLimit))
-            return Math.NaN;
-        var count = DeterministicQuarterTurns(x);
-        var reduced = DeterministicReduceByQuarterTurns(x, count);
-        var quadrant = count & 3;
-        var sign = 1f;
-        if (((quadrant + 1) & 2) != 0)
-            sign = -sign;
-        var square = reduced * reduced;
-        if ((quadrant & 1) != 0)
-        {
-            var sinePolynomial = (((((
-                0.000000000158962301576546568060f * square -
-                0.0000000250507477628578072866f) * square +
-                0.00000275573136213857245213f) * square -
-                0.000198412698295895385996f) * square +
-                0.00833333333332211858878f) * square -
-                0.166666666666666307295f);
-            return sign * (reduced + reduced * square * sinePolynomial);
-        }
-        var polynomial = (((((
-            -0.0000000000113585365213876817300f * square +
-            0.00000000208757008419747316778f) * square -
-            0.000000275573141792967388112f) * square +
-            0.0000248015872888517045348f) * square -
-            0.00138888888888730564116f) * square +
-            0.0416666666666665929218f);
-        return sign * (1f - 0.5f * square + square * square * polynomial);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -252,25 +136,6 @@ public static partial class MathBlockScalar
         correction -= exponent * 0.000212194440054690582768f;
         correction -= 0.5f * square;
         return reduced + correction + exponent * 0.693359375f;
-    }
-
-    private static float IntegerPower(float value, long exponent)
-    {
-        if (exponent == 0)
-            return 1f;
-        var negative = exponent < 0;
-        var remaining = negative ? unchecked((ulong)(-(exponent + 1)) + 1ul) : (ulong)exponent;
-        var powerBase = value;
-        var result = 1f;
-        while (remaining != 0ul)
-        {
-            if ((remaining & 1ul) != 0ul)
-                result *= powerBase;
-            remaining >>= 1;
-            if (remaining != 0ul)
-                powerBase *= powerBase;
-        }
-        return negative ? 1f / result : result;
     }
 }
 

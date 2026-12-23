@@ -65,7 +65,7 @@ internal static partial class MathBlockSpanKernels
         "vector.divide@1" => Arithmetic(MathBlockSimd.Divide),
         "vector.scale@1" => WithScalarBlock(MathBlockSimd.Scale),
         "vector.add-scalar@1" => WithScalarBlock(MathBlockSimd.AddScalar),
-        "vector.power@1" => WithScalar(MathBlockScalar.Power),
+        "vector.power@1" => WithScalarBlock(MathBlockSingleElementaryVector.Power),
         "vector.greater-than@1" => Comparison(static (a, b) => a > b),
         "vector.less-than@1" => Comparison(static (a, b) => a < b),
         "vector.equal@1" => Comparison(static (a, b) => a == b),
@@ -462,6 +462,17 @@ internal static partial class MathBlockSpanKernels
         {
             var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
             var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
+            if (firstIsVector && string.Equals(source.Identity, "scalar.power@1", StringComparison.Ordinal))
+            {
+                if (secondIsVector)
+                    MathBlockSingleElementaryVector.Power(first, second, output);
+                else
+                    MathBlockSingleElementaryVector.Power(first, constantSecond, output);
+                for (var row = 0; row < output.Length; row++)
+                    StoreRow(mode, output, rowValid, row, Math.IsFinite(output[row]), output[row], fill);
+                return;
+            }
+
             RunBinaryElementwiseRows(source.RowBinaryKernel, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
             return;
         }
@@ -480,10 +491,33 @@ internal static partial class MathBlockSpanKernels
         {
             "scalar.natural-logarithm@1" => RunNaturalLogarithmRows,
             "scalar.exponential@1" => RunExponentialRows,
+            "scalar.hyperbolic-tangent@1" => Rows(MathBlockSingleElementaryVector.HyperbolicTangent),
+            "scalar.hyperbolic-sine@1" => Rows(MathBlockSingleElementaryVector.HyperbolicSine),
+            "scalar.inverse-hyperbolic-sine@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicSine),
+            "scalar.inverse-hyperbolic-cosine@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicCosine),
+            "scalar.inverse-hyperbolic-tangent@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicTangent),
+            "scalar.log-one-plus@1" => Rows(MathBlockSingleElementaryVector.LogOnePlus),
+            "scalar.logit@1" => Rows(MathBlockSingleElementaryVector.Logit),
+            "scalar.logistic@1" => Rows(MathBlockSingleElementaryVector.Logistic),
+            "scalar.softplus@1" => Rows(MathBlockSingleElementaryVector.Softplus),
             _ => null
         };
         return kernel is not null;
     }
+
+    // The rows of a function that CoreCLR evaluates on whole vectors.
+    private static Action<ReadOnlySpan<float>, float, bool, Span<float>, Span<bool>> Rows(Action<ReadOnlySpan<float>, Span<float>> function) =>
+        (values, fill, validityOnly, output, rowValid) =>
+        {
+            function(values, output);
+            for (var row = 0; row < output.Length; row++)
+            {
+                var finite = Math.IsFinite(output[row]);
+                output[row] = validityOnly ? finite ? 1f : 0f : finite ? output[row] : fill;
+                if (!rowValid.IsEmpty)
+                    rowValid[row] = finite;
+            }
+        };
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunNaturalLogarithmRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)

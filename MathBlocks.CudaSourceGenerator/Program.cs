@@ -162,6 +162,9 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["MathBlockMaskedWindow.cs"]
                 : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["MathBlockMaskedGather.cs", "MathBlockMaskedExtreme.cs"]
                 : [];
+            // The Scalar unit takes the elementary functions that CoreCLR and the device share.
+            if (string.Equals(unit.Name, "Scalar", StringComparison.Ordinal))
+                coreFiles = ["../Single/MathBlockSingleElementary.cs"];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(
                     [unitPath, .. coreFiles.Select(coreFile => Path.Combine(options.TranslationRoot, "..", "..", "Supprocom.MathBlocks", "Core", "Masked", coreFile))],

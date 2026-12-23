@@ -6,6 +6,8 @@ public static partial class MathBlockVectorMath
     public static float[] Power(IReadOnlyList<float> values, float exponent)
     {
         ArgumentNullException.ThrowIfNull(values);
-        return Map(values, value => MathBlockScalar.Power(value, exponent));
+        var result = Map(values, static value => value);
+        MathBlockSingleElementaryVector.Power(result, exponent, result);
+        return result;
     }
 }
