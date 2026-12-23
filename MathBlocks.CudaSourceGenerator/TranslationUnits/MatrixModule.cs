@@ -1024,18 +1024,15 @@ internal static unsafe class MatrixModule
             float* scaled = scratch;
             float* term = scratch + count;
             float* temporary = scratch + count * 2;
+            // MathBlockAdvanced.MatrixExponential: E is the series without the identity; the diagonal of E is carried through the squarings, in the
+            // first size entries of scaled, which the series is done with.
             for (int index = 0; index < count; index++)
             {
                 scaled[index] = a[index] * scale;
-                result[index] = 0.0f;
-                term[index] = 0.0f;
+                result[index] = scaled[index];
+                term[index] = scaled[index];
             }
-            for (int index = 0; index < size; index++)
-            {
-                result[index * size + index] = 1.0f;
-                term[index * size + index] = 1.0f;
-            }
-            for (int order = 1; order <= mathblocks_limit_matrix_exponential_taylor_terms(); order++)
+            for (int order = 2; order <= mathblocks_limit_matrix_exponential_taylor_terms(); order++)
             {
                 mathblocks_matrix_multiply_square(term, scaled, size, temporary);
                 float order_scale = 1.0f / order;
@@ -1045,9 +1042,28 @@ internal static unsafe class MatrixModule
                     result[index] += term[index];
                 }
             }
+            float* diagonal = scaled;
+            for (int index = 0; index < size; index++)
+            {
+                diagonal[index] = result[index * size + index];
+                result[index * size + index] = 1.0f + diagonal[index];
+            }
             for (int iteration = 0; iteration < scaling; iteration++)
             {
                 mathblocks_matrix_multiply_square(result, result, size, temporary);
+                for (int index = 0; index < size; index++)
+                {
+                    float rest = 0.0f;
+                    for (int inner = 0; inner < size; inner++)
+                        rest += inner == index ? 0.0f : result[index * size + inner] * result[inner * size + index];
+                    float excess = diagonal[index];
+                    float entry = result[index * size + index];
+                    float near = excess * (2.0f + excess) + rest;
+                    float direct = entry * entry + rest;
+                    bool small = MathF.Abs(1.0f + near) < 0.5f;
+                    temporary[index * size + index] = small ? direct : 1.0f + near;
+                    diagonal[index] = small ? direct - 1.0f : near;
+                }
                 mathblocks_matrix_copy(temporary, result, count);
             }
             for (int index = 0; index < count; index++)

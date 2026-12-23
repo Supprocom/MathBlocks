@@ -203,14 +203,25 @@ internal static unsafe class GeometryModule
         int third,
         float* center_x,
         float* center_y,
-        float* radius_square)
+        float* radius_square,
+        float* scale)
     {
-        float first_x = points[2 * first];
-        float first_y = points[2 * first + 1];
-        float second_x = points[2 * second];
-        float second_y = points[2 * second + 1];
-        float third_x = points[2 * third];
-        float third_y = points[2 * third + 1];
+        // MathBlockGeometry.TryCircumcircle: the circle of the three points times one power of two.
+        float largest = 0.0f;
+        for (int point = 0; point < 3; point++)
+        {
+            int vertex = point == 0 ? first : point == 1 ? second : third;
+            largest = MathF.Abs(points[2 * vertex]) > largest ? MathF.Abs(points[2 * vertex]) : largest;
+            largest = MathF.Abs(points[2 * vertex + 1]) > largest ? MathF.Abs(points[2 * vertex + 1]) : largest;
+        }
+        float factor = mathblocks_square_scale(largest, 16);
+        *scale = factor;
+        float first_x = points[2 * first] * factor;
+        float first_y = points[2 * first + 1] * factor;
+        float second_x = points[2 * second] * factor;
+        float second_y = points[2 * second + 1] * factor;
+        float third_x = points[2 * third] * factor;
+        float third_y = points[2 * third + 1] * factor;
         float denominator = 2.0f * (first_x * (second_y - third_y) +
                                     second_x * (third_y - first_y) +
                                     third_x * (first_y - second_y));
@@ -651,9 +662,10 @@ internal static unsafe class GeometryModule
                                 float center_x;
                                 float center_y;
                                 float radius_square;
+                                float scale;
                                 if (!mathblocks_geometry_try_circumcircle(
                                     a, first_index, second_index, third_index,
-                                    &center_x, &center_y, &radius_square))
+                                    &center_x, &center_y, &radius_square, &scale))
                                 {
                                     continue;
                                 }
@@ -662,8 +674,8 @@ internal static unsafe class GeometryModule
                                 {
                                     if (index == first_index || index == second_index || index == third_index)
                                         continue;
-                                    float x = a[2 * index] - center_x;
-                                    float y = a[2 * index + 1] - center_y;
+                                    float x = a[2 * index] * scale - center_x;
+                                    float y = a[2 * index + 1] * scale - center_y;
                                     if (x * x + y * y < radius_square)
                                     {
                                         empty = false;

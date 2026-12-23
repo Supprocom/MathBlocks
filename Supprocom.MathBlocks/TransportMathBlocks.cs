@@ -3,12 +3,12 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockTransport
 {
 
-    private static float MeanPairwiseDistance(IReadOnlyList<float> left, IReadOnlyList<float> right)
+    private static float MeanPairwiseDistance(IReadOnlyList<float> left, IReadOnlyList<float> right, float scale)
     {
         var sum = 0f;
         for (var leftIndex = 0; leftIndex < left.Count; leftIndex++)
             for (var rightIndex = 0; rightIndex < right.Count; rightIndex++)
-                sum += Math.Abs(left[leftIndex] - right[rightIndex]);
+                sum += Math.Abs(left[leftIndex] * scale - right[rightIndex] * scale);
         return sum / (left.Count * right.Count);
     }
 }

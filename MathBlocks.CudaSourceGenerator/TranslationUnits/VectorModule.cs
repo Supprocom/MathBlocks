@@ -128,6 +128,27 @@ internal static unsafe class VectorModule
     }
 
     // The scale for the largest magnitude of all values.
+    // MathBlockSquareScale.Divide and Rescale: the two powers of two are applied without an intermediate that leaves the range.
+    [CudaDevice]
+    private static float mathblocks_divide_scales(float value, float first, float second)
+    {
+        return (first > 1.0f) == (second > 1.0f) ? value / first / second : value / (first * second);
+    }
+
+    [CudaDevice]
+    private static float mathblocks_rescale(float value, float up, float down)
+    {
+        return (up > 1.0f) == (down > 1.0f) ? value * (up / down) : value * up / down;
+    }
+
+    // MathBlockSquareScale.EvenOf.
+    [CudaDevice]
+    private static float mathblocks_even_scale(float largest, int high_exponent)
+    {
+        float scale = mathblocks_square_scale(largest, high_exponent);
+        return ((BitConverter.SingleToInt32Bits(scale) >> 23) & 1) == 0 ? scale * 0.5f : scale;
+    }
+
     [CudaDevice]
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent)
     {

@@ -254,7 +254,7 @@ internal static class MathBlockWindowRemainingKernels
             Form.LinearRSquared => LinearRSquaredSpan(left, right),
             Form.LinearSlope => MathBlockStatistics.LinearSlopeSpan(left, right),
             Form.LinearIntercept => MathBlockStatistics.LinearInterceptSpan(left, right),
-            Form.WeightedMean => MathBlockVectorMath.DotSpan(left, right, MathBlockWindowScratch.Products(left.Length)) / MathBlockVectorMath.SumSpan(right),
+            Form.WeightedMean => MathBlockStatistics.WeightedMeanSpan(left, right),
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
 

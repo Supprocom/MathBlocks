@@ -55,6 +55,15 @@ internal static unsafe class StatisticsModule
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
+    private static float mathblocks_divide_scales(float value, float first, float second) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_rescale(float value, float up, float down) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_square_scale(float largest, int high_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
     [CudaDevice]
     private static float mathblocks_statistics_mean([CudaReadOnly] float* values, int count)
@@ -130,22 +139,26 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
-        return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
+        float left_scale = mathblocks_square_values_scale(left, count, 47);
+        float right_scale = mathblocks_square_values_scale(right, count, 47);
+        return mathblocks_divide_scales(
+            mathblocks_statistics_scaled_covariance(left, right, count, left_scale, right_scale), left_scale, right_scale);
     }
 
-    // MathBlockStatistics.ScaledLinearSlope: the slope of y against x times x_scale.
+    // MathBlockStatistics.ScaledLinearSlope: the slope of y times y_scale against x times x_scale.
     [CudaDevice]
     private static float mathblocks_statistics_scaled_slope(
         [CudaReadOnly] float* x,
         [CudaReadOnly] float* y,
         int count,
-        float x_scale)
+        float x_scale,
+        float y_scale)
     {
-        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, 1.0f) /
+        return mathblocks_statistics_scaled_covariance(x, y, count, x_scale, y_scale) /
             mathblocks_statistics_scaled_variance(x, count, x_scale);
     }
 
-    // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
+    // MathBlockStatistics.LinearSlope.
     [CudaDevice]
     private static float mathblocks_statistics_linear_slope(
         [CudaReadOnly] float* x,
@@ -153,10 +166,11 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale = mathblocks_square_values_scale(x, count, 47);
-        return mathblocks_statistics_scaled_slope(x, y, count, x_scale) * x_scale;
+        float y_scale = mathblocks_square_values_scale(y, count, 47);
+        return mathblocks_rescale(mathblocks_statistics_scaled_slope(x, y, count, x_scale, y_scale), x_scale, y_scale);
     }
 
-    // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
+    // MathBlockStatistics.LinearIntercept.
     [CudaDevice]
     private static float mathblocks_statistics_linear_intercept(
         [CudaReadOnly] float* x,
@@ -164,9 +178,11 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale = mathblocks_square_values_scale(x, count, 47);
-        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale);
+        float y_scale = mathblocks_square_values_scale(y, count, 47);
+        float slope = mathblocks_statistics_scaled_slope(x, y, count, x_scale, y_scale);
         float x_mean = mathblocks_scaled_sum(x, count, x_scale) / count;
-        return mathblocks_statistics_mean(y, count) - slope * x_mean;
+        float y_mean = mathblocks_scaled_sum(y, count, y_scale) / count;
+        return (y_mean - slope * x_mean) / y_scale;
     }
 
     // covariance / (sd(left) * sd(right)).
@@ -568,21 +584,39 @@ internal static unsafe class StatisticsModule
         bool variance,
         float* value)
     {
-        float weight_sum = mathblocks_compensated_sum(weights, weight_count);
-        float mean = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
+        // MathBlockStatistics.WeightedMeanSpan and WeightedPopulationVarianceSpan: a value without a weight adds nothing and sets no scale.
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            largest = weights[index] != 0.0f && magnitude > largest ? magnitude : largest;
+        }
+        float value_scale = mathblocks_square_scale(largest, 47);
+        float weight_scale = mathblocks_square_values_scale(weights, count, 47);
+        float weight_sum = mathblocks_scaled_sum(weights, weight_count, weight_scale);
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float product = weights[index] != 0.0f ? values[index] * value_scale * (weights[index] * weight_scale) : 0.0f;
+            float next = sum + product;
+            correction += MathF.Abs(sum) >= MathF.Abs(product) ? sum - next + product : product - next + sum;
+            sum = next;
+        }
+        float mean = (sum + correction) / weight_sum;
         if (!variance)
         {
-            *value = mean;
+            *value = mean / value_scale;
         }
         else
         {
             float numerator = 0.0f;
             for (int index = 0; index < count; index++)
             {
-                float difference = values[index] - mean;
-                numerator += weights[index] * difference * difference;
+                float difference = values[index] * value_scale - mean;
+                numerator += weights[index] != 0.0f ? weights[index] * weight_scale * difference * difference : 0.0f;
             }
-            *value = numerator / weight_sum;
+            *value = numerator / weight_sum / value_scale / value_scale;
         }
         return float.IsFinite(*value);
     }

@@ -13,8 +13,14 @@ public static partial class MathBlockStatistics
         return PopulationCovarianceSpan(leftSpan, rightSpan);
     }
 
-    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan) =>
-        ScaledPopulationCovariance(leftSpan, rightSpan, 1f, 1f);
+    // The covariance of the values times their scales, with the scales taken out: the scales are 1 below 2^47 and from 2^-7 up, and without them the
+    // products of the deviations of very large or very small values leave the range.
+    internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan)
+    {
+        var leftScale = MathBlockSquareScale.Of(leftSpan, MathBlockSquareScale.SlopeHighExponent);
+        var rightScale = MathBlockSquareScale.Of(rightSpan[..leftSpan.Length], MathBlockSquareScale.SlopeHighExponent);
+        return MathBlockSquareScale.Divide(ScaledPopulationCovariance(leftSpan, rightSpan, leftScale, rightScale), leftScale, rightScale);
+    }
 
     // The population covariance of the left values times leftScale and the right values times rightScale. The covariance
     // itself takes both as 1: a value that enters linearly is not scaled.

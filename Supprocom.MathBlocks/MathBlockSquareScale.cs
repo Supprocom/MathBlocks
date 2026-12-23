@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Supprocom.MathBlocks;
 
 // The scale of a sum of squares or of fourth powers: the values are multiplied by an exact power of two, the unchanged formula runs, and the power is
@@ -27,13 +29,39 @@ internal static class MathBlockSquareScale
         return BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + power) << MathBlockBits32.ExponentShift);
     }
 
+    // The same scale, halved where needed so that it is an even power of two.
+    internal static float EvenOf(float largest, int highExponent)
+    {
+        var scale = Of(largest, highExponent);
+        return ((BitConverter.SingleToInt32Bits(scale) >> MathBlockBits32.ExponentShift) & 1) == 0 ? scale * 0.5f : scale;
+    }
+
     internal static float Of(ReadOnlySpan<float> values, int highExponent = HighExponent)
     {
+        var lanes = Vector<float>.Zero;
+        var index = 0;
+        for (; index <= values.Length - Vector<float>.Count; index += Vector<float>.Count)
+        {
+            // A NaN lane compares false and is passed over, as in Larger.
+            var magnitude = Vector.Abs(new Vector<float>(values[index..]));
+            lanes = Vector.ConditionalSelect(Vector.GreaterThan(magnitude, lanes), magnitude, lanes);
+        }
+
         var largest = 0f;
-        foreach (var value in values)
-            largest = Larger(largest, value);
+        for (var lane = 0; lane < Vector<float>.Count; lane++)
+            largest = Larger(largest, lanes[lane]);
+        for (; index < values.Length; index++)
+            largest = Larger(largest, values[index]);
         return Of(largest, highExponent);
     }
+
+    // value / first / second for two powers of two, without an intermediate that leaves the range when the quotient does not.
+    internal static float Divide(float value, float first, float second) =>
+        (first > 1f) == (second > 1f) ? value / first / second : value / (first * second);
+
+    // value * up / down for two powers of two, under the same rule.
+    internal static float Rescale(float value, float up, float down) =>
+        (up > 1f) == (down > 1f) ? value * (up / down) : value * up / down;
 
     // The larger of largest and the magnitude of value. A NaN is passed over: it makes the result of the formula NaN under every scale.
     internal static float Larger(float largest, float value)
