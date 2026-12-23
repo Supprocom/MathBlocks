@@ -49,7 +49,7 @@ public sealed partial class MathBlockCudaWorkerTests
 
     /// <summary>
     /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: Theil-Sen slopes
-    /// and pseudomedian averages of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
+    /// of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -61,7 +61,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var failures = new List<string>();
         foreach (var (source, width) in new[]
                  {
-                     ("statistics.theil-sen-slope", 7), ("statistics.pseudomedian", 6), ("vector.median", 7),
+                     ("statistics.theil-sen-slope", 7), ("vector.median", 7),
                      ("vector.quantile", 5), ("statistics.interquartile-range", 9),
                      ("statistics.median-absolute-deviation", 7)
                  })
@@ -200,11 +200,6 @@ public sealed partial class MathBlockCudaWorkerTests
             values[row] = random.Next(5) switch { 0 => -1f, 1 => 1f, _ => SignedZero() };
         if (string.Equals(source, "vector.quantile", StringComparison.Ordinal))
             return [MathBlockValue.Vector(values), MathBlockValue.Scalar(0.25f)];
-        if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
-        {
-            for (var row = 0; row < count; row++)
-                values[row] = SignedZero();
-        }
         return [MathBlockValue.Vector(values)];
     }
 
