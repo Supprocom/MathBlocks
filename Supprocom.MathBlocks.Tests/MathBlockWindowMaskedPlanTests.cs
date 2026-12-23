@@ -147,13 +147,12 @@ public sealed class MathBlockWindowMaskedPlanTests
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
-        16 or 28 or 35 or 36 or 37 or 39 or 44 or 47 or 48 => width,
+        15 or 16 or 28 or 35 or 36 or 37 or 39 or 44 or 47 or 48 => width,
         2 or 3 or 8 or 21 => width * 2,
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
         22 => width * (width - 1),
-        15 => width * (width + 1),
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,
         _ => 0
@@ -166,7 +165,8 @@ public sealed class MathBlockWindowMaskedPlanTests
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
         if (source is 21)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source < 53)
+        // The pseudomedian slides a sorted copy of the window over one run of rows per thread, as the accurate sources do.
+        if (source < 53 && source != 15)
             return 1;
         if (width is not { } planned)
             return 256;

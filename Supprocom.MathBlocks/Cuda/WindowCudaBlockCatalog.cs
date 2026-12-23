@@ -208,8 +208,8 @@ internal static class WindowCudaBlockCatalog
     // median, quantile): a share of its block's sorted group (OrderScratch). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the pair values and a
-    // merge buffer of equal size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window (pseudomedian), or the pair values
+    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
