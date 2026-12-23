@@ -71,6 +71,8 @@ public sealed class MathBlockProgram
             for (var index = 0; index < nodes.Length; index++)
             {
                 var operation = nodes[index].Operation;
+                // UGG override: UGG3105
+                // Why: an input or constant node has no operation and so no causality to add.
                 if (operation is null)
                     continue;
                 var kind = operation.Causality.Kind;
@@ -111,6 +113,8 @@ public sealed class MathBlockProgram
         for (var nodeIndex = 0; nodeIndex < nodes.Length; nodeIndex++)
         {
             var node = nodes[nodeIndex];
+            // UGG override: UGG3105
+            // Why: the three node kinds are all listed, here and where the text is built; an operation node needs no value here.
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
@@ -191,6 +195,8 @@ public sealed class MathBlockProgram
             var node = nodes[index];
             builder.Append(index).Append('|').Append((int)node.Kind).Append('|');
             AppendType(builder, node.Type);
+            // UGG override: UGG3105
+            // Why: the three node kinds are all listed, here and where the text is built; an operation node needs no value here.
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
@@ -235,6 +241,8 @@ public sealed class MathBlockProgram
     private static void AppendValue(StringBuilder builder, MathBlockValue value)
     {
         builder.Append((int)value.Type.Kind).Append(':');
+        // UGG override: UGG3105
+        // Why: every value kind has a case, so every payload is written.
         switch (value.Type.Kind)
         {
             case MathBlockValueKind.Scalar:
@@ -298,10 +306,14 @@ public sealed class MathBlockProgram
         }
     }
 
+    // UGG override: UGG7001
+    // Why: the eight hexadecimal digits of 32 bits: four bits each, the first at bit 28.
+    private const int HighNibbleShift = 28, NibbleBits = 4;
+
     private static void AppendDouble(StringBuilder builder, float value)
     {
         var bits = Math.ToBits(value);
-        for (var shift = 28; shift >= 0; shift -= 4)
+        for (var shift = HighNibbleShift; shift >= 0; shift -= NibbleBits)
             builder.Append(HexDigit((int)((bits >> shift) & 0x0fu)));
         builder.Append(',');
     }

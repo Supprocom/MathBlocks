@@ -118,6 +118,8 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         Func<float, int, float> function,
         float expected,
+        // UGG override: UGG7002
+        // Why: zero means that the shape is not fixed; it is the absence of a bound.
         int count = 0)
     {
         var operation = MathBlockOperationFactory.Create(

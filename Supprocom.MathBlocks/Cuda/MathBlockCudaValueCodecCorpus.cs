@@ -13,9 +13,13 @@ internal static class MathBlockCudaValueCodecCorpus
     public const string Version = "mathblocks-value-codec-corpus-v1";
 
     /// <summary>The payload pointer written into every slot, distinct from the scratch pointer and from zero.</summary>
+    // UGG override: UGG7001
+    // Why: a recognisable bit pattern the corpus writes as a pointer, test data.
     public const ulong DataPointer = 0x1122334455667788UL;
 
     /// <summary>The scratch pointer written into every slot, distinct from the payload pointer and from zero.</summary>
+    // UGG override: UGG7001
+    // Why: a recognisable bit pattern the corpus writes as a pointer, test data.
     public const ulong ScratchPointer = 0x0123456789ABCDEFUL;
 
     private const float NegativeZero = -0.0f;

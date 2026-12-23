@@ -7,6 +7,8 @@ internal static class ElementwiseMathBlocks
 {
     internal const string FormFamily = "elementwise";
     internal const string ValidityFamily = "elementwise-valid";
+    // UGG override: UGG7001
+    // Why: the fill value of the operation's own sample case, test data and no bound.
     internal const float SampleFill = -1f;
 
     // The sources in catalog order, so each source's index, and with it every opcode, is fixed once it is added. The first 41 are the
@@ -136,11 +138,6 @@ internal static class ElementwiseMathBlocks
     internal static MathBlockOperation[] CreateOperations()
     {
         var sources = Sources;
-        if (sources.Length > Cuda.MathBlockCudaElementwiseOpcode.MaximumSourceCount)
-        {
-            throw new InvalidOperationException(
-                $"The elementwise opcode encoding holds at most {Cuda.MathBlockCudaElementwiseOpcode.MaximumSourceCount} sources, and there are {sources.Length}.");
-        }
 
         var result = new MathBlockOperation[sources.Length * 2];
         for (var index = 0; index < sources.Length; index++)

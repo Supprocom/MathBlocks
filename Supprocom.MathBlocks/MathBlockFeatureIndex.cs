@@ -2,6 +2,8 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockFeatureIndex
 {
+    // UGG override: UGG7001
+    // Why: the number of entries of the feature index this file lists.
     internal const int Count = 337;
 
     internal static MathBlockOperation[] CreateOperations() =>

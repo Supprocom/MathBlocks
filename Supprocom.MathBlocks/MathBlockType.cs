@@ -11,7 +11,11 @@ namespace Supprocom.MathBlocks;
 public readonly record struct MathBlockType(
     MathBlockValueKind Kind,
     MathBlockUnit Unit,
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     int Rows = 0,
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     int Columns = 0)
 {
     /// <summary>Creates a scalar type with the specified unit.</summary>
@@ -27,34 +31,50 @@ public readonly record struct MathBlockType(
         new(MathBlockValueKind.Complex, unit);
 
     /// <summary>Creates a vector type with an optional fixed length.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType Vector(MathBlockUnit unit = default, int length = 0) =>
         new(MathBlockValueKind.Vector, unit, length);
 
     /// <summary>Creates a matrix type with optional fixed dimensions.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType Matrix(MathBlockUnit unit = default, int rows = 0, int columns = 0) =>
         new(MathBlockValueKind.Matrix, unit, rows, columns);
 
     /// <summary>Creates a complex-vector type with an optional fixed length.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType ComplexVector(MathBlockUnit unit = default, int length = 0) =>
         new(MathBlockValueKind.ComplexVector, unit, length);
 
     /// <summary>Creates a complex-matrix type with optional fixed dimensions.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType ComplexMatrix(MathBlockUnit unit = default, int rows = 0, int columns = 0) =>
         new(MathBlockValueKind.ComplexMatrix, unit, rows, columns);
 
     /// <summary>Creates a point-set type with an optional fixed count.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType PointSet(MathBlockUnit unit = default, int count = 0) =>
         new(MathBlockValueKind.PointSet, unit, count);
 
     /// <summary>Creates a graph type with an optional fixed vertex count.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType Graph(MathBlockUnit unit = default, int vertexCount = 0) =>
         new(MathBlockValueKind.Graph, unit, vertexCount);
 
     /// <summary>Creates a run-set type with an optional fixed count.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType RunSet(MathBlockUnit unit = default, int count = 0) =>
         new(MathBlockValueKind.RunSet, unit, count);
 
     /// <summary>Creates a Boolean-vector type with an optional fixed length.</summary>
+    // UGG override: UGG7002
+    // Why: zero means that the shape is not fixed; it is the absence of a bound, not a bound.
     public static MathBlockType BooleanVector(int length = 0) =>
         new(MathBlockValueKind.BooleanVector, MathBlockUnit.Dimensionless, length);
 

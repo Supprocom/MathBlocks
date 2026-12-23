@@ -33,6 +33,8 @@ public sealed class MathBlockProgramBuilder
     }
 
     /// <summary>Adds an operation node over earlier node indices.</summary>
+    // UGG override: UGG7002
+    // Why: version 1 is the first published version of an operation, the one a caller gets who names none.
     public int Apply(string identifier, int version = 1, params int[] inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);

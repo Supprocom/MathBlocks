@@ -20,6 +20,8 @@ internal static class MathBlockSquareScale
 
     // The scale for a largest magnitude. Zero and subnormal values have the exponent -127 here, so their power is 127; an
     // infinity and a NaN have the exponent 128, above that of every finite value.
+    // UGG override: UGG7002
+    // Why: the exponent a formula gets that states none, the one for squares of values; the constant says why.
     internal static float Of(float largest, int highExponent = HighExponent)
     {
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
@@ -27,10 +29,12 @@ internal static class MathBlockSquareScale
         return BitConverter.Int32BitsToSingle((MathBlockBits32.Bias + power) << MathBlockBits32.ExponentShift);
     }
 
+    // UGG override: UGG7002
+    // Why: the exponent a formula gets that states none, the one for squares of values; the constant says why.
     internal static float Of(ReadOnlySpan<float> values, int highExponent = HighExponent)
     {
         var largest = 0f;
-        foreach (var value in values)
+        foreach (ref readonly var value in values)
             largest = Larger(largest, value);
         return Of(largest, highExponent);
     }

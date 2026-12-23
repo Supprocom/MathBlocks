@@ -195,6 +195,8 @@ public sealed partial class MathBlocksCUDAProgram
     // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value: the kernels keep 64-bit order keys, edge and
     // run descriptors, integers and values in it, and none of these is larger than the unit its count was written for.
     // It is the size of a 64-bit key or descriptor, not of a value, so it is the same in Single and Double (a Double value fits the unit too).
+    // UGG override: UGG7001
+    // Why: the byte size of a 64-bit key or descriptor.
     private const int ScratchUnitBytes = 8;
 
     private static int ToScratchBytes(string identity, long doubleCount, long rows)

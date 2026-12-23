@@ -8,9 +8,9 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(values);
         var result = MathBlockCollectionPrimitives.Copy(values);
-        for (var width = 1; width < result.Length; width *= 2)
+        for (var width = 1; width < result.Length; width *= MathBlockSampleSizes.Pair)
         {
-            for (var start = 0; start < result.Length; start += 2 * width)
+            for (var start = 0; start < result.Length; start += MathBlockSampleSizes.Pair * width)
             {
                 for (var offset = 0; offset < width; offset++)
                 {

@@ -11,8 +11,11 @@ public static partial class MathBlockVectorMath
     private const int StopTrue = 1;
     private const int StopSegmentEnd = 2;
     // The low bits of an encoded stop hold its kind; the bits above them hold its row.
-    private const int StopKindBits = 2;
-    private const int StopKindMask = (1 << StopKindBits) - 1;
+    // UGG override: UGG7001
+    // Why: the layout of an encoded stop: two low bits for its kind.
+    private const int
+        StopKindBits = 2,
+        StopKindMask = (1 << StopKindBits) - 1;
 
     // Row row of sequence.first-true-offset@1: the first offset in start..end whose predicate row is nonzero (a negative zero is
     // false), or noMatch when none is. An unreachable row or an unavailable predicate row met before a match makes the row
@@ -102,7 +105,7 @@ public static partial class MathBlockVectorMath
         {
             FillNextStops(predicate, predicateValid, counts, next);
             var row = 0;
-            var endClamped = end < length + 1L ? end : length + 1;
+            var endClamped = end < length + (long)MathBlockSampleSizes.Single ? end : length + MathBlockSampleSizes.Single;
             if (MathBlockSimd.UseBlocks && length >= MathBlockSimd.BlockWidth)
             {
                 // The blocks start at the first row whose first target exists and stop before a block would reach past the series.

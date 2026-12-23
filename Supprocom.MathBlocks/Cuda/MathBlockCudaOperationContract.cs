@@ -186,14 +186,20 @@ public sealed class MathBlockCudaOperationContract
             RequireOutput(output, result.Rows);
             return result;
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (ArithmeticException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (ArgumentOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (IndexOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
@@ -236,14 +242,20 @@ public sealed class MathBlockCudaOperationContract
             RequireOutput(output, result.Rows);
             return result;
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (ArithmeticException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (ArgumentOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
         catch (IndexOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
@@ -299,21 +311,27 @@ public sealed class MathBlockCudaOperationContract
         spanContext = context;
     }
 
+    // UGG override: UGG7001
+    // Why: the number of input types built on the stack or kept per thread; more inputs take an array, with the same result.
+    private const int StackedTypes = 8;
+
     private MathBlockType ResolveOutputType(ReadOnlySpan<MathBlockValue> inputs)
     {
-        if (inputs.Length == operation.Arity && inputs.Length <= 8 && operation.TypeSignature is { } signature)
+        if (inputs.Length == operation.Arity && inputs.Length <= StackedTypes && operation.TypeSignature is { } signature)
         {
-            Span<MathBlockType> stackTypes = stackalloc MathBlockType[8];
+            Span<MathBlockType> stackTypes = stackalloc MathBlockType[StackedTypes];
             for (var index = 0; index < inputs.Length; index++)
                 stackTypes[index] = inputs[index].Type;
             if (MathBlockTypeSignatures.ResolveStatus(signature, stackTypes[..inputs.Length], out var resolved) == MathBlockTypeRuleStatus.Ok)
                 return resolved;
         }
 
-        var buffers = typeBuffers ??= new MathBlockType[8][];
+        var buffers = typeBuffers ??= new MathBlockType[StackedTypes][];
         MathBlockType[] types;
         if (inputs.Length < buffers.Length && buffers[inputs.Length] is { } cached)
         {
+            // UGG override: UGG4003
+            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
             buffers[inputs.Length] = null!;
             types = cached;
         }

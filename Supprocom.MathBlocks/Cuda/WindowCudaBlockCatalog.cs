@@ -24,33 +24,38 @@ internal static class WindowCudaBlockCatalog
     internal const int MaskedFirstOpcode = 118;
 
     // Source numbers (opcode / 2 in Features) that a rule below names.
-    private const int DistanceCorrelation = 2;
-    private const int InterquartileRange = 3;
-    private const int KendallTauB = 4;
-    private const int LinearIntercept = 5;
-    private const int LinearRSquared = 6;
-    private const int LinearSlope = 7;
-    private const int MedianAbsoluteDeviation = 8;
-    private const int PearsonCorrelation = 9;
-    private const int PopulationCovariance = 10;
-    private const int Pseudomedian = 15;
-    private const int SampleCovariance = 18;
-    private const int SpearmanCorrelation = 21;
-    private const int TheilSenSlope = 22;
-    private const int WeightedMean = 23;
-    private const int WeightedPopulationVariance = 24;
-    private const int LongestTrueRun = 25;
-    private const int GeometricMean = 44;
-    private const int Median = 47;
-    private const int Quantile = 48;
-    private const int AccurateSum = 53;
-    private const int AccurateMean = 54;
-    private const int AccuratePopulationVariance = 55;
-    private const int AccurateSampleVariance = 56;
-    private const int AccuratePopulationStandardDeviation = 57;
-    private const int AccurateSampleStandardDeviation = 58;
+    // UGG override: UGG7001
+    // Why: source numbers of the generated device table that the rules below name.
+    private const int
+        DistanceCorrelation = 2,
+        InterquartileRange = 3,
+        KendallTauB = 4,
+        LinearIntercept = 5,
+        LinearRSquared = 6,
+        LinearSlope = 7,
+        MedianAbsoluteDeviation = 8,
+        PearsonCorrelation = 9,
+        PopulationCovariance = 10,
+        Pseudomedian = 15,
+        SampleCovariance = 18,
+        SpearmanCorrelation = 21,
+        TheilSenSlope = 22,
+        WeightedMean = 23,
+        WeightedPopulationVariance = 24,
+        LongestTrueRun = 25,
+        GeometricMean = 44,
+        Median = 47,
+        Quantile = 48,
+        AccurateSum = 53,
+        AccurateMean = 54,
+        AccuratePopulationVariance = 55,
+        AccurateSampleVariance = 56,
+        AccuratePopulationStandardDeviation = 57,
+        AccurateSampleStandardDeviation = 58;
 
     // Scratch values of one exact accumulator (59 words of 64 bits); the variances and deviations keep two.
+    // UGG override: UGG7001
+    // Why: the scratch values of one exact accumulator, 59 words of 64 bits.
     private const int ExactAccumulatorScratch = 118;
 
     public static string KernelEntryPoint => "mathblocks_window";

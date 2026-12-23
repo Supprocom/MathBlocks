@@ -4,6 +4,8 @@ namespace Supprocom.MathBlocks.Cuda;
 public static class MathBlockCudaGraphEdgeLayout
 {
     /// <summary>Gets the size value.</summary>
+    // UGG override: UGG7001
+    // Why: the byte size of the edge record the device reads, three 32-bit fields.
     public const int Size = 12;
     /// <summary>Gets the from offset value.</summary>
     public const int FromOffset = 0;

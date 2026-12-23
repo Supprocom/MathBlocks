@@ -3,9 +3,9 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockStatistics
 {
 
-    private static void CenterDistanceMatrix(IReadOnlyList<float> values, float[] result)
+    private static void CenterDistanceMatrix(float[] values, float[] result)
     {
-        var count = values.Count;
+        var count = values.Length;
         var rowMeans = new float[count];
         var totalMean = 0f;
         for (var row = 0; row < count; row++)

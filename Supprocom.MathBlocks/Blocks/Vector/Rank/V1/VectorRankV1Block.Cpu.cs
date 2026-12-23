@@ -8,6 +8,10 @@ public static partial class MathBlockVectorMath
     [ThreadStatic]
     private static int[]? rankWorkScratch;
 
+    // UGG override: UGG7001
+    // Why: up to this many values the working array is on the stack, above it per thread; the ranks are the same.
+    private const int StackedRanks = 256;
+
     /// <summary>Computes the <c>vector.rank@1</c> mathematical operation.</summary>
     public static float[] Rank(IReadOnlyList<float> values)
     {
@@ -23,7 +27,7 @@ public static partial class MathBlockVectorMath
         var count = values.Length;
         if (count == 0)
             return;
-        if (count <= 256)
+        if (count <= StackedRanks)
         {
             Span<int> stackIndices = stackalloc int[count];
             Span<int> stackWork = stackalloc int[count];

@@ -12,6 +12,8 @@ namespace Supprocom.MathBlocks;
 public static class MathBlockTypeSignatures
 {
     // Up to this many operands the device layout is built on the stack.
+    // UGG override: UGG7001
+    // Why: up to this many operands the layout is built on the stack; more are built on the heap.
     private const int MaximumStackOperands = 8;
 
     /// <summary>The size in bytes of the CUDA <c>MathBlockDeviceType</c>: eleven int32 values with no padding.</summary>

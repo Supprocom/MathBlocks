@@ -37,6 +37,10 @@ internal sealed class MathBlockWindowForm
     // The same form evaluated by the direct lift, kept as the reference for the kernels.
     internal MathBlockWindowForm WithoutKernel() => new(source, lift, series, null);
 
+    // UGG override: UGG7001
+    // Why: the number of input counts whose buffers are kept per thread; more inputs take a new array, with the same result.
+    private const int CachedArities = 8;
+
     // The call-local copy of the inputs that the kernels read as a list, kept per thread and cleared after each call, so
     // the span path does not allocate an array of the inputs.
     [ThreadStatic]
@@ -59,10 +63,12 @@ internal sealed class MathBlockWindowForm
         // Why: the validity form writes one flag byte per row into the output memory, which is read back as flags.
         var flags = validityForm ? System.Runtime.InteropServices.MemoryMarshal.Cast<float, bool>(output)[..count] : default;
         var values = validityForm ? default : output[..count];
-        var list = listBuffers ??= new MathBlockValue[8][];
+        var list = listBuffers ??= new MathBlockValue[CachedArities][];
         MathBlockValue[] buffer;
         if (inputs.Length < list.Length && list[inputs.Length] is { } cached)
         {
+            // UGG override: UGG4003
+            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
             list[inputs.Length] = null!;
             buffer = cached;
         }
@@ -212,10 +218,12 @@ internal sealed class MathBlockWindowForm
 
     private MathBlockType ResolveSourceType(IReadOnlyList<MathBlockType> types, out int rows)
     {
-        var buffers = sourceTypeBuffers ??= new MathBlockType[8][];
+        var buffers = sourceTypeBuffers ??= new MathBlockType[CachedArities][];
         MathBlockType[] sourceTypes;
         if (source.Arity < buffers.Length && buffers[source.Arity] is { } cached)
         {
+            // UGG override: UGG4003
+            // Why: the slot is emptied while its array is in use and is read only through the pattern above, which treats null as no buffer.
             buffers[source.Arity] = null!;
             sourceTypes = cached;
         }
@@ -344,7 +352,7 @@ internal sealed class MathBlockWindowForm
         }
 
         if (values is not null)
-            for (var row = 0; row < width - 1; row++)
+            for (var row = 0; row < width - MathBlockSampleSizes.Single; row++)
                 values[row] = fill;
         for (var end = width - 1; end < count; end++)
         {

@@ -18,6 +18,13 @@ internal sealed class MathBlockElementwiseForm
 
     private readonly MathBlockOperation source;
 
+    // The second of the at most three operands of an elementwise source.
+    private const int SecondOperand = 1;
+
+    // UGG override: UGG7001
+    // Why: the most operands an elementwise source has; more take an array, with the same result.
+    private const int StackedOperands = 3;
+
     internal MathBlockElementwiseForm(MathBlockOperation source)
     {
         this.source = source;
@@ -173,8 +180,8 @@ internal sealed class MathBlockElementwiseForm
         MathBlockDomainContext domain)
     {
         var arity = source.Arity;
-        Span<MathBlockType> stackTypes = stackalloc MathBlockType[3];
-        var types = arity <= 3 ? stackTypes[..arity] : new MathBlockType[arity];
+        Span<MathBlockType> stackTypes = stackalloc MathBlockType[StackedOperands];
+        var types = arity <= StackedOperands ? stackTypes[..arity] : new MathBlockType[arity];
         MathBlockVector? v0 = null;
         MathBlockVector? v1 = null;
         MathBlockVector? v2 = null;
@@ -196,7 +203,7 @@ internal sealed class MathBlockElementwiseForm
                 {
                     var vec = input.AsVector();
                     if (index == 0) v0 = vec;
-                    else if (index == 1) v1 = vec;
+                    else if (index == SecondOperand) v1 = vec;
                     else v2 = vec;
                 }
 
@@ -213,7 +220,7 @@ internal sealed class MathBlockElementwiseForm
                 {
                     var scalar = input.AsScalar();
                     if (index == 0) c0 = scalar;
-                    else if (index == 1) c1 = scalar;
+                    else if (index == SecondOperand) c1 = scalar;
                     else c2 = scalar;
                 }
             }
@@ -267,7 +274,7 @@ internal sealed class MathBlockElementwiseForm
         Span<bool> valid,
         MathBlockDomainContext domain)
     {
-        if (arity == 1)
+        if (arity == MathBlockSampleSizes.Single)
         {
             if (source.UnaryDomainKernel is { } unaryDomain)
                 RunUnaryDomainRows(unaryDomain, first, firstIsVector, c0, count, fill, values, valid, domain);
@@ -276,7 +283,7 @@ internal sealed class MathBlockElementwiseForm
             return;
         }
 
-        if (arity == 2)
+        if (arity == MathBlockSampleSizes.Pair)
         {
             var binary = source.RowBinaryKernel;
             if (MathBlockSimd.UseBlocks && count >= MathBlockSimd.BlockWidth)

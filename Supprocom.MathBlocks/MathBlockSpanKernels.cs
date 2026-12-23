@@ -286,7 +286,7 @@ internal static partial class MathBlockSpanKernels
         {
             return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
             {
-                var count = ElementwiseCount(2, inputs);
+                var count = ElementwiseCount(MathBlockSampleSizes.Pair, inputs);
                 if (count < 0)
                     return Invalid(context);
                 RequireLength(output, count);
@@ -354,7 +354,7 @@ internal static partial class MathBlockSpanKernels
         {
             return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
             {
-                var count = ElementwiseCount(2, inputs);
+                var count = ElementwiseCount(MathBlockSampleSizes.Pair, inputs);
                 if (count < 0)
                     return Invalid(context);
                 RequireLength(output, count);
@@ -397,7 +397,7 @@ internal static partial class MathBlockSpanKernels
         {
             if (!string.Equals(candidate.Identity, sourceIdentity, StringComparison.Ordinal))
                 continue;
-            if ((candidate.Arity == 1 && (candidate.UnaryKernel is not null || candidate.UnaryDomainKernel is not null)) ||
+            if ((candidate.Arity == MathBlockSampleSizes.Single && (candidate.UnaryKernel is not null || candidate.UnaryDomainKernel is not null)) ||
                 (candidate.Arity == 2 && candidate.BinaryKernel is not null) ||
                 (candidate.Arity == 3 && candidate.TernaryDomainKernel is not null))
             {
@@ -449,7 +449,7 @@ internal static partial class MathBlockSpanKernels
         Span<float> output,
         Span<bool> rowValid)
     {
-        if (source.Arity == 1)
+        if (source.Arity == MathBlockSampleSizes.Single)
         {
             if (source.UnaryDomainKernel is { } unaryDomain && !ReferenceEquals(options, MathBlockDomainOptions.Default))
                 RunUnaryDomainElementwiseRows(unaryDomain, inputs[0].AsVector().Span, context, fill, mode, output, rowValid);
@@ -458,7 +458,7 @@ internal static partial class MathBlockSpanKernels
             return;
         }
 
-        if (source.Arity == 2)
+        if (source.Arity == MathBlockSampleSizes.Pair)
         {
             var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
             var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);

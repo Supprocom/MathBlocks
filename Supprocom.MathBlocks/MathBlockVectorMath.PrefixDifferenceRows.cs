@@ -23,9 +23,17 @@ public static partial class MathBlockVectorMath
 {
     private static readonly uint[] PrefixValidityPatterns = BuildPrefixValidityPatterns();
 
+    // UGG override: UGG7001
+    // Why: the tile size of the prefix pass; speed only.
     private const int PrefixTileRows = 1024;
-    private const float ScaledTinyLimit = 562949953421312f;
-    private const float HalfScaledTinyLimit = 281474976710656f;
+    // UGG override: UGG7001
+    // Why: the word of four flag bytes that are all one.
+    private const uint AllFourScaled = 0x0101_0101u;
+    // UGG override: UGG7001
+    // Why: 2^50 and 2^49, the thresholds of the scaled summation of tiny values.
+    private const float
+        ScaledTinyLimit = 562949953421312f,
+        HalfScaledTinyLimit = 281474976710656f;
 
     [ThreadStatic]
     private static float[]? prefixDiffScratch;
@@ -99,6 +107,8 @@ public static partial class MathBlockVectorMath
 
         var outValues = result.IsEmpty ? Span<float>.Empty : result[..count];
         var outValid = valid.IsEmpty ? Span<bool>.Empty : valid[..count];
+        // UGG override: UGG3105
+        // Why: no row has its window inside the series: every row gets the fill and is marked invalid, which is the record.
         if (start < -(float)count || end >= count)
         {
             if (!outValues.IsEmpty)
@@ -256,12 +266,13 @@ public static partial class MathBlockVectorMath
         ref int number,
         ref int gap)
     {
-        const uint ExpOneBits = 1u << 23;
-        const uint EighthTinyBits = (124u - 100u) << 23;
-        const uint TinyBits = (127u - 100u) << 23;
-        const uint ScaleExp = 149u << 23;
         // UGG override: UGG7001
-        // Why: 2^23, from which every IEEE single is an integer.
+        // Why: IEEE single bit patterns: one step of the exponent field and the scale by it.
+        const uint
+            ExpOneBits = 1u << 23,
+            EighthTinyBits = (124u - 100u) << 23,
+            TinyBits = (127u - 100u) << 23,
+            ScaleExp = 149u << 23;
         const float TwoToThe23 = 8388608f;
         var signMask = Vector128.Create(0x7fff_ffff);
         var maxInt = Vector128.Create(int.MaxValue);
@@ -520,9 +531,12 @@ public static partial class MathBlockVectorMath
         ref float acc,
         ref bool scaledMode)
     {
-        const uint SignMask = 0x8000_0000u;
-        const uint TinyBits = (127u - 100u) << 23;
-        const uint ExpOneBits = 1u << 23;
+        // UGG override: UGG7001
+        // Why: IEEE single bit patterns of the sign, the magnitude and the exponent step.
+        const uint
+            SignMask = 0x8000_0000u,
+            TinyBits = (127u - 100u) << 23,
+            ExpOneBits = 1u << 23;
         // UGG override: UGG7001
         // Why: 2^23, from which every IEEE single is an integer.
         const float TwoToThe23 = 8388608f;
@@ -655,7 +669,7 @@ public static partial class MathBlockVectorMath
         var beforeMasked = (beforeRaw.AsInt32() & continues).AsSingle();
         if ((afterScWord | beforeScWord) == 0u)
             return afterRaw - beforeMasked;
-        if (afterScWord == 0x0101_0101u && beforeScWord == 0x0101_0101u)
+        if (afterScWord == AllFourScaled && beforeScWord == AllFourScaled)
             return MathBlockSimd.ScaleDown(afterRaw - beforeMasked);
 
         var aFlags = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(afterScWord).AsByte())).AsInt32();

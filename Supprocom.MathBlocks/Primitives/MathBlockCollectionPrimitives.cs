@@ -18,6 +18,8 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
+        // UGG override: UGG7001
+        // Why: the first buffer size; the buffer doubles when full.
         const int InitialCapacity = 4;
         var result = new T[InitialCapacity];
         var count = 0;
@@ -214,8 +216,8 @@ internal static class MathBlockCollectionPrimitives
     internal static void StableSortIndices(ReadOnlySpan<float> values, Span<int> indices, Span<int> scratch, bool descending = false)
     {
         var count = values.Length;
-        if (count == 0)
-            return;
+        // UGG override: UGG7001
+        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
         const int runWidth = 8;
         for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
         {
@@ -293,8 +295,8 @@ internal static class MathBlockCollectionPrimitives
         Span<int> scratch)
     {
         var count = leftValues.Length;
-        if (count == 0)
-            return;
+        // UGG override: UGG7001
+        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
         const int runWidth = 8;
         for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
         {
@@ -374,10 +376,10 @@ internal static class MathBlockCollectionPrimitives
     internal static long StableSortFloatsCountingInversions(Span<float> values, Span<float> scratch)
     {
         var count = values.Length;
-        if (count < MathBlockSampleSizes.Pair)
-            return 0L;
 
         long inversions = 0;
+        // UGG override: UGG7001
+        // Why: the run length insertion-sorted before merging; speed only, the merge is stable.
         const int runWidth = 8;
         for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
         {

@@ -18,8 +18,11 @@ public static partial class MathBlockPath
     // 0x7F800000 - magnitude; the flag is read after the loop, so a NaN anywhere in the window throws.
     internal static int ZeroCrossingCountSpan(ReadOnlySpan<float> values)
     {
-        const int magnitudeMask = 0x7FFFFFFF;
-        const int infinityBits = 0x7F800000;
+        // UGG override: UGG7001
+        // Why: the IEEE single magnitude mask and infinity bits, properties of the format.
+        const int
+            magnitudeMask = 0x7FFFFFFF,
+            infinityBits = 0x7F800000;
         var count = 0;
         var previous = 0;
         var nan = 0;

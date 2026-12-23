@@ -35,8 +35,12 @@ public sealed class MathBlockFusedExpression
     /// <summary>Gets the largest number of operation nodes, one per invalid-mask bit.</summary>
     public const int MaximumOperationNodes = sizeof(ulong) * 8;
     /// <summary>Gets the largest number of vector inputs (Vector or BooleanVector).</summary>
+    // UGG override: UGG7001
+    // Why: the fused kernel's parameter layout has this many vector input slots.
     public const int MaximumVectorInputs = 16;
     /// <summary>Gets the largest number of outputs.</summary>
+    // UGG override: UGG7001
+    // Why: the fused kernel's parameter layout has this many output slots.
     public const int MaximumOutputs = 4;
 
     private const string FingerprintFormat = "mathblocks-fused-expression-v1";
@@ -442,6 +446,8 @@ public sealed class MathBlockFusedExpression
         {
             return ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
         }
+        // UGG override: UGG3106
+        // Why: the answer false says it: the catalog does not have the operation, so it is not a standard one.
         catch (KeyNotFoundException)
         {
             return false;
@@ -610,13 +616,9 @@ public sealed class MathBlockFusedExpression
             for (var index = 0; index < outputNodes.Length; index++)
             {
                 var node = outputNodes[index];
-                // UGG override: UGG4002
-                // Why: a column is a float or a bool array, by the kind of its output node.
                 if (columns[index] is float[] numbers)
                     numbers[row] = number[node];
                 else
-                    // UGG override: UGG4002
-                    // Why: a column is a float or a bool array, by the kind of its output node.
                     ((bool[])columns[index])[row] = flag[node];
                 validityColumns[index][row] = rowValid[node];
             }
@@ -631,6 +633,8 @@ public sealed class MathBlockFusedExpression
         var node = step.Node;
         var opcode = step.Operation.Opcode;
         var finite = true;
+        // UGG override: UGG3105
+        // Why: the three fused kinds are all listed.
         switch (step.Operation.Result)
         {
             case MathBlockFusedKind.Number:
@@ -767,12 +771,10 @@ public sealed class MathBlockFusedExpression
                 // Why: a node that is not valid got its reason in the pass above.
                 output = program.PlannedOutput(node, MathBlockValue.Invalid(types[node], reasons[node]!));
             // UGG override: UGG4002
-            // Why: a column is a float or a bool array, by the kind of its output node.
+            // Why: a column is a float or a bool array, by the kind of its output node; anything else fails the cast below.
             else if (columns[index] is float[] numbers)
                 output = MathBlockValue.Vector(numbers, types[node].Unit, true);
             else
-                // UGG override: UGG4002
-                // Why: a column is a float or a bool array, by the kind of its output node.
                 output = MathBlockValue.BooleanVector((bool[])columns[index], true);
             outputs.Add(OutputNames[index], output);
             validityOutputs.Add(OutputNames[index], CreateValidity(node, validity, rows, validityColumns[index]));

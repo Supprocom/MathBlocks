@@ -48,14 +48,17 @@ internal static unsafe class MathBlockTypeRuleModule
     // Why: a unit has four base dimensions, held as four fields that are told apart by position; a shape of one row less keeps at least one row.
     private const int UnitDimensions = 4, SecondDimension = 1, ThirdDimension = 2, LeastRows = 1;
 
-    private const int StatusOk = 0;
-    private const int StatusArity = 1;
-    private const int StatusKind = 2;
-    private const int StatusDimensionless = 3;
-    private const int StatusUnit = 4;
-    private const int StatusShape = 5;
-    private const int StatusOverflow = 6;
-    private const int StatusRule = 7;
+    // UGG override: UGG7001
+    // Why: the status codes the generated device type rules return; host and device read the same numbers, so none is a setting.
+    private const int
+        StatusOk = 0,
+        StatusArity = 1,
+        StatusKind = 2,
+        StatusDimensionless = 3,
+        StatusUnit = 4,
+        StatusShape = 5,
+        StatusOverflow = 6,
+        StatusRule = 7;
 
     // Signature rule numbers: the values of MathBlockTypeRuleKind.
     private const int RuleComposed = 1;
@@ -64,11 +67,14 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int RuleMaskedWindowForm = 4;
 
     // MathBlockValueKind values the rules test or assign, the largest one a kind mask holds, and the kind of an unresolved type.
-    private const int KindInvalid = -1;
-    private const int KindScalar = 1;
-    private const int KindVector = 4;
-    private const int KindBooleanVector = 11;
-    private const int KindMaskLimit = 31;
+    // UGG override: UGG7001
+    // Why: MathBlockValueKind numbers and the mask width, mirrored into device code, which cannot name the host enum.
+    private const int
+        KindInvalid = -1,
+        KindScalar = 1,
+        KindVector = 4,
+        KindBooleanVector = 11,
+        KindMaskLimit = 31;
 
     // The unit constraint that asks for a dimensionless operand.
     private const int ConstraintDimensionless = -2;
@@ -79,22 +85,28 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int InputSeries = 2;
 
     // shapeMode of a composed rule.
-    private const int ShapeCopy = 1;
-    private const int ShapeMerge = 2;
-    private const int ShapeRowsOf = 3;
-    private const int ShapeMergeRows = 4;
-    private const int ShapeRowsSum = 5;
-    private const int ShapeRowsPlus = 6;
-    private const int ShapeMergeCheck = 7;
-    private const int ShapeRowsMinusOne = 8;
-    private const int ShapeRowsPlusWrapping = 9;
+    // UGG override: UGG7001
+    // Why: the shape mode numbers of a composed rule; the host writes them and the device reads them.
+    private const int
+        ShapeCopy = 1,
+        ShapeMerge = 2,
+        ShapeRowsOf = 3,
+        ShapeMergeRows = 4,
+        ShapeRowsSum = 5,
+        ShapeRowsPlus = 6,
+        ShapeMergeCheck = 7,
+        ShapeRowsMinusOne = 8,
+        ShapeRowsPlusWrapping = 9;
 
     // unitMode of a composed rule.
-    private const int UnitNone = 0;
-    private const int UnitCopyOf = 1;
-    private const int UnitPower = 2;
-    private const int UnitProduct = 3;
-    private const int UnitQuotient = 4;
+    // UGG override: UGG7001
+    // Why: the unit mode numbers of a composed rule; the host writes them and the device reads them.
+    private const int
+        UnitNone = 0,
+        UnitCopyOf = 1,
+        UnitPower = 2,
+        UnitProduct = 3,
+        UnitQuotient = 4;
 
     private static long GreatestCommonDivisor(long left, long right)
     {
