@@ -397,7 +397,28 @@ public static partial class MathBlockFormulaInterchange
         root = element;
     }
 
+    // The innermost element that is refused gives its place; the elements around it pass the message on.
     private static int ParseExpression(
+        FormulaXmlElement element,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        try
+        {
+            return ParseElement(element, state, format, depth);
+        }
+        catch (FormatException exception) when (!exception.Data.Contains(LocatedDataKey))
+        {
+            var located = new FormatException(
+                $"{exception.Message} At <{element.LocalName}>, line {element.Line}, column {element.Column}.",
+                exception);
+            located.Data[LocatedDataKey] = true;
+            throw located;
+        }
+    }
+
+    private static int ParseElement(
         FormulaXmlElement element,
         VisibleExpressionState state,
         MathBlockFormulaFormat format,
@@ -486,8 +507,10 @@ public static partial class MathBlockFormulaInterchange
             }
         }
 
-        throw new FormatException($"A formula expression element is not supported: <{element.LocalName}>.");
+        throw new FormatException($"A formula expression element is not supported: <{element.LocalName}>. Accepted are <apply>, <ci>, <cn>, <piecewise>, <vector>, <matrix>, the constants, <semantics> and <share> (OpenMath: OMA, OMV, OMI, OMF, OMS, OMATTR, OMR).");
     }
+
+    private const string LocatedDataKey = "MathBlocks.Formula.Located";
 
     private static int ParseVariable(
         FormulaXmlElement element,
@@ -518,7 +541,7 @@ public static partial class MathBlockFormulaInterchange
         {
             name = XmlConvert.DecodeName(wireName);
             if (!state.Bindings.TryGetValue(name, out type))
-                throw new FormatException($"Formula input '{wireName}' has no type binding.");
+                throw new FormatException($"Formula input '{wireName}' has no type binding. Give its type in the input types, which name: {string.Join(", ", state.Bindings.Keys)}.");
         }
 
         if (!state.Variables.TryGetValue(name, out var result))
@@ -564,7 +587,7 @@ public static partial class MathBlockFormulaInterchange
         if (!TryGetAnyProfileOperation(symbol, out var operation) || operation is null)
         {
             throw new FormatException(
-                $"Formula operation symbol '{symbol.Dictionary}:{symbol.Name}' is not supported.");
+                $"Formula operation symbol '{symbol.Dictionary}:{symbol.Name}' is not supported. Accepted are the standard's operators listed in docs/formula-interchange-api.md and the catalog's operations by name, such as statistics.pearson-correlation.");
         }
         var argumentCount = element.Children.Length - 1;
         if (argumentCount > operation.Arity &&
@@ -588,7 +611,7 @@ public static partial class MathBlockFormulaInterchange
             return foldedResult;
         }
         if (argumentCount != operation.Arity)
-            throw new FormatException("A formula operation has the wrong arity.");
+            throw new FormatException($"The operator '{symbol.Dictionary}:{symbol.Name}' takes {operation.Arity} argument(s), not {argumentCount}.");
         var inputs = new int[argumentCount];
         for (var index = 0; index < inputs.Length; index++)
         {
@@ -916,8 +939,9 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaElement(element, "OMS", OpenMathNamespace))
         {
             RequireNoFormulaChildrenOrText(element);
-            var dictionary = RequireFormulaAttribute(element, "cd");
             var name = RequireFormulaAttribute(element, "name");
+            var dictionary = GetFormulaAttribute(element, "cd") ?? throw new FormatException(
+                    $"'{name}' is not an operation of the catalog, and the symbol has no cd. Accepted are the catalog's operations by name, such as statistics.pearson-correlation, and symbols with their cd, such as arith1.");
             return new MathBlockFormulaSymbol(
                 FormulaDictionaryBase(element, dictionary),
                 dictionary,
@@ -941,7 +965,8 @@ public static partial class MathBlockFormulaInterchange
                     urlDictionary,
                     urlName);
             }
-            var dictionary = RequireFormulaAttribute(element, "cd");
+            var dictionary = GetFormulaAttribute(element, "cd") ?? throw new FormatException(
+                    $"'{element.Text.Trim()}' is not an operation of the catalog, and the symbol has no cd. Accepted are the catalog's operations by name, such as statistics.pearson-correlation, and symbols with their cd, such as arith1.");
             var name = element.Text.Trim();
             if (name.Length == 0)
                 throw new FormatException("A Content MathML symbol name is empty.");
@@ -957,7 +982,7 @@ public static partial class MathBlockFormulaInterchange
             RequireOwnDefinition(element, symbol);
             return symbol;
         }
-        throw new FormatException("A formula application head is not supported.");
+        throw new FormatException($"A formula application head is not supported: <{element.LocalName}>. It has to be an operator element or a csymbol (OpenMath: OMS).");
     }
 
     /// <summary>
@@ -2348,6 +2373,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
                 reader.GetAttribute("cdbase") ?? inheritedContentDictionaryBase;
             ContentDictionaryGroup =
                 reader.GetAttribute("cdgroup") ?? inheritedContentDictionaryGroup;
+            if (reader is IXmlLineInfo position)
+            {
+                Line = position.LineNumber;
+                Column = position.LinePosition;
+            }
             var attributes = new FormulaXmlAttribute[reader.AttributeCount];
             var index = 0;
             if (reader.MoveToFirstAttribute())
@@ -2368,6 +2398,8 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
             Attributes = attributes;
         }
 
+        public int Line { get; }
+        public int Column { get; }
         public string LocalName { get; }
         public string NamespaceName { get; }
         public string? ContentDictionaryBase { get; }
@@ -2396,7 +2428,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
                 Attributes,
                 Children.ToArray(),
                 text,
-                parts);
+                parts)
+            {
+                Line = Line,
+                Column = Column
+            };
         }
     }
 
@@ -2408,7 +2444,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         FormulaXmlAttribute[] Attributes,
         FormulaXmlElement[] Children,
         string Text,
-        string[] TextParts);
+        string[] TextParts)
+    {
+        public int Line { get; init; }
+        public int Column { get; init; }
+    }
 
     private readonly record struct FormulaXmlAttribute(
         string LocalName,
