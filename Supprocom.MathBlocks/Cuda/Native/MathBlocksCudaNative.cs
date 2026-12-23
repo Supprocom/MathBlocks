@@ -35,15 +35,13 @@ internal static class MathBlocksCudaNative
             EnsureContext(0);
             return true;
         }
-        // Availability is a non-throwing probe across driver/load/runtime failures.
-#pragma warning disable CA1031
+        // No CUDA driver library, or a driver call that fails, such as one that finds no device.
         // UGG override: UGG3106
         // Why: the answer false is the result: the probe asks whether CUDA can be used.
-        catch
+        catch (Exception exception) when (exception is DllNotFoundException or InvalidOperationException)
         {
             return false;
         }
-#pragma warning restore CA1031
     }
 
     // The primary context of the device with the given ordinal, made current on the calling thread.

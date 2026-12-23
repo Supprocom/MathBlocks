@@ -441,19 +441,9 @@ public sealed class MathBlockFusedExpression
             nameof(program));
     }
 
-    private static bool IsStandard(MathBlockOperation operation)
-    {
-        try
-        {
-            return ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
-        }
-        // UGG override: UGG3106
-        // Why: the answer false says it: the catalog does not have the operation, so it is not a standard one.
-        catch (KeyNotFoundException)
-        {
-            return false;
-        }
-    }
+    // Every operation with a fused row form is in the standard catalog, which a test verifies, so the lookup finds it.
+    private static bool IsStandard(MathBlockOperation operation) =>
+        ReferenceEquals(MathBlockCatalog.Standard.Get(operation.Identifier, operation.Version), operation);
 
     // The common row count of the valid vector inputs. Invalid inputs carry no rows; when every vector input is
     // invalid, every output is invalid and there are no rows to evaluate.

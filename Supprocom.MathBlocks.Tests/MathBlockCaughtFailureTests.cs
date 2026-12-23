@@ -1,0 +1,236 @@
+using System.Collections;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Supprocom.MathBlocks.Cuda;
+
+namespace Supprocom.MathBlocks.Tests;
+
+/// <summary>Contains one test per caught failure and per early answer, with an input that causes it.</summary>
+public sealed class MathBlockCaughtFailureTests
+{
+    private const string ChildVariable = "MATHBLOCKS_NO_DEVICE_CHILD";
+
+    private static MathBlockProgram Constant(float value)
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        return builder.Output("result", builder.Constant(MathBlockValue.Scalar(value))).Build();
+    }
+
+    /// <summary>Verifies the sign of NaN, an arithmetic failure, gives the invalid result through the span evaluation.</summary>
+    [Fact]
+    public void AnArithmeticFailureIsTheInvalidResult()
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation("vector.sign@1");
+
+        var evaluation = contract.EvaluateCoreCLR([MathBlockValue.Vector([1f, float.NaN])], new float[2], MathBlockDomainOptions.Default);
+
+        Assert.False(evaluation.IsValid);
+    }
+
+    /// <summary>Verifies a missing-row maximum of the window width, an argument failure, gives the invalid result through the span evaluation.</summary>
+    [Fact]
+    public void AnArgumentOutOfRangeIsTheInvalidResult()
+    {
+        var contract = MathBlockCudaDeviceModule.GetOperation("window-masked.vector.sum@1");
+        MathBlockValue[] inputs =
+        [
+            MathBlockValue.Vector([1f, 2f, 3f]),
+            MathBlockValue.BooleanVector([true, true, true]),
+            MathBlockValue.Scalar(2f),
+            MathBlockValue.Scalar(2f),
+            MathBlockValue.Scalar(-9f)
+        ];
+
+        var evaluation = contract.EvaluateCoreCLR(inputs, new float[3], MathBlockDomainOptions.Default);
+
+        Assert.False(evaluation.IsValid);
+    }
+
+    /// <summary>Verifies a masked window whose pair count overflows an int gets the fill.</summary>
+    [Fact]
+    public void AnOverflowInAMaskedWindowKernelGivesTheFill()
+    {
+        const int width = 65_537;
+        const string source = "statistics.theil-sen-slope";
+        var series = MathBlockValue.Vector(Enumerable.Range(0, width).Select(value => (float)value));
+
+        var result = MathBlockWindowMaskedTestSupport.MaskedForm(source).Evaluate(
+            series,
+            series,
+            MathBlockValue.BooleanVector(Enumerable.Repeat(true, width)),
+            MathBlockValue.Scalar(width),
+            MathBlockValue.Scalar(0f),
+            MathBlockValue.Scalar(-9f, MathBlockWindowMaskedTestSupport.FillUnit(source)));
+
+        Assert.True(result.IsValid, result.InvalidReason);
+        Assert.Equal(-9f, result.AsVector().Span[width - 1]);
+    }
+
+    /// <summary>Verifies each failure of a formula export is the validation result with its own code.</summary>
+    [Theory]
+    [InlineData("", 1f, MathBlockFormulaDiagnosticCode.InvalidOutputName)]
+    [InlineData("missing", 1f, MathBlockFormulaDiagnosticCode.MissingOutput)]
+    [InlineData("result", float.PositiveInfinity, MathBlockFormulaDiagnosticCode.InvalidProgram)]
+    public void AFormulaExportFailureIsTheValidationResult(string outputName, float value, MathBlockFormulaDiagnosticCode code)
+    {
+        var result = MathBlockFormulaInterchange.ValidateProgram(Constant(value), outputName, MathBlockFormulaFormat.OpenMath);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(code, result.Diagnostic!.Code);
+    }
+
+    /// <summary>Verifies a program OpenMath cannot write is an invalid validation result.</summary>
+    [Fact]
+    public void AnOpenMathExportFailureIsTheValidationResult()
+    {
+        var result = MathBlockOpenMath.ValidateProgram(Constant(float.PositiveInfinity));
+
+        Assert.False(result.IsValid);
+        Assert.NotNull(result.Diagnostic);
+    }
+
+    /// <summary>Verifies the failure kept in a part of an OpenMath program is thrown by the import.</summary>
+    [Fact]
+    public void AFailureOfAProgramPartIsThrown()
+    {
+        var document = MathBlockOpenMath.Export(Constant(1f));
+        var start = document.IndexOf("<OMA", StringComparison.Ordinal);
+        var damaged = document.Insert(start + "<OMA".Length, " unknown=\"1\"");
+
+        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(damaged));
+    }
+
+    /// <summary>Verifies an application headed by something that is no symbol is a format error.</summary>
+    [Fact]
+    public void AHeadThatIsNoSymbolIsAFormatError() =>
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><plus/><apply><cn>1</cn><cn>1</cn></apply><cn>1</cn></apply></math>",
+            MathBlockFormulaFormat.ContentMathMl,
+            new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
+            "result"));
+
+    /// <summary>Verifies every operation with a fused row form is in the standard catalog.</summary>
+    [Fact]
+    public void EveryFusedRowFormIsAStandardOperation()
+    {
+        var table = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockFusedOperations", throwOnError: true)!;
+        var identities = (IDictionary)table.GetField("byIdentity", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+
+        Assert.NotEmpty(identities);
+        foreach (string identity in identities.Keys)
+            Assert.NotNull(MathBlockDomainWiringTests.Operation(identity));
+    }
+
+    /// <summary>Verifies a window form resolves its type past a source argument that is no series.</summary>
+    [Fact]
+    public void AnArgumentThatIsNoSeriesHasNoKindToCheck()
+    {
+        var form = MathBlockWindowTestSupport.Form("vector.quantile");
+        var inputs = form.RegressionCases[0].Inputs;
+
+        var type = form.ResolveOutputType([.. inputs.Select(input => input.Type)]);
+
+        Assert.Equal(MathBlockValueKind.Scalar, inputs[1].Type.Kind);
+        Assert.Equal(MathBlockValueKind.Vector, type.Kind);
+    }
+
+    /// <summary>Verifies a window that starts before or ends after the whole series gives every row the fill, marked invalid.</summary>
+    [Theory]
+    [InlineData(-6f, 0f)]
+    [InlineData(0f, 5f)]
+    public void AWindowOutsideTheSeriesFillsEveryRow(float start, float end)
+    {
+        var inputs = PrefixDifferenceCases.FormInputs(
+            PrefixDifferenceCases.Sequence(5), [true, true, true, true, true], PrefixDifferenceCases.Sequence(5, 0f), start, end);
+
+        var values = PrefixDifferenceCases.Operation(PrefixDifferenceCases.Form).Evaluate(inputs);
+        var valid = PrefixDifferenceCases.Operation(PrefixDifferenceCases.Validity).Evaluate(PrefixDifferenceCases.ValidityInputs(inputs));
+
+        Assert.Equal(Enumerable.Repeat(PrefixDifferenceCases.Fill, 5), values.AsVector().ToArray());
+        Assert.Equal(new bool[5], valid.AsBooleanVector().ToArray());
+    }
+
+    /// <summary>Verifies the validity rows of a window extreme, asked for alone.</summary>
+    [Fact]
+    public void TheValidityRowsAloneAreWritten()
+    {
+        var valid = MathBlockWindowTestSupport.Validity("vector.maximum")
+            .Evaluate(MathBlockValue.Vector([5f, 4f, 3f, 2f, 1f]), MathBlockValue.Scalar(3f));
+
+        Assert.Equal([false, false, true, true, true], valid.AsBooleanVector().ToArray());
+    }
+
+    /// <summary>Verifies a Single read of a Double scalar is refused: the inline shortcut is not taken for a boxed value.</summary>
+    [Fact]
+    public void ASingleReadOfADoubleScalarIsRefused()
+    {
+        var scalar = MathBlockValue.Scalar(1.5d);
+
+        Assert.Throws<InvalidOperationException>(() => scalar.AsScalar());
+        Assert.Equal(1.5f, MathBlockValue.Scalar(1.5f).AsScalar());
+    }
+
+    /// <summary>Verifies the input pointers are written as 8-byte addresses at the offset, and nowhere else.</summary>
+    [Fact]
+    public void TheInputPointersAreWrittenAtTheirOffset()
+    {
+        const int size = 64, offset = 16;
+        const ulong deviceArena = 0x1_0000_0000UL;
+        var program = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlocksCUDAProgram", throwOnError: true)!;
+        var write = program.GetMethod("WriteInputPointers", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var arena = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.Copy(new byte[size], 0, arena, size);
+
+            _ = write.Invoke(null, [arena, offset, deviceArena, new[] { 0, 128, 256 }, new[] { 2, 1 }]);
+
+            var written = new long[size / sizeof(long)];
+            Marshal.Copy(arena, written, 0, written.Length);
+            Assert.Equal([0L, 0L, (long)deviceArena + 256, (long)deviceArena + 128, 0L, 0L, 0L, 0L], written);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(arena);
+        }
+    }
+
+    /// <summary>Verifies the availability probe answers no where no device is visible, in a process of its own.</summary>
+    [Fact]
+    public async Task WithNoVisibleDeviceCudaIsNotAvailable()
+    {
+        var marker = Environment.GetEnvironmentVariable(ChildVariable);
+        if (marker is not null)
+        {
+            Assert.False(MathBlocksCUDAWorker.IsAvailable);
+            await File.WriteAllTextAsync(marker, "done");
+            return;
+        }
+
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add("vstest");
+        start.ArgumentList.Add(typeof(MathBlockCaughtFailureTests).Assembly.Location);
+        start.ArgumentList.Add($"--TestCaseFilter:FullyQualifiedName={typeof(MathBlockCaughtFailureTests).FullName}.{nameof(WithNoVisibleDeviceCudaIsNotAvailable)}");
+        start.Environment[ChildVariable] = path;
+        start.Environment["CUDA_VISIBLE_DEVICES"] = string.Empty;
+        try
+        {
+            using var child = Process.Start(start)!;
+            var output = child.StandardOutput.ReadToEndAsync();
+            var error = child.StandardError.ReadToEndAsync();
+            await child.WaitForExitAsync();
+            var text = await output + await error;
+            Assert.True(child.ExitCode == 0 && File.Exists(path), text[^Math.Min(text.Length, 4000)..]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

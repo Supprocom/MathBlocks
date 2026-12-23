@@ -337,7 +337,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         // UGG override: UGG3106
         // Why: the answer false is the record: the row gets the fill value and no validity.
-        catch (Exception ex) when (ex is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        catch (ArithmeticException)
         {
             return false;
         }

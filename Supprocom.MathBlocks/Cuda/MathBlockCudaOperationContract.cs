@@ -205,7 +205,7 @@ public sealed class MathBlockCudaOperationContract
         return Run(null, evaluate, inputs, output, rowValid, domainOptions, outputType);
     }
 
-    // One of the two evaluators is given. A failure of the arithmetic or of an index or argument is the operation's invalid result.
+    // One of the two evaluators is given. A failure of the arithmetic or of an argument is the operation's invalid result.
     private static MathBlockEvaluation Run(
         MathBlockSpanKernels.SpanEvaluator? values,
         MathBlockSpanKernels.RowEvaluator? rows,
@@ -229,7 +229,7 @@ public sealed class MathBlockCudaOperationContract
         }
         // UGG override: UGG3103
         // Why: the failure is returned: the caller gets an evaluation with IsValid false, the invalid result of the operation.
-        catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        catch (Exception exception) when (exception is ArithmeticException or ArgumentOutOfRangeException)
         {
             return new MathBlockEvaluation(false, outputType.Rows, context.NonConverged);
         }
