@@ -46,10 +46,6 @@ internal static class WindowCudaBlockCatalog
     private const int Sum = 40;
     private const int Mean = 41;
     private const int LongestTrueRun = 25;
-    private const int Minimum = 42;
-    private const int Maximum = 43;
-    private const int ArgMaximum = 49;
-    private const int ArgMinimum = 50;
     private const int CentralMoment = 1;
     private const int MaximumRelativeDecline = 27;
     private const int GiniImpurity = 38;
@@ -262,12 +258,11 @@ internal static class WindowCudaBlockCatalog
         or LinearSlope or PearsonCorrelation or PopulationCovariance or SampleCovariance or SpearmanCorrelation or TheilSenSlope
         or WeightedMean or WeightedPopulationVariance ? 2 : 1;
 
-    // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources and the
-    // ring of the extreme sources. Every other masked row walks its window and keeps nothing. The order statistics have their
+    // Scratch values one thread needs for one masked window of the given width: a term per row for the term sources. Every other masked row walks its window and keeps nothing. The order statistics have their
     // own rule (BlockScratchDoubles).
     internal static long MaskedScratchDoubles(int maskedIndex, long width) =>
         MaskedSources[maskedIndex] is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or
-            TsallisEntropy or GiniImpurity or BinaryShannonEntropy or Minimum or Maximum or ArgMaximum or ArgMinimum
+            TsallisEntropy or GiniImpurity or BinaryShannonEntropy
             ? width
             : 0;
 

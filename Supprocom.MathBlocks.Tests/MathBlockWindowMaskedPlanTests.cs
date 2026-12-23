@@ -65,11 +65,11 @@ public sealed class MathBlockWindowMaskedPlanTests
     }
 
     /// <summary>
-    /// Verifies the masked scratch: the unmasked form's share of the sorted group for the order statistics, a term per row for the term sources,
-    /// the ring for the extreme sources and nothing for every other source, whose rows walk their window.
+    /// Verifies the masked scratch: the unmasked form's share of the sorted group for the order statistics, a term per row for the term sources
+    /// and nothing for every other source, whose rows walk their window.
     /// </summary>
     [Fact]
-    public void MaskedScratchHoldsTheTermsOrTheRing()
+    public void MaskedScratchHoldsTheTermsOnly()
     {
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var index = 0; index < Sources.Length; index++)
@@ -81,7 +81,7 @@ public sealed class MathBlockWindowMaskedPlanTests
                 if (IsOrderStatistic(source))
                     Assert.Equal((long)scratch.Invoke(null, [source, width])!, actual);
                 else
-                    Assert.Equal(source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 42 or 43 or 49 or 50 ? width : 0L, actual);
+                    Assert.Equal(source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 ? width : 0L, actual);
             }
         }
     }

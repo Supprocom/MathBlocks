@@ -734,6 +734,26 @@ internal static unsafe class WindowModule
             *value = (float)changes;
             return true;
         }
+        else if (source == 42 || source == 43 || source == 49 || source == 50)
+        {
+            // The plain forms' walk: the extreme by the owned order, a position as the first strictly better slot of the window.
+            int selected = mathblocks_window_next_present(present, 0);
+            float extreme = a[selected];
+            for (int index = selected + 1; index < count; index++)
+            {
+                if (present[index] != 0)
+                {
+                    if (source == 42)
+                        extreme = mathblocks_minimum(extreme, a[index]);
+                    else if (source == 43)
+                        extreme = mathblocks_maximum(extreme, a[index]);
+                    else if (source == 49 ? a[index] > a[selected] : a[index] < a[selected])
+                        selected = index;
+                }
+            }
+            *value = source == 49 || source == 50 ? (float)selected : extreme;
+            return true;
+        }
         else if (source == 45)
         {
             *value = mathblocks_window_present_absolute_sum(a, present, count);
@@ -2554,9 +2574,7 @@ internal static unsafe class WindowModule
                 ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
                 : (terms
                     ? width
-                    : (masked
-                        ? (source == 42 || source == 43 || source == 49 || source == 50 ? (long)width : 0L)
-                        : mathblocks_window_scratch_count(source, width)));
+                    : (masked ? 0L : mathblocks_window_scratch_count(source, width)));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
@@ -2581,32 +2599,6 @@ internal static unsafe class WindowModule
         // Spearman's rows lay each thread's ranks out with a stride.
         float* strided_scratch = (float*)output->scratch_pointer + thread;
         int scratch_stride = threads;
-        if (masked && (source == 42 || source == 43 || source == 49 || source == 50))
-        {
-            int chunk = (count + threads - 1) / threads;
-            int begin = thread * chunk;
-            int stop = begin + chunk;
-            if (stop > count)
-                stop = count;
-            if (begin < stop)
-                Supprocom.MathBlocks.MathBlockMaskedExtreme.Rows(
-                    a,
-                    present,
-                    width,
-                    missing,
-                    source == 43 || source == 49,
-                    source == 49 || source == 50,
-                    begin,
-                    stop,
-                    (int*)scratch,
-                    fill,
-                    sibling,
-                    result,
-                    (int*)output->data_pointer);
-            if (begin < stop)
-                mathblocks_window_clear_owned(a, begin, stop, output);
-            return;
-        }
         if (order)
         {
             int lanes = (int)Cuda.BlockDim.X;
