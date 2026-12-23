@@ -92,7 +92,7 @@ public static partial class MathBlockFormulaInterchange
             InvalidDataException or
             ArithmeticException)
         {
-            throw new FormatException("The visible formula expression is invalid.", exception);
+            throw new FormatException($"The visible formula expression is invalid: {exception.Message}", exception);
         }
         catch (InsufficientExecutionStackException exception)
         {
@@ -194,7 +194,12 @@ public static partial class MathBlockFormulaInterchange
                 {
                     if (root is not null)
                         throw new FormatException("The formula source is not valid XML.");
-                    root = BufferCurrentElement(reader, options.MaximumExpressionElements);
+                    // A formula without the <math> or <OMOBJ> element around it is often written without a namespace too.
+                    var implied = reader.NamespaceURI.Length != 0 ? string.Empty
+                        : format == MathBlockFormulaFormat.ContentMathMl && IsBareContentElement(reader.LocalName) ? MathMlNamespace
+                        : format == MathBlockFormulaFormat.OpenMath && IsBareOpenMathElement(reader.LocalName) ? OpenMathNamespace
+                        : string.Empty;
+                    root = BufferCurrentElement(reader, options.MaximumExpressionElements, implied);
                     continue;
                 }
                 if ((reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA) &&
@@ -221,6 +226,11 @@ public static partial class MathBlockFormulaInterchange
         var rootNamespace = format == MathBlockFormulaFormat.OpenMath
             ? OpenMathNamespace
             : MathMlNamespace;
+        if (string.Equals(root.NamespaceName, rootNamespace, StringComparison.Ordinal) &&
+            (format == MathBlockFormulaFormat.OpenMath ? IsBareOpenMathElement(root.LocalName) : IsBareContentElement(root.LocalName)))
+        {
+            return string.Equals(root.LocalName, "semantics", StringComparison.Ordinal) ? RequireMathMlSemanticBody(root) : root;
+        }
         if (!IsFormulaElement(root, rootName, rootNamespace))
         {
             var found = root.NamespaceName.Length == 0 ? $"<{root.LocalName}>" : $"<{root.LocalName}> in the namespace {root.NamespaceName}";
@@ -306,7 +316,7 @@ public static partial class MathBlockFormulaInterchange
         return element.Children[0];
     }
 
-    private static FormulaXmlElement BufferCurrentElement(XmlReader reader, int maximumElements)
+    private static FormulaXmlElement BufferCurrentElement(XmlReader reader, int maximumElements, string emptyNamespace)
     {
         using var subtree = reader.ReadSubtree();
         var frames = new Stack<FormulaXmlFrame>();
@@ -323,7 +333,8 @@ public static partial class MathBlockFormulaInterchange
                     var frame = new FormulaXmlFrame(
                         subtree,
                         frames.Count == 0 ? null : frames.Peek().ContentDictionaryBase,
-                        frames.Count == 0 ? null : frames.Peek().ContentDictionaryGroup);
+                        frames.Count == 0 ? null : frames.Peek().ContentDictionaryGroup,
+                        emptyNamespace);
                     if (subtree.IsEmptyElement)
                     {
                         AddCompletedFormulaElement(frames, ref root, frame.Complete());
@@ -512,6 +523,12 @@ public static partial class MathBlockFormulaInterchange
         RequireFormulaWhitespace(element);
         if (element.Children.Length == 0)
             throw new FormatException("A formula application is empty.");
+        if (TryGetNamedOperation(element.Children[0], out var named))
+        {
+            var applied = ParseNamedApplication(element, named, state, format, depth);
+            RegisterElementId(element, applied, state);
+            return applied;
+        }
         var symbol = ParseFormulaSymbol(
             element.Children[0],
             element.Children.Length - 1,
@@ -2266,10 +2283,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         public FormulaXmlFrame(
             XmlReader reader,
             string? inheritedContentDictionaryBase,
-            string? inheritedContentDictionaryGroup)
+            string? inheritedContentDictionaryGroup,
+            string emptyNamespace)
         {
             LocalName = reader.LocalName;
-            NamespaceName = reader.NamespaceURI;
+            NamespaceName = reader.NamespaceURI.Length == 0 ? emptyNamespace : reader.NamespaceURI;
             ContentDictionaryBase =
                 reader.GetAttribute("cdbase") ?? inheritedContentDictionaryBase;
             ContentDictionaryGroup =
