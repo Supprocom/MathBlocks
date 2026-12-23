@@ -50,7 +50,6 @@ override Supprocom.MathBlocks.Cuda.MathBlockCudaOperationPlan.GetHashCode() -> i
 override Supprocom.MathBlocks.Cuda.MathBlockCudaRunAbi.GetHashCode() -> int
 override Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.GetHashCode() -> int
 override Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.GetHashCode() -> int
-override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.GetHashCode() -> int
 override Supprocom.MathBlocks.MathBlockComplexValue.Equals(object? value) -> bool
 override Supprocom.MathBlocks.MathBlockComplexValue.GetHashCode() -> int
 override Supprocom.MathBlocks.MathBlockFormulaDiagnostic.ToString() -> string!
@@ -70,7 +69,6 @@ static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.operator !=(Supprocom.Ma
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi.operator ==(Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi left, Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi right) -> bool
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.Abi.get -> Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceAbi
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.AbiFingerprint.get -> string!
-static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.CompilePtx(string! consumerSource, string! sourceName = "mathblocks-consumer.cu") -> byte[]!
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.ComposeSource(string! consumerSource) -> string!
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.GetOperation(string! identity) -> Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract!
 static Supprocom.MathBlocks.Cuda.MathBlockCudaDeviceModule.Operations.get -> System.Collections.Generic.IReadOnlyList<Supprocom.MathBlocks.Cuda.MathBlockCudaOperationContract!>!
@@ -95,10 +93,6 @@ static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteHeader(nint arena,
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec.WriteValue(nint arena, int slotOffset, int payloadOffset, ulong payloadPointer, ulong scratchPointer, int capacity, Supprocom.MathBlocks.MathBlockValue value) -> void
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.operator !=(Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema left, Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema right) -> bool
 static Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.operator ==(Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema left, Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema right) -> bool
-static Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.operator !=(Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan left, Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan right) -> bool
-static Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.operator ==(Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan left, Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan right) -> bool
-static Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.IsAvailable.get -> bool
-static Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.SupportedBlockIdentities.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static Supprocom.MathBlocks.MathBlockAdvanced.BallotCount(int leadingCount, int trailingCount) -> float
 static Supprocom.MathBlocks.MathBlockAdvanced.BernsteinEvaluate(System.Collections.Generic.IReadOnlyList<float>! coefficients, float parameter) -> float
 static Supprocom.MathBlocks.MathBlockAdvanced.CentralMoment(System.Collections.Generic.IReadOnlyList<float>! values, int order) -> float
@@ -710,57 +704,6 @@ Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.MathBlockCudaValueCodecS
 Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.MathBlockCudaValueCodecSchema(int Version, string! Definition) -> void
 Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.Version.get -> int
 Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.Version.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Deconstruct(out int InputCount, out int WindowWidth, out int OutputCount, out float Probability, out bool UsesLinearExtremeDeque, out bool UsesParallelRadixPreparation, out int RadixPassCount, out long ParallelKeyVisitCount, out long HeapOperationBound, out long SelectionOperationBound, out long TotalOperationBound) -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Equals(Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan other) -> bool
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.HeapOperationBound.get -> long
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.HeapOperationBound.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.InputCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.InputCount.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.MathBlockRollingOrderStatisticWorkPlan() -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.MathBlockRollingOrderStatisticWorkPlan(int InputCount, int WindowWidth, int OutputCount, float Probability, bool UsesLinearExtremeDeque, bool UsesParallelRadixPreparation, int RadixPassCount, long ParallelKeyVisitCount, long HeapOperationBound, long SelectionOperationBound, long TotalOperationBound) -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.OutputCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.OutputCount.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.ParallelKeyVisitCount.get -> long
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.ParallelKeyVisitCount.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Probability.get -> float
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Probability.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.RadixPassCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.RadixPassCount.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.SelectionOperationBound.get -> long
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.SelectionOperationBound.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.TotalOperationBound.get -> long
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.TotalOperationBound.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.UsesLinearExtremeDeque.get -> bool
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.UsesLinearExtremeDeque.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.UsesParallelRadixPreparation.get -> bool
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.UsesParallelRadixPreparation.init -> void
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.WindowWidth.get -> int
-Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.WindowWidth.init -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.CpuNodeDispatchCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.DeviceToHostBytesPerExecution.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.DeviceToHostTransferCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Dispose() -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Execute(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs) -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.ExecuteResident() -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.GraphInstantiationCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.GraphLaunchCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.HostInputWriteCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.HostOutputReadCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.HostToDeviceBytesPerExecution.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.HostToDeviceTransferCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.MaximumParallelWidth.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.OperationNodeCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.ProgramFingerprint.get -> string!
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.ReadOutputs() -> System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>!
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.SynchronizationCount.get -> int
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.Synchronize() -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram.UploadInputs(System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>! inputs) -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.Compile(Supprocom.MathBlocks.MathBlockProgram! program, System.Collections.Generic.IReadOnlyDictionary<string!, Supprocom.MathBlocks.MathBlockValue>? prototypeInputs = null) -> Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram!
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.MathBlocksCUDAWorker() -> void
-Supprocom.MathBlocks.Cuda.MathBlocksCUDAWorker.PlanRollingOrderStatisticWork(int inputCount, int windowWidth, float probability) -> Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan
 Supprocom.MathBlocks.MathBlockAdvanced
 Supprocom.MathBlocks.MathBlockBooleanVector
 Supprocom.MathBlocks.MathBlockBooleanVector.Count.get -> int
@@ -1231,8 +1174,6 @@ virtual Supprocom.MathBlocks.MathBlockTypeResolver.Invoke(System.Collections.Gen
 ~override Supprocom.MathBlocks.Cuda.MathBlockCudaSlotAbi.ToString() -> string
 ~override Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.Equals(object obj) -> bool
 ~override Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodecSchema.ToString() -> string
-~override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.Equals(object obj) -> bool
-~override Supprocom.MathBlocks.Cuda.MathBlockRollingOrderStatisticWorkPlan.ToString() -> string
 ~override Supprocom.MathBlocks.MathBlockFormulaSymbol.Equals(object obj) -> bool
 ~override Supprocom.MathBlocks.MathBlockFormulaSymbol.ToString() -> string
 ~override Supprocom.MathBlocks.MathBlockGraphEdge.Equals(object obj) -> bool

@@ -27,6 +27,9 @@ namespace Supprocom.MathBlocks;
 /// </remarks>
 public sealed class MathBlockFusedExpression
 {
+    // The rows one CoreCLR task evaluates. Every row is independent and the invalid masks combine by bitwise or, so only speed depends on it.
+    private const int RowsPerTask = 8192;
+
     // UGG override: UGG7001
     // Why: a row operation reads at most three operands, a, b and c.
     private const int RowOperandCount = 3;
@@ -237,24 +240,20 @@ public sealed class MathBlockFusedExpression
             nodeKinds);
     }
 
-    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options and a row block, the defaults for those left null.</summary>
+    /// <summary>Evaluates the fused expression on CoreCLR, one row at a time, under domain options, the defaults when null.</summary>
     /// <param name="inputs">The program inputs by name. Vector inputs that are valid have one common length.</param>
     /// <param name="validity">BooleanVector validity inputs, keyed by vector input name, each as long as the vector inputs, or null for none.</param>
     /// <param name="domainOptions">The domain limits (null for the defaults) of the elementwise rows, the options <see cref="MathBlockCudaDeviceModule.GetSource(MathBlockDomainOptions)"/> compiles into the device source.</param>
-    /// <param name="options">The launch options (null for the defaults); <see cref="MathBlocksCudaOptions.FusedRowBlock"/> is the number of rows one CoreCLR task evaluates.</param>
     /// <returns>The outputs and each output's row validity; <see cref="MathBlockFusedResult.NonConvergedEvaluations"/> counts the non-converged rows by operation identity.</returns>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range its limit allows.</exception>
     public MathBlockFusedResult EvaluateCoreCLR(
         IReadOnlyDictionary<string, MathBlockValue> inputs,
         IReadOnlyDictionary<string, MathBlockValue>? validity = null,
-        MathBlockDomainOptions? domainOptions = null,
-        MathBlocksCudaOptions? options = null)
+        MathBlockDomainOptions? domainOptions = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         domainOptions ??= MathBlockDomainOptions.Default;
-        options ??= MathBlocksCudaOptions.Default;
         domainOptions.Validate();
-        MathBlockLimitSeam.ValidateCuda(options);
         // Before any row is evaluated: an operation that does not support the precision, or a value of another precision, fails here.
         MathBlockPrecisionSupport.Require(program, domainOptions.Precision);
         MathBlockPrecisionSupport.RequireValues(inputs.Values, domainOptions.Precision);
@@ -270,7 +269,7 @@ public sealed class MathBlockFusedExpression
                 contexts[stepIndex] = new MathBlockDomainContext(domainOptions);
         }
 
-        var mask = EvaluateRows(values, validityValues, rows, columns, validityColumns, contexts, MathBlockLimitSeam.FusedRowBlock(options));
+        var mask = EvaluateRows(values, validityValues, rows, columns, validityColumns, contexts);
         var result = CreateResult(values, validityValues, rows, columns, validityColumns, mask);
         var counts = new Dictionary<string, long>(StringComparer.Ordinal);
         for (var stepIndex = 0; stepIndex < contexts.Length; stepIndex++)
@@ -497,8 +496,7 @@ public sealed class MathBlockFusedExpression
         int rows,
         Array[] columns,
         bool[][] validityColumns,
-        MathBlockDomainContext?[] contexts,
-        int rowBlock)
+        MathBlockDomainContext?[] contexts)
     {
         // Invalid inputs and validity inputs carry no rows; their registers keep zero (false) and their row
         // validity true. Every node they reach is invalid in the rebuilt result, so those row values are unused.
@@ -523,14 +521,14 @@ public sealed class MathBlockFusedExpression
         // Rows are independent, so blocks of rows run in parallel; each row's arithmetic is the same in any order,
         // and the invalid mask is an OR over all rows.
         var mask = 0ul;
-        var blocks = (int)(((long)rows + rowBlock - 1) / rowBlock);
+        var blocks = (int)(((long)rows + RowsPerTask - 1) / RowsPerTask);
         Parallel.For(0, blocks, block =>
         {
             var blockMask = EvaluateBlock(
                 values,
                 source,
-                (int)((long)block * rowBlock),
-                (int)Math.Min(rows, ((long)block + 1) * rowBlock),
+                (int)((long)block * RowsPerTask),
+                (int)Math.Min(rows, ((long)block + 1) * RowsPerTask),
                 columns,
                 validityColumns,
                 contexts);

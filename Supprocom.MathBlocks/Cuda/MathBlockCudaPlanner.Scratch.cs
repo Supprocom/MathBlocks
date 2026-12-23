@@ -1,33 +1,31 @@
 namespace Supprocom.MathBlocks.Cuda;
 
 // Scratch sizing: the device scratch every operation node needs.
-public sealed partial class MathBlocksCUDAProgram
+internal static partial class MathBlockCudaPlanner
 {
     // UGG override: UGG7001
     // Why: a rolling quantile takes its values, its width and its probability.
     private const int QuantileInputCount = 3;
 
-    // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
-    // operation domain also makes (its consumers read the invalid slot at run time).
-    internal static int ResolveScratchBytesOrMarkInvalid(
-        MathBlockProgramNode node,
-        IReadOnlyList<MathBlockProgramNode> nodes,
-        MathBlockCudaPayloadLayout payloadLayout) =>
-        ResolveScratchBytesOrMarkInvalid(node, nodes, payloadLayout, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
+    // The bounds of a window form's scratch: it is sized for at most this many blocks (one per block of rows) and for as many whole blocks as
+    // fit this many bytes, and always for at least one block.
+    private const int MaximumWindowScratchBlocks = 65_535;
+    private const long WindowScratchBytes = 256L * 1024 * 1024;
 
+    // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
+    // operation domain also makes.
     internal static int ResolveScratchBytesOrMarkInvalid(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
         MathBlockCudaPayloadLayout payloadLayout,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget)
+        int blockSize,
+        MathBlockDomainOptions domainOptions)
     {
         if (payloadLayout.AlwaysInvalid[node.Index])
             return 0;
         try
         {
-            return ResolveScratchBytes(node, nodes, payloadLayout, options, domainOptions, enforceWindowBudget);
+            return ResolveScratchBytes(node, nodes, payloadLayout, blockSize, domainOptions);
         }
         catch (StaticDomainException)
         {
@@ -36,24 +34,17 @@ public sealed partial class MathBlocksCUDAProgram
         }
     }
 
-    internal static int ResolveScratchBytes(
-        MathBlockProgramNode node,
-        IReadOnlyList<MathBlockProgramNode> nodes,
-        MathBlockCudaPayloadLayout payloadLayout) =>
-        ResolveScratchBytes(node, nodes, payloadLayout, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, enforceWindowBudget: false);
-
-    internal static int ResolveScratchBytes(
+    private static int ResolveScratchBytes(
         MathBlockProgramNode node,
         IReadOnlyList<MathBlockProgramNode> nodes,
         MathBlockCudaPayloadLayout payloadLayout,
-        MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget)
+        int blockSize,
+        MathBlockDomainOptions domainOptions)
     {
         if (node.Kind != MathBlockProgramNodeKind.Operation)
             return 0;
         if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, domainOptions.Precision).Launch.ScratchBytes;
+            return ResolveWindowScratchBytes(node, payloadLayout, blockSize, domainOptions.Precision);
         var inputTypes = new MathBlockType[node.Inputs.Count];
         var inputCapacities = new int[node.Inputs.Count];
         var inputShapeRows = new int[node.Inputs.Count];
@@ -99,16 +90,7 @@ public sealed partial class MathBlocksCUDAProgram
             domainOptions);
     }
 
-    internal static int ResolveScratchBytes(
-        string identity,
-        MathBlockType outputType,
-        Supprocom.MathBlocks.MathBlockType[] inputTypes,
-        int[] inputCapacities,
-        int[] inputShapeRows,
-        int[] inputShapeColumns) =>
-        ResolveScratchBytes(identity, outputType, inputTypes, inputCapacities, inputShapeRows, inputShapeColumns, MathBlockDomainOptions.Default);
-
-    internal static int ResolveScratchBytes(
+    private static int ResolveScratchBytes(
         string identity,
         MathBlockType outputType,
         Supprocom.MathBlocks.MathBlockType[] inputTypes,
@@ -140,9 +122,9 @@ public sealed partial class MathBlocksCUDAProgram
                 throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
             if (RequiresScratchColumns(identity) && columns < 0)
                 throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
-            var doubleCount = ResolveScratchDoubles(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities, domainOptions);
-            if (doubleCount != 0)
-                return ToScratchBytes(identity, doubleCount, firstCount);
+            var unitCount = ResolveScratchUnits(identity, firstCount, Math.Max(rows, 0L), Math.Max(columns, 0L), inputCapacities, domainOptions);
+            if (unitCount != 0)
+                return ToScratchBytes(identity, unitCount, firstCount);
         }
         if (outputType.Kind is not MathBlockValueKind.Scalar and not MathBlockValueKind.Boolean)
             return 0;
@@ -197,9 +179,9 @@ public sealed partial class MathBlocksCUDAProgram
     // It is the size of a 64-bit key or descriptor, not of a value, so it is the same in Single and Double (a Double value fits the unit too).
     private const int ScratchUnitBytes = 8;
 
-    private static int ToScratchBytes(string identity, long doubleCount, long rows)
+    private static int ToScratchBytes(string identity, long unitCount, long rows)
     {
-        var bytes = checked(doubleCount * ScratchUnitBytes);
+        var bytes = checked(unitCount * ScratchUnitBytes);
         if (bytes <= int.MaxValue)
             return (int)bytes;
         throw MaximumScratchRows(identity) is { } maximum
@@ -211,7 +193,7 @@ public sealed partial class MathBlocksCUDAProgram
                 $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
     }
 
-    private static long ResolveScratchDoubles(string identity, long firstCount, long rows, long columns, int[] inputCapacities, MathBlockDomainOptions domainOptions)
+    private static long ResolveScratchUnits(string identity, long firstCount, long rows, long columns, int[] inputCapacities, MathBlockDomainOptions domainOptions)
     {
         if (ScratchDoublesOfRows(identity, firstCount) is { } byRows)
             return byRows;
@@ -294,5 +276,107 @@ public sealed partial class MathBlocksCUDAProgram
         if (size < 0 || size > domainOptions.MaximumExplicitSubsetSize)
             throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
         return checked(2 * (1 << size));
+    }
+
+    // A window kernel runs one row or one block of rows per thread (WindowCudaBlockCatalog.RowsPerThread). Each thread owns the scratch values
+    // of the planned width, so a block takes those values x the bytes of one number of the precision x the block size. The width is the exact
+    // width input (a prototype); without one, the series length bounds the width of the O(w) sources. The scratch is for the blocks the rows
+    // need, within MaximumWindowScratchBlocks and WindowScratchBytes, and for at least one block.
+    private static int ResolveWindowScratchBytes(
+        MathBlockProgramNode node,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize,
+        MathBlockPrecision precision)
+    {
+        var identity = node.OperationIdentity!;
+        // One window scratch element is one number of the precision.
+        var elementBytes = MathBlockElementLayout.For(precision).ElementBytes;
+        var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
+        var rows = (long)payloadLayout.Capacities[node.Index];
+        long width;
+        long? plannedWidth = null;
+        if (payloadLayout.ExactValues[node.Inputs[ResolveWindowWidthInput(node)]] is { } widthValue &&
+            widthValue.Type.Kind == MathBlockValueKind.Scalar)
+        {
+            var exact = widthValue.AsScalar();
+            width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+            plannedWidth = width;
+        }
+        else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
+        {
+            throw new InvalidOperationException($"CUDA window scratch for {identity} needs a plan-time width.");
+        }
+        else
+        {
+            width = rows;
+        }
+        var rowsPerThread = WindowCudaBlockCatalog.RowsPerThread(source, plannedWidth);
+        var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
+        var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
+        var rowBlocks = Math.Min(wantedBlocks, MaximumWindowScratchBlocks);
+        var perThread = WindowCudaBlockCatalog.ScratchDoubles(source, width);
+        if (perThread == 0L)
+            return 0;
+        if (perThread > int.MaxValue / (elementBytes * (long)blockSize))
+        {
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, blockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
+        }
+        var blockBytes = perThread * elementBytes * blockSize;
+        var budgetBlocks = WindowScratchBytes / blockBytes;
+        var blocks = Math.Max(1L, Math.Min(budgetBlocks, rowBlocks));
+        return (int)(blockBytes * blocks);
+    }
+
+    // The width follows the source inputs: second to last for a form (fill is last), last for a sibling. A masked form has the
+    // maximum missing between the width and the fill, so its width is third to last (a masked sibling: second to last).
+    private static int ResolveWindowWidthInput(MathBlockProgramNode node)
+    {
+        var opcode = WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode;
+        var sibling = opcode % 2 != 0;
+        if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
+            return node.Inputs.Count - (sibling ? 2 : 3);
+        return node.Inputs.Count - (sibling ? 1 : 2);
+    }
+
+    private static bool WindowSeriesLengthsDiffer(
+        MathBlockType[] inputTypes,
+        int[] inputShapeRows)
+    {
+        var rows = -1;
+        for (var index = 0; index < inputTypes.Length; index++)
+        {
+            if (inputTypes[index].Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+                continue;
+            if (rows < 0)
+                rows = inputShapeRows[index];
+            else if (rows != inputShapeRows[index])
+                return true;
+        }
+        return false;
+    }
+
+    private static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
+    {
+        if (inputCount <= 0 || windowWidth <= MathBlockSampleSizes.Single)
+            return 0;
+        if (windowWidth > inputCount)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling window shape exceeds its input.");
+        }
+        // The 36 bytes per input row and the 8 bytes per window row are the 64-bit keys and the int32 and 64-bit work arrays of the rolling
+        // order-statistic kernel, not values, so they do not depend on the precision.
+        var bytes = checked(
+            checked((long)inputCount * 36) +
+            checked((long)windowWidth * 8) +
+            checked((long)MathBlockCudaDeviceModule.VirtualLaneCount * sizeof(int) * 2));
+        if (bytes > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling order-statistic scratch exceeds the supported resource range.");
+        }
+        return (int)bytes;
     }
 }

@@ -397,9 +397,6 @@ public sealed class MathBlockCudaOperationContract
         if (domainOptions.Precision != MathBlockPrecision.Single)
             MathBlockPrecisionSupport.Require(Identity, domainOptions.Precision);
         ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, SingleThreadBlockSize);
-        var options = blockSize == MathBlockCudaDeviceModule.DispatcherBlockSize
-            ? MathBlocksCudaOptions.Default
-            : new MathBlocksCudaOptions { BlockSize = blockSize };
         if (prototypeInputs.Count != Arity)
         {
             throw new ArgumentException(
@@ -422,17 +419,16 @@ public sealed class MathBlockCudaOperationContract
 
         var output = builder.Apply(Identifier, Version, indexes);
         var program = builder.Output("output", output).Build();
-        MathBlocksCUDAProgram.ValidateProgram(program);
-        var layout = MathBlocksCUDAProgram.ResolvePayloadLayout(program.PlanNodes, prototypes, domainOptions: domainOptions);
+        MathBlockCudaPlanner.ValidateProgram(program);
+        var layout = MathBlockCudaPlanner.ResolvePayloadLayout(program.PlanNodes, prototypes, domainOptions);
         var outputNode = program.PlanNodes[output];
         // An always-invalid output (inputs outside the domain for this plan) has no payload and no scratch.
-        var scratchBytes = MathBlocksCUDAProgram.ResolveScratchBytesOrMarkInvalid(
+        var scratchBytes = MathBlockCudaPlanner.ResolveScratchBytesOrMarkInvalid(
             outputNode,
             program.PlanNodes,
             layout,
-            options,
-            domainOptions,
-            enforceWindowBudget: false);
+            blockSize,
+            domainOptions);
         return new MathBlockCudaOperationPlan(
             outputNode.Type,
             layout.Capacities[output],

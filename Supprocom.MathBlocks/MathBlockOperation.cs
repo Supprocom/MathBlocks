@@ -105,8 +105,8 @@ public sealed class MathBlockOperation
         set => domainEvaluator = value;
     }
 
-    /// <summary>Gets the limits that apply to the operation, resolved with <see cref="Cuda.MathBlocksCudaOptions.Default"/>.</summary>
-    public IReadOnlyList<MathBlockLimit> Limits => MathBlockLimitCatalog.For(Identity, Cuda.MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default);
+    /// <summary>Gets the limits that apply to the operation, resolved with <see cref="MathBlockDomainOptions.Default"/>.</summary>
+    public IReadOnlyList<MathBlockLimit> Limits => MathBlockLimitCatalog.For(Identity, MathBlockDomainOptions.Default);
 
     /// <summary>Gets the identifier value.</summary>
     public string Identifier { get; }

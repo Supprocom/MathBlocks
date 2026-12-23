@@ -196,23 +196,6 @@ public static class MathBlockCudaDeviceModule
         return GetSource(domainOptions) + "\n" + consumerSource;
     }
 
-    /// <summary>Compiles the composed CUDA source to PTX with NVRTC.</summary>
-    // RS0027: the shipped overload has an optional parameter and fewer parameters than the domain-options overload, whose signature the 0.7.0 interface fixes.
-#pragma warning disable RS0027
-    public static byte[] CompilePtx(string consumerSource, string sourceName = "mathblocks-consumer.cu")
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        return MathBlocksCudaNative.CompilePtx(ComposeSource(consumerSource), sourceName);
-    }
-#pragma warning restore RS0027
-
-    /// <summary>Compiles a consumer's source after the device source for the given domain options.</summary>
-    public static byte[] CompilePtx(string consumerSource, string sourceName, MathBlockDomainOptions domainOptions)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        return MathBlocksCudaNative.CompilePtx(ComposeSource(consumerSource, domainOptions), sourceName);
-    }
-
     private static ModuleState CreateState()
     {
         var registryOperations = MathBlockCatalog.Standard.Operations;
