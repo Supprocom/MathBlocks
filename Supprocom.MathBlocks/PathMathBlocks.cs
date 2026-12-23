@@ -53,20 +53,18 @@ internal static partial class PathMathBlocks
 
     private static MathBlockOperation CreateComplexProjection(
         string identifier,
-        Func<Complex, float> function,
         float[] expected) => MathBlockOperationFactory.Create(
         identifier, 1,
-        types =>
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.ComplexVector);
-            return MathBlockType.Vector(types[0].Unit, types[0].Rows);
-        },
-        inputs => MathBlockValue.Vector(
-            MathBlockCollectionPrimitives.Map(inputs[0].AsComplexVector(), function),
-            inputs[0].Type.Unit,
-            true),
+        ComplexProjectionType,
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", ComplexProjectionType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.ComplexVector([new(1f, 2f), new(3f, 4f)])], MathBlockValue.Vector(expected),
         3e-5f, 16);
+
+    private static MathBlockType ComplexProjectionType(IReadOnlyList<MathBlockType> types)
+    {
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.ComplexVector);
+        return MathBlockType.Vector(types[0].Unit, types[0].Rows);
+    }
 
     private static MathBlockType SameUnitScalar(IReadOnlyList<MathBlockType> types) =>
         MathBlockTypeRules.VectorReduction(types);

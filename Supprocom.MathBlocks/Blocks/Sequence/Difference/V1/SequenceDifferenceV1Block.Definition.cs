@@ -7,11 +7,8 @@ internal static partial class VectorMathBlocks
         internal const string Identity = "sequence.difference@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
         internal static MathBlockOperation Create() => CreateDifference();
-        private static MathBlockOperation CreateDifference() => WithConstantWindowLength(MathBlockOperationFactory.Create("sequence.difference", 2, VectorScalarVectorType, inputs =>
-        {
-            var lag = RequirePositiveInteger(inputs[1].AsScalar());
-            var values = inputs[0].AsVector();
-            return lag < values.Count ? MathBlockValue.Vector(MathBlockVectorMath.Difference(values, lag), inputs[0].Type.Unit, true) : MathBlockValue.Invalid(MathBlockType.Vector(inputs[0].Type.Unit), "The lag is outside the sequence domain.");
-        }, [sampleVector, MathBlockValue.Scalar(1f)], MathBlockValue.Vector([1f, 1f, 1f]), performanceIterations: 64), retainedRows: 0);
+        private static MathBlockOperation CreateDifference() => WithConstantWindowLength(MathBlockOperationFactory.Create("sequence.difference", 2, VectorScalarVectorType,
+            inputs => MathBlockSpanKernels.EvaluateValue("sequence.difference@1", VectorScalarVectorType, inputs, MathBlockDomainOptions.Default),
+            [sampleVector, MathBlockValue.Scalar(1f)], MathBlockValue.Vector([1f, 1f, 1f]), performanceIterations: 64), retainedRows: 0);
     }
 }

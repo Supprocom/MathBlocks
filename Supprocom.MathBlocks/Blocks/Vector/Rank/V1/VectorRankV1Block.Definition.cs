@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.rank@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateVectorUnary("vector.rank", MathBlockVectorMath.Rank, [20f, 10f, 20f], [2.5f, 1f, 2.5f], DimensionlessVectorFromVector);
+        internal static MathBlockOperation Create() => CreateFromKernel("vector.rank", [MathBlockValue.Vector([20f, 10f, 20f])], [2.5f, 1f, 2.5f], DimensionlessVectorFromVector);
     }
 }

@@ -16,7 +16,7 @@ internal static class MathBlockSequenceShift
             identifier,
             sample.Length,
             resolver,
-            inputs => Evaluate(inputs, resolver, lead, validity),
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             sample,
             CreateExpected(lead, validity),
             2e-6f,
@@ -69,47 +69,4 @@ internal static class MathBlockSequenceShift
         return MathBlockType.Vector(types[0].Unit, types[0].Rows);
     }
 
-    private static MathBlockValue Evaluate(
-        IReadOnlyList<MathBlockValue> inputs,
-        MathBlockTypeResolver resolver,
-        bool lead,
-        bool validity)
-    {
-        var x = inputs[0].AsVector();
-        var flags = inputs[1].AsBooleanVector();
-        var counts = inputs[2].AsVector();
-        var offset = inputs[3].AsScalar();
-        var count = x.Count;
-        if (flags.Count != count || counts.Count != count)
-            return MathBlockOperationFactory.Invalid(resolver, inputs, "The series, its availability and its counts differ in length.");
-        if (!(offset >= MathBlockBounds.UnitMinimum) || offset != Math.Truncate(offset))
-            return MathBlockOperationFactory.Invalid(resolver, inputs, "The offset is not an integer of at least 1.");
-        var countSpan = counts.Span;
-        for (var index = 0; index < countSpan.Length; index++)
-        {
-            var steps = countSpan[index];
-            if (!(steps >= 0f) || steps != Math.Truncate(steps))
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "A count is not a non-negative integer.");
-        }
-
-        // An offset of count or more leaves every row unavailable, so it is limited to count and the arithmetic stays in int.
-        var distance = (int)Math.Min(offset, count);
-        var valid = new bool[count];
-        if (validity)
-        {
-            if (lead)
-                MathBlockVectorMath.SequenceLeadValidity(x.Span, flags.Span, countSpan, distance, valid);
-            else
-                MathBlockVectorMath.SequenceLagValidity(x.Span, flags.Span, countSpan, distance, valid);
-            return MathBlockValue.BooleanVector(valid, true);
-        }
-
-        var fill = inputs[4].AsScalar();
-        var values = new float[count];
-        if (lead)
-            MathBlockVectorMath.SequenceLead(x.Span, flags.Span, countSpan, distance, fill, values, valid);
-        else
-            MathBlockVectorMath.SequenceLag(x.Span, flags.Span, countSpan, distance, fill, values, valid);
-        return MathBlockValue.Vector(values, inputs[0].Type.Unit, true);
-    }
 }

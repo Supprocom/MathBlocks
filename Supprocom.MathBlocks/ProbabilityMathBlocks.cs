@@ -78,25 +78,16 @@ internal static partial class ProbabilityMathBlocks
 
     private static MathBlockOperation CreateVectorUnary(
         string identifier,
-        Func<IReadOnlyList<float>, float[]> function,
         MathBlockValue sample,
         float[] expected,
-        bool requireDistribution,
-        bool requireDimensionlessInput = false) => MathBlockOperationFactory.Create(
-        identifier, 1,
-        types => DimensionlessVectorType(types, requireDimensionlessInput),
-        inputs =>
-        {
-            var values = inputs[0].AsVector();
-            if ((requireDistribution && !IsDistribution(values)) ||
-                (!requireDistribution &&
-                 (values.Count == 0 || MathBlockCollectionPrimitives.Any(values, value => value < 0f))))
-            {
-                return MathBlockValue.Invalid(MathBlockType.Vector(length: values.Count), "The vector is outside the operation domain.");
-            }
-            return MathBlockValue.Vector(function(values), default, true);
-        },
-        [sample], MathBlockValue.Vector(expected), 3e-5f, 32);
+        bool requireDimensionlessInput = false)
+    {
+        MathBlockTypeResolver resolver = types => DimensionlessVectorType(types, requireDimensionlessInput);
+        return MathBlockOperationFactory.Create(
+            identifier, 1, resolver,
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
+            [sample], MathBlockValue.Vector(expected), 3e-5f, 32);
+    }
 
     private static MathBlockOperation CreateScalarUnary(
         string identifier,

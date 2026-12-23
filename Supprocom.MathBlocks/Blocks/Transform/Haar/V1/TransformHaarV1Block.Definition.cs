@@ -9,12 +9,8 @@ internal static partial class PathMathBlocks
         internal static MathBlockOperation Create() => CreateHaar();
 
         // The Haar transform pairs entries level by level, so the length must be a power of two.
-        private static MathBlockOperation CreateHaar() => MathBlockOperationFactory.Create("transform.haar", 1, SameUnitVector, inputs =>
-        {
-            var count = inputs[0].AsVector().Count;
-            return count > 0 && (count & (count - 1)) == 0
-                ? MathBlockValue.Vector(MathBlockPath.HaarTransform(inputs[0].AsVector()), inputs[0].Type.Unit, true)
-                : MathBlockOperationFactory.Invalid(SameUnitVector, inputs, "The length is not a power of two.");
-        }, [MathBlockValue.Vector([1f, 1f, 1f, 1f])], MathBlockValue.Vector([2f, 0f, 0f, 0f]), 3e-5f, 16);
+        private static MathBlockOperation CreateHaar() => MathBlockOperationFactory.Create("transform.haar", 1, SameUnitVector,
+            inputs => MathBlockSpanKernels.EvaluateValue("transform.haar@1", SameUnitVector, inputs, MathBlockDomainOptions.Default),
+            [MathBlockValue.Vector([1f, 1f, 1f, 1f])], MathBlockValue.Vector([2f, 0f, 0f, 0f]), 3e-5f, 16);
     }
 }
