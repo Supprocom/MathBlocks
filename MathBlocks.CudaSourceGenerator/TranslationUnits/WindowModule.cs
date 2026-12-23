@@ -36,9 +36,6 @@ internal static unsafe class WindowModule
     private static float mathblocks_compensated_absolute_sum([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_l2_norm([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -93,9 +90,6 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_sorted_quantile([CudaReadOnly] float* sorted, int count, float probability) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static bool mathblocks_statistics_moment_value([CudaReadOnly] float* values, int count, float order_value, bool central, float* value) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static bool mathblocks_statistics_shape_moment_value([CudaReadOnly] float* values, int count, bool kurtosis, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -118,18 +112,6 @@ internal static unsafe class WindowModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sequence_sign_change_value([CudaReadOnly] float* values, int count, bool differenced) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static bool mathblocks_probability_distribution([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
-    private static float mathblocks_probability_entropy([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static bool mathblocks_probability_ordered_entropy_value([CudaReadOnly] float* values, int count, float order, bool renyi, float* value) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static bool mathblocks_vector_geometric_mean_value([CudaReadOnly] float* values, int count, float* logarithms, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_vector_arg_extreme_value([CudaReadOnly] float* values, int count, bool maximum, float* value) => throw new NotSupportedException();
