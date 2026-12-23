@@ -1,7 +1,9 @@
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.statistics.distance-correlation: MathBlockDistanceWindow, which the device runs too, slid over
-// the series. A masked window is one call with its gathered values as the series.
+// the series. The last operations of a row are the hardware's here and MathBlockSoftDouble's on the device
+// (MathBlockDistanceWindow.Correlation), with the same bits. A masked window is one call with its gathered values as the
+// series.
 internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindowKernel
 {
     internal override unsafe void Run(
@@ -24,7 +26,13 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
             for (var end = width - 1; end < count; end++)
             {
                 var value = 0f;
-                var computed = MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, rowSums, &value);
+                var computed = MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, rowSums);
+                if (computed)
+                {
+                    value = Correlation(totals, width);
+                    computed = float.IsFinite(value);
+                }
+
                 if (!values.IsEmpty)
                     values[end] = computed ? value : fill;
                 if (!valid.IsEmpty)
@@ -32,4 +40,20 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
             }
         }
     }
+
+    // MathBlockDistanceWindow.Correlation in hardware double precision.
+    private static unsafe float Correlation(long* totals, int width)
+    {
+        var square = (double)width * width;
+        var twice = 2.0 * width;
+        double sa = totals[6];
+        double sb = totals[7];
+        var covariance = (square * (2.0 * totals[3])) - (twice * Wide(totals[8], totals[9])) + (sa * sb);
+        var varianceX = (square * (2.0 * totals[4])) - (twice * Wide(totals[10], totals[11])) + (sa * sa);
+        var varianceY = (square * (2.0 * totals[5])) - (twice * Wide(totals[12], totals[13])) + (sb * sb);
+        covariance = covariance > 0.0 ? covariance : 0.0;
+        return (float)Math.Sqrt(covariance / Math.Sqrt(varianceX * varianceY));
+    }
+
+    private static double Wide(long low, long high) => (high * 18446744073709551616.0) + (ulong)low;
 }

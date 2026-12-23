@@ -8,12 +8,16 @@ namespace Supprocom.MathBlocks;
 // width^2 * 2 P - 2 width * sum a[i] b[i] + (sum a)(sum b), and the variances are the same with a series against itself.
 // One row entering and one leaving updates all of it in one pass over the window. Every number kept is a whole number and
 // the three sums of products are added as 128-bit numbers, so a row's bits depend on its window only. A member's q is
-// computed again from the series when it is needed; only the row sums are kept, and each fits 32 bits.
+// computed again from the series when it is needed; only the row sums are kept, and each fits 32 bits. Every step here is
+// on whole numbers, so the device names no double precision: the values are quantised from their bits, and the last
+// operations of a row (Correlation) are those of a double done by MathBlockSoftDouble. CoreCLR takes the same operations
+// from its hardware (MathBlockWindowDistanceCorrelationKernel), with the same bits.
 internal static unsafe class MathBlockDistanceWindow
 {
     // The totals the caller holds for its slid window: 1 when they and the row sums hold a window, the two exponents,
-    // then P, Tx, Ty, sum a, sum b.
-    public const int Totals = 8;
+    // then P, Tx, Ty, sum a, sum b, and the last row's three 128-bit sums of products (a b, a a, b b), each low word then
+    // high word.
+    public const int Totals = 14;
 
     // The most bits of a range for which every whole number fits a signed 64-bit one: the largest b with
     // width (width - 1) 2^(2b) below 2^63, which bounds P, Tx, Ty and every a[i] b[i], and puts
@@ -30,25 +34,27 @@ internal static unsafe class MathBlockDistanceWindow
         return (63 - length) / 2;
     }
 
-    private static int Exponent(double value)
+    // The exponent of a double's bit pattern.
+    private static int Exponent(ulong pattern)
     {
-        return (int)((System.BitConverter.DoubleToInt64Bits(value) >> 52) & 2047L) - 1023;
+        return (int)((pattern >> 52) & 2047UL) - 1023;
     }
 
-    // The exponent of the unit: from the range, and no smaller than keeps the values themselves below 2^61 units, which
-    // matters for double values alone (a float window's level is at most 2^25 times its range).
-    private static int Unit(double low, double high, int bits)
+    // The exponent of the unit: from the range, and no smaller than keeps the values themselves below 2^61 units. The range
+    // is the difference rounded as a double rounds it.
+    private static int Unit(float low, float high, int bits)
     {
-        int exponent = Exponent(high - low) + 1 - bits;
-        double largest = high > -low ? high : -low;
-        int lowest = Exponent(largest) - 60;
+        ulong range = MathBlockSoftDouble.Sub(Widen(high), Widen(low));
+        int exponent = Exponent(range) + 1 - bits;
+        float largest = high > -low ? high : -low;
+        int lowest = Exponent(Widen(largest)) - 60;
         exponent = exponent > lowest ? exponent : lowest;
         return ((exponent + 3) >> 2) << 2;
     }
 
-    private static double Scale(int exponent)
+    private static ulong Widen(float value)
     {
-        return System.BitConverter.Int64BitsToDouble((long)(1023 - exponent) << 52);
+        return MathBlockSoftDouble.FromSingle((uint)System.BitConverter.SingleToInt32Bits(value));
     }
 
     // Adds a product that is not negative to a 128-bit sum.
@@ -59,19 +65,35 @@ internal static unsafe class MathBlockDistanceWindow
         *low = sum;
     }
 
-    private static double ToDouble(ulong low, ulong high)
+    // The quantised value: the nearest whole number of units of 2^exponent, a half going to the even one. The value is its
+    // mantissa times a power of two, so the mantissa is shifted by the difference of the exponents and rounded on the bits
+    // shifted out. The unit keeps a finite value below 2^61 units; a value that is not finite gets some whole number, the
+    // same one each time, and its rows are not computed or their output is invalid.
+    private static long Quantise(float value, int exponent)
     {
-        return (double)high * 18446744073709551616.0 + (double)low;
-    }
-
-    // The quantised value: the nearest whole number of units, a half going to the even one.
-    private static long Quantise(float value, double scale)
-    {
-        double units = value * scale;
-        double whole = System.Math.Floor(units);
-        double fraction = units - whole;
-        long below = (long)whole;
-        return fraction > 0.5 || (fraction == 0.5 && (below & 1L) != 0L) ? below + 1L : below;
+        int pattern = System.BitConverter.SingleToInt32Bits(value);
+        int field = (pattern >> 23) & 255;
+        uint mantissa = (uint)(pattern & 0x7FFFFF);
+        if (field == 0)
+            field = 1;
+        else
+            mantissa |= 0x800000U;
+        int shift = field - 150 - exponent;
+        long units = 0L;
+        if (shift >= 0)
+        {
+            units = (long)mantissa << (shift & 63);
+        }
+        else if (shift > -25)
+        {
+            uint whole = mantissa >> -shift;
+            uint rest = mantissa & ((1U << -shift) - 1U);
+            uint half = 1U << (-shift - 1);
+            if (rest > half || (rest == half && (whole & 1U) != 0U))
+                whole++;
+            units = whole;
+        }
+        return pattern < 0 ? -units : units;
     }
 
     private static long Distance(long left, long right)
@@ -81,8 +103,9 @@ internal static unsafe class MathBlockDistanceWindow
 
     // The window x[end - width + 1 .. end] and y, with bits from Bits(width). sums holds 2 * width row sums, a then b, each
     // a ring whose slot is the row modulo width. totals[0] is 0, or totals and sums hold the window that ended one row
-    // earlier. Returns whether the row is computed; a constant series has no distances.
-    public static bool Row(float* x, float* y, int end, int width, int bits, long* totals, uint* sums, float* value)
+    // earlier. Returns whether the window has distances (a constant series has none); Correlation then gives the row from the
+    // totals, and the row is computed when that value is finite.
+    public static bool Row(float* x, float* y, int end, int width, int bits, long* totals, uint* sums)
     {
         int first = end - width + 1;
         float lowX = x[first];
@@ -105,14 +128,12 @@ internal static unsafe class MathBlockDistanceWindow
         }
         int exponentX = Unit(lowX, highX, bits);
         int exponentY = Unit(lowY, highY, bits);
-        double scaleX = Scale(exponentX);
-        double scaleY = Scale(exponentY);
         uint* a = sums;
         uint* b = sums + width;
         if (totals[0] == 1L && totals[1] == exponentX && totals[2] == exponentY)
-            Slide(x, y, end, width, scaleX, scaleY, totals, sums);
+            Slide(x, y, end, width, exponentX, exponentY, totals, sums);
         else
-            Start(x, y, end, width, scaleX, scaleY, exponentX, exponentY, totals, sums);
+            Start(x, y, end, width, exponentX, exponentY, totals, sums);
 
         ulong productsLow = 0UL;
         ulong productsHigh = 0UL;
@@ -126,21 +147,55 @@ internal static unsafe class MathBlockDistanceWindow
             Add(&squaresALow, &squaresAHigh, (long)a[place] * a[place]);
             Add(&squaresBLow, &squaresBHigh, (long)b[place] * b[place]);
         }
-        double square = (double)width * width;
-        double twice = 2.0 * width;
-        double sa = totals[6];
-        double sb = totals[7];
-        double covariance = square * (2.0 * totals[3]) - twice * ToDouble(productsLow, productsHigh) + sa * sb;
-        double varianceX = square * (2.0 * totals[4]) - twice * ToDouble(squaresALow, squaresAHigh) + sa * sa;
-        double varianceY = square * (2.0 * totals[5]) - twice * ToDouble(squaresBLow, squaresBHigh) + sb * sb;
-        covariance = covariance > 0.0 ? covariance : 0.0;
-        *value = (float)System.Math.Sqrt(covariance / System.Math.Sqrt(varianceX * varianceY));
-        return float.IsFinite(*value);
+        totals[8] = (long)productsLow;
+        totals[9] = (long)productsHigh;
+        totals[10] = (long)squaresALow;
+        totals[11] = (long)squaresAHigh;
+        totals[12] = (long)squaresBLow;
+        totals[13] = (long)squaresBHigh;
+        return true;
+    }
+
+    // The value of the row whose window Row has just taken: the root of the covariance over the root of the product of the
+    // variances, each moment width^2 * 2 P - 2 width * sum of products + product of the sums, every operation rounded as a
+    // double.
+    public static float Correlation(long* totals, int width)
+    {
+        ulong square = MathBlockSoftDouble.FromInt64((long)width * width);
+        ulong twice = MathBlockSoftDouble.FromInt64(2L * width);
+        ulong sa = MathBlockSoftDouble.FromInt64(totals[6]);
+        ulong sb = MathBlockSoftDouble.FromInt64(totals[7]);
+        ulong covariance = Moment(square, twice, totals[3], totals[8], totals[9], sa, sb);
+        ulong varianceX = Moment(square, twice, totals[4], totals[10], totals[11], sa, sa);
+        ulong varianceY = Moment(square, twice, totals[5], totals[12], totals[13], sb, sb);
+        covariance = MathBlockSoftDouble.Less(0UL, covariance) ? covariance : 0UL;
+        ulong ratio = MathBlockSoftDouble.Sqrt(
+            MathBlockSoftDouble.Div(covariance, MathBlockSoftDouble.Sqrt(MathBlockSoftDouble.Mul(varianceX, varianceY))));
+        return System.BitConverter.Int32BitsToSingle((int)MathBlockSoftDouble.ToSingle(ratio));
+    }
+
+    // square * (2 pairs) - twice * (the 128-bit sum) + first * second.
+    private static ulong Moment(ulong square, ulong twice, long pairs, long low, long high, ulong first, ulong second)
+    {
+        ulong doubled = MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64(2L), MathBlockSoftDouble.FromInt64(pairs));
+        ulong difference = MathBlockSoftDouble.Sub(
+            MathBlockSoftDouble.Mul(square, doubled), MathBlockSoftDouble.Mul(twice, Wide((ulong)low, high)));
+        return MathBlockSoftDouble.Add(difference, MathBlockSoftDouble.Mul(first, second));
+    }
+
+    // high * 2^64 + low as a double: the unsigned low word rounded once from its two exact halves, then the sum rounded.
+    private static ulong Wide(ulong low, long high)
+    {
+        ulong rounded = MathBlockSoftDouble.Add(
+            MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64((long)(low >> 32)), MathBlockSoftDouble.FromInt64(1L << 32)),
+            MathBlockSoftDouble.FromInt64((long)(low & 0xFFFFFFFFUL)));
+        ulong shift = MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64(1L << 32), MathBlockSoftDouble.FromInt64(1L << 32));
+        return MathBlockSoftDouble.Add(MathBlockSoftDouble.Mul(MathBlockSoftDouble.FromInt64(high), shift), rounded);
     }
 
     // The row sums and totals of the window that ends at end, from all its pairs.
     private static void Start(
-        float* x, float* y, int end, int width, double scaleX, double scaleY, int exponentX, int exponentY, long* totals, uint* sums)
+        float* x, float* y, int end, int width, int exponentX, int exponentY, long* totals, uint* sums)
     {
         uint* a = sums;
         uint* b = sums + width;
@@ -157,13 +212,13 @@ internal static unsafe class MathBlockDistanceWindow
         long sumB = 0L;
         for (int row = first + 1; row <= end; row++)
         {
-            long rowX = Quantise(x[row], scaleX);
-            long rowY = Quantise(y[row], scaleY);
+            long rowX = Quantise(x[row], exponentX);
+            long rowY = Quantise(y[row], exponentY);
             int place = row % width;
             for (int other = first; other < row; other++)
             {
-                long dx = Distance(rowX, Quantise(x[other], scaleX));
-                long dy = Distance(rowY, Quantise(y[other], scaleY));
+                long dx = Distance(rowX, Quantise(x[other], exponentX));
+                long dy = Distance(rowY, Quantise(y[other], exponentY));
                 int slot = other % width;
                 a[place] += (uint)dx;
                 a[slot] += (uint)dx;
@@ -190,16 +245,16 @@ internal static unsafe class MathBlockDistanceWindow
     }
 
     // The value at end takes the slot of the value that leaves, and the other members' row sums follow.
-    private static void Slide(float* x, float* y, int end, int width, double scaleX, double scaleY, long* totals, uint* sums)
+    private static void Slide(float* x, float* y, int end, int width, int exponentX, int exponentY, long* totals, uint* sums)
     {
         uint* a = sums;
         uint* b = sums + width;
         int first = end - width + 1;
         int newest = end % width;
-        long oldX = Quantise(x[first - 1], scaleX);
-        long oldY = Quantise(y[first - 1], scaleY);
-        long newX = Quantise(x[end], scaleX);
-        long newY = Quantise(y[end], scaleY);
+        long oldX = Quantise(x[first - 1], exponentX);
+        long oldY = Quantise(y[first - 1], exponentY);
+        long newX = Quantise(x[end], exponentX);
+        long newY = Quantise(y[end], exponentY);
         long sumX = 0L;
         long sumY = 0L;
         long goneX = 0L;
@@ -210,8 +265,8 @@ internal static unsafe class MathBlockDistanceWindow
         int place = first % width;
         for (int row = first; row < end; row++)
         {
-            long q = Quantise(x[row], scaleX);
-            long r = Quantise(y[row], scaleY);
+            long q = Quantise(x[row], exponentX);
+            long r = Quantise(y[row], exponentY);
             long dxOld = Distance(q, oldX);
             long dyOld = Distance(r, oldY);
             long dx = Distance(q, newX);
