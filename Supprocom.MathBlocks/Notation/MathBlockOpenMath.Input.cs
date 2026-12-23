@@ -601,8 +601,8 @@ public static partial class MathBlockOpenMath
 
     // Bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader.
     // UGG override: UGG7001
-    // Why: the read buffer size; a longer source takes more reads.
-    private const int ReadBufferSize = 4096;
+    // Why: the read buffer size of the OpenMath and formula readers; a longer source takes more reads.
+    internal const int ReadBufferSize = 4096;
 
     // The longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
     // UGG override: UGG7001

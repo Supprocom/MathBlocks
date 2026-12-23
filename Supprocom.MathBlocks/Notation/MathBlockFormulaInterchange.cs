@@ -746,15 +746,10 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
-    // Characters or bytes taken from a caller-owned source in one read.
-    // UGG override: UGG7001
-    // Why: the read buffer size; a longer source takes more reads.
-    private const int ReadChunkSize = 8192;
-
     private static string ReadCharacters(TextReader source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new StringBuilder();
-        var buffer = new char[ReadChunkSize];
+        var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -772,7 +767,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new StringBuilder();
-        var buffer = new char[ReadChunkSize];
+        var buffer = new char[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)
@@ -788,7 +783,7 @@ public static partial class MathBlockFormulaInterchange
     private static byte[] ReadBytes(Stream source, MathBlockFormulaInterchangeOptions options)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[ReadChunkSize];
+        var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = source.Read(buffer, 0, buffer.Length);
@@ -806,7 +801,7 @@ public static partial class MathBlockFormulaInterchange
         CancellationToken cancellationToken)
     {
         var result = new ArrayBufferWriter<byte>();
-        var buffer = new byte[ReadChunkSize];
+        var buffer = new byte[MathBlockOpenMath.ReadBufferSize];
         while (true)
         {
             var count = await source.ReadAsync(buffer.AsMemory(), cancellationToken)

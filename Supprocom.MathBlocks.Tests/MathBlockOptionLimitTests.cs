@@ -76,7 +76,7 @@ public sealed class MathBlockOptionLimitTests
         }));
     }
 
-    /// <summary>Verifies a value above the default is accepted and has its effect.</summary>
+    /// <summary>Verifies a value above the default is accepted and has its effect; the two largest document ceilings are tried at small values.</summary>
     [Theory]
     [MemberData(nameof(RaisedOptions))]
     public void AValueAboveTheDefaultIsAcceptedAndHasItsEffect(string option)
@@ -271,25 +271,27 @@ public sealed class MathBlockOptionLimitTests
 
     private static Dictionary<string, MathBlockType> NoInputs() => new(StringComparer.Ordinal);
 
+    // A document at the default would take hundreds of megabytes: the default is compared as a number, and the option is
+    // tried at the length of a small document.
     private static void InterchangeCharacters()
     {
-        var padded = MathMlSum + new string(' ', MathBlockFormulaInterchange.MaximumDocumentCharacters);
+        Assert.Equal(100_663_296, MathBlockFormulaInterchangeOptions.Default.MaximumDocumentCharacters);
+        var fits = new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = MathMlSum.Length };
+        var short1 = new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = MathMlSum.Length - 1 };
 
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(padded, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result"));
-        Assert.NotNull(MathBlockFormulaInterchange.Import(padded, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result",
-            new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = padded.Length }));
+        Assert.NotNull(MathBlockFormulaInterchange.Import(MathMlSum, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", fits));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(MathMlSum, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", short1));
     }
 
     private static void InterchangeBytes()
     {
-        var bytes = new byte[MathBlockFormulaInterchange.MaximumDocumentUtf8Bytes + 1];
-        bytes.AsSpan().Fill((byte)' ');
-        Encoding.UTF8.GetBytes(MathMlSum, bytes);
-        var characters = new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = bytes.Length };
+        Assert.Equal(301_989_891, MathBlockFormulaInterchangeOptions.Default.MaximumDocumentUtf8Bytes);
+        var bytes = Encoding.UTF8.GetBytes(MathMlSum);
+        var fits = new MathBlockFormulaInterchangeOptions { MaximumDocumentUtf8Bytes = bytes.Length };
+        var short1 = new MathBlockFormulaInterchangeOptions { MaximumDocumentUtf8Bytes = bytes.Length - 1 };
 
-        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", characters));
-        Assert.NotNull(MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result",
-            new MathBlockFormulaInterchangeOptions { MaximumDocumentCharacters = bytes.Length, MaximumDocumentUtf8Bytes = bytes.Length }));
+        Assert.NotNull(MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", fits));
+        Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.ImportUtf8(bytes, MathBlockFormulaFormat.ContentMathMl, NoInputs(), "result", short1));
     }
 
     private static string Sum(int terms) =>

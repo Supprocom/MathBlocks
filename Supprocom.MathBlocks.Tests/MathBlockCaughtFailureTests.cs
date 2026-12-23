@@ -203,11 +203,67 @@ public sealed class MathBlockCaughtFailureTests
         var marker = Environment.GetEnvironmentVariable(ChildVariable);
         if (marker is not null)
         {
-            Assert.False(MathBlocksCUDAWorker.IsAvailable);
-            await File.WriteAllTextAsync(marker, "done");
+            await ExpectUnavailable(marker);
             return;
         }
 
+        await RunInChild(nameof(WithNoVisibleDeviceCudaIsNotAvailable), "CUDA_VISIBLE_DEVICES", string.Empty);
+    }
+
+    /// <summary>Verifies the probe answers no where the driver library lacks the functions: a system library stands in for it.</summary>
+    [Fact]
+    public async Task WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable()
+    {
+        var marker = Environment.GetEnvironmentVariable(ChildVariable);
+        if (marker is not null)
+        {
+            await ExpectUnavailable(marker);
+            return;
+        }
+
+        // The driver library has this name on Linux only.
+        if (!OperatingSystem.IsLinux())
+            return;
+        var mathematics = File.ReadLines("/proc/self/maps")
+            .Select(line => line[(line.LastIndexOf(' ') + 1)..])
+            .First(path => path.EndsWith("/libm.so.6", StringComparison.Ordinal));
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.Copy(mathematics, Path.Combine(folder.FullName, "libcuda.so.1"));
+            await RunInChild(nameof(WithADriverLibraryWithoutTheFunctionsCudaIsNotAvailable), "LD_LIBRARY_PATH", folder.FullName);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Verifies the probe's filter takes each way a system or driver fails it, and nothing else.</summary>
+    [Theory]
+    [InlineData(typeof(DllNotFoundException), true)]
+    [InlineData(typeof(EntryPointNotFoundException), true)]
+    [InlineData(typeof(BadImageFormatException), true)]
+    [InlineData(typeof(InvalidOperationException), true)]
+    [InlineData(typeof(ArgumentOutOfRangeException), true)]
+    [InlineData(typeof(NullReferenceException), false)]
+    public void TheProbeFilterTakesTheFailuresOfSystemAndDriver(Type failure, bool taken)
+    {
+        var native = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
+        var filter = native.GetMethod("MeansUnavailable", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        Assert.Equal(taken, (bool)filter.Invoke(null, [Activator.CreateInstance(failure)])!);
+    }
+
+    private static async Task ExpectUnavailable(string marker)
+    {
+        Assert.False(MathBlocksCUDAWorker.IsAvailable);
+        await File.WriteAllTextAsync(marker, "done");
+    }
+
+    // Runs one test of this class again in a new process with one environment variable set; the test writes the marker file.
+    private static async Task RunInChild(string test, string variable, string value)
+    {
         var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
@@ -216,9 +272,9 @@ public sealed class MathBlockCaughtFailureTests
         };
         start.ArgumentList.Add("vstest");
         start.ArgumentList.Add(typeof(MathBlockCaughtFailureTests).Assembly.Location);
-        start.ArgumentList.Add($"--TestCaseFilter:FullyQualifiedName={typeof(MathBlockCaughtFailureTests).FullName}.{nameof(WithNoVisibleDeviceCudaIsNotAvailable)}");
+        start.ArgumentList.Add($"--TestCaseFilter:FullyQualifiedName={typeof(MathBlockCaughtFailureTests).FullName}.{test}");
         start.Environment[ChildVariable] = path;
-        start.Environment["CUDA_VISIBLE_DEVICES"] = string.Empty;
+        start.Environment[variable] = value;
         try
         {
             using var child = Process.Start(start)!;

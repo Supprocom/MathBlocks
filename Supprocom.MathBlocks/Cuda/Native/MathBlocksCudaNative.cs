@@ -35,14 +35,18 @@ internal static class MathBlocksCudaNative
             EnsureContext(0);
             return true;
         }
-        // No CUDA driver library, or a driver call that fails, such as one that finds no device.
         // UGG override: UGG3106
         // Why: the answer false is the result: the probe asks whether CUDA can be used.
-        catch (Exception exception) when (exception is DllNotFoundException or InvalidOperationException)
+        catch (Exception exception) when (MeansUnavailable(exception))
         {
             return false;
         }
     }
+
+    // The ways a system, a driver or its library fails the probe: no library; a library without one of the functions; a library
+    // for another processor type; a driver call that fails; a driver that reports no device.
+    private static bool MeansUnavailable(Exception exception) => exception is DllNotFoundException or EntryPointNotFoundException
+        or BadImageFormatException or InvalidOperationException or ArgumentOutOfRangeException;
 
     // The primary context of the device with the given ordinal, made current on the calling thread.
     public static IntPtr ContextFor(int ordinal)

@@ -172,20 +172,28 @@ internal static class MathBlocksNvrtcLoader
     {
         if (OperatingSystem.IsWindows() || !NativeLibrary.TryGetExport(handle, "nvrtcVersion", out var export))
             return candidate;
-        var address = unchecked((ulong)export.ToInt64());
-        foreach (var line in File.ReadLines("/proc/self/maps"))
+        try
         {
-            var fields = line.Split(' ', MapsFieldCount, StringSplitOptions.RemoveEmptyEntries);
-            if (fields.Length < MapsFieldCount)
-                continue;
-            var range = fields[0].Split('-');
-            if (range.Length == MapsRangeEnds &&
-                ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
-                ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
-                address >= start && address < end)
+            var address = unchecked((ulong)export.ToInt64());
+            foreach (var line in File.ReadLines("/proc/self/maps"))
             {
-                return fields[5].Trim();
+                var fields = line.Split(' ', MapsFieldCount, StringSplitOptions.RemoveEmptyEntries);
+                if (fields.Length < MapsFieldCount)
+                    continue;
+                var range = fields[0].Split('-');
+                if (range.Length == MapsRangeEnds &&
+                    ulong.TryParse(range[0], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var start) &&
+                    ulong.TryParse(range[1], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var end) &&
+                    address >= start && address < end)
+                {
+                    return fields[5].Trim();
+                }
             }
+        }
+        // UGG override: UGG3103
+        // Why: the map only names the file of the loaded library; where it cannot be read, as in a sandbox, the candidate name stands.
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
         return candidate;
     }

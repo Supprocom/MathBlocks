@@ -1974,11 +1974,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     private sealed class Natural
     {
         // Little endian; the limbs from the length on hold nothing, and the top limb below the length is not zero.
-        // UGG override: UGG7001
-        // Why: the first size of the digit buffer; it doubles when a number needs more.
-        private const int InitialLimbs = 4;
-
-        private uint[] _limbs = new uint[InitialLimbs];
+        private uint[] _limbs = new uint[MathBlockCollectionPrimitives.InitialCapacity];
         private int _length;
 
         public bool IsZero => _length == 0;

@@ -6,6 +6,10 @@ internal static class MathBlockCollectionPrimitives
     // Why: the run length insertion-sorted before merging, in every merge sort here; speed only, the merge is stable.
     private const int MergeRunLength = 8;
 
+    // UGG override: UGG7001
+    // Why: the first size of a growing buffer, here and in the number reader; it doubles when full.
+    internal const int InitialCapacity = 4;
+
     public static int CompareDoubleAscending(float left, float right) =>
         left < right ? -1 : left > right ? 1 : 0;
 
@@ -22,9 +26,6 @@ internal static class MathBlockCollectionPrimitives
 
     public static T[] CopyEnumerable<T>(IEnumerable<T> values)
     {
-        // UGG override: UGG7001
-        // Why: the first buffer size; the buffer doubles when full.
-        const int InitialCapacity = 4;
         var result = new T[InitialCapacity];
         var count = 0;
         foreach (var value in values)
