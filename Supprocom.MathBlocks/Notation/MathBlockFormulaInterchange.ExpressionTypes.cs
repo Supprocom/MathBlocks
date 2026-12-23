@@ -259,7 +259,7 @@ public static partial class MathBlockFormulaInterchange
                 node = ApplyElementwise(state, symbol, identifier, inputs);
                 return true;
             default:
-                throw Refuse(symbol, state, inputs, "it is imported for numbers only.");
+                throw Refuse(symbol, state, inputs, $"it is imported for numbers only ({identifier} takes Scalar values).");
         }
     }
 

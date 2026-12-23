@@ -11,7 +11,7 @@ public sealed class MathBlockFormulaImportRefusalTests
 
     /// <summary>Verifies the place and the accepted alternative of each kind of refusal.</summary>
     [Theory]
-    [InlineData("<apply><times/>\n<ci>x</ci><ci>y</ci></apply>", "arith1:times", "At <apply>, line 1, column 2.", "scalarproduct")]
+    [InlineData("<apply><determinant/>\n<ci>x</ci></apply>", "linalg1:determinant", "At <apply>, line 1, column 2.", "scalarproduct")]
     [InlineData("<apply><plus/><ci>x</ci>\n  <ci>z</ci></apply>", "'z' has no type binding", "At <ci>, line 2, column 4.", "which name: x, y")]
     [InlineData("<apply><plus/><ci>x</ci>\n<interval/></apply>", "<interval>", "At <interval>, line 2, column 2.", "Accepted are <apply>")]
     [InlineData("<apply><csymbol>statistics.no-such-thing</csymbol><ci>x</ci></apply>", "statistics.no-such-thing", "At <apply>, line 1, column 2.", "by name")]

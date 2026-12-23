@@ -49,10 +49,9 @@ public sealed class MathBlockFormulaImportMessageTests
 
     /// <summary>Verifies that a vector variable under a scalar operator is refused with the operator, the variable and both types.</summary>
     [Theory]
-    [InlineData("<plus/>", "arith1:plus", "scalar.add")]
-    [InlineData("<times/>", "arith1:times", "scalar.multiply")]
-    [InlineData("<divide/>", "arith1:divide", "scalar.divide")]
-    [InlineData("<csymbol cd=\"arith1\">power</csymbol>", "arith1:power", "scalar.power")]
+    [InlineData("<rem/>", "integer1:remainder", "scalar.modulo")]
+    [InlineData("<and/>", "logic1:and", "boolean.and")]
+    [InlineData("<csymbol cd=\"logic1\">or</csymbol>", "logic1:or", "boolean.or")]
     public void VectorVariableUnderAScalarOperatorNamesOperatorVariableAndTypes(string head, string operatorName, string operation)
     {
         var failure = Assert.Throws<FormatException>(() => Binary(head, MathBlockType.Vector()));
@@ -72,7 +71,7 @@ public sealed class MathBlockFormulaImportMessageTests
         {
             ["x"] = MathBlockType.Scalar(),
             ["y"] = MathBlockType.Scalar(),
-            ["v"] = MathBlockType.Vector()
+            ["v"] = MathBlockType.Matrix()
         };
         var folded = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
             $"<math xmlns=\"{MathMl}\"><apply><plus/><ci>x</ci><ci>y</ci><ci>v</ci></apply></math>",

@@ -2348,7 +2348,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
             return node;
         }
 
-        public bool TryGetConstant(int node, out MathBlockValue value) => constants.TryGetValue(node, out value!);
+        public bool TryGetConstant(int node, out MathBlockValue value) => constants.TryGetValue(node, out value);
 
         public int RowCount(int node) => shapes.TryGetValue(node, out var shape) ? shape.Rows : Builder.TypeOf(node).Rows;
 
