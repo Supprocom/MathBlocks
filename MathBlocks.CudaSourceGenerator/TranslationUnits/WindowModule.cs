@@ -282,7 +282,7 @@ internal static unsafe class WindowModule
             variance += difference * difference;
         }
         variance /= count;
-        float deviation = MathF.Sqrt(variance);
+        float deviation = mathblocks_square_root(variance);
         bool finite = true;
         for (int index = 0; index < count; index++)
             if (!float.IsFinite((values[index] * scale - mean) / deviation))
