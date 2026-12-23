@@ -279,10 +279,10 @@ public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
             {
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
                 VectorBlockDriver.Require(
-                    VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, (uint)launch.BlockX, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
+                    VectorBlockDriver.cuLaunchKernel(headFunction, 1, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[0], IntPtr.Zero),
                     "cuLaunchKernel");
                 VectorBlockDriver.Require(
-                    VectorBlockDriver.cuLaunchKernel(rowFunction, (uint)launch.GridX, 1, 1, (uint)launch.BlockX, 1, 1, 0, IntPtr.Zero, arguments[1], IntPtr.Zero),
+                    VectorBlockDriver.cuLaunchKernel(rowFunction, (uint)launch.Blocks, 1, 1, (uint)launch.ThreadsPerBlock, 1, 1, 0, IntPtr.Zero, arguments[1], IntPtr.Zero),
                     "cuLaunchKernel");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(finished, IntPtr.Zero), "cuEventRecord");
                 VectorBlockDriver.Require(VectorBlockDriver.cuEventSynchronize(finished), "cuEventSynchronize");
