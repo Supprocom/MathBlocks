@@ -40,10 +40,13 @@ public sealed partial class MathBlocksCUDAProgram
         foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
             outputNodeIndexes[outputNodeIndex] = true;
         var plannedArenaSize = 0;
-        void AllocateNode(MathBlockProgramNode node)
+        void AllocateHeader(MathBlockProgramNode node)
         {
             plannedSlotOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
+        }
+        void AllocatePayload(MathBlockProgramNode node)
+        {
             var payloadBytes = ResolvePayloadBytes(
                 payloadLayout.ResolvedTypes[node.Index].Kind,
                 plannedPayloadCapacities[node.Index],
@@ -54,9 +57,19 @@ public sealed partial class MathBlocksCUDAProgram
             plannedArenaSize = checked(plannedPayloadOffsets[node.Index] + payloadBytes);
         }
 
+        // The arena has three regions. The first is uploaded: what the host writes, which is every slot header, the input
+        // pointer tables and the payloads of the input and constant nodes. The second holds the payloads of the operations and
+        // is cleared on the device. The third is the scratch, neither uploaded nor cleared. The download is one range over the
+        // end of the first region (the output headers and the output payloads the host wrote) and the start of the second (the
+        // output payloads of the operations).
         foreach (var node in program.PlanNodes)
-            if (!outputNodeIndexes[node.Index])
-                AllocateNode(node);
+        {
+            if (outputNodeIndexes[node.Index])
+                continue;
+            AllocateHeader(node);
+            if (node.Kind != MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        }
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
@@ -69,11 +82,23 @@ public sealed partial class MathBlocksCUDAProgram
         plannedArenaSize = plannedDownloadArenaOffset;
         foreach (var node in program.PlanNodes)
             if (outputNodeIndexes[node.Index])
-                AllocateNode(node);
+                AllocateHeader(node);
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index] && node.Kind != MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        var plannedUploadSize = AlignArenaOffset(plannedArenaSize);
+        plannedArenaSize = plannedUploadSize;
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
         plannedArenaSize = AlignArenaOffset(plannedArenaSize);
         var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
-        // The scratch comes last, past everything the upload copies: its content before a launch is not defined.
-        var plannedUploadSize = plannedArenaSize;
+        foreach (var node in program.PlanNodes)
+            if (!outputNodeIndexes[node.Index] && node.Kind == MathBlockProgramNodeKind.Operation)
+                AllocatePayload(node);
+        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
+        var plannedClearedSize = checked(plannedArenaSize - plannedUploadSize);
+        // The scratch: its content before a launch is not defined.
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
@@ -95,6 +120,7 @@ public sealed partial class MathBlocksCUDAProgram
             scratchOffsets,
             plannedArenaSize,
             plannedUploadSize,
+            plannedClearedSize,
             plannedDownloadArenaOffset,
             plannedDownloadArenaSize,
             plannedLaunches);
@@ -109,6 +135,7 @@ public sealed partial class MathBlocksCUDAProgram
         int[] ScratchOffsets,
         int ArenaSize,
         int UploadSize,
+        int ClearedSize,
         int DownloadArenaOffset,
         int DownloadArenaSize,
         IReadOnlyList<MathBlockCudaLaunch> Launches);

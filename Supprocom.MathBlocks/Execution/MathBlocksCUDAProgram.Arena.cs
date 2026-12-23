@@ -46,6 +46,7 @@ public sealed partial class MathBlocksCUDAProgram
         var scratchOffsets = arenaPlan.ScratchOffsets;
         var plannedArenaSize = arenaPlan.ArenaSize;
         var plannedUploadSize = arenaPlan.UploadSize;
+        var plannedClearedSize = arenaPlan.ClearedSize;
         var plannedDownloadArenaOffset = arenaPlan.DownloadArenaOffset;
         var plannedDownloadArenaSize = arenaPlan.DownloadArenaSize;
         var plannedGraphNodes = new IntPtr[program.PlanNodes.Count];
@@ -145,6 +146,23 @@ public sealed partial class MathBlocksCUDAProgram
                     ref uploadCopy,
                     MathBlocksCudaNative.ContextFor(options.DeviceOrdinal)),
                 "cuGraphAddMemcpyNode(mathblocks upload)");
+            // What every kernel and the download depend on: the upload and, after it, the clearing of the operation payloads.
+            var entryNode = uploadNode;
+            if (plannedClearedSize > 0)
+            {
+                var clear = MathBlocksCudaNative.MemsetParameters.Bytes(
+                    checked(allocatedDeviceArena + (ulong)plannedUploadSize),
+                    plannedClearedSize);
+                MathBlocksCudaNative.ThrowIfFailed(
+                    MathBlocksCudaNative.cuGraphAddMemsetNode(
+                        out entryNode,
+                        createdGraph,
+                        [uploadNode],
+                        new UIntPtr(1),
+                        ref clear,
+                        MathBlocksCudaNative.ContextFor(options.DeviceOrdinal)),
+                    "cuGraphAddMemsetNode(mathblocks results)");
+            }
             foreach (var node in program.PlanNodes)
             {
                 if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
@@ -155,7 +173,7 @@ public sealed partial class MathBlocksCUDAProgram
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
-                var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, uploadNode);
+                var dependencies = CreateKernelDependencies(node.Inputs, plannedGraphNodes, entryNode);
                 var vectorRows = ResolveSplitRows(node, kernel, payloadLayout, options);
                 if (vectorRows > 0)
                 {
@@ -196,7 +214,7 @@ public sealed partial class MathBlocksCUDAProgram
                     dependencies, arguments, node.OperationIdentity);
             }
 
-            var terminalDependencies = CreateTerminalDependencies(plannedGraphNodes, uploadNode);
+            var terminalDependencies = CreateTerminalDependencies(plannedGraphNodes, entryNode);
             var downloadCopy = MathBlocksCudaNative.MemoryCopy3D.DeviceToHost(
                 checked(allocatedDeviceArena + (ulong)plannedDownloadArenaOffset),
                 allocatedDownloadArena,
@@ -261,25 +279,25 @@ public sealed partial class MathBlocksCUDAProgram
     private static IntPtr[] CreateKernelDependencies(
         IReadOnlyList<int> inputs,
         nint[] graphNodes,
-        IntPtr uploadNode)
+        IntPtr entryNode)
     {
         var values = new IntPtr[inputs.Count + 1];
         var count = 0;
         for (var index = 0; index < inputs.Count; index++)
             AddUniqueDependency(values, ref count, graphNodes[inputs[index]]);
-        AddUniqueDependency(values, ref count, uploadNode);
+        AddUniqueDependency(values, ref count, entryNode);
         return CopyDependencies(values, count);
     }
 
     private static IntPtr[] CreateTerminalDependencies(
         nint[] graphNodes,
-        IntPtr uploadNode)
+        IntPtr entryNode)
     {
         var values = new IntPtr[graphNodes.Length + 1];
         var count = 0;
         for (var index = 0; index < graphNodes.Length; index++)
             AddUniqueDependency(values, ref count, graphNodes[index]);
-        AddUniqueDependency(values, ref count, uploadNode);
+        AddUniqueDependency(values, ref count, entryNode);
         return CopyDependencies(values, count);
     }
 
