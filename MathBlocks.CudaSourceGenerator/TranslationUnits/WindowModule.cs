@@ -223,9 +223,9 @@ internal static unsafe class WindowModule
             case 21:
                 return count * 2;
             case 4:
-                return 6;
+                return 12;
             case 30:
-                return 2;
+                return 4;
             case 22:
                 return count * (count - 1);
             case 15:
@@ -1195,7 +1195,7 @@ internal static unsafe class WindowModule
     }
 
     // Each block owns one run of consecutive rows and takes it in tiles of one row per thread. The threads find their rows' changes
-    // of the counts at once, a scan through the block's shared scratch (2 * counters values per thread) makes them the changes
+    // of the counts at once, a scan through the block's shared scratch (2 * counters 64-bit numbers per thread) makes them the changes
     // since the tile's start, and each thread adds that to the counts it holds. The run starts width - 1 rows before its first
     // written row, with no row taking pairs away until the window is full, so no window is counted from scratch.
     [CudaDevice]
@@ -1228,7 +1228,7 @@ internal static unsafe class WindowModule
         if (begin < 0)
             begin = 0;
         int counters = source == 30 ? 1 : 3;
-        int* shared = (int*)shared_scratch;
+        long* shared = (long*)shared_scratch;
         long total = 0;
         long total_a = 0;
         long total_b = 0;
@@ -1242,8 +1242,8 @@ internal static unsafe class WindowModule
             int change_b = 0;
             if (row < (int)last_row)
                 mathblocks_window_pair_change(source, a, b, width, radius, begin, row, &change, &change_a, &change_b);
-            int* from = shared;
-            int* to = shared + counters * lanes;
+            long* from = shared;
+            long* to = shared + counters * lanes;
             from[lane] = change;
             if (counters == 3)
             {
@@ -1255,13 +1255,13 @@ internal static unsafe class WindowModule
             {
                 for (int counter = 0; counter < counters; counter++)
                 {
-                    int sum = from[counter * lanes + lane];
+                    long sum = from[counter * lanes + lane];
                     if (lane >= offset)
                         sum += from[counter * lanes + lane - offset];
                     to[counter * lanes + lane] = sum;
                 }
                 Cuda.SyncThreads();
-                int* swap = from;
+                long* swap = from;
                 from = to;
                 to = swap;
             }

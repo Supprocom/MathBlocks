@@ -144,7 +144,10 @@ public sealed class MathBlockWindowMaskedPlanTests
     private static long EarlierScratch(int source, long width) => source switch
     {
         44 or 47 or 48 => width,
-        2 or 3 or 4 or 8 or 21 => width * 2,
+        2 or 3 or 8 or 21 => width * 2,
+        // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
+        4 => 12,
+        30 => 4,
         22 => width * (width - 1),
         15 => width * (width + 1),
         53 or 54 => 118,
@@ -154,6 +157,11 @@ public sealed class MathBlockWindowMaskedPlanTests
 
     private static long EarlierRowsPerThread(int source, long? width)
     {
+        // The pair counts take one run of rows per block; Spearman one run per thread.
+        if (source is 4 or 30)
+            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        if (source is 21)
+            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
         if (source is not (47 or 48 or >= 53))
             return 1;
         if (width is not { } planned)

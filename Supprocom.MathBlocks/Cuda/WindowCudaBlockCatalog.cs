@@ -208,9 +208,9 @@ internal static class WindowCudaBlockCatalog
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         GeometricMean or Median or Quantile => width,
         DistanceCorrelation or InterquartileRange or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
-        // Two buffers of a block's scan over its threads' count changes: three counts, and one.
-        KendallTauB => 6,
-        RecurrenceRate => 2,
+        // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
+        KendallTauB => 12,
+        RecurrenceRate => 4,
         TheilSenSlope => width * (width - 1),
         Pseudomedian => width * (width + 1),
         AccurateSum or AccurateMean => ExactAccumulatorScratch,

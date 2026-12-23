@@ -9,10 +9,12 @@ namespace Supprocom.MathBlocks;
 // average ranks, 2 * less + equal + 1, a whole number. A row that replaces the oldest one changes every member's doubled rank by
 // 2 * (new < member) + (new == member) - 2 * (old < member) - (old == member) and counts its own less and equal members in the
 // same pass, which also sums the products of the centred doubled ranks, rank - (width + 1). An empty slot holds NaN, which
-// compares false with everything, so the first rows run the same pass. The sums are whole numbers, exact in double: the value is
+// compares false with everything, so the first rows run the same pass. The sums are whole numbers: the value is
 // Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
+    private const int ExactSlots = 4096;
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal override void Run(
         object? prepared,
@@ -50,6 +52,9 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             var yLess = Vector<int>.Zero;
             var xEqual = Vector<int>.Zero;
             var yEqual = Vector<int>.Zero;
+            long xySum = 0;
+            long xxSum = 0;
+            long yySum = 0;
             var xy = Vector<double>.Zero;
             var xx = Vector<double>.Zero;
             var yy = Vector<double>.Zero;
@@ -80,11 +85,21 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
                 xy += (xLow * yLow) + (xHigh * yHigh);
                 xx += (xLow * xLow) + (xHigh * xHigh);
                 yy += (yLow * yLow) + (yHigh * yHigh);
+                // The products of this many slots are exact in double below a width of a million; the whole sums are in long.
+                if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
+                {
+                    xySum += (long)Vector.Sum(xy);
+                    xxSum += (long)Vector.Sum(xx);
+                    yySum += (long)Vector.Sum(yy);
+                    xy = Vector<double>.Zero;
+                    xx = Vector<double>.Zero;
+                    yy = Vector<double>.Zero;
+                }
             }
 
             // The new member's slot went through the pass with the rank of the member it replaced: its own goes in its place.
-            double xStale = Unsafe.Add(ref xRank, slot) - (width + 1);
-            double yStale = Unsafe.Add(ref yRank, slot) - (width + 1);
+            long xStale = Unsafe.Add(ref xRank, slot) - (width + 1);
+            long yStale = Unsafe.Add(ref yRank, slot) - (width + 1);
             var xFresh = (2 * Vector.Sum(xLess)) + Vector.Sum(xEqual) + 1;
             var yFresh = (2 * Vector.Sum(yLess)) + Vector.Sum(yEqual) + 1;
             Unsafe.Add(ref xRank, slot) = xFresh;
@@ -92,11 +107,11 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             slot = slot + 1 == width ? 0 : slot + 1;
             if (row < width - 1)
                 continue;
-            double xCentred = xFresh - (width + 1);
-            double yCentred = yFresh - (width + 1);
-            var covariance = (float)((Vector.Sum(xy) - (xStale * yStale) + (xCentred * yCentred)) * 0.25) / width;
-            var leftVariance = (float)((Vector.Sum(xx) - (xStale * xStale) + (xCentred * xCentred)) * 0.25) / width;
-            var rightVariance = (float)((Vector.Sum(yy) - (yStale * yStale) + (yCentred * yCentred)) * 0.25) / width;
+            long xCentred = xFresh - (width + 1);
+            long yCentred = yFresh - (width + 1);
+            var covariance = (float)(xySum - (xStale * yStale) + (xCentred * yCentred)) * 0.25f / width;
+            var leftVariance = (float)(xxSum - (xStale * xStale) + (xCentred * xCentred)) * 0.25f / width;
+            var rightVariance = (float)(yySum - (yStale * yStale) + (yCentred * yCentred)) * 0.25f / width;
             var value = covariance / (Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance));
             MathBlockWindowSliceKernel.StoreRow(row, value, fill, values, valid);
         }

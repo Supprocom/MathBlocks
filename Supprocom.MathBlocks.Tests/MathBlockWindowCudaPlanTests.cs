@@ -55,8 +55,8 @@ public sealed class MathBlockWindowCudaPlanTests
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
     /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w(w + 1), distance correlation, MAD and Spearman 2w, the
-    /// order statistics and geometric mean w, every other source none. The median and quantile threads each take a
-    /// block of max(2w, 32) rows, so their grid is smaller.
+    /// order statistics and geometric mean w, Kendall tau-b a constant 12, every other source none. The median,
+    /// quantile, Spearman and Kendall threads each take more than one row, so their grid is smaller.
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
@@ -64,7 +64,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.distance-correlation", 302_893, 96, 232_685_568)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
     [InlineData("vector.quantile", 1_000, 17, 8_704)]
     [InlineData("vector.median", 302_893, 96, 638_976)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
@@ -72,7 +72,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
     [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
-    [InlineData("statistics.kendall-tau-b", 302_893, 96, 232_685_568)]
+    [InlineData("statistics.kendall-tau-b", 302_893, 96, 3_637_248)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,
