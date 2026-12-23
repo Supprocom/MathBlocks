@@ -61,6 +61,8 @@ public sealed class MathBlockOverrideSupportTests
         Assert.Equal(BitConverter.SingleToUInt32Bits(1f), (uint)Number("MathBlockBits32", "OneBits"));
         Assert.Equal(BitConverter.DoubleToUInt64Bits(double.PositiveInfinity) >> 52, (ulong)Number("MathBlockBits64", "ExponentFieldBits"));
         Assert.Equal(1, BitConverter.SingleToInt32Bits(float.Epsilon));
+        Assert.Equal(BitConverter.DoubleToUInt64Bits(0.5d), (ulong)Number("MathBlockBits64", "HalfBits"));
+        Assert.Equal(BitConverter.DoubleToUInt64Bits(1d), (ulong)Number("MathBlockBits64", "OneBits"));
         Assert.Equal(float.Epsilon, MathF.Pow(2f, (int)Number("MathBlockBits32", "SmallestSubnormalExponent")));
         Assert.Equal(BitOperations.TrailingZeroCount(BitConverter.DoubleToInt64Bits(double.PositiveInfinity)), (int)Number("MathBlockSoftDouble", "FractionBits"));
         Assert.Equal(BitConverter.SingleToInt32Bits(float.PositiveInfinity), (int)Number("MathBlockFormulaInterchange", "SingleInfinityBits"));
