@@ -38,7 +38,7 @@ public sealed class MathBlockAbiVersionSymbolTests
         try
         {
             Driver.Initialize();
-            Driver.Require(Driver.cuModuleLoadData(out module, MathBlockCudaDeviceModule.CompilePtx(Kernel, "abi-version.cu")), "cuModuleLoadData");
+            Driver.Require(Driver.cuModuleLoadData(out module, MathBlockCudaTestPtx.Compile(Kernel, "abi-version.cu")), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetGlobal(out var pointer, out var bytes, module, MathBlockCudaDeviceModule.AbiVersionSymbol), "cuModuleGetGlobal");
             Assert.Equal(sizeof(int), (int)bytes);
             Driver.Require(Driver.cuMemcpyDtoH(staging, pointer, new UIntPtr(sizeof(int))), "cuMemcpyDtoH");

@@ -22,7 +22,6 @@ internal sealed class VectorBlockRun : IDisposable
     private readonly int arenaBytes;
     private readonly IntPtr hostArena;
     private readonly ulong deviceArena;
-    private readonly int slotBaseOffset;
     private readonly IntPtr argumentBlock;
     private readonly IntPtr[] argumentBoxes;
 
@@ -40,15 +39,6 @@ internal sealed class VectorBlockRun : IDisposable
     /// lengths) while the slots are written from <paramref name="inputs"/>.
     /// </summary>
     internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes)
-        : this(device, call, inputs, prototypes, null)
-    {
-    }
-
-    /// <summary>
-    /// Builds the run as above, and gives each dispatch exactly <paramref name="scratchBytes"/> of scratch when given (for a window form, one block's scratch, as PatternResearcher allocates a lane),
-    /// while the payloads and the output are planned from <paramref name="prototypes"/> as before.
-    /// </summary>
-    internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, long[]? scratchBytes)
     {
         launch = device.Launch;
         begin = device.Begin;
@@ -63,12 +53,11 @@ internal sealed class VectorBlockRun : IDisposable
         {
             contracts[step] = MathBlockCudaDeviceModule.GetOperation(call.Contracts[step]);
             plans[step] = contracts[step].PlanCUDA(prototypes?[step] ?? inputs[step]);
-            ScratchBytes[step] = scratchBytes is null ? plans[step].ScratchBytes : checked((int)scratchBytes[step]);
+            ScratchBytes[step] = plans[step].ScratchBytes;
             slotCount += inputs[step].Length + 1;
         }
 
         var slotBase = Align(steps * StepBytes);
-        slotBaseOffset = slotBase;
         var cursor = slotBase + slotCount * MathBlockCudaSlotLayout.Size;
         var inputOffsets = new int[steps][];
         inputPayloadOffsets = inputOffsets;
@@ -86,7 +75,7 @@ internal sealed class VectorBlockRun : IDisposable
             }
 
             outputPayloadOffsets[step] = Allocate(ref cursor, MathBlockCudaValueCodec.GetPayloadByteCount(plans[step].OutputType.Kind, plans[step].OutputCapacity));
-            scratchOffsets[step] = Allocate(ref cursor, ScratchBytes[step]);
+            scratchOffsets[step] = Allocate(ref cursor, plans[step].ScratchBytes);
         }
 
         arenaBytes = Align(cursor);
@@ -160,18 +149,6 @@ internal sealed class VectorBlockRun : IDisposable
     {
         Launch(call.Contracts.Length);
         VectorBlockDevice.Synchronize();
-        return Download();
-    }
-
-    /// <summary>Gets the device address of the steps (the start of the arena).</summary>
-    internal ulong StepsPointer => deviceArena;
-
-    /// <summary>Gets the device address of the slots.</summary>
-    internal ulong SlotsPointer => deviceArena + (ulong)slotBaseOffset;
-
-    /// <summary>Reads the outputs of the dispatches that ran (by <see cref="Execute"/> or by a lane launch) as MathBlocks values.</summary>
-    internal MathBlockValue[] Download()
-    {
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyDtoH(hostArena, deviceArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyDtoH");
         var outputs = new MathBlockValue[plans.Length];
         for (var step = 0; step < outputs.Length; step++)

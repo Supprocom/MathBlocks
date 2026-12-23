@@ -42,61 +42,21 @@ internal sealed class VectorBlockDevice : IDisposable
                 __syncthreads();
             }
         }
-
-        extern "C" __global__ void proof_vector_lanes(const VectorBlockStep* const* lane_steps, int step_count, MathBlockSlot* const* lane_slots)
-        {
-            const VectorBlockStep* steps = lane_steps[blockIdx.x];
-            MathBlockSlot* slots = lane_slots[blockIdx.x];
-            for (int step = 0; step < step_count; ++step)
-            {
-                VectorBlockStep current = steps[step];
-                if (threadIdx.x == 0)
-                {
-                    slots[current.output_slot].valid = 1;
-                    slots[current.output_slot].count = 0;
-                }
-
-                __syncthreads();
-                const MathBlockSlot* inputs[4];
-                for (int index = 0; index < current.input_count; ++index)
-                    inputs[index] = &slots[current.first_input_slot + index];
-                mathblocks_operation_dispatch(current.family, current.opcode, inputs, current.input_count, &slots[current.output_slot]);
-                __syncthreads();
-            }
-        }
         """;
 #pragma warning restore MA0136
 
+    private readonly IntPtr module;
     private readonly IntPtr function;
-    private readonly IntPtr lanesFunction;
     private readonly IntPtr started;
-
-    /// <summary>The one-block dispatch kernel.</summary>
-    internal IntPtr DispatchFunction => function;
-
-    /// <summary>The lane kernel.</summary>
-    internal IntPtr LaneFunction => lanesFunction;
     private readonly IntPtr finished;
-
-    private static readonly Lazy<byte[]> CompiledPtx =
-        new(() => MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu"));
-
-    private static readonly Lazy<(IntPtr Function, IntPtr LanesFunction)> LoadedModule =
-        new(() =>
-        {
-            VectorBlockDriver.Initialize();
-            var ptx = CompiledPtx.Value;
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var loadedModule, ptx), "cuModuleLoadData");
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");
-            return (dispatchFunction, laneFunction);
-        });
 
     /// <summary>Initializes the driver, compiles the dispatch kernel after the device module and loads it.</summary>
     internal VectorBlockDevice()
     {
         VectorBlockDriver.Initialize();
-        (function, lanesFunction) = LoadedModule.Value;
+        var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "proof-vector-blocks.cu");
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out function, module, KernelName), "cuModuleGetFunction");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
     }
@@ -130,21 +90,15 @@ internal sealed class VectorBlockDevice : IDisposable
         VectorBlockDriver.cuLaunchKernel(function, 1, 1, 1, (uint)MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 
-    /// <summary>
-    /// Launches the lane kernel: a grid of <paramref name="lanes"/> blocks of <paramref name="blockSize"/> threads, block b running the dispatches and slots of lane b (the argument block holds the
-    /// device array of each lane's steps, the step count and the device array of each lane's slots).
-    /// </summary>
-    internal void LaunchLanes(int lanes, int blockSize, IntPtr arguments) => VectorBlockDriver.Require(
-        VectorBlockDriver.cuLaunchKernel(lanesFunction, (uint)lanes, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
-        "cuLaunchKernel");
-
     /// <summary>Waits for every launched kernel.</summary>
     internal static void Synchronize() => VectorBlockDriver.Require(VectorBlockDriver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
 
-    /// <summary>Releases the events.</summary>
+    /// <summary>Releases the events and the module.</summary>
     public void Dispose()
     {
         _ = VectorBlockDriver.cuEventDestroy(started);
         _ = VectorBlockDriver.cuEventDestroy(finished);
+        if (module != IntPtr.Zero)
+            _ = VectorBlockDriver.cuModuleUnload(module);
     }
 }

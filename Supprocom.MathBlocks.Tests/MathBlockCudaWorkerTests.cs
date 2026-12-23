@@ -158,7 +158,11 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             "Cuda",
             "Native",
             "MathBlocksCudaNative.cs"));
-        var workerSource = ReadProgramSource(root);
+        var workerSource = File.ReadAllText(Path.Combine(
+            root,
+            "Supprocom.MathBlocks",
+            "Execution",
+            "MathBlocksCUDAProgram.cs"));
 
         Assert.DoesNotContain("cuMemcpyHostToDevice", nativeSource, StringComparison.Ordinal);
         Assert.DoesNotContain("cuMemcpyDeviceToHost", nativeSource, StringComparison.Ordinal);
@@ -175,7 +179,11 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
     public void CUDAKernelABIPreservesReadonlyInputsAcrossTheDispatchBridge()
     {
         var root = FindRepositoryRoot();
-        var workerSource = ReadProgramSource(root);
+        var workerSource = File.ReadAllText(Path.Combine(
+            root,
+            "Supprocom.MathBlocks",
+            "Execution",
+            "MathBlocksCUDAProgram.cs"));
         var dispatchSource = File.ReadAllText(Path.Combine(
             root,
             "MathBlocks.CudaSourceGenerator",
@@ -208,7 +216,8 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             "const MathBlockSlot* const* inputs",
             MathBlockCudaDeviceModule.Source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("Inputs.Count >", workerSource, StringComparison.Ordinal);
+        // No upper limit on the number of inputs.
+        Assert.DoesNotContain("Inputs.Count > ", workerSource, StringComparison.Ordinal);
         Assert.Contains("WriteInputPointers(", workerSource, StringComparison.Ordinal);
     }
 
@@ -863,20 +872,14 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         var operation = MathBlockCatalog.Standard.Get(identifier, 1);
         var unit = operation.RegressionCases[0].Inputs[0].Type.Unit;
         var values = CreateUnitIntervalInputs();
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var input = builder.Input("input-0", MathBlockValue.Scalar(0f, unit).Type);
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, input)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(
-            program,
-            new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = MathBlockValue.Scalar(0f, unit) });
+        var cases = values.Select(value => new[] { MathBlockValue.Scalar(value, unit) }).ToArray();
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, [MathBlockValue.Scalar(0f, unit)], cases);
         var failures = new List<string>();
-        foreach (var value in values)
+        for (var index = 0; index < values.Length; index++)
         {
-            MathBlockValue[] inputs = [MathBlockValue.Scalar(value, unit)];
-            compiled.UploadInputs(new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["input-0"] = inputs[0] });
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
-            var coreclr = operation.Evaluate(inputs);
+            var value = values[index];
+            var cuda = results[index];
+            var coreclr = operation.Evaluate(cases[index]);
             if (!IsExact(coreclr, cuda))
             {
                 failures.Add(string.Create(
@@ -949,17 +952,13 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
         Assert.True(
             prototype is not null && operation.Evaluate(prototype).IsValid,
             $"{identifier}: no case has a finite CoreCLR result to compile from.");
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var inputNodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, inputNodes)).Build();
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, Named(prototype));
+        var results = ExecuteBatched(new MathBlocksCUDAWorker(), operation, prototype, cases);
         var failures = new List<string>();
-        foreach (var inputs in cases)
+        for (var index = 0; index < cases.Length; index++)
         {
+            var inputs = cases[index];
             var coreclr = operation.Evaluate(inputs);
-            compiled.UploadInputs(Named(inputs));
-            compiled.ExecuteResident();
-            var cuda = compiled.ReadOutputs()["result"];
+            var cuda = results[index];
             if (!IsExact(coreclr, cuda))
                 failures.Add($"({string.Join(", ", inputs.Select(DescribeBits))}): CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
@@ -968,10 +967,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             failures.Count == 0,
             $"{identifier}: {failures.Count} of {cases.Length} cases differ: " +
             string.Join("; ", failures));
-
-        static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>
-            inputs.Select((input, index) => (Name: $"input-{index}", Input: input))
-                .ToDictionary(item => item.Name, item => item.Input, StringComparer.Ordinal);
     }
 
     private static string DescribeBits(MathBlockValue value)
@@ -1363,13 +1358,6 @@ string.Equals(operation.Identifier, "special.error-function", StringComparison.O
             _ => value.Type.ToString()
         };
     }
-
-    // The source of MathBlocksCUDAProgram, a partial class: every part, in file name order.
-    private static string ReadProgramSource(string root) =>
-        string.Concat(Directory
-            .EnumerateFiles(Path.Combine(root, "Supprocom.MathBlocks", "Execution"), "MathBlocksCUDAProgram*.cs")
-            .Order(StringComparer.Ordinal)
-            .Select(File.ReadAllText));
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {

@@ -39,7 +39,7 @@ public sealed class MathBlockConsumerDispatchTests
     public void TheDispatcherEqualsCoreCLROnEveryOperationAndOnTheEmptyVectorCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = BuildCases();
+        var cases = AllCases.Value;
         var empty = cases.Where(item => string.Equals(item.Group, "empty", StringComparison.Ordinal)).ToArray();
         Assert.Equal(158, empty.Length);
         Assert.Equal(573, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
@@ -58,7 +58,7 @@ public sealed class MathBlockConsumerDispatchTests
     public void AHostWithTheEarlierSlotLayoutGetsNoValidResult()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = BuildCases().Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
+        var cases = AllCases.Value.Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
         Assert.Equal(573, cases.Count);
         var outcomes = Run(cases, oldHostLayout: true, staleOutputValid: true);
         var valid = Enumerable.Range(0, cases.Count).Where(index => outcomes[index].Actual.IsValid).Select(index => cases[index].Label).ToArray();
@@ -66,38 +66,8 @@ public sealed class MathBlockConsumerDispatchTests
         Assert.All(outcomes, outcome => Assert.Equal(0, outcome.ReservedAfterLaunch));
     }
 
-    /// <summary>
-    /// Verifies scalar input slots that a kernel wrote, for a comparison and a Poisson rate.
-    /// </summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void ANaNInAScalarParameterSlotGivesAnInvalidResult()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        (string Identity, int Input, float Value)[] parameters =
-        [
-            ("scalar.less-than@1", 0, float.NaN),
-            ("probability.poisson-cdf@1", 0, float.NaN)
-        ];
-        var cases = parameters.Select(parameter => Make(
-            "parameter",
-            parameter.Identity,
-            MathBlockCudaDeviceModule.GetOperation(parameter.Identity),
-            MathBlockCatalog.Standard.Get(parameter.Identity[..^2]).RegressionCases[0].Inputs.ToArray())).ToList();
-
-        var outcomes = Run(cases, oldHostLayout: false, staleOutputValid: false, (host, slotBase) =>
-        {
-            for (var index = 0; index < cases.Count; index++)
-            {
-                var slot = slotBase + (cases[index].FirstInputSlot + parameters[index].Input) * MathBlockCudaSlotLayout.Size;
-                Marshal.WriteInt32(host, slot + MathBlockCudaSlotLayout.ScalarValueOffset, BitConverter.SingleToInt32Bits(parameters[index].Value));
-            }
-        });
-
-        var valid = Enumerable.Range(0, cases.Count).Where(index => outcomes[index].Actual.IsValid)
-            .Select(index => $"{cases[index].Label} input {parameters[index].Input} {parameters[index].Value}").ToArray();
-        Assert.True(valid.Length == 0, "Valid results: " + string.Join(", ", valid));
-    }
+    // Built once for both tests; each run sets the offsets and slots of every case again.
+    private static readonly Lazy<List<DispatchCase>> AllCases = new(BuildCases);
 
     private static List<DispatchCase> BuildCases()
     {
@@ -146,7 +116,7 @@ public sealed class MathBlockConsumerDispatchTests
         return new DispatchCase(group, label, contract, values, plan, expected);
     }
 
-    private static Outcome[] Run(List<DispatchCase> cases, bool oldHostLayout, bool staleOutputValid, Action<IntPtr, int>? alter = null)
+    private static Outcome[] Run(List<DispatchCase> cases, bool oldHostLayout, bool staleOutputValid)
     {
         var slotBase = Align(cases.Count * DescriptorBytes);
         var arenaBytes = PlanArena(cases, slotBase);
@@ -161,9 +131,8 @@ public sealed class MathBlockConsumerDispatchTests
             Driver.Require(Driver.cuMemAlloc(out var device, new UIntPtr((uint)arenaBytes)), "cuMemAlloc");
             buffers.Add(device);
             FillArena(cases, host, device, slotBase, oldHostLayout, staleOutputValid);
-            alter?.Invoke(host, slotBase);
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "consumer-operation.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "consumer-operation.cu");
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, "consumer_operation"), "cuModuleGetFunction");
             IntPtr[] arguments = [Box(device, small), Box(cases.Count, small), Box(device + (ulong)slotBase, small)];

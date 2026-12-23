@@ -146,7 +146,7 @@ public sealed class MathBlockSpanEvaluationTests
     public void ScalarOperationsWithAnElementwiseLiftHaveATwin(string name) => AssertElementwiseTwin(name);
 
     /// <summary>
-    /// Verifies the five scalar operations whose elementwise lifts arrive with the merge of feat/0.7.0-limits have a twin.
+    /// Verifies the five scalar operations whose elementwise lifts arrive with this release have a twin.
     /// EXPECTED TO FAIL on this branch alone: absolute, add, subtract, multiply and divide have no elementwise lift
     /// here (worker D adds them as sources 41-52). It must pass after the merge; do not skip it.
     /// </summary>
@@ -180,7 +180,7 @@ public sealed class MathBlockSpanEvaluationTests
     public void PerRowValidityEqualsTheFormAndItsSibling(string name) => AssertPerRowValidity(name);
 
     /// <summary>
-    /// Same check for the lifts that arrive with the merge of feat/0.7.0-limits (absolute, add, subtract, multiply,
+    /// Same check for the lifts that arrive with this release (absolute, add, subtract, multiply,
     /// divide). EXPECTED TO FAIL on this branch alone, where those forms do not exist; it must pass after the merge.
     /// </summary>
     [Theory]
@@ -271,7 +271,7 @@ public sealed class MathBlockSpanEvaluationTests
         var decodeEnd = source.IndexOf("\n__device__ ", decodeStart + 10, StringComparison.Ordinal);
         var decode = decodeEnd < 0 ? source[decodeStart..] : source[decodeStart..decodeEnd];
         Assert.Contains("mathblocks_elementwise_decode(opcode,", body, StringComparison.Ordinal);
-        Assert.Contains("csharp2cuda_i32_div(opcode, 128)", decode, StringComparison.Ordinal);
+        Assert.Contains("csharp2cuda_i32_rem(opcode, 128)", decode, StringComparison.Ordinal);
         Assert.Contains("csharp2cuda_i32_div(form, 2)", decode, StringComparison.Ordinal);
         Assert.Contains("csharp2cuda_i32_rem(form, 2)", decode, StringComparison.Ordinal);
         Assert.Contains("->scalar_value", body, StringComparison.Ordinal);

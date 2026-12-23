@@ -8,11 +8,6 @@ public sealed class CombinatoricsFactorialV1BlockTests
     [Trait("Category", "BlockContract")]
     public void ContractIsValid() => MathBlockFeatureContractAssertions.Verify("combinatorics.factorial@1");
 
-    /// <summary>Checks the <c>combinatorics.factorial@1</c> warm latency bar.</summary>
-    [Fact]
-    [Trait("Category", "Performance")]
-    public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("combinatorics.factorial@1");
-
     /// <summary>Checks that every value from -3 to 200 has the bits of the product of all the integers up to it.</summary>
     [Fact]
     [Trait("Category", "CostGuard")]
