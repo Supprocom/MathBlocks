@@ -1,4 +1,5 @@
 using Supprocom.MathBlocks.Cuda;
+using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -6,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// The window forms of Kendall tau-b, recurrence rate and Spearman correlation keep whole-number counts from row to row. Every row,
 /// on CoreCLR and on the device, is compared bit for bit with the source operation on that row's window alone.
 /// </summary>
-public sealed class MathBlockWindowPairCountTests
+public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
 {
     private const float Fill = -7f;
 
@@ -34,6 +35,128 @@ public sealed class MathBlockWindowPairCountTests
                     var form = Run($"window.{source}", inputs, width, withFill: true).AsVector();
                     var validity = Run($"window-valid.{source}", inputs, width, withFill: false).AsBooleanVector();
                     Compare($"{source} w={width} {className}", expected, width, form, validity, failures);
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(20)));
+    }
+
+    /// <summary>
+    /// Measures the largest error of the window Spearman correlation at width 512, past the 32-bit accumulation's exact range,
+    /// against the correlation of exact whole-number sums, on 100,000 windows of ordinary data and 20,000 of every edge class, and
+    /// the same for the source operation on each window, whose sums are rounded as they grow.
+    /// </summary>
+    [Fact]
+    public void SpearmanLargestErrorAtWidth512()
+    {
+        const int width = 512;
+        var failures = new List<string>();
+        foreach (var className in Classes)
+        {
+            var windows = className == "ordinary" ? 100_000 : 20_000;
+            var inputs = Inputs("statistics.spearman-correlation", className, windows + width - 1);
+            var left = inputs[0].AsVector().Span.ToArray();
+            var right = inputs[1].AsVector().Span.ToArray();
+            var form = Run("window.statistics.spearman-correlation", inputs, width, withFill: true).AsVector();
+            var largest = 0.0;
+            var largestOfSource = 0.0;
+            var wrongFills = 0;
+            var gate = new object();
+            Parallel.For(width - 1, left.Length, () => (Error: 0.0, Source: 0.0, Fills: 0), (end, _, local) =>
+            {
+                var x = left.AsSpan(end - width + 1, width).ToArray();
+                var y = right.AsSpan(end - width + 1, width).ToArray();
+                var exact = ExactSpearman(x, y);
+                if (double.IsNaN(exact))
+                    return (local.Error, local.Source, local.Fills + (form[end] == Fill ? 0 : 1));
+                return (
+                    Math.Max(local.Error, Math.Abs(form[end] - exact)),
+                    Math.Max(local.Source, Math.Abs(MathBlockStatistics.SpearmanCorrelation(x, y) - exact)),
+                    local.Fills);
+            }, local =>
+            {
+                lock (gate)
+                {
+                    largest = Math.Max(largest, local.Error);
+                    largestOfSource = Math.Max(largestOfSource, local.Source);
+                    wrongFills += local.Fills;
+                }
+            });
+
+            output.WriteLine(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"spearman w={width} {className}: {windows} windows, largest error {largest:E3}, of the source on each window {largestOfSource:E3}"));
+            if (wrongFills != 0)
+                failures.Add($"{className}: {wrongFills} constant windows without the fill");
+            if (largest > largestOfSource)
+                failures.Add($"{className}: {largest:E3} above {largestOfSource:E3}");
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    // Pearson on the average ranks from exact whole sums, in double; NaN for a constant series.
+    private static double ExactSpearman(float[] left, float[] right)
+    {
+        var x = SortedCentredDoubledRanks(left);
+        var y = SortedCentredDoubledRanks(right);
+        long xy = 0, xx = 0, yy = 0;
+        for (var index = 0; index < x.Length; index++)
+        {
+            xy += x[index] * y[index];
+            xx += x[index] * x[index];
+            yy += y[index] * y[index];
+        }
+
+        return xx == 0 || yy == 0 ? double.NaN : xy / Math.Sqrt((double)xx * yy);
+    }
+
+    // Twice the average rank less width + 1, from one sort and a walk over the runs of equal values.
+    private static long[] SortedCentredDoubledRanks(float[] values)
+    {
+        var sorted = values.ToArray();
+        var order = Enumerable.Range(0, values.Length).ToArray();
+        Array.Sort(sorted, order);
+        var result = new long[values.Length];
+        for (var start = 0; start < sorted.Length;)
+        {
+            var end = start + 1;
+            while (end < sorted.Length && sorted[end] == sorted[start])
+                end++;
+            for (var index = start; index < end; index++)
+                result[order[index]] = start + 1L + end - (values.Length + 1L);
+            start = end;
+        }
+
+        return result;
+    }
+
+    /// <summary>Verifies the whole-vector correlations on the device against CoreCLR.</summary>
+    [Fact]
+    [Trait("Category", "CudaDevice")]
+    public void DeviceWholeVectorCorrelationsMatchCoreClr()
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        var worker = new MathBlocksCUDAWorker();
+        foreach (var source in new[] { "statistics.spearman-correlation", "statistics.kendall-tau-b" })
+        {
+            var operation = MathBlockCatalog.Standard.Get(source, 1);
+            foreach (var rows in new[] { 1, 2, 3, 9, 24, 25, 300, 5_000 })
+            {
+                foreach (var className in Classes)
+                {
+                    var inputs = Inputs(source, className, rows);
+                    var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+                    var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
+                    var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
+                    using var compiled = worker.CompileWithOptions(program, new MathBlocksCudaOptions(), Named(inputs));
+                    var expected = operation.Evaluate(inputs);
+                    var actual = compiled.Execute(Named(inputs))["result"];
+                    if (expected.IsValid != actual.IsValid ||
+                        (expected.IsValid && BitConverter.SingleToInt32Bits(expected.AsScalar()) != BitConverter.SingleToInt32Bits(actual.AsScalar())))
+                        failures.Add($"{source} {className} rows={rows}: {actual}, expected {expected}");
                 }
             }
         }
