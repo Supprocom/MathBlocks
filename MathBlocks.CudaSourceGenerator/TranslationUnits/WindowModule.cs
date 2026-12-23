@@ -319,6 +319,32 @@ internal static unsafe class WindowModule
         return finite;
     }
 
+    // Whether a window walks this row: every row when there is no presence.
+    [CudaDevice]
+    private static bool mathblocks_window_includes([CudaReadOnly] int* present, int row)
+    {
+        return present == null || present[row] != 0;
+    }
+
+    // mathblocks_compensated_sum of the present values: an absent row adds 0, which leaves the sum as it is.
+    [CudaDevice]
+    private static float mathblocks_window_present_sum(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = mathblocks_window_includes(present, index) ? values[index] : 0.0f;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
     // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
     // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
     // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
@@ -328,31 +354,33 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_central_moment(
         [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
         int count,
+        int rows,
         float order_value,
         float* value)
     {
         int order = 0;
-        if (count <= 0 || !mathblocks_nonnegative_integer(order_value, &order))
+        if (rows <= 0 || !mathblocks_nonnegative_integer(order_value, &order))
             return false;
-        float mean = mathblocks_compensated_sum(values, count) / count;
+        float mean = mathblocks_window_present_sum(values, present, count) / rows;
         float sum = 0.0f;
         if (order == 0)
         {
             for (int index = 0; index < count; index++)
-                sum += 1.0f;
+                sum += mathblocks_window_includes(present, index) ? 1.0f : 0.0f;
         }
         else if (order == 1)
         {
             for (int index = 0; index < count; index++)
-                sum += values[index] - mean;
+                sum += mathblocks_window_includes(present, index) ? values[index] - mean : 0.0f;
         }
         else if (order == 2)
         {
             for (int index = 0; index < count; index++)
             {
                 float change = values[index] - mean;
-                sum += change * change;
+                sum += mathblocks_window_includes(present, index) ? change * change : 0.0f;
             }
         }
         else if (order == 3)
@@ -360,7 +388,7 @@ internal static unsafe class WindowModule
             for (int index = 0; index < count; index++)
             {
                 float change = values[index] - mean;
-                sum += change * (change * change);
+                sum += mathblocks_window_includes(present, index) ? change * (change * change) : 0.0f;
             }
         }
         else if (order == 4)
@@ -369,13 +397,15 @@ internal static unsafe class WindowModule
             {
                 float change = values[index] - mean;
                 float square = change * change;
-                sum += square * square;
+                sum += mathblocks_window_includes(present, index) ? square * square : 0.0f;
             }
         }
         else
         {
             for (int index = 0; index < count; index++)
             {
+                if (!mathblocks_window_includes(present, index))
+                    continue;
                 float power_base = values[index] - mean;
                 float result = 1.0f;
                 for (int remaining = order; remaining != 0; remaining >>= 1)
@@ -388,7 +418,7 @@ internal static unsafe class WindowModule
                 sum += result;
             }
         }
-        *value = sum / count;
+        *value = sum / rows;
         return float.IsFinite(*value);
     }
 
@@ -398,16 +428,24 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_relative_decline(
         [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
         int count,
         float* value)
     {
         if (count <= 0)
             return false;
-        float maximum = values[0];
+        int head = 0;
+        while (head < count && !mathblocks_window_includes(present, head))
+            head++;
+        if (head >= count)
+            return false;
+        float maximum = values[head];
         float lowest = maximum;
         float decline = 0.0f;
-        for (int index = 1; index < count; index++)
+        for (int index = head + 1; index < count; index++)
         {
+            if (!mathblocks_window_includes(present, index))
+                continue;
             float current = values[index];
             if (current > maximum)
             {
@@ -447,6 +485,8 @@ internal static unsafe class WindowModule
         [CudaReadOnly] float* b,
         [CudaReadOnly] CudaInt32* flags,
         int count,
+        [CudaReadOnly] int* present,
+        int rows,
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
         float* scratch,
@@ -463,9 +503,7 @@ internal static unsafe class WindowModule
                 break;
             }
             case 1:
-                return mathblocks_window_central_moment(a, count, first_parameter->scalar_value, value);
-            case 16:
-                return mathblocks_statistics_moment_value(a, count, first_parameter->scalar_value, false, value);
+                return mathblocks_window_central_moment(a, present, count, rows, first_parameter->scalar_value, value);
             case 3:
                 if (count <= 0 || scratch == null)
                     return false;
@@ -557,9 +595,7 @@ internal static unsafe class WindowModule
             case 26:
                 return mathblocks_sequence_decline_value(a, count, false, value);
             case 27:
-                return mathblocks_window_relative_decline(a, count, value);
-            case 28:
-                return mathblocks_sequence_variation_value(a, count, first_parameter->scalar_value, false, value);
+                return mathblocks_window_relative_decline(a, present, count, value);
             case 29:
                 return mathblocks_sequence_variation_value(a, count, 2.0f, false, value);
             case 31:
@@ -575,36 +611,6 @@ internal static unsafe class WindowModule
                     first_parameter->scalar_value,
                     second_parameter->boolean_value != 0);
                 return true;
-            case 35:
-            case 36:
-            case 37:
-            case 38:
-            case 39:
-                if (!mathblocks_probability_distribution(a, count))
-                    return false;
-                if (source == 35)
-                {
-                    *value = mathblocks_probability_entropy(a, count);
-                }
-                else if (source == 39)
-                {
-                    // 0.693147182f (0x3f317218) equals mathblocks_natural_logarithm(2.0f) bit for bit.
-                    *value = mathblocks_probability_entropy(a, count) / 0.693147182f;
-                }
-                else if (source == 38)
-                {
-                    *value = 1.0f - mathblocks_compensated_product_sum(a, a, count);
-                }
-                else if (!mathblocks_probability_ordered_entropy_value(
-                             a,
-                             count,
-                             first_parameter->scalar_value,
-                             source == 36,
-                             value))
-                {
-                    return false;
-                }
-                break;
             case 40:
             case 41:
             {
@@ -625,8 +631,6 @@ internal static unsafe class WindowModule
                 *value = selected;
                 return true;
             }
-            case 44:
-                return mathblocks_vector_geometric_mean_value(a, count, scratch, value);
             case 45:
                 *value = mathblocks_compensated_absolute_sum(a, count);
                 break;
@@ -1469,17 +1473,34 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_has_terms(int source)
     {
-        return source == 16 || source == 28 || (source >= 35 && source <= 37) || source == 39 || source == 44;
+        return source == 16 || source == 28 || (source >= 35 && source <= 39) || source == 44;
     }
 
+    // An absent row's term is 0. The term of power variation is the change from the previous present row, looked for in
+    // the width - 1 rows before: a row with none there is the first present row of every window that holds it.
     [CudaDevice]
-    private static float mathblocks_window_term(int source, [CudaReadOnly] float* a, int row, float order)
+    private static float mathblocks_window_term(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] int* present,
+        int width,
+        int row,
+        float order)
     {
+        if (!mathblocks_window_includes(present, row))
+            return 0.0f;
         float current = a[row];
         if (source == 16)
             return mathblocks_power(current, order);
         if (source == 28)
-            return row == 0 ? 0.0f : mathblocks_power(MathF.Abs(current - a[row - 1]), order);
+        {
+            int previous = row - 1;
+            while (previous >= 0 && previous > row - width && !mathblocks_window_includes(present, previous))
+                previous--;
+            if (previous < 0 || !mathblocks_window_includes(present, previous))
+                return 0.0f;
+            return mathblocks_power(MathF.Abs(current - a[previous]), order);
+        }
         if (source == 44)
         {
             float logarithm = mathblocks_natural_logarithm(current);
@@ -1487,6 +1508,8 @@ internal static unsafe class WindowModule
         }
         if (current < 0.0f)
             return BitConverter.Int32BitsToSingle(0x7fc00000);
+        if (source == 38)
+            return current * current;
         if (source == 35 || source == 39 || order == 1.0f)
             return current > 0.0f ? current * mathblocks_natural_logarithm(current) : 0.0f;
         return mathblocks_power(current, order);
@@ -1498,8 +1521,10 @@ internal static unsafe class WindowModule
     private static void mathblocks_window_term_rows(
         int source,
         [CudaReadOnly] float* a,
+        [CudaReadOnly] int* present,
         int count,
         int width,
+        int missing,
         float order,
         int thread,
         int threads,
@@ -1541,7 +1566,7 @@ internal static unsafe class WindowModule
             int low = tile_first - width + 1 < 0 ? 0 : tile_first - width + 1;
             if (order_valid)
                 for (int row = low + lane; row < tile_end; row += lanes)
-                    terms[row - low] = mathblocks_window_term(source, a, row, order);
+                    terms[row - low] = mathblocks_window_term(source, a, present, width, row, order);
             Cuda.SyncThreads();
             for (int end = tile_first + lane; end < tile_end; end += lanes)
             {
@@ -1551,12 +1576,25 @@ internal static unsafe class WindowModule
                 {
                     int start = end - width + 1;
                     float* window = terms + (start - low);
+                    int* held = present == null ? null : present + start;
+                    int rows = width;
+                    if (held != null)
+                    {
+                        rows = 0;
+                        for (int index = 0; index < width; index++)
+                            rows += held[index] != 0 ? 1 : 0;
+                    }
                     bool distribution = source >= 35 && source <= 39;
-                    if (!distribution || MathF.Abs(mathblocks_compensated_sum(a + start, width) - 1.0f) <= 1e-5f)
+                    if (mathblocks_window_includes(present, end) && width - rows <= missing &&
+                        (!distribution || MathF.Abs(mathblocks_window_present_sum(a + start, held, width) - 1.0f) <= 1e-5f))
                     {
                         if (source == 44)
                         {
-                            value = mathblocks_exponential(mathblocks_compensated_sum(window, width) / width);
+                            value = mathblocks_exponential(mathblocks_compensated_sum(window, width) / rows);
+                        }
+                        else if (source == 38)
+                        {
+                            value = 1.0f - mathblocks_compensated_sum(window, width);
                         }
                         else if (source == 35 || source == 39 || ((source == 36 || source == 37) && order == 1.0f))
                         {
@@ -1567,12 +1605,20 @@ internal static unsafe class WindowModule
                         }
                         else
                         {
-                            // Power variation adds the width - 1 changes inside the window.
+                            // Power variation adds the changes between the present rows of the window: the term of
+                            // the first of them reaches outside it.
+                            int first_term = 0;
+                            if (source == 28)
+                            {
+                                while (!mathblocks_window_includes(held, first_term))
+                                    first_term++;
+                                first_term++;
+                            }
                             float sum = 0.0f;
-                            for (int index = source == 28 ? 1 : 0; index < width; index++)
+                            for (int index = first_term; index < width; index++)
                                 sum += window[index];
                             if (source == 16)
-                                value = sum / width;
+                                value = sum / rows;
                             else if (source == 28)
                                 value = sum;
                             else if (source == 36)
@@ -2033,6 +2079,10 @@ internal static unsafe class WindowModule
     private static long mathblocks_window_masked_scratch_count(int index, int width)
     {
         int source = mathblocks_window_masked_source(index);
+        if (mathblocks_window_has_terms(source))
+            return width;
+        if (source == 1 || source == 27)
+            return 0;
         long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
         long int_slots = source == 25 ? 2 : 1;
         return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
@@ -2130,14 +2180,19 @@ internal static unsafe class WindowModule
         if (!mathblocks_result_fits(output, count))
             valid = false;
         bool order = !masked && mathblocks_window_is_order(source);
-        bool terms = !masked && mathblocks_window_has_terms(source);
+        bool terms = mathblocks_window_has_terms(source);
+        // Central moment and maximum relative decline walk each window; their masked forms pass the presence and gather
+        // nothing.
+        bool walks = masked && (source == 1 || source == 27);
         long required = 0;
         if (valid)
-            required = masked
-                ? mathblocks_window_masked_scratch_count(masked_index, width)
-                : (order
-                    ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
-                    : (terms ? width : mathblocks_window_scratch_count(source, width)));
+            required = terms
+                ? width
+                : (masked
+                    ? mathblocks_window_masked_scratch_count(masked_index, width)
+                    : (order
+                        ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
+                        : mathblocks_window_scratch_count(source, width)));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
@@ -2242,8 +2297,10 @@ internal static unsafe class WindowModule
             mathblocks_window_term_rows(
                 source,
                 a,
+                present,
                 count,
                 width,
+                missing,
                 first_parameter == null ? 0.0f : first_parameter->scalar_value,
                 thread,
                 threads,
@@ -2332,15 +2389,27 @@ internal static unsafe class WindowModule
             if (end >= width - 1)
             {
                 int start = end - width + 1;
-                int window_count = masked
-                    ? Supprocom.MathBlocks.MathBlockMaskedGather.Row(present, end, width, missing, offsets)
-                    : width;
+                int window_count = width;
+                int rows = width;
+                if (walks)
+                {
+                    rows = 0;
+                    for (int index = start; index <= end; index++)
+                        rows += present[index] != 0 ? 1 : 0;
+                    if (present[end] == 0 || width - rows > missing)
+                        window_count = -1;
+                }
+                else if (masked)
+                {
+                    window_count = Supprocom.MathBlocks.MathBlockMaskedGather.Row(present, end, width, missing, offsets);
+                    rows = window_count;
+                }
                 if (window_count >= 0)
                 {
                     float* window_a = a + start;
                     float* window_b = b == null ? a : b + start;
                     CudaInt32* window_flags = flags + start;
-                    if (masked)
+                    if (masked && !walks)
                     {
                         if (source == 25)
                         {
@@ -2364,6 +2433,8 @@ internal static unsafe class WindowModule
                         window_b,
                         window_flags,
                         window_count,
+                        walks ? present + start : null,
+                        rows,
                         first_parameter,
                         second_parameter,
                         scratch,

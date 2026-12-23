@@ -64,7 +64,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>Verifies the masked scratch is the unmasked source's scratch plus the gathered series, the offsets and for the Boolean series the flags.</summary>
+    /// <summary>Verifies the masked scratch: a term per row for the term sources, none for the sources that walk their window, and for every
+    /// other source the unmasked source's scratch plus the gathered series, the offsets and for the Boolean series the flags.</summary>
     [Fact]
     public void MaskedScratchHoldsTheSourceScratchAndTheGather()
     {
@@ -77,6 +78,20 @@ public sealed class MathBlockWindowMaskedPlanTests
             var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
+                // Term sources: raw moment, power variation, the entropies, gini impurity and the geometric mean.
+                if (source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44)
+                {
+                    Assert.Equal(width, (long)scratch.Invoke(null, [59 + index, width])!);
+                    continue;
+                }
+
+                // Central moment and maximum relative decline walk their window.
+                if (source is 1 or 27)
+                {
+                    Assert.Equal(0L, (long)scratch.Invoke(null, [59 + index, width])!);
+                    continue;
+                }
+
                 var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
                 Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
@@ -147,7 +162,7 @@ public sealed class MathBlockWindowMaskedPlanTests
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
-        15 or 16 or 28 or 35 or 36 or 37 or 39 or 44 or 47 or 48 => width,
+        15 or 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
         2 or 3 or 8 or 21 => width * 2,
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,

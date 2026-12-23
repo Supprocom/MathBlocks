@@ -9,7 +9,8 @@ namespace Supprocom.MathBlocks;
 // An index source (vector.arg-minimum, vector.arg-maximum) returns its index mapped back to the window offset of the
 // gathered slot. All other sources see the gathered values as a shorter, contiguous series.
 // The four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) do not gather: they slide a
-// monotone deque over the present slots (MathBlockMaskedExtreme), with the bits of the gather path on every row.
+// monotone deque over the present slots (MathBlockMaskedExtreme), with the bits of the gather path on every row. A source
+// with a MathBlockWindowPresentKernel does not gather either: its kernel walks the presence, with the same bits.
 internal sealed class MathBlockMaskedWindowForm
 {
     private readonly MathBlockWindowForm lifted;
@@ -159,12 +160,40 @@ internal sealed class MathBlockMaskedWindowForm
         for (var index = 0; index < count; index++)
             presenceInts[index] = presenceSpan[index] ? 1 : 0;
 
-        if (slides)
+        if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
+            RunPresentInto(kernel, inputs, presenceInts.AsSpan(0, count), width, maxMissing, fill, validityForm, output);
+        else if (slides)
             RunSlidingInto(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, validityForm, output);
         else
             RunGatherInto(inputs, presenceInts, count, width, maxMissing, fill, validityForm, output);
 
         return new MathBlockEvaluation(true, count, context.NonConverged);
+    }
+
+    // The kernels that walk the presence themselves, without a gather.
+    private void RunPresentInto(
+        MathBlockWindowPresentKernel kernel,
+        ReadOnlySpan<MathBlockValue> inputs,
+        ReadOnlySpan<int> present,
+        int width,
+        int maxMissing,
+        float fill,
+        bool validityForm,
+        Span<float> output)
+    {
+        var count = present.Length;
+        var series = inputs[0].AsVector().Span;
+        var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
+        if (!validityForm)
+        {
+            kernel.RunPresent(series, parameter, present, width, maxMissing, fill, output[..count], default);
+            return;
+        }
+
+        var rowValid = GrowBool(ref rowOutValidScratch, count).AsSpan(0, count);
+        kernel.RunPresent(series, parameter, present, width, maxMissing, fill, default, rowValid);
+        for (var row = 0; row < count; row++)
+            output[row] = rowValid[row] ? 1f : 0f;
     }
 
     private unsafe void RunSlidingInto(
@@ -566,7 +595,13 @@ internal sealed class MathBlockMaskedWindowForm
         bool slide)
     {
         var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().Span);
-        if (slide && slides)
+        // slide false is the gather reference: the source's own operation on the present values of each window.
+        if (slide && lifted.Kernel is MathBlockWindowPresentKernel kernel)
+        {
+            var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
+            kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts, width, maxMissing, fill, values, valid);
+        }
+        else if (slide && slides)
             RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
         else
             RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
