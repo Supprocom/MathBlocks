@@ -9,52 +9,6 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockWindowRemainingKernels
 {
-    // 1-2. window.information.renyi-entropy and window.information.tsallis-entropy (non-held-out).
-    internal sealed class OrderedEntropy(bool tsallis) : MathBlockWindowKernel
-    {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
-            int width,
-            float fill,
-            Span<float> values,
-            Span<bool> valid)
-        {
-            var order = inputs[1].AsScalar();
-            if (!(order > 0f))
-            {
-                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-                return;
-            }
-
-            var series = inputs[0].AsVector().Span;
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            for (var end = width - 1; end < count; end++)
-            {
-                var window = series.Slice(end - width + 1, width);
-                var result = float.NaN;
-                if (ProbabilityMathBlocks.IsDistributionSpan(window))
-                {
-                    if (order == 1f)
-                    {
-                        result = MathBlockProbability.ShannonEntropySpan(window);
-                    }
-                    else
-                    {
-                        var sum = 0f;
-                        for (var index = 0; index < window.Length; index++)
-                            sum += MathBlockScalar.Power(window[index], order);
-                        result = tsallis ? (1f - sum) / (order - 1f) : MathBlockScalar.NaturalLogarithm(sum) / (1f - order);
-                    }
-                }
-
-                MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
-            }
-        }
-    }
-
     // 3. window.path.first-passage-index and window-valid.path.first-passage-index (non-held-out).
     internal sealed class FirstPassageIndex : MathBlockWindowKernel
     {
@@ -116,39 +70,6 @@ internal static class MathBlockWindowRemainingKernels
         }
     }
 
-    // 4. window.path.power-variation (non-held-out).
-    internal sealed class PowerVariation : MathBlockWindowKernel
-    {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
-            int width,
-            float fill,
-            Span<float> values,
-            Span<bool> valid)
-        {
-            var order = inputs[1].AsScalar();
-            if (!(order > 0f))
-            {
-                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-                return;
-            }
-
-            var series = inputs[0].AsVector().Span;
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            for (var end = width - 1; end < count; end++)
-            {
-                var window = series.Slice(end - width + 1, width);
-                var sum = 0f;
-                for (var index = 1; index < window.Length; index++)
-                    sum += MathBlockScalar.Power(Math.Abs(window[index] - window[index - 1]), order);
-                MathBlockWindowSliceKernel.StoreRow(end, sum, fill, values, valid);
-            }
-        }
-    }
-
     // 5. window.statistics.autocorrelation (non-held-out).
     internal sealed class Autocorrelation : MathBlockWindowKernel
     {
@@ -180,50 +101,6 @@ internal static class MathBlockWindowRemainingKernels
                     series.Slice(start, sliceLength),
                     series.Slice(start + lag, sliceLength));
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
-            }
-        }
-    }
-
-    // 6-7. window.statistics.central-moment and window.statistics.raw-moment (non-held-out).
-    internal sealed class Moment(bool central) : MathBlockWindowKernel
-    {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
-            int width,
-            float fill,
-            Span<float> values,
-            Span<bool> valid)
-        {
-            var orderValue = inputs[1].AsScalar();
-            if (!(orderValue is >= int.MinValue and <= int.MaxValue && orderValue == Math.Truncate(orderValue)) || (int)orderValue < 0)
-            {
-                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-                return;
-            }
-
-            var order = (int)orderValue;
-            var series = inputs[0].AsVector().Span;
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            for (var end = width - 1; end < count; end++)
-            {
-                var window = series.Slice(end - width + 1, width);
-                var sum = 0f;
-                if (central)
-                {
-                    var mean = MathBlockVectorMath.MeanSpan(window);
-                    for (var index = 0; index < window.Length; index++)
-                        sum += MathBlockScalar.Power(window[index] - mean, order);
-                }
-                else
-                {
-                    for (var index = 0; index < window.Length; index++)
-                        sum += MathBlockScalar.Power(window[index], order);
-                }
-
-                MathBlockWindowSliceKernel.StoreRow(end, sum / window.Length, fill, values, valid);
             }
         }
     }
@@ -270,48 +147,6 @@ internal static class MathBlockWindowRemainingKernels
     {
         protected override float Evaluate(ReadOnlySpan<float> window) =>
             sample ? MathBlockStatistics.SampleVarianceSpan(window) : MathBlockStatistics.PopulationVarianceSpan(window);
-    }
-
-    // 18. window.path.recurrence-rate.
-    internal sealed class RecurrenceRate : MathBlockWindowKernel
-    {
-        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal override void Run(
-            object? prepared,
-            IReadOnlyList<MathBlockValue> inputs,
-            int count,
-            int width,
-            float fill,
-            Span<float> values,
-            Span<bool> valid)
-        {
-            var threshold = inputs[1].AsScalar();
-            if (!(threshold >= 0f))
-            {
-                MathBlockWindowSliceKernel.FillPrefix(count, fill, values, valid);
-                return;
-            }
-
-            var series = inputs[0].AsVector().Span;
-            var total = (long)width * width;
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-            for (var end = width - 1; end < count; end++)
-            {
-                var window = series.Slice(end - width + 1, width);
-                var recurrent = 0L;
-                for (var left = 0; left < window.Length; left++)
-                {
-                    var leftValue = window[left];
-                    for (var right = 0; right < window.Length; right++)
-                    {
-                        if (Math.Abs(leftValue - window[right]) <= threshold)
-                            recurrent++;
-                    }
-                }
-
-                MathBlockWindowSliceKernel.StoreRow(end, (float)recurrent / total, fill, values, valid);
-            }
-        }
     }
 
     // 19. window.path.longest-true-run (BooleanVector series).

@@ -64,26 +64,55 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>Verifies the masked scratch is the unmasked source's scratch plus the gathered series, the offsets and for the Boolean series the flags.</summary>
+    /// <summary>
+    /// Verifies the masked scratch: a term per row for the term sources, none for the sources that walk their window, the unmasked form's share of
+    /// the sorted group for the order statistics, and for every other source the unmasked source's scratch plus the gathered series, the offsets and
+    /// for the Boolean series the flags.
+    /// </summary>
     [Fact]
     public void MaskedScratchHoldsTheSourceScratchAndTheGather()
     {
+        var perWindow = Catalog.GetMethod("SourceScratch", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var index = 0; index < Sources.Length; index++)
         {
             var source = FrozenSourceMap[index];
+            if (IsOrderStatistic(source))
+            {
+                foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
+                    Assert.Equal((long)scratch.Invoke(null, [source, width])!, (long)scratch.Invoke(null, [59 + index, width])!);
+                continue;
+            }
+
             var flags = string.Equals(Sources[index], "path.longest-true-run", StringComparison.Ordinal);
             var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
             {
-                var expected = EarlierScratch(source, width) + ((series + 1 + (flags ? 1 : 0)) * width);
+                // Term sources: raw moment, power variation, the entropies, gini impurity and the geometric mean.
+                if (source is 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44)
+                {
+                    Assert.Equal(width, (long)scratch.Invoke(null, [59 + index, width])!);
+                    continue;
+                }
+
+                // Central moment and maximum relative decline walk their window.
+                if (source is 1 or 27)
+                {
+                    Assert.Equal(0L, (long)scratch.Invoke(null, [59 + index, width])!);
+                    continue;
+                }
+
+                var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
                 Assert.True(expected >= 2 * width, $"{Sources[index]} w={width}");
             }
         }
     }
 
-    /// <summary>Verifies one row per thread for every masked form, and the rows per thread and scratch of the sources 0 to 58 other than the order statistics.</summary>
+    /// <summary>
+    /// Verifies one row per thread for every masked form other than the order statistics, which run as their unmasked forms do, and the rows per
+    /// thread and scratch of the sources 0 to 58 other than the order statistics.
+    /// </summary>
     [Fact]
     public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
     {
@@ -92,7 +121,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         for (var source = 0; source < 59; source++)
         {
             // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
-            if (source is 2 or 3 or 8 or 47 or 48)
+            if (source == 2 || IsOrderStatistic(source))
                 continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
@@ -103,8 +132,11 @@ public sealed class MathBlockWindowMaskedPlanTests
 
         for (var index = 0; index < Sources.Length; index++)
         {
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, null])!);
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, 13L])!);
+            foreach (var width in new long?[] { null, 13L, 10_000L })
+            {
+                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width])! : 1L;
+                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width])!);
+            }
         }
     }
 
@@ -124,6 +156,9 @@ public sealed class MathBlockWindowMaskedPlanTests
                 Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
         }
     }
+
+    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
 
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)
@@ -146,10 +181,12 @@ public sealed class MathBlockWindowMaskedPlanTests
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
-        44 or 47 or 48 => width,
-        2 or 3 or 4 or 8 or 21 => width * 2,
+        15 or 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
+        2 or 3 or 8 or 21 => width * 2,
+        // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
+        4 => 12,
+        30 => 4,
         22 => width * (width - 1),
-        15 => width * (width + 1),
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,
         _ => 0
@@ -157,7 +194,13 @@ public sealed class MathBlockWindowMaskedPlanTests
 
     private static long EarlierRowsPerThread(int source, long? width)
     {
-        if (source < 53)
+        // The pair counts take one run of rows per block; Spearman one run per thread.
+        if (source is 4 or 30)
+            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        if (source is 21)
+            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
+        // The pseudomedian slides a sorted copy of the window over one run of rows per thread, as the accurate sources do.
+        if (source < 53 && source != 15)
             return 1;
         if (width is not { } planned)
             return 256;

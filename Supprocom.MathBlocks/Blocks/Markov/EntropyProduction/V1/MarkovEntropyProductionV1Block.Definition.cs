@@ -16,6 +16,6 @@ internal static partial class AdvancedMathBlocks
             if (types[0].Rows != 0 && types[1].Rows != 0 && types[0].Rows != types[1].Rows)
                 throw new InvalidOperationException("The matrix and distribution dimensions must agree.");
             return MathBlockType.Scalar();
-        }, inputs => IsTransitionMatrix(inputs[0].AsMatrix()) && IsDistribution(inputs[1].AsVector()) ? MathBlockValue.Scalar(MathBlockAdvanced.EntropyProduction(inputs[0].AsMatrix(), inputs[1].AsVector())) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."), [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [0f, 1f, 1f, 0f])), MathBlockValue.Vector([0.5f, 0.5f])], MathBlockValue.Scalar(0f), performanceIterations: 4);
+        }, inputs => IsTransitionMatrix(inputs[0].AsMatrix()) && inputs[1].AsVector().Count == inputs[0].AsMatrix().Rows && IsDistribution(inputs[1].AsVector()) ? MathBlockValue.Scalar(MathBlockAdvanced.EntropyProduction(inputs[0].AsMatrix(), inputs[1].AsVector())) : MathBlockValue.Invalid(MathBlockType.Scalar(), "The inputs are outside the operation domain."), [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [0f, 1f, 1f, 0f])), MathBlockValue.Vector([0.5f, 0.5f])], MathBlockValue.Scalar(0f), performanceIterations: 4);
     }
 }

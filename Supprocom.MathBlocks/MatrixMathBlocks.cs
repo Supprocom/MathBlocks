@@ -8,12 +8,11 @@ public static partial class MathBlockLinearAlgebra
     // exponent.
     internal const int SymmetricScaleLimit = 60, GramScaleLimit = SymmetricScaleLimit / 2;
 
-    /// <summary>Multiplies two compatible matrices. Unequal inner dimensions are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Multiplies two matrices. A right matrix with fewer rows than the left one has columns is refused with an exception.</summary>
     public static MathBlockMatrix Multiply(MathBlockMatrix left, MathBlockMatrix right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireInnerDimensions(left, right, nameof(right));
         var result = new float[left.Rows * right.Columns];
         for (var row = 0; row < left.Rows; row++)
         {
@@ -27,12 +26,11 @@ public static partial class MathBlockLinearAlgebra
         return new MathBlockMatrix(left.Rows, right.Columns, result, true);
     }
 
-    /// <summary>Multiplies a matrix by a compatible vector. A vector whose length is not the number of columns is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Multiplies a matrix by a vector. A vector shorter than the number of columns is refused with an exception.</summary>
     public static float[] Multiply(MathBlockMatrix matrix, IReadOnlyList<float> vector)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         ArgumentNullException.ThrowIfNull(vector);
-        MathBlockGuard.RequireCount(vector.Count, matrix.Columns, nameof(vector));
         var result = new float[matrix.Rows];
         for (var row = 0; row < matrix.Rows; row++)
         {
@@ -57,7 +55,7 @@ public static partial class MathBlockLinearAlgebra
         return true;
     }
 
-    /// <summary>Computes eigenvalues of a symmetric matrix. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes eigenvalues of a symmetric matrix. A matrix with fewer columns than rows is refused with an exception.</summary>
     public static float[] SymmetricEigenvalues(MathBlockMatrix matrix) => SymmetricEigenvalues(matrix, 64, out _);
 
     // Jacobi under the context's options. An evaluation that stops at the rotation budget with off-diagonal entries left is
@@ -100,7 +98,6 @@ public static partial class MathBlockLinearAlgebra
     internal static float[] SymmetricEigenvalues(MathBlockMatrix matrix, int rotationMultiplier, out bool converged)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var size = matrix.Rows;
         var values = matrix.ToArray();
         // Large entries are scaled down; the eigenvalues are scaled back.
@@ -246,6 +243,8 @@ internal static partial class MatrixMathBlocks
             var right = inputs[1].AsMatrix();
             if (sameShape && (left.Rows != right.Rows || left.Columns != right.Columns))
                 return MathBlockOperationFactory.Invalid(resolver, inputs, "The matrices must have the same shape.");
+            if (!sameShape && left.Columns != right.Rows)
+                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inner matrix dimensions must be equal.");
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
             return MathBlockValue.Matrix(function(left, right), type.Unit);
         },
@@ -262,6 +261,8 @@ internal static partial class MatrixMathBlocks
         (inputs, domain) =>
         {
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
+            if (!MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
+                return MathBlockValue.Invalid(type, "The matrix is not square.");
             var eigenvalues = MathBlockLinearAlgebra.SymmetricEigenvalues(inputs[0].AsMatrix(), domain);
             return eigenvalues is null
                 ? MathBlockValue.Invalid(type, "The Jacobi iteration did not converge.")
@@ -274,10 +275,13 @@ internal static partial class MatrixMathBlocks
         Func<MathBlockMatrix, float> function,
         MathBlockValue sample,
         float expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver,
+        bool square = false) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
         inputs =>
         {
+            if (square && !MathBlockGuard.IsSquare(inputs[0].AsMatrix()))
+                return MathBlockOperationFactory.Invalid(resolver, inputs, "The matrix is not square.");
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
             return MathBlockValue.Scalar(function(inputs[0].AsMatrix()), type.Unit);
         },

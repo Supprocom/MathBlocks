@@ -2,15 +2,13 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockTransport
 {
-    /// <summary>Computes the <c>transport.weighted-wasserstein-1@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>transport.weighted-wasserstein-1@1</c> mathematical operation. A weight that is read and missing is refused with an exception.</summary>
     public static float WeightedWasserstein1(IReadOnlyList<float> leftLocations, IReadOnlyList<float> leftWeights, IReadOnlyList<float> rightLocations, IReadOnlyList<float> rightWeights)
     {
         ArgumentNullException.ThrowIfNull(leftLocations);
         ArgumentNullException.ThrowIfNull(leftWeights);
         ArgumentNullException.ThrowIfNull(rightLocations);
         ArgumentNullException.ThrowIfNull(rightWeights);
-        MathBlockGuard.RequireCount(leftWeights.Count, leftLocations.Count, nameof(leftWeights));
-        MathBlockGuard.RequireCount(rightWeights.Count, rightLocations.Count, nameof(rightWeights));
         var left = MathBlockCollectionPrimitives.SortedIndices(
             leftLocations,
             MathBlockCollectionPrimitives.CompareDoubleAscending);

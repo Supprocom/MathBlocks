@@ -87,31 +87,19 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_pearson([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_statistics_sort_copy([CudaReadOnly] float* values, int count, float* result, bool descending) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static float* mathblocks_stable_merge_sort(float* values, float* buffer, int count, bool descending) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_statistics_sorted_quantile([CudaReadOnly] float* sorted, int count, float probability) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_statistics_rank([CudaReadOnly] float* values, int count, float* result) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static bool mathblocks_statistics_moment_value([CudaReadOnly] float* values, int count, float order_value, bool central, float* value) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static bool mathblocks_statistics_kendall_value([CudaReadOnly] float* left_values, [CudaReadOnly] float* right_values, int count, float* scratch, int stride, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_statistics_shape_moment_value([CudaReadOnly] float* values, int count, bool kurtosis, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, int weight_count, bool variance, float* value) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static int mathblocks_statistics_pair_averages([CudaReadOnly] float* values, int count, float* averages) => throw new NotSupportedException();
 
     [CudaExternal]
     private static int mathblocks_statistics_pair_slopes([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float* slopes) => throw new NotSupportedException();
@@ -128,9 +116,6 @@ internal static unsafe class WindowModule
     [CudaExternal]
     private static bool mathblocks_sequence_variation_value([CudaReadOnly] float* values, int count, float order, bool absolute, float* value) => throw new NotSupportedException();
 
-    [CudaExternal]
-    private static bool mathblocks_sequence_recurrence_value([CudaReadOnly] float* values, int count, float threshold, float* value) => throw new NotSupportedException();
-
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sequence_sign_change_value([CudaReadOnly] float* values, int count, bool differenced) => throw new NotSupportedException();
 
@@ -144,9 +129,6 @@ internal static unsafe class WindowModule
     private static bool mathblocks_probability_ordered_entropy_value([CudaReadOnly] float* values, int count, float order, bool renyi, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static float mathblocks_quantile_values([CudaReadOnly] float* values, int count, float* sorted, float probability) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static bool mathblocks_vector_geometric_mean_value([CudaReadOnly] float* values, int count, float* logarithms, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
@@ -154,6 +136,18 @@ internal static unsafe class WindowModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_vector_rank_at([CudaReadOnly] float* values, int count, int position) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_exponential(float value) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_power(float value, float exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_leading_zeros(uint value) => throw new NotSupportedException();
+
+    [CudaExternal]
+    private static bool mathblocks_nonnegative_integer(float value, int* result) => throw new NotSupportedException();
 
     // Source inputs: the series first, then the scalar parameters.
     [CudaDevice]
@@ -220,20 +214,17 @@ internal static unsafe class WindowModule
         long count = width;
         switch (source)
         {
-            case 44:
-            case 47:
-            case 48:
-                return count;
             case 2:
-            case 3:
-            case 4:
-            case 8:
             case 21:
                 return count * 2;
+            case 4:
+                return 12;
+            case 30:
+                return 4;
             case 22:
                 return count * (count - 1);
             case 15:
-                return count * (count + 1);
+                return count;
             case 53:
             case 54:
                 return 118;
@@ -245,24 +236,6 @@ internal static unsafe class WindowModule
             default:
                 return 0;
         }
-    }
-
-    // One distance-correlation window (the masked forms' gathered values): MathBlockDistanceWindow, started on it.
-    [CudaDevice]
-    private static bool mathblocks_window_distance(
-        [CudaReadOnly] float* left_values,
-        [CudaReadOnly] float* right_values,
-        int count,
-        float* scratch,
-        float* value)
-    {
-        if (count <= 0)
-            return false;
-        long* totals = stackalloc long[8];
-        totals[0] = 0L;
-        return Supprocom.MathBlocks.MathBlockDistanceWindow.Row(
-            (float*)left_values, (float*)right_values, count - 1, count,
-            Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(count), totals, (uint*)scratch, value);
     }
 
     // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them.
@@ -292,123 +265,6 @@ internal static unsafe class WindowModule
                 boolean_result[end] = row_valid;
             else
                 result[end] = row_valid ? value : fill;
-        }
-    }
-
-    // Sifts values[root] down in the max-heap of the first end values.
-    [CudaDevice]
-    private static void mathblocks_window_heap_sift(float* values, int root, int end)
-    {
-        int child = 2 * root + 1;
-        while (child < end)
-        {
-            if (child + 1 < end && values[child + 1] > values[child])
-                child++;
-            if (!(values[child] > values[root]))
-                break;
-            float moved = values[root];
-            values[root] = values[child];
-            values[child] = moved;
-            root = child;
-            child = 2 * root + 1;
-        }
-    }
-
-    // Sorts count values ascending in place. The order of equal values (-0.0 and +0.0 among them) is not defined, which
-    // the rank counts below do not need: they only compare. Not used with a NaN.
-    [CudaDevice]
-    private static void mathblocks_window_heap_sort(float* values, int count)
-    {
-        for (int start = count / 2 - 1; start >= 0; start--)
-            mathblocks_window_heap_sift(values, start, count);
-        for (int end = count - 1; end > 0; end--)
-        {
-            float top = values[0];
-            values[0] = values[end];
-            values[end] = top;
-            mathblocks_window_heap_sift(values, 0, end);
-        }
-    }
-
-    // The average rank of value among the count sorted values: the same exact counts as mathblocks_statistics_rank_at,
-    // found by binary search (the values below it, the values not above it), and the same expression.
-    [CudaDevice]
-    private static float mathblocks_window_sorted_rank([CudaReadOnly] float* sorted, int count, float value)
-    {
-        int low = 0;
-        int high = count;
-        while (low < high)
-        {
-            int middle = low + (high - low) / 2;
-            if (sorted[middle] < value)
-                low = middle + 1;
-            else
-                high = middle;
-        }
-        int lower = low;
-        high = count;
-        while (low < high)
-        {
-            int middle = low + (high - low) / 2;
-            if (sorted[middle] > value)
-                high = middle;
-            else
-                low = middle + 1;
-        }
-        int equal = low - lower;
-        return lower + (equal + 1.0f) / 2.0f;
-    }
-
-    // The average ranks of a into scratch[0, count) and of b into scratch[count, 2 * count), the values of
-    // mathblocks_statistics_rank. With no NaN a sorted copy and a binary search give the same counts; the
-    // two ranks of a row are kept as twice their value (an integer below 2^31, exact) in the two halves of one
-    // 64-bit word while the second sorted copy is in the second half of the scratch. A NaN, or a count above 2^28,
-    // takes the counting loop.
-    [CudaDevice]
-    private static void mathblocks_window_ranks(
-        [CudaReadOnly] float* a,
-        [CudaReadOnly] float* b,
-        int count,
-        float* scratch)
-    {
-        float* left = scratch;
-        float* right = scratch + count;
-        bool fast = count <= 4095;
-        for (int index = 0; fast && index < count; index++)
-            if (float.IsNaN(a[index]) || float.IsNaN(b[index]))
-                fast = false;
-        if (!fast)
-        {
-            mathblocks_statistics_rank(a, count, left);
-            mathblocks_statistics_rank(b, count, right);
-            return;
-        }
-        for (int index = 0; index < count; index++)
-            right[index] = a[index];
-        mathblocks_window_heap_sort(right, count);
-        // Why the packing is exact: a rank is lower + (equal + 1.0) / 2.0 with both counts at most count, so it is a
-        // multiple of 0.5 below 2^23 and every operation of the expression is exact. Twice the rank is an integer
-        // of at most 2 * count, below 2^13 for the count bound of 4095 (above it the counting loop runs), so it fits
-        // 16 bits, and (float)twice * 0.5 gives back the same value. The top three bits of a word stay zero, so the
-        // word is never a NaN or infinity, and it is only copied, never computed on, until unpacked.
-        for (int index = 0; index < count; index++)
-        {
-            int twice = (int)(mathblocks_window_sorted_rank(right, count, a[index]) * 2.0f);
-            left[index] = BitConverter.Int32BitsToSingle(twice << 16);
-        }
-        for (int index = 0; index < count; index++)
-            right[index] = b[index];
-        mathblocks_window_heap_sort(right, count);
-        for (int index = 0; index < count; index++)
-        {
-            int twice = (int)(mathblocks_window_sorted_rank(right, count, b[index]) * 2.0f);
-            left[index] = BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(left[index]) | twice);
-        }
-        for (int index = 0; index < count; index++)
-        {
-            int packed = BitConverter.SingleToInt32Bits(left[index]);
-            right[index] = (float)(packed & 0xffff) * 0.5f;
-            left[index] = (float)((packed >> 16) & 0xffff) * 0.5f;
         }
     }
 
@@ -451,10 +307,165 @@ internal static unsafe class WindowModule
         return finite;
     }
 
+    // Whether a window walks this row: every row when there is no presence.
+    [CudaDevice]
+    private static bool mathblocks_window_includes([CudaReadOnly] int* present, int row)
+    {
+        return present == null || present[row] != 0;
+    }
+
+    // mathblocks_compensated_sum of the present values: an absent row adds 0, which leaves the sum as it is.
+    [CudaDevice]
+    private static float mathblocks_window_present_sum(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count)
+    {
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float value = mathblocks_window_includes(present, index) ? values[index] : 0.0f;
+            float next = sum + value;
+            correction += MathF.Abs(sum) >= MathF.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+        }
+        return sum + correction;
+    }
+
     // Evaluates the source on one window of count rows: a and b are the series windows (b is null for a single
     // series), flags is the Boolean series window of path.longest-true-run, and the parameters are the source's
     // scalar inputs. The validity rules are those of the source's dispatcher case. Returns whether the result is
     // valid; value holds the result.
+    // window.statistics.central-moment: the power is taken per window and value, by the multiplications of the integer
+    // power of the source, chosen once for the window.
+    [CudaDevice]
+    private static bool mathblocks_window_central_moment(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count,
+        int rows,
+        float order_value,
+        float* value)
+    {
+        int order = 0;
+        if (rows <= 0 || !mathblocks_nonnegative_integer(order_value, &order))
+            return false;
+        float mean = mathblocks_window_present_sum(values, present, count) / rows;
+        float sum = 0.0f;
+        if (order == 0)
+        {
+            for (int index = 0; index < count; index++)
+                sum += mathblocks_window_includes(present, index) ? 1.0f : 0.0f;
+        }
+        else if (order == 1)
+        {
+            for (int index = 0; index < count; index++)
+                sum += mathblocks_window_includes(present, index) ? values[index] - mean : 0.0f;
+        }
+        else if (order == 2)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                float change = values[index] - mean;
+                sum += mathblocks_window_includes(present, index) ? change * change : 0.0f;
+            }
+        }
+        else if (order == 3)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                float change = values[index] - mean;
+                sum += mathblocks_window_includes(present, index) ? change * (change * change) : 0.0f;
+            }
+        }
+        else if (order == 4)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                float change = values[index] - mean;
+                float square = change * change;
+                sum += mathblocks_window_includes(present, index) ? square * square : 0.0f;
+            }
+        }
+        else
+        {
+            for (int index = 0; index < count; index++)
+            {
+                if (!mathblocks_window_includes(present, index))
+                    continue;
+                float power_base = values[index] - mean;
+                float result = 1.0f;
+                for (int remaining = order; remaining != 0; remaining >>= 1)
+                {
+                    if ((remaining & 1) != 0)
+                        result *= power_base;
+                    if (remaining > 1)
+                        power_base *= power_base;
+                }
+                sum += result;
+            }
+        }
+        *value = sum / rows;
+        return float.IsFinite(*value);
+    }
+
+    // window.path.maximum-relative-decline: while the running maximum stays at one positive value, the largest decline
+    // of those rows is that of their smallest value, so there is one division per new maximum and one at the end. At a
+    // zero maximum 0 / 0 or +inf make the window invalid. It mirrors MathBlockWindowTermKernels.MaximumRelativeDecline.
+    [CudaDevice]
+    private static bool mathblocks_window_relative_decline(
+        [CudaReadOnly] float* values,
+        [CudaReadOnly] int* present,
+        int count,
+        float* value)
+    {
+        if (count <= 0)
+            return false;
+        int head = 0;
+        while (head < count && !mathblocks_window_includes(present, head))
+            head++;
+        if (head >= count)
+            return false;
+        float maximum = values[head];
+        float lowest = maximum;
+        float decline = 0.0f;
+        for (int index = head + 1; index < count; index++)
+        {
+            if (!mathblocks_window_includes(present, index))
+                continue;
+            float current = values[index];
+            if (current > maximum)
+            {
+                if (lowest < maximum && maximum > 0.0f)
+                {
+                    float candidate = (maximum - lowest) / maximum;
+                    if (candidate > decline)
+                        decline = candidate;
+                }
+                maximum = current;
+                lowest = current;
+                if (current == 0.0f)
+                    return false;
+            }
+            else
+            {
+                if (current < lowest)
+                    lowest = current;
+                if (maximum == 0.0f && (current == 0.0f || BitConverter.SingleToInt32Bits(maximum) >= 0))
+                    return false;
+            }
+        }
+        if (lowest < maximum && maximum > 0.0f)
+        {
+            float candidate = (maximum - lowest) / maximum;
+            if (candidate > decline)
+                decline = candidate;
+        }
+        *value = decline;
+        return float.IsFinite(decline);
+    }
+
     [CudaDevice]
     private static bool mathblocks_window_value(
         int source,
@@ -462,11 +473,11 @@ internal static unsafe class WindowModule
         [CudaReadOnly] float* b,
         [CudaReadOnly] CudaInt32* flags,
         int count,
+        [CudaReadOnly] int* present,
+        int rows,
         [CudaReadOnly] MathBlockSlot* first_parameter,
         [CudaReadOnly] MathBlockSlot* second_parameter,
         float* scratch,
-        float* strided_scratch,
-        int scratch_stride,
         float* value)
     {
         switch (source)
@@ -480,20 +491,7 @@ internal static unsafe class WindowModule
                 break;
             }
             case 1:
-            case 16:
-                return mathblocks_statistics_moment_value(a, count, first_parameter->scalar_value, source == 1, value);
-            case 2:
-                return mathblocks_window_distance(a, b, count, scratch, value);
-            case 3:
-                if (count <= 0 || scratch == null)
-                    return false;
-                mathblocks_statistics_sort_copy(a, count, scratch, false);
-                *value =
-                    mathblocks_statistics_sorted_quantile(scratch, count, 0.75f) -
-                    mathblocks_statistics_sorted_quantile(scratch, count, 0.25f);
-                break;
-            case 4:
-                return mathblocks_statistics_kendall_value(a, b, count, strided_scratch, scratch_stride, value);
+                return mathblocks_window_central_moment(a, present, count, rows, first_parameter->scalar_value, value);
             case 5:
             case 6:
             case 7:
@@ -525,20 +523,6 @@ internal static unsafe class WindowModule
                 }
                 break;
             }
-            case 8:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                float* sorted = scratch;
-                float* deviations = scratch + count;
-                mathblocks_statistics_sort_copy(a, count, sorted, false);
-                float median = mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
-                for (int index = 0; index < count; index++)
-                    deviations[index] = MathF.Abs(a[index] - median);
-                mathblocks_statistics_sort_copy(deviations, count, sorted, false);
-                *value = mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
-                break;
-            }
             case 11:
             case 12:
                 return mathblocks_statistics_shape_moment_value(a, count, source == 11, value);
@@ -557,27 +541,9 @@ internal static unsafe class WindowModule
                 *value = mathblocks_statistics_variance(a, count, source == 20);
                 break;
             }
-            case 15:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                int average_count = mathblocks_statistics_pair_averages(a, count, scratch);
-                *value = mathblocks_window_scratch_median(scratch, average_count);
-                break;
-            }
             case 17:
                 *value = mathblocks_root_mean_square(a, count);
                 break;
-            case 21:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                float* left_ranks = scratch;
-                float* right_ranks = scratch + count;
-                mathblocks_window_ranks(a, b, count, scratch);
-                *value = mathblocks_statistics_pearson(left_ranks, right_ranks, count);
-                break;
-            }
             case 22:
             {
                 int slope_count = mathblocks_statistics_pair_slopes(a, b, count, scratch);
@@ -593,14 +559,11 @@ internal static unsafe class WindowModule
                 *value = mathblocks_sequence_longest_run_value(flags, count);
                 return true;
             case 26:
+                return mathblocks_sequence_decline_value(a, count, false, value);
             case 27:
-                return mathblocks_sequence_decline_value(a, count, source == 27, value);
-            case 28:
-                return mathblocks_sequence_variation_value(a, count, first_parameter->scalar_value, false, value);
+                return mathblocks_window_relative_decline(a, present, count, value);
             case 29:
                 return mathblocks_sequence_variation_value(a, count, 2.0f, false, value);
-            case 30:
-                return mathblocks_sequence_recurrence_value(a, count, first_parameter->scalar_value, value);
             case 31:
                 return mathblocks_sequence_variation_value(a, count, 1.0f, true, value);
             case 32:
@@ -614,36 +577,6 @@ internal static unsafe class WindowModule
                     first_parameter->scalar_value,
                     second_parameter->boolean_value != 0);
                 return true;
-            case 35:
-            case 36:
-            case 37:
-            case 38:
-            case 39:
-                if (!mathblocks_probability_distribution(a, count))
-                    return false;
-                if (source == 35)
-                {
-                    *value = mathblocks_probability_entropy(a, count);
-                }
-                else if (source == 39)
-                {
-                    // 0.693147182f (0x3f317218) equals mathblocks_natural_logarithm(2.0f) bit for bit.
-                    *value = mathblocks_probability_entropy(a, count) / 0.693147182f;
-                }
-                else if (source == 38)
-                {
-                    *value = 1.0f - mathblocks_compensated_product_sum(a, a, count);
-                }
-                else if (!mathblocks_probability_ordered_entropy_value(
-                             a,
-                             count,
-                             first_parameter->scalar_value,
-                             source == 36,
-                             value))
-                {
-                    return false;
-                }
-                break;
             case 40:
             case 41:
             {
@@ -664,23 +597,12 @@ internal static unsafe class WindowModule
                 *value = selected;
                 return true;
             }
-            case 44:
-                return mathblocks_vector_geometric_mean_value(a, count, scratch, value);
             case 45:
                 *value = mathblocks_compensated_absolute_sum(a, count);
                 break;
             case 46:
                 *value = mathblocks_l2_norm(a, count);
                 break;
-            case 47:
-            case 48:
-            {
-                float probability = source == 47 ? 0.5f : first_parameter->scalar_value;
-                if (count <= 0 || scratch == null || probability < 0.0f || probability > 1.0f)
-                    return false;
-                *value = mathblocks_quantile_values(a, count, scratch, probability);
-                break;
-            }
             case 49:
             case 50:
                 return mathblocks_vector_arg_extreme_value(a, count, source == 49, value);
@@ -905,9 +827,7 @@ internal static unsafe class WindowModule
             chunk--;
         if (chunk < lowest)
             return 0.0f;
-        int bit = 31;
-        while (((value[chunk] >> bit) & 1L) == 0L)
-            bit--;
+        int bit = 31 - mathblocks_leading_zeros((uint)value[chunk]);
         int most = -352 + 32 * chunk + bit;
         int least = most - 23 < -149 ? -149 : most - 23;
         int count = most - least + 1;
@@ -1181,7 +1101,8 @@ internal static unsafe class WindowModule
     // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 47 median, 48 quantile). A block
     // takes the window ends in groups: the group's values (its rows and the width - 1 before them) are sorted once by all its
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
-    // MathBlockOrderStatistic, the core CoreCLR runs too).
+    // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
+    // values enter the set.
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
@@ -1354,6 +1275,8 @@ internal static unsafe class WindowModule
         int block,
         int blocks,
         bool rolling,
+        int* present,
+        int missing,
         MathBlockSlot* output)
     {
         int kind = source == 3 ? 1 : (source == 8 ? 2 : 0);
@@ -1395,25 +1318,44 @@ internal static unsafe class WindowModule
             int* counts = (int*)(words + (size + 63) / 64);
             int* cursor = counts + Supprocom.MathBlocks.MathBlockRankSet.CountLength(size);
             Supprocom.MathBlocks.MathBlockRankSet.Clear(words, counts, size);
+            // A masked form's set holds the present values only, so members changes from row to row; without a presence
+            // series every value is present.
+            int start = (int)first;
+            int members = 0;
             for (int position = begin; position < begin + width - 1; position++)
-                Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[position]);
+            {
+                if (present == null || present[start + position] != 0)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[position]);
+                    members++;
+                }
+            }
+            // The cursors are placed at the thread's first computed row and follow every change of the set from then on.
+            bool started = false;
             for (int index = begin; index < stop; index++)
             {
-                Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[index + width - 1]);
+                bool here = present == null || present[start + index + width - 1] != 0;
+                if (here)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[index + width - 1]);
+                    members++;
+                    if (started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index + width - 1], 1);
+                }
                 long row = first + offset + index;
                 bool computed = false;
                 float value = 0.0f;
                 // A probability outside [0, 1] places no member.
-                if (computable)
+                if (computable && Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing))
                 {
-                    if (index == begin)
-                        Supprocom.MathBlocks.MathBlockOrderStatistic.Start(kind, words, counts, size, width, probability, cursor);
-                    else
-                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index + width - 1], 1);
+                    if (!started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Start(
+                            kind, words, counts, size, members, probability, cursor);
+                    started = true;
                     value = first_maximum
-                        ? Supprocom.MathBlocks.MathBlockOrderStatistic.FirstMaximum(words, counts, size, sorted, width)
+                        ? Supprocom.MathBlocks.MathBlockOrderStatistic.FirstMaximum(words, counts, size, sorted, members)
                         : Supprocom.MathBlocks.MathBlockOrderStatistic.Value(
-                            kind, words, counts, size, sorted, width, probability, cursor);
+                            kind, words, counts, size, sorted, members, probability, cursor);
                     computed = float.IsFinite(value);
                 }
                 if (rolling)
@@ -1426,9 +1368,13 @@ internal static unsafe class WindowModule
                     boolean_result[row] = computed;
                 else
                     result[row] = computed ? value : fill;
-                Supprocom.MathBlocks.MathBlockRankSet.Remove(words, counts, size, rank[index]);
-                if (computable)
-                    Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index], -1);
+                if (present == null || present[start + index] != 0)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Remove(words, counts, size, rank[index]);
+                    members--;
+                    if (started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index], -1);
+                }
             }
             if (!rolling)
                 mathblocks_window_clear_owned(x, (int)first + width - 1 + begin, (int)first + width - 1 + stop, output);
@@ -1501,7 +1447,497 @@ internal static unsafe class WindowModule
             0,
             1,
             true,
+            null,
+            0,
             output);
+    }
+
+    // The sources whose per-value work (a logarithm or a power) depends only on the value: raw moment (16), power
+    // variation (28), the Shannon (35), Renyi (36), Tsallis (37) and binary Shannon (39) entropies and the geometric
+    // mean (44). The block computes each value's term once into its scratch and the rows add the stored terms in the
+    // order of the source. A value outside the source's domain gets a NaN term, which makes its rows invalid.
+    [CudaDevice]
+    private static bool mathblocks_window_has_terms(int source)
+    {
+        return source == 16 || source == 28 || (source >= 35 && source <= 39) || source == 44;
+    }
+
+    // An absent row's term is 0. The term of power variation is the change from the previous present row, looked for in
+    // the width - 1 rows before: a row with none there is the first present row of every window that holds it.
+    [CudaDevice]
+    private static float mathblocks_window_term(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] int* present,
+        int width,
+        int row,
+        float order)
+    {
+        if (!mathblocks_window_includes(present, row))
+            return 0.0f;
+        float current = a[row];
+        if (source == 16)
+            return mathblocks_power(current, order);
+        if (source == 28)
+        {
+            int previous = row - 1;
+            while (previous >= 0 && previous > row - width && !mathblocks_window_includes(present, previous))
+                previous--;
+            if (previous < 0 || !mathblocks_window_includes(present, previous))
+                return 0.0f;
+            return mathblocks_power(MathF.Abs(current - a[previous]), order);
+        }
+        if (source == 44)
+        {
+            float logarithm = mathblocks_natural_logarithm(current);
+            return float.IsFinite(logarithm) ? logarithm : BitConverter.Int32BitsToSingle(0x7fc00000);
+        }
+        if (current < 0.0f)
+            return BitConverter.Int32BitsToSingle(0x7fc00000);
+        if (source == 38)
+            return current * current;
+        if (source == 35 || source == 39 || order == 1.0f)
+            return current > 0.0f ? current * mathblocks_natural_logarithm(current) : 0.0f;
+        return mathblocks_power(current, order);
+    }
+
+    // The rows of the block's share of a term source, in tiles that fit the block's scratch: all threads of the block
+    // write the terms of the tile's rows and of the width - 1 rows before them, then take the tile's rows.
+    [CudaDevice]
+    private static void mathblocks_window_term_rows(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] int* present,
+        int count,
+        int width,
+        int missing,
+        float order,
+        int thread,
+        int threads,
+        float* block_scratch,
+        int capacity,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        MathBlockSlot* output)
+    {
+        int lanes = (int)Cuda.BlockDim.X;
+        int lane = thread % lanes;
+        int block = thread / lanes;
+        int blocks = threads / lanes;
+        long chunk = ((long)count + blocks - 1) / blocks;
+        long first_row = block * chunk;
+        if (first_row >= count)
+            return;
+        long last_row = count - first_row < chunk ? count : first_row + chunk;
+        long tile = (long)lanes * capacity - (width - 1);
+        float* terms = block_scratch + block * lanes * capacity;
+        bool order_valid = true;
+        if (source == 16)
+        {
+            int whole = 0;
+            order_valid = mathblocks_nonnegative_integer(order, &whole);
+            order = (float)whole;
+        }
+        else if (source == 28 || source == 36 || source == 37)
+        {
+            order_valid = order > 0.0f;
+        }
+        bool finite = true;
+        for (long start_row = first_row; start_row < last_row; start_row += tile)
+        {
+            int tile_first = (int)start_row;
+            int tile_end = (int)(last_row - start_row < tile ? last_row : start_row + tile);
+            int low = tile_first - width + 1 < 0 ? 0 : tile_first - width + 1;
+            if (order_valid)
+                for (int row = low + lane; row < tile_end; row += lanes)
+                    terms[row - low] = mathblocks_window_term(source, a, present, width, row, order);
+            Cuda.SyncThreads();
+            for (int end = tile_first + lane; end < tile_end; end += lanes)
+            {
+                bool row_valid = false;
+                float value = 0.0f;
+                if (end >= width - 1 && order_valid)
+                {
+                    int start = end - width + 1;
+                    float* window = terms + (start - low);
+                    int* held = present == null ? null : present + start;
+                    int rows = width;
+                    if (held != null)
+                    {
+                        rows = 0;
+                        for (int index = 0; index < width; index++)
+                            rows += held[index] != 0 ? 1 : 0;
+                    }
+                    bool distribution = source >= 35 && source <= 39;
+                    if (mathblocks_window_includes(present, end) && width - rows <= missing &&
+                        (!distribution || MathF.Abs(mathblocks_window_present_sum(a + start, held, width) - 1.0f) <= 1e-5f))
+                    {
+                        if (source == 44)
+                        {
+                            value = mathblocks_exponential(mathblocks_compensated_sum(window, width) / rows);
+                        }
+                        else if (source == 38)
+                        {
+                            value = 1.0f - mathblocks_compensated_sum(window, width);
+                        }
+                        else if (source == 35 || source == 39 || ((source == 36 || source == 37) && order == 1.0f))
+                        {
+                            for (int index = 0; index < width; index++)
+                                value -= window[index];
+                            if (source == 39)
+                                value = value / 0.693147182f;
+                        }
+                        else
+                        {
+                            // Power variation adds the changes between the present rows of the window: the term of
+                            // the first of them reaches outside it.
+                            int first_term = 0;
+                            if (source == 28)
+                            {
+                                while (!mathblocks_window_includes(held, first_term))
+                                    first_term++;
+                                first_term++;
+                            }
+                            float sum = 0.0f;
+                            for (int index = first_term; index < width; index++)
+                                sum += window[index];
+                            if (source == 16)
+                                value = sum / rows;
+                            else if (source == 28)
+                                value = sum;
+                            else if (source == 36)
+                                value = mathblocks_natural_logarithm(sum) / (1.0f - order);
+                            else
+                                value = (1.0f - sum) / (order - 1.0f);
+                        }
+                        row_valid = float.IsFinite(value);
+                    }
+                }
+                finite = finite && float.IsFinite(a[end]);
+                if (sibling)
+                    boolean_result[end] = row_valid;
+                else
+                    result[end] = row_valid ? value : fill;
+            }
+            Cuda.SyncThreads();
+        }
+        if (!finite)
+            Cuda.AtomicExchange(ref output->valid, 0);
+    }
+
+    // The pairs that row t adds and row t - width takes away: window.statistics.kendall-tau-b (source 4: concordant minus
+    // discordant, then the ties in x and in y) and window.path.recurrence-rate (source 30:
+    // the pairs within the radius). Rows before first are not there yet.
+    [CudaDevice]
+    private static void mathblocks_window_pair_change(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        int width,
+        float radius,
+        int first,
+        int row,
+        int* change,
+        int* left_ties,
+        int* right_ties)
+    {
+        int sum = 0;
+        int ties_a = 0;
+        int ties_b = 0;
+        int added = row - first < width - 1 ? row - first : width - 1;
+        int leaving = row - width;
+        int removed = leaving >= first ? width - 1 : 0;
+        if (source == 30)
+        {
+            float x = a[row];
+            for (int distance = 1; distance <= added; distance++)
+                sum += MathF.Abs(x - a[row - distance]) <= radius ? 1 : 0;
+            if (removed > 0)
+            {
+                float old = a[leaving];
+                for (int distance = 1; distance <= removed; distance++)
+                    sum -= MathF.Abs(old - a[leaving + distance]) <= radius ? 1 : 0;
+            }
+        }
+        else
+        {
+            float x = a[row];
+            float y = b[row];
+            for (int distance = 1; distance <= added; distance++)
+            {
+                float other_x = a[row - distance];
+                float other_y = b[row - distance];
+                sum += ((x > other_x ? 1 : 0) - (x < other_x ? 1 : 0)) * ((y > other_y ? 1 : 0) - (y < other_y ? 1 : 0));
+                ties_a += x == other_x ? 1 : 0;
+                ties_b += y == other_y ? 1 : 0;
+            }
+            if (removed > 0)
+            {
+                float old_x = a[leaving];
+                float old_y = b[leaving];
+                for (int distance = 1; distance <= removed; distance++)
+                {
+                    float other_x = a[leaving + distance];
+                    float other_y = b[leaving + distance];
+                    sum -= ((old_x > other_x ? 1 : 0) - (old_x < other_x ? 1 : 0)) * ((old_y > other_y ? 1 : 0) - (old_y < other_y ? 1 : 0));
+                    ties_a -= old_x == other_x ? 1 : 0;
+                    ties_b -= old_y == other_y ? 1 : 0;
+                }
+            }
+        }
+        *change = sum;
+        *left_ties = ties_a;
+        *right_ties = ties_b;
+    }
+
+    // Each block owns one run of consecutive rows and takes it in tiles of one row per thread. The threads find their rows' changes
+    // of the counts at once, a scan through the block's shared scratch (2 * counters 64-bit numbers per thread) makes them the changes
+    // since the tile's start, and each thread adds that to the counts it holds. The run starts width - 1 rows before its first
+    // written row, with no row taking pairs away until the window is full, so no window is counted from scratch.
+    [CudaDevice]
+    private static void mathblocks_window_pair_count_rows(
+        int source,
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        int count,
+        int width,
+        float radius,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        float* shared_scratch,
+        int thread,
+        int threads,
+        MathBlockSlot* output)
+    {
+        int lanes = (int)Cuda.BlockDim.X;
+        int lane = thread % lanes;
+        int block = thread / lanes;
+        int blocks = threads / lanes;
+        long rows_per_block = ((long)count + blocks - 1) / blocks;
+        long first_row = block * rows_per_block;
+        if (first_row >= count)
+            return;
+        long last_row = count - first_row < rows_per_block ? count : first_row + rows_per_block;
+        int begin = (int)first_row - (width - 1);
+        if (begin < 0)
+            begin = 0;
+        int counters = source == 30 ? 1 : 3;
+        long* shared = (long*)shared_scratch;
+        long total = 0;
+        long total_a = 0;
+        long total_b = 0;
+        long pairs = (long)width * (width - 1) / 2;
+        bool finite = true;
+        for (int tile = begin; tile < (int)last_row; tile += lanes)
+        {
+            int row = tile + lane;
+            int change = 0;
+            int change_a = 0;
+            int change_b = 0;
+            if (row < (int)last_row)
+                mathblocks_window_pair_change(source, a, b, width, radius, begin, row, &change, &change_a, &change_b);
+            long* from = shared;
+            long* to = shared + counters * lanes;
+            from[lane] = change;
+            if (counters == 3)
+            {
+                from[lanes + lane] = change_a;
+                from[2 * lanes + lane] = change_b;
+            }
+            Cuda.SyncThreads();
+            for (int offset = 1; offset < lanes; offset *= 2)
+            {
+                for (int counter = 0; counter < counters; counter++)
+                {
+                    long sum = from[counter * lanes + lane];
+                    if (lane >= offset)
+                        sum += from[counter * lanes + lane - offset];
+                    to[counter * lanes + lane] = sum;
+                }
+                Cuda.SyncThreads();
+                long* swap = from;
+                from = to;
+                to = swap;
+            }
+            long here = total + from[lane];
+            long here_a = 0;
+            long here_b = 0;
+            total += from[lanes - 1];
+            if (counters == 3)
+            {
+                here_a = total_a + from[lanes + lane];
+                here_b = total_b + from[2 * lanes + lane];
+                total_a += from[2 * lanes - 1];
+                total_b += from[3 * lanes - 1];
+            }
+            // The next tile writes the scratch these totals were read from.
+            Cuda.SyncThreads();
+            if (row < (int)first_row || row >= (int)last_row)
+                continue;
+            finite = finite && float.IsFinite(a[row]) && (b == null || float.IsFinite(b[row]));
+            bool computed = false;
+            float value = 0.0f;
+            if (row >= width - 1)
+            {
+                if (source == 30)
+                {
+                    computed = radius >= 0.0f;
+                    value = (float)(width + 2 * here) / (float)((long)width * width);
+                }
+                else
+                {
+                    value = (float)here / mathblocks_square_root((float)(pairs - here_b) * (float)(pairs - here_a));
+                    computed = float.IsFinite(value);
+                }
+            }
+            if (sibling)
+                boolean_result[row] = computed;
+            else
+                result[row] = computed ? value : fill;
+        }
+        if (!finite)
+            Cuda.AtomicExchange(ref output->valid, 0);
+    }
+
+    // The rows first_row .. last_row - 1 of window.statistics.spearman-correlation (source 21). The window's members keep twice
+    // their average ranks, 2 * less + equal + 1, in a ring of width slots per series (row i in slot i % width; slot s of this
+    // thread is at ranks[s * stride], the y ranks after the x ranks). A new row changes each member's rank by the comparisons with
+    // it and with the row it replaces, counts its own, and the same pass sums the products of the centred ranks in whole numbers.
+    [CudaDevice]
+    private static void mathblocks_window_spearman_rows(
+        [CudaReadOnly] float* a,
+        [CudaReadOnly] float* b,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        float* ranks,
+        int stride)
+    {
+        float* x_ranks = ranks;
+        float* y_ranks = ranks + width * stride;
+        int begin = first_row - (width - 1);
+        if (begin < 0)
+            begin = 0;
+        int slot = begin % width;
+        for (int row = begin; row < last_row; row++)
+        {
+            float x = a[row];
+            float y = b[row];
+            int leaving = row - width;
+            bool full = leaving >= begin;
+            float old_x = full ? a[leaving] : 0.0f;
+            float old_y = full ? b[leaving] : 0.0f;
+            int members = row - begin < width - 1 ? row - begin : width - 1;
+            int x_less = 0;
+            int y_less = 0;
+            int x_equal = 0;
+            int y_equal = 0;
+            long xy = 0;
+            long xx = 0;
+            long yy = 0;
+            int other = slot - members;
+            if (other < 0)
+                other += width;
+            for (int index = row - members; index < row; index++)
+            {
+                float member_x = a[index];
+                float member_y = b[index];
+                int x_change = (x < member_x ? 2 : 0) + (x == member_x ? 1 : 0);
+                int y_change = (y < member_y ? 2 : 0) + (y == member_y ? 1 : 0);
+                if (full)
+                {
+                    x_change -= (old_x < member_x ? 2 : 0) + (old_x == member_x ? 1 : 0);
+                    y_change -= (old_y < member_y ? 2 : 0) + (old_y == member_y ? 1 : 0);
+                }
+                int x_rank = (int)x_ranks[other * stride] + x_change;
+                int y_rank = (int)y_ranks[other * stride] + y_change;
+                x_ranks[other * stride] = x_rank;
+                y_ranks[other * stride] = y_rank;
+                x_less += member_x < x ? 1 : 0;
+                y_less += member_y < y ? 1 : 0;
+                x_equal += member_x == x ? 1 : 0;
+                y_equal += member_y == y ? 1 : 0;
+                long x_centred = x_rank - (width + 1);
+                long y_centred = y_rank - (width + 1);
+                xy += x_centred * y_centred;
+                xx += x_centred * x_centred;
+                yy += y_centred * y_centred;
+                other = other + 1 == width ? 0 : other + 1;
+            }
+            // The row's own rank: it is equal to itself.
+            int x_own = 2 * x_less + x_equal + 2;
+            int y_own = 2 * y_less + y_equal + 2;
+            x_ranks[slot * stride] = x_own;
+            y_ranks[slot * stride] = y_own;
+            slot = slot + 1 == width ? 0 : slot + 1;
+            if (row < first_row)
+                continue;
+            bool computed = false;
+            float value = 0.0f;
+            if (row >= width - 1)
+            {
+                long x_centred = x_own - (width + 1);
+                long y_centred = y_own - (width + 1);
+                float covariance = (float)(xy + x_centred * y_centred) * 0.25f / width;
+                float left_variance = (float)(xx + x_centred * x_centred) * 0.25f / width;
+                float right_variance = (float)(yy + y_centred * y_centred) * 0.25f / width;
+                value = covariance / (mathblocks_square_root(left_variance) * mathblocks_square_root(right_variance));
+                computed = float.IsFinite(value);
+            }
+            if (sibling)
+                boolean_result[row] = computed;
+            else
+                result[row] = computed ? value : fill;
+        }
+    }
+
+    // The rows first_row .. last_row - 1 of window.statistics.pseudomedian from a sorted copy of the window that slides
+    // with the rows.
+    [CudaDevice]
+    private static void mathblocks_window_pseudomedian_rows(
+        [CudaReadOnly] float* x,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        float* sorted)
+    {
+        int row = first_row;
+        for (; row < last_row && row < width - 1; row++)
+        {
+            if (sibling)
+                boolean_result[row] = false;
+            else
+                result[row] = fill;
+        }
+        if (row >= last_row)
+            return;
+        int start = row - width + 1;
+        for (int index = 0; index < width - 1; index++)
+            Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, index, x[start + index]);
+        Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, width - 1, x[row]);
+        for (; row < last_row; row++)
+        {
+            float value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(sorted, width);
+            bool computed = float.IsFinite(value);
+            if (sibling)
+                boolean_result[row] = computed;
+            else
+                result[row] = computed ? value : fill;
+            if (row + 1 < last_row)
+                Supprocom.MathBlocks.MathBlockPseudomedian.Slide(sorted, width, x[row + 1 - width], x[row + 1]);
+        }
     }
 
     // Thread 0 writes the output header; the other threads only write rows.
@@ -1629,6 +2065,10 @@ internal static unsafe class WindowModule
     private static long mathblocks_window_masked_scratch_count(int index, int width)
     {
         int source = mathblocks_window_masked_source(index);
+        if (mathblocks_window_has_terms(source))
+            return width;
+        if (source == 1 || source == 27)
+            return 0;
         long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
         long int_slots = source == 25 ? 2 : 1;
         return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
@@ -1725,14 +2165,20 @@ internal static unsafe class WindowModule
             valid = false;
         if (!mathblocks_result_fits(output, count))
             valid = false;
-        bool order = !masked && mathblocks_window_is_order(source);
+        bool order = mathblocks_window_is_order(source);
+        bool terms = mathblocks_window_has_terms(source);
+        // Central moment and maximum relative decline walk each window; their masked forms pass the presence and gather
+        // nothing.
+        bool walks = masked && (source == 1 || source == 27);
         long required = 0;
         if (valid)
-            required = masked
-                ? mathblocks_window_masked_scratch_count(masked_index, width)
-                : (order
-                    ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
-                    : mathblocks_window_scratch_count(source, width));
+            required = order
+                ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
+                : (terms
+                    ? width
+                    : (masked
+                        ? mathblocks_window_masked_scratch_count(masked_index, width)
+                        : mathblocks_window_scratch_count(source, width)));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
             valid = false;
@@ -1754,8 +2200,9 @@ internal static unsafe class WindowModule
         float* result = (float*)output->data_pointer;
         CudaInt32* boolean_result = (CudaInt32*)output->data_pointer;
         float* scratch = (float*)output->scratch_pointer + thread * (int)capacity;
-        float* strided_scratch = masked ? scratch : ((float*)output->scratch_pointer + thread);
-        int scratch_stride = masked ? 1 : threads;
+        // Spearman's rows lay each thread's ranks out with a stride.
+        float* strided_scratch = (float*)output->scratch_pointer + thread;
+        int scratch_stride = threads;
         int base_count = masked ? (int)mathblocks_window_scratch_count(source, width) : 0;
         int float_series = source == 25 ? 0 : series;
         float* gathered_first = scratch + base_count;
@@ -1809,6 +2256,48 @@ internal static unsafe class WindowModule
                 block,
                 threads / lanes,
                 false,
+                present,
+                missing,
+                output);
+            return;
+        }
+        if (!masked && (source == 4 || source == 30))
+        {
+            mathblocks_window_pair_count_rows(
+                source,
+                a,
+                b,
+                count,
+                width,
+                source == 30 ? first_parameter->scalar_value : 0.0f,
+                fill,
+                sibling,
+                result,
+                boolean_result,
+                (float*)output->scratch_pointer + (thread - thread % (int)Cuda.BlockDim.X) * (int)capacity,
+                thread,
+                threads,
+                output);
+            return;
+        }
+        if (terms)
+        {
+            mathblocks_window_term_rows(
+                source,
+                a,
+                present,
+                count,
+                width,
+                missing,
+                first_parameter == null ? 0.0f : first_parameter->scalar_value,
+                thread,
+                threads,
+                (float*)output->scratch_pointer,
+                (int)capacity,
+                fill,
+                sibling,
+                result,
+                boolean_result,
                 output);
             return;
         }
@@ -1826,7 +2315,7 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && source >= 53)
+        if (!masked && (source == 21 || source == 15 || source >= 53))
         {
             // These sources slide a state over consecutive rows, so each thread owns one block of rows.
             long rows_per_thread = ((long)count + threads - 1) / threads;
@@ -1834,16 +2323,48 @@ internal static unsafe class WindowModule
             if (first_row >= count)
                 return;
             long last_row = count - first_row < rows_per_thread ? count : first_row + rows_per_thread;
-            mathblocks_window_accurate_rows(
-                source,
-                a,
-                width,
-                (int)first_row,
-                (int)last_row,
-                fill,
-                sibling,
-                result,
-                boolean_result);
+            if (source == 21)
+            {
+                mathblocks_window_spearman_rows(
+                    a,
+                    b,
+                    width,
+                    (int)first_row,
+                    (int)last_row,
+                    fill,
+                    sibling,
+                    result,
+                    boolean_result,
+                    strided_scratch,
+                    scratch_stride);
+                mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
+            }
+            else if (source == 15)
+            {
+                mathblocks_window_pseudomedian_rows(
+                    a,
+                    width,
+                    (int)first_row,
+                    (int)last_row,
+                    fill,
+                    sibling,
+                    result,
+                    boolean_result,
+                    scratch);
+            }
+            else
+            {
+                mathblocks_window_accurate_rows(
+                    source,
+                    a,
+                    width,
+                    (int)first_row,
+                    (int)last_row,
+                    fill,
+                    sibling,
+                    result,
+                    boolean_result);
+            }
             mathblocks_window_clear_owned(a, (int)first_row, (int)last_row, output);
             return;
         }
@@ -1855,15 +2376,27 @@ internal static unsafe class WindowModule
             if (end >= width - 1)
             {
                 int start = end - width + 1;
-                int window_count = masked
-                    ? Supprocom.MathBlocks.MathBlockMaskedGather.Row(present, end, width, missing, offsets)
-                    : width;
+                int window_count = width;
+                int rows = width;
+                if (walks)
+                {
+                    rows = 0;
+                    for (int index = start; index <= end; index++)
+                        rows += present[index] != 0 ? 1 : 0;
+                    if (present[end] == 0 || width - rows > missing)
+                        window_count = -1;
+                }
+                else if (masked)
+                {
+                    window_count = Supprocom.MathBlocks.MathBlockMaskedGather.Row(present, end, width, missing, offsets);
+                    rows = window_count;
+                }
                 if (window_count >= 0)
                 {
                     float* window_a = a + start;
                     float* window_b = b == null ? a : b + start;
                     CudaInt32* window_flags = flags + start;
-                    if (masked)
+                    if (masked && !walks)
                     {
                         if (source == 25)
                         {
@@ -1887,11 +2420,11 @@ internal static unsafe class WindowModule
                         window_b,
                         window_flags,
                         window_count,
+                        walks ? present + start : null,
+                        rows,
                         first_parameter,
                         second_parameter,
                         scratch,
-                        strided_scratch,
-                        scratch_stride,
                         &value);
                     if (masked && row_valid)
                         value = Supprocom.MathBlocks.MathBlockMaskedGather.Result(maps_index, value, offsets, window_count);

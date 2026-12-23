@@ -13,13 +13,14 @@ public sealed class MatrixSolveV1BlockTests
     [Trait("Category", "Performance")]
     public void WarmLatencyIsWithinItsBar() => MathBlockFeatureContractAssertions.VerifyWarmLatency("matrix.solve@1");
 
-    /// <summary>Verifies that a matrix that is not square is refused.</summary>
+    /// <summary>Verifies that the function reads the leading square of a matrix with more columns than rows.</summary>
     [Fact]
-    public void AMatrixThatIsNotSquareIsRefused()
+    public void AWideMatrixIsReadAsItsLeadingSquare()
     {
         var matrix = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
 
-        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out _));
+        Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f], out var solution));
+        Assert.Equal(new[] { 1f, 2f }, solution);
     }
 
     /// <summary>Verifies that a tall matrix is refused before working memory is reserved.</summary>
@@ -36,12 +37,13 @@ public sealed class MatrixSolveV1BlockTests
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1 << 20);
     }
 
-    /// <summary>Verifies that a right side with more entries than the matrix has rows is refused.</summary>
+    /// <summary>Verifies that entries of a right side beyond the number of rows are not read.</summary>
     [Fact]
-    public void ARightSideThatIsTooLongIsRefused()
+    public void TheExtraEntriesOfALongerRightSideAreNotRead()
     {
         var matrix = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
 
-        _ = Assert.ThrowsAny<ArgumentException>(() => MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out _));
+        Assert.True(MathBlockLinearAlgebra.TrySolve(matrix, [1f, 2f, 3f], out var solution));
+        Assert.Equal(new[] { 1f, 2f }, solution);
     }
 }

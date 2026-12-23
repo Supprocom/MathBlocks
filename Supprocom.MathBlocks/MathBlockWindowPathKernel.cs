@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.path.maximum-decline, maximum-relative-decline, turning-point-count, zero-crossing-count,
+// The kernel of window.path.maximum-decline, turning-point-count, zero-crossing-count,
 // total-variation and quadratic-variation: each window goes through the same span helper as the block. A count
 // becomes the float result by the same int to float conversion the block's definition applies.
 internal sealed class MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form form) : MathBlockWindowSliceKernel
@@ -8,7 +8,6 @@ internal sealed class MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form f
     internal enum Form
     {
         MaximumDecline,
-        MaximumRelativeDecline,
         TurningPointCount,
         ZeroCrossingCount,
         TotalVariation,
@@ -18,7 +17,6 @@ internal sealed class MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form f
     protected override float Evaluate(ReadOnlySpan<float> window) => form switch
     {
         Form.MaximumDecline => MathBlockPath.MaximumDeclineSpan(window),
-        Form.MaximumRelativeDecline => MathBlockPath.MaximumRelativeDeclineSpan(window),
         Form.TurningPointCount => MathBlockPath.TurningPointCountSpan(window),
         Form.ZeroCrossingCount => MathBlockPath.ZeroCrossingCountSpan(window),
         Form.TotalVariation => TotalVariationSpan(window),

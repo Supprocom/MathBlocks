@@ -1,23 +1,32 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.pseudomedian: the median of the w * (w + 1) / 2 Walsh averages (v[i] + v[j]) / 2f
-// over 0 <= i <= j < w, sorted with the same stable merge sort as MathBlockAdvanced.Pseudomedian without per-row allocations.
-internal sealed class MathBlockWindowPseudomedianKernel : MathBlockWindowSliceKernel
+// The kernel of window.statistics.pseudomedian: the window is kept sorted while it slides, and MathBlockPseudomedian finds
+// the median of the pair averages from it by counting, the same core as the device.
+internal sealed unsafe class MathBlockWindowPseudomedianKernel : MathBlockWindowKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> window)
+    internal override void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
     {
-        var count = checked((int)((long)window.Length * (window.Length + 1L) / 2L));
-        var averages = MathBlockWindowScratch.Pairs(count)[..count];
-        var work = MathBlockWindowScratch.PairWork(count)[..count];
-        var position = 0;
-        for (var left = 0; left < window.Length; left++)
+        var series = inputs[0].AsVector().Span;
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var sorted = MathBlockWindowScratch.Sorted(width);
+        for (var index = 0; index < width; index++)
+            sorted[index] = series[index] + 0.0f;
+        sorted.Sort();
+        fixed (float* window = sorted)
         {
-            var leftValue = window[left];
-            for (var right = left; right < window.Length; right++)
-                averages[position++] = (leftValue + window[right]) / 2f;
+            for (var end = width - 1; end < count; end++)
+            {
+                if (end >= width)
+                    MathBlockPseudomedian.Slide(window, width, series[end - width], series[end]);
+                MathBlockWindowSliceKernel.StoreRow(end, MathBlockPseudomedian.Value(window, width), fill, values, valid);
+            }
         }
-
-        MathBlockCollectionPrimitives.StableMergeSort(averages, work, MathBlockCollectionPrimitives.CompareDoubleAscending);
-        return MathBlockVectorMath.QuantileOfSorted(averages, 0.5f);
     }
 }

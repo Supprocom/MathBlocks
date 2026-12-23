@@ -125,6 +125,17 @@ internal static class MathBlockWindowMaskedTestSupport
                     (valid[end], values[end]) = (true, value);
                 continue;
             }
+            // window.statistics.pseudomedian is an approximation: the unmasked form on the present values alone is its reference.
+            if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
+            {
+                MathBlockValue[] alone = [.. inputs, MathBlockValue.Scalar(offsets.Count)];
+                if (!MathBlockWindowTestSupport.Validity(source).Evaluate(alone).AsBooleanVector()[offsets.Count - 1])
+                    continue;
+                valid[end] = true;
+                values[end] = MathBlockWindowTestSupport.Form(source)
+                    .Evaluate([.. alone, MathBlockValue.Scalar(0f, inputs[0].Type.Unit)]).AsVector()[offsets.Count - 1];
+                continue;
+            }
             var result = operation.Evaluate(inputs);
             if (!result.IsValid)
                 continue;

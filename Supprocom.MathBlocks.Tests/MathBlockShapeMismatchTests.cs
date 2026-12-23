@@ -71,68 +71,120 @@ public sealed class MathBlockShapeMismatchTests
             _ = Assert.Throws<ArgumentNullException>(call);
     }
 
-    /// <summary>Verifies that the public functions refuse shapes that do not fit.</summary>
+    /// <summary>Verifies that the public functions refuse the shapes that 0.7.4 refused.</summary>
     [Fact]
     public void ThePublicFunctionsRefuseShapesThatDoNotFit()
     {
-        var wide = new MathBlockMatrix(2, 3, new float[6]);
+        var wide = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
+        var tall = new MathBlockMatrix(3, 2, new float[6]);
         var square = new MathBlockMatrix(2, 2, new float[4]);
+        float[] one = [1f];
+        float[] two = [1f, 2f];
         float[] three = [1f, 2f, 3f];
+        var edge = new MathBlockGraph(2, [new(0, 1, 1f)]);
         Action[] calls =
         [
             () => MathBlockLinearAlgebra.Multiply(wide, wide),
-            () => MathBlockLinearAlgebra.Multiply(square, three),
+            () => MathBlockLinearAlgebra.Multiply(square, one),
             () => MathBlockLinearAlgebra.Add(wide, square),
             () => MathBlockLinearAlgebra.Subtract(wide, square),
             () => MathBlockLinearAlgebra.HadamardProduct(wide, square),
-            () => MathBlockLinearAlgebra.Trace(wide),
-            () => MathBlockLinearAlgebra.Determinant(wide),
-            () => MathBlockLinearAlgebra.SymmetricEigenvalues(wide),
+            () => MathBlockLinearAlgebra.Trace(tall),
+            () => MathBlockLinearAlgebra.Determinant(tall),
+            () => MathBlockLinearAlgebra.SymmetricEigenvalues(tall),
             () => MathBlockAdvanced.MatrixCommutator(wide, wide),
             () => MathBlockAdvanced.MatrixExponential(wide),
-            () => MathBlockAdvanced.MatrixPower(wide, 0),
+            () => MathBlockAdvanced.MatrixPower(wide, 2),
             () => MathBlockAdvanced.PerronVector(wide, 1),
             () => MathBlockAdvanced.PerronValue(wide, 1),
-            () => MathBlockAdvanced.PrincipalMinors(wide),
+            () => MathBlockAdvanced.PrincipalMinors(tall),
             () => MathBlockAdvanced.SchurComplement(wide, 1),
             () => MathBlockAdvanced.StationaryDistribution(wide, 1),
             () => MathBlockAdvanced.EntropyProduction(wide, three),
-            () => MathBlockAdvanced.EntropyProduction(square, three),
+            () => MathBlockAdvanced.EntropyProduction(square, one),
             () => MathBlockAdvanced.MinPlusMultiply(wide, wide),
             () => MathBlockAdvanced.MaxPlusMultiply(wide, wide),
-            () => MathBlockStructure.AppendRow(square, three),
+            () => MathBlockStructure.AppendRow(square, one),
             () => MathBlockStructure.DirectedGraphFromAdjacency(wide),
-            () => MathBlockTransport.MinimumAssignment(wide),
-            () => MathBlockTransport.AssignmentCost(square, three),
+            () => MathBlockTransport.MinimumAssignment(tall),
+            () => MathBlockTransport.AssignmentCost(square, [0f]),
             () => MathBlockTransport.CouplingCost(wide, square),
-            () => MathBlockLinearAlgebra.TrySolve(wide, [1f, 2f], out _),
-            () => MathBlockLinearAlgebra.TryInverse(wide, out _),
-            () => MathBlockTransport.SinkhornCoupling(square, three, [0.5f, 0.5f], 1f, 1),
-            () => MathBlockTransport.SinkhornCoupling(square, [0.5f, 0.5f], three, 1f, 1),
-            () => MathBlockVectorMath.Add(three, [1f]),
-            () => MathBlockStatistics.PearsonCorrelation([1f], three),
-            () => MathBlockStatistics.SpearmanCorrelation([1f], three),
-            () => MathBlockStatistics.DistanceCorrelation([1f], three),
-            () => MathBlockStatistics.PopulationCovariance([1f], three),
-            () => MathBlockStatistics.SampleCovariance([1f], three),
-            () => MathBlockStatistics.LinearSlope([1f], three),
-            () => MathBlockStatistics.LinearIntercept([1f], three),
-            () => MathBlockStatistics.LinearRSquared([1f], three),
-            () => MathBlockStatistics.TheilSenSlope([1f], three),
-            () => MathBlockStatistics.WeightedPopulationVariance([1f], three),
-            () => MathBlockAdvanced.ChoquetIntegral([1f], three),
-            () => MathBlockAdvanced.McShaneExtension([1f], three, [1f], 1f),
-            () => MathBlockAdvanced.WhitneyExtension([1f], three, [1f], 1f),
-            () => MathBlockTransport.OrderedEarthMoverDistance([1f], three),
-            () => MathBlockTransport.WeightedWasserstein1([1f], three, [1f], [1f]),
-            () => MathBlockTransport.WeightedWasserstein1([1f], [1f], [1f], three),
-            () => MathBlockGraphMath.HodgeResidualNorm(new MathBlockGraph(2, []), three),
-            () => MathBlockGraphMath.Conductance(new MathBlockGraph(2, []), [true])
+            () => MathBlockLinearAlgebra.TrySolve(tall, three, out _),
+            () => MathBlockLinearAlgebra.TrySolve(square, one, out _),
+            () => MathBlockLinearAlgebra.TryInverse(tall, out _),
+            () => MathBlockTransport.SinkhornCoupling(square, one, two, 1f, 1),
+            () => MathBlockTransport.SinkhornCoupling(square, two, one, 1f, 1),
+            () => MathBlockVectorMath.Add(three, one),
+            () => MathBlockStatistics.PearsonCorrelation(three, two),
+            () => MathBlockStatistics.SpearmanCorrelation(three, two),
+            () => MathBlockStatistics.DistanceCorrelation(three, two),
+            () => MathBlockStatistics.DistanceCorrelation(one, three),
+            () => MathBlockStatistics.PopulationCovariance(three, two),
+            () => MathBlockStatistics.SampleCovariance(three, two),
+            () => MathBlockStatistics.LinearSlope(three, two),
+            () => MathBlockStatistics.LinearIntercept(three, two),
+            () => MathBlockStatistics.LinearRSquared(three, two),
+            () => MathBlockStatistics.TheilSenSlope(three, two),
+            () => MathBlockStatistics.WeightedPopulationVariance(three, two),
+            () => MathBlockAdvanced.ChoquetIntegral(two, two),
+            () => MathBlockAdvanced.McShaneExtension(two, one, one, 1f),
+            () => MathBlockAdvanced.WhitneyExtension(two, one, one, 1f),
+            () => MathBlockTransport.OrderedEarthMoverDistance(three, one),
+            () => MathBlockTransport.WeightedWasserstein1(two, one, one, two),
+            () => MathBlockTransport.WeightedWasserstein1(one, two, two, one),
+            () => MathBlockGraphMath.HodgeResidualNorm(edge, one),
+            () => MathBlockGraphMath.Conductance(edge, [true])
         ];
 
-        foreach (var call in calls)
-            _ = Assert.ThrowsAny<ArgumentException>(call);
+        // The exception is that of the guard, of the bounds check that refuses, or of the graph the entries name.
+        for (var index = 0; index < calls.Length; index++)
+        {
+            var refusal = Record.Exception(calls[index]);
+            Assert.True(refusal is ArgumentException or IndexOutOfRangeException or InvalidDataException, $"call {index}: {refusal?.GetType().Name ?? "no exception"}");
+        }
     }
+
+    /// <summary>Verifies that the public functions return for the shapes that 0.7.4 returned for.</summary>
+    [Fact]
+    public void ThePublicFunctionsAcceptWhatTheEarlierReleaseAccepted()
+    {
+        var wide = new MathBlockMatrix(2, 3, [1f, 0f, 5f, 0f, 1f, 5f]);
+        var square = new MathBlockMatrix(2, 2, [1f, 0f, 0f, 1f]);
+        float[] one = [1f];
+        float[] two = [1f, 2f];
+        float[] three = [1f, 2f, 9f];
+
+        Assert.Equal(new[] { 1f, 2f }, MathBlockLinearAlgebra.Multiply(square, three));
+        Assert.Equal(2f, MathBlockLinearAlgebra.Trace(wide));
+        Assert.True(MathBlockLinearAlgebra.TrySolve(wide, three, out var solution));
+        Assert.Equal(two, solution);
+        Assert.Equal(3, MathBlockStructure.AppendRow(square, three).Rows);
+        Assert.Equal(square.ToArray(), MathBlockAdvanced.MatrixPower(wide, 0).ToArray());
+
+        // A longer second argument: its mean, and in a correlation its variance, is that of all of it.
+        Assert.Equal(0.25f, MathBlockStatistics.PopulationCovariance(two, three));
+        Assert.Equal(0.5f, MathBlockStatistics.SampleCovariance(two, three));
+        Assert.Equal(1f, MathBlockStatistics.LinearSlope(two, three));
+        Assert.Equal(2.5f, MathBlockStatistics.LinearIntercept(two, three));
+        Assert.Equal(0.140488f, MathBlockStatistics.PearsonCorrelation(two, three), 5);
+        Assert.Equal(1f, MathBlockStatistics.TheilSenSlope(two, three));
+        Assert.True(float.IsNaN(MathBlockStatistics.TheilSenSlope([float.NaN, 1f], [])));
+
+        Assert.Equal(0f, MathBlockTransport.OrderedEarthMoverDistance(one, three));
+        Assert.Equal(1f, MathBlockTransport.WeightedWasserstein1(two, one, [3f], [0.5f]));
+        Assert.Equal(1f, MathBlockAdvanced.ChoquetIntegral(one, [0f, 1f, 9f]));
+        Assert.Equal(one, MathBlockAdvanced.McShaneExtension(one, three, one, 1f));
+        Assert.Equal(one, MathBlockAdvanced.WhitneyExtension(one, three, one, 1f));
+        Assert.Equal(0f, MathBlockGraphMath.HodgeResidualNorm(new MathBlockGraph(2, []), three));
+    }
+
+    /// <summary>Verifies that an operation refuses a longer argument that its public function accepts.</summary>
+    [Fact]
+    public void AnOperationRefusesALongerCapacity() =>
+        Assert.False(Evaluate(
+            "capacity.choquet-integral@1",
+            MathBlockValue.Vector([1f, 2f]),
+            MathBlockValue.Vector([0f, 0.4f, 0.6f, 1f, 9f])).IsValid);
 
     /// <summary>Verifies that the extra values of a longer second argument are ignored.</summary>
     [Fact]

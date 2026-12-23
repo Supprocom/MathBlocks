@@ -9,7 +9,6 @@ public static partial class MathBlockAdvanced
         ArgumentNullException.ThrowIfNull(locations);
         ArgumentNullException.ThrowIfNull(queries);
         ArgumentNullException.ThrowIfNull(values);
-        MathBlockGuard.RequireCount(values.Count, locations.Count, nameof(values));
         var result = new float[queries.Count];
         for (var query = 0; query < queries.Count; query++)
         {

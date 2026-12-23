@@ -3,14 +3,14 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
-    /// <summary>Computes the <c>matrix.solve@1</c> mathematical operation. A matrix that is not square, or a right side whose length is not the number of rows, is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>matrix.solve@1</c> mathematical operation. A matrix with fewer columns than rows, or a right side shorter than the number of rows, is an <see cref="ArgumentException"/>.</summary>
     public static bool TrySolve(MathBlockMatrix matrix, IReadOnlyList<float> right, out float[] solution)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         ArgumentNullException.ThrowIfNull(right);
         var size = matrix.Rows;
-        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
-        MathBlockGuard.RequireCount(right.Count, size, nameof(right));
+        MathBlockGuard.RequireNotTall(matrix, nameof(matrix));
+        MathBlockGuard.RequireAtLeast(right.Count, size, nameof(right));
         var augmented = new float[size * (size + 1)];
         for (var row = 0; row < size; row++)
         {

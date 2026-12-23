@@ -36,10 +36,20 @@ internal static class WindowCudaBlockCatalog
     private const int Pseudomedian = 15;
     private const int SampleCovariance = 18;
     private const int SpearmanCorrelation = 21;
+    private const int RecurrenceRate = 30;
     private const int TheilSenSlope = 22;
     private const int WeightedMean = 23;
     private const int WeightedPopulationVariance = 24;
     private const int LongestTrueRun = 25;
+    private const int CentralMoment = 1;
+    private const int MaximumRelativeDecline = 27;
+    private const int GiniImpurity = 38;
+    private const int RawMoment = 16;
+    private const int PowerVariation = 28;
+    private const int ShannonEntropy = 35;
+    private const int RenyiEntropy = 36;
+    private const int TsallisEntropy = 37;
+    private const int BinaryShannonEntropy = 39;
     private const int GeometricMean = 44;
     private const int Median = 47;
     private const int Quantile = 48;
@@ -198,9 +208,11 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, quantile): a share of its block's sorted group (OrderScratch). Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the pair values and a
-    // merge buffer of equal size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact
+    // median, quantile): a share of its block's sorted group (OrderScratch). The sources over the block's terms (raw moment,
+    // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
+    // Otherwise for one window: the logarithms
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window (pseudomedian), or the pair values
+    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -208,10 +220,14 @@ internal static class WindowCudaBlockCatalog
     // The same for blocks of blockSize threads, which only the order-statistic sources' shares depend on.
     internal static long BlockScratchDoubles(int source, long width, int blockSize) => source switch
     {
+        _ when IsOrderStatistic(UnmaskedSource(source)) => OrderScratch(width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
-        _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
-        _ => GatheredScratchDoubles(source, width)
+        RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
+        _ => SourceScratch(source, width)
     };
+
+    // The window source a masked form (59 + its masked index) evaluates; an unmasked source itself.
+    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
@@ -236,13 +252,16 @@ internal static class WindowCudaBlockCatalog
         return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
     }
 
-    // Scratch values one thread needs to evaluate one window on its own, as the masked forms do on their gathered slots.
-    private static long GatheredScratchDoubles(int source, long width) => source switch
+    // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
+    private static long SourceScratch(int source, long width) => source switch
     {
-        GeometricMean or Median or Quantile => width,
-        DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        GeometricMean => width,
+        DistanceCorrelation or SpearmanCorrelation => width * 2,
+        // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
+        KendallTauB => 12,
+        RecurrenceRate => 4,
         TheilSenSlope => width * (width - 1),
-        Pseudomedian => width * (width + 1),
+        Pseudomedian => width,
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
         AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
             => 2 * ExactAccumulatorScratch,
@@ -261,9 +280,15 @@ internal static class WindowCudaBlockCatalog
     internal static long MaskedScratchDoubles(int maskedIndex, long width)
     {
         var source = MaskedSources[maskedIndex];
+        // The term sources keep a term per row instead of a gather; central moment and maximum relative decline walk the window.
+        if (source is GeometricMean or RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or
+            GiniImpurity or BinaryShannonEntropy)
+            return width;
+        if (source is CentralMoment or MaximumRelativeDecline)
+            return 0;
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        return GatheredScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
+        return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
     }
 
     private static int[] CreateMaskedSourceNumbers()
@@ -325,11 +350,17 @@ internal static class WindowCudaBlockCatalog
     // of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
     {
+        if (IsOrderStatistic(UnmaskedSource(source)))
+            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
         if (source >= FirstMaskedSource)
             return 1;
-        if (IsOrderStatistic(source))
-            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
-        if (source != DistanceCorrelation && source < AccurateSum)
+        // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
+        if (source is KendallTauB or RecurrenceRate)
+            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
+        if (source is SpearmanCorrelation)
+            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
+        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
@@ -338,9 +369,9 @@ internal static class WindowCudaBlockCatalog
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 
-    // Theil-Sen and the pseudomedian need w^2 scratch per thread, so their plan needs the width itself rather
+    // Theil-Sen needs w^2 scratch per thread, so its plan needs the width itself rather
     // than the series length as a bound.
-    internal static bool RequiresPlanTimeWidth(int source) => source is Pseudomedian or TheilSenSlope;
+    internal static bool RequiresPlanTimeWidth(int source) => source is TheilSenSlope;
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

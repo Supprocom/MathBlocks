@@ -113,15 +113,15 @@ public sealed class MathBlockStableSortTests
     public void CUDAWindowPlanRejectsWidthsAboveTheScratchLimitWithAClearMessage()
     {
         var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
-        var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.pseudomedian");
+        var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.theil-sen-slope");
         var sample = operation.RegressionCases[0].Inputs.ToArray();
         MathBlockProgram Build(int width)
         {
             var builder = new MathBlockProgramBuilder(MathBlockWindowTestSupport.Windowed);
-            var nodes = sample.Select((input, index) => index == 1
+            var nodes = sample.Select((input, index) => index == 2
                 ? builder.Constant(MathBlockValue.Scalar(width, input.Type.Unit))
                 : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, 3_000) : input.Type)).ToArray();
-            return builder.Output("result", builder.Apply("window.statistics.pseudomedian", 1, nodes)).Build();
+            return builder.Output("result", builder.Apply("window.statistics.theil-sen-slope", 1, nodes)).Build();
         }
 
         void Plan(int width)
@@ -139,10 +139,10 @@ public sealed class MathBlockStableSortTests
             }
         }
 
-        Plan(2_047);
-        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(2_048));
+        Plan(2_048);
+        var rejected = Assert.Throws<InvalidOperationException>(() => Plan(2_049));
         Assert.Equal(
-            "window.statistics.pseudomedian@1: CUDA supports widths of at most 2,047 for this operation (scratch byte count); got 2,048.",
+            "window.statistics.theil-sen-slope@1: CUDA supports widths of at most 2,048 for this operation (scratch byte count); got 2,049.",
             rejected.Message);
     }
 

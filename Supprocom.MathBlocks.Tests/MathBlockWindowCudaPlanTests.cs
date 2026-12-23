@@ -54,25 +54,27 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w(w + 1), MAD, Spearman and distance correlation 2w (whose threads take blocks of max(2w, 32) rows), the
-    /// order statistics and geometric mean w, every other source none. The median and quantile threads each take a
-    /// block of max(2w, 32) rows, so their grid is smaller.
+    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w, distance correlation, MAD and Spearman 2w, the
+    /// order statistics and geometric mean w, Kendall tau-b a constant 12, every other source none. The order statistics
+    /// share a block's group of rows; distance correlation, pseudomedian, median, quantile, Spearman and Kendall threads take more than
+    /// one row, so their grid is smaller.
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 266_993_664)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 638_976)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 139_264)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
     [InlineData("vector.quantile", 1_000, 17, 8_704)]
     [InlineData("vector.median", 302_893, 96, 638_976)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
-    [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
+    [InlineData("statistics.pseudomedian", 6, 1, 512)]
     [InlineData("vector.sum", 302_893, 96, 0)]
-    [InlineData("statistics.kendall-tau-b", 302_893, 96, 232_685_568)]
+    [InlineData("statistics.kendall-tau-b", 302_893, 96, 3_637_248)]
+    [InlineData("path.recurrence-rate", 302_893, 96, 1_212_416)]
     public void WindowCUDAPlanSizesEachThreadsScratchFromThePlannedWidth(
         string source,
         int count,
@@ -93,6 +95,33 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(MathBlockValueKind.BooleanVector, siblingPlan.OutputType.Kind);
         Assert.Equal(count, siblingPlan.OutputRows);
     }
+
+    /// <summary>
+    /// Verifies the plan and the kernel give the pair counts the same scratch per thread: two buffers of 64-bit numbers, three
+    /// counts for Kendall tau-b (48 bytes) and one for the recurrence rate (16 bytes).
+    /// </summary>
+    [Theory]
+    [InlineData("statistics.kendall-tau-b", 4, 48)]
+    [InlineData("path.recurrence-rate", 30, 16)]
+    public void ThePairCountPlanAndKernelGiveEachThreadTheSameScratch(string source, int number, int bytesPerThread)
+    {
+        // 128 rows at width 17 are one block of 128 threads.
+        var series = CreateSourceInputs(source, 128, 17, 11);
+        var plan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1")
+            .PlanCUDA(FormInputs(series, 17, FillFor(source, series)));
+        var kernel = File.ReadAllText(Path.Combine(
+            Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"))
+            .ReplaceLineEndings("\n");
+        var rule = kernel.IndexOf("static long mathblocks_window_scratch_count(", StringComparison.Ordinal);
+        var label = $"case {number}:\n                return ";
+        var start = kernel.IndexOf(label, rule, StringComparison.Ordinal) + label.Length;
+        var values = int.Parse(kernel[start..kernel.IndexOf(';', start)], System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(128 * bytesPerThread, plan.ScratchBytes);
+        Assert.Equal(bytesPerThread, values * sizeof(float));
+    }
+
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
     /// Verifies the window-accurate plans give each thread one exact accumulator (59 words) for the sum and mean

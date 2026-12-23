@@ -5,7 +5,9 @@ namespace Supprocom.MathBlocks;
 // The CPU rows of the order-statistic windows (window.vector.median and quantile, window.statistics.interquartile-range and
 // median-absolute-deviation, sequence.rolling-median and rolling-quantile). The window ends are taken in groups: a group's
 // values (its rows and the width - 1 before them) are sorted once by (value, position), and the window slides over the group as
-// a set of ranks (MathBlockRankSet). The device does the same with the same core (MathBlockOrderStatistic).
+// a set of ranks (MathBlockRankSet). The device does the same with the same core (MathBlockOrderStatistic). The masked forms
+// (window-masked.*) are the same rows with a presence series: only present values enter the set, so the number of members
+// changes from row to row and the order statistics are taken over it. Without a presence series every value is present.
 internal static unsafe class MathBlockOrderRows
 {
     private const int FewestGroupRows = 4096;
@@ -33,12 +35,29 @@ internal static unsafe class MathBlockOrderRows
     {
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         if (count >= width)
-            Run(kind, series[..count], width, probability, false, fill, values, valid, width - 1);
+            Run(kind, series[..count], default, width, 0, probability, false, fill, values, valid, width - 1);
+    }
+
+    // The same rows of a masked form: a row is computed when its last slot is present and at most maxMissing slots of its
+    // window are absent (MathBlockMaskedGather.IsAdmissible), over the present values.
+    internal static void MaskedWindow(
+        int kind,
+        ReadOnlySpan<float> series,
+        ReadOnlySpan<int> presence,
+        int width,
+        int maxMissing,
+        float probability,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        Run(kind, series, presence, width, maxMissing, probability, false, fill, values, valid, width - 1);
     }
 
     // sequence.rolling-quantile: output[start] is the quantile of values[start .. start + width - 1].
     internal static void Rolling(ReadOnlySpan<float> series, int width, float probability, Span<float> output) =>
-        Run(MathBlockOrderStatistic.Quantile, series, width, probability, true, 0.0f, output, default, 0);
+        Run(MathBlockOrderStatistic.Quantile, series, default, width, 0, probability, true, 0.0f, output, default, 0);
 
     // The window that ends at end is written to values[end - width + 1 + offset]. rolling: the maximum (probability 1) of equal
     // values is the first of them, and a value that is not finite is written as it is; offset is then 0 and fill unused.
@@ -46,7 +65,9 @@ internal static unsafe class MathBlockOrderRows
     private static void Run(
         int kind,
         ReadOnlySpan<float> series,
+        ReadOnlySpan<int> presence,
         int width,
+        int maxMissing,
         float probability,
         bool rolling,
         float fill,
@@ -71,24 +92,45 @@ internal static unsafe class MathBlockOrderRows
         fixed (float* sorted = sortedBuffer)
         fixed (ulong* word = wordBuffer)
         fixed (int* countsPointer = countBuffer)
+        fixed (int* present = presence)
         {
             for (var first = 0; first < rows; first += groupRows)
             {
                 var size = Math.Min(groupRows, rows - first) + width - 1;
                 Sort(series.Slice(first, size), keyBuffer, spareBuffer, histogramBuffer, rank, sorted);
                 MathBlockRankSet.Clear(word, countsPointer, size);
+                var members = 0;
                 for (var position = 0; position < width - 1; position++)
-                    MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
+                {
+                    if (present == null || present[first + position] != 0)
+                    {
+                        MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
+                        members++;
+                    }
+                }
+                // The cursors are placed at the group's first computed row and follow every change of the set from then on.
+                var started = false;
                 for (var position = width - 1; position < size; position++)
                 {
-                    MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
-                    if (position == width - 1)
-                        MathBlockOrderStatistic.Start(kind, word, countsPointer, size, width, probability, cursor);
-                    else
-                        MathBlockOrderStatistic.Track(cursor, rank[position], 1);
-                    var result = firstMaximum
-                        ? MathBlockOrderStatistic.FirstMaximum(word, countsPointer, size, sorted, width)
-                        : MathBlockOrderStatistic.Value(kind, word, countsPointer, size, sorted, width, probability, cursor);
+                    var here = present == null || present[first + position] != 0;
+                    if (here)
+                    {
+                        MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
+                        members++;
+                        if (started)
+                            MathBlockOrderStatistic.Track(cursor, rank[position], 1);
+                    }
+                    var computed = MathBlockMaskedGather.IsAdmissible(here, width, members, maxMissing);
+                    var result = fill;
+                    if (computed)
+                    {
+                        if (!started)
+                            MathBlockOrderStatistic.Start(kind, word, countsPointer, size, members, probability, cursor);
+                        started = true;
+                        result = firstMaximum
+                            ? MathBlockOrderStatistic.FirstMaximum(word, countsPointer, size, sorted, members)
+                            : MathBlockOrderStatistic.Value(kind, word, countsPointer, size, sorted, members, probability, cursor);
+                    }
                     var row = first + position - (width - 1) + offset;
                     if (rolling)
                     {
@@ -96,14 +138,19 @@ internal static unsafe class MathBlockOrderRows
                     }
                     else
                     {
-                        var finite = float.IsFinite(result);
+                        var finite = computed && float.IsFinite(result);
                         if (!values.IsEmpty)
                             values[row] = finite ? result : fill;
                         if (!valid.IsEmpty)
                             valid[row] = finite;
                     }
-                    MathBlockRankSet.Remove(word, countsPointer, size, rank[position - width + 1]);
-                    MathBlockOrderStatistic.Track(cursor, rank[position - width + 1], -1);
+                    if (present == null || present[first + position - width + 1] != 0)
+                    {
+                        MathBlockRankSet.Remove(word, countsPointer, size, rank[position - width + 1]);
+                        members--;
+                        if (started)
+                            MathBlockOrderStatistic.Track(cursor, rank[position - width + 1], -1);
+                    }
                 }
             }
         }

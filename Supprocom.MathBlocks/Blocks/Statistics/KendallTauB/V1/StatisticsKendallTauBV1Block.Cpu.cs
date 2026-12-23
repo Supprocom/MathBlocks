@@ -15,25 +15,7 @@ public static partial class MathBlockStatistics
             return Math.NaN;
 
         if (MathBlockSpans.TryGet(left, out var leftSpan) && MathBlockSpans.TryGet(right, out var rightSpan))
-        {
-            if (count <= 24)
-                return KendallTauBSmallSpan(leftSpan, rightSpan[..count]);
-            return count <= MaximumStackElements
-                ? KendallTauBSpan(
-                    leftSpan,
-                    rightSpan[..count],
-                    stackalloc int[count],
-                    stackalloc int[count],
-                    stackalloc float[count],
-                    stackalloc float[count])
-                : KendallTauBSpan(
-                    leftSpan,
-                    rightSpan[..count],
-                    new int[count],
-                    new int[count],
-                    new float[count],
-                    new float[count]);
-        }
+            return KendallTauBOfLength(leftSpan, rightSpan[..count]);
 
         var leftCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
         var rightCopy = count <= MaximumStackElements ? stackalloc float[count] : new float[count];
@@ -43,63 +25,20 @@ public static partial class MathBlockStatistics
             rightCopy[index] = right[index];
         }
 
-        if (count <= 24)
-            return KendallTauBSmallSpan(leftCopy, rightCopy);
-        return count <= MaximumStackElements
-            ? KendallTauBSpan(
-                leftCopy,
-                rightCopy,
-                stackalloc int[count],
-                stackalloc int[count],
-                stackalloc float[count],
-                stackalloc float[count])
-            : KendallTauBSpan(
-                leftCopy,
-                rightCopy,
-                new int[count],
-                new int[count],
-                new float[count],
-                new float[count]);
+        return KendallTauBOfLength(leftCopy, rightCopy);
     }
 
-    internal static float KendallTauBSmallSpan(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    // The working arrays of Knight's algorithm, on the stack up to MaximumStackElements.
+    private static float KendallTauBOfLength(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var count = left.Length;
-        if (count <= MathBlockSampleSizes.Single)
-            return Math.NaN;
-        long concordant = 0;
-        long discordant = 0;
-        long leftTies = 0;
-        long rightTies = 0;
-        for (var first = 0; first < count - 1; first++)
-        {
-            var xFirst = left[first];
-            var yFirst = right[first];
-            for (var second = first + 1; second < count; second++)
-            {
-                var xSecond = left[second];
-                var ySecond = right[second];
-                if (xFirst == xSecond)
-                {
-                    if (yFirst != ySecond)
-                        leftTies++;
-                }
-                else if (yFirst == ySecond)
-                {
-                    rightTies++;
-                }
-                else if ((xFirst < xSecond) == (yFirst < ySecond))
-                {
-                    concordant++;
-                }
-                else
-                {
-                    discordant++;
-                }
-            }
-        }
-
-        return (concordant - discordant) / Math.Sqrt((float)(concordant + discordant + leftTies) * (concordant + discordant + rightTies));
+        return KendallTauBSpan(
+            left,
+            right,
+            count <= MaximumStackElements ? stackalloc int[count] : new int[count],
+            count <= MaximumStackElements ? stackalloc int[count] : new int[count],
+            count <= MaximumStackElements ? stackalloc float[count] : new float[count],
+            count <= MaximumStackElements ? stackalloc float[count] : new float[count]);
     }
 
     // Knight (1966) O(n log n) exact Kendall tau-b: orders pairs ascending by (left, right), counts exact 64-bit

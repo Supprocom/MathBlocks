@@ -2,15 +2,27 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockStatistics
 {
-    /// <summary>Computes the <c>statistics.population-covariance@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>statistics.population-covariance@1</c> mathematical operation. A second argument shorter than the first is an <see cref="ArgumentException"/>. A longer one is accepted; its mean is taken over all of it.</summary>
     public static float PopulationCovariance(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
         var leftSpan = MathBlockSpans.AsSpan(left);
         var rightSpan = MathBlockSpans.AsSpanSecond(right);
-        return PopulationCovarianceSpan(leftSpan, rightSpan);
+        return rightSpan.Length == leftSpan.Length ? PopulationCovarianceSpan(leftSpan, rightSpan) : LongerSecondCovariance(leftSpan, rightSpan, 1f, 1f);
+    }
+
+    // The covariance over the first argument's length where the second is longer. The second mean is that of the whole
+    // second argument, as in 0.7.4. Only the public functions come here: a window's two sides have one length.
+    internal static float LongerSecondCovariance(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan, float leftScale, float rightScale)
+    {
+        var leftMean = MathBlockSquareScale.ScaledSum(leftSpan, leftScale) / leftSpan.Length;
+        var rightMean = MathBlockSquareScale.ScaledSum(rightSpan, rightScale) / rightSpan.Length;
+        var sum = 0f;
+        for (var index = 0; index < leftSpan.Length; index++)
+            sum += (leftSpan[index] * leftScale - leftMean) * (rightSpan[index] * rightScale - rightMean);
+        return sum / leftSpan.Length;
     }
 
     internal static float PopulationCovarianceSpan(ReadOnlySpan<float> leftSpan, ReadOnlySpan<float> rightSpan) =>

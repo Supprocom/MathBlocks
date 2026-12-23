@@ -3,12 +3,11 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockAdvanced
 {
-    /// <summary>Computes the <c>tropical.max-plus-multiply@1</c> mathematical operation. Unequal inner dimensions are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>tropical.max-plus-multiply@1</c> mathematical operation. A right matrix with fewer rows than the left one has columns is refused with an exception.</summary>
     public static MathBlockMatrix MaxPlusMultiply(MathBlockMatrix left, MathBlockMatrix right)
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireInnerDimensions(left, right, nameof(right));
         var result = MathBlockCollectionPrimitives.Repeat(
             Math.NegativeInfinity,
             left.Rows * right.Columns);
