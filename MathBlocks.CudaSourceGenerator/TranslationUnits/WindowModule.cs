@@ -105,9 +105,6 @@ internal static unsafe class WindowModule
     private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, int weight_count, bool variance, float* value) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static int mathblocks_statistics_pair_averages([CudaReadOnly] float* values, int count, float* averages) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static int mathblocks_statistics_pair_slopes([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float* slopes) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -239,7 +236,7 @@ internal static unsafe class WindowModule
             case 22:
                 return count * (count - 1);
             case 15:
-                return count * (count + 1);
+                return count;
             case 53:
             case 54:
                 return 118;
@@ -566,8 +563,9 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0 || scratch == null)
                     return false;
-                int average_count = mathblocks_statistics_pair_averages(a, count, scratch);
-                *value = mathblocks_window_scratch_median(scratch, average_count);
+                for (int index = 0; index < count; index++)
+                    Supprocom.MathBlocks.MathBlockPseudomedian.Insert(scratch, index, a[index]);
+                *value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(scratch, count);
                 break;
             }
             case 17:
@@ -1900,6 +1898,47 @@ internal static unsafe class WindowModule
         }
     }
 
+    // The rows first_row .. last_row - 1 of window.statistics.pseudomedian from a sorted copy of the window that slides
+    // with the rows.
+    [CudaDevice]
+    private static void mathblocks_window_pseudomedian_rows(
+        [CudaReadOnly] float* x,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        float* sorted)
+    {
+        int row = first_row;
+        for (; row < last_row && row < width - 1; row++)
+        {
+            if (sibling)
+                boolean_result[row] = false;
+            else
+                result[row] = fill;
+        }
+        if (row >= last_row)
+            return;
+        int start = row - width + 1;
+        for (int index = 0; index < width - 1; index++)
+            Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, index, x[start + index]);
+        Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, width - 1, x[row]);
+        for (; row < last_row; row++)
+        {
+            float value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(sorted, width);
+            bool computed = float.IsFinite(value);
+            if (sibling)
+                boolean_result[row] = computed;
+            else
+                result[row] = computed ? value : fill;
+            if (row + 1 < last_row)
+                Supprocom.MathBlocks.MathBlockPseudomedian.Slide(sorted, width, x[row + 1 - width], x[row + 1]);
+        }
+    }
+
     // Thread 0 writes the output header; the other threads only write rows.
     [CudaDevice]
     private static void mathblocks_window_publish(MathBlockSlot* output, bool valid, int count, int thread)
@@ -2261,7 +2300,7 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == 21 || source >= 53))
+        if (!masked && (source == 21 || source == 15 || source >= 53))
         {
             // These sources slide a state over consecutive rows, so each thread owns one block of rows.
             long rows_per_thread = ((long)count + threads - 1) / threads;
@@ -2284,6 +2323,19 @@ internal static unsafe class WindowModule
                     strided_scratch,
                     scratch_stride);
                 mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
+            }
+            else if (source == 15)
+            {
+                mathblocks_window_pseudomedian_rows(
+                    a,
+                    width,
+                    (int)first_row,
+                    (int)last_row,
+                    fill,
+                    sibling,
+                    result,
+                    boolean_result,
+                    scratch);
             }
             else
             {

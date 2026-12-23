@@ -168,6 +168,17 @@ internal static class MathBlockWindowTestSupport
                 (valid[end], values[end]) = WindowAlone(source, window);
                 return;
             }
+            // window.statistics.pseudomedian is an approximation of its source, whose error MathBlockWindowPseudomedianTests bounds:
+            // its reference is the form on the window alone, so that no row may depend on anything outside its window.
+            if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
+            {
+                MathBlockValue[] alone = [.. window, MathBlockValue.Scalar(width)];
+                isChecked[end] = true;
+                valid[end] = Validity(source).Evaluate(alone).AsBooleanVector()[width - 1];
+                if (valid[end])
+                    values[end] = Form(source).Evaluate([.. alone, MathBlockValue.Scalar(0f, window[0].Type.Unit)]).AsVector()[width - 1];
+                return;
+            }
             var result = operation.Evaluate(window);
             isChecked[end] = true;
             valid[end] = result.IsValid;
