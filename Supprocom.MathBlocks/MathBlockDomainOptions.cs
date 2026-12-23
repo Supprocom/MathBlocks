@@ -10,22 +10,15 @@ public sealed class MathBlockDomainOptions
     // precisions: a Single value is 4 bytes and would fit twice as many, but the limit does not depend on the precision, so a Single result is unchanged.
     // The largest int such that a count of 8-byte values fits int byte offsets: (2^31 - 1) / 8.
     internal const int MaximumVectorLengthInIntBytes = int.MaxValue / MathBlockElementLayout.DoubleElementBytes;
-    // The largest square matrix whose n * n 8-byte values fit int byte offsets: floor(sqrt((2^31 - 1) / 8)); a test derives it from the layout.
-    // UGG override: UGG7001
-    // Why: what int byte offsets allow: floor(sqrt((2^31 - 1) / 8)); a test derives it.
-    internal const int MaximumSquareMatrixSizeInIntBytes = 16_383;
+    // The largest square matrix whose n * n 8-byte values fit int byte offsets: floor(sqrt((2^31 - 1) / 8)).
+    internal static readonly int MaximumSquareMatrixSizeInIntBytes = (int)Math.Sqrt(MaximumVectorLengthInIntBytes);
     // The largest power of two that is a valid .NET array length (Array.MaxLength is 2,147,483,591).
-    // UGG override: UGG7001
-    // Why: the largest power of two that is a .NET array length.
-    internal const int MaximumSetFunctionValuesInArray = 1 << 30;
-    // The int bit-mask width: a coalition or column mask is 1 << n in an int, so n is at most 30.
-    // UGG override: UGG7001
-    // Why: what an int mask holds: 1 << n for n at most 30.
-    internal const int MaximumMaskWidth = 30;
-    // The explicit-subset scratch is 2^n values of 8 bytes in int byte offsets: 2^26 * 8 = 2^29 leaves room for the working arrays beside it.
-    // UGG override: UGG7001
-    // Why: what int byte offsets allow for 2^n values of 8 bytes and the working arrays.
-    internal const int MaximumExplicitSubsetSizeInScratch = 26;
+    internal const int MaximumSetFunctionValuesInArray = (int.MaxValue >> 1) + 1;
+    // The int bit-mask width: a coalition or column mask is 1 << n in an int, so n is the largest for which that is positive.
+    internal static readonly int MaximumMaskWidth = int.Log2(int.MaxValue);
+    // The explicit-subset scratch is 2^n values of 8 bytes in int byte offsets: one power of two below the longest such vector, which leaves room for the
+    // working arrays beside it.
+    internal static readonly int MaximumExplicitSubsetSizeInScratch = int.Log2(MaximumVectorLengthInIntBytes) - 1;
 
     /// <summary>Gets the option set with today's domain limits.</summary>
     public static MathBlockDomainOptions Default { get; } = new();
