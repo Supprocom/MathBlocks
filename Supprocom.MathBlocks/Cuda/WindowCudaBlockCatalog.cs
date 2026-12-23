@@ -208,7 +208,7 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, quantile): a share of its block's sorted group (OrderScratch). The sources over the block's terms (raw moment,
+    // median, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
     // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window (pseudomedian), or the pair values
@@ -217,10 +217,11 @@ internal static class WindowCudaBlockCatalog
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
-    // The same for blocks of blockSize threads, which only the order-statistic sources' shares depend on.
-    internal static long BlockScratchDoubles(int source, long width, int blockSize) => source switch
+    // The same for blocks of blockSize threads and a series of at most rows values, which only the order-statistic sources'
+    // shares depend on.
+    internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
     {
-        _ when IsOrderStatistic(UnmaskedSource(source)) => OrderScratch(width, blockSize),
+        _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         _ => SourceScratch(source, width)
@@ -231,26 +232,6 @@ internal static class WindowCudaBlockCatalog
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
-
-    // Rows of one group, as mathblocks_window_order_group (WindowModule.cs).
-    private static long OrderGroupRows(long width, long lanes) => Math.Max(64L * lanes, 4L * width);
-
-    // Scratch values per thread of an order-statistic source, as mathblocks_window_order_scratch_count.
-    private static long OrderScratch(long width, int lanes)
-    {
-        var values = (OrderPoolBytes(long.MaxValue, width, lanes) + (4L * lanes) - 1) / (4L * lanes);
-        return (values + 1) / 2 * 2;
-    }
-
-    // Bytes of one block's scratch: two arrays of sort keys over a group, or the ranks and sorted values of the group and
-    // one set of ranks with its cursors per thread. rows bounds the group: the series has no more values.
-    internal static long OrderPoolBytes(long rows, long width, int lanes)
-    {
-        var capacity = Math.Min(rows, OrderGroupRows(width, lanes) + width - 1);
-        var counts = ((capacity + 16383) / 16384) + ((capacity + 511) / 512) + MathBlockOrderStatistic.Cursors;
-        var setBytes = ((8 * ((capacity + 63) / 64)) + (4 * counts) + 7) / 8 * 8;
-        return Math.Max(16 * capacity, (8 * capacity) + (lanes * setBytes));
-    }
 
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width) => source switch

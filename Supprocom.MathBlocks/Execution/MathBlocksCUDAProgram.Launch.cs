@@ -138,7 +138,7 @@ public sealed partial class MathBlocksCUDAProgram
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
-        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize);
+        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, options.BlockSize, rows);
         if (perThread == 0L)
             return new RowStripedPlan(
                 new WindowLaunch((int)rowBlocks, 0, 0),
@@ -301,7 +301,7 @@ public sealed partial class MathBlocksCUDAProgram
     internal readonly record struct WindowLaunch(int GridX, int ScratchCapacity, int ScratchBytes);
 
     // The scratch of sequence.rolling-median and rolling-quantile: that of one block of 128 threads of the order-statistic
-    // windows (WindowCudaBlockCatalog.OrderPoolBytes), whose groups are at most the input's rows.
+    // windows (MathBlockOrderStatistic.PoolBytes), whose groups are at most the input's rows.
     internal static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
     {
         if (inputCount <= 0 || windowWidth <= 0)
@@ -311,7 +311,7 @@ public sealed partial class MathBlocksCUDAProgram
             throw new InvalidOperationException(
                 "CUDA rolling window shape exceeds its input.");
         }
-        var bytes = WindowCudaBlockCatalog.OrderPoolBytes(inputCount, windowWidth, MathBlockCudaDeviceModule.VirtualLaneCount);
+        var bytes = MathBlockOrderStatistic.PoolBytes(inputCount, windowWidth, MathBlockCudaDeviceModule.VirtualLaneCount);
         if (bytes > int.MaxValue)
         {
             throw new InvalidOperationException(

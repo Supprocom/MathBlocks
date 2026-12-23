@@ -12,6 +12,44 @@ internal static unsafe class MathBlockOrderStatistic
     internal const int InterquartileRange = 1;
     internal const int MedianAbsoluteDeviation = 2;
 
+    // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
+    // group of GroupRows window ends at a time: 64 rows per thread, and four widths so that building a thread's set and
+    // sorting the rows before the group stay below the sliding. The group and the width - 1 values before it, never more than
+    // the series has (rows), are its capacity.
+    internal static long GroupRows(long width, long lanes)
+    {
+        long byLanes = 64L * lanes;
+        long byWidth = 4L * width;
+        return byLanes > byWidth ? byLanes : byWidth;
+    }
+
+    // Bytes of one thread's set of ranks below capacity (MathBlockRankSet: the words, then the coarse and the block counts)
+    // and its cursors, a multiple of 8.
+    internal static long SetBytes(long capacity)
+    {
+        long words = (capacity + 63L) / 64L;
+        long counts = (capacity + 16383L) / 16384L + (capacity + 511L) / 512L;
+        return (8L * words + 4L * (counts + Cursors) + 7L) / 8L * 8L;
+    }
+
+    // Bytes of one block's scratch: two arrays of 64-bit sort keys over the capacity, or in their place the ranks and sorted
+    // values (8 bytes per value) and one set per thread. Both are linear in the capacity.
+    internal static long PoolBytes(long rows, long width, int lanes)
+    {
+        long capacity = GroupRows(width, lanes) + width - 1L;
+        capacity = rows < capacity ? rows : capacity;
+        long keys = 16L * capacity;
+        long sets = 8L * capacity + lanes * SetBytes(capacity);
+        return sets > keys ? sets : keys;
+    }
+
+    // One thread's share of PoolBytes in 4-byte scratch values, an even number.
+    internal static long ScratchValues(long rows, long width, int lanes)
+    {
+        long values = (PoolBytes(rows, width, lanes) + 4L * lanes - 1L) / (4L * lanes);
+        return (values + 1L) / 2L * 2L;
+    }
+
     // The sort key of the value at a position: unsigned order of the keys is (value, position) with -0 equal to +0, and with
     // every NaN equal and below all numbers, as float.CompareTo orders them.
     internal static ulong Key(float value, int position)

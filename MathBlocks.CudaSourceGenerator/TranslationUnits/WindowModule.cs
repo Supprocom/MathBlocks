@@ -1093,39 +1093,6 @@ internal static unsafe class WindowModule
         return source == 3 || source == 8 || source == 47 || source == 48;
     }
 
-    // Rows of one group for blocks of lanes threads: 64 rows per thread, and four widths so that building a thread's
-    // set and sorting the rows before the group stay below the sliding. It mirrors WindowCudaBlockCatalog.OrderGroupRows.
-    [CudaDevice]
-    private static long mathblocks_window_order_group(int width, int lanes)
-    {
-        long by_lanes = 64L * lanes;
-        long by_width = 4L * width;
-        return by_lanes > by_width ? by_lanes : by_width;
-    }
-
-    // Bytes of one thread's set of ranks below capacity and its cursors, a multiple of 8.
-    [CudaDevice]
-    private static long mathblocks_window_order_set_bytes(long capacity)
-    {
-        long words = (capacity + 63) / 64;
-        long counts = (capacity + 16383) / 16384 + (capacity + 511) / 512;
-        return (8 * words + 4 * (counts + Supprocom.MathBlocks.MathBlockOrderStatistic.Cursors) + 7) / 8 * 8;
-    }
-
-    // Scratch floats per thread: a block's scratch holds two arrays of 64-bit sort keys, then the ranks and sorted values
-    // in the first and one set per thread from the second on. It mirrors WindowCudaBlockCatalog.OrderScratch.
-    [CudaDevice]
-    private static long mathblocks_window_order_scratch_count(int width, int lanes)
-    {
-        long capacity = mathblocks_window_order_group(width, lanes) + width - 1;
-        long bytes = 16 * capacity;
-        long sets = 8 * capacity + lanes * mathblocks_window_order_set_bytes(capacity);
-        if (sets > bytes)
-            bytes = sets;
-        long floats = (bytes + 4L * lanes - 1) / (4L * lanes);
-        return (floats + 1) / 2 * 2;
-    }
-
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
     [CudaDevice]
     private static void mathblocks_window_key_sort(ulong* keys, int count)
@@ -1280,7 +1247,7 @@ internal static unsafe class WindowModule
             if (block == 0 && lane == 0)
                 mathblocks_window_clear_owned(x, 0, width - 1, output);
         }
-        long group_rows = mathblocks_window_order_group(width, lanes);
+        long group_rows = Supprocom.MathBlocks.MathBlockOrderStatistic.GroupRows(width, lanes);
         long ends = (long)count - width + 1;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
@@ -1297,7 +1264,7 @@ internal static unsafe class WindowModule
                 continue;
             int begin = (int)begin_long;
             int stop = rows - begin < share ? rows : begin + share;
-            byte* set = pool + (int)(8L * size + lane * mathblocks_window_order_set_bytes(size));
+            byte* set = pool + (int)(8L * size + lane * Supprocom.MathBlocks.MathBlockOrderStatistic.SetBytes(size));
             ulong* words = (ulong*)set;
             int* counts = (int*)(words + (size + 63) / 64);
             int* cursor = counts + Supprocom.MathBlocks.MathBlockRankSet.CountLength(size);
@@ -2157,7 +2124,7 @@ internal static unsafe class WindowModule
         long required = 0;
         if (valid)
             required = order
-                ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
+                ? Supprocom.MathBlocks.MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)
                 : (terms
                     ? width
                     : (masked
