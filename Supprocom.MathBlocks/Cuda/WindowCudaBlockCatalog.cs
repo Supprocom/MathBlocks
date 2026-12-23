@@ -340,7 +340,11 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
+        // The pseudomedian's thread sorts its first window, about width * log2(width) steps, and then walks the window on every
+        // row, about 4 width: a short run keeps many threads at work and the sort a small part of each.
+        if (source is Pseudomedian)
+            return width is not { } sortedWidth ? 64 : Math.Min(64L, Math.Max(32L, 2L * sortedWidth));
+        if (source is not (DistanceCorrelation or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
