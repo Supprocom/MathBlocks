@@ -10,6 +10,33 @@ public sealed class MathBlockWindowPseudomedianTests
 {
     private const string Source = "statistics.pseudomedian";
 
+    /// <summary>Up to width 12 the walks reach every pair, so the form has the values of its source.</summary>
+    [Fact]
+    public void RowsUpToWidthTwelveAreExact()
+    {
+        var random = new Random(97);
+        var operation = MathBlockCatalog.Standard.Get(Source);
+        for (var width = 1; width <= 12; width++)
+        {
+            var series = new float[2_000];
+            for (var row = 0; row < series.Length; row++)
+                series[row] = (row / 500) switch
+                {
+                    0 => random.NextSingle(),
+                    1 => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
+                    2 => random.Next(5),
+                    _ => random.Next(2) == 0 ? BitConverter.Int32BitsToSingle(random.Next(0, 6)) : -random.NextSingle() * 1e38f
+                };
+            var values = Form(Source).Evaluate(
+                [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
+            for (var row = width - 1; row < series.Length; row++)
+            {
+                var exact = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(row - width + 1, width).ToArray())]);
+                Assert.True(exact.AsScalar() == values[row], $"w={width} row {row}: {values[row]:G9}, exact {exact.AsScalar():G9}.");
+            }
+        }
+    }
+
     /// <summary>The root mean square error is at most a tenth of the statistic's own spread from window to window.</summary>
     [Theory]
     [InlineData("noise")]

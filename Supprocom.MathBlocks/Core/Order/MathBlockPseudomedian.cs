@@ -2,14 +2,18 @@ namespace Supprocom.MathBlocks;
 
 // The pseudomedian of one window from its values in ascending order: the median of the pair averages (v[i] + v[j]) / 2 over
 // i <= j, found by counting instead of listing the pairs. One walk with two indices over the sorted window counts the averages
-// that are not above a trial value and gives the largest of them and the smallest above it. Three walks at most narrow the
-// trial value down. When a walk has the wanted rank beside its trial value the result is the exact median; otherwise it is the
+// that are not above a trial value and gives the largest of them and the smallest above it. A few walks narrow the trial value down,
+// three in wide windows and more in narrow ones, where a walk is cheap: up to width 12 there are walks enough for every pair
+// and each walk passes at least one, so the result there is exact. When a walk has the wanted rank beside its trial value the result is the exact median; otherwise it is the
 // last step's trial value, kept between the two nearest averages known. The result depends on the window's values only.
 // Zeros are held as +0, so the sorted window is one function of the values. Plain static methods over pointers, one source
 // for CoreCLR and the device.
 internal static unsafe class MathBlockPseudomedian
 {
-    private const int Walks = 3;
+    private const int LeastWalks = 3;
+
+    // 12 * 12 * 85: at width 12 the walks number 85, more than the 78 pairs. It only trades speed for accuracy.
+    private const int WalkBudget = 12_288;
 
     // Adds value to the size ascending values of sorted.
     internal static void Insert(float* sorted, int size, float value)
@@ -59,7 +63,10 @@ internal static unsafe class MathBlockPseudomedian
         var target = (0.5f * (lower + upper)) + 0.5f;
         var previous = 0.0f;
         var previousCount = 0L;
-        for (var walk = 0; walk < Walks && below != above; walk++)
+        var walks = WalkBudget / ((long)width * width);
+        if (walks < LeastWalks)
+            walks = LeastWalks;
+        for (var walk = 0L; walk < walks && below != above; walk++)
         {
             var count = 0L;
             var largest = float.NegativeInfinity;
@@ -109,10 +116,21 @@ internal static unsafe class MathBlockPseudomedian
                 step = trial + (missing / density);
             step = step < below ? below : (step > above ? above : step);
             trial = float.IsFinite(step) ? step : (below * 0.5f) + (above * 0.5f);
+            // A trial at the upper end would count every pair up to it again: the float below it makes each walk pass a pair.
+            if (trial >= above && above > below)
+                trial = Under(above);
         }
         if (below == above)
             return below;
         return trial < below ? below : (trial > above ? above : trial);
+    }
+
+    private static float Under(float value)
+    {
+        if (value == 0.0f)
+            return -float.Epsilon;
+        var bits = System.BitConverter.SingleToInt32Bits(value);
+        return System.BitConverter.Int32BitsToSingle(value > 0.0f ? bits - 1 : bits + 1);
     }
 
     private static float Average(float left, float right) => (left + right) / 2.0f;
