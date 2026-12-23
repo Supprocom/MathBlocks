@@ -82,6 +82,11 @@ public sealed class MathBlockWindowCudaPlanTests
     /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. The order statistics take n / 4,096
     /// rows between 16 and 64: n 65,536, w 256: 16 rows, 32 blocks of 214,016 bytes = 6,848,512 bytes.
     /// </para>
+    /// <para>
+    /// Spearman: a block of 128 threads takes 128 window ends, a group of 144 values at w 17. 1,152 words for the sort and the
+    /// ranks, 50 for the stored sets and 4,320 for the tables of all 144 members are 44 4-byte values a thread, 22,528 bytes a
+    /// block; 1,000 rows take 8 blocks.
+    /// </para>
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
@@ -90,7 +95,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.distance-correlation", 65_536, 256, 2_097_152)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 180_224)]
     [InlineData("vector.quantile", 1_000, 17, 28_672)]
     [InlineData("vector.median", 302_893, 96, 7_804_928)]
     [InlineData("vector.median", 65_536, 256, 6_848_512)]

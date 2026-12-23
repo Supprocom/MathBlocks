@@ -161,7 +161,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
             // The Window unit does the same with the masked gather and the masked extreme (MathBlockMaskedGather.cs, MathBlockMaskedExtreme.cs).
             string[] coreFiles = string.Equals(unit.Name, "SequencePath", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedWindow.cs"]
                 : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedGather.cs", "Masked/MathBlockMaskedExtreme.cs",
-                    "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
+                    "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs", "Order/MathBlockRankCounts.cs",
                     "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
                     "SoftDouble/MathBlockSoftDouble.cs"]
                 : [];

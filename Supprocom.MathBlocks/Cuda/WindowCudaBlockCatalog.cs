@@ -223,6 +223,7 @@ internal static class WindowCudaBlockCatalog
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
+        SpearmanCorrelation => MathBlockRankCounts.ScratchValues(rows, width, blockSize),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         _ => SourceScratch(source, width)
     };
@@ -337,9 +338,6 @@ internal static class WindowCudaBlockCatalog
         // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
         if (source is KendallTauB or RecurrenceRate)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
-        if (source is SpearmanCorrelation)
-            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
         // The pseudomedian's thread sorts its first window, about width * log2(width) steps, and then walks the window on every
         // row, about 4 width: a short run keeps many threads at work and the sort a small part of each.
         if (source is Pseudomedian)

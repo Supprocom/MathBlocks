@@ -120,8 +120,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
-            // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
-            if (source == 2 || IsOrderStatistic(source))
+            // The order-statistic sources and Spearman share a block's group of rows (MathBlockWindowOrderStatisticCudaTests,
+            // MathBlockWindowCudaPlanTests).
+            if (source == 2 || source == 21 || IsOrderStatistic(source))
                 continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
@@ -194,11 +195,9 @@ public sealed class MathBlockWindowMaskedPlanTests
 
     private static long EarlierRowsPerThread(int source, long? width)
     {
-        // The pair counts take one run of rows per block; Spearman one run per thread.
+        // The pair counts take one run of rows per block.
         if (source is 4 or 30)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        if (source is 21)
-            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
         // The pseudomedian slides a sorted copy of the window over one short run of rows per thread.
         if (source is 15)
             return width is not { } sortedWidth ? 64 : Math.Min(64, Math.Max(32, 2 * sortedWidth));
