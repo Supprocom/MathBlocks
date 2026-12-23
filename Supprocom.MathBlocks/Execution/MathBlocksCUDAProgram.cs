@@ -19,7 +19,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     private readonly int[] inputPointerOffsets;
     private readonly IntPtr[] graphNodes;
     private readonly List<KernelArgumentStorage> kernelArguments;
-    private readonly int arenaSize;
+    private readonly int uploadSize;
     private readonly int downloadArenaOffset;
     private readonly int downloadArenaSize;
     private ulong deviceArena;
@@ -49,7 +49,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         int[] inputPointerOffsets,
         IntPtr[] graphNodes,
         List<KernelArgumentStorage> kernelArguments,
-        int arenaSize,
+        int uploadSize,
         int downloadArenaOffset,
         int downloadArenaSize,
         ulong deviceArena,
@@ -71,7 +71,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         this.inputPointerOffsets = inputPointerOffsets;
         this.graphNodes = graphNodes;
         this.kernelArguments = kernelArguments;
-        this.arenaSize = arenaSize;
+        this.uploadSize = uploadSize;
         this.downloadArenaOffset = downloadArenaOffset;
         this.downloadArenaSize = downloadArenaSize;
         this.deviceArena = deviceArena;
@@ -152,7 +152,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     /// <summary>Gets the device to host transfer count value.</summary>
     public int DeviceToHostTransferCount { get; private set; }
     /// <summary>Gets the host to device bytes per execution value.</summary>
-    public int HostToDeviceBytesPerExecution => arenaSize;
+    public int HostToDeviceBytesPerExecution => uploadSize;
     /// <summary>Gets the device to host bytes per execution value.</summary>
     public int DeviceToHostBytesPerExecution => downloadArenaSize;
     /// <summary>Gets the number of nodes dispatched on CoreCLR.</summary>

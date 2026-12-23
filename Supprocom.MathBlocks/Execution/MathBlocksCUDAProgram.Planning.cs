@@ -65,6 +65,15 @@ public sealed partial class MathBlocksCUDAProgram
             // The input table holds one 64-bit device pointer per input, whatever the precision.
             plannedArenaSize = checked(plannedInputPointerOffsets[node.Index] + node.Inputs.Count * sizeof(ulong));
         }
+        var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
+        plannedArenaSize = plannedDownloadArenaOffset;
+        foreach (var node in program.PlanNodes)
+            if (outputNodeIndexes[node.Index])
+                AllocateNode(node);
+        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
+        var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
+        // The scratch comes last, past everything the upload copies: its content before a launch is not defined.
+        var plannedUploadSize = plannedArenaSize;
         foreach (var node in program.PlanNodes)
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
@@ -77,13 +86,6 @@ public sealed partial class MathBlocksCUDAProgram
             scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(scratchOffsets[node.Index] + scratchBytes);
         }
-        var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
-        plannedArenaSize = plannedDownloadArenaOffset;
-        foreach (var node in program.PlanNodes)
-            if (outputNodeIndexes[node.Index])
-                AllocateNode(node);
-        plannedArenaSize = AlignArenaOffset(plannedArenaSize);
-        var plannedDownloadArenaSize = checked(plannedArenaSize - plannedDownloadArenaOffset);
         var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);
         return new ArenaPlan(
             plannedSlotOffsets,
@@ -92,6 +94,7 @@ public sealed partial class MathBlocksCUDAProgram
             plannedInputPointerOffsets,
             scratchOffsets,
             plannedArenaSize,
+            plannedUploadSize,
             plannedDownloadArenaOffset,
             plannedDownloadArenaSize,
             plannedLaunches);
@@ -105,6 +108,7 @@ public sealed partial class MathBlocksCUDAProgram
         int[] InputPointerOffsets,
         int[] ScratchOffsets,
         int ArenaSize,
+        int UploadSize,
         int DownloadArenaOffset,
         int DownloadArenaSize,
         IReadOnlyList<MathBlockCudaLaunch> Launches);

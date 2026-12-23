@@ -45,6 +45,7 @@ public sealed partial class MathBlocksCUDAProgram
         var plannedInputPointerOffsets = arenaPlan.InputPointerOffsets;
         var scratchOffsets = arenaPlan.ScratchOffsets;
         var plannedArenaSize = arenaPlan.ArenaSize;
+        var plannedUploadSize = arenaPlan.UploadSize;
         var plannedDownloadArenaOffset = arenaPlan.DownloadArenaOffset;
         var plannedDownloadArenaSize = arenaPlan.DownloadArenaSize;
         var plannedGraphNodes = new IntPtr[program.PlanNodes.Count];
@@ -63,14 +64,14 @@ public sealed partial class MathBlocksCUDAProgram
                 MathBlocksCudaNative.cuMemAlloc(out allocatedDeviceArena, new UIntPtr(checked((uint)plannedArenaSize))),
                 "cuMemAlloc(mathblocks arena)");
             MathBlocksCudaNative.ThrowIfFailed(
-                MathBlocksCudaNative.cuMemAllocHost(out allocatedUploadArena, new UIntPtr(checked((uint)plannedArenaSize))),
+                MathBlocksCudaNative.cuMemAllocHost(out allocatedUploadArena, new UIntPtr(checked((uint)plannedUploadSize))),
                 "cuMemAllocHost(mathblocks upload arena)");
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuMemAllocHost(
                     out allocatedDownloadArena,
                     new UIntPtr(checked((uint)plannedDownloadArenaSize))),
                 "cuMemAllocHost(mathblocks download arena)");
-            ClearArena(allocatedUploadArena, plannedArenaSize);
+            ClearArena(allocatedUploadArena, plannedUploadSize);
             ClearArena(allocatedDownloadArena, plannedDownloadArenaSize);
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuStreamCreate(out createdStream, 1),
@@ -134,7 +135,7 @@ public sealed partial class MathBlocksCUDAProgram
             var uploadCopy = MathBlocksCudaNative.MemoryCopy3D.HostToDevice(
                 allocatedUploadArena,
                 allocatedDeviceArena,
-                plannedArenaSize);
+                plannedUploadSize);
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuGraphAddMemcpyNode(
                     out var uploadNode,
@@ -225,7 +226,7 @@ public sealed partial class MathBlocksCUDAProgram
                 plannedInputPointerOffsets,
                 plannedGraphNodes,
                 arguments,
-                plannedArenaSize,
+                plannedUploadSize,
                 plannedDownloadArenaOffset,
                 plannedDownloadArenaSize,
                 allocatedDeviceArena,
