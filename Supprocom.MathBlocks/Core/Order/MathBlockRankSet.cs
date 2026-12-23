@@ -57,17 +57,17 @@ internal static unsafe class MathBlockRankSet
             block++;
         }
         var word = block << 3;
-        var members = (int)ulong.PopCount(words[word]);
+        var members = MathBlockBitCount.Of(words[word]);
         while (k >= members)
         {
             k -= members;
             word++;
-            members = (int)ulong.PopCount(words[word]);
+            members = MathBlockBitCount.Of(words[word]);
         }
         var bits = words[word];
         var position = 0;
         var part = (uint)bits;
-        var below = (int)uint.PopCount(part);
+        var below = MathBlockBitCount.Of(part);
         if (k >= below)
         {
             k -= below;
@@ -76,7 +76,7 @@ internal static unsafe class MathBlockRankSet
         }
         for (var size = 16; size > 0; size >>= 1)
         {
-            below = (int)uint.PopCount(part & ((1u << size) - 1u));
+            below = MathBlockBitCount.Of(part & ((1u << size) - 1u));
             if (k >= below)
             {
                 k -= below;
@@ -97,7 +97,7 @@ internal static unsafe class MathBlockRankSet
             word++;
             bits = words[word];
         }
-        return (word << 6) + (int)ulong.PopCount(~bits & (bits - 1UL));
+        return (word << 6) + MathBlockBitCount.Of(~bits & (bits - 1UL));
     }
 
     // The largest member below rank, which must exist.
@@ -116,7 +116,7 @@ internal static unsafe class MathBlockRankSet
         bits |= bits >> 8;
         bits |= bits >> 16;
         bits |= bits >> 32;
-        return (word << 6) + (int)ulong.PopCount(bits) - 1;
+        return (word << 6) + MathBlockBitCount.Of(bits) - 1;
     }
 
     // The number of members below rank, 0 <= rank <= capacity.
@@ -132,9 +132,9 @@ internal static unsafe class MathBlockRankSet
             total += blocks[index];
         var word = rank >> 6;
         for (var index = block << 3; index < word; index++)
-            total += (int)ulong.PopCount(words[index]);
+            total += MathBlockBitCount.Of(words[index]);
         if ((rank & 63) != 0)
-            total += (int)ulong.PopCount(words[word] & ((1UL << (rank & 63)) - 1UL));
+            total += MathBlockBitCount.Of(words[word] & ((1UL << (rank & 63)) - 1UL));
         return total;
     }
 }
