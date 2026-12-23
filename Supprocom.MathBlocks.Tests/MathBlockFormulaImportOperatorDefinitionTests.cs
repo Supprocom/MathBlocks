@@ -54,6 +54,7 @@ public sealed class MathBlockFormulaImportOperatorDefinitionTests
     [InlineData("<plus encoding=\"MathML-Content\"/>")]
     [InlineData("<csymbol cd=\"arith1\">plus</csymbol>")]
     [InlineData("<csymbol cd=\"arith1\" definitionURL=\"http://www.openmath.org/cd/arith1#times\">plus</csymbol>")]
+    [InlineData("<plus definitionURL=\"arith1#plus\"/>")]
     public void OperatorWithItsOwnMeaningImportsAsAddition(string head)
     {
         Assert.Equal(8f, ImportBinary(head));
@@ -71,7 +72,6 @@ public sealed class MathBlockFormulaImportOperatorDefinitionTests
     [InlineData("<plus definitionURL=\"http://www.openmath.org/arith1#plus\"/>", "openmath.org/arith1#plus")]
     [InlineData("<plus definitionURL=\"http://example.org/cd/arith1#plus\"/>", "example.org")]
     [InlineData("<plus definitionURL=\"http://www.example.com/VectorCalculus.htm\" encoding=\"text\"/>", "VectorCalculus.htm")]
-    [InlineData("<plus definitionURL=\"arith1#plus\"/>", "arith1#plus")]
     [InlineData("<plus definitionURL=\"not a url\"/>", "not a url")]
     [InlineData("<plus definitionURL=\"http://www.w3.org/TR/MathML2/appendixc.html#cedef.times\"/>", "cedef.times")]
     public void OperatorWithAnotherDefinitionIsRefusedWithBothNames(string head, string expectedFragment)

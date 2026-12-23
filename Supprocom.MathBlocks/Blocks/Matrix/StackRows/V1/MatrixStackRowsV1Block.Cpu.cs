@@ -8,7 +8,7 @@ public static partial class MathBlockStructure
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-        MathBlockGuard.RequireCount(second.Count, first.Count, nameof(second));
+        MathBlockGuard.RequireAtLeast(second.Count, first.Count, nameof(second));
         var result = new float[first.Count * 2];
         for (var index = 0; index < first.Count; index++)
         {
