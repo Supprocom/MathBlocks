@@ -1335,9 +1335,6 @@ internal static partial class MathBlockSpanKernels
             var graph = inputs[0].AsGraph();
             var damping = inputs[1].AsScalar();
             var iterations = inputs[2].AsScalar();
-            if (graph.VertexCount <= 0)
-                return Invalid(context, "The inputs are outside the operation domain.");
-
             foreach (var edge in graph)
             {
                 if (edge.Weight < 0f)
@@ -1500,12 +1497,10 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var path = inputs[0].AsMatrix();
-            if (path.Rows <= 0)
-                return Invalid(context, "The path is empty.");
             var cols = path.Columns;
             var slice = context.Output(output, cols);
             for (var column = 0; column < cols; column++)
-                slice[column] = path[path.Rows - 1, column] - path[0, column];
+                slice[column] = path.Rows > 0 ? path[path.Rows - 1, column] - path[0, column] : 0f;
             return Result(MathBlockSimd.AllFinite(slice), cols, context);
         };
 
@@ -1513,8 +1508,6 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var path = inputs[0].AsMatrix();
-            if (path.Rows < 1)
-                return Invalid(context, "The path is empty.");
             var dim = path.Columns;
             var rows = checked(dim * dim * dim);
             var third = context.Output(output, rows);
