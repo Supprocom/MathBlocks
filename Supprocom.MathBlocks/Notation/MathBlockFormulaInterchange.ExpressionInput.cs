@@ -451,26 +451,42 @@ public static partial class MathBlockFormulaInterchange
         }
         if (IsFormulaNumber(element))
         {
-            var result = state.Builder.Constant(MathBlockValue.Scalar(ParseFormulaDouble(element)));
+            var result = state.Constant(MathBlockValue.Scalar(ParseFormulaDouble(element)));
             RegisterElementId(element, result, state);
             return result;
         }
         if (TryParseFormulaBoolean(element, out var boolean))
         {
-            var result = state.Builder.Constant(MathBlockValue.Boolean(boolean));
+            var result = state.Constant(MathBlockValue.Boolean(boolean));
             RegisterElementId(element, result, state);
             return result;
         }
         if (TryParseFormulaNumberConstant(element, out var numberConstant))
         {
-            var result = state.Builder.Constant(numberConstant);
+            var result = state.Constant(numberConstant);
             RegisterElementId(element, result, state);
             return result;
         }
         if (IsFormulaApplication(element))
             return ParseApplication(element, state, format, depth);
 
-        throw new FormatException("A formula expression element is not supported.");
+        if (IsFormulaElement(element, "piecewise", MathMlNamespace) || IsFormulaElement(element, "vector", MathMlNamespace) ||
+            IsFormulaElement(element, "matrix", MathMlNamespace))
+        {
+            var written = new MathBlockFormulaSymbol(
+                OfficialContentDictionaryBase,
+                string.Equals(element.LocalName, "piecewise", StringComparison.Ordinal) ? "piece1" : "linalg2",
+                element.LocalName);
+            RequireOwnDefinition(element, written);
+            RequireFormulaWhitespace(element);
+            if (TryParseArrayApplication(written, element.Children.ToList(), true, state, format, depth, out var built))
+            {
+                RegisterElementId(element, built, state);
+                return built;
+            }
+        }
+
+        throw new FormatException($"A formula expression element is not supported: <{element.LocalName}>.");
     }
 
     private static int ParseVariable(
@@ -536,7 +552,7 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaValueSymbol(symbol))
         {
             var value = ParseStructuredFormulaValue(element, symbol.Name);
-            var constant = state.Builder.Constant(value);
+            var constant = state.Constant(value);
             RegisterElementId(element, constant, state);
             return constant;
         }
@@ -606,6 +622,8 @@ public static partial class MathBlockFormulaInterchange
         var elementForm = !IsFormulaElement(head, "csymbol", MathMlNamespace) &&
             !IsFormulaElement(head, "OMS", OpenMathNamespace);
         var arguments = element.Children.Skip(1).ToList();
+        if (TryParseArrayApplication(symbol, arguments, elementForm, state, format, depth, out node))
+            return true;
         switch (symbol.Dictionary, symbol.Name)
         {
             case ("minmax1", "max"):
@@ -615,10 +633,10 @@ public static partial class MathBlockFormulaInterchange
                 node = ParseExtremum(symbol, arguments, elementForm, "scalar.minimum", state, format, depth);
                 return true;
             case ("arith1", "root"):
-                node = ParseRoot(arguments, elementForm, state, format, depth);
+                node = ParseRoot(symbol, arguments, elementForm, state, format, depth);
                 return true;
             case ("transc1", "log"):
-                node = ParseLogarithm(arguments, elementForm, state, format, depth);
+                node = ParseLogarithm(symbol, arguments, elementForm, state, format, depth);
                 return true;
             case ("integer1", "remainder"):
                 node = ParsePlainOperation(symbol, "scalar.modulo", BinaryArity, arguments, state, format, depth);
@@ -645,7 +663,7 @@ public static partial class MathBlockFormulaInterchange
         var inputs = new int[arity];
         for (var index = 0; index < arity; index++)
             inputs[index] = ParseExpression(arguments[index], state, format, depth + 1);
-        return state.Builder.Apply(operationIdentifier, 1, inputs);
+        return ApplyElement(state, symbol, operationIdentifier, 1, Guard(state, symbol, operationIdentifier, inputs));
     }
 
     private static int ParseExtremum(
@@ -684,15 +702,17 @@ public static partial class MathBlockFormulaInterchange
         if (members.Count == 0)
             throw new FormatException($"The operator '{symbol.Name}' of an empty set is not defined.");
         var result = ParseExpression(members[0], state, format, depth + 1);
-        if (state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
+        if (members.Count == 1 && state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
         {
             throw new FormatException(
-                $"The operator '{symbol.Name}' is imported for scalar values only; its argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
+                $"The operator '{symbol.Name}' is imported for two or more values, or one number; its single argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
         }
         for (var index = 1; index < members.Count; index++)
         {
-            var right = ParseExpression(members[index], state, format, depth + 1);
-            result = state.Builder.Apply(operationIdentifier, 1, result, right);
+            int[] inputs = [result, ParseExpression(members[index], state, format, depth + 1)];
+            result = TryApplyToArrays(state, symbol, operationIdentifier, inputs, out var array)
+                ? array
+                : ApplyElement(state, symbol, operationIdentifier, 1, Guard(state, symbol, operationIdentifier, inputs));
         }
         return result;
     }
@@ -722,6 +742,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     private static int ParseRoot(
+        MathBlockFormulaSymbol symbol,
         List<FormulaXmlElement> arguments,
         bool elementForm,
         VisibleExpressionState state,
@@ -755,7 +776,7 @@ public static partial class MathBlockFormulaInterchange
         if (degree is not null)
             RequireSquareRootDegree(degree);
         var input = ParseExpression(radicand, state, format, depth + 1);
-        return state.Builder.Apply("scalar.square-root", 1, input);
+        return ApplyFunction(state, symbol, "scalar.square-root", input);
     }
 
     private static void RequireSquareRootDegree(FormulaXmlElement degree)
@@ -774,6 +795,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     private static int ParseLogarithm(
+        MathBlockFormulaSymbol symbol,
         List<FormulaXmlElement> arguments,
         bool elementForm,
         VisibleExpressionState state,
@@ -825,7 +847,7 @@ public static partial class MathBlockFormulaInterchange
             }
         }
         var input = ParseExpression(value, state, format, depth + 1);
-        return state.Builder.Apply(operationIdentifier, 1, input);
+        return ApplyFunction(state, symbol, operationIdentifier, input);
     }
 
     private static bool IsEulerNumber(FormulaXmlElement element)
@@ -856,25 +878,24 @@ public static partial class MathBlockFormulaInterchange
         MathBlockOperation operation,
         params int[] inputs)
     {
-        try
+        // A symbol of the catalog's own dictionaries names exactly that operation; a standard one follows the types of its operands.
+        if (!IsOfficialSymbol(symbol))
         {
-            return state.Builder.Apply(operation.Identifier, operation.Version, inputs);
+            if (state.Active is not null)
+                throw Refuse(symbol, state, inputs, "it is not imported inside a piecewise; only the standard's operators are.");
+            return ApplyElement(state, symbol, operation.Identifier, operation.Version, inputs);
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-        {
-            var operands = new List<string>(inputs.Length);
-            foreach (var input in inputs)
-            {
-                var type = state.Builder.TypeOf(input).Kind;
-                var variable = state.Variables.FirstOrDefault(pair => pair.Value == input);
-                operands.Add(variable.Key is not null
-                    ? $"the variable '{variable.Key}' of type {type}"
-                    : $"an expression of type {type}");
-            }
-            throw new FormatException(
-                $"The operator '{symbol.Dictionary}:{symbol.Name}' ({operation.Identifier}) cannot be applied to {string.Join(" and ", operands)}: {exception.Message} Declare the variables with the type that operator needs, or use an operation for that type.",
-                exception);
-        }
+        return TryApplyToArrays(state, symbol, operation.Identifier, inputs, out var node)
+            ? node
+            : ApplyElement(state, symbol, operation.Identifier, operation.Version, Guard(state, symbol, operation.Identifier, inputs));
+    }
+
+    private static int ApplyFunction(VisibleExpressionState state, MathBlockFormulaSymbol symbol, string identifier, int input)
+    {
+        int[] inputs = [input];
+        return TryApplyToArrays(state, symbol, identifier, inputs, out var node)
+            ? node
+            : ApplyElement(state, symbol, identifier, 1, Guard(state, symbol, identifier, inputs));
     }
 
     private static bool IsAssociativeFormulaOperation(
@@ -1144,6 +1165,18 @@ public static partial class MathBlockFormulaInterchange
             "tanh" => ("transc1", "tanh"),
             "times" => ("arith1", "times"),
             "xor" => ("logic1", "xor"),
+            "real" => ("complex1", "real"),
+            "imaginary" => ("complex1", "imaginary"),
+            "mean" => ("s_data1", "mean"),
+            "median" => ("s_data1", "median"),
+            "sdev" => ("s_data1", "sdev"),
+            "variance" => ("s_data1", "variance"),
+            "moment" => ("s_data1", "moment"),
+            "determinant" => ("linalg1", "determinant"),
+            "transpose" => ("linalg1", "transpose"),
+            "scalarproduct" => ("linalg1", "scalarproduct"),
+            "outerproduct" => ("linalg1", "outerproduct"),
+            "selector" => ("linalg1", "selector"),
             _ => default
         };
         if (pair == default)
@@ -2276,6 +2309,29 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         public IReadOnlyDictionary<string, MathBlockType> Bindings { get; } = bindings;
         public Dictionary<string, int> Variables { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> Ids { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The node that says whether the branch of a piecewise being read is the chosen one.</summary>
+        public int? Active { get; set; }
+
+        private readonly Dictionary<int, MathBlockValue> constants = [];
+        private readonly Dictionary<int, (int Rows, int Columns)> shapes = [];
+
+        public int Constant(MathBlockValue value)
+        {
+            var node = Builder.Constant(value);
+            constants[node] = value;
+            return node;
+        }
+
+        public bool TryGetConstant(int node, out MathBlockValue value) => constants.TryGetValue(node, out value!);
+
+        public int RowCount(int node) => shapes.TryGetValue(node, out var shape) ? shape.Rows : Builder.TypeOf(node).Rows;
+
+        public int ColumnCount(int node) => shapes.TryGetValue(node, out var shape) ? shape.Columns : Builder.TypeOf(node).Columns;
+
+        public void SetShape(int node, int rows, int columns) => shapes[node] = (rows, columns);
+
+        public void KeepShape(int from, int to) => SetShape(to, RowCount(from), ColumnCount(from));
     }
 
     private sealed class FormulaXmlFrame
