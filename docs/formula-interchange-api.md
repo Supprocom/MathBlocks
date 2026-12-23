@@ -119,7 +119,71 @@ var area = MathBlockFormulaInterchange.Import(
 ```
 
 The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
-(OpenMath).
+(OpenMath), or alone: one content element is a complete formula, with or
+without its namespace. SymPy's `mathml(expression, printer='content')` output
+imports as it is.
+
+### Operations by name
+
+A formula can name any operation of the standard catalog. The variables get
+their types once, next to the formula; numbers such as lags, window widths and
+thresholds are written in the formula. A variable without a unit is a plain
+number.
+
+```xml
+<apply><csymbol>statistics.pearson-correlation</csymbol><ci>prediction</ci><ci>target</ci></apply>
+```
+
+```xml
+<OMA><OMS name="statistics.pearson-correlation"/><OMV name="prediction"/><OMV name="target"/></OMA>
+```
+
+The name is the identifier; `name@1` or `op.name.v1` picks a version, and
+without one the current version is used. A `cd` can be left out, or be the
+operation dictionary of a profile. An OpenMath symbol without `cd` is accepted
+on input only.
+
+### Vectors and matrices
+
+The types of the variables decide what a standard operator does. For example,
+with `x` and `y` declared as `MathBlockType.Vector()` and `s` as
+`MathBlockType.Scalar()`, this is the mean of the elementwise sum of `x` scaled
+by `s` and `y`:
+
+```xml
+<apply><mean/><apply><plus/><apply><times/><ci>s</ci><ci>x</ci></apply><ci>y</ci></apply></apply>
+```
+
+| Operator | Meaning |
+|---|---|
+| `plus`, `minus`, unary `minus` | numbers, or elementwise on vectors of one length or matrices of one shape |
+| elementary functions, `abs`, `floor`, `ceiling`, `root`, `log` | elementwise on a vector or a matrix |
+| `max`, `min` of two or more | elementwise on vectors |
+| `times` | a number scales a number, vector or matrix; matrix by matrix or vector is the matrix product |
+| `divide` | by a number only |
+| `power` | a number base; a vector elementwise with a number exponent; a square matrix with a whole exponent that is not negative |
+| relations | numbers; two vectors give a Boolean vector |
+
+One element outside the domain of a function makes the whole result invalid.
+Refused: a product of two vectors (write `scalarproduct`, or the operation
+`vector.multiply` for the elementwise product), a vector times a matrix, and
+division by a vector or a matrix.
+
+### Statistics, linear algebra, selector and piecewise
+
+- `mean`, `median`, `sdev`, `variance` and `moment` take one vector or a list of
+  numbers. `sdev` and `variance` divide by the number of values. `moment` reads
+  `degree` and `momentabout` (0 when it is left out).
+- `real` and `imaginary` take a real number or a complex vector. One complex
+  number is refused.
+- `determinant`, `transpose` (the transpose of a vector is a matrix of one
+  row), `scalarproduct` and `outerproduct`.
+- `selector` counts from 1: a vector with one index, a matrix with a row (which
+  gives the row) or a row and a column. An index outside gives an invalid result.
+- `vector`, `matrix` and `matrixrow` build values from numbers and variables.
+- `piecewise` takes the first true piece. Without `otherwise`, no true piece
+  gives an invalid result. A piece that is not chosen does not make the result
+  invalid. Inside a piecewise only the standard's operators are imported.
 
 ### Standard operators
 
@@ -131,8 +195,8 @@ The XML fragments below stand inside `<math>` (Content MathML) or `<OMOBJ>`
 <apply><factorial/><ci>x</ci></apply>
 ```
 
-`max` and `min` take scalar values. As `csymbol` or `OMS` symbols
-(`minmax1`) they take one `set1:set` of the values, or one value. `root` is the
+`max` and `min` take numbers, or two or more vectors. As `csymbol` or `OMS`
+symbols (`minmax1`) they take one `set1:set` of the values, or one value. `root` is the
 square root: it takes no `degree`, or the degree 2. `log` without `logbase` is
 the logarithm to base 10; `logbase` can be 10, 2 or e. The symbol forms take
 their arguments in the order of the content dictionary: `arith1:root` the value
@@ -140,7 +204,7 @@ and the degree, `transc1:log` the base and the value. The remainder
 (`integer1:remainder`) has the sign of the dividend. The factorial is valid for
 the integers 0 to 34.
 
-Refused: the maximum or minimum of no values, of an empty set or of a vector;
+Refused: the maximum or minimum of no values, of an empty set or of the elements of one vector;
 every other root degree, including the cube root; every other logarithm base,
 and a base that is not a number written in the formula or e.
 
@@ -197,7 +261,8 @@ own meaning; one that names another meaning is refused.
 
 ### Refused documents
 
-The import throws `FormatException`. The message names what is wrong, for
+The import throws `FormatException`. The message names what is wrong, the
+element with its line and column, and what is accepted instead, for
 example the root element that was found, or the operator, the variable and its
 type when they do not fit. It can quote text from the document.
 
