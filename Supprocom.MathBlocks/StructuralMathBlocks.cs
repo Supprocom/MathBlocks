@@ -79,33 +79,26 @@ internal static partial class StructuralMathBlocks
         return MathBlockOperationFactory.Create(
             identifier, 2,
             resolver,
-            inputs =>
-            {
-                var selected = inputs[1].AsScalar();
-                var source = inputs[0].AsMatrix();
-                var limit = row ? source.Rows : source.Columns;
-                if (!TryNonnegativeInteger(selected, out var index) || index >= limit)
-                    return MathBlockOperationFactory.Invalid(resolver, inputs, "The index is outside the matrix domain.");
-                return MathBlockValue.Vector(row ? MathBlockStructure.Row(source, index) : MathBlockStructure.Column(source, index),
-                    inputs[0].Type.Unit, true);
-            },
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             [matrix, MathBlockValue.Scalar(1f)], MathBlockValue.Vector(row ? [3f, 4f] : [2f, 4f]),
             performanceIterations: 32);
     }
 
     private static MathBlockOperation CreateMatrixReduction(
         string identifier,
-        Func<MathBlockMatrix, float[]> function,
         float[] expected,
-        bool rows) => MathBlockOperationFactory.Create(
-        identifier, 1,
-        types =>
+        bool rows)
+    {
+        MathBlockTypeResolver resolver = types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
             return MathBlockType.Vector(types[0].Unit, rows ? types[0].Rows : types[0].Columns);
-        },
-        inputs => MathBlockValue.Vector(function(inputs[0].AsMatrix()), inputs[0].Type.Unit, true),
-        [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
+        };
+        return MathBlockOperationFactory.Create(
+            identifier, 1, resolver,
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
+            [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
+    }
 
     private static MathBlockOperation CreateBooleanReduction(
         string identifier,

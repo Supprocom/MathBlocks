@@ -894,18 +894,18 @@ internal static partial class MathBlockSpanKernels
             var matrix = inputs[0].AsMatrix();
             var limit = row ? matrix.Rows : matrix.Columns;
             if (!TryNonnegativeInt(inputs[1].AsScalar(), out var index) || index >= limit)
-                return Invalid(context);
+                return Invalid(context, "The index is outside the matrix domain.");
             var rows = row ? matrix.Columns : matrix.Rows;
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             if (row)
             {
                 for (var column = 0; column < rows; column++)
-                    output[column] = matrix[index, column];
+                    slice[column] = matrix[index, column];
             }
             else
             {
                 for (var r = 0; r < rows; r++)
-                    output[r] = matrix[r, index];
+                    slice[r] = matrix[r, index];
             }
 
             return Result(true, rows, context);
@@ -916,8 +916,7 @@ internal static partial class MathBlockSpanKernels
         {
             var matrix = inputs[0].AsMatrix();
             var count = rows ? matrix.Rows : matrix.Columns;
-            RequireLength(output, count);
-            var slice = output[..count];
+            var slice = context.Output(output, count);
             slice.Clear();
             if (rows)
             {
@@ -946,9 +945,9 @@ internal static partial class MathBlockSpanKernels
         {
             var matrix = inputs[0].AsMatrix();
             var rows = Math.Min(matrix.Rows, matrix.Columns);
-            RequireLength(output, rows);
+            var slice = context.Output(output, rows);
             for (var index = 0; index < rows; index++)
-                output[index] = matrix[index, index];
+                slice[index] = matrix[index, index];
             return Result(true, rows, context);
         };
 
@@ -957,8 +956,8 @@ internal static partial class MathBlockSpanKernels
         {
             var span = inputs[0].AsMatrix().Span;
             var rows = span.Length;
-            RequireLength(output, rows);
-            span.CopyTo(output[..rows]);
+            var slice = context.Output(output, rows);
+            span.CopyTo(slice);
             return Result(true, rows, context);
         };
 
