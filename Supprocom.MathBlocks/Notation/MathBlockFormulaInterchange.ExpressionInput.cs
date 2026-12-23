@@ -92,11 +92,11 @@ public static partial class MathBlockFormulaInterchange
             InvalidDataException or
             ArithmeticException)
         {
-            throw new FormatException($"The visible formula expression is invalid: {exception.Message}", exception);
+            throw Located($"The visible formula expression is invalid: {exception.Message}", expression, exception);
         }
         catch (InsufficientExecutionStackException exception)
         {
-            throw new FormatException("The formula expression nests deeper than the stack allows.", exception);
+            throw Located("The formula expression nests deeper than the stack allows.", expression, exception);
         }
     }
 
@@ -187,13 +187,12 @@ public static partial class MathBlockFormulaInterchange
                     XmlNodeType.ProcessingInstruction or
                     XmlNodeType.DocumentType)
                 {
-                    throw new FormatException(
-                        "The formula document contains unsupported content.");
+                    throw Located("The formula document contains unsupported content.", reader);
                 }
                 if (reader.NodeType == XmlNodeType.Element)
                 {
                     if (root is not null)
-                        throw new FormatException("The formula source is not valid XML.");
+                        throw Located("The formula source is not valid XML: a second element follows the formula.", reader);
                     // A formula without the <math> or <OMOBJ> element around it is often written without a namespace too.
                     var implied = reader.NamespaceURI.Length != 0 ? string.Empty
                         : format == MathBlockFormulaFormat.ContentMathMl && IsBareContentElement(reader.LocalName) ? MathMlNamespace
@@ -205,7 +204,7 @@ public static partial class MathBlockFormulaInterchange
                 if ((reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA) &&
                     !IsFormulaWhitespace(reader.Value))
                 {
-                    throw new FormatException("The formula source is not valid XML.");
+                    throw Located("The formula source is not valid XML: text stands outside the formula.", reader);
                 }
             }
             return root is null
@@ -214,7 +213,9 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (XmlException exception)
         {
-            throw new FormatException("The formula source is not valid XML.", exception);
+            throw exception.LineNumber > 0
+                ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
+                : new FormatException($"The formula source is not valid XML. {exception.Message}", exception);
         }
     }
 
@@ -234,13 +235,13 @@ public static partial class MathBlockFormulaInterchange
         if (!IsFormulaElement(root, rootName, rootNamespace))
         {
             var found = root.NamespaceName.Length == 0 ? $"<{root.LocalName}>" : $"<{root.LocalName}> in the namespace {root.NamespaceName}";
-            throw new FormatException(format == MathBlockFormulaFormat.OpenMath
+            throw Located(format == MathBlockFormulaFormat.OpenMath
                 ? $"The formula document root does not match its format: the formula has to be inside an <OMOBJ> element in the OpenMath namespace, <OMOBJ xmlns=\"{OpenMathNamespace}\" version=\"2.0\">...</OMOBJ>; the document starts with {found}."
-                : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.");
+                : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.", root);
         }
         RequireFormulaWhitespace(root);
         if (root.Children.Length != RootChildCount)
-            throw new FormatException("The formula visible expression is missing.");
+            throw Located("The formula visible expression is missing.", root);
 
         var child = root.Children[0];
 
@@ -255,7 +256,7 @@ public static partial class MathBlockFormulaInterchange
             if (child.Children.Length != AttributionChildCount ||
                 !IsFormulaElement(child.Children[0], "OMATP", OpenMathNamespace))
             {
-                throw new FormatException("The OpenMath formula attribution is invalid.");
+                throw Located("The OpenMath formula attribution is invalid.", child);
             }
             return child.Children[1];
         }
@@ -276,7 +277,7 @@ public static partial class MathBlockFormulaInterchange
         {
             var element = pending.Pop();
             if (!string.Equals(element.NamespaceName, expectedNamespace, StringComparison.Ordinal))
-                throw new FormatException("The formula expression mixes XML vocabularies.");
+                throw Located("The formula expression mixes XML vocabularies.", element);
             if (format == MathBlockFormulaFormat.ContentMathMl &&
                 IsFormulaElement(element, "semantics", MathMlNamespace))
             {
@@ -289,7 +290,7 @@ public static partial class MathBlockFormulaInterchange
                 if (element.Children.Length != AttributionChildCount ||
                     !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
                 {
-                    throw new FormatException("An OpenMath attribution is invalid.");
+                    throw Located("An OpenMath attribution is invalid.", element);
                 }
                 pending.Push(element.Children[1]);
                 continue;
@@ -303,14 +304,14 @@ public static partial class MathBlockFormulaInterchange
     {
         RequireFormulaWhitespace(element);
         if (element.Children.Length == 0)
-            throw new FormatException("A Content MathML semantics element is empty.");
+            throw Located("A Content MathML semantics element is empty.", element);
         for (var index = 1; index < element.Children.Length; index++)
         {
             var annotation = element.Children[index];
             if (!string.Equals(annotation.NamespaceName, MathMlNamespace, StringComparison.Ordinal) ||
                 annotation.LocalName is not ("annotation" or "annotation-xml"))
             {
-                throw new FormatException("A Content MathML semantics element is invalid.");
+                throw Located("A Content MathML semantics element is invalid.", annotation);
             }
         }
         return element.Children[0];
@@ -329,7 +330,7 @@ public static partial class MathBlockFormulaInterchange
                 case XmlNodeType.Element:
                     elementCount++;
                     if (elementCount > maximumElements)
-                        throw new FormatException("The formula expression exceeds the element limit.");
+                        throw Located("The formula expression exceeds the element limit.", subtree);
                     var frame = new FormulaXmlFrame(
                         subtree,
                         frames.Count == 0 ? null : frames.Peek().ContentDictionaryBase,
@@ -346,7 +347,7 @@ public static partial class MathBlockFormulaInterchange
                     break;
                 case XmlNodeType.EndElement:
                     if (frames.Count == 0)
-                        throw new FormatException("The formula source is not valid XML.");
+                        throw Located("The formula source is not valid XML.", subtree);
                     AddCompletedFormulaElement(frames, ref root, frames.Pop().Complete());
                     break;
                 case XmlNodeType.Text:
@@ -356,7 +357,7 @@ public static partial class MathBlockFormulaInterchange
                     if (frames.Count == 0)
                     {
                         if (!IsFormulaWhitespace(subtree.Value))
-                            throw new FormatException("The formula expression is invalid.");
+                            throw Located("The formula expression is invalid.", subtree);
                     }
                     else
                     {
@@ -367,12 +368,11 @@ public static partial class MathBlockFormulaInterchange
                 case XmlNodeType.ProcessingInstruction:
                 case XmlNodeType.DocumentType:
                 case XmlNodeType.EntityReference:
-                    throw new FormatException(
-                        "The formula document contains unsupported content.");
+                    throw Located("The formula document contains unsupported content.", subtree);
             }
         }
         if (frames.Count != 0 || root is null)
-            throw new FormatException("The formula source is not valid XML.");
+            throw Located("The formula source is not valid XML.", reader);
         return root;
     }
 
@@ -393,7 +393,7 @@ public static partial class MathBlockFormulaInterchange
             return;
         }
         if (root is not null)
-            throw new FormatException("The formula expression contains multiple roots.");
+            throw Located("The formula expression contains multiple roots.", element);
         root = element;
     }
 
@@ -410,12 +410,26 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (FormatException exception) when (!exception.Data.Contains(LocatedDataKey))
         {
-            var located = new FormatException(
-                $"{exception.Message} At <{element.LocalName}>, line {element.Line}, column {element.Column}.",
-                exception);
-            located.Data[LocatedDataKey] = true;
-            throw located;
+            throw Located(exception.Message, element, exception);
         }
+    }
+
+    // A refusal with its place. One that has a place is not given a second one by the elements around it.
+    private static FormatException Located(string message, string? element, int line, int column, Exception? cause = null)
+    {
+        var at = element is null ? "At" : $"At <{element}>,";
+        var located = new FormatException($"{message} {at} line {line}, column {column}.", cause);
+        located.Data[LocatedDataKey] = true;
+        return located;
+    }
+
+    private static FormatException Located(string message, FormulaXmlElement element, Exception? cause = null) =>
+        Located(message, element.LocalName, element.Line, element.Column, cause);
+
+    private static FormatException Located(string message, XmlReader reader)
+    {
+        var position = (IXmlLineInfo)reader;
+        return Located(message, null, position.LineNumber, position.LinePosition);
     }
 
     private static int ParseElement(
@@ -2304,7 +2318,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
     private static void RequireFormulaWhitespace(FormulaXmlElement element)
     {
         if (!IsFormulaWhitespace(element.Text))
-            throw new FormatException("A formula application contains text.");
+            throw Located("A formula application contains text.", element);
     }
 
     private static bool IsFormulaWhitespace(string value)

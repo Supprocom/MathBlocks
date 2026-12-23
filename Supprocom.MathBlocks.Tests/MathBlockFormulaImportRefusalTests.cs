@@ -24,4 +24,19 @@ public sealed class MathBlockFormulaImportRefusalTests
         Assert.Contains(place, failure.Message, StringComparison.Ordinal);
         Assert.Contains(accepted, failure.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>Verifies that the refusals of the XML, the root, the vocabulary and the semantics give their place too.</summary>
+    [Theory]
+    [InlineData("<apply><plus/><ci>x</ci>\n<ci>y</apply>", "not valid XML", "At line 2, column ")]
+    [InlineData("\n<mrow><ci>x</ci></mrow>", "root does not match", "At <mrow>, line 2, column 2.")]
+    [InlineData("<apply><plus/><ci>x</ci>\n<ci xmlns=\"urn:other\">y</ci></apply>", "mixes XML vocabularies", "At <ci>, line 2, column 2.")]
+    [InlineData("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n<semantics/></math>", "semantics element is empty", "At <semantics>, line 2, column 2.")]
+    [InlineData("<apply><plus/><ci>x</ci>\n<!-- note --><ci>y</ci></apply>", "unsupported content", "At line 2, column ")]
+    public void ARefusalOfTheDocumentGivesItsPlace(string source, string reason, string place)
+    {
+        var failure = Assert.Throws<FormatException>(
+            () => MathBlockFormulaInterchange.Import(source, MathBlockFormulaFormat.ContentMathMl, Types, "result"));
+        Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(place, failure.Message, StringComparison.Ordinal);
+    }
 }

@@ -141,14 +141,16 @@ public sealed class MathBlockNotationLimitOptionsTests
         var wide = CreateWideFormula(format, 40);
         var deep = CreateDeepFormula(format, 300);
 
-        Assert.Equal(
-            "The formula expression exceeds the element limit.",
-            Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(wide, format, types, "result", new MathBlockFormulaInterchangeOptions { MaximumExpressionElements = 8 })).Message);
+        Assert.StartsWith(
+            "The formula expression exceeds the element limit. At ",
+            Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(wide, format, types, "result", new MathBlockFormulaInterchangeOptions { MaximumExpressionElements = 8 })).Message,
+            StringComparison.Ordinal);
         Assert.NotNull(MathBlockFormulaInterchange.Import(wide, format, types, "result", new MathBlockFormulaInterchangeOptions { MaximumExpressionElements = 100 }));
 
-        Assert.Equal(
-            "The formula expression exceeds the nesting limit.",
-            Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(deep, format, types, "result")).Message);
+        Assert.StartsWith(
+            "The formula expression exceeds the nesting limit. At ",
+            Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(deep, format, types, "result")).Message,
+            StringComparison.Ordinal);
         Assert.NotNull(MathBlockFormulaInterchange.Import(deep, format, types, "result", new MathBlockFormulaInterchangeOptions { MaximumExpressionDepth = 1_000 }));
         Assert.NotNull(MathBlockFormulaInterchange.ImportUtf8(Encoding.UTF8.GetBytes(deep), format, types, "result", new MathBlockFormulaInterchangeOptions { MaximumExpressionDepth = 1_000 }));
     }
@@ -182,7 +184,7 @@ public sealed class MathBlockNotationLimitOptionsTests
         thread.Join();
 
         Assert.NotNull(caught);
-        Assert.Equal("The formula expression nests deeper than the stack allows.", caught.Message);
+        Assert.StartsWith("The formula expression nests deeper than the stack allows. At ", caught.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the OpenMath ceilings reach the longest .NET string and byte array and no further.</summary>
