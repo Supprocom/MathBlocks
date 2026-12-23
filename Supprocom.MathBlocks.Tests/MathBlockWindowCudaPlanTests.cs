@@ -152,14 +152,15 @@ public sealed class MathBlockWindowCudaPlanTests
     /// <summary>
     /// Verifies the plan and the kernel give the order statistics the same scratch per thread: both call
     /// MathBlockOrderStatistic.ScratchValues, the kernel with the series length, the width and its block size, and the plan's
-    /// bytes are its value for the planned ones. Each case is one block of 128 threads.
+    /// bytes are its value for every thread of the planned blocks of 128. At 8,192 rows and width 89 a thread has 16 rows,
+    /// which is four blocks; the other cases are one block.
     /// </summary>
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(1_000, 17)]
-    [InlineData(8_192, 89)]
-    [InlineData(5_000, 5_000)]
-    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width)
+    [InlineData(1, 1, 1)]
+    [InlineData(1_000, 17, 1)]
+    [InlineData(8_192, 89, 4)]
+    [InlineData(5_000, 5_000, 1)]
+    public void TheOrderStatisticPlanAndKernelUseOneScratchFormula(int count, int width, int blocks)
     {
         var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockOrderStatistic", throwOnError: true)!;
         var values = (long)core.GetMethod("ScratchValues", BindingFlags.Static | BindingFlags.NonPublic)!
@@ -170,7 +171,7 @@ public sealed class MathBlockWindowCudaPlanTests
         var kernel = File.ReadAllText(Path.Combine(
             Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
 
-        Assert.Equal(128 * values * sizeof(float), plan.ScratchBytes);
+        Assert.Equal(blocks * 128 * values * sizeof(float), plan.ScratchBytes);
         Assert.Contains("MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 
