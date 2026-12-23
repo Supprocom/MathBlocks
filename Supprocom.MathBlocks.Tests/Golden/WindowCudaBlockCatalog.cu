@@ -638,6 +638,12 @@ static __device__ __forceinline__ short csharp2cuda_i16_pre_decrement(short& tar
 static __device__ __forceinline__ short csharp2cuda_i16_post_decrement(short& target) { short result = target; target = csharp2cuda_i16_from_bits((unsigned int)(int)target - 1u); return result; }
 #endif
 
+#line 9 "Shared/MathBlockBitCount.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(unsigned long long value);
+
+#line 7 "Shared/MathBlockBitCount.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(unsigned int value);
+
 #line 61 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(unsigned long long* low, unsigned long long* high, long long product);
 
@@ -796,34 +802,34 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Under_697400
 #line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Value_41f7dca46d3f1b4a(float* sorted, int width);
 
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Add_f9aee319a006c9b4(unsigned long long* words, int* counts, int capacity, int rank);
 
-#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Clear_b4f1dffbb6be6302(unsigned long long* words, int* counts, int capacity);
 
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(int capacity);
 
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(unsigned long long* words, int* counts, int capacity, int rank);
 
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountLength_5aa741d781c2c2d8(int capacity);
 
-#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(unsigned long long* words, int* counts, int capacity, int k);
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(unsigned long long* words, int rank);
 
-#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(unsigned long long* words, int rank);
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Remove_ea4f08110bb8f15d(unsigned long long* words, int* counts, int capacity, int rank);
 
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_WordCount_a65a66bb09eb825c(int capacity);
 
 #line 339 "../../Supprocom.MathBlocks/Core/SoftDouble/MathBlockSoftDouble.cs"
@@ -1193,6 +1199,22 @@ __device__ bool mathblocks_window_value(
     const MathBlockSlot* second_parameter,
     float* scratch,
     float* value);
+
+#line 9 "Shared/MathBlockBitCount.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(unsigned long long value)
+#line 9 "Shared/MathBlockBitCount.cs"
+{
+#line 9 "Shared/MathBlockBitCount.cs"
+    return __popcll(value);
+}
+
+#line 7 "Shared/MathBlockBitCount.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(unsigned int value)
+#line 7 "Shared/MathBlockBitCount.cs"
+{
+#line 7 "Shared/MathBlockBitCount.cs"
+    return __popc(value);
+}
 
 #line 61 "../../Supprocom.MathBlocks/Core/Distance/MathBlockDistanceWindow.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockDistanceWindow_Add_f9aee319a006c9b4(unsigned long long* low, unsigned long long* high, long long product)
@@ -4104,479 +4126,491 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Value_41f7dc
     return csharp2cuda_temp_39;
 }
 
-#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 29 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Add_f9aee319a006c9b4(unsigned long long* words, int* counts, int capacity, int rank)
-#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 30 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_0 = &((words)[csharp2cuda_i32_shr(rank, 6)]);
-#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 31 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
     (*(csharp2cuda_temp_0) = ((csharp2cuda_temp_1) | (csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63)))));
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 34 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* csharp2cuda_temp_2 = &((counts)[csharp2cuda_i32_shr(rank, 14)]);
     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
-#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
-#line 35 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 33 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* csharp2cuda_temp_4 = &((counts)[csharp2cuda_i32_add(csharp2cuda_temp_3, csharp2cuda_i32_shr(rank, 9))]);
     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
 }
 
-#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Clear_b4f1dffbb6be6302(unsigned long long* words, int* counts, int capacity)
-#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 20 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 21 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int wordCount = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_WordCount_a65a66bb09eb825c(capacity);
-#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (wordCount))))
                 break;
-#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 23 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long* csharp2cuda_temp_1 = &((words)[index]);
             (*(csharp2cuda_temp_1) = 0ull);
-#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 22 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 26 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 24 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int countLength = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountLength_5aa741d781c2c2d8(capacity);
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (countLength))))
                 break;
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 28 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 26 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 26 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_3 = &((counts)[index]);
             (*(csharp2cuda_temp_3) = 0);
-#line 27 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 25 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_2 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
         }
     }
 }
 
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(int capacity)
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_shr(csharp2cuda_i32_add(capacity, 16383), 14);
 }
 
-#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountBelow_6925fd6819eed9a1(unsigned long long* words, int* counts, int capacity, int rank)
-#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 124 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 125 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int total = 0;
-#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 126 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int coarse = csharp2cuda_i32_shr(rank, 14);
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (coarse))))
                 break;
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_1 = &(total);
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 128 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_3 = (counts)[index];
             (*(csharp2cuda_temp_1) = csharp2cuda_i32_add(csharp2cuda_temp_2, csharp2cuda_temp_3));
-#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 127 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
-#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* blocks = csharp2cuda_pointer_add(counts, csharp2cuda_temp_4);
-#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int block = csharp2cuda_i32_shr(rank, 9);
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = csharp2cuda_i32_shl(coarse, 5);
         while (true)
         {
             if (!(((index) < (block))))
                 break;
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_6 = &(total);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
-#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 132 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_8 = (blocks)[index];
             (*(csharp2cuda_temp_6) = csharp2cuda_i32_add(csharp2cuda_temp_7, csharp2cuda_temp_8));
-#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 131 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_5 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
         }
     }
-#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 133 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int word = csharp2cuda_i32_shr(rank, 6);
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int index = csharp2cuda_i32_shl(block, 3);
         while (true)
         {
             if (!(((index) < (word))))
                 break;
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_10 = &(total);
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
-#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_12 = (words)[index];
-            (*(csharp2cuda_temp_10) = csharp2cuda_i32_add(csharp2cuda_temp_11, __popcll(csharp2cuda_temp_12)));
-#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 135 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            int csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(csharp2cuda_temp_12);
+            (*(csharp2cuda_temp_10) = csharp2cuda_i32_add(csharp2cuda_temp_11, csharp2cuda_temp_13));
+#line 134 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_9 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
         }
     }
-#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 136 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     if (((csharp2cuda_i32_and(rank, 63)) != (0)))
     {
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int* csharp2cuda_temp_13 = &(total);
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int csharp2cuda_temp_14 = *(csharp2cuda_temp_13);
-#line 139 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        unsigned long long csharp2cuda_temp_15 = (words)[word];
-        (*(csharp2cuda_temp_13) = csharp2cuda_i32_add(csharp2cuda_temp_14, __popcll(((csharp2cuda_temp_15) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull)))))));
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int* csharp2cuda_temp_14 = &(total);
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        unsigned long long csharp2cuda_temp_16 = (words)[word];
+#line 137 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((csharp2cuda_temp_16) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull)))));
+        (*(csharp2cuda_temp_14) = csharp2cuda_i32_add(csharp2cuda_temp_15, csharp2cuda_temp_17));
     }
-#line 140 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 138 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return total;
 }
 
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CountLength_5aa741d781c2c2d8(int capacity)
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 17 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
     return csharp2cuda_i32_add(csharp2cuda_temp_0, csharp2cuda_i32_shr(csharp2cuda_i32_add(capacity, 511), 9));
 }
 
-#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 44 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Kth_509e7519d15aad96(unsigned long long* words, int* counts, int capacity, int k)
-#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 46 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int coarse = 0;
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     while (true)
     {
-#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 47 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int csharp2cuda_temp_0 = (counts)[coarse];
         if (!(((k) >= (csharp2cuda_temp_0))))
             break;
-#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 48 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_1 = &(k);
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-#line 51 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 49 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_3 = (counts)[coarse];
             (*(csharp2cuda_temp_1) = csharp2cuda_i32_sub(csharp2cuda_temp_2, csharp2cuda_temp_3));
-#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 50 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_4 = &(coarse);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_4));
         }
     }
-#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_5 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
-#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* blocks = csharp2cuda_pointer_add(counts, csharp2cuda_temp_5);
-#line 55 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 53 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int block = csharp2cuda_i32_shl(coarse, 5);
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     while (true)
     {
-#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 54 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int csharp2cuda_temp_6 = (blocks)[block];
         if (!(((k) >= (csharp2cuda_temp_6))))
             break;
-#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 55 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_7 = &(k);
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_8 = *(csharp2cuda_temp_7);
-#line 58 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 56 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_9 = (blocks)[block];
             (*(csharp2cuda_temp_7) = csharp2cuda_i32_sub(csharp2cuda_temp_8, csharp2cuda_temp_9));
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 57 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_10 = &(block);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_10));
         }
     }
-#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 59 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int word = csharp2cuda_i32_shl(block, 3);
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 60 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_11 = (words)[word];
-#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    int members = __popcll(csharp2cuda_temp_11);
-#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 60 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    int members = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(csharp2cuda_temp_11);
+#line 61 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     while (true)
     {
         if (!(((k) >= (members))))
             break;
-#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 62 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_12 = &(k);
-#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 63 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
             (*(csharp2cuda_temp_12) = csharp2cuda_i32_sub(csharp2cuda_temp_13, members));
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 66 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 64 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_14 = &(word);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_14));
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_15 = &(members);
-#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_16 = (words)[word];
-            (*(csharp2cuda_temp_15) = __popcll(csharp2cuda_temp_16));
+#line 65 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            int csharp2cuda_temp_17 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(csharp2cuda_temp_16);
+            (*(csharp2cuda_temp_15) = csharp2cuda_temp_17);
         }
     }
-#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 67 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long bits = (words)[word];
-#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 68 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int position = 0;
-#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 69 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned int part = ((unsigned int)(bits));
-#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    int below = __popc(part);
-#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    int below = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(part);
+#line 71 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     if (((k) >= (below)))
+#line 72 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    {
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int* csharp2cuda_temp_18 = &(k);
+#line 73 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int csharp2cuda_temp_19 = *(csharp2cuda_temp_18);
+        (*(csharp2cuda_temp_18) = csharp2cuda_i32_sub(csharp2cuda_temp_19, below));
 #line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    {
+#line 74 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+        int* csharp2cuda_temp_20 = &(position);
+        (*(csharp2cuda_temp_20) = 32);
 #line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 #line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int* csharp2cuda_temp_17 = &(k);
-#line 75 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int csharp2cuda_temp_18 = *(csharp2cuda_temp_17);
-        (*(csharp2cuda_temp_17) = csharp2cuda_i32_sub(csharp2cuda_temp_18, below));
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 76 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        int* csharp2cuda_temp_19 = &(position);
-        (*(csharp2cuda_temp_19) = 32);
-#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-        unsigned int* csharp2cuda_temp_20 = &(part);
-        (*(csharp2cuda_temp_20) = ((unsigned int)(csharp2cuda_u64_shr(bits, 32))));
+        unsigned int* csharp2cuda_temp_21 = &(part);
+        (*(csharp2cuda_temp_21) = ((unsigned int)(csharp2cuda_u64_shr(bits, 32))));
     }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     {
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         int size = 16;
         while (true)
         {
             if (!(((size) > (0))))
                 break;
-#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             {
-#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                int* csharp2cuda_temp_23 = &(below);
-                (*(csharp2cuda_temp_23) = __popc(((part) & (((csharp2cuda_u32_shl(1u, size)) - (1u))))));
-#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                int* csharp2cuda_temp_24 = &(below);
+#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                int csharp2cuda_temp_25 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(((part) & (((csharp2cuda_u32_shl(1u, size)) - (1u)))));
+                (*(csharp2cuda_temp_24) = csharp2cuda_temp_25);
+#line 80 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 if (((k) >= (below)))
-#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 81 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                 {
-#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                    int* csharp2cuda_temp_24 = &(k);
-#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                    int csharp2cuda_temp_25 = *(csharp2cuda_temp_24);
-                    (*(csharp2cuda_temp_24) = csharp2cuda_i32_sub(csharp2cuda_temp_25, below));
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                    int* csharp2cuda_temp_26 = &(position);
-#line 85 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                    int* csharp2cuda_temp_26 = &(k);
+#line 82 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
                     int csharp2cuda_temp_27 = *(csharp2cuda_temp_26);
-                    (*(csharp2cuda_temp_26) = csharp2cuda_i32_add(csharp2cuda_temp_27, size));
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                    unsigned int* csharp2cuda_temp_28 = &(part);
-#line 86 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-                    unsigned int csharp2cuda_temp_29 = *(csharp2cuda_temp_28);
-                    (*(csharp2cuda_temp_28) = csharp2cuda_u32_shr(csharp2cuda_temp_29, size));
+                    (*(csharp2cuda_temp_26) = csharp2cuda_i32_sub(csharp2cuda_temp_27, below));
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                    int* csharp2cuda_temp_28 = &(position);
+#line 83 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                    int csharp2cuda_temp_29 = *(csharp2cuda_temp_28);
+                    (*(csharp2cuda_temp_28) = csharp2cuda_i32_add(csharp2cuda_temp_29, size));
+#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                    unsigned int* csharp2cuda_temp_30 = &(part);
+#line 84 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+                    unsigned int csharp2cuda_temp_31 = *(csharp2cuda_temp_30);
+                    (*(csharp2cuda_temp_30) = csharp2cuda_u32_shr(csharp2cuda_temp_31, size));
                 }
             }
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-            int* csharp2cuda_temp_21 = &(size);
-#line 79 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-            int csharp2cuda_temp_22 = *(csharp2cuda_temp_21);
-            (*(csharp2cuda_temp_21) = csharp2cuda_i32_shr(csharp2cuda_temp_22, 1));
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            int* csharp2cuda_temp_22 = &(size);
+#line 77 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+            int csharp2cuda_temp_23 = *(csharp2cuda_temp_22);
+            (*(csharp2cuda_temp_22) = csharp2cuda_i32_shr(csharp2cuda_temp_23, 1));
         }
     }
-#line 89 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 87 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), position);
 }
 
-#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 91 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Next_0fbf6dc6a1966408(unsigned long long* words, int rank)
-#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 92 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int word = csharp2cuda_i32_shr(rank, 6);
-#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_0 = (words)[word];
-#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 94 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long bits = ((csharp2cuda_temp_0) & (csharp2cuda_u64_shl((~(1ull)), csharp2cuda_i32_and(rank, 63))));
-#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 95 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     while (true)
     {
         if (!(((bits) == (0ull))))
             break;
-#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 96 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 99 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 97 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_1 = &(word);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long* csharp2cuda_temp_2 = &(bits);
-#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 98 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_3 = (words)[word];
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
         }
     }
-#line 102 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    return csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), __popcll((((~(bits))) & (((bits) - (1ull))))));
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 100 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    int csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8((((~(bits))) & (((bits) - (1ull)))));
+    return csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), csharp2cuda_temp_4);
 }
 
-#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 104 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Previous_f3ff78cc329d3528(unsigned long long* words, int rank)
-#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 105 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 106 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int word = csharp2cuda_i32_shr(rank, 6);
-#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_0 = (words)[word];
-#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long bits = ((csharp2cuda_temp_0) & (((csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63))) - (1ull))));
-#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 108 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     while (true)
     {
         if (!(((bits) == (0ull))))
             break;
-#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 109 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
         {
-#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 112 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 110 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             int* csharp2cuda_temp_1 = &(word);
             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_1));
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long* csharp2cuda_temp_2 = &(bits);
-#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 111 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
             unsigned long long csharp2cuda_temp_3 = (words)[word];
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
         }
     }
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_4 = &(bits);
-#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 113 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
     (*(csharp2cuda_temp_4) = ((csharp2cuda_temp_5) | (csharp2cuda_u64_shr(bits, 1))));
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_6 = &(bits);
-#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 114 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_7 = *(csharp2cuda_temp_6);
     (*(csharp2cuda_temp_6) = ((csharp2cuda_temp_7) | (csharp2cuda_u64_shr(bits, 2))));
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_8 = &(bits);
-#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 115 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_9 = *(csharp2cuda_temp_8);
     (*(csharp2cuda_temp_8) = ((csharp2cuda_temp_9) | (csharp2cuda_u64_shr(bits, 4))));
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_10 = &(bits);
-#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 116 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_11 = *(csharp2cuda_temp_10);
     (*(csharp2cuda_temp_10) = ((csharp2cuda_temp_11) | (csharp2cuda_u64_shr(bits, 8))));
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_12 = &(bits);
-#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_13 = *(csharp2cuda_temp_12);
     (*(csharp2cuda_temp_12) = ((csharp2cuda_temp_13) | (csharp2cuda_u64_shr(bits, 16))));
-#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_14 = &(bits);
-#line 120 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 118 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_15 = *(csharp2cuda_temp_14);
     (*(csharp2cuda_temp_14) = ((csharp2cuda_temp_15) | (csharp2cuda_u64_shr(bits, 32))));
-#line 121 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-    return csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), __popcll(bits)), 1);
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 119 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+    int csharp2cuda_temp_16 = cs2cuda_Supprocom_MathBlocks_MathBlockBitCount_Of_091d6007b5b342e8(bits);
+    return csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_shl(word, 6), csharp2cuda_temp_16), 1);
 }
 
-#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 36 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_Remove_ea4f08110bb8f15d(unsigned long long* words, int* counts, int capacity, int rank)
-#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 37 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long* csharp2cuda_temp_0 = &((words)[csharp2cuda_i32_shr(rank, 6)]);
-#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 38 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     unsigned long long csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
     (*(csharp2cuda_temp_0) = ((csharp2cuda_temp_1) & ((~(csharp2cuda_u64_shl(1ull, csharp2cuda_i32_and(rank, 63)))))));
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 41 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 39 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* csharp2cuda_temp_2 = &((counts)[csharp2cuda_i32_shr(rank, 14)]);
     csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_2));
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_CoarseLength_57503cc394678e48(capacity);
-#line 42 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 40 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     int* csharp2cuda_temp_4 = &((counts)[csharp2cuda_i32_add(csharp2cuda_temp_3, csharp2cuda_i32_shr(rank, 9))]);
     csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_4));
 }
 
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 __device__ int cs2cuda_Supprocom_MathBlocks_MathBlockRankSet_WordCount_a65a66bb09eb825c(int capacity)
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
 {
-#line 15 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
+#line 13 "../../Supprocom.MathBlocks/Core/Order/MathBlockRankSet.cs"
     return csharp2cuda_i32_shr(csharp2cuda_i32_add(capacity, 63), 6);
 }
 
@@ -13750,7 +13784,7 @@ __device__ bool mathblocks_window_standardize_last(
     float csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
     (*(csharp2cuda_temp_4) = __fdiv_rn(csharp2cuda_temp_5, ((float)(count))));
 #line 285 "WindowModule.cs"
-    float deviation = sqrtf(variance);
+    float deviation = mathblocks_square_root(variance);
 #line 286 "WindowModule.cs"
     bool finite = true;
 #line 287 "WindowModule.cs"
