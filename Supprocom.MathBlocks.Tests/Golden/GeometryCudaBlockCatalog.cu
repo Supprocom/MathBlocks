@@ -678,7 +678,7 @@ __device__ float mathblocks_geometry_cross(
     float right_x,
     float right_y);
 
-#line 414 "GeometryModule.cs"
+#line 425 "GeometryModule.cs"
 __device__ void mathblocks_geometry_dispatch(
     int opcode,
     MathBlockSlot** inputs,
@@ -699,15 +699,15 @@ __device__ float mathblocks_geometry_distance_coordinates(
     float right_x,
     float right_y);
 
-#line 361 "GeometryModule.cs"
+#line 372 "GeometryModule.cs"
 __device__ bool mathblocks_geometry_edge_less(
     const MathBlockGeometryEdge* left,
     const MathBlockGeometryEdge* right);
 
-#line 350 "GeometryModule.cs"
+#line 361 "GeometryModule.cs"
 __device__ int mathblocks_geometry_find(int* parent, int value);
 
-#line 261 "GeometryModule.cs"
+#line 272 "GeometryModule.cs"
 __device__ void mathblocks_geometry_index_order(
     const float* points,
     int count,
@@ -727,7 +727,7 @@ __device__ bool mathblocks_geometry_not_left_turn(
     float right_x,
     float right_y);
 
-#line 239 "GeometryModule.cs"
+#line 250 "GeometryModule.cs"
 __device__ bool mathblocks_geometry_point_less(
     const float* points,
     int left,
@@ -742,10 +742,10 @@ __device__ float mathblocks_geometry_point_to_segment(
     float end_x,
     float end_y);
 
-#line 379 "GeometryModule.cs"
+#line 390 "GeometryModule.cs"
 __device__ void mathblocks_geometry_sort_edges(MathBlockGeometryEdge* edges, MathBlockGeometryEdge* buffer, int count);
 
-#line 303 "GeometryModule.cs"
+#line 314 "GeometryModule.cs"
 __device__ void mathblocks_geometry_sort_points(float* points, float* buffer, int count);
 
 #line 198 "GeometryModule.cs"
@@ -756,7 +756,8 @@ __device__ bool mathblocks_geometry_try_circumcircle(
     int third,
     float* center_x,
     float* center_y,
-    float* radius_square);
+    float* radius_square,
+    float* scale);
 
 #line 167 "GeometryModule.cs"
 __device__ void mathblocks_geometry_barycentric(
@@ -838,3650 +839,3654 @@ __device__ float mathblocks_geometry_cross(
     return __fsub_rn(__fmul_rn(__fsub_rn(left_x, origin_x), __fsub_rn(right_y, origin_y)), __fmul_rn(__fsub_rn(left_y, origin_y), __fsub_rn(right_x, origin_x)));
 }
 
-#line 414 "GeometryModule.cs"
+#line 425 "GeometryModule.cs"
 __device__ void mathblocks_geometry_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 420 "GeometryModule.cs"
+#line 431 "GeometryModule.cs"
 {
-#line 421 "GeometryModule.cs"
+#line 432 "GeometryModule.cs"
     int thread = threadIdx.x;
-#line 422 "GeometryModule.cs"
+#line 433 "GeometryModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 422 "GeometryModule.cs"
+#line 433 "GeometryModule.cs"
     if (((input_count) > (0)))
     {
-#line 422 "GeometryModule.cs"
+#line 433 "GeometryModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 422 "GeometryModule.cs"
+#line 433 "GeometryModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 422 "GeometryModule.cs"
+#line 433 "GeometryModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 423 "GeometryModule.cs"
+#line 434 "GeometryModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 423 "GeometryModule.cs"
+#line 434 "GeometryModule.cs"
     if (((input_count) > (1)))
     {
-#line 423 "GeometryModule.cs"
+#line 434 "GeometryModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 423 "GeometryModule.cs"
+#line 434 "GeometryModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 423 "GeometryModule.cs"
+#line 434 "GeometryModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 424 "GeometryModule.cs"
+#line 435 "GeometryModule.cs"
     if (((thread) == (0)))
-#line 425 "GeometryModule.cs"
+#line 436 "GeometryModule.cs"
     {
-#line 426 "GeometryModule.cs"
-#line 426 "GeometryModule.cs"
+#line 437 "GeometryModule.cs"
+#line 437 "GeometryModule.cs"
         float* csharp2cuda_temp_2 = &((output)->scalar_value);
         (*(csharp2cuda_temp_2) = 0.0f);
-#line 427 "GeometryModule.cs"
-#line 427 "GeometryModule.cs"
+#line 438 "GeometryModule.cs"
+#line 438 "GeometryModule.cs"
         int* csharp2cuda_temp_3 = &((output)->boolean_value);
         (*(csharp2cuda_temp_3) = 0);
-#line 428 "GeometryModule.cs"
-#line 428 "GeometryModule.cs"
+#line 439 "GeometryModule.cs"
+#line 439 "GeometryModule.cs"
         int* csharp2cuda_temp_4 = &((output)->rows);
         (*(csharp2cuda_temp_4) = 0);
-#line 429 "GeometryModule.cs"
-#line 429 "GeometryModule.cs"
+#line 440 "GeometryModule.cs"
+#line 440 "GeometryModule.cs"
         int* csharp2cuda_temp_5 = &((output)->count);
         (*(csharp2cuda_temp_5) = 0);
-#line 430 "GeometryModule.cs"
-#line 430 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
         int* csharp2cuda_temp_6 = &((output)->valid);
-#line 430 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
         bool csharp2cuda_temp_7;
-#line 430 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
         if (!(((((void*)(first))) == (((void*)(nullptr))))))
         {
-#line 430 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
             csharp2cuda_temp_7 = (first)->valid;
         }
         else
         {
-#line 430 "GeometryModule.cs"
+#line 441 "GeometryModule.cs"
             csharp2cuda_temp_7 = true;
         }
         (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
-#line 431 "GeometryModule.cs"
+#line 442 "GeometryModule.cs"
         if (((((void*)(second))) != (((void*)(nullptr)))))
         {
-#line 432 "GeometryModule.cs"
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
             int* csharp2cuda_temp_8 = &((output)->valid);
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
             bool csharp2cuda_temp_9 = (output)->valid;
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
             bool csharp2cuda_temp_10;
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
             if (csharp2cuda_temp_9)
             {
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
                 csharp2cuda_temp_10 = (second)->valid;
             }
             else
             {
-#line 432 "GeometryModule.cs"
+#line 443 "GeometryModule.cs"
                 csharp2cuda_temp_10 = false;
             }
             (*(csharp2cuda_temp_8) = csharp2cuda_temp_10);
         }
     }
-#line 434 "GeometryModule.cs"
+#line 445 "GeometryModule.cs"
     __syncthreads();
-#line 435 "GeometryModule.cs"
-#line 435 "GeometryModule.cs"
+#line 446 "GeometryModule.cs"
+#line 446 "GeometryModule.cs"
     bool csharp2cuda_temp_11 = (output)->valid;
     if ((!(csharp2cuda_temp_11)))
     {
-#line 436 "GeometryModule.cs"
+#line 447 "GeometryModule.cs"
         return;
     }
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
     float* csharp2cuda_temp_12;
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
         csharp2cuda_temp_12 = ((float*)(nullptr));
     }
     else
     {
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
         unsigned long long csharp2cuda_temp_13 = (first)->data_pointer;
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
         csharp2cuda_temp_12 = ((float*)(csharp2cuda_temp_13));
     }
-#line 438 "GeometryModule.cs"
+#line 449 "GeometryModule.cs"
     const float* a = csharp2cuda_temp_12;
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
     float* csharp2cuda_temp_14;
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
         csharp2cuda_temp_14 = ((float*)(nullptr));
     }
     else
     {
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
         unsigned long long csharp2cuda_temp_15 = (second)->data_pointer;
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
         csharp2cuda_temp_14 = ((float*)(csharp2cuda_temp_15));
     }
-#line 439 "GeometryModule.cs"
+#line 450 "GeometryModule.cs"
     const float* b = csharp2cuda_temp_14;
-#line 440 "GeometryModule.cs"
+#line 451 "GeometryModule.cs"
     unsigned long long csharp2cuda_temp_16 = (output)->data_pointer;
-#line 440 "GeometryModule.cs"
+#line 451 "GeometryModule.cs"
     float* result = ((float*)(csharp2cuda_temp_16));
-#line 441 "GeometryModule.cs"
+#line 452 "GeometryModule.cs"
     unsigned long long csharp2cuda_temp_17 = (output)->scratch_pointer;
-#line 441 "GeometryModule.cs"
+#line 452 "GeometryModule.cs"
     float* scratch = ((float*)(csharp2cuda_temp_17));
-#line 443 "GeometryModule.cs"
+#line 454 "GeometryModule.cs"
     if (((thread) == (0)))
-#line 444 "GeometryModule.cs"
+#line 455 "GeometryModule.cs"
     {
-#line 445 "GeometryModule.cs"
+#line 456 "GeometryModule.cs"
         switch (opcode)
         {
-#line 447 "GeometryModule.cs"
+#line 458 "GeometryModule.cs"
             case 0:
-#line 448 "GeometryModule.cs"
-#line 448 "GeometryModule.cs"
+#line 459 "GeometryModule.cs"
+#line 459 "GeometryModule.cs"
                 bool csharp2cuda_temp_18 = mathblocks_sequence_set_vector_shape(output, 3);
                 if ((!(csharp2cuda_temp_18)))
                 {
-#line 449 "GeometryModule.cs"
+#line 460 "GeometryModule.cs"
                     break;
                 }
-#line 450 "GeometryModule.cs"
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                 int csharp2cuda_temp_19 = (first)->count;
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                 bool csharp2cuda_temp_20;
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                 if (!(((csharp2cuda_temp_19) != (1))))
                 {
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                     int csharp2cuda_temp_21 = (second)->count;
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                     csharp2cuda_temp_20 = ((csharp2cuda_temp_21) != (3));
                 }
                 else
                 {
-#line 450 "GeometryModule.cs"
+#line 461 "GeometryModule.cs"
                     csharp2cuda_temp_20 = true;
                 }
                 if (csharp2cuda_temp_20)
-#line 451 "GeometryModule.cs"
+#line 462 "GeometryModule.cs"
                 {
-#line 452 "GeometryModule.cs"
-#line 452 "GeometryModule.cs"
+#line 463 "GeometryModule.cs"
+#line 463 "GeometryModule.cs"
                     int* csharp2cuda_temp_22 = &((output)->valid);
                     (*(csharp2cuda_temp_22) = 0);
-#line 453 "GeometryModule.cs"
+#line 464 "GeometryModule.cs"
                     break;
                 }
-#line 455 "GeometryModule.cs"
-#line 456 "GeometryModule.cs"
+#line 466 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_23 = (a)[0];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_24 = (a)[1];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_25 = (b)[0];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_26 = (b)[1];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_27 = (b)[2];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_28 = (b)[3];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_29 = (b)[4];
-#line 456 "GeometryModule.cs"
+#line 467 "GeometryModule.cs"
                 float csharp2cuda_temp_30 = (b)[5];
                 mathblocks_geometry_barycentric(csharp2cuda_temp_23, csharp2cuda_temp_24, csharp2cuda_temp_25, csharp2cuda_temp_26, csharp2cuda_temp_27, csharp2cuda_temp_28, csharp2cuda_temp_29, csharp2cuda_temp_30, result);
-#line 457 "GeometryModule.cs"
+#line 468 "GeometryModule.cs"
                 {
-#line 457 "GeometryModule.cs"
+#line 468 "GeometryModule.cs"
                     int index = 0;
                     while (true)
                     {
                         if (!(((index) < (3))))
                             break;
-#line 458 "GeometryModule.cs"
-#line 458 "GeometryModule.cs"
+#line 469 "GeometryModule.cs"
+#line 469 "GeometryModule.cs"
                         float csharp2cuda_temp_32 = (result)[index];
                         if ((!(isfinite(csharp2cuda_temp_32))))
                         {
-#line 458 "GeometryModule.cs"
-#line 458 "GeometryModule.cs"
+#line 469 "GeometryModule.cs"
+#line 469 "GeometryModule.cs"
                             int* csharp2cuda_temp_33 = &((output)->valid);
                             (*(csharp2cuda_temp_33) = 0);
                         }
-#line 457 "GeometryModule.cs"
+#line 468 "GeometryModule.cs"
                         int* csharp2cuda_temp_31 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_31));
                     }
                 }
-#line 459 "GeometryModule.cs"
+#line 470 "GeometryModule.cs"
                 break;
-#line 460 "GeometryModule.cs"
+#line 471 "GeometryModule.cs"
             case 1:
-#line 461 "GeometryModule.cs"
-#line 461 "GeometryModule.cs"
+#line 472 "GeometryModule.cs"
+#line 472 "GeometryModule.cs"
                 int* csharp2cuda_temp_34 = &((output)->rows);
                 (*(csharp2cuda_temp_34) = 1);
-#line 462 "GeometryModule.cs"
-#line 462 "GeometryModule.cs"
+#line 473 "GeometryModule.cs"
+#line 473 "GeometryModule.cs"
                 int* csharp2cuda_temp_35 = &((output)->count);
                 (*(csharp2cuda_temp_35) = 1);
-#line 463 "GeometryModule.cs"
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                 int csharp2cuda_temp_36 = (first)->count;
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                 bool csharp2cuda_temp_37;
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                 if (!(((csharp2cuda_temp_36) <= (0))))
                 {
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                     bool csharp2cuda_temp_38 = mathblocks_result_fits(output, ((long long)(1)));
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                     csharp2cuda_temp_37 = (!(csharp2cuda_temp_38));
                 }
                 else
                 {
-#line 463 "GeometryModule.cs"
+#line 474 "GeometryModule.cs"
                     csharp2cuda_temp_37 = true;
                 }
                 if (csharp2cuda_temp_37)
-#line 464 "GeometryModule.cs"
+#line 475 "GeometryModule.cs"
                 {
-#line 465 "GeometryModule.cs"
-#line 465 "GeometryModule.cs"
+#line 476 "GeometryModule.cs"
+#line 476 "GeometryModule.cs"
                     int* csharp2cuda_temp_39 = &((output)->valid);
                     (*(csharp2cuda_temp_39) = 0);
-#line 466 "GeometryModule.cs"
+#line 477 "GeometryModule.cs"
                     break;
                 }
-#line 468 "GeometryModule.cs"
-#line 468 "GeometryModule.cs"
+#line 479 "GeometryModule.cs"
+#line 479 "GeometryModule.cs"
                 float* csharp2cuda_temp_40 = &((result)[0]);
                 (*(csharp2cuda_temp_40) = 0.0f);
-#line 469 "GeometryModule.cs"
-#line 469 "GeometryModule.cs"
+#line 480 "GeometryModule.cs"
+#line 480 "GeometryModule.cs"
                 float* csharp2cuda_temp_41 = &((result)[1]);
                 (*(csharp2cuda_temp_41) = 0.0f);
-#line 470 "GeometryModule.cs"
+#line 481 "GeometryModule.cs"
                 {
-#line 470 "GeometryModule.cs"
+#line 481 "GeometryModule.cs"
                     int index = 0;
                     while (true)
                     {
-#line 470 "GeometryModule.cs"
+#line 481 "GeometryModule.cs"
                         int csharp2cuda_temp_43 = (first)->count;
                         if (!(((index) < (csharp2cuda_temp_43))))
                             break;
-#line 471 "GeometryModule.cs"
+#line 482 "GeometryModule.cs"
                         {
-#line 472 "GeometryModule.cs"
-#line 472 "GeometryModule.cs"
+#line 483 "GeometryModule.cs"
+#line 483 "GeometryModule.cs"
                             float* csharp2cuda_temp_44 = &((result)[0]);
-#line 472 "GeometryModule.cs"
+#line 483 "GeometryModule.cs"
                             float csharp2cuda_temp_45 = *(csharp2cuda_temp_44);
-#line 472 "GeometryModule.cs"
+#line 483 "GeometryModule.cs"
                             float csharp2cuda_temp_46 = (a)[csharp2cuda_i32_mul(2, index)];
                             (*(csharp2cuda_temp_44) = __fadd_rn(csharp2cuda_temp_45, csharp2cuda_temp_46));
-#line 473 "GeometryModule.cs"
-#line 473 "GeometryModule.cs"
+#line 484 "GeometryModule.cs"
+#line 484 "GeometryModule.cs"
                             float* csharp2cuda_temp_47 = &((result)[1]);
-#line 473 "GeometryModule.cs"
+#line 484 "GeometryModule.cs"
                             float csharp2cuda_temp_48 = *(csharp2cuda_temp_47);
-#line 473 "GeometryModule.cs"
+#line 484 "GeometryModule.cs"
                             float csharp2cuda_temp_49 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
                             (*(csharp2cuda_temp_47) = __fadd_rn(csharp2cuda_temp_48, csharp2cuda_temp_49));
                         }
-#line 470 "GeometryModule.cs"
+#line 481 "GeometryModule.cs"
                         int* csharp2cuda_temp_42 = &(index);
                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_42));
                     }
                 }
-#line 475 "GeometryModule.cs"
-#line 475 "GeometryModule.cs"
+#line 486 "GeometryModule.cs"
+#line 486 "GeometryModule.cs"
                 float* csharp2cuda_temp_50 = &((result)[0]);
-#line 475 "GeometryModule.cs"
+#line 486 "GeometryModule.cs"
                 float csharp2cuda_temp_51 = *(csharp2cuda_temp_50);
-#line 475 "GeometryModule.cs"
+#line 486 "GeometryModule.cs"
                 int csharp2cuda_temp_52 = (first)->count;
                 (*(csharp2cuda_temp_50) = __fdiv_rn(csharp2cuda_temp_51, ((float)(csharp2cuda_temp_52))));
-#line 476 "GeometryModule.cs"
-#line 476 "GeometryModule.cs"
+#line 487 "GeometryModule.cs"
+#line 487 "GeometryModule.cs"
                 float* csharp2cuda_temp_53 = &((result)[1]);
-#line 476 "GeometryModule.cs"
+#line 487 "GeometryModule.cs"
                 float csharp2cuda_temp_54 = *(csharp2cuda_temp_53);
-#line 476 "GeometryModule.cs"
+#line 487 "GeometryModule.cs"
                 int csharp2cuda_temp_55 = (first)->count;
                 (*(csharp2cuda_temp_53) = __fdiv_rn(csharp2cuda_temp_54, ((float)(csharp2cuda_temp_55))));
-#line 477 "GeometryModule.cs"
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                 float csharp2cuda_temp_56 = (result)[0];
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                 bool csharp2cuda_temp_57;
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                 if (!((!(isfinite(csharp2cuda_temp_56)))))
                 {
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                     float csharp2cuda_temp_58 = (result)[1];
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                     csharp2cuda_temp_57 = (!(isfinite(csharp2cuda_temp_58)));
                 }
                 else
                 {
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                     csharp2cuda_temp_57 = true;
                 }
                 if (csharp2cuda_temp_57)
                 {
-#line 477 "GeometryModule.cs"
-#line 477 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
+#line 488 "GeometryModule.cs"
                     int* csharp2cuda_temp_59 = &((output)->valid);
                     (*(csharp2cuda_temp_59) = 0);
                 }
-#line 478 "GeometryModule.cs"
+#line 489 "GeometryModule.cs"
                 break;
-#line 479 "GeometryModule.cs"
+#line 490 "GeometryModule.cs"
             case 2:
-#line 480 "GeometryModule.cs"
-#line 480 "GeometryModule.cs"
+#line 491 "GeometryModule.cs"
+#line 491 "GeometryModule.cs"
                 int csharp2cuda_temp_60 = (first)->count;
                 if (((csharp2cuda_temp_60) != (3)))
-#line 481 "GeometryModule.cs"
+#line 492 "GeometryModule.cs"
                 {
-#line 482 "GeometryModule.cs"
-#line 482 "GeometryModule.cs"
+#line 493 "GeometryModule.cs"
+#line 493 "GeometryModule.cs"
                     int* csharp2cuda_temp_61 = &((output)->valid);
                     (*(csharp2cuda_temp_61) = 0);
-#line 483 "GeometryModule.cs"
+#line 494 "GeometryModule.cs"
                     break;
                 }
-#line 485 "GeometryModule.cs"
+#line 496 "GeometryModule.cs"
                 {
-#line 487 "GeometryModule.cs"
+#line 498 "GeometryModule.cs"
                     float csharp2cuda_temp_62 = (a)[2];
-#line 487 "GeometryModule.cs"
+#line 498 "GeometryModule.cs"
                     float csharp2cuda_temp_63 = (a)[4];
-#line 487 "GeometryModule.cs"
+#line 498 "GeometryModule.cs"
                     float opposite_x = __fsub_rn(csharp2cuda_temp_62, csharp2cuda_temp_63);
-#line 488 "GeometryModule.cs"
+#line 499 "GeometryModule.cs"
                     float csharp2cuda_temp_64 = (a)[3];
-#line 488 "GeometryModule.cs"
+#line 499 "GeometryModule.cs"
                     float csharp2cuda_temp_65 = (a)[5];
-#line 488 "GeometryModule.cs"
+#line 499 "GeometryModule.cs"
                     float opposite_y = __fsub_rn(csharp2cuda_temp_64, csharp2cuda_temp_65);
-#line 489 "GeometryModule.cs"
+#line 500 "GeometryModule.cs"
                     float csharp2cuda_temp_66 = (a)[2];
-#line 489 "GeometryModule.cs"
+#line 500 "GeometryModule.cs"
                     float csharp2cuda_temp_67 = (a)[0];
-#line 489 "GeometryModule.cs"
+#line 500 "GeometryModule.cs"
                     float second_x = __fsub_rn(csharp2cuda_temp_66, csharp2cuda_temp_67);
-#line 490 "GeometryModule.cs"
+#line 501 "GeometryModule.cs"
                     float csharp2cuda_temp_68 = (a)[3];
-#line 490 "GeometryModule.cs"
+#line 501 "GeometryModule.cs"
                     float csharp2cuda_temp_69 = (a)[1];
-#line 490 "GeometryModule.cs"
+#line 501 "GeometryModule.cs"
                     float second_y = __fsub_rn(csharp2cuda_temp_68, csharp2cuda_temp_69);
-#line 491 "GeometryModule.cs"
+#line 502 "GeometryModule.cs"
                     float csharp2cuda_temp_70 = (a)[4];
-#line 491 "GeometryModule.cs"
+#line 502 "GeometryModule.cs"
                     float csharp2cuda_temp_71 = (a)[0];
-#line 491 "GeometryModule.cs"
+#line 502 "GeometryModule.cs"
                     float third_x = __fsub_rn(csharp2cuda_temp_70, csharp2cuda_temp_71);
-#line 492 "GeometryModule.cs"
+#line 503 "GeometryModule.cs"
                     float csharp2cuda_temp_72 = (a)[5];
-#line 492 "GeometryModule.cs"
+#line 503 "GeometryModule.cs"
                     float csharp2cuda_temp_73 = (a)[1];
-#line 492 "GeometryModule.cs"
+#line 503 "GeometryModule.cs"
                     float third_y = __fsub_rn(csharp2cuda_temp_72, csharp2cuda_temp_73);
-#line 493 "GeometryModule.cs"
+#line 504 "GeometryModule.cs"
                     float largest = mathblocks_geometry_larger(mathblocks_geometry_larger(0.0f, opposite_x), opposite_y);
-#line 494 "GeometryModule.cs"
-#line 494 "GeometryModule.cs"
+#line 505 "GeometryModule.cs"
+#line 505 "GeometryModule.cs"
                     float* csharp2cuda_temp_74 = &(largest);
                     (*(csharp2cuda_temp_74) = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, second_x), second_y));
-#line 495 "GeometryModule.cs"
-#line 495 "GeometryModule.cs"
+#line 506 "GeometryModule.cs"
+#line 506 "GeometryModule.cs"
                     float* csharp2cuda_temp_75 = &(largest);
                     (*(csharp2cuda_temp_75) = mathblocks_geometry_larger(mathblocks_geometry_larger(largest, third_x), third_y));
-#line 496 "GeometryModule.cs"
+#line 507 "GeometryModule.cs"
                     float scale = mathblocks_square_scale(largest, 16);
-#line 497 "GeometryModule.cs"
-#line 497 "GeometryModule.cs"
+#line 508 "GeometryModule.cs"
+#line 508 "GeometryModule.cs"
                     float* csharp2cuda_temp_76 = &(opposite_x);
-#line 497 "GeometryModule.cs"
+#line 508 "GeometryModule.cs"
                     float csharp2cuda_temp_77 = *(csharp2cuda_temp_76);
                     (*(csharp2cuda_temp_76) = __fmul_rn(csharp2cuda_temp_77, scale));
-#line 498 "GeometryModule.cs"
-#line 498 "GeometryModule.cs"
+#line 509 "GeometryModule.cs"
+#line 509 "GeometryModule.cs"
                     float* csharp2cuda_temp_78 = &(opposite_y);
-#line 498 "GeometryModule.cs"
+#line 509 "GeometryModule.cs"
                     float csharp2cuda_temp_79 = *(csharp2cuda_temp_78);
                     (*(csharp2cuda_temp_78) = __fmul_rn(csharp2cuda_temp_79, scale));
-#line 499 "GeometryModule.cs"
-#line 499 "GeometryModule.cs"
+#line 510 "GeometryModule.cs"
+#line 510 "GeometryModule.cs"
                     float* csharp2cuda_temp_80 = &(second_x);
-#line 499 "GeometryModule.cs"
+#line 510 "GeometryModule.cs"
                     float csharp2cuda_temp_81 = *(csharp2cuda_temp_80);
                     (*(csharp2cuda_temp_80) = __fmul_rn(csharp2cuda_temp_81, scale));
-#line 500 "GeometryModule.cs"
-#line 500 "GeometryModule.cs"
+#line 511 "GeometryModule.cs"
+#line 511 "GeometryModule.cs"
                     float* csharp2cuda_temp_82 = &(second_y);
-#line 500 "GeometryModule.cs"
+#line 511 "GeometryModule.cs"
                     float csharp2cuda_temp_83 = *(csharp2cuda_temp_82);
                     (*(csharp2cuda_temp_82) = __fmul_rn(csharp2cuda_temp_83, scale));
-#line 501 "GeometryModule.cs"
-#line 501 "GeometryModule.cs"
+#line 512 "GeometryModule.cs"
+#line 512 "GeometryModule.cs"
                     float* csharp2cuda_temp_84 = &(third_x);
-#line 501 "GeometryModule.cs"
+#line 512 "GeometryModule.cs"
                     float csharp2cuda_temp_85 = *(csharp2cuda_temp_84);
                     (*(csharp2cuda_temp_84) = __fmul_rn(csharp2cuda_temp_85, scale));
-#line 502 "GeometryModule.cs"
-#line 502 "GeometryModule.cs"
+#line 513 "GeometryModule.cs"
+#line 513 "GeometryModule.cs"
                     float* csharp2cuda_temp_86 = &(third_y);
-#line 502 "GeometryModule.cs"
+#line 513 "GeometryModule.cs"
                     float csharp2cuda_temp_87 = *(csharp2cuda_temp_86);
                     (*(csharp2cuda_temp_86) = __fmul_rn(csharp2cuda_temp_87, scale));
-#line 503 "GeometryModule.cs"
+#line 514 "GeometryModule.cs"
                     float first_length = mathblocks_square_root(__fadd_rn(__fmul_rn(opposite_x, opposite_x), __fmul_rn(opposite_y, opposite_y)));
-#line 504 "GeometryModule.cs"
+#line 515 "GeometryModule.cs"
                     float second_length = mathblocks_square_root(__fadd_rn(__fmul_rn(third_x, third_x), __fmul_rn(third_y, third_y)));
-#line 505 "GeometryModule.cs"
+#line 516 "GeometryModule.cs"
                     float third_length = mathblocks_square_root(__fadd_rn(__fmul_rn(second_x, second_x), __fmul_rn(second_y, second_y)));
-#line 506 "GeometryModule.cs"
+#line 517 "GeometryModule.cs"
                     float cross = mathblocks_geometry_cross(0.0f, 0.0f, second_x, second_y, third_x, third_y);
-#line 507 "GeometryModule.cs"
-#line 507 "GeometryModule.cs"
+#line 518 "GeometryModule.cs"
+#line 518 "GeometryModule.cs"
                     float* csharp2cuda_temp_88 = &((output)->scalar_value);
-#line 507 "GeometryModule.cs"
+#line 518 "GeometryModule.cs"
                     float csharp2cuda_temp_89 = __fdiv_rn(__fmul_rn(__fmul_rn(first_length, second_length), third_length), __fmul_rn(2.0f, fabsf(cross)));
-#line 507 "GeometryModule.cs"
+#line 518 "GeometryModule.cs"
                     float csharp2cuda_temp_90 = __fdiv_rn(csharp2cuda_temp_89, scale);
                     (*(csharp2cuda_temp_88) = csharp2cuda_temp_90);
-#line 509 "GeometryModule.cs"
+#line 520 "GeometryModule.cs"
                     break;
                 }
-#line 511 "GeometryModule.cs"
+#line 522 "GeometryModule.cs"
             case 3:
-#line 512 "GeometryModule.cs"
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                 int csharp2cuda_temp_91 = (first)->count;
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                 bool csharp2cuda_temp_92;
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                 if (!(((csharp2cuda_temp_91) < (3))))
                 {
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                     int csharp2cuda_temp_93 = (second)->count;
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                     csharp2cuda_temp_92 = ((csharp2cuda_temp_93) != (1));
                 }
                 else
                 {
-#line 512 "GeometryModule.cs"
+#line 523 "GeometryModule.cs"
                     csharp2cuda_temp_92 = true;
                 }
                 if (csharp2cuda_temp_92)
-#line 513 "GeometryModule.cs"
+#line 524 "GeometryModule.cs"
                 {
-#line 514 "GeometryModule.cs"
-#line 514 "GeometryModule.cs"
+#line 525 "GeometryModule.cs"
+#line 525 "GeometryModule.cs"
                     int* csharp2cuda_temp_94 = &((output)->valid);
                     (*(csharp2cuda_temp_94) = 0);
-#line 515 "GeometryModule.cs"
+#line 526 "GeometryModule.cs"
                     break;
                 }
-#line 517 "GeometryModule.cs"
+#line 528 "GeometryModule.cs"
                 {
-#line 518 "GeometryModule.cs"
+#line 529 "GeometryModule.cs"
                     bool inside = false;
-#line 519 "GeometryModule.cs"
+#line 530 "GeometryModule.cs"
                     float point_x = (b)[0];
-#line 520 "GeometryModule.cs"
+#line 531 "GeometryModule.cs"
                     float point_y = (b)[1];
-#line 521 "GeometryModule.cs"
+#line 532 "GeometryModule.cs"
                     {
-#line 521 "GeometryModule.cs"
+#line 532 "GeometryModule.cs"
                         int current = 0;
                         while (true)
                         {
-#line 521 "GeometryModule.cs"
+#line 532 "GeometryModule.cs"
                             int csharp2cuda_temp_96 = (first)->count;
                             if (!(((current) < (csharp2cuda_temp_96))))
                                 break;
-#line 522 "GeometryModule.cs"
+#line 533 "GeometryModule.cs"
                             {
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                 int csharp2cuda_temp_97;
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                 if (((current) == (0)))
                                 {
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                     int csharp2cuda_temp_98 = (first)->count;
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                     csharp2cuda_temp_97 = csharp2cuda_i32_sub(csharp2cuda_temp_98, 1);
                                 }
                                 else
                                 {
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                     csharp2cuda_temp_97 = csharp2cuda_i32_sub(current, 1);
                                 }
-#line 523 "GeometryModule.cs"
+#line 534 "GeometryModule.cs"
                                 int previous = csharp2cuda_temp_97;
-#line 524 "GeometryModule.cs"
+#line 535 "GeometryModule.cs"
                                 float left_x = (a)[csharp2cuda_i32_mul(2, current)];
-#line 525 "GeometryModule.cs"
+#line 536 "GeometryModule.cs"
                                 float left_y = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, current), 1)];
-#line 526 "GeometryModule.cs"
+#line 537 "GeometryModule.cs"
                                 float right_x = (a)[csharp2cuda_i32_mul(2, previous)];
-#line 527 "GeometryModule.cs"
+#line 538 "GeometryModule.cs"
                                 float right_y = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, previous), 1)];
-#line 528 "GeometryModule.cs"
+#line 539 "GeometryModule.cs"
                                 if (((mathblocks_geometry_point_to_segment(point_x, point_y, left_x, left_y, right_x, right_y)) == (0.0f)))
-#line 530 "GeometryModule.cs"
+#line 541 "GeometryModule.cs"
                                 {
-#line 531 "GeometryModule.cs"
-#line 531 "GeometryModule.cs"
+#line 542 "GeometryModule.cs"
+#line 542 "GeometryModule.cs"
                                     bool* csharp2cuda_temp_99 = &(inside);
                                     (*(csharp2cuda_temp_99) = true);
-#line 532 "GeometryModule.cs"
+#line 543 "GeometryModule.cs"
                                     break;
                                 }
-#line 534 "GeometryModule.cs"
+#line 545 "GeometryModule.cs"
                                 if (((((left_y) > (point_y))) != (((right_y) > (point_y)))))
-#line 535 "GeometryModule.cs"
+#line 546 "GeometryModule.cs"
                                 {
-#line 537 "GeometryModule.cs"
+#line 548 "GeometryModule.cs"
                                     float csharp2cuda_temp_100 = __fdiv_rn(__fmul_rn(__fsub_rn(right_x, left_x), __fsub_rn(point_y, left_y)), __fsub_rn(right_y, left_y));
-#line 537 "GeometryModule.cs"
+#line 548 "GeometryModule.cs"
                                     float crossing = __fadd_rn(csharp2cuda_temp_100, left_x);
-#line 539 "GeometryModule.cs"
+#line 550 "GeometryModule.cs"
                                     if ((!(isfinite(crossing))))
                                     {
-#line 540 "GeometryModule.cs"
-#line 540 "GeometryModule.cs"
+#line 551 "GeometryModule.cs"
+#line 551 "GeometryModule.cs"
                                         int* csharp2cuda_temp_101 = &((output)->valid);
                                         (*(csharp2cuda_temp_101) = 0);
                                     }
-#line 541 "GeometryModule.cs"
+#line 552 "GeometryModule.cs"
                                     if (((point_x) < (crossing)))
                                     {
-#line 542 "GeometryModule.cs"
-#line 542 "GeometryModule.cs"
+#line 553 "GeometryModule.cs"
+#line 553 "GeometryModule.cs"
                                         bool* csharp2cuda_temp_102 = &(inside);
                                         (*(csharp2cuda_temp_102) = (!(inside)));
                                     }
                                 }
                             }
-#line 521 "GeometryModule.cs"
+#line 532 "GeometryModule.cs"
                             int* csharp2cuda_temp_95 = &(current);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_95));
                         }
                     }
-#line 545 "GeometryModule.cs"
-#line 545 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
                     int* csharp2cuda_temp_103 = &((output)->boolean_value);
-#line 545 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
                     int csharp2cuda_temp_104;
-#line 545 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
                     if (inside)
                     {
-#line 545 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
                         csharp2cuda_temp_104 = 1;
                     }
                     else
                     {
-#line 545 "GeometryModule.cs"
+#line 556 "GeometryModule.cs"
                         csharp2cuda_temp_104 = 0;
                     }
                     (*(csharp2cuda_temp_103) = csharp2cuda_temp_104);
-#line 546 "GeometryModule.cs"
+#line 557 "GeometryModule.cs"
                     break;
                 }
-#line 548 "GeometryModule.cs"
+#line 559 "GeometryModule.cs"
             case 4:
-#line 549 "GeometryModule.cs"
-#line 549 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
                 int csharp2cuda_temp_105 = (first)->count;
-#line 549 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
                 bool csharp2cuda_temp_106;
-#line 549 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
                 if (!(((csharp2cuda_temp_105) <= (0))))
                 {
-#line 549 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
                     csharp2cuda_temp_106 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 549 "GeometryModule.cs"
+#line 560 "GeometryModule.cs"
                     csharp2cuda_temp_106 = true;
                 }
                 if (csharp2cuda_temp_106)
-#line 550 "GeometryModule.cs"
+#line 561 "GeometryModule.cs"
                 {
-#line 551 "GeometryModule.cs"
-#line 551 "GeometryModule.cs"
+#line 562 "GeometryModule.cs"
+#line 562 "GeometryModule.cs"
                     int* csharp2cuda_temp_107 = &((output)->valid);
                     (*(csharp2cuda_temp_107) = 0);
-#line 552 "GeometryModule.cs"
+#line 563 "GeometryModule.cs"
                     break;
                 }
-#line 554 "GeometryModule.cs"
+#line 565 "GeometryModule.cs"
                 {
-#line 555 "GeometryModule.cs"
+#line 566 "GeometryModule.cs"
                     float* sorted = scratch;
-#line 556 "GeometryModule.cs"
+#line 567 "GeometryModule.cs"
                     int csharp2cuda_temp_108 = (first)->count;
-#line 556 "GeometryModule.cs"
+#line 567 "GeometryModule.cs"
                     float* hull = csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(csharp2cuda_temp_108, 4));
-#line 557 "GeometryModule.cs"
+#line 568 "GeometryModule.cs"
                     {
-#line 557 "GeometryModule.cs"
+#line 568 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 557 "GeometryModule.cs"
+#line 568 "GeometryModule.cs"
                             int csharp2cuda_temp_110 = (first)->count;
                             if (!(((index) < (csharp2cuda_i32_mul(csharp2cuda_temp_110, 2)))))
                                 break;
-#line 558 "GeometryModule.cs"
-#line 558 "GeometryModule.cs"
+#line 569 "GeometryModule.cs"
+#line 569 "GeometryModule.cs"
                             float* csharp2cuda_temp_111 = &((sorted)[index]);
-#line 558 "GeometryModule.cs"
+#line 569 "GeometryModule.cs"
                             float csharp2cuda_temp_112 = (a)[index];
                             (*(csharp2cuda_temp_111) = csharp2cuda_temp_112);
-#line 557 "GeometryModule.cs"
+#line 568 "GeometryModule.cs"
                             int* csharp2cuda_temp_109 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_109));
                         }
                     }
-#line 559 "GeometryModule.cs"
-#line 559 "GeometryModule.cs"
+#line 570 "GeometryModule.cs"
+#line 570 "GeometryModule.cs"
                     int csharp2cuda_temp_113 = (first)->count;
-#line 559 "GeometryModule.cs"
+#line 570 "GeometryModule.cs"
                     int csharp2cuda_temp_114 = (first)->count;
                     mathblocks_geometry_sort_points(sorted, csharp2cuda_pointer_add(scratch, csharp2cuda_i32_mul(csharp2cuda_temp_113, 2)), csharp2cuda_temp_114);
-#line 560 "GeometryModule.cs"
+#line 571 "GeometryModule.cs"
                     int unique_count = 0;
-#line 561 "GeometryModule.cs"
+#line 572 "GeometryModule.cs"
                     {
-#line 561 "GeometryModule.cs"
+#line 572 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 561 "GeometryModule.cs"
+#line 572 "GeometryModule.cs"
                             int csharp2cuda_temp_116 = (first)->count;
                             if (!(((index) < (csharp2cuda_temp_116))))
                                 break;
-#line 562 "GeometryModule.cs"
+#line 573 "GeometryModule.cs"
                             {
-#line 563 "GeometryModule.cs"
+#line 574 "GeometryModule.cs"
                                 float x = (sorted)[csharp2cuda_i32_mul(2, index)];
-#line 564 "GeometryModule.cs"
+#line 575 "GeometryModule.cs"
                                 float y = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 565 "GeometryModule.cs"
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                 bool csharp2cuda_temp_117;
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                 if (((unique_count) > (0)))
                                 {
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     float csharp2cuda_temp_118 = (sorted)[csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(unique_count, 1))];
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     csharp2cuda_temp_117 = ((csharp2cuda_temp_118) == (x));
                                 }
                                 else
                                 {
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     csharp2cuda_temp_117 = false;
                                 }
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                 bool csharp2cuda_temp_119;
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                 if (csharp2cuda_temp_117)
                                 {
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     float csharp2cuda_temp_120 = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(unique_count, 1)), 1)];
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     csharp2cuda_temp_119 = ((csharp2cuda_temp_120) == (y));
                                 }
                                 else
                                 {
-#line 565 "GeometryModule.cs"
+#line 576 "GeometryModule.cs"
                                     csharp2cuda_temp_119 = false;
                                 }
                                 if (csharp2cuda_temp_119)
                                 {
-#line 566 "GeometryModule.cs"
+#line 577 "GeometryModule.cs"
                                     goto csharp2cuda_for_continue_4;
                                 }
-#line 567 "GeometryModule.cs"
-#line 567 "GeometryModule.cs"
+#line 578 "GeometryModule.cs"
+#line 578 "GeometryModule.cs"
                                 float* csharp2cuda_temp_121 = &((sorted)[csharp2cuda_i32_mul(2, unique_count)]);
                                 (*(csharp2cuda_temp_121) = x);
-#line 568 "GeometryModule.cs"
-#line 568 "GeometryModule.cs"
+#line 579 "GeometryModule.cs"
+#line 579 "GeometryModule.cs"
                                 float* csharp2cuda_temp_122 = &((sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, unique_count), 1)]);
                                 (*(csharp2cuda_temp_122) = y);
-#line 569 "GeometryModule.cs"
-#line 569 "GeometryModule.cs"
+#line 580 "GeometryModule.cs"
+#line 580 "GeometryModule.cs"
                                 int* csharp2cuda_temp_123 = &(unique_count);
                                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_123));
                             }
                             csharp2cuda_for_continue_4:
-#line 561 "GeometryModule.cs"
+#line 572 "GeometryModule.cs"
                             int* csharp2cuda_temp_115 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_115));
                         }
                     }
-#line 571 "GeometryModule.cs"
+#line 582 "GeometryModule.cs"
                     int count = 0;
-#line 572 "GeometryModule.cs"
+#line 583 "GeometryModule.cs"
                     int hull_overflow = 0;
-#line 573 "GeometryModule.cs"
+#line 584 "GeometryModule.cs"
                     if (((unique_count) <= (1)))
-#line 574 "GeometryModule.cs"
+#line 585 "GeometryModule.cs"
                     {
-#line 575 "GeometryModule.cs"
-#line 575 "GeometryModule.cs"
+#line 586 "GeometryModule.cs"
+#line 586 "GeometryModule.cs"
                         int* csharp2cuda_temp_124 = &(count);
                         (*(csharp2cuda_temp_124) = unique_count);
-#line 576 "GeometryModule.cs"
+#line 587 "GeometryModule.cs"
                         if (((count) == (1)))
-#line 577 "GeometryModule.cs"
+#line 588 "GeometryModule.cs"
                         {
-#line 578 "GeometryModule.cs"
-#line 578 "GeometryModule.cs"
+#line 589 "GeometryModule.cs"
+#line 589 "GeometryModule.cs"
                             float* csharp2cuda_temp_125 = &((hull)[0]);
-#line 578 "GeometryModule.cs"
+#line 589 "GeometryModule.cs"
                             float csharp2cuda_temp_126 = (sorted)[0];
                             (*(csharp2cuda_temp_125) = csharp2cuda_temp_126);
-#line 579 "GeometryModule.cs"
-#line 579 "GeometryModule.cs"
+#line 590 "GeometryModule.cs"
+#line 590 "GeometryModule.cs"
                             float* csharp2cuda_temp_127 = &((hull)[1]);
-#line 579 "GeometryModule.cs"
+#line 590 "GeometryModule.cs"
                             float csharp2cuda_temp_128 = (sorted)[1];
                             (*(csharp2cuda_temp_127) = csharp2cuda_temp_128);
                         }
                     }
                     else
-#line 583 "GeometryModule.cs"
+#line 594 "GeometryModule.cs"
                     {
-#line 584 "GeometryModule.cs"
+#line 595 "GeometryModule.cs"
                         {
-#line 584 "GeometryModule.cs"
+#line 595 "GeometryModule.cs"
                             int index = 0;
                             while (true)
                             {
                                 if (!(((index) < (unique_count))))
                                     break;
-#line 585 "GeometryModule.cs"
+#line 596 "GeometryModule.cs"
                                 {
-#line 586 "GeometryModule.cs"
+#line 597 "GeometryModule.cs"
                                     while (true)
                                     {
-#line 586 "GeometryModule.cs"
+#line 597 "GeometryModule.cs"
                                         bool csharp2cuda_temp_130;
-#line 586 "GeometryModule.cs"
+#line 597 "GeometryModule.cs"
                                         if (((count) >= (2)))
                                         {
-#line 587 "GeometryModule.cs"
+#line 598 "GeometryModule.cs"
                                             int* csharp2cuda_temp_131 = &(hull_overflow);
-#line 588 "GeometryModule.cs"
+#line 599 "GeometryModule.cs"
                                             float csharp2cuda_temp_132 = (hull)[csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 2))];
-#line 588 "GeometryModule.cs"
+#line 599 "GeometryModule.cs"
                                             float csharp2cuda_temp_133 = (hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 2)), 1)];
-#line 589 "GeometryModule.cs"
+#line 600 "GeometryModule.cs"
                                             float csharp2cuda_temp_134 = (hull)[csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 1))];
-#line 589 "GeometryModule.cs"
+#line 600 "GeometryModule.cs"
                                             float csharp2cuda_temp_135 = (hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 1)), 1)];
-#line 590 "GeometryModule.cs"
+#line 601 "GeometryModule.cs"
                                             float csharp2cuda_temp_136 = (sorted)[csharp2cuda_i32_mul(2, index)];
-#line 590 "GeometryModule.cs"
+#line 601 "GeometryModule.cs"
                                             float csharp2cuda_temp_137 = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 586 "GeometryModule.cs"
+#line 597 "GeometryModule.cs"
                                             csharp2cuda_temp_130 = mathblocks_geometry_not_left_turn(csharp2cuda_temp_131, csharp2cuda_temp_132, csharp2cuda_temp_133, csharp2cuda_temp_134, csharp2cuda_temp_135, csharp2cuda_temp_136, csharp2cuda_temp_137);
                                         }
                                         else
                                         {
-#line 586 "GeometryModule.cs"
+#line 597 "GeometryModule.cs"
                                             csharp2cuda_temp_130 = false;
                                         }
                                         if (!(csharp2cuda_temp_130))
                                             break;
-#line 591 "GeometryModule.cs"
+#line 602 "GeometryModule.cs"
                                         {
-#line 592 "GeometryModule.cs"
-#line 592 "GeometryModule.cs"
+#line 603 "GeometryModule.cs"
+#line 603 "GeometryModule.cs"
                                             int* csharp2cuda_temp_138 = &(count);
                                             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_138));
                                         }
                                     }
-#line 594 "GeometryModule.cs"
-#line 594 "GeometryModule.cs"
+#line 605 "GeometryModule.cs"
+#line 605 "GeometryModule.cs"
                                     float* csharp2cuda_temp_139 = &((hull)[csharp2cuda_i32_mul(2, count)]);
-#line 594 "GeometryModule.cs"
+#line 605 "GeometryModule.cs"
                                     float csharp2cuda_temp_140 = (sorted)[csharp2cuda_i32_mul(2, index)];
                                     (*(csharp2cuda_temp_139) = csharp2cuda_temp_140);
-#line 595 "GeometryModule.cs"
-#line 595 "GeometryModule.cs"
+#line 606 "GeometryModule.cs"
+#line 606 "GeometryModule.cs"
                                     float* csharp2cuda_temp_141 = &((hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, count), 1)]);
-#line 595 "GeometryModule.cs"
+#line 606 "GeometryModule.cs"
                                     float csharp2cuda_temp_142 = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
                                     (*(csharp2cuda_temp_141) = csharp2cuda_temp_142);
-#line 596 "GeometryModule.cs"
-#line 596 "GeometryModule.cs"
+#line 607 "GeometryModule.cs"
+#line 607 "GeometryModule.cs"
                                     int* csharp2cuda_temp_143 = &(count);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_143));
                                 }
-#line 584 "GeometryModule.cs"
+#line 595 "GeometryModule.cs"
                                 int* csharp2cuda_temp_129 = &(index);
                                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_129));
                             }
                         }
-#line 598 "GeometryModule.cs"
+#line 609 "GeometryModule.cs"
                         int lower_count = count;
-#line 599 "GeometryModule.cs"
+#line 610 "GeometryModule.cs"
                         {
-#line 599 "GeometryModule.cs"
+#line 610 "GeometryModule.cs"
                             int index = csharp2cuda_i32_sub(unique_count, 2);
                             while (true)
                             {
                                 if (!(((index) >= (0))))
                                     break;
-#line 600 "GeometryModule.cs"
+#line 611 "GeometryModule.cs"
                                 {
-#line 601 "GeometryModule.cs"
+#line 612 "GeometryModule.cs"
                                     while (true)
                                     {
-#line 601 "GeometryModule.cs"
+#line 612 "GeometryModule.cs"
                                         bool csharp2cuda_temp_145;
-#line 601 "GeometryModule.cs"
+#line 612 "GeometryModule.cs"
                                         if (((count) > (lower_count)))
                                         {
-#line 602 "GeometryModule.cs"
+#line 613 "GeometryModule.cs"
                                             int* csharp2cuda_temp_146 = &(hull_overflow);
-#line 603 "GeometryModule.cs"
+#line 614 "GeometryModule.cs"
                                             float csharp2cuda_temp_147 = (hull)[csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 2))];
-#line 603 "GeometryModule.cs"
+#line 614 "GeometryModule.cs"
                                             float csharp2cuda_temp_148 = (hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 2)), 1)];
-#line 604 "GeometryModule.cs"
+#line 615 "GeometryModule.cs"
                                             float csharp2cuda_temp_149 = (hull)[csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 1))];
-#line 604 "GeometryModule.cs"
+#line 615 "GeometryModule.cs"
                                             float csharp2cuda_temp_150 = (hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, csharp2cuda_i32_sub(count, 1)), 1)];
-#line 605 "GeometryModule.cs"
+#line 616 "GeometryModule.cs"
                                             float csharp2cuda_temp_151 = (sorted)[csharp2cuda_i32_mul(2, index)];
-#line 605 "GeometryModule.cs"
+#line 616 "GeometryModule.cs"
                                             float csharp2cuda_temp_152 = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 601 "GeometryModule.cs"
+#line 612 "GeometryModule.cs"
                                             csharp2cuda_temp_145 = mathblocks_geometry_not_left_turn(csharp2cuda_temp_146, csharp2cuda_temp_147, csharp2cuda_temp_148, csharp2cuda_temp_149, csharp2cuda_temp_150, csharp2cuda_temp_151, csharp2cuda_temp_152);
                                         }
                                         else
                                         {
-#line 601 "GeometryModule.cs"
+#line 612 "GeometryModule.cs"
                                             csharp2cuda_temp_145 = false;
                                         }
                                         if (!(csharp2cuda_temp_145))
                                             break;
-#line 606 "GeometryModule.cs"
+#line 617 "GeometryModule.cs"
                                         {
-#line 607 "GeometryModule.cs"
-#line 607 "GeometryModule.cs"
+#line 618 "GeometryModule.cs"
+#line 618 "GeometryModule.cs"
                                             int* csharp2cuda_temp_153 = &(count);
                                             csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_153));
                                         }
                                     }
-#line 609 "GeometryModule.cs"
-#line 609 "GeometryModule.cs"
+#line 620 "GeometryModule.cs"
+#line 620 "GeometryModule.cs"
                                     float* csharp2cuda_temp_154 = &((hull)[csharp2cuda_i32_mul(2, count)]);
-#line 609 "GeometryModule.cs"
+#line 620 "GeometryModule.cs"
                                     float csharp2cuda_temp_155 = (sorted)[csharp2cuda_i32_mul(2, index)];
                                     (*(csharp2cuda_temp_154) = csharp2cuda_temp_155);
-#line 610 "GeometryModule.cs"
-#line 610 "GeometryModule.cs"
+#line 621 "GeometryModule.cs"
+#line 621 "GeometryModule.cs"
                                     float* csharp2cuda_temp_156 = &((hull)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, count), 1)]);
-#line 610 "GeometryModule.cs"
+#line 621 "GeometryModule.cs"
                                     float csharp2cuda_temp_157 = (sorted)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
                                     (*(csharp2cuda_temp_156) = csharp2cuda_temp_157);
-#line 611 "GeometryModule.cs"
-#line 611 "GeometryModule.cs"
+#line 622 "GeometryModule.cs"
+#line 622 "GeometryModule.cs"
                                     int* csharp2cuda_temp_158 = &(count);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_158));
                                 }
-#line 599 "GeometryModule.cs"
+#line 610 "GeometryModule.cs"
                                 int* csharp2cuda_temp_144 = &(index);
                                 csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_144));
                             }
                         }
-#line 613 "GeometryModule.cs"
-#line 613 "GeometryModule.cs"
+#line 624 "GeometryModule.cs"
+#line 624 "GeometryModule.cs"
                         int* csharp2cuda_temp_159 = &(count);
                         csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_159));
                     }
-#line 615 "GeometryModule.cs"
+#line 626 "GeometryModule.cs"
                     if (((hull_overflow) != (0)))
                     {
-#line 616 "GeometryModule.cs"
-#line 616 "GeometryModule.cs"
+#line 627 "GeometryModule.cs"
+#line 627 "GeometryModule.cs"
                         int* csharp2cuda_temp_160 = &((output)->valid);
                         (*(csharp2cuda_temp_160) = 0);
                     }
-#line 617 "GeometryModule.cs"
-#line 617 "GeometryModule.cs"
+#line 628 "GeometryModule.cs"
+#line 628 "GeometryModule.cs"
                     int* csharp2cuda_temp_161 = &((output)->rows);
                     (*(csharp2cuda_temp_161) = count);
-#line 618 "GeometryModule.cs"
-#line 618 "GeometryModule.cs"
+#line 629 "GeometryModule.cs"
+#line 629 "GeometryModule.cs"
                     int* csharp2cuda_temp_162 = &((output)->count);
                     (*(csharp2cuda_temp_162) = count);
-#line 619 "GeometryModule.cs"
-#line 619 "GeometryModule.cs"
+#line 630 "GeometryModule.cs"
+#line 630 "GeometryModule.cs"
                     bool csharp2cuda_temp_163 = mathblocks_result_fits(output, ((long long)(count)));
                     if ((!(csharp2cuda_temp_163)))
-#line 620 "GeometryModule.cs"
+#line 631 "GeometryModule.cs"
                     {
-#line 621 "GeometryModule.cs"
-#line 621 "GeometryModule.cs"
+#line 632 "GeometryModule.cs"
+#line 632 "GeometryModule.cs"
                         int* csharp2cuda_temp_164 = &((output)->valid);
                         (*(csharp2cuda_temp_164) = 0);
-#line 622 "GeometryModule.cs"
+#line 633 "GeometryModule.cs"
                         break;
                     }
-#line 624 "GeometryModule.cs"
+#line 635 "GeometryModule.cs"
                     {
-#line 624 "GeometryModule.cs"
+#line 635 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (csharp2cuda_i32_mul(count, 2)))))
                                 break;
-#line 625 "GeometryModule.cs"
-#line 625 "GeometryModule.cs"
+#line 636 "GeometryModule.cs"
+#line 636 "GeometryModule.cs"
                             float* csharp2cuda_temp_166 = &((result)[index]);
-#line 625 "GeometryModule.cs"
+#line 636 "GeometryModule.cs"
                             float csharp2cuda_temp_167 = (hull)[index];
                             (*(csharp2cuda_temp_166) = csharp2cuda_temp_167);
-#line 624 "GeometryModule.cs"
+#line 635 "GeometryModule.cs"
                             int* csharp2cuda_temp_165 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_165));
                         }
                     }
-#line 626 "GeometryModule.cs"
+#line 637 "GeometryModule.cs"
                     break;
                 }
-#line 628 "GeometryModule.cs"
+#line 639 "GeometryModule.cs"
             case 5:
-#line 629 "GeometryModule.cs"
-#line 629 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
                 int csharp2cuda_temp_168 = (first)->count;
-#line 629 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
                 bool csharp2cuda_temp_169;
-#line 629 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
                 if (!(((csharp2cuda_temp_168) < (2))))
                 {
-#line 629 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
                     csharp2cuda_temp_169 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 629 "GeometryModule.cs"
+#line 640 "GeometryModule.cs"
                     csharp2cuda_temp_169 = true;
                 }
                 if (csharp2cuda_temp_169)
-#line 630 "GeometryModule.cs"
+#line 641 "GeometryModule.cs"
                 {
-#line 631 "GeometryModule.cs"
-#line 631 "GeometryModule.cs"
+#line 642 "GeometryModule.cs"
+#line 642 "GeometryModule.cs"
                     int* csharp2cuda_temp_170 = &((output)->valid);
                     (*(csharp2cuda_temp_170) = 0);
-#line 632 "GeometryModule.cs"
+#line 643 "GeometryModule.cs"
                     break;
                 }
-#line 634 "GeometryModule.cs"
+#line 645 "GeometryModule.cs"
                 {
-#line 635 "GeometryModule.cs"
+#line 646 "GeometryModule.cs"
                     int count = (first)->count;
-#line 636 "GeometryModule.cs"
+#line 647 "GeometryModule.cs"
                     int* adjacency = ((int*)(scratch));
-#line 637 "GeometryModule.cs"
+#line 648 "GeometryModule.cs"
                     int* ordered = csharp2cuda_pointer_add(adjacency, csharp2cuda_i32_mul(count, count));
-#line 638 "GeometryModule.cs"
+#line 649 "GeometryModule.cs"
                     {
-#line 638 "GeometryModule.cs"
+#line 649 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (csharp2cuda_i32_mul(count, count)))))
                                 break;
-#line 639 "GeometryModule.cs"
-#line 639 "GeometryModule.cs"
+#line 650 "GeometryModule.cs"
+#line 650 "GeometryModule.cs"
                             int* csharp2cuda_temp_172 = &((adjacency)[index]);
                             (*(csharp2cuda_temp_172) = 0);
-#line 638 "GeometryModule.cs"
+#line 649 "GeometryModule.cs"
                             int* csharp2cuda_temp_171 = &(index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_171));
                         }
                     }
-#line 640 "GeometryModule.cs"
+#line 651 "GeometryModule.cs"
                     {
-#line 640 "GeometryModule.cs"
+#line 651 "GeometryModule.cs"
                         int first_index = 0;
                         while (true)
                         {
                             if (!(((first_index) < (count))))
                                 break;
-#line 641 "GeometryModule.cs"
+#line 652 "GeometryModule.cs"
                             {
-#line 642 "GeometryModule.cs"
+#line 653 "GeometryModule.cs"
                                 {
-#line 642 "GeometryModule.cs"
+#line 653 "GeometryModule.cs"
                                     int second_index = csharp2cuda_i32_add(first_index, 1);
                                     while (true)
                                     {
                                         if (!(((second_index) < (count))))
                                             break;
-#line 643 "GeometryModule.cs"
+#line 654 "GeometryModule.cs"
                                         {
-#line 644 "GeometryModule.cs"
+#line 655 "GeometryModule.cs"
                                             {
-#line 644 "GeometryModule.cs"
+#line 655 "GeometryModule.cs"
                                                 int third_index = csharp2cuda_i32_add(second_index, 1);
                                                 while (true)
                                                 {
                                                     if (!(((third_index) < (count))))
                                                         break;
-#line 645 "GeometryModule.cs"
+#line 656 "GeometryModule.cs"
                                                     {
-#line 646 "GeometryModule.cs"
+#line 657 "GeometryModule.cs"
                                                         float center_x;
-#line 647 "GeometryModule.cs"
+#line 658 "GeometryModule.cs"
                                                         float center_y;
-#line 648 "GeometryModule.cs"
+#line 659 "GeometryModule.cs"
                                                         float radius_square;
-#line 649 "GeometryModule.cs"
-#line 651 "GeometryModule.cs"
+#line 660 "GeometryModule.cs"
+                                                        float scale;
+#line 661 "GeometryModule.cs"
+#line 663 "GeometryModule.cs"
                                                         float* csharp2cuda_temp_176 = &(center_x);
-#line 651 "GeometryModule.cs"
+#line 663 "GeometryModule.cs"
                                                         float* csharp2cuda_temp_177 = &(center_y);
-#line 651 "GeometryModule.cs"
+#line 663 "GeometryModule.cs"
                                                         float* csharp2cuda_temp_178 = &(radius_square);
-#line 649 "GeometryModule.cs"
-                                                        bool csharp2cuda_temp_179 = mathblocks_geometry_try_circumcircle(a, first_index, second_index, third_index, csharp2cuda_temp_176, csharp2cuda_temp_177, csharp2cuda_temp_178);
-                                                        if ((!(csharp2cuda_temp_179)))
-#line 652 "GeometryModule.cs"
+#line 663 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_179 = &(scale);
+#line 661 "GeometryModule.cs"
+                                                        bool csharp2cuda_temp_180 = mathblocks_geometry_try_circumcircle(a, first_index, second_index, third_index, csharp2cuda_temp_176, csharp2cuda_temp_177, csharp2cuda_temp_178, csharp2cuda_temp_179);
+                                                        if ((!(csharp2cuda_temp_180)))
+#line 664 "GeometryModule.cs"
                                                         {
-#line 653 "GeometryModule.cs"
+#line 665 "GeometryModule.cs"
                                                             goto csharp2cuda_for_continue_10;
                                                         }
-#line 655 "GeometryModule.cs"
+#line 667 "GeometryModule.cs"
                                                         bool empty = true;
-#line 656 "GeometryModule.cs"
+#line 668 "GeometryModule.cs"
                                                         {
-#line 656 "GeometryModule.cs"
+#line 668 "GeometryModule.cs"
                                                             int index = 0;
                                                             while (true)
                                                             {
                                                                 if (!(((index) < (count))))
                                                                     break;
-#line 657 "GeometryModule.cs"
+#line 669 "GeometryModule.cs"
                                                                 {
-#line 658 "GeometryModule.cs"
-#line 658 "GeometryModule.cs"
-                                                                    bool csharp2cuda_temp_181;
-#line 658 "GeometryModule.cs"
+#line 670 "GeometryModule.cs"
+#line 670 "GeometryModule.cs"
+                                                                    bool csharp2cuda_temp_182;
+#line 670 "GeometryModule.cs"
                                                                     if (!(((index) == (first_index))))
                                                                     {
-#line 658 "GeometryModule.cs"
-                                                                        csharp2cuda_temp_181 = ((index) == (second_index));
+#line 670 "GeometryModule.cs"
+                                                                        csharp2cuda_temp_182 = ((index) == (second_index));
                                                                     }
                                                                     else
                                                                     {
-#line 658 "GeometryModule.cs"
-                                                                        csharp2cuda_temp_181 = true;
-                                                                    }
-#line 658 "GeometryModule.cs"
-                                                                    bool csharp2cuda_temp_182;
-#line 658 "GeometryModule.cs"
-                                                                    if (!(csharp2cuda_temp_181))
-                                                                    {
-#line 658 "GeometryModule.cs"
-                                                                        csharp2cuda_temp_182 = ((index) == (third_index));
-                                                                    }
-                                                                    else
-                                                                    {
-#line 658 "GeometryModule.cs"
+#line 670 "GeometryModule.cs"
                                                                         csharp2cuda_temp_182 = true;
                                                                     }
-                                                                    if (csharp2cuda_temp_182)
+#line 670 "GeometryModule.cs"
+                                                                    bool csharp2cuda_temp_183;
+#line 670 "GeometryModule.cs"
+                                                                    if (!(csharp2cuda_temp_182))
                                                                     {
-#line 659 "GeometryModule.cs"
+#line 670 "GeometryModule.cs"
+                                                                        csharp2cuda_temp_183 = ((index) == (third_index));
+                                                                    }
+                                                                    else
+                                                                    {
+#line 670 "GeometryModule.cs"
+                                                                        csharp2cuda_temp_183 = true;
+                                                                    }
+                                                                    if (csharp2cuda_temp_183)
+                                                                    {
+#line 671 "GeometryModule.cs"
                                                                         goto csharp2cuda_for_continue_9;
                                                                     }
-#line 660 "GeometryModule.cs"
-                                                                    float csharp2cuda_temp_183 = (a)[csharp2cuda_i32_mul(2, index)];
-#line 660 "GeometryModule.cs"
-                                                                    float x = __fsub_rn(csharp2cuda_temp_183, center_x);
-#line 661 "GeometryModule.cs"
-                                                                    float csharp2cuda_temp_184 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 661 "GeometryModule.cs"
-                                                                    float y = __fsub_rn(csharp2cuda_temp_184, center_y);
-#line 662 "GeometryModule.cs"
+#line 672 "GeometryModule.cs"
+                                                                    float csharp2cuda_temp_184 = (a)[csharp2cuda_i32_mul(2, index)];
+#line 672 "GeometryModule.cs"
+                                                                    float x = __fsub_rn(__fmul_rn(csharp2cuda_temp_184, scale), center_x);
+#line 673 "GeometryModule.cs"
+                                                                    float csharp2cuda_temp_185 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+#line 673 "GeometryModule.cs"
+                                                                    float y = __fsub_rn(__fmul_rn(csharp2cuda_temp_185, scale), center_y);
+#line 674 "GeometryModule.cs"
                                                                     if (((__fadd_rn(__fmul_rn(x, x), __fmul_rn(y, y))) < (radius_square)))
-#line 663 "GeometryModule.cs"
+#line 675 "GeometryModule.cs"
                                                                     {
-#line 664 "GeometryModule.cs"
-#line 664 "GeometryModule.cs"
-                                                                        bool* csharp2cuda_temp_185 = &(empty);
-                                                                        (*(csharp2cuda_temp_185) = false);
-#line 665 "GeometryModule.cs"
+#line 676 "GeometryModule.cs"
+#line 676 "GeometryModule.cs"
+                                                                        bool* csharp2cuda_temp_186 = &(empty);
+                                                                        (*(csharp2cuda_temp_186) = false);
+#line 677 "GeometryModule.cs"
                                                                         break;
                                                                     }
                                                                 }
                                                                 csharp2cuda_for_continue_9:
-#line 656 "GeometryModule.cs"
-                                                                int* csharp2cuda_temp_180 = &(index);
-                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_180));
+#line 668 "GeometryModule.cs"
+                                                                int* csharp2cuda_temp_181 = &(index);
+                                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_181));
                                                             }
                                                         }
-#line 668 "GeometryModule.cs"
+#line 680 "GeometryModule.cs"
                                                         if ((!(empty)))
                                                         {
-#line 669 "GeometryModule.cs"
+#line 681 "GeometryModule.cs"
                                                             goto csharp2cuda_for_continue_10;
                                                         }
-#line 670 "GeometryModule.cs"
-#line 670 "GeometryModule.cs"
-                                                        int* csharp2cuda_temp_186 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, count), second_index)]);
-                                                        (*(csharp2cuda_temp_186) = 1);
-#line 671 "GeometryModule.cs"
-#line 671 "GeometryModule.cs"
-                                                        int* csharp2cuda_temp_187 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, count), third_index)]);
+#line 682 "GeometryModule.cs"
+#line 682 "GeometryModule.cs"
+                                                        int* csharp2cuda_temp_187 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, count), second_index)]);
                                                         (*(csharp2cuda_temp_187) = 1);
-#line 672 "GeometryModule.cs"
-#line 672 "GeometryModule.cs"
-                                                        int* csharp2cuda_temp_188 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, count), third_index)]);
+#line 683 "GeometryModule.cs"
+#line 683 "GeometryModule.cs"
+                                                        int* csharp2cuda_temp_188 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(first_index, count), third_index)]);
                                                         (*(csharp2cuda_temp_188) = 1);
+#line 684 "GeometryModule.cs"
+#line 684 "GeometryModule.cs"
+                                                        int* csharp2cuda_temp_189 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(second_index, count), third_index)]);
+                                                        (*(csharp2cuda_temp_189) = 1);
                                                     }
                                                     csharp2cuda_for_continue_10:
-#line 644 "GeometryModule.cs"
+#line 655 "GeometryModule.cs"
                                                     int* csharp2cuda_temp_175 = &(third_index);
                                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_175));
                                                 }
                                             }
                                         }
-#line 642 "GeometryModule.cs"
+#line 653 "GeometryModule.cs"
                                         int* csharp2cuda_temp_174 = &(second_index);
                                         csharp2cuda_i32_post_increment(*(csharp2cuda_temp_174));
                                     }
                                 }
                             }
-#line 640 "GeometryModule.cs"
+#line 651 "GeometryModule.cs"
                             int* csharp2cuda_temp_173 = &(first_index);
                             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_173));
                         }
                     }
-#line 676 "GeometryModule.cs"
+#line 688 "GeometryModule.cs"
                     int edge_count = 0;
-#line 677 "GeometryModule.cs"
+#line 689 "GeometryModule.cs"
                     {
-#line 677 "GeometryModule.cs"
+#line 689 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
                             if (!(((left) < (count))))
                                 break;
-#line 678 "GeometryModule.cs"
+#line 690 "GeometryModule.cs"
                             {
-#line 678 "GeometryModule.cs"
+#line 690 "GeometryModule.cs"
                                 int right = csharp2cuda_i32_add(left, 1);
                                 while (true)
                                 {
                                     if (!(((right) < (count))))
                                         break;
-#line 679 "GeometryModule.cs"
-#line 679 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_191 = &(edge_count);
-#line 679 "GeometryModule.cs"
-                                    int csharp2cuda_temp_192 = *(csharp2cuda_temp_191);
-#line 679 "GeometryModule.cs"
-                                    int csharp2cuda_temp_193 = (adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)];
-                                    (*(csharp2cuda_temp_191) = csharp2cuda_i32_add(csharp2cuda_temp_192, csharp2cuda_temp_193));
-#line 678 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_190 = &(right);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_190));
+#line 691 "GeometryModule.cs"
+#line 691 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_192 = &(edge_count);
+#line 691 "GeometryModule.cs"
+                                    int csharp2cuda_temp_193 = *(csharp2cuda_temp_192);
+#line 691 "GeometryModule.cs"
+                                    int csharp2cuda_temp_194 = (adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)];
+                                    (*(csharp2cuda_temp_192) = csharp2cuda_i32_add(csharp2cuda_temp_193, csharp2cuda_temp_194));
+#line 690 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_191 = &(right);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_191));
                                 }
                             }
-#line 677 "GeometryModule.cs"
-                            int* csharp2cuda_temp_189 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_189));
+#line 689 "GeometryModule.cs"
+                            int* csharp2cuda_temp_190 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_190));
                         }
                     }
-#line 680 "GeometryModule.cs"
+#line 692 "GeometryModule.cs"
                     if (((edge_count) == (0)))
-#line 681 "GeometryModule.cs"
+#line 693 "GeometryModule.cs"
                     {
-#line 682 "GeometryModule.cs"
+#line 694 "GeometryModule.cs"
                         mathblocks_geometry_index_order(a, count, ordered, csharp2cuda_pointer_add(ordered, count));
-#line 683 "GeometryModule.cs"
+#line 695 "GeometryModule.cs"
                         {
-#line 683 "GeometryModule.cs"
+#line 695 "GeometryModule.cs"
                             int index = 1;
                             while (true)
                             {
                                 if (!(((index) < (count))))
                                     break;
-#line 684 "GeometryModule.cs"
+#line 696 "GeometryModule.cs"
                                 {
-#line 685 "GeometryModule.cs"
-                                    int csharp2cuda_temp_195 = (ordered)[csharp2cuda_i32_sub(index, 1)];
-#line 685 "GeometryModule.cs"
-                                    int csharp2cuda_temp_196 = (ordered)[index];
-#line 685 "GeometryModule.cs"
-                                    int csharp2cuda_temp_197;
-#line 685 "GeometryModule.cs"
-                                    if (((csharp2cuda_temp_195) < (csharp2cuda_temp_196)))
+#line 697 "GeometryModule.cs"
+                                    int csharp2cuda_temp_196 = (ordered)[csharp2cuda_i32_sub(index, 1)];
+#line 697 "GeometryModule.cs"
+                                    int csharp2cuda_temp_197 = (ordered)[index];
+#line 697 "GeometryModule.cs"
+                                    int csharp2cuda_temp_198;
+#line 697 "GeometryModule.cs"
+                                    if (((csharp2cuda_temp_196) < (csharp2cuda_temp_197)))
                                     {
-#line 685 "GeometryModule.cs"
-                                        csharp2cuda_temp_197 = (ordered)[csharp2cuda_i32_sub(index, 1)];
+#line 697 "GeometryModule.cs"
+                                        csharp2cuda_temp_198 = (ordered)[csharp2cuda_i32_sub(index, 1)];
                                     }
                                     else
                                     {
-#line 685 "GeometryModule.cs"
-                                        csharp2cuda_temp_197 = (ordered)[index];
+#line 697 "GeometryModule.cs"
+                                        csharp2cuda_temp_198 = (ordered)[index];
                                     }
-#line 685 "GeometryModule.cs"
-                                    int left = csharp2cuda_temp_197;
-#line 688 "GeometryModule.cs"
-                                    int csharp2cuda_temp_198 = (ordered)[csharp2cuda_i32_sub(index, 1)];
-#line 688 "GeometryModule.cs"
-                                    int csharp2cuda_temp_199 = (ordered)[index];
-#line 688 "GeometryModule.cs"
-                                    int csharp2cuda_temp_200;
-#line 688 "GeometryModule.cs"
-                                    if (((csharp2cuda_temp_198) < (csharp2cuda_temp_199)))
+#line 697 "GeometryModule.cs"
+                                    int left = csharp2cuda_temp_198;
+#line 700 "GeometryModule.cs"
+                                    int csharp2cuda_temp_199 = (ordered)[csharp2cuda_i32_sub(index, 1)];
+#line 700 "GeometryModule.cs"
+                                    int csharp2cuda_temp_200 = (ordered)[index];
+#line 700 "GeometryModule.cs"
+                                    int csharp2cuda_temp_201;
+#line 700 "GeometryModule.cs"
+                                    if (((csharp2cuda_temp_199) < (csharp2cuda_temp_200)))
                                     {
-#line 688 "GeometryModule.cs"
-                                        csharp2cuda_temp_200 = (ordered)[index];
+#line 700 "GeometryModule.cs"
+                                        csharp2cuda_temp_201 = (ordered)[index];
                                     }
                                     else
                                     {
-#line 688 "GeometryModule.cs"
-                                        csharp2cuda_temp_200 = (ordered)[csharp2cuda_i32_sub(index, 1)];
+#line 700 "GeometryModule.cs"
+                                        csharp2cuda_temp_201 = (ordered)[csharp2cuda_i32_sub(index, 1)];
                                     }
-#line 688 "GeometryModule.cs"
-                                    int right = csharp2cuda_temp_200;
-#line 691 "GeometryModule.cs"
-#line 691 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_201 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)]);
-                                    (*(csharp2cuda_temp_201) = 1);
+#line 700 "GeometryModule.cs"
+                                    int right = csharp2cuda_temp_201;
+#line 703 "GeometryModule.cs"
+#line 703 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_202 = &((adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)]);
+                                    (*(csharp2cuda_temp_202) = 1);
                                 }
-#line 683 "GeometryModule.cs"
-                                int* csharp2cuda_temp_194 = &(index);
-                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_194));
+#line 695 "GeometryModule.cs"
+                                int* csharp2cuda_temp_195 = &(index);
+                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_195));
                             }
                         }
                     }
-#line 694 "GeometryModule.cs"
-                    unsigned long long csharp2cuda_temp_202 = (output)->data_pointer;
-#line 694 "GeometryModule.cs"
-                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(csharp2cuda_temp_202));
-#line 695 "GeometryModule.cs"
-#line 695 "GeometryModule.cs"
-                    int* csharp2cuda_temp_203 = &(edge_count);
-                    (*(csharp2cuda_temp_203) = 0);
-#line 696 "GeometryModule.cs"
+#line 706 "GeometryModule.cs"
+                    unsigned long long csharp2cuda_temp_203 = (output)->data_pointer;
+#line 706 "GeometryModule.cs"
+                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(csharp2cuda_temp_203));
+#line 707 "GeometryModule.cs"
+#line 707 "GeometryModule.cs"
+                    int* csharp2cuda_temp_204 = &(edge_count);
+                    (*(csharp2cuda_temp_204) = 0);
+#line 708 "GeometryModule.cs"
                     {
-#line 696 "GeometryModule.cs"
+#line 708 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
                             if (!(((left) < (count))))
                                 break;
-#line 697 "GeometryModule.cs"
+#line 709 "GeometryModule.cs"
                             {
-#line 698 "GeometryModule.cs"
+#line 710 "GeometryModule.cs"
                                 {
-#line 698 "GeometryModule.cs"
+#line 710 "GeometryModule.cs"
                                     int right = csharp2cuda_i32_add(left, 1);
                                     while (true)
                                     {
                                         if (!(((right) < (count))))
                                             break;
-#line 699 "GeometryModule.cs"
+#line 711 "GeometryModule.cs"
                                         {
-#line 700 "GeometryModule.cs"
-#line 700 "GeometryModule.cs"
-                                            int csharp2cuda_temp_206 = (adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)];
-                                            if ((!(((csharp2cuda_temp_206) != 0))))
+#line 712 "GeometryModule.cs"
+#line 712 "GeometryModule.cs"
+                                            int csharp2cuda_temp_207 = (adjacency)[csharp2cuda_i32_add(csharp2cuda_i32_mul(left, count), right)];
+                                            if ((!(((csharp2cuda_temp_207) != 0))))
                                             {
-#line 701 "GeometryModule.cs"
+#line 713 "GeometryModule.cs"
                                                 goto csharp2cuda_for_continue_16;
                                             }
-#line 702 "GeometryModule.cs"
-#line 702 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_207 = mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(edge_count)), ((long long)(1))));
-                                            if ((!(csharp2cuda_temp_207)))
-#line 703 "GeometryModule.cs"
+#line 714 "GeometryModule.cs"
+#line 714 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_208 = mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(edge_count)), ((long long)(1))));
+                                            if ((!(csharp2cuda_temp_208)))
+#line 715 "GeometryModule.cs"
                                             {
-#line 704 "GeometryModule.cs"
-#line 704 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_208 = &((output)->count);
-#line 704 "GeometryModule.cs"
-                                                int csharp2cuda_temp_209 = (output)->capacity;
-#line 704 "GeometryModule.cs"
-                                                int csharp2cuda_temp_210;
-#line 704 "GeometryModule.cs"
-                                                if (((csharp2cuda_temp_209) == (2147483647)))
+#line 716 "GeometryModule.cs"
+#line 716 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_209 = &((output)->count);
+#line 716 "GeometryModule.cs"
+                                                int csharp2cuda_temp_210 = (output)->capacity;
+#line 716 "GeometryModule.cs"
+                                                int csharp2cuda_temp_211;
+#line 716 "GeometryModule.cs"
+                                                if (((csharp2cuda_temp_210) == (2147483647)))
                                                 {
-#line 704 "GeometryModule.cs"
-                                                    csharp2cuda_temp_210 = csharp2cuda_i32_neg(1);
+#line 716 "GeometryModule.cs"
+                                                    csharp2cuda_temp_211 = csharp2cuda_i32_neg(1);
                                                 }
                                                 else
                                                 {
-#line 706 "GeometryModule.cs"
-                                                    int csharp2cuda_temp_211 = (output)->capacity;
-#line 704 "GeometryModule.cs"
-                                                    csharp2cuda_temp_210 = csharp2cuda_i32_add(csharp2cuda_temp_211, 1);
+#line 718 "GeometryModule.cs"
+                                                    int csharp2cuda_temp_212 = (output)->capacity;
+#line 716 "GeometryModule.cs"
+                                                    csharp2cuda_temp_211 = csharp2cuda_i32_add(csharp2cuda_temp_212, 1);
                                                 }
-                                                (*(csharp2cuda_temp_208) = csharp2cuda_temp_210);
-#line 707 "GeometryModule.cs"
-#line 707 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_212 = &((output)->valid);
-                                                (*(csharp2cuda_temp_212) = 0);
-#line 708 "GeometryModule.cs"
+                                                (*(csharp2cuda_temp_209) = csharp2cuda_temp_211);
+#line 719 "GeometryModule.cs"
+#line 719 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_213 = &((output)->valid);
+                                                (*(csharp2cuda_temp_213) = 0);
+#line 720 "GeometryModule.cs"
                                                 break;
                                             }
-#line 710 "GeometryModule.cs"
-#line 710 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_213 = &(((edges)[edge_count]).from);
-                                            (*(csharp2cuda_temp_213) = left);
-#line 711 "GeometryModule.cs"
-#line 711 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_214 = &(((edges)[edge_count]).to);
-                                            (*(csharp2cuda_temp_214) = right);
-#line 712 "GeometryModule.cs"
-#line 712 "GeometryModule.cs"
-                                            float* csharp2cuda_temp_215 = &(((edges)[edge_count]).weight);
-#line 712 "GeometryModule.cs"
-                                            float csharp2cuda_temp_216 = mathblocks_geometry_distance(a, left, a, right);
-                                            (*(csharp2cuda_temp_215) = csharp2cuda_temp_216);
-#line 713 "GeometryModule.cs"
-#line 713 "GeometryModule.cs"
-                                            float csharp2cuda_temp_217 = ((edges)[edge_count]).weight;
-                                            if ((!(isfinite(csharp2cuda_temp_217))))
+#line 722 "GeometryModule.cs"
+#line 722 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_214 = &(((edges)[edge_count]).from);
+                                            (*(csharp2cuda_temp_214) = left);
+#line 723 "GeometryModule.cs"
+#line 723 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_215 = &(((edges)[edge_count]).to);
+                                            (*(csharp2cuda_temp_215) = right);
+#line 724 "GeometryModule.cs"
+#line 724 "GeometryModule.cs"
+                                            float* csharp2cuda_temp_216 = &(((edges)[edge_count]).weight);
+#line 724 "GeometryModule.cs"
+                                            float csharp2cuda_temp_217 = mathblocks_geometry_distance(a, left, a, right);
+                                            (*(csharp2cuda_temp_216) = csharp2cuda_temp_217);
+#line 725 "GeometryModule.cs"
+#line 725 "GeometryModule.cs"
+                                            float csharp2cuda_temp_218 = ((edges)[edge_count]).weight;
+                                            if ((!(isfinite(csharp2cuda_temp_218))))
                                             {
-#line 713 "GeometryModule.cs"
-#line 713 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_218 = &((output)->valid);
-                                                (*(csharp2cuda_temp_218) = 0);
+#line 725 "GeometryModule.cs"
+#line 725 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_219 = &((output)->valid);
+                                                (*(csharp2cuda_temp_219) = 0);
                                             }
-#line 714 "GeometryModule.cs"
-#line 714 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_219 = &(edge_count);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_219));
+#line 726 "GeometryModule.cs"
+#line 726 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_220 = &(edge_count);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_220));
                                         }
                                         csharp2cuda_for_continue_16:
-#line 698 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_205 = &(right);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_205));
+#line 710 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_206 = &(right);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_206));
                                     }
                                 }
                             }
-#line 696 "GeometryModule.cs"
-                            int* csharp2cuda_temp_204 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_204));
+#line 708 "GeometryModule.cs"
+                            int* csharp2cuda_temp_205 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_205));
                         }
                     }
-#line 717 "GeometryModule.cs"
-#line 717 "GeometryModule.cs"
-                    int* csharp2cuda_temp_220 = &((output)->rows);
-                    (*(csharp2cuda_temp_220) = count);
-#line 718 "GeometryModule.cs"
+#line 729 "GeometryModule.cs"
+#line 729 "GeometryModule.cs"
+                    int* csharp2cuda_temp_221 = &((output)->rows);
+                    (*(csharp2cuda_temp_221) = count);
+#line 730 "GeometryModule.cs"
                     if ((output)->valid)
                     {
-#line 719 "GeometryModule.cs"
-#line 719 "GeometryModule.cs"
-                        int* csharp2cuda_temp_221 = &((output)->count);
-                        (*(csharp2cuda_temp_221) = edge_count);
+#line 731 "GeometryModule.cs"
+#line 731 "GeometryModule.cs"
+                        int* csharp2cuda_temp_222 = &((output)->count);
+                        (*(csharp2cuda_temp_222) = edge_count);
                     }
-#line 720 "GeometryModule.cs"
+#line 732 "GeometryModule.cs"
                     break;
                 }
-#line 722 "GeometryModule.cs"
+#line 734 "GeometryModule.cs"
             case 6:
-#line 723 "GeometryModule.cs"
-#line 723 "GeometryModule.cs"
-                int csharp2cuda_temp_222 = (first)->count;
-                if (((csharp2cuda_temp_222) <= (0)))
-#line 724 "GeometryModule.cs"
+#line 735 "GeometryModule.cs"
+#line 735 "GeometryModule.cs"
+                int csharp2cuda_temp_223 = (first)->count;
+                if (((csharp2cuda_temp_223) <= (0)))
+#line 736 "GeometryModule.cs"
                 {
-#line 725 "GeometryModule.cs"
-#line 725 "GeometryModule.cs"
-                    int* csharp2cuda_temp_223 = &((output)->valid);
-                    (*(csharp2cuda_temp_223) = 0);
-#line 726 "GeometryModule.cs"
+#line 737 "GeometryModule.cs"
+#line 737 "GeometryModule.cs"
+                    int* csharp2cuda_temp_224 = &((output)->valid);
+                    (*(csharp2cuda_temp_224) = 0);
+#line 738 "GeometryModule.cs"
                     break;
                 }
-#line 728 "GeometryModule.cs"
+#line 740 "GeometryModule.cs"
                 {
-#line 729 "GeometryModule.cs"
+#line 741 "GeometryModule.cs"
                     float maximum = 0.0f;
-#line 730 "GeometryModule.cs"
+#line 742 "GeometryModule.cs"
                     {
-#line 730 "GeometryModule.cs"
+#line 742 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
-#line 730 "GeometryModule.cs"
-                            int csharp2cuda_temp_225 = (first)->count;
-                            if (!(((left) < (csharp2cuda_temp_225))))
+#line 742 "GeometryModule.cs"
+                            int csharp2cuda_temp_226 = (first)->count;
+                            if (!(((left) < (csharp2cuda_temp_226))))
                                 break;
-#line 731 "GeometryModule.cs"
+#line 743 "GeometryModule.cs"
                             {
-#line 731 "GeometryModule.cs"
+#line 743 "GeometryModule.cs"
                                 int right = csharp2cuda_i32_add(left, 1);
                                 while (true)
                                 {
-#line 731 "GeometryModule.cs"
-                                    int csharp2cuda_temp_227 = (first)->count;
-                                    if (!(((right) < (csharp2cuda_temp_227))))
+#line 743 "GeometryModule.cs"
+                                    int csharp2cuda_temp_228 = (first)->count;
+                                    if (!(((right) < (csharp2cuda_temp_228))))
                                         break;
-#line 732 "GeometryModule.cs"
+#line 744 "GeometryModule.cs"
                                     {
-#line 733 "GeometryModule.cs"
+#line 745 "GeometryModule.cs"
                                         float distance = mathblocks_geometry_distance(a, left, a, right);
-#line 734 "GeometryModule.cs"
-#line 734 "GeometryModule.cs"
-                                        float* csharp2cuda_temp_228 = &(maximum);
-#line 734 "GeometryModule.cs"
-                                        float csharp2cuda_temp_229;
-#line 734 "GeometryModule.cs"
+#line 746 "GeometryModule.cs"
+#line 746 "GeometryModule.cs"
+                                        float* csharp2cuda_temp_229 = &(maximum);
+#line 746 "GeometryModule.cs"
+                                        float csharp2cuda_temp_230;
+#line 746 "GeometryModule.cs"
                                         if (((maximum) > (distance)))
                                         {
-#line 734 "GeometryModule.cs"
-                                            csharp2cuda_temp_229 = maximum;
+#line 746 "GeometryModule.cs"
+                                            csharp2cuda_temp_230 = maximum;
                                         }
                                         else
                                         {
-#line 734 "GeometryModule.cs"
-                                            csharp2cuda_temp_229 = distance;
+#line 746 "GeometryModule.cs"
+                                            csharp2cuda_temp_230 = distance;
                                         }
-                                        (*(csharp2cuda_temp_228) = csharp2cuda_temp_229);
+                                        (*(csharp2cuda_temp_229) = csharp2cuda_temp_230);
                                     }
-#line 731 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_226 = &(right);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_226));
+#line 743 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_227 = &(right);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_227));
                                 }
                             }
-#line 730 "GeometryModule.cs"
-                            int* csharp2cuda_temp_224 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_224));
+#line 742 "GeometryModule.cs"
+                            int* csharp2cuda_temp_225 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_225));
                         }
                     }
-#line 736 "GeometryModule.cs"
-#line 736 "GeometryModule.cs"
-                    float* csharp2cuda_temp_230 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_230) = maximum);
-#line 737 "GeometryModule.cs"
+#line 748 "GeometryModule.cs"
+#line 748 "GeometryModule.cs"
+                    float* csharp2cuda_temp_231 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_231) = maximum);
+#line 749 "GeometryModule.cs"
                     break;
                 }
-#line 739 "GeometryModule.cs"
+#line 751 "GeometryModule.cs"
             case 7:
-#line 740 "GeometryModule.cs"
-#line 740 "GeometryModule.cs"
-                int csharp2cuda_temp_231 = (first)->count;
-#line 740 "GeometryModule.cs"
-                bool csharp2cuda_temp_232;
-#line 740 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_231) <= (0))))
+#line 752 "GeometryModule.cs"
+#line 752 "GeometryModule.cs"
+                int csharp2cuda_temp_232 = (first)->count;
+#line 752 "GeometryModule.cs"
+                bool csharp2cuda_temp_233;
+#line 752 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_232) <= (0))))
                 {
-#line 740 "GeometryModule.cs"
-                    int csharp2cuda_temp_233 = (second)->count;
-#line 740 "GeometryModule.cs"
-                    csharp2cuda_temp_232 = ((csharp2cuda_temp_233) <= (0));
+#line 752 "GeometryModule.cs"
+                    int csharp2cuda_temp_234 = (second)->count;
+#line 752 "GeometryModule.cs"
+                    csharp2cuda_temp_233 = ((csharp2cuda_temp_234) <= (0));
                 }
                 else
                 {
-#line 740 "GeometryModule.cs"
-                    csharp2cuda_temp_232 = true;
+#line 752 "GeometryModule.cs"
+                    csharp2cuda_temp_233 = true;
                 }
-#line 740 "GeometryModule.cs"
-                bool csharp2cuda_temp_234;
-#line 740 "GeometryModule.cs"
-                if (!(csharp2cuda_temp_232))
+#line 752 "GeometryModule.cs"
+                bool csharp2cuda_temp_235;
+#line 752 "GeometryModule.cs"
+                if (!(csharp2cuda_temp_233))
                 {
-#line 740 "GeometryModule.cs"
-                    csharp2cuda_temp_234 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 752 "GeometryModule.cs"
+                    csharp2cuda_temp_235 = ((((void*)(scratch))) == (((void*)(nullptr))));
                 }
                 else
                 {
-#line 740 "GeometryModule.cs"
-                    csharp2cuda_temp_234 = true;
+#line 752 "GeometryModule.cs"
+                    csharp2cuda_temp_235 = true;
                 }
-                if (csharp2cuda_temp_234)
-#line 741 "GeometryModule.cs"
+                if (csharp2cuda_temp_235)
+#line 753 "GeometryModule.cs"
                 {
-#line 742 "GeometryModule.cs"
-#line 742 "GeometryModule.cs"
-                    int* csharp2cuda_temp_235 = &((output)->valid);
-                    (*(csharp2cuda_temp_235) = 0);
-#line 743 "GeometryModule.cs"
+#line 754 "GeometryModule.cs"
+#line 754 "GeometryModule.cs"
+                    int* csharp2cuda_temp_236 = &((output)->valid);
+                    (*(csharp2cuda_temp_236) = 0);
+#line 755 "GeometryModule.cs"
                     break;
                 }
-#line 745 "GeometryModule.cs"
+#line 757 "GeometryModule.cs"
                 {
-#line 746 "GeometryModule.cs"
+#line 758 "GeometryModule.cs"
                     {
-#line 746 "GeometryModule.cs"
+#line 758 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
-#line 746 "GeometryModule.cs"
-                            int csharp2cuda_temp_237 = (first)->count;
-                            if (!(((left) < (csharp2cuda_temp_237))))
+#line 758 "GeometryModule.cs"
+                            int csharp2cuda_temp_238 = (first)->count;
+                            if (!(((left) < (csharp2cuda_temp_238))))
                                 break;
-#line 747 "GeometryModule.cs"
+#line 759 "GeometryModule.cs"
                             {
-#line 748 "GeometryModule.cs"
+#line 760 "GeometryModule.cs"
                                 {
-#line 748 "GeometryModule.cs"
+#line 760 "GeometryModule.cs"
                                     int right = 0;
                                     while (true)
                                     {
-#line 748 "GeometryModule.cs"
-                                        int csharp2cuda_temp_239 = (second)->count;
-                                        if (!(((right) < (csharp2cuda_temp_239))))
+#line 760 "GeometryModule.cs"
+                                        int csharp2cuda_temp_240 = (second)->count;
+                                        if (!(((right) < (csharp2cuda_temp_240))))
                                             break;
-#line 749 "GeometryModule.cs"
+#line 761 "GeometryModule.cs"
                                         {
-#line 750 "GeometryModule.cs"
+#line 762 "GeometryModule.cs"
                                             float distance = mathblocks_geometry_distance(a, left, b, right);
-#line 751 "GeometryModule.cs"
-                                            int csharp2cuda_temp_240 = (second)->count;
-#line 751 "GeometryModule.cs"
-                                            int target = csharp2cuda_i32_add(csharp2cuda_i32_mul(left, csharp2cuda_temp_240), right);
-#line 752 "GeometryModule.cs"
-#line 752 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_241;
-#line 752 "GeometryModule.cs"
+#line 763 "GeometryModule.cs"
+                                            int csharp2cuda_temp_241 = (second)->count;
+#line 763 "GeometryModule.cs"
+                                            int target = csharp2cuda_i32_add(csharp2cuda_i32_mul(left, csharp2cuda_temp_241), right);
+#line 764 "GeometryModule.cs"
+#line 764 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_242;
+#line 764 "GeometryModule.cs"
                                             if (((left) == (0)))
                                             {
-#line 752 "GeometryModule.cs"
-                                                csharp2cuda_temp_241 = ((right) == (0));
+#line 764 "GeometryModule.cs"
+                                                csharp2cuda_temp_242 = ((right) == (0));
                                             }
                                             else
                                             {
-#line 752 "GeometryModule.cs"
-                                                csharp2cuda_temp_241 = false;
+#line 764 "GeometryModule.cs"
+                                                csharp2cuda_temp_242 = false;
                                             }
-                                            if (csharp2cuda_temp_241)
+                                            if (csharp2cuda_temp_242)
                                             {
-#line 753 "GeometryModule.cs"
-#line 753 "GeometryModule.cs"
-                                                float* csharp2cuda_temp_242 = &((scratch)[0]);
-                                                (*(csharp2cuda_temp_242) = distance);
+#line 765 "GeometryModule.cs"
+#line 765 "GeometryModule.cs"
+                                                float* csharp2cuda_temp_243 = &((scratch)[0]);
+                                                (*(csharp2cuda_temp_243) = distance);
                                             }
                                             else
                                             {
-#line 754 "GeometryModule.cs"
+#line 766 "GeometryModule.cs"
                                                 if (((left) == (0)))
                                                 {
-#line 755 "GeometryModule.cs"
-#line 755 "GeometryModule.cs"
-                                                    float* csharp2cuda_temp_243 = &((scratch)[right]);
-#line 755 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_244 = (scratch)[csharp2cuda_i32_sub(right, 1)];
-#line 755 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_245;
-#line 755 "GeometryModule.cs"
-                                                    if (((csharp2cuda_temp_244) > (distance)))
+#line 767 "GeometryModule.cs"
+#line 767 "GeometryModule.cs"
+                                                    float* csharp2cuda_temp_244 = &((scratch)[right]);
+#line 767 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_245 = (scratch)[csharp2cuda_i32_sub(right, 1)];
+#line 767 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_246;
+#line 767 "GeometryModule.cs"
+                                                    if (((csharp2cuda_temp_245) > (distance)))
                                                     {
-#line 755 "GeometryModule.cs"
-                                                        csharp2cuda_temp_245 = (scratch)[csharp2cuda_i32_sub(right, 1)];
+#line 767 "GeometryModule.cs"
+                                                        csharp2cuda_temp_246 = (scratch)[csharp2cuda_i32_sub(right, 1)];
                                                     }
                                                     else
                                                     {
-#line 755 "GeometryModule.cs"
-                                                        csharp2cuda_temp_245 = distance;
+#line 767 "GeometryModule.cs"
+                                                        csharp2cuda_temp_246 = distance;
                                                     }
-                                                    (*(csharp2cuda_temp_243) = csharp2cuda_temp_245);
+                                                    (*(csharp2cuda_temp_244) = csharp2cuda_temp_246);
                                                 }
                                                 else
                                                 {
-#line 758 "GeometryModule.cs"
+#line 770 "GeometryModule.cs"
                                                     if (((right) == (0)))
                                                     {
-#line 759 "GeometryModule.cs"
-#line 759 "GeometryModule.cs"
-                                                        int csharp2cuda_temp_246 = (second)->count;
-#line 759 "GeometryModule.cs"
-                                                        float* csharp2cuda_temp_247 = &((scratch)[csharp2cuda_i32_mul(left, csharp2cuda_temp_246)]);
-#line 759 "GeometryModule.cs"
-                                                        int csharp2cuda_temp_248 = (second)->count;
-#line 759 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_249 = (scratch)[csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_248)];
-#line 759 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_250;
-#line 759 "GeometryModule.cs"
-                                                        if (((csharp2cuda_temp_249) > (distance)))
+#line 771 "GeometryModule.cs"
+#line 771 "GeometryModule.cs"
+                                                        int csharp2cuda_temp_247 = (second)->count;
+#line 771 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_248 = &((scratch)[csharp2cuda_i32_mul(left, csharp2cuda_temp_247)]);
+#line 771 "GeometryModule.cs"
+                                                        int csharp2cuda_temp_249 = (second)->count;
+#line 771 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_250 = (scratch)[csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_249)];
+#line 771 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_251;
+#line 771 "GeometryModule.cs"
+                                                        if (((csharp2cuda_temp_250) > (distance)))
                                                         {
-#line 760 "GeometryModule.cs"
-                                                            int csharp2cuda_temp_251 = (second)->count;
-#line 759 "GeometryModule.cs"
-                                                            csharp2cuda_temp_250 = (scratch)[csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_251)];
+#line 772 "GeometryModule.cs"
+                                                            int csharp2cuda_temp_252 = (second)->count;
+#line 771 "GeometryModule.cs"
+                                                            csharp2cuda_temp_251 = (scratch)[csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_252)];
                                                         }
                                                         else
                                                         {
-#line 759 "GeometryModule.cs"
-                                                            csharp2cuda_temp_250 = distance;
+#line 771 "GeometryModule.cs"
+                                                            csharp2cuda_temp_251 = distance;
                                                         }
-                                                        (*(csharp2cuda_temp_247) = csharp2cuda_temp_250);
+                                                        (*(csharp2cuda_temp_248) = csharp2cuda_temp_251);
                                                     }
                                                     else
-#line 763 "GeometryModule.cs"
+#line 775 "GeometryModule.cs"
                                                     {
-#line 764 "GeometryModule.cs"
-                                                        int csharp2cuda_temp_252 = (second)->count;
-#line 764 "GeometryModule.cs"
-                                                        float preceding = (scratch)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_252), right)];
-#line 765 "GeometryModule.cs"
+#line 776 "GeometryModule.cs"
                                                         int csharp2cuda_temp_253 = (second)->count;
-#line 765 "GeometryModule.cs"
-                                                        float candidate = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_253), right), 1)];
-#line 766 "GeometryModule.cs"
-#line 766 "GeometryModule.cs"
-                                                        float* csharp2cuda_temp_254 = &(preceding);
-#line 766 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_255;
-#line 766 "GeometryModule.cs"
+#line 776 "GeometryModule.cs"
+                                                        float preceding = (scratch)[csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_253), right)];
+#line 777 "GeometryModule.cs"
+                                                        int csharp2cuda_temp_254 = (second)->count;
+#line 777 "GeometryModule.cs"
+                                                        float candidate = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(csharp2cuda_i32_sub(left, 1), csharp2cuda_temp_254), right), 1)];
+#line 778 "GeometryModule.cs"
+#line 778 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_255 = &(preceding);
+#line 778 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_256;
+#line 778 "GeometryModule.cs"
                                                         if (((preceding) < (candidate)))
                                                         {
-#line 766 "GeometryModule.cs"
-                                                            csharp2cuda_temp_255 = preceding;
+#line 778 "GeometryModule.cs"
+                                                            csharp2cuda_temp_256 = preceding;
                                                         }
                                                         else
                                                         {
-#line 766 "GeometryModule.cs"
-                                                            csharp2cuda_temp_255 = candidate;
+#line 778 "GeometryModule.cs"
+                                                            csharp2cuda_temp_256 = candidate;
                                                         }
-                                                        (*(csharp2cuda_temp_254) = csharp2cuda_temp_255);
-#line 767 "GeometryModule.cs"
-#line 767 "GeometryModule.cs"
-                                                        float* csharp2cuda_temp_256 = &(candidate);
-#line 767 "GeometryModule.cs"
-                                                        int csharp2cuda_temp_257 = (second)->count;
-#line 767 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_258 = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(left, csharp2cuda_temp_257), right), 1)];
-                                                        (*(csharp2cuda_temp_256) = csharp2cuda_temp_258);
-#line 768 "GeometryModule.cs"
-#line 768 "GeometryModule.cs"
-                                                        float* csharp2cuda_temp_259 = &(preceding);
-#line 768 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_260;
-#line 768 "GeometryModule.cs"
+                                                        (*(csharp2cuda_temp_255) = csharp2cuda_temp_256);
+#line 779 "GeometryModule.cs"
+#line 779 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_257 = &(candidate);
+#line 779 "GeometryModule.cs"
+                                                        int csharp2cuda_temp_258 = (second)->count;
+#line 779 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_259 = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_add(csharp2cuda_i32_mul(left, csharp2cuda_temp_258), right), 1)];
+                                                        (*(csharp2cuda_temp_257) = csharp2cuda_temp_259);
+#line 780 "GeometryModule.cs"
+#line 780 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_260 = &(preceding);
+#line 780 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_261;
+#line 780 "GeometryModule.cs"
                                                         if (((preceding) < (candidate)))
                                                         {
-#line 768 "GeometryModule.cs"
-                                                            csharp2cuda_temp_260 = preceding;
+#line 780 "GeometryModule.cs"
+                                                            csharp2cuda_temp_261 = preceding;
                                                         }
                                                         else
                                                         {
-#line 768 "GeometryModule.cs"
-                                                            csharp2cuda_temp_260 = candidate;
+#line 780 "GeometryModule.cs"
+                                                            csharp2cuda_temp_261 = candidate;
                                                         }
-                                                        (*(csharp2cuda_temp_259) = csharp2cuda_temp_260);
-#line 769 "GeometryModule.cs"
-#line 769 "GeometryModule.cs"
-                                                        float* csharp2cuda_temp_261 = &((scratch)[target]);
-#line 769 "GeometryModule.cs"
-                                                        float csharp2cuda_temp_262;
-#line 769 "GeometryModule.cs"
+                                                        (*(csharp2cuda_temp_260) = csharp2cuda_temp_261);
+#line 781 "GeometryModule.cs"
+#line 781 "GeometryModule.cs"
+                                                        float* csharp2cuda_temp_262 = &((scratch)[target]);
+#line 781 "GeometryModule.cs"
+                                                        float csharp2cuda_temp_263;
+#line 781 "GeometryModule.cs"
                                                         if (((preceding) > (distance)))
                                                         {
-#line 769 "GeometryModule.cs"
-                                                            csharp2cuda_temp_262 = preceding;
+#line 781 "GeometryModule.cs"
+                                                            csharp2cuda_temp_263 = preceding;
                                                         }
                                                         else
                                                         {
-#line 769 "GeometryModule.cs"
-                                                            csharp2cuda_temp_262 = distance;
+#line 781 "GeometryModule.cs"
+                                                            csharp2cuda_temp_263 = distance;
                                                         }
-                                                        (*(csharp2cuda_temp_261) = csharp2cuda_temp_262);
+                                                        (*(csharp2cuda_temp_262) = csharp2cuda_temp_263);
                                                     }
                                                 }
                                             }
                                         }
-#line 748 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_238 = &(right);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_238));
+#line 760 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_239 = &(right);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_239));
                                     }
                                 }
                             }
-#line 746 "GeometryModule.cs"
-                            int* csharp2cuda_temp_236 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_236));
+#line 758 "GeometryModule.cs"
+                            int* csharp2cuda_temp_237 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_237));
                         }
                     }
-#line 773 "GeometryModule.cs"
-#line 773 "GeometryModule.cs"
-                    float* csharp2cuda_temp_263 = &((output)->scalar_value);
-#line 773 "GeometryModule.cs"
-                    int csharp2cuda_temp_264 = (first)->count;
-#line 773 "GeometryModule.cs"
-                    int csharp2cuda_temp_265 = (second)->count;
-#line 773 "GeometryModule.cs"
-                    float csharp2cuda_temp_266 = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_mul(csharp2cuda_temp_264, csharp2cuda_temp_265), 1)];
-                    (*(csharp2cuda_temp_263) = csharp2cuda_temp_266);
-#line 774 "GeometryModule.cs"
-                    break;
-                }
-#line 776 "GeometryModule.cs"
-            case 8:
-#line 777 "GeometryModule.cs"
-#line 777 "GeometryModule.cs"
-                int csharp2cuda_temp_267 = (first)->count;
-#line 777 "GeometryModule.cs"
-                bool csharp2cuda_temp_268;
-#line 777 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_267) <= (0))))
-                {
-#line 777 "GeometryModule.cs"
-                    int csharp2cuda_temp_269 = (second)->count;
-#line 777 "GeometryModule.cs"
-                    csharp2cuda_temp_268 = ((csharp2cuda_temp_269) <= (0));
-                }
-                else
-                {
-#line 777 "GeometryModule.cs"
-                    csharp2cuda_temp_268 = true;
-                }
-                if (csharp2cuda_temp_268)
-                {
-#line 778 "GeometryModule.cs"
-#line 778 "GeometryModule.cs"
-                    int* csharp2cuda_temp_270 = &((output)->valid);
-                    (*(csharp2cuda_temp_270) = 0);
-                }
-                else
-                {
-#line 780 "GeometryModule.cs"
-#line 780 "GeometryModule.cs"
-                    float* csharp2cuda_temp_271 = &((output)->scalar_value);
-#line 780 "GeometryModule.cs"
-                    float csharp2cuda_temp_272 = mathblocks_geometry_distance(a, 0, b, 0);
-                    (*(csharp2cuda_temp_271) = csharp2cuda_temp_272);
-                }
-#line 781 "GeometryModule.cs"
-                break;
-#line 782 "GeometryModule.cs"
-            case 9:
-#line 783 "GeometryModule.cs"
-#line 783 "GeometryModule.cs"
-                int csharp2cuda_temp_273 = (first)->count;
-#line 783 "GeometryModule.cs"
-                bool csharp2cuda_temp_274;
-#line 783 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_273) <= (0))))
-                {
-#line 783 "GeometryModule.cs"
-                    int csharp2cuda_temp_275 = (first)->count;
-#line 783 "GeometryModule.cs"
-                    int csharp2cuda_temp_276 = (second)->count;
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_274 = ((csharp2cuda_temp_275) != (csharp2cuda_temp_276));
-                }
-                else
-                {
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_274 = true;
-                }
-#line 783 "GeometryModule.cs"
-                bool csharp2cuda_temp_277;
-#line 783 "GeometryModule.cs"
-                if (!(csharp2cuda_temp_274))
-                {
-#line 784 "GeometryModule.cs"
-                    int csharp2cuda_temp_278 = (first)->count;
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_277 = (!(mathblocks_probability_distribution(a, csharp2cuda_temp_278)));
-                }
-                else
-                {
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_277 = true;
-                }
-#line 783 "GeometryModule.cs"
-                bool csharp2cuda_temp_279;
-#line 783 "GeometryModule.cs"
-                if (!(csharp2cuda_temp_277))
-                {
 #line 785 "GeometryModule.cs"
-                    int csharp2cuda_temp_280 = (second)->count;
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_279 = (!(mathblocks_probability_distribution(b, csharp2cuda_temp_280)));
+#line 785 "GeometryModule.cs"
+                    float* csharp2cuda_temp_264 = &((output)->scalar_value);
+#line 785 "GeometryModule.cs"
+                    int csharp2cuda_temp_265 = (first)->count;
+#line 785 "GeometryModule.cs"
+                    int csharp2cuda_temp_266 = (second)->count;
+#line 785 "GeometryModule.cs"
+                    float csharp2cuda_temp_267 = (scratch)[csharp2cuda_i32_sub(csharp2cuda_i32_mul(csharp2cuda_temp_265, csharp2cuda_temp_266), 1)];
+                    (*(csharp2cuda_temp_264) = csharp2cuda_temp_267);
+#line 786 "GeometryModule.cs"
+                    break;
+                }
+#line 788 "GeometryModule.cs"
+            case 8:
+#line 789 "GeometryModule.cs"
+#line 789 "GeometryModule.cs"
+                int csharp2cuda_temp_268 = (first)->count;
+#line 789 "GeometryModule.cs"
+                bool csharp2cuda_temp_269;
+#line 789 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_268) <= (0))))
+                {
+#line 789 "GeometryModule.cs"
+                    int csharp2cuda_temp_270 = (second)->count;
+#line 789 "GeometryModule.cs"
+                    csharp2cuda_temp_269 = ((csharp2cuda_temp_270) <= (0));
                 }
                 else
                 {
-#line 783 "GeometryModule.cs"
-                    csharp2cuda_temp_279 = true;
+#line 789 "GeometryModule.cs"
+                    csharp2cuda_temp_269 = true;
                 }
-                if (csharp2cuda_temp_279)
-#line 786 "GeometryModule.cs"
+                if (csharp2cuda_temp_269)
                 {
-#line 787 "GeometryModule.cs"
-#line 787 "GeometryModule.cs"
-                    int* csharp2cuda_temp_281 = &((output)->valid);
-                    (*(csharp2cuda_temp_281) = 0);
-#line 788 "GeometryModule.cs"
+#line 790 "GeometryModule.cs"
+#line 790 "GeometryModule.cs"
+                    int* csharp2cuda_temp_271 = &((output)->valid);
+                    (*(csharp2cuda_temp_271) = 0);
+                }
+                else
+                {
+#line 792 "GeometryModule.cs"
+#line 792 "GeometryModule.cs"
+                    float* csharp2cuda_temp_272 = &((output)->scalar_value);
+#line 792 "GeometryModule.cs"
+                    float csharp2cuda_temp_273 = mathblocks_geometry_distance(a, 0, b, 0);
+                    (*(csharp2cuda_temp_272) = csharp2cuda_temp_273);
+                }
+#line 793 "GeometryModule.cs"
+                break;
+#line 794 "GeometryModule.cs"
+            case 9:
+#line 795 "GeometryModule.cs"
+#line 795 "GeometryModule.cs"
+                int csharp2cuda_temp_274 = (first)->count;
+#line 795 "GeometryModule.cs"
+                bool csharp2cuda_temp_275;
+#line 795 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_274) <= (0))))
+                {
+#line 795 "GeometryModule.cs"
+                    int csharp2cuda_temp_276 = (first)->count;
+#line 795 "GeometryModule.cs"
+                    int csharp2cuda_temp_277 = (second)->count;
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_275 = ((csharp2cuda_temp_276) != (csharp2cuda_temp_277));
+                }
+                else
+                {
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_275 = true;
+                }
+#line 795 "GeometryModule.cs"
+                bool csharp2cuda_temp_278;
+#line 795 "GeometryModule.cs"
+                if (!(csharp2cuda_temp_275))
+                {
+#line 796 "GeometryModule.cs"
+                    int csharp2cuda_temp_279 = (first)->count;
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_278 = (!(mathblocks_probability_distribution(a, csharp2cuda_temp_279)));
+                }
+                else
+                {
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_278 = true;
+                }
+#line 795 "GeometryModule.cs"
+                bool csharp2cuda_temp_280;
+#line 795 "GeometryModule.cs"
+                if (!(csharp2cuda_temp_278))
+                {
+#line 797 "GeometryModule.cs"
+                    int csharp2cuda_temp_281 = (second)->count;
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_280 = (!(mathblocks_probability_distribution(b, csharp2cuda_temp_281)));
+                }
+                else
+                {
+#line 795 "GeometryModule.cs"
+                    csharp2cuda_temp_280 = true;
+                }
+                if (csharp2cuda_temp_280)
+#line 798 "GeometryModule.cs"
+                {
+#line 799 "GeometryModule.cs"
+#line 799 "GeometryModule.cs"
+                    int* csharp2cuda_temp_282 = &((output)->valid);
+                    (*(csharp2cuda_temp_282) = 0);
+#line 800 "GeometryModule.cs"
                     break;
                 }
-#line 790 "GeometryModule.cs"
+#line 802 "GeometryModule.cs"
                 {
-#line 791 "GeometryModule.cs"
+#line 803 "GeometryModule.cs"
                     float affinity = 0.0f;
-#line 792 "GeometryModule.cs"
+#line 804 "GeometryModule.cs"
                     {
-#line 792 "GeometryModule.cs"
+#line 804 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 792 "GeometryModule.cs"
-                            int csharp2cuda_temp_283 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_283))))
+#line 804 "GeometryModule.cs"
+                            int csharp2cuda_temp_284 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_284))))
                                 break;
-#line 793 "GeometryModule.cs"
-#line 793 "GeometryModule.cs"
-                            float* csharp2cuda_temp_284 = &(affinity);
-#line 793 "GeometryModule.cs"
-                            float csharp2cuda_temp_285 = *(csharp2cuda_temp_284);
-#line 793 "GeometryModule.cs"
-                            float csharp2cuda_temp_286 = (a)[index];
-#line 793 "GeometryModule.cs"
-                            float csharp2cuda_temp_287 = (b)[index];
-                            (*(csharp2cuda_temp_284) = __fadd_rn(csharp2cuda_temp_285, mathblocks_square_root(__fmul_rn(csharp2cuda_temp_286, csharp2cuda_temp_287))));
-#line 792 "GeometryModule.cs"
-                            int* csharp2cuda_temp_282 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_282));
+#line 805 "GeometryModule.cs"
+#line 805 "GeometryModule.cs"
+                            float* csharp2cuda_temp_285 = &(affinity);
+#line 805 "GeometryModule.cs"
+                            float csharp2cuda_temp_286 = *(csharp2cuda_temp_285);
+#line 805 "GeometryModule.cs"
+                            float csharp2cuda_temp_287 = (a)[index];
+#line 805 "GeometryModule.cs"
+                            float csharp2cuda_temp_288 = (b)[index];
+                            (*(csharp2cuda_temp_285) = __fadd_rn(csharp2cuda_temp_286, mathblocks_square_root(__fmul_rn(csharp2cuda_temp_287, csharp2cuda_temp_288))));
+#line 804 "GeometryModule.cs"
+                            int* csharp2cuda_temp_283 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_283));
                         }
                     }
-#line 794 "GeometryModule.cs"
-#line 794 "GeometryModule.cs"
-                    float* csharp2cuda_temp_288 = &(affinity);
-#line 794 "GeometryModule.cs"
-                    float csharp2cuda_temp_289;
-#line 794 "GeometryModule.cs"
+#line 806 "GeometryModule.cs"
+#line 806 "GeometryModule.cs"
+                    float* csharp2cuda_temp_289 = &(affinity);
+#line 806 "GeometryModule.cs"
+                    float csharp2cuda_temp_290;
+#line 806 "GeometryModule.cs"
                     if (((affinity) < ((-(1.0f)))))
                     {
-#line 794 "GeometryModule.cs"
-                        csharp2cuda_temp_289 = (-(1.0f));
+#line 806 "GeometryModule.cs"
+                        csharp2cuda_temp_290 = (-(1.0f));
                     }
                     else
                     {
-#line 794 "GeometryModule.cs"
-                        float csharp2cuda_temp_290;
-#line 794 "GeometryModule.cs"
+#line 806 "GeometryModule.cs"
+                        float csharp2cuda_temp_291;
+#line 806 "GeometryModule.cs"
                         if (((affinity) > (1.0f)))
                         {
-#line 794 "GeometryModule.cs"
-                            csharp2cuda_temp_290 = 1.0f;
+#line 806 "GeometryModule.cs"
+                            csharp2cuda_temp_291 = 1.0f;
                         }
                         else
                         {
-#line 794 "GeometryModule.cs"
-                            csharp2cuda_temp_290 = affinity;
-                        }
-#line 794 "GeometryModule.cs"
-                        csharp2cuda_temp_289 = csharp2cuda_temp_290;
-                    }
-                    (*(csharp2cuda_temp_288) = csharp2cuda_temp_289);
-#line 795 "GeometryModule.cs"
-#line 795 "GeometryModule.cs"
-                    float* csharp2cuda_temp_291 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_291) = __fmul_rn(2.0f, mathblocks_arc_cosine(affinity)));
-#line 796 "GeometryModule.cs"
-                    break;
-                }
-#line 798 "GeometryModule.cs"
-            case 10:
-#line 799 "GeometryModule.cs"
-#line 799 "GeometryModule.cs"
-                int csharp2cuda_temp_292 = (first)->count;
-                if (((csharp2cuda_temp_292) < (2)))
-#line 800 "GeometryModule.cs"
-                {
-#line 801 "GeometryModule.cs"
-#line 801 "GeometryModule.cs"
-                    int* csharp2cuda_temp_293 = &((output)->valid);
-                    (*(csharp2cuda_temp_293) = 0);
-#line 802 "GeometryModule.cs"
-                    break;
-                }
-#line 804 "GeometryModule.cs"
-                {
-#line 805 "GeometryModule.cs"
-                    unsigned long long csharp2cuda_temp_294 = (output)->data_pointer;
-#line 805 "GeometryModule.cs"
-                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(csharp2cuda_temp_294));
 #line 806 "GeometryModule.cs"
+                            csharp2cuda_temp_291 = affinity;
+                        }
+#line 806 "GeometryModule.cs"
+                        csharp2cuda_temp_290 = csharp2cuda_temp_291;
+                    }
+                    (*(csharp2cuda_temp_289) = csharp2cuda_temp_290);
+#line 807 "GeometryModule.cs"
+#line 807 "GeometryModule.cs"
+                    float* csharp2cuda_temp_292 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_292) = __fmul_rn(2.0f, mathblocks_arc_cosine(affinity)));
+#line 808 "GeometryModule.cs"
+                    break;
+                }
+#line 810 "GeometryModule.cs"
+            case 10:
+#line 811 "GeometryModule.cs"
+#line 811 "GeometryModule.cs"
+                int csharp2cuda_temp_293 = (first)->count;
+                if (((csharp2cuda_temp_293) < (2)))
+#line 812 "GeometryModule.cs"
+                {
+#line 813 "GeometryModule.cs"
+#line 813 "GeometryModule.cs"
+                    int* csharp2cuda_temp_294 = &((output)->valid);
+                    (*(csharp2cuda_temp_294) = 0);
+#line 814 "GeometryModule.cs"
+                    break;
+                }
+#line 816 "GeometryModule.cs"
+                {
+#line 817 "GeometryModule.cs"
+                    unsigned long long csharp2cuda_temp_295 = (output)->data_pointer;
+#line 817 "GeometryModule.cs"
+                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(csharp2cuda_temp_295));
+#line 818 "GeometryModule.cs"
                     int edge_count = 0;
-#line 807 "GeometryModule.cs"
+#line 819 "GeometryModule.cs"
                     {
-#line 807 "GeometryModule.cs"
+#line 819 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
-#line 807 "GeometryModule.cs"
-                            int csharp2cuda_temp_296 = (first)->count;
-                            if (!(((left) < (csharp2cuda_temp_296))))
+#line 819 "GeometryModule.cs"
+                            int csharp2cuda_temp_297 = (first)->count;
+                            if (!(((left) < (csharp2cuda_temp_297))))
                                 break;
-#line 808 "GeometryModule.cs"
+#line 820 "GeometryModule.cs"
                             {
-#line 809 "GeometryModule.cs"
+#line 821 "GeometryModule.cs"
                                 {
-#line 809 "GeometryModule.cs"
+#line 821 "GeometryModule.cs"
                                     int right = csharp2cuda_i32_add(left, 1);
                                     while (true)
                                     {
-#line 809 "GeometryModule.cs"
-                                        int csharp2cuda_temp_298 = (first)->count;
-                                        if (!(((right) < (csharp2cuda_temp_298))))
+#line 821 "GeometryModule.cs"
+                                        int csharp2cuda_temp_299 = (first)->count;
+                                        if (!(((right) < (csharp2cuda_temp_299))))
                                             break;
-#line 810 "GeometryModule.cs"
+#line 822 "GeometryModule.cs"
                                         {
-#line 811 "GeometryModule.cs"
-                                            float csharp2cuda_temp_299 = (a)[csharp2cuda_i32_mul(2, left)];
-#line 811 "GeometryModule.cs"
-                                            float csharp2cuda_temp_300 = (a)[csharp2cuda_i32_mul(2, right)];
-#line 811 "GeometryModule.cs"
-                                            float center_x = __fdiv_rn(__fadd_rn(csharp2cuda_temp_299, csharp2cuda_temp_300), 2.0f);
-#line 812 "GeometryModule.cs"
-                                            float csharp2cuda_temp_301 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, left), 1)];
-#line 812 "GeometryModule.cs"
-                                            float csharp2cuda_temp_302 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, right), 1)];
-#line 812 "GeometryModule.cs"
-                                            float center_y = __fdiv_rn(__fadd_rn(csharp2cuda_temp_301, csharp2cuda_temp_302), 2.0f);
-#line 813 "GeometryModule.cs"
-                                            float csharp2cuda_temp_303 = mathblocks_geometry_distance(a, left, a, right);
-#line 813 "GeometryModule.cs"
-                                            float radius = __fdiv_rn(csharp2cuda_temp_303, 2.0f);
-#line 814 "GeometryModule.cs"
+#line 823 "GeometryModule.cs"
+                                            float csharp2cuda_temp_300 = (a)[csharp2cuda_i32_mul(2, left)];
+#line 823 "GeometryModule.cs"
+                                            float csharp2cuda_temp_301 = (a)[csharp2cuda_i32_mul(2, right)];
+#line 823 "GeometryModule.cs"
+                                            float center_x = __fdiv_rn(__fadd_rn(csharp2cuda_temp_300, csharp2cuda_temp_301), 2.0f);
+#line 824 "GeometryModule.cs"
+                                            float csharp2cuda_temp_302 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, left), 1)];
+#line 824 "GeometryModule.cs"
+                                            float csharp2cuda_temp_303 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, right), 1)];
+#line 824 "GeometryModule.cs"
+                                            float center_y = __fdiv_rn(__fadd_rn(csharp2cuda_temp_302, csharp2cuda_temp_303), 2.0f);
+#line 825 "GeometryModule.cs"
+                                            float csharp2cuda_temp_304 = mathblocks_geometry_distance(a, left, a, right);
+#line 825 "GeometryModule.cs"
+                                            float radius = __fdiv_rn(csharp2cuda_temp_304, 2.0f);
+#line 826 "GeometryModule.cs"
                                             bool empty = true;
-#line 815 "GeometryModule.cs"
+#line 827 "GeometryModule.cs"
                                             {
-#line 815 "GeometryModule.cs"
+#line 827 "GeometryModule.cs"
                                                 int index = 0;
                                                 while (true)
                                                 {
-#line 815 "GeometryModule.cs"
-                                                    int csharp2cuda_temp_305 = (first)->count;
-                                                    if (!(((index) < (csharp2cuda_temp_305))))
+#line 827 "GeometryModule.cs"
+                                                    int csharp2cuda_temp_306 = (first)->count;
+                                                    if (!(((index) < (csharp2cuda_temp_306))))
                                                         break;
-#line 816 "GeometryModule.cs"
+#line 828 "GeometryModule.cs"
                                                     {
-#line 817 "GeometryModule.cs"
-#line 817 "GeometryModule.cs"
-                                                        bool csharp2cuda_temp_306;
-#line 817 "GeometryModule.cs"
+#line 829 "GeometryModule.cs"
+#line 829 "GeometryModule.cs"
+                                                        bool csharp2cuda_temp_307;
+#line 829 "GeometryModule.cs"
                                                         if (((index) != (left)))
                                                         {
-#line 817 "GeometryModule.cs"
-                                                            csharp2cuda_temp_306 = ((index) != (right));
+#line 829 "GeometryModule.cs"
+                                                            csharp2cuda_temp_307 = ((index) != (right));
                                                         }
                                                         else
                                                         {
-#line 817 "GeometryModule.cs"
-                                                            csharp2cuda_temp_306 = false;
-                                                        }
-#line 817 "GeometryModule.cs"
-                                                        bool csharp2cuda_temp_307;
-#line 817 "GeometryModule.cs"
-                                                        if (csharp2cuda_temp_306)
-                                                        {
-#line 819 "GeometryModule.cs"
-                                                            float csharp2cuda_temp_308 = (a)[csharp2cuda_i32_mul(2, index)];
-#line 819 "GeometryModule.cs"
-                                                            float csharp2cuda_temp_309 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 817 "GeometryModule.cs"
-                                                            csharp2cuda_temp_307 = ((mathblocks_geometry_distance_coordinates(csharp2cuda_temp_308, csharp2cuda_temp_309, center_x, center_y)) < (radius));
-                                                        }
-                                                        else
-                                                        {
-#line 817 "GeometryModule.cs"
+#line 829 "GeometryModule.cs"
                                                             csharp2cuda_temp_307 = false;
                                                         }
+#line 829 "GeometryModule.cs"
+                                                        bool csharp2cuda_temp_308;
+#line 829 "GeometryModule.cs"
                                                         if (csharp2cuda_temp_307)
-#line 820 "GeometryModule.cs"
                                                         {
-#line 821 "GeometryModule.cs"
-#line 821 "GeometryModule.cs"
-                                                            bool* csharp2cuda_temp_310 = &(empty);
-                                                            (*(csharp2cuda_temp_310) = false);
-#line 822 "GeometryModule.cs"
+#line 831 "GeometryModule.cs"
+                                                            float csharp2cuda_temp_309 = (a)[csharp2cuda_i32_mul(2, index)];
+#line 831 "GeometryModule.cs"
+                                                            float csharp2cuda_temp_310 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+#line 829 "GeometryModule.cs"
+                                                            csharp2cuda_temp_308 = ((mathblocks_geometry_distance_coordinates(csharp2cuda_temp_309, csharp2cuda_temp_310, center_x, center_y)) < (radius));
+                                                        }
+                                                        else
+                                                        {
+#line 829 "GeometryModule.cs"
+                                                            csharp2cuda_temp_308 = false;
+                                                        }
+                                                        if (csharp2cuda_temp_308)
+#line 832 "GeometryModule.cs"
+                                                        {
+#line 833 "GeometryModule.cs"
+#line 833 "GeometryModule.cs"
+                                                            bool* csharp2cuda_temp_311 = &(empty);
+                                                            (*(csharp2cuda_temp_311) = false);
+#line 834 "GeometryModule.cs"
                                                             break;
                                                         }
                                                     }
-#line 815 "GeometryModule.cs"
-                                                    int* csharp2cuda_temp_304 = &(index);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_304));
+#line 827 "GeometryModule.cs"
+                                                    int* csharp2cuda_temp_305 = &(index);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_305));
                                                 }
                                             }
-#line 825 "GeometryModule.cs"
+#line 837 "GeometryModule.cs"
                                             if ((!(empty)))
                                             {
-#line 826 "GeometryModule.cs"
+#line 838 "GeometryModule.cs"
                                                 goto csharp2cuda_for_continue_24;
                                             }
-#line 827 "GeometryModule.cs"
-#line 827 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_311 = mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(edge_count)), ((long long)(1))));
-                                            if ((!(csharp2cuda_temp_311)))
-#line 828 "GeometryModule.cs"
+#line 839 "GeometryModule.cs"
+#line 839 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_312 = mathblocks_result_fits(output, csharp2cuda_i64_add(((long long)(edge_count)), ((long long)(1))));
+                                            if ((!(csharp2cuda_temp_312)))
+#line 840 "GeometryModule.cs"
                                             {
-#line 829 "GeometryModule.cs"
-#line 829 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_312 = &((output)->count);
-#line 829 "GeometryModule.cs"
-                                                int csharp2cuda_temp_313 = (output)->capacity;
-#line 829 "GeometryModule.cs"
-                                                int csharp2cuda_temp_314;
-#line 829 "GeometryModule.cs"
-                                                if (((csharp2cuda_temp_313) == (2147483647)))
+#line 841 "GeometryModule.cs"
+#line 841 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_313 = &((output)->count);
+#line 841 "GeometryModule.cs"
+                                                int csharp2cuda_temp_314 = (output)->capacity;
+#line 841 "GeometryModule.cs"
+                                                int csharp2cuda_temp_315;
+#line 841 "GeometryModule.cs"
+                                                if (((csharp2cuda_temp_314) == (2147483647)))
                                                 {
-#line 829 "GeometryModule.cs"
-                                                    csharp2cuda_temp_314 = csharp2cuda_i32_neg(1);
+#line 841 "GeometryModule.cs"
+                                                    csharp2cuda_temp_315 = csharp2cuda_i32_neg(1);
                                                 }
                                                 else
                                                 {
-#line 831 "GeometryModule.cs"
-                                                    int csharp2cuda_temp_315 = (output)->capacity;
-#line 829 "GeometryModule.cs"
-                                                    csharp2cuda_temp_314 = csharp2cuda_i32_add(csharp2cuda_temp_315, 1);
+#line 843 "GeometryModule.cs"
+                                                    int csharp2cuda_temp_316 = (output)->capacity;
+#line 841 "GeometryModule.cs"
+                                                    csharp2cuda_temp_315 = csharp2cuda_i32_add(csharp2cuda_temp_316, 1);
                                                 }
-                                                (*(csharp2cuda_temp_312) = csharp2cuda_temp_314);
-#line 832 "GeometryModule.cs"
-#line 832 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_316 = &((output)->valid);
-                                                (*(csharp2cuda_temp_316) = 0);
-#line 833 "GeometryModule.cs"
+                                                (*(csharp2cuda_temp_313) = csharp2cuda_temp_315);
+#line 844 "GeometryModule.cs"
+#line 844 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_317 = &((output)->valid);
+                                                (*(csharp2cuda_temp_317) = 0);
+#line 845 "GeometryModule.cs"
                                                 break;
                                             }
-#line 835 "GeometryModule.cs"
-#line 835 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_317 = &(((edges)[edge_count]).from);
-                                            (*(csharp2cuda_temp_317) = left);
-#line 836 "GeometryModule.cs"
-#line 836 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_318 = &(((edges)[edge_count]).to);
-                                            (*(csharp2cuda_temp_318) = right);
-#line 837 "GeometryModule.cs"
-#line 837 "GeometryModule.cs"
-                                            float* csharp2cuda_temp_319 = &(((edges)[edge_count]).weight);
-                                            (*(csharp2cuda_temp_319) = __fmul_rn(2.0f, radius));
-#line 838 "GeometryModule.cs"
-#line 838 "GeometryModule.cs"
-                                            float csharp2cuda_temp_320 = ((edges)[edge_count]).weight;
-                                            if ((!(isfinite(csharp2cuda_temp_320))))
+#line 847 "GeometryModule.cs"
+#line 847 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_318 = &(((edges)[edge_count]).from);
+                                            (*(csharp2cuda_temp_318) = left);
+#line 848 "GeometryModule.cs"
+#line 848 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_319 = &(((edges)[edge_count]).to);
+                                            (*(csharp2cuda_temp_319) = right);
+#line 849 "GeometryModule.cs"
+#line 849 "GeometryModule.cs"
+                                            float* csharp2cuda_temp_320 = &(((edges)[edge_count]).weight);
+                                            (*(csharp2cuda_temp_320) = __fmul_rn(2.0f, radius));
+#line 850 "GeometryModule.cs"
+#line 850 "GeometryModule.cs"
+                                            float csharp2cuda_temp_321 = ((edges)[edge_count]).weight;
+                                            if ((!(isfinite(csharp2cuda_temp_321))))
                                             {
-#line 838 "GeometryModule.cs"
-#line 838 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_321 = &((output)->valid);
-                                                (*(csharp2cuda_temp_321) = 0);
+#line 850 "GeometryModule.cs"
+#line 850 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_322 = &((output)->valid);
+                                                (*(csharp2cuda_temp_322) = 0);
                                             }
-#line 839 "GeometryModule.cs"
-#line 839 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_322 = &(edge_count);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_322));
+#line 851 "GeometryModule.cs"
+#line 851 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_323 = &(edge_count);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_323));
                                         }
                                         csharp2cuda_for_continue_24:
-#line 809 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_297 = &(right);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_297));
+#line 821 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_298 = &(right);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_298));
                                     }
                                 }
                             }
-#line 807 "GeometryModule.cs"
-                            int* csharp2cuda_temp_295 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_295));
+#line 819 "GeometryModule.cs"
+                            int* csharp2cuda_temp_296 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_296));
                         }
                     }
-#line 842 "GeometryModule.cs"
-#line 842 "GeometryModule.cs"
-                    int* csharp2cuda_temp_323 = &((output)->rows);
-#line 842 "GeometryModule.cs"
-                    int csharp2cuda_temp_324 = (first)->count;
-                    (*(csharp2cuda_temp_323) = csharp2cuda_temp_324);
-#line 843 "GeometryModule.cs"
+#line 854 "GeometryModule.cs"
+#line 854 "GeometryModule.cs"
+                    int* csharp2cuda_temp_324 = &((output)->rows);
+#line 854 "GeometryModule.cs"
+                    int csharp2cuda_temp_325 = (first)->count;
+                    (*(csharp2cuda_temp_324) = csharp2cuda_temp_325);
+#line 855 "GeometryModule.cs"
                     if ((output)->valid)
                     {
-#line 844 "GeometryModule.cs"
-#line 844 "GeometryModule.cs"
-                        int* csharp2cuda_temp_325 = &((output)->count);
-                        (*(csharp2cuda_temp_325) = edge_count);
+#line 856 "GeometryModule.cs"
+#line 856 "GeometryModule.cs"
+                        int* csharp2cuda_temp_326 = &((output)->count);
+                        (*(csharp2cuda_temp_326) = edge_count);
                     }
-#line 845 "GeometryModule.cs"
+#line 857 "GeometryModule.cs"
                     break;
                 }
-#line 847 "GeometryModule.cs"
+#line 859 "GeometryModule.cs"
             case 11:
-#line 848 "GeometryModule.cs"
-#line 848 "GeometryModule.cs"
-                int csharp2cuda_temp_326 = (first)->count;
-#line 848 "GeometryModule.cs"
-                bool csharp2cuda_temp_327;
-#line 848 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_326) <= (0))))
+#line 860 "GeometryModule.cs"
+#line 860 "GeometryModule.cs"
+                int csharp2cuda_temp_327 = (first)->count;
+#line 860 "GeometryModule.cs"
+                bool csharp2cuda_temp_328;
+#line 860 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_327) <= (0))))
                 {
-#line 848 "GeometryModule.cs"
-                    int csharp2cuda_temp_328 = (second)->count;
-#line 848 "GeometryModule.cs"
-                    csharp2cuda_temp_327 = ((csharp2cuda_temp_328) != (1));
+#line 860 "GeometryModule.cs"
+                    int csharp2cuda_temp_329 = (second)->count;
+#line 860 "GeometryModule.cs"
+                    csharp2cuda_temp_328 = ((csharp2cuda_temp_329) != (1));
                 }
                 else
                 {
-#line 848 "GeometryModule.cs"
-                    csharp2cuda_temp_327 = true;
+#line 860 "GeometryModule.cs"
+                    csharp2cuda_temp_328 = true;
                 }
-                if (csharp2cuda_temp_327)
-#line 849 "GeometryModule.cs"
+                if (csharp2cuda_temp_328)
+#line 861 "GeometryModule.cs"
                 {
-#line 850 "GeometryModule.cs"
-#line 850 "GeometryModule.cs"
-                    int* csharp2cuda_temp_329 = &((output)->valid);
-                    (*(csharp2cuda_temp_329) = 0);
-#line 851 "GeometryModule.cs"
+#line 862 "GeometryModule.cs"
+#line 862 "GeometryModule.cs"
+                    int* csharp2cuda_temp_330 = &((output)->valid);
+                    (*(csharp2cuda_temp_330) = 0);
+#line 863 "GeometryModule.cs"
                     break;
                 }
-#line 853 "GeometryModule.cs"
+#line 865 "GeometryModule.cs"
                 {
-#line 854 "GeometryModule.cs"
+#line 866 "GeometryModule.cs"
                     float point_x = (b)[0];
-#line 855 "GeometryModule.cs"
+#line 867 "GeometryModule.cs"
                     float point_y = (b)[1];
-#line 856 "GeometryModule.cs"
+#line 868 "GeometryModule.cs"
                     int coincident = 0;
-#line 857 "GeometryModule.cs"
+#line 869 "GeometryModule.cs"
                     int vector_count = 0;
-#line 858 "GeometryModule.cs"
+#line 870 "GeometryModule.cs"
                     {
-#line 858 "GeometryModule.cs"
+#line 870 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 858 "GeometryModule.cs"
-                            int csharp2cuda_temp_331 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_331))))
+#line 870 "GeometryModule.cs"
+                            int csharp2cuda_temp_332 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_332))))
                                 break;
-#line 859 "GeometryModule.cs"
+#line 871 "GeometryModule.cs"
                             {
-#line 860 "GeometryModule.cs"
-                                float csharp2cuda_temp_332 = (a)[csharp2cuda_i32_mul(2, index)];
-#line 860 "GeometryModule.cs"
-                                float x = __fsub_rn(csharp2cuda_temp_332, point_x);
-#line 861 "GeometryModule.cs"
-                                float csharp2cuda_temp_333 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 861 "GeometryModule.cs"
-                                float y = __fsub_rn(csharp2cuda_temp_333, point_y);
-#line 862 "GeometryModule.cs"
-#line 862 "GeometryModule.cs"
-                                bool csharp2cuda_temp_334;
-#line 862 "GeometryModule.cs"
+#line 872 "GeometryModule.cs"
+                                float csharp2cuda_temp_333 = (a)[csharp2cuda_i32_mul(2, index)];
+#line 872 "GeometryModule.cs"
+                                float x = __fsub_rn(csharp2cuda_temp_333, point_x);
+#line 873 "GeometryModule.cs"
+                                float csharp2cuda_temp_334 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+#line 873 "GeometryModule.cs"
+                                float y = __fsub_rn(csharp2cuda_temp_334, point_y);
+#line 874 "GeometryModule.cs"
+#line 874 "GeometryModule.cs"
+                                bool csharp2cuda_temp_335;
+#line 874 "GeometryModule.cs"
                                 if (((x) == (0.0f)))
                                 {
-#line 862 "GeometryModule.cs"
-                                    csharp2cuda_temp_334 = ((y) == (0.0f));
+#line 874 "GeometryModule.cs"
+                                    csharp2cuda_temp_335 = ((y) == (0.0f));
                                 }
                                 else
                                 {
-#line 862 "GeometryModule.cs"
-                                    csharp2cuda_temp_334 = false;
+#line 874 "GeometryModule.cs"
+                                    csharp2cuda_temp_335 = false;
                                 }
-                                if (csharp2cuda_temp_334)
+                                if (csharp2cuda_temp_335)
                                 {
-#line 863 "GeometryModule.cs"
-#line 863 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_335 = &(coincident);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_335));
-                                }
-                                else
-                                {
-#line 865 "GeometryModule.cs"
-#line 865 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_336 = &(vector_count);
+#line 875 "GeometryModule.cs"
+#line 875 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_336 = &(coincident);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_336));
                                 }
+                                else
+                                {
+#line 877 "GeometryModule.cs"
+#line 877 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_337 = &(vector_count);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_337));
+                                }
                             }
-#line 858 "GeometryModule.cs"
-                            int* csharp2cuda_temp_330 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_330));
+#line 870 "GeometryModule.cs"
+                            int* csharp2cuda_temp_331 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_331));
                         }
                     }
-#line 867 "GeometryModule.cs"
+#line 879 "GeometryModule.cs"
                     if (((vector_count) == (0)))
-#line 868 "GeometryModule.cs"
+#line 880 "GeometryModule.cs"
                     {
-#line 869 "GeometryModule.cs"
-#line 869 "GeometryModule.cs"
-                        float* csharp2cuda_temp_337 = &((output)->scalar_value);
-                        (*(csharp2cuda_temp_337) = 1.0f);
-#line 870 "GeometryModule.cs"
+#line 881 "GeometryModule.cs"
+#line 881 "GeometryModule.cs"
+                        float* csharp2cuda_temp_338 = &((output)->scalar_value);
+                        (*(csharp2cuda_temp_338) = 1.0f);
+#line 882 "GeometryModule.cs"
                         break;
                     }
-#line 872 "GeometryModule.cs"
+#line 884 "GeometryModule.cs"
                     int maximum = 0;
-#line 873 "GeometryModule.cs"
+#line 885 "GeometryModule.cs"
                     {
-#line 873 "GeometryModule.cs"
+#line 885 "GeometryModule.cs"
                         int pivot = 0;
                         while (true)
                         {
-#line 873 "GeometryModule.cs"
-                            int csharp2cuda_temp_339 = (first)->count;
-                            if (!(((pivot) < (csharp2cuda_temp_339))))
+#line 885 "GeometryModule.cs"
+                            int csharp2cuda_temp_340 = (first)->count;
+                            if (!(((pivot) < (csharp2cuda_temp_340))))
                                 break;
-#line 874 "GeometryModule.cs"
+#line 886 "GeometryModule.cs"
                             {
-#line 875 "GeometryModule.cs"
-                                float csharp2cuda_temp_340 = (a)[csharp2cuda_i32_mul(2, pivot)];
-#line 875 "GeometryModule.cs"
-                                float pivot_x = __fsub_rn(csharp2cuda_temp_340, point_x);
-#line 876 "GeometryModule.cs"
-                                float csharp2cuda_temp_341 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, pivot), 1)];
-#line 876 "GeometryModule.cs"
-                                float pivot_y = __fsub_rn(csharp2cuda_temp_341, point_y);
-#line 877 "GeometryModule.cs"
-#line 877 "GeometryModule.cs"
-                                bool csharp2cuda_temp_342;
-#line 877 "GeometryModule.cs"
+#line 887 "GeometryModule.cs"
+                                float csharp2cuda_temp_341 = (a)[csharp2cuda_i32_mul(2, pivot)];
+#line 887 "GeometryModule.cs"
+                                float pivot_x = __fsub_rn(csharp2cuda_temp_341, point_x);
+#line 888 "GeometryModule.cs"
+                                float csharp2cuda_temp_342 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, pivot), 1)];
+#line 888 "GeometryModule.cs"
+                                float pivot_y = __fsub_rn(csharp2cuda_temp_342, point_y);
+#line 889 "GeometryModule.cs"
+#line 889 "GeometryModule.cs"
+                                bool csharp2cuda_temp_343;
+#line 889 "GeometryModule.cs"
                                 if (((pivot_x) == (0.0f)))
                                 {
-#line 877 "GeometryModule.cs"
-                                    csharp2cuda_temp_342 = ((pivot_y) == (0.0f));
+#line 889 "GeometryModule.cs"
+                                    csharp2cuda_temp_343 = ((pivot_y) == (0.0f));
                                 }
                                 else
                                 {
-#line 877 "GeometryModule.cs"
-                                    csharp2cuda_temp_342 = false;
+#line 889 "GeometryModule.cs"
+                                    csharp2cuda_temp_343 = false;
                                 }
-                                if (csharp2cuda_temp_342)
+                                if (csharp2cuda_temp_343)
                                 {
-#line 878 "GeometryModule.cs"
+#line 890 "GeometryModule.cs"
                                     goto csharp2cuda_for_continue_28;
                                 }
-#line 879 "GeometryModule.cs"
+#line 891 "GeometryModule.cs"
                                 int count = 0;
-#line 880 "GeometryModule.cs"
+#line 892 "GeometryModule.cs"
                                 {
-#line 880 "GeometryModule.cs"
+#line 892 "GeometryModule.cs"
                                     int index = 0;
                                     while (true)
                                     {
-#line 880 "GeometryModule.cs"
-                                        int csharp2cuda_temp_344 = (first)->count;
-                                        if (!(((index) < (csharp2cuda_temp_344))))
+#line 892 "GeometryModule.cs"
+                                        int csharp2cuda_temp_345 = (first)->count;
+                                        if (!(((index) < (csharp2cuda_temp_345))))
                                             break;
-#line 881 "GeometryModule.cs"
+#line 893 "GeometryModule.cs"
                                         {
-#line 882 "GeometryModule.cs"
-                                            float csharp2cuda_temp_345 = (a)[csharp2cuda_i32_mul(2, index)];
-#line 882 "GeometryModule.cs"
-                                            float x = __fsub_rn(csharp2cuda_temp_345, point_x);
-#line 883 "GeometryModule.cs"
-                                            float csharp2cuda_temp_346 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-#line 883 "GeometryModule.cs"
-                                            float y = __fsub_rn(csharp2cuda_temp_346, point_y);
-#line 884 "GeometryModule.cs"
-#line 884 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_347;
-#line 884 "GeometryModule.cs"
+#line 894 "GeometryModule.cs"
+                                            float csharp2cuda_temp_346 = (a)[csharp2cuda_i32_mul(2, index)];
+#line 894 "GeometryModule.cs"
+                                            float x = __fsub_rn(csharp2cuda_temp_346, point_x);
+#line 895 "GeometryModule.cs"
+                                            float csharp2cuda_temp_347 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+#line 895 "GeometryModule.cs"
+                                            float y = __fsub_rn(csharp2cuda_temp_347, point_y);
+#line 896 "GeometryModule.cs"
+#line 896 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_348;
+#line 896 "GeometryModule.cs"
                                             if (((x) == (0.0f)))
                                             {
-#line 884 "GeometryModule.cs"
-                                                csharp2cuda_temp_347 = ((y) == (0.0f));
+#line 896 "GeometryModule.cs"
+                                                csharp2cuda_temp_348 = ((y) == (0.0f));
                                             }
                                             else
                                             {
-#line 884 "GeometryModule.cs"
-                                                csharp2cuda_temp_347 = false;
-                                            }
-                                            if (csharp2cuda_temp_347)
-                                            {
-#line 885 "GeometryModule.cs"
-                                                goto csharp2cuda_for_continue_27;
-                                            }
-#line 886 "GeometryModule.cs"
-                                            float cross = __fsub_rn(__fmul_rn(pivot_x, y), __fmul_rn(pivot_y, x));
-#line 887 "GeometryModule.cs"
-                                            float dot = __fadd_rn(__fmul_rn(pivot_x, x), __fmul_rn(pivot_y, y));
-#line 889 "GeometryModule.cs"
-#line 889 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_348;
-#line 889 "GeometryModule.cs"
-                                            if (!(isnan(cross)))
-                                            {
-#line 889 "GeometryModule.cs"
-                                                csharp2cuda_temp_348 = isnan(dot);
-                                            }
-                                            else
-                                            {
-#line 889 "GeometryModule.cs"
-                                                csharp2cuda_temp_348 = true;
+#line 896 "GeometryModule.cs"
+                                                csharp2cuda_temp_348 = false;
                                             }
                                             if (csharp2cuda_temp_348)
                                             {
-#line 890 "GeometryModule.cs"
-#line 890 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_349 = &((output)->valid);
-                                                (*(csharp2cuda_temp_349) = 0);
+#line 897 "GeometryModule.cs"
+                                                goto csharp2cuda_for_continue_27;
                                             }
-#line 891 "GeometryModule.cs"
-#line 891 "GeometryModule.cs"
-                                            bool csharp2cuda_temp_350;
-#line 891 "GeometryModule.cs"
+#line 898 "GeometryModule.cs"
+                                            float cross = __fsub_rn(__fmul_rn(pivot_x, y), __fmul_rn(pivot_y, x));
+#line 899 "GeometryModule.cs"
+                                            float dot = __fadd_rn(__fmul_rn(pivot_x, x), __fmul_rn(pivot_y, y));
+#line 901 "GeometryModule.cs"
+#line 901 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_349;
+#line 901 "GeometryModule.cs"
+                                            if (!(isnan(cross)))
+                                            {
+#line 901 "GeometryModule.cs"
+                                                csharp2cuda_temp_349 = isnan(dot);
+                                            }
+                                            else
+                                            {
+#line 901 "GeometryModule.cs"
+                                                csharp2cuda_temp_349 = true;
+                                            }
+                                            if (csharp2cuda_temp_349)
+                                            {
+#line 902 "GeometryModule.cs"
+#line 902 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_350 = &((output)->valid);
+                                                (*(csharp2cuda_temp_350) = 0);
+                                            }
+#line 903 "GeometryModule.cs"
+#line 903 "GeometryModule.cs"
+                                            bool csharp2cuda_temp_351;
+#line 903 "GeometryModule.cs"
                                             if (!(((cross) > (0.0f))))
                                             {
-#line 891 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_351;
-#line 891 "GeometryModule.cs"
+#line 903 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_352;
+#line 903 "GeometryModule.cs"
                                                 if (((cross) == (0.0f)))
                                                 {
-#line 891 "GeometryModule.cs"
-                                                    csharp2cuda_temp_351 = ((dot) > (0.0f));
+#line 903 "GeometryModule.cs"
+                                                    csharp2cuda_temp_352 = ((dot) > (0.0f));
                                                 }
                                                 else
                                                 {
-#line 891 "GeometryModule.cs"
-                                                    csharp2cuda_temp_351 = false;
+#line 903 "GeometryModule.cs"
+                                                    csharp2cuda_temp_352 = false;
                                                 }
-#line 891 "GeometryModule.cs"
-                                                csharp2cuda_temp_350 = csharp2cuda_temp_351;
+#line 903 "GeometryModule.cs"
+                                                csharp2cuda_temp_351 = csharp2cuda_temp_352;
                                             }
                                             else
                                             {
-#line 891 "GeometryModule.cs"
-                                                csharp2cuda_temp_350 = true;
+#line 903 "GeometryModule.cs"
+                                                csharp2cuda_temp_351 = true;
                                             }
-                                            if (csharp2cuda_temp_350)
+                                            if (csharp2cuda_temp_351)
                                             {
-#line 892 "GeometryModule.cs"
-#line 892 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_352 = &(count);
-                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_352));
+#line 904 "GeometryModule.cs"
+#line 904 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_353 = &(count);
+                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_353));
                                             }
                                         }
                                         csharp2cuda_for_continue_27:
-#line 880 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_343 = &(index);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_343));
+#line 892 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_344 = &(index);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_344));
                                     }
                                 }
-#line 894 "GeometryModule.cs"
-#line 894 "GeometryModule.cs"
-                                int* csharp2cuda_temp_353 = &(maximum);
-#line 894 "GeometryModule.cs"
-                                int csharp2cuda_temp_354;
-#line 894 "GeometryModule.cs"
+#line 906 "GeometryModule.cs"
+#line 906 "GeometryModule.cs"
+                                int* csharp2cuda_temp_354 = &(maximum);
+#line 906 "GeometryModule.cs"
+                                int csharp2cuda_temp_355;
+#line 906 "GeometryModule.cs"
                                 if (((maximum) > (count)))
                                 {
-#line 894 "GeometryModule.cs"
-                                    csharp2cuda_temp_354 = maximum;
+#line 906 "GeometryModule.cs"
+                                    csharp2cuda_temp_355 = maximum;
                                 }
                                 else
                                 {
-#line 894 "GeometryModule.cs"
-                                    csharp2cuda_temp_354 = count;
+#line 906 "GeometryModule.cs"
+                                    csharp2cuda_temp_355 = count;
                                 }
-                                (*(csharp2cuda_temp_353) = csharp2cuda_temp_354);
+                                (*(csharp2cuda_temp_354) = csharp2cuda_temp_355);
                             }
                             csharp2cuda_for_continue_28:
-#line 873 "GeometryModule.cs"
-                            int* csharp2cuda_temp_338 = &(pivot);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_338));
+#line 885 "GeometryModule.cs"
+                            int* csharp2cuda_temp_339 = &(pivot);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_339));
                         }
                     }
-#line 896 "GeometryModule.cs"
-#line 896 "GeometryModule.cs"
-                    float* csharp2cuda_temp_355 = &((output)->scalar_value);
-#line 897 "GeometryModule.cs"
-                    int csharp2cuda_temp_356 = (first)->count;
-#line 896 "GeometryModule.cs"
-                    float csharp2cuda_temp_357 = __fdiv_rn(((float)(csharp2cuda_i32_sub(csharp2cuda_i32_add(coincident, vector_count), maximum))), ((float)(csharp2cuda_temp_356)));
-                    (*(csharp2cuda_temp_355) = csharp2cuda_temp_357);
-#line 898 "GeometryModule.cs"
+#line 908 "GeometryModule.cs"
+#line 908 "GeometryModule.cs"
+                    float* csharp2cuda_temp_356 = &((output)->scalar_value);
+#line 909 "GeometryModule.cs"
+                    int csharp2cuda_temp_357 = (first)->count;
+#line 908 "GeometryModule.cs"
+                    float csharp2cuda_temp_358 = __fdiv_rn(((float)(csharp2cuda_i32_sub(csharp2cuda_i32_add(coincident, vector_count), maximum))), ((float)(csharp2cuda_temp_357)));
+                    (*(csharp2cuda_temp_356) = csharp2cuda_temp_358);
+#line 910 "GeometryModule.cs"
                     break;
                 }
-#line 900 "GeometryModule.cs"
+#line 912 "GeometryModule.cs"
             case 12:
-#line 901 "GeometryModule.cs"
-#line 901 "GeometryModule.cs"
-                int csharp2cuda_temp_358 = (first)->count;
-#line 901 "GeometryModule.cs"
-                bool csharp2cuda_temp_359;
-#line 901 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_358) <= (0))))
+#line 913 "GeometryModule.cs"
+#line 913 "GeometryModule.cs"
+                int csharp2cuda_temp_359 = (first)->count;
+#line 913 "GeometryModule.cs"
+                bool csharp2cuda_temp_360;
+#line 913 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_359) <= (0))))
                 {
-#line 901 "GeometryModule.cs"
-                    int csharp2cuda_temp_360 = (second)->count;
-#line 901 "GeometryModule.cs"
-                    csharp2cuda_temp_359 = ((csharp2cuda_temp_360) <= (0));
+#line 913 "GeometryModule.cs"
+                    int csharp2cuda_temp_361 = (second)->count;
+#line 913 "GeometryModule.cs"
+                    csharp2cuda_temp_360 = ((csharp2cuda_temp_361) <= (0));
                 }
                 else
                 {
-#line 901 "GeometryModule.cs"
-                    csharp2cuda_temp_359 = true;
+#line 913 "GeometryModule.cs"
+                    csharp2cuda_temp_360 = true;
                 }
-                if (csharp2cuda_temp_359)
-#line 902 "GeometryModule.cs"
+                if (csharp2cuda_temp_360)
+#line 914 "GeometryModule.cs"
                 {
-#line 903 "GeometryModule.cs"
-#line 903 "GeometryModule.cs"
-                    int* csharp2cuda_temp_361 = &((output)->valid);
-                    (*(csharp2cuda_temp_361) = 0);
-#line 904 "GeometryModule.cs"
+#line 915 "GeometryModule.cs"
+#line 915 "GeometryModule.cs"
+                    int* csharp2cuda_temp_362 = &((output)->valid);
+                    (*(csharp2cuda_temp_362) = 0);
+#line 916 "GeometryModule.cs"
                     break;
                 }
-#line 906 "GeometryModule.cs"
+#line 918 "GeometryModule.cs"
                 {
-#line 907 "GeometryModule.cs"
+#line 919 "GeometryModule.cs"
                     float directed_left = 0.0f;
-#line 908 "GeometryModule.cs"
+#line 920 "GeometryModule.cs"
                     {
-#line 908 "GeometryModule.cs"
+#line 920 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
-#line 908 "GeometryModule.cs"
-                            int csharp2cuda_temp_363 = (first)->count;
-                            if (!(((left) < (csharp2cuda_temp_363))))
+#line 920 "GeometryModule.cs"
+                            int csharp2cuda_temp_364 = (first)->count;
+                            if (!(((left) < (csharp2cuda_temp_364))))
                                 break;
-#line 909 "GeometryModule.cs"
+#line 921 "GeometryModule.cs"
                             {
-#line 910 "GeometryModule.cs"
+#line 922 "GeometryModule.cs"
                                 float minimum = mathblocks_positive_infinity();
-#line 911 "GeometryModule.cs"
+#line 923 "GeometryModule.cs"
                                 {
-#line 911 "GeometryModule.cs"
+#line 923 "GeometryModule.cs"
                                     int right = 0;
                                     while (true)
                                     {
-#line 911 "GeometryModule.cs"
-                                        int csharp2cuda_temp_365 = (second)->count;
-                                        if (!(((right) < (csharp2cuda_temp_365))))
+#line 923 "GeometryModule.cs"
+                                        int csharp2cuda_temp_366 = (second)->count;
+                                        if (!(((right) < (csharp2cuda_temp_366))))
                                             break;
-#line 912 "GeometryModule.cs"
+#line 924 "GeometryModule.cs"
                                         {
-#line 913 "GeometryModule.cs"
+#line 925 "GeometryModule.cs"
                                             float distance = mathblocks_geometry_distance(a, left, b, right);
-#line 914 "GeometryModule.cs"
-#line 914 "GeometryModule.cs"
-                                            float* csharp2cuda_temp_366 = &(minimum);
-#line 914 "GeometryModule.cs"
-                                            float csharp2cuda_temp_367;
-#line 914 "GeometryModule.cs"
+#line 926 "GeometryModule.cs"
+#line 926 "GeometryModule.cs"
+                                            float* csharp2cuda_temp_367 = &(minimum);
+#line 926 "GeometryModule.cs"
+                                            float csharp2cuda_temp_368;
+#line 926 "GeometryModule.cs"
                                             if (((minimum) < (distance)))
                                             {
-#line 914 "GeometryModule.cs"
-                                                csharp2cuda_temp_367 = minimum;
+#line 926 "GeometryModule.cs"
+                                                csharp2cuda_temp_368 = minimum;
                                             }
                                             else
                                             {
-#line 914 "GeometryModule.cs"
-                                                csharp2cuda_temp_367 = distance;
+#line 926 "GeometryModule.cs"
+                                                csharp2cuda_temp_368 = distance;
                                             }
-                                            (*(csharp2cuda_temp_366) = csharp2cuda_temp_367);
+                                            (*(csharp2cuda_temp_367) = csharp2cuda_temp_368);
                                         }
-#line 911 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_364 = &(right);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_364));
+#line 923 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_365 = &(right);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_365));
                                     }
                                 }
-#line 916 "GeometryModule.cs"
-#line 916 "GeometryModule.cs"
-                                float* csharp2cuda_temp_368 = &(directed_left);
-#line 916 "GeometryModule.cs"
-                                float csharp2cuda_temp_369;
-#line 916 "GeometryModule.cs"
+#line 928 "GeometryModule.cs"
+#line 928 "GeometryModule.cs"
+                                float* csharp2cuda_temp_369 = &(directed_left);
+#line 928 "GeometryModule.cs"
+                                float csharp2cuda_temp_370;
+#line 928 "GeometryModule.cs"
                                 if (((directed_left) > (minimum)))
                                 {
-#line 916 "GeometryModule.cs"
-                                    csharp2cuda_temp_369 = directed_left;
+#line 928 "GeometryModule.cs"
+                                    csharp2cuda_temp_370 = directed_left;
                                 }
                                 else
                                 {
-#line 916 "GeometryModule.cs"
-                                    csharp2cuda_temp_369 = minimum;
+#line 928 "GeometryModule.cs"
+                                    csharp2cuda_temp_370 = minimum;
                                 }
-                                (*(csharp2cuda_temp_368) = csharp2cuda_temp_369);
+                                (*(csharp2cuda_temp_369) = csharp2cuda_temp_370);
                             }
-#line 908 "GeometryModule.cs"
-                            int* csharp2cuda_temp_362 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_362));
+#line 920 "GeometryModule.cs"
+                            int* csharp2cuda_temp_363 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_363));
                         }
                     }
-#line 918 "GeometryModule.cs"
+#line 930 "GeometryModule.cs"
                     float directed_right = 0.0f;
-#line 919 "GeometryModule.cs"
+#line 931 "GeometryModule.cs"
                     {
-#line 919 "GeometryModule.cs"
+#line 931 "GeometryModule.cs"
                         int right = 0;
                         while (true)
                         {
-#line 919 "GeometryModule.cs"
-                            int csharp2cuda_temp_371 = (second)->count;
-                            if (!(((right) < (csharp2cuda_temp_371))))
+#line 931 "GeometryModule.cs"
+                            int csharp2cuda_temp_372 = (second)->count;
+                            if (!(((right) < (csharp2cuda_temp_372))))
                                 break;
-#line 920 "GeometryModule.cs"
+#line 932 "GeometryModule.cs"
                             {
-#line 921 "GeometryModule.cs"
+#line 933 "GeometryModule.cs"
                                 float minimum = mathblocks_positive_infinity();
-#line 922 "GeometryModule.cs"
+#line 934 "GeometryModule.cs"
                                 {
-#line 922 "GeometryModule.cs"
+#line 934 "GeometryModule.cs"
                                     int left = 0;
                                     while (true)
                                     {
-#line 922 "GeometryModule.cs"
-                                        int csharp2cuda_temp_373 = (first)->count;
-                                        if (!(((left) < (csharp2cuda_temp_373))))
+#line 934 "GeometryModule.cs"
+                                        int csharp2cuda_temp_374 = (first)->count;
+                                        if (!(((left) < (csharp2cuda_temp_374))))
                                             break;
-#line 923 "GeometryModule.cs"
+#line 935 "GeometryModule.cs"
                                         {
-#line 924 "GeometryModule.cs"
+#line 936 "GeometryModule.cs"
                                             float distance = mathblocks_geometry_distance(b, right, a, left);
-#line 925 "GeometryModule.cs"
-#line 925 "GeometryModule.cs"
-                                            float* csharp2cuda_temp_374 = &(minimum);
-#line 925 "GeometryModule.cs"
-                                            float csharp2cuda_temp_375;
-#line 925 "GeometryModule.cs"
+#line 937 "GeometryModule.cs"
+#line 937 "GeometryModule.cs"
+                                            float* csharp2cuda_temp_375 = &(minimum);
+#line 937 "GeometryModule.cs"
+                                            float csharp2cuda_temp_376;
+#line 937 "GeometryModule.cs"
                                             if (((minimum) < (distance)))
                                             {
-#line 925 "GeometryModule.cs"
-                                                csharp2cuda_temp_375 = minimum;
+#line 937 "GeometryModule.cs"
+                                                csharp2cuda_temp_376 = minimum;
                                             }
                                             else
                                             {
-#line 925 "GeometryModule.cs"
-                                                csharp2cuda_temp_375 = distance;
+#line 937 "GeometryModule.cs"
+                                                csharp2cuda_temp_376 = distance;
                                             }
-                                            (*(csharp2cuda_temp_374) = csharp2cuda_temp_375);
+                                            (*(csharp2cuda_temp_375) = csharp2cuda_temp_376);
                                         }
-#line 922 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_372 = &(left);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_372));
+#line 934 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_373 = &(left);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_373));
                                     }
                                 }
-#line 927 "GeometryModule.cs"
-#line 927 "GeometryModule.cs"
-                                float* csharp2cuda_temp_376 = &(directed_right);
-#line 927 "GeometryModule.cs"
-                                float csharp2cuda_temp_377;
-#line 927 "GeometryModule.cs"
+#line 939 "GeometryModule.cs"
+#line 939 "GeometryModule.cs"
+                                float* csharp2cuda_temp_377 = &(directed_right);
+#line 939 "GeometryModule.cs"
+                                float csharp2cuda_temp_378;
+#line 939 "GeometryModule.cs"
                                 if (((directed_right) > (minimum)))
                                 {
-#line 927 "GeometryModule.cs"
-                                    csharp2cuda_temp_377 = directed_right;
+#line 939 "GeometryModule.cs"
+                                    csharp2cuda_temp_378 = directed_right;
                                 }
                                 else
                                 {
-#line 927 "GeometryModule.cs"
-                                    csharp2cuda_temp_377 = minimum;
+#line 939 "GeometryModule.cs"
+                                    csharp2cuda_temp_378 = minimum;
                                 }
-                                (*(csharp2cuda_temp_376) = csharp2cuda_temp_377);
+                                (*(csharp2cuda_temp_377) = csharp2cuda_temp_378);
                             }
-#line 919 "GeometryModule.cs"
-                            int* csharp2cuda_temp_370 = &(right);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_370));
+#line 931 "GeometryModule.cs"
+                            int* csharp2cuda_temp_371 = &(right);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_371));
                         }
                     }
-#line 929 "GeometryModule.cs"
-#line 929 "GeometryModule.cs"
-                    float* csharp2cuda_temp_378 = &((output)->scalar_value);
-#line 929 "GeometryModule.cs"
-                    float csharp2cuda_temp_379;
-#line 929 "GeometryModule.cs"
+#line 941 "GeometryModule.cs"
+#line 941 "GeometryModule.cs"
+                    float* csharp2cuda_temp_379 = &((output)->scalar_value);
+#line 941 "GeometryModule.cs"
+                    float csharp2cuda_temp_380;
+#line 941 "GeometryModule.cs"
                     if (((directed_left) > (directed_right)))
                     {
-#line 929 "GeometryModule.cs"
-                        csharp2cuda_temp_379 = directed_left;
+#line 941 "GeometryModule.cs"
+                        csharp2cuda_temp_380 = directed_left;
                     }
                     else
                     {
-#line 929 "GeometryModule.cs"
-                        csharp2cuda_temp_379 = directed_right;
+#line 941 "GeometryModule.cs"
+                        csharp2cuda_temp_380 = directed_right;
                     }
-                    (*(csharp2cuda_temp_378) = csharp2cuda_temp_379);
-#line 932 "GeometryModule.cs"
+                    (*(csharp2cuda_temp_379) = csharp2cuda_temp_380);
+#line 944 "GeometryModule.cs"
                     break;
                 }
-#line 934 "GeometryModule.cs"
+#line 946 "GeometryModule.cs"
             case 13:
             case 14:
-#line 936 "GeometryModule.cs"
-#line 936 "GeometryModule.cs"
-                int csharp2cuda_temp_380 = (first)->count;
-                if (((csharp2cuda_temp_380) <= (0)))
-#line 937 "GeometryModule.cs"
+#line 948 "GeometryModule.cs"
+#line 948 "GeometryModule.cs"
+                int csharp2cuda_temp_381 = (first)->count;
+                if (((csharp2cuda_temp_381) <= (0)))
+#line 949 "GeometryModule.cs"
                 {
-#line 938 "GeometryModule.cs"
-#line 938 "GeometryModule.cs"
-                    int* csharp2cuda_temp_381 = &((output)->valid);
-                    (*(csharp2cuda_temp_381) = 0);
-#line 939 "GeometryModule.cs"
-                    break;
-                }
-#line 941 "GeometryModule.cs"
-                {
-#line 942 "GeometryModule.cs"
-                    float total = 0.0f;
-#line 943 "GeometryModule.cs"
-                    int csharp2cuda_temp_382;
-#line 943 "GeometryModule.cs"
-                    if (((opcode) == (13)))
-                    {
-#line 943 "GeometryModule.cs"
-                        csharp2cuda_temp_382 = 1;
-                    }
-                    else
-                    {
-#line 943 "GeometryModule.cs"
-                        csharp2cuda_temp_382 = 0;
-                    }
-#line 943 "GeometryModule.cs"
-                    int start = csharp2cuda_temp_382;
-#line 944 "GeometryModule.cs"
-                    {
-#line 944 "GeometryModule.cs"
-                        int index = start;
-                        while (true)
-                        {
-#line 944 "GeometryModule.cs"
-                            int csharp2cuda_temp_384 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_384))))
-                                break;
-#line 945 "GeometryModule.cs"
-                            {
-#line 946 "GeometryModule.cs"
-                                int csharp2cuda_temp_385;
-#line 946 "GeometryModule.cs"
-                                if (((opcode) == (13)))
-                                {
-#line 946 "GeometryModule.cs"
-                                    csharp2cuda_temp_385 = csharp2cuda_i32_sub(index, 1);
-                                }
-                                else
-                                {
-#line 946 "GeometryModule.cs"
-                                    csharp2cuda_temp_385 = index;
-                                }
-#line 946 "GeometryModule.cs"
-                                int previous = csharp2cuda_temp_385;
-#line 947 "GeometryModule.cs"
-                                int csharp2cuda_temp_386;
-#line 947 "GeometryModule.cs"
-                                if (((opcode) == (13)))
-                                {
-#line 947 "GeometryModule.cs"
-                                    csharp2cuda_temp_386 = index;
-                                }
-                                else
-                                {
-#line 947 "GeometryModule.cs"
-                                    int csharp2cuda_temp_387 = (first)->count;
-#line 947 "GeometryModule.cs"
-                                    csharp2cuda_temp_386 = csharp2cuda_i32_rem(csharp2cuda_i32_add(index, 1), csharp2cuda_temp_387);
-                                }
-#line 947 "GeometryModule.cs"
-                                int next = csharp2cuda_temp_386;
-#line 948 "GeometryModule.cs"
-#line 948 "GeometryModule.cs"
-                                float* csharp2cuda_temp_388 = &(total);
-#line 948 "GeometryModule.cs"
-                                float csharp2cuda_temp_389 = *(csharp2cuda_temp_388);
-#line 948 "GeometryModule.cs"
-                                float csharp2cuda_temp_390 = mathblocks_geometry_distance(a, previous, a, next);
-                                (*(csharp2cuda_temp_388) = __fadd_rn(csharp2cuda_temp_389, csharp2cuda_temp_390));
-                            }
-#line 944 "GeometryModule.cs"
-                            int* csharp2cuda_temp_383 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_383));
-                        }
-                    }
 #line 950 "GeometryModule.cs"
 #line 950 "GeometryModule.cs"
-                    float* csharp2cuda_temp_391 = &((output)->scalar_value);
-                    (*(csharp2cuda_temp_391) = total);
+                    int* csharp2cuda_temp_382 = &((output)->valid);
+                    (*(csharp2cuda_temp_382) = 0);
 #line 951 "GeometryModule.cs"
                     break;
                 }
 #line 953 "GeometryModule.cs"
-            case 15:
-#line 954 "GeometryModule.cs"
-#line 954 "GeometryModule.cs"
-                int csharp2cuda_temp_392 = (first)->count;
-#line 954 "GeometryModule.cs"
-                bool csharp2cuda_temp_393;
-#line 954 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_392) != (1))))
                 {
 #line 954 "GeometryModule.cs"
-                    int csharp2cuda_temp_394 = (second)->count;
-#line 954 "GeometryModule.cs"
-                    csharp2cuda_temp_393 = ((csharp2cuda_temp_394) != (2));
-                }
-                else
-                {
-#line 954 "GeometryModule.cs"
-                    csharp2cuda_temp_393 = true;
-                }
-                if (csharp2cuda_temp_393)
+                    float total = 0.0f;
 #line 955 "GeometryModule.cs"
-                {
-#line 956 "GeometryModule.cs"
-#line 956 "GeometryModule.cs"
-                    int* csharp2cuda_temp_395 = &((output)->valid);
-                    (*(csharp2cuda_temp_395) = 0);
-#line 957 "GeometryModule.cs"
-                    break;
-                }
-#line 959 "GeometryModule.cs"
-#line 959 "GeometryModule.cs"
-                float* csharp2cuda_temp_396 = &((output)->scalar_value);
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_397 = (a)[0];
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_398 = (a)[1];
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_399 = (b)[0];
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_400 = (b)[1];
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_401 = (b)[2];
-#line 960 "GeometryModule.cs"
-                float csharp2cuda_temp_402 = (b)[3];
-                (*(csharp2cuda_temp_396) = mathblocks_geometry_point_to_segment(csharp2cuda_temp_397, csharp2cuda_temp_398, csharp2cuda_temp_399, csharp2cuda_temp_400, csharp2cuda_temp_401, csharp2cuda_temp_402));
-#line 961 "GeometryModule.cs"
-                break;
-#line 962 "GeometryModule.cs"
-            case 16:
-            case 17:
-#line 964 "GeometryModule.cs"
-#line 964 "GeometryModule.cs"
-                int csharp2cuda_temp_403 = (first)->count;
-                if (((csharp2cuda_temp_403) <= (0)))
-#line 965 "GeometryModule.cs"
-                {
-#line 966 "GeometryModule.cs"
-#line 966 "GeometryModule.cs"
-                    int* csharp2cuda_temp_404 = &((output)->valid);
-                    (*(csharp2cuda_temp_404) = 0);
-#line 967 "GeometryModule.cs"
-                    break;
-                }
-#line 969 "GeometryModule.cs"
-                {
-#line 970 "GeometryModule.cs"
-                    float twice_area = 0.0f;
-#line 971 "GeometryModule.cs"
+                    int csharp2cuda_temp_383;
+#line 955 "GeometryModule.cs"
+                    if (((opcode) == (13)))
                     {
-#line 971 "GeometryModule.cs"
-                        int index = 0;
-                        while (true)
-                        {
-#line 971 "GeometryModule.cs"
-                            int csharp2cuda_temp_406 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_406))))
-                                break;
-#line 972 "GeometryModule.cs"
-                            {
-#line 973 "GeometryModule.cs"
-                                int csharp2cuda_temp_407 = (first)->count;
-#line 973 "GeometryModule.cs"
-                                int next = csharp2cuda_i32_rem(csharp2cuda_i32_add(index, 1), csharp2cuda_temp_407);
-#line 974 "GeometryModule.cs"
-#line 974 "GeometryModule.cs"
-                                float* csharp2cuda_temp_408 = &(twice_area);
-#line 974 "GeometryModule.cs"
-                                float csharp2cuda_temp_409 = *(csharp2cuda_temp_408);
-#line 974 "GeometryModule.cs"
-                                float csharp2cuda_temp_410 = (a)[csharp2cuda_i32_mul(2, index)];
-#line 974 "GeometryModule.cs"
-                                float csharp2cuda_temp_411 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, next), 1)];
-#line 975 "GeometryModule.cs"
-                                float csharp2cuda_temp_412 = (a)[csharp2cuda_i32_mul(2, next)];
-#line 975 "GeometryModule.cs"
-                                float csharp2cuda_temp_413 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
-                                (*(csharp2cuda_temp_408) = __fadd_rn(csharp2cuda_temp_409, __fsub_rn(__fmul_rn(csharp2cuda_temp_410, csharp2cuda_temp_411), __fmul_rn(csharp2cuda_temp_412, csharp2cuda_temp_413))));
-                            }
-#line 971 "GeometryModule.cs"
-                            int* csharp2cuda_temp_405 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_405));
-                        }
-                    }
-#line 977 "GeometryModule.cs"
-#line 977 "GeometryModule.cs"
-                    float* csharp2cuda_temp_414 = &((output)->scalar_value);
-#line 977 "GeometryModule.cs"
-                    float csharp2cuda_temp_415;
-#line 977 "GeometryModule.cs"
-                    if (((opcode) == (16)))
-                    {
-#line 977 "GeometryModule.cs"
-                        float csharp2cuda_temp_416 = __fdiv_rn(twice_area, 2.0f);
-#line 977 "GeometryModule.cs"
-                        csharp2cuda_temp_415 = fabsf(csharp2cuda_temp_416);
+#line 955 "GeometryModule.cs"
+                        csharp2cuda_temp_383 = 1;
                     }
                     else
                     {
-#line 977 "GeometryModule.cs"
-                        csharp2cuda_temp_415 = __fdiv_rn(twice_area, 2.0f);
+#line 955 "GeometryModule.cs"
+                        csharp2cuda_temp_383 = 0;
                     }
-                    (*(csharp2cuda_temp_414) = csharp2cuda_temp_415);
-#line 978 "GeometryModule.cs"
+#line 955 "GeometryModule.cs"
+                    int start = csharp2cuda_temp_383;
+#line 956 "GeometryModule.cs"
+                    {
+#line 956 "GeometryModule.cs"
+                        int index = start;
+                        while (true)
+                        {
+#line 956 "GeometryModule.cs"
+                            int csharp2cuda_temp_385 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_385))))
+                                break;
+#line 957 "GeometryModule.cs"
+                            {
+#line 958 "GeometryModule.cs"
+                                int csharp2cuda_temp_386;
+#line 958 "GeometryModule.cs"
+                                if (((opcode) == (13)))
+                                {
+#line 958 "GeometryModule.cs"
+                                    csharp2cuda_temp_386 = csharp2cuda_i32_sub(index, 1);
+                                }
+                                else
+                                {
+#line 958 "GeometryModule.cs"
+                                    csharp2cuda_temp_386 = index;
+                                }
+#line 958 "GeometryModule.cs"
+                                int previous = csharp2cuda_temp_386;
+#line 959 "GeometryModule.cs"
+                                int csharp2cuda_temp_387;
+#line 959 "GeometryModule.cs"
+                                if (((opcode) == (13)))
+                                {
+#line 959 "GeometryModule.cs"
+                                    csharp2cuda_temp_387 = index;
+                                }
+                                else
+                                {
+#line 959 "GeometryModule.cs"
+                                    int csharp2cuda_temp_388 = (first)->count;
+#line 959 "GeometryModule.cs"
+                                    csharp2cuda_temp_387 = csharp2cuda_i32_rem(csharp2cuda_i32_add(index, 1), csharp2cuda_temp_388);
+                                }
+#line 959 "GeometryModule.cs"
+                                int next = csharp2cuda_temp_387;
+#line 960 "GeometryModule.cs"
+#line 960 "GeometryModule.cs"
+                                float* csharp2cuda_temp_389 = &(total);
+#line 960 "GeometryModule.cs"
+                                float csharp2cuda_temp_390 = *(csharp2cuda_temp_389);
+#line 960 "GeometryModule.cs"
+                                float csharp2cuda_temp_391 = mathblocks_geometry_distance(a, previous, a, next);
+                                (*(csharp2cuda_temp_389) = __fadd_rn(csharp2cuda_temp_390, csharp2cuda_temp_391));
+                            }
+#line 956 "GeometryModule.cs"
+                            int* csharp2cuda_temp_384 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_384));
+                        }
+                    }
+#line 962 "GeometryModule.cs"
+#line 962 "GeometryModule.cs"
+                    float* csharp2cuda_temp_392 = &((output)->scalar_value);
+                    (*(csharp2cuda_temp_392) = total);
+#line 963 "GeometryModule.cs"
                     break;
                 }
-#line 980 "GeometryModule.cs"
-            case 18:
-#line 981 "GeometryModule.cs"
-#line 981 "GeometryModule.cs"
-                int csharp2cuda_temp_417 = (first)->count;
-#line 981 "GeometryModule.cs"
-                bool csharp2cuda_temp_418;
-#line 981 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_417) < (3))))
+#line 965 "GeometryModule.cs"
+            case 15:
+#line 966 "GeometryModule.cs"
+#line 966 "GeometryModule.cs"
+                int csharp2cuda_temp_393 = (first)->count;
+#line 966 "GeometryModule.cs"
+                bool csharp2cuda_temp_394;
+#line 966 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_393) != (1))))
                 {
-#line 981 "GeometryModule.cs"
-                    int csharp2cuda_temp_419 = (second)->count;
-#line 981 "GeometryModule.cs"
-                    csharp2cuda_temp_418 = ((csharp2cuda_temp_419) != (1));
+#line 966 "GeometryModule.cs"
+                    int csharp2cuda_temp_395 = (second)->count;
+#line 966 "GeometryModule.cs"
+                    csharp2cuda_temp_394 = ((csharp2cuda_temp_395) != (2));
                 }
                 else
                 {
-#line 981 "GeometryModule.cs"
-                    csharp2cuda_temp_418 = true;
+#line 966 "GeometryModule.cs"
+                    csharp2cuda_temp_394 = true;
                 }
-                if (csharp2cuda_temp_418)
-#line 982 "GeometryModule.cs"
+                if (csharp2cuda_temp_394)
+#line 967 "GeometryModule.cs"
                 {
-#line 983 "GeometryModule.cs"
-#line 983 "GeometryModule.cs"
-                    int* csharp2cuda_temp_420 = &((output)->valid);
-                    (*(csharp2cuda_temp_420) = 0);
-#line 984 "GeometryModule.cs"
+#line 968 "GeometryModule.cs"
+#line 968 "GeometryModule.cs"
+                    int* csharp2cuda_temp_396 = &((output)->valid);
+                    (*(csharp2cuda_temp_396) = 0);
+#line 969 "GeometryModule.cs"
                     break;
                 }
-#line 986 "GeometryModule.cs"
+#line 971 "GeometryModule.cs"
+#line 971 "GeometryModule.cs"
+                float* csharp2cuda_temp_397 = &((output)->scalar_value);
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_398 = (a)[0];
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_399 = (a)[1];
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_400 = (b)[0];
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_401 = (b)[1];
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_402 = (b)[2];
+#line 972 "GeometryModule.cs"
+                float csharp2cuda_temp_403 = (b)[3];
+                (*(csharp2cuda_temp_397) = mathblocks_geometry_point_to_segment(csharp2cuda_temp_398, csharp2cuda_temp_399, csharp2cuda_temp_400, csharp2cuda_temp_401, csharp2cuda_temp_402, csharp2cuda_temp_403));
+#line 973 "GeometryModule.cs"
+                break;
+#line 974 "GeometryModule.cs"
+            case 16:
+            case 17:
+#line 976 "GeometryModule.cs"
+#line 976 "GeometryModule.cs"
+                int csharp2cuda_temp_404 = (first)->count;
+                if (((csharp2cuda_temp_404) <= (0)))
+#line 977 "GeometryModule.cs"
                 {
-#line 987 "GeometryModule.cs"
-                    int containing = 0;
-#line 988 "GeometryModule.cs"
-                    int total = 0;
-#line 989 "GeometryModule.cs"
-                    float csharp2cuda_temp_421_storage[3];
-                    float* coordinates = csharp2cuda_temp_421_storage;
-#line 990 "GeometryModule.cs"
+#line 978 "GeometryModule.cs"
+#line 978 "GeometryModule.cs"
+                    int* csharp2cuda_temp_405 = &((output)->valid);
+                    (*(csharp2cuda_temp_405) = 0);
+#line 979 "GeometryModule.cs"
+                    break;
+                }
+#line 981 "GeometryModule.cs"
+                {
+#line 982 "GeometryModule.cs"
+                    float twice_area = 0.0f;
+#line 983 "GeometryModule.cs"
                     {
+#line 983 "GeometryModule.cs"
+                        int index = 0;
+                        while (true)
+                        {
+#line 983 "GeometryModule.cs"
+                            int csharp2cuda_temp_407 = (first)->count;
+                            if (!(((index) < (csharp2cuda_temp_407))))
+                                break;
+#line 984 "GeometryModule.cs"
+                            {
+#line 985 "GeometryModule.cs"
+                                int csharp2cuda_temp_408 = (first)->count;
+#line 985 "GeometryModule.cs"
+                                int next = csharp2cuda_i32_rem(csharp2cuda_i32_add(index, 1), csharp2cuda_temp_408);
+#line 986 "GeometryModule.cs"
+#line 986 "GeometryModule.cs"
+                                float* csharp2cuda_temp_409 = &(twice_area);
+#line 986 "GeometryModule.cs"
+                                float csharp2cuda_temp_410 = *(csharp2cuda_temp_409);
+#line 986 "GeometryModule.cs"
+                                float csharp2cuda_temp_411 = (a)[csharp2cuda_i32_mul(2, index)];
+#line 986 "GeometryModule.cs"
+                                float csharp2cuda_temp_412 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, next), 1)];
+#line 987 "GeometryModule.cs"
+                                float csharp2cuda_temp_413 = (a)[csharp2cuda_i32_mul(2, next)];
+#line 987 "GeometryModule.cs"
+                                float csharp2cuda_temp_414 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, index), 1)];
+                                (*(csharp2cuda_temp_409) = __fadd_rn(csharp2cuda_temp_410, __fsub_rn(__fmul_rn(csharp2cuda_temp_411, csharp2cuda_temp_412), __fmul_rn(csharp2cuda_temp_413, csharp2cuda_temp_414))));
+                            }
+#line 983 "GeometryModule.cs"
+                            int* csharp2cuda_temp_406 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_406));
+                        }
+                    }
+#line 989 "GeometryModule.cs"
+#line 989 "GeometryModule.cs"
+                    float* csharp2cuda_temp_415 = &((output)->scalar_value);
+#line 989 "GeometryModule.cs"
+                    float csharp2cuda_temp_416;
+#line 989 "GeometryModule.cs"
+                    if (((opcode) == (16)))
+                    {
+#line 989 "GeometryModule.cs"
+                        float csharp2cuda_temp_417 = __fdiv_rn(twice_area, 2.0f);
+#line 989 "GeometryModule.cs"
+                        csharp2cuda_temp_416 = fabsf(csharp2cuda_temp_417);
+                    }
+                    else
+                    {
+#line 989 "GeometryModule.cs"
+                        csharp2cuda_temp_416 = __fdiv_rn(twice_area, 2.0f);
+                    }
+                    (*(csharp2cuda_temp_415) = csharp2cuda_temp_416);
 #line 990 "GeometryModule.cs"
+                    break;
+                }
+#line 992 "GeometryModule.cs"
+            case 18:
+#line 993 "GeometryModule.cs"
+#line 993 "GeometryModule.cs"
+                int csharp2cuda_temp_418 = (first)->count;
+#line 993 "GeometryModule.cs"
+                bool csharp2cuda_temp_419;
+#line 993 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_418) < (3))))
+                {
+#line 993 "GeometryModule.cs"
+                    int csharp2cuda_temp_420 = (second)->count;
+#line 993 "GeometryModule.cs"
+                    csharp2cuda_temp_419 = ((csharp2cuda_temp_420) != (1));
+                }
+                else
+                {
+#line 993 "GeometryModule.cs"
+                    csharp2cuda_temp_419 = true;
+                }
+                if (csharp2cuda_temp_419)
+#line 994 "GeometryModule.cs"
+                {
+#line 995 "GeometryModule.cs"
+#line 995 "GeometryModule.cs"
+                    int* csharp2cuda_temp_421 = &((output)->valid);
+                    (*(csharp2cuda_temp_421) = 0);
+#line 996 "GeometryModule.cs"
+                    break;
+                }
+#line 998 "GeometryModule.cs"
+                {
+#line 999 "GeometryModule.cs"
+                    int containing = 0;
+#line 1000 "GeometryModule.cs"
+                    int total = 0;
+#line 1001 "GeometryModule.cs"
+                    float csharp2cuda_temp_422_storage[3];
+                    float* coordinates = csharp2cuda_temp_422_storage;
+#line 1002 "GeometryModule.cs"
+                    {
+#line 1002 "GeometryModule.cs"
                         int one = 0;
                         while (true)
                         {
-#line 990 "GeometryModule.cs"
-                            int csharp2cuda_temp_423 = (first)->count;
-                            if (!(((one) < (csharp2cuda_temp_423))))
+#line 1002 "GeometryModule.cs"
+                            int csharp2cuda_temp_424 = (first)->count;
+                            if (!(((one) < (csharp2cuda_temp_424))))
                                 break;
-#line 991 "GeometryModule.cs"
+#line 1003 "GeometryModule.cs"
                             {
-#line 991 "GeometryModule.cs"
+#line 1003 "GeometryModule.cs"
                                 int two = csharp2cuda_i32_add(one, 1);
                                 while (true)
                                 {
-#line 991 "GeometryModule.cs"
-                                    int csharp2cuda_temp_425 = (first)->count;
-                                    if (!(((two) < (csharp2cuda_temp_425))))
+#line 1003 "GeometryModule.cs"
+                                    int csharp2cuda_temp_426 = (first)->count;
+                                    if (!(((two) < (csharp2cuda_temp_426))))
                                         break;
-#line 992 "GeometryModule.cs"
+#line 1004 "GeometryModule.cs"
                                     {
-#line 992 "GeometryModule.cs"
+#line 1004 "GeometryModule.cs"
                                         int three = csharp2cuda_i32_add(two, 1);
                                         while (true)
                                         {
-#line 992 "GeometryModule.cs"
-                                            int csharp2cuda_temp_427 = (first)->count;
-                                            if (!(((three) < (csharp2cuda_temp_427))))
+#line 1004 "GeometryModule.cs"
+                                            int csharp2cuda_temp_428 = (first)->count;
+                                            if (!(((three) < (csharp2cuda_temp_428))))
                                                 break;
-#line 993 "GeometryModule.cs"
+#line 1005 "GeometryModule.cs"
                                             {
-#line 994 "GeometryModule.cs"
-#line 994 "GeometryModule.cs"
-                                                int* csharp2cuda_temp_428 = &(total);
-                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_428));
-#line 996 "GeometryModule.cs"
-#line 997 "GeometryModule.cs"
-                                                float csharp2cuda_temp_429 = (a)[csharp2cuda_i32_mul(2, one)];
-#line 997 "GeometryModule.cs"
-                                                float csharp2cuda_temp_430 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, one), 1)];
-#line 998 "GeometryModule.cs"
-                                                float csharp2cuda_temp_431 = (a)[csharp2cuda_i32_mul(2, two)];
-#line 998 "GeometryModule.cs"
-                                                float csharp2cuda_temp_432 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, two), 1)];
-#line 999 "GeometryModule.cs"
-                                                float csharp2cuda_temp_433 = (a)[csharp2cuda_i32_mul(2, three)];
-#line 999 "GeometryModule.cs"
-                                                float csharp2cuda_temp_434 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, three), 1)];
-                                                if (((mathblocks_geometry_barycentric_denominator(csharp2cuda_temp_429, csharp2cuda_temp_430, csharp2cuda_temp_431, csharp2cuda_temp_432, csharp2cuda_temp_433, csharp2cuda_temp_434)) == (0.0f)))
+#line 1006 "GeometryModule.cs"
+#line 1006 "GeometryModule.cs"
+                                                int* csharp2cuda_temp_429 = &(total);
+                                                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_429));
+#line 1008 "GeometryModule.cs"
+#line 1009 "GeometryModule.cs"
+                                                float csharp2cuda_temp_430 = (a)[csharp2cuda_i32_mul(2, one)];
+#line 1009 "GeometryModule.cs"
+                                                float csharp2cuda_temp_431 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, one), 1)];
+#line 1010 "GeometryModule.cs"
+                                                float csharp2cuda_temp_432 = (a)[csharp2cuda_i32_mul(2, two)];
+#line 1010 "GeometryModule.cs"
+                                                float csharp2cuda_temp_433 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, two), 1)];
+#line 1011 "GeometryModule.cs"
+                                                float csharp2cuda_temp_434 = (a)[csharp2cuda_i32_mul(2, three)];
+#line 1011 "GeometryModule.cs"
+                                                float csharp2cuda_temp_435 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, three), 1)];
+                                                if (((mathblocks_geometry_barycentric_denominator(csharp2cuda_temp_430, csharp2cuda_temp_431, csharp2cuda_temp_432, csharp2cuda_temp_433, csharp2cuda_temp_434, csharp2cuda_temp_435)) == (0.0f)))
                                                 {
-#line 1000 "GeometryModule.cs"
+#line 1012 "GeometryModule.cs"
                                                     goto csharp2cuda_for_continue_35;
                                                 }
-#line 1001 "GeometryModule.cs"
-#line 1002 "GeometryModule.cs"
-                                                float csharp2cuda_temp_435 = (b)[0];
-#line 1002 "GeometryModule.cs"
-                                                float csharp2cuda_temp_436 = (b)[1];
-#line 1003 "GeometryModule.cs"
-                                                float csharp2cuda_temp_437 = (a)[csharp2cuda_i32_mul(2, one)];
-#line 1003 "GeometryModule.cs"
-                                                float csharp2cuda_temp_438 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, one), 1)];
-#line 1004 "GeometryModule.cs"
-                                                float csharp2cuda_temp_439 = (a)[csharp2cuda_i32_mul(2, two)];
-#line 1004 "GeometryModule.cs"
-                                                float csharp2cuda_temp_440 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, two), 1)];
-#line 1005 "GeometryModule.cs"
-                                                float csharp2cuda_temp_441 = (a)[csharp2cuda_i32_mul(2, three)];
-#line 1005 "GeometryModule.cs"
-                                                float csharp2cuda_temp_442 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, three), 1)];
-                                                mathblocks_geometry_barycentric(csharp2cuda_temp_435, csharp2cuda_temp_436, csharp2cuda_temp_437, csharp2cuda_temp_438, csharp2cuda_temp_439, csharp2cuda_temp_440, csharp2cuda_temp_441, csharp2cuda_temp_442, coordinates);
-#line 1007 "GeometryModule.cs"
-#line 1007 "GeometryModule.cs"
-                                                float csharp2cuda_temp_443 = (coordinates)[0];
-#line 1007 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_444;
-#line 1007 "GeometryModule.cs"
-                                                if (!((!(isfinite(csharp2cuda_temp_443)))))
-                                                {
-#line 1007 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_445 = (coordinates)[1];
-#line 1007 "GeometryModule.cs"
-                                                    csharp2cuda_temp_444 = (!(isfinite(csharp2cuda_temp_445)));
-                                                }
-                                                else
-                                                {
-#line 1007 "GeometryModule.cs"
-                                                    csharp2cuda_temp_444 = true;
-                                                }
-#line 1007 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_446;
-#line 1007 "GeometryModule.cs"
-                                                if (!(csharp2cuda_temp_444))
-                                                {
-#line 1008 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_447 = (coordinates)[2];
-#line 1007 "GeometryModule.cs"
-                                                    csharp2cuda_temp_446 = (!(isfinite(csharp2cuda_temp_447)));
-                                                }
-                                                else
-                                                {
-#line 1007 "GeometryModule.cs"
-                                                    csharp2cuda_temp_446 = true;
-                                                }
-                                                if (csharp2cuda_temp_446)
-                                                {
-#line 1009 "GeometryModule.cs"
-#line 1009 "GeometryModule.cs"
-                                                    int* csharp2cuda_temp_448 = &((output)->valid);
-                                                    (*(csharp2cuda_temp_448) = 0);
-                                                }
-#line 1010 "GeometryModule.cs"
-#line 1010 "GeometryModule.cs"
-                                                float csharp2cuda_temp_449 = (coordinates)[0];
-#line 1010 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_450;
-#line 1010 "GeometryModule.cs"
-                                                if (((csharp2cuda_temp_449) >= (0.0f)))
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_451 = (coordinates)[0];
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_450 = ((csharp2cuda_temp_451) <= (1.0f));
-                                                }
-                                                else
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_450 = false;
-                                                }
-#line 1010 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_452;
-#line 1010 "GeometryModule.cs"
-                                                if (csharp2cuda_temp_450)
-                                                {
-#line 1011 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_453 = (coordinates)[1];
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_452 = ((csharp2cuda_temp_453) >= (0.0f));
-                                                }
-                                                else
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_452 = false;
-                                                }
-#line 1010 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_454;
-#line 1010 "GeometryModule.cs"
-                                                if (csharp2cuda_temp_452)
-                                                {
-#line 1011 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_455 = (coordinates)[1];
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_454 = ((csharp2cuda_temp_455) <= (1.0f));
-                                                }
-                                                else
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_454 = false;
-                                                }
-#line 1010 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_456;
-#line 1010 "GeometryModule.cs"
-                                                if (csharp2cuda_temp_454)
-                                                {
-#line 1012 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_457 = (coordinates)[2];
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_456 = ((csharp2cuda_temp_457) >= (0.0f));
-                                                }
-                                                else
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_456 = false;
-                                                }
-#line 1010 "GeometryModule.cs"
-                                                bool csharp2cuda_temp_458;
-#line 1010 "GeometryModule.cs"
-                                                if (csharp2cuda_temp_456)
-                                                {
-#line 1012 "GeometryModule.cs"
-                                                    float csharp2cuda_temp_459 = (coordinates)[2];
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_458 = ((csharp2cuda_temp_459) <= (1.0f));
-                                                }
-                                                else
-                                                {
-#line 1010 "GeometryModule.cs"
-                                                    csharp2cuda_temp_458 = false;
-                                                }
-                                                if (csharp2cuda_temp_458)
 #line 1013 "GeometryModule.cs"
+#line 1014 "GeometryModule.cs"
+                                                float csharp2cuda_temp_436 = (b)[0];
+#line 1014 "GeometryModule.cs"
+                                                float csharp2cuda_temp_437 = (b)[1];
+#line 1015 "GeometryModule.cs"
+                                                float csharp2cuda_temp_438 = (a)[csharp2cuda_i32_mul(2, one)];
+#line 1015 "GeometryModule.cs"
+                                                float csharp2cuda_temp_439 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, one), 1)];
+#line 1016 "GeometryModule.cs"
+                                                float csharp2cuda_temp_440 = (a)[csharp2cuda_i32_mul(2, two)];
+#line 1016 "GeometryModule.cs"
+                                                float csharp2cuda_temp_441 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, two), 1)];
+#line 1017 "GeometryModule.cs"
+                                                float csharp2cuda_temp_442 = (a)[csharp2cuda_i32_mul(2, three)];
+#line 1017 "GeometryModule.cs"
+                                                float csharp2cuda_temp_443 = (a)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, three), 1)];
+                                                mathblocks_geometry_barycentric(csharp2cuda_temp_436, csharp2cuda_temp_437, csharp2cuda_temp_438, csharp2cuda_temp_439, csharp2cuda_temp_440, csharp2cuda_temp_441, csharp2cuda_temp_442, csharp2cuda_temp_443, coordinates);
+#line 1019 "GeometryModule.cs"
+#line 1019 "GeometryModule.cs"
+                                                float csharp2cuda_temp_444 = (coordinates)[0];
+#line 1019 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_445;
+#line 1019 "GeometryModule.cs"
+                                                if (!((!(isfinite(csharp2cuda_temp_444)))))
                                                 {
-#line 1014 "GeometryModule.cs"
-#line 1014 "GeometryModule.cs"
-                                                    int* csharp2cuda_temp_460 = &(containing);
-                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_460));
+#line 1019 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_446 = (coordinates)[1];
+#line 1019 "GeometryModule.cs"
+                                                    csharp2cuda_temp_445 = (!(isfinite(csharp2cuda_temp_446)));
+                                                }
+                                                else
+                                                {
+#line 1019 "GeometryModule.cs"
+                                                    csharp2cuda_temp_445 = true;
+                                                }
+#line 1019 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_447;
+#line 1019 "GeometryModule.cs"
+                                                if (!(csharp2cuda_temp_445))
+                                                {
+#line 1020 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_448 = (coordinates)[2];
+#line 1019 "GeometryModule.cs"
+                                                    csharp2cuda_temp_447 = (!(isfinite(csharp2cuda_temp_448)));
+                                                }
+                                                else
+                                                {
+#line 1019 "GeometryModule.cs"
+                                                    csharp2cuda_temp_447 = true;
+                                                }
+                                                if (csharp2cuda_temp_447)
+                                                {
+#line 1021 "GeometryModule.cs"
+#line 1021 "GeometryModule.cs"
+                                                    int* csharp2cuda_temp_449 = &((output)->valid);
+                                                    (*(csharp2cuda_temp_449) = 0);
+                                                }
+#line 1022 "GeometryModule.cs"
+#line 1022 "GeometryModule.cs"
+                                                float csharp2cuda_temp_450 = (coordinates)[0];
+#line 1022 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_451;
+#line 1022 "GeometryModule.cs"
+                                                if (((csharp2cuda_temp_450) >= (0.0f)))
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_452 = (coordinates)[0];
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_451 = ((csharp2cuda_temp_452) <= (1.0f));
+                                                }
+                                                else
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_451 = false;
+                                                }
+#line 1022 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_453;
+#line 1022 "GeometryModule.cs"
+                                                if (csharp2cuda_temp_451)
+                                                {
+#line 1023 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_454 = (coordinates)[1];
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_453 = ((csharp2cuda_temp_454) >= (0.0f));
+                                                }
+                                                else
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_453 = false;
+                                                }
+#line 1022 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_455;
+#line 1022 "GeometryModule.cs"
+                                                if (csharp2cuda_temp_453)
+                                                {
+#line 1023 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_456 = (coordinates)[1];
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_455 = ((csharp2cuda_temp_456) <= (1.0f));
+                                                }
+                                                else
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_455 = false;
+                                                }
+#line 1022 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_457;
+#line 1022 "GeometryModule.cs"
+                                                if (csharp2cuda_temp_455)
+                                                {
+#line 1024 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_458 = (coordinates)[2];
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_457 = ((csharp2cuda_temp_458) >= (0.0f));
+                                                }
+                                                else
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_457 = false;
+                                                }
+#line 1022 "GeometryModule.cs"
+                                                bool csharp2cuda_temp_459;
+#line 1022 "GeometryModule.cs"
+                                                if (csharp2cuda_temp_457)
+                                                {
+#line 1024 "GeometryModule.cs"
+                                                    float csharp2cuda_temp_460 = (coordinates)[2];
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_459 = ((csharp2cuda_temp_460) <= (1.0f));
+                                                }
+                                                else
+                                                {
+#line 1022 "GeometryModule.cs"
+                                                    csharp2cuda_temp_459 = false;
+                                                }
+                                                if (csharp2cuda_temp_459)
+#line 1025 "GeometryModule.cs"
+                                                {
+#line 1026 "GeometryModule.cs"
+#line 1026 "GeometryModule.cs"
+                                                    int* csharp2cuda_temp_461 = &(containing);
+                                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_461));
                                                 }
                                             }
                                             csharp2cuda_for_continue_35:
-#line 992 "GeometryModule.cs"
-                                            int* csharp2cuda_temp_426 = &(three);
-                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_426));
+#line 1004 "GeometryModule.cs"
+                                            int* csharp2cuda_temp_427 = &(three);
+                                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_427));
                                         }
                                     }
-#line 991 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_424 = &(two);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_424));
+#line 1003 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_425 = &(two);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_425));
                                 }
                             }
-#line 990 "GeometryModule.cs"
-                            int* csharp2cuda_temp_422 = &(one);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_422));
+#line 1002 "GeometryModule.cs"
+                            int* csharp2cuda_temp_423 = &(one);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_423));
                         }
                     }
-#line 1017 "GeometryModule.cs"
-#line 1017 "GeometryModule.cs"
-                    float* csharp2cuda_temp_461 = &((output)->scalar_value);
-#line 1017 "GeometryModule.cs"
-                    float csharp2cuda_temp_462 = __fdiv_rn(((float)(containing)), ((float)(total)));
-                    (*(csharp2cuda_temp_461) = csharp2cuda_temp_462);
-#line 1018 "GeometryModule.cs"
-                    break;
-                }
-#line 1020 "GeometryModule.cs"
-            case 19:
-#line 1021 "GeometryModule.cs"
-#line 1021 "GeometryModule.cs"
-                int* csharp2cuda_temp_463 = &((output)->rows);
-#line 1021 "GeometryModule.cs"
-                int csharp2cuda_temp_464 = (first)->rows;
-                (*(csharp2cuda_temp_463) = csharp2cuda_temp_464);
-#line 1022 "GeometryModule.cs"
-#line 1022 "GeometryModule.cs"
-                int* csharp2cuda_temp_465 = &((output)->count);
-#line 1022 "GeometryModule.cs"
-                int csharp2cuda_temp_466 = (first)->rows;
-                (*(csharp2cuda_temp_465) = csharp2cuda_temp_466);
-#line 1023 "GeometryModule.cs"
-#line 1023 "GeometryModule.cs"
-                int csharp2cuda_temp_467 = (first)->columns;
-#line 1023 "GeometryModule.cs"
-                bool csharp2cuda_temp_468;
-#line 1023 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_467) != (2))))
-                {
-#line 1023 "GeometryModule.cs"
-                    int csharp2cuda_temp_469 = (first)->rows;
-#line 1023 "GeometryModule.cs"
-                    bool csharp2cuda_temp_470 = mathblocks_result_fits(output, ((long long)(csharp2cuda_temp_469)));
-#line 1023 "GeometryModule.cs"
-                    csharp2cuda_temp_468 = (!(csharp2cuda_temp_470));
-                }
-                else
-                {
-#line 1023 "GeometryModule.cs"
-                    csharp2cuda_temp_468 = true;
-                }
-                if (csharp2cuda_temp_468)
-#line 1024 "GeometryModule.cs"
-                {
-#line 1025 "GeometryModule.cs"
-#line 1025 "GeometryModule.cs"
-                    int* csharp2cuda_temp_471 = &((output)->valid);
-                    (*(csharp2cuda_temp_471) = 0);
-#line 1026 "GeometryModule.cs"
-                    break;
-                }
-#line 1028 "GeometryModule.cs"
-                {
-#line 1028 "GeometryModule.cs"
-                    int index = 0;
-                    while (true)
-                    {
-#line 1028 "GeometryModule.cs"
-                        int csharp2cuda_temp_473 = (first)->rows;
-                        if (!(((index) < (csharp2cuda_i32_mul(csharp2cuda_temp_473, 2)))))
-                            break;
 #line 1029 "GeometryModule.cs"
 #line 1029 "GeometryModule.cs"
-                        float* csharp2cuda_temp_474 = &((result)[index]);
+                    float* csharp2cuda_temp_462 = &((output)->scalar_value);
 #line 1029 "GeometryModule.cs"
-                        float csharp2cuda_temp_475 = (a)[index];
-                        (*(csharp2cuda_temp_474) = csharp2cuda_temp_475);
-#line 1028 "GeometryModule.cs"
-                        int* csharp2cuda_temp_472 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_472));
-                    }
-                }
+                    float csharp2cuda_temp_463 = __fdiv_rn(((float)(containing)), ((float)(total)));
+                    (*(csharp2cuda_temp_462) = csharp2cuda_temp_463);
 #line 1030 "GeometryModule.cs"
-                break;
-#line 1031 "GeometryModule.cs"
-            case 20:
+                    break;
+                }
 #line 1032 "GeometryModule.cs"
-#line 1032 "GeometryModule.cs"
-                int csharp2cuda_temp_476 = (first)->count;
-#line 1032 "GeometryModule.cs"
-                bool csharp2cuda_temp_477 = mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_476, 2);
-                if ((!(csharp2cuda_temp_477)))
-                {
+            case 19:
 #line 1033 "GeometryModule.cs"
-                    break;
-                }
+#line 1033 "GeometryModule.cs"
+                int* csharp2cuda_temp_464 = &((output)->rows);
+#line 1033 "GeometryModule.cs"
+                int csharp2cuda_temp_465 = (first)->rows;
+                (*(csharp2cuda_temp_464) = csharp2cuda_temp_465);
 #line 1034 "GeometryModule.cs"
 #line 1034 "GeometryModule.cs"
-                int csharp2cuda_temp_478 = (first)->count;
-                if (((csharp2cuda_temp_478) <= (0)))
+                int* csharp2cuda_temp_466 = &((output)->count);
+#line 1034 "GeometryModule.cs"
+                int csharp2cuda_temp_467 = (first)->rows;
+                (*(csharp2cuda_temp_466) = csharp2cuda_temp_467);
 #line 1035 "GeometryModule.cs"
+#line 1035 "GeometryModule.cs"
+                int csharp2cuda_temp_468 = (first)->columns;
+#line 1035 "GeometryModule.cs"
+                bool csharp2cuda_temp_469;
+#line 1035 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_468) != (2))))
                 {
-#line 1036 "GeometryModule.cs"
-#line 1036 "GeometryModule.cs"
-                    int* csharp2cuda_temp_479 = &((output)->valid);
-                    (*(csharp2cuda_temp_479) = 0);
-#line 1037 "GeometryModule.cs"
-                    break;
-                }
-#line 1039 "GeometryModule.cs"
-                {
-#line 1039 "GeometryModule.cs"
-                    int index = 0;
-                    while (true)
-                    {
-#line 1039 "GeometryModule.cs"
-                        int csharp2cuda_temp_481 = (first)->count;
-                        if (!(((index) < (csharp2cuda_i32_mul(csharp2cuda_temp_481, 2)))))
-                            break;
-#line 1040 "GeometryModule.cs"
-#line 1040 "GeometryModule.cs"
-                        float* csharp2cuda_temp_482 = &((result)[index]);
-#line 1040 "GeometryModule.cs"
-                        float csharp2cuda_temp_483 = (a)[index];
-                        (*(csharp2cuda_temp_482) = csharp2cuda_temp_483);
-#line 1039 "GeometryModule.cs"
-                        int* csharp2cuda_temp_480 = &(index);
-                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_480));
-                    }
-                }
-#line 1041 "GeometryModule.cs"
-                break;
-#line 1042 "GeometryModule.cs"
-            case 21:
-#line 1043 "GeometryModule.cs"
-#line 1043 "GeometryModule.cs"
-                int csharp2cuda_temp_484 = (first)->count;
-#line 1043 "GeometryModule.cs"
-                bool csharp2cuda_temp_485;
-#line 1043 "GeometryModule.cs"
-                if (!(((csharp2cuda_temp_484) <= (0))))
-                {
-#line 1043 "GeometryModule.cs"
-                    csharp2cuda_temp_485 = ((((void*)(scratch))) == (((void*)(nullptr))));
+#line 1035 "GeometryModule.cs"
+                    int csharp2cuda_temp_470 = (first)->rows;
+#line 1035 "GeometryModule.cs"
+                    bool csharp2cuda_temp_471 = mathblocks_result_fits(output, ((long long)(csharp2cuda_temp_470)));
+#line 1035 "GeometryModule.cs"
+                    csharp2cuda_temp_469 = (!(csharp2cuda_temp_471));
                 }
                 else
                 {
-#line 1043 "GeometryModule.cs"
-                    csharp2cuda_temp_485 = true;
+#line 1035 "GeometryModule.cs"
+                    csharp2cuda_temp_469 = true;
                 }
-                if (csharp2cuda_temp_485)
-#line 1044 "GeometryModule.cs"
+                if (csharp2cuda_temp_469)
+#line 1036 "GeometryModule.cs"
                 {
-#line 1045 "GeometryModule.cs"
-#line 1045 "GeometryModule.cs"
-                    int* csharp2cuda_temp_486 = &((output)->valid);
-                    (*(csharp2cuda_temp_486) = 0);
-#line 1046 "GeometryModule.cs"
+#line 1037 "GeometryModule.cs"
+#line 1037 "GeometryModule.cs"
+                    int* csharp2cuda_temp_472 = &((output)->valid);
+                    (*(csharp2cuda_temp_472) = 0);
+#line 1038 "GeometryModule.cs"
                     break;
                 }
-#line 1048 "GeometryModule.cs"
-#line 1048 "GeometryModule.cs"
-                int csharp2cuda_temp_487 = (first)->count;
-                if (((csharp2cuda_temp_487) == (1)))
-#line 1049 "GeometryModule.cs"
+#line 1040 "GeometryModule.cs"
                 {
-#line 1050 "GeometryModule.cs"
-#line 1050 "GeometryModule.cs"
-                    bool csharp2cuda_temp_488 = mathblocks_sequence_set_vector_shape(output, 0);
-                    if ((!(csharp2cuda_temp_488)))
+#line 1040 "GeometryModule.cs"
+                    int index = 0;
+                    while (true)
+                    {
+#line 1040 "GeometryModule.cs"
+                        int csharp2cuda_temp_474 = (first)->rows;
+                        if (!(((index) < (csharp2cuda_i32_mul(csharp2cuda_temp_474, 2)))))
+                            break;
+#line 1041 "GeometryModule.cs"
+#line 1041 "GeometryModule.cs"
+                        float* csharp2cuda_temp_475 = &((result)[index]);
+#line 1041 "GeometryModule.cs"
+                        float csharp2cuda_temp_476 = (a)[index];
+                        (*(csharp2cuda_temp_475) = csharp2cuda_temp_476);
+#line 1040 "GeometryModule.cs"
+                        int* csharp2cuda_temp_473 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_473));
+                    }
+                }
+#line 1042 "GeometryModule.cs"
+                break;
+#line 1043 "GeometryModule.cs"
+            case 20:
+#line 1044 "GeometryModule.cs"
+#line 1044 "GeometryModule.cs"
+                int csharp2cuda_temp_477 = (first)->count;
+#line 1044 "GeometryModule.cs"
+                bool csharp2cuda_temp_478 = mathblocks_sequence_set_matrix_shape(output, csharp2cuda_temp_477, 2);
+                if ((!(csharp2cuda_temp_478)))
+                {
+#line 1045 "GeometryModule.cs"
+                    break;
+                }
+#line 1046 "GeometryModule.cs"
+#line 1046 "GeometryModule.cs"
+                int csharp2cuda_temp_479 = (first)->count;
+                if (((csharp2cuda_temp_479) <= (0)))
+#line 1047 "GeometryModule.cs"
+                {
+#line 1048 "GeometryModule.cs"
+#line 1048 "GeometryModule.cs"
+                    int* csharp2cuda_temp_480 = &((output)->valid);
+                    (*(csharp2cuda_temp_480) = 0);
+#line 1049 "GeometryModule.cs"
+                    break;
+                }
+#line 1051 "GeometryModule.cs"
+                {
+#line 1051 "GeometryModule.cs"
+                    int index = 0;
+                    while (true)
                     {
 #line 1051 "GeometryModule.cs"
-                        break;
-                    }
+                        int csharp2cuda_temp_482 = (first)->count;
+                        if (!(((index) < (csharp2cuda_i32_mul(csharp2cuda_temp_482, 2)))))
+                            break;
 #line 1052 "GeometryModule.cs"
-                    break;
+#line 1052 "GeometryModule.cs"
+                        float* csharp2cuda_temp_483 = &((result)[index]);
+#line 1052 "GeometryModule.cs"
+                        float csharp2cuda_temp_484 = (a)[index];
+                        (*(csharp2cuda_temp_483) = csharp2cuda_temp_484);
+#line 1051 "GeometryModule.cs"
+                        int* csharp2cuda_temp_481 = &(index);
+                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_481));
+                    }
                 }
+#line 1053 "GeometryModule.cs"
+                break;
 #line 1054 "GeometryModule.cs"
+            case 21:
+#line 1055 "GeometryModule.cs"
+#line 1055 "GeometryModule.cs"
+                int csharp2cuda_temp_485 = (first)->count;
+#line 1055 "GeometryModule.cs"
+                bool csharp2cuda_temp_486;
+#line 1055 "GeometryModule.cs"
+                if (!(((csharp2cuda_temp_485) <= (0))))
                 {
 #line 1055 "GeometryModule.cs"
-                    int vertex_count = (first)->count;
+                    csharp2cuda_temp_486 = ((((void*)(scratch))) == (((void*)(nullptr))));
+                }
+                else
+                {
+#line 1055 "GeometryModule.cs"
+                    csharp2cuda_temp_486 = true;
+                }
+                if (csharp2cuda_temp_486)
+#line 1056 "GeometryModule.cs"
+                {
 #line 1057 "GeometryModule.cs"
 #line 1057 "GeometryModule.cs"
-                    bool csharp2cuda_temp_489 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_sub(vertex_count, 1));
+                    int* csharp2cuda_temp_487 = &((output)->valid);
+                    (*(csharp2cuda_temp_487) = 0);
+#line 1058 "GeometryModule.cs"
+                    break;
+                }
+#line 1060 "GeometryModule.cs"
+#line 1060 "GeometryModule.cs"
+                int csharp2cuda_temp_488 = (first)->count;
+                if (((csharp2cuda_temp_488) == (1)))
+#line 1061 "GeometryModule.cs"
+                {
+#line 1062 "GeometryModule.cs"
+#line 1062 "GeometryModule.cs"
+                    bool csharp2cuda_temp_489 = mathblocks_sequence_set_vector_shape(output, 0);
                     if ((!(csharp2cuda_temp_489)))
                     {
-#line 1058 "GeometryModule.cs"
+#line 1063 "GeometryModule.cs"
                         break;
                     }
-#line 1059 "GeometryModule.cs"
-                    int edge_capacity = csharp2cuda_i32_div(csharp2cuda_i32_mul(vertex_count, csharp2cuda_i32_sub(vertex_count, 1)), 2);
-#line 1060 "GeometryModule.cs"
-                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(scratch));
-#line 1061 "GeometryModule.cs"
-                    int edge_count = 0;
-#line 1062 "GeometryModule.cs"
+#line 1064 "GeometryModule.cs"
+                    break;
+                }
+#line 1066 "GeometryModule.cs"
+                {
+#line 1067 "GeometryModule.cs"
+                    int vertex_count = (first)->count;
+#line 1069 "GeometryModule.cs"
+#line 1069 "GeometryModule.cs"
+                    bool csharp2cuda_temp_490 = mathblocks_sequence_set_vector_shape(output, csharp2cuda_i32_sub(vertex_count, 1));
+                    if ((!(csharp2cuda_temp_490)))
                     {
-#line 1062 "GeometryModule.cs"
+#line 1070 "GeometryModule.cs"
+                        break;
+                    }
+#line 1071 "GeometryModule.cs"
+                    int edge_capacity = csharp2cuda_i32_div(csharp2cuda_i32_mul(vertex_count, csharp2cuda_i32_sub(vertex_count, 1)), 2);
+#line 1072 "GeometryModule.cs"
+                    MathBlockGeometryEdge* edges = ((MathBlockGeometryEdge*)(scratch));
+#line 1073 "GeometryModule.cs"
+                    int edge_count = 0;
+#line 1074 "GeometryModule.cs"
+                    {
+#line 1074 "GeometryModule.cs"
                         int left = 0;
                         while (true)
                         {
                             if (!(((left) < (vertex_count))))
                                 break;
-#line 1063 "GeometryModule.cs"
+#line 1075 "GeometryModule.cs"
                             {
-#line 1063 "GeometryModule.cs"
+#line 1075 "GeometryModule.cs"
                                 int right = csharp2cuda_i32_add(left, 1);
                                 while (true)
                                 {
                                     if (!(((right) < (vertex_count))))
                                         break;
-#line 1064 "GeometryModule.cs"
+#line 1076 "GeometryModule.cs"
                                     {
-#line 1065 "GeometryModule.cs"
-#line 1065 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_492 = &(((edges)[edge_count]).from);
-                                        (*(csharp2cuda_temp_492) = left);
-#line 1066 "GeometryModule.cs"
-#line 1066 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_493 = &(((edges)[edge_count]).to);
-                                        (*(csharp2cuda_temp_493) = right);
-#line 1067 "GeometryModule.cs"
-#line 1067 "GeometryModule.cs"
-                                        float* csharp2cuda_temp_494 = &(((edges)[edge_count]).weight);
-#line 1067 "GeometryModule.cs"
-                                        float csharp2cuda_temp_495 = mathblocks_geometry_distance(a, left, a, right);
-                                        (*(csharp2cuda_temp_494) = csharp2cuda_temp_495);
-#line 1068 "GeometryModule.cs"
-#line 1068 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_496 = &(edge_count);
-                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_496));
+#line 1077 "GeometryModule.cs"
+#line 1077 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_493 = &(((edges)[edge_count]).from);
+                                        (*(csharp2cuda_temp_493) = left);
+#line 1078 "GeometryModule.cs"
+#line 1078 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_494 = &(((edges)[edge_count]).to);
+                                        (*(csharp2cuda_temp_494) = right);
+#line 1079 "GeometryModule.cs"
+#line 1079 "GeometryModule.cs"
+                                        float* csharp2cuda_temp_495 = &(((edges)[edge_count]).weight);
+#line 1079 "GeometryModule.cs"
+                                        float csharp2cuda_temp_496 = mathblocks_geometry_distance(a, left, a, right);
+                                        (*(csharp2cuda_temp_495) = csharp2cuda_temp_496);
+#line 1080 "GeometryModule.cs"
+#line 1080 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_497 = &(edge_count);
+                                        csharp2cuda_i32_post_increment(*(csharp2cuda_temp_497));
                                     }
-#line 1063 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_491 = &(right);
-                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_491));
+#line 1075 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_492 = &(right);
+                                    csharp2cuda_i32_post_increment(*(csharp2cuda_temp_492));
                                 }
                             }
-#line 1062 "GeometryModule.cs"
-                            int* csharp2cuda_temp_490 = &(left);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_490));
+#line 1074 "GeometryModule.cs"
+                            int* csharp2cuda_temp_491 = &(left);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_491));
                         }
                     }
-#line 1070 "GeometryModule.cs"
+#line 1082 "GeometryModule.cs"
                     mathblocks_geometry_sort_edges(edges, csharp2cuda_pointer_add(edges, edge_capacity), edge_count);
-#line 1071 "GeometryModule.cs"
+#line 1083 "GeometryModule.cs"
                     int* parent = ((int*)(csharp2cuda_pointer_add(edges, csharp2cuda_i32_mul(2, edge_capacity))));
-#line 1072 "GeometryModule.cs"
+#line 1084 "GeometryModule.cs"
                     unsigned char* rank = ((unsigned char*)(csharp2cuda_pointer_add(parent, vertex_count)));
-#line 1073 "GeometryModule.cs"
+#line 1085 "GeometryModule.cs"
                     {
-#line 1073 "GeometryModule.cs"
+#line 1085 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (vertex_count))))
                                 break;
-#line 1074 "GeometryModule.cs"
+#line 1086 "GeometryModule.cs"
                             {
-#line 1075 "GeometryModule.cs"
-#line 1075 "GeometryModule.cs"
-                                int* csharp2cuda_temp_498 = &((parent)[index]);
-                                (*(csharp2cuda_temp_498) = index);
-#line 1076 "GeometryModule.cs"
-#line 1076 "GeometryModule.cs"
-                                unsigned char* csharp2cuda_temp_499 = &((rank)[index]);
-                                (*(csharp2cuda_temp_499) = ((unsigned char)(0)));
+#line 1087 "GeometryModule.cs"
+#line 1087 "GeometryModule.cs"
+                                int* csharp2cuda_temp_499 = &((parent)[index]);
+                                (*(csharp2cuda_temp_499) = index);
+#line 1088 "GeometryModule.cs"
+#line 1088 "GeometryModule.cs"
+                                unsigned char* csharp2cuda_temp_500 = &((rank)[index]);
+                                (*(csharp2cuda_temp_500) = ((unsigned char)(0)));
                             }
-#line 1073 "GeometryModule.cs"
-                            int* csharp2cuda_temp_497 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_497));
+#line 1085 "GeometryModule.cs"
+                            int* csharp2cuda_temp_498 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_498));
                         }
                     }
-#line 1078 "GeometryModule.cs"
+#line 1090 "GeometryModule.cs"
                     int selected = 0;
-#line 1079 "GeometryModule.cs"
+#line 1091 "GeometryModule.cs"
                     {
-#line 1079 "GeometryModule.cs"
+#line 1091 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
-#line 1079 "GeometryModule.cs"
-                            bool csharp2cuda_temp_501;
-#line 1079 "GeometryModule.cs"
+#line 1091 "GeometryModule.cs"
+                            bool csharp2cuda_temp_502;
+#line 1091 "GeometryModule.cs"
                             if (((index) < (edge_count)))
                             {
-#line 1079 "GeometryModule.cs"
-                                csharp2cuda_temp_501 = ((selected) < (csharp2cuda_i32_sub(vertex_count, 1)));
+#line 1091 "GeometryModule.cs"
+                                csharp2cuda_temp_502 = ((selected) < (csharp2cuda_i32_sub(vertex_count, 1)));
                             }
                             else
                             {
-#line 1079 "GeometryModule.cs"
-                                csharp2cuda_temp_501 = false;
+#line 1091 "GeometryModule.cs"
+                                csharp2cuda_temp_502 = false;
                             }
-                            if (!(csharp2cuda_temp_501))
+                            if (!(csharp2cuda_temp_502))
                                 break;
-#line 1080 "GeometryModule.cs"
+#line 1092 "GeometryModule.cs"
                             {
-#line 1081 "GeometryModule.cs"
-                                int csharp2cuda_temp_502 = ((edges)[index]).from;
-#line 1081 "GeometryModule.cs"
-                                int left = mathblocks_geometry_find(parent, csharp2cuda_temp_502);
-#line 1082 "GeometryModule.cs"
-                                int csharp2cuda_temp_503 = ((edges)[index]).to;
-#line 1082 "GeometryModule.cs"
-                                int right = mathblocks_geometry_find(parent, csharp2cuda_temp_503);
-#line 1083 "GeometryModule.cs"
+#line 1093 "GeometryModule.cs"
+                                int csharp2cuda_temp_503 = ((edges)[index]).from;
+#line 1093 "GeometryModule.cs"
+                                int left = mathblocks_geometry_find(parent, csharp2cuda_temp_503);
+#line 1094 "GeometryModule.cs"
+                                int csharp2cuda_temp_504 = ((edges)[index]).to;
+#line 1094 "GeometryModule.cs"
+                                int right = mathblocks_geometry_find(parent, csharp2cuda_temp_504);
+#line 1095 "GeometryModule.cs"
                                 if (((left) == (right)))
                                 {
-#line 1084 "GeometryModule.cs"
+#line 1096 "GeometryModule.cs"
                                     goto csharp2cuda_for_continue_43;
                                 }
-#line 1085 "GeometryModule.cs"
-#line 1085 "GeometryModule.cs"
-                                unsigned char csharp2cuda_temp_504 = (rank)[left];
-#line 1085 "GeometryModule.cs"
-                                unsigned char csharp2cuda_temp_505 = (rank)[right];
-                                if (((((int)(csharp2cuda_temp_504))) < (((int)(csharp2cuda_temp_505)))))
+#line 1097 "GeometryModule.cs"
+#line 1097 "GeometryModule.cs"
+                                unsigned char csharp2cuda_temp_505 = (rank)[left];
+#line 1097 "GeometryModule.cs"
+                                unsigned char csharp2cuda_temp_506 = (rank)[right];
+                                if (((((int)(csharp2cuda_temp_505))) < (((int)(csharp2cuda_temp_506)))))
                                 {
-#line 1086 "GeometryModule.cs"
-#line 1086 "GeometryModule.cs"
-                                    int* csharp2cuda_temp_506 = &((parent)[left]);
-                                    (*(csharp2cuda_temp_506) = right);
+#line 1098 "GeometryModule.cs"
+#line 1098 "GeometryModule.cs"
+                                    int* csharp2cuda_temp_507 = &((parent)[left]);
+                                    (*(csharp2cuda_temp_507) = right);
                                 }
                                 else
                                 {
-#line 1087 "GeometryModule.cs"
-#line 1087 "GeometryModule.cs"
-                                    unsigned char csharp2cuda_temp_507 = (rank)[left];
-#line 1087 "GeometryModule.cs"
-                                    unsigned char csharp2cuda_temp_508 = (rank)[right];
-                                    if (((((int)(csharp2cuda_temp_507))) > (((int)(csharp2cuda_temp_508)))))
+#line 1099 "GeometryModule.cs"
+#line 1099 "GeometryModule.cs"
+                                    unsigned char csharp2cuda_temp_508 = (rank)[left];
+#line 1099 "GeometryModule.cs"
+                                    unsigned char csharp2cuda_temp_509 = (rank)[right];
+                                    if (((((int)(csharp2cuda_temp_508))) > (((int)(csharp2cuda_temp_509)))))
                                     {
-#line 1088 "GeometryModule.cs"
-#line 1088 "GeometryModule.cs"
-                                        int* csharp2cuda_temp_509 = &((parent)[right]);
-                                        (*(csharp2cuda_temp_509) = left);
-                                    }
-                                    else
-#line 1090 "GeometryModule.cs"
-                                    {
-#line 1091 "GeometryModule.cs"
-#line 1091 "GeometryModule.cs"
+#line 1100 "GeometryModule.cs"
+#line 1100 "GeometryModule.cs"
                                         int* csharp2cuda_temp_510 = &((parent)[right]);
                                         (*(csharp2cuda_temp_510) = left);
-#line 1092 "GeometryModule.cs"
-#line 1092 "GeometryModule.cs"
-                                        unsigned char* csharp2cuda_temp_511 = &((rank)[left]);
-                                        (*(csharp2cuda_temp_511))++;
+                                    }
+                                    else
+#line 1102 "GeometryModule.cs"
+                                    {
+#line 1103 "GeometryModule.cs"
+#line 1103 "GeometryModule.cs"
+                                        int* csharp2cuda_temp_511 = &((parent)[right]);
+                                        (*(csharp2cuda_temp_511) = left);
+#line 1104 "GeometryModule.cs"
+#line 1104 "GeometryModule.cs"
+                                        unsigned char* csharp2cuda_temp_512 = &((rank)[left]);
+                                        (*(csharp2cuda_temp_512))++;
                                     }
                                 }
-#line 1094 "GeometryModule.cs"
-#line 1094 "GeometryModule.cs"
-                                int* csharp2cuda_temp_512 = &(selected);
-#line 1094 "GeometryModule.cs"
-                                int csharp2cuda_temp_513 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_512));
-#line 1094 "GeometryModule.cs"
-                                float* csharp2cuda_temp_514 = &((result)[csharp2cuda_temp_513]);
-#line 1094 "GeometryModule.cs"
-                                float csharp2cuda_temp_515 = ((edges)[index]).weight;
-                                (*(csharp2cuda_temp_514) = csharp2cuda_temp_515);
+#line 1106 "GeometryModule.cs"
+#line 1106 "GeometryModule.cs"
+                                int* csharp2cuda_temp_513 = &(selected);
+#line 1106 "GeometryModule.cs"
+                                int csharp2cuda_temp_514 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_513));
+#line 1106 "GeometryModule.cs"
+                                float* csharp2cuda_temp_515 = &((result)[csharp2cuda_temp_514]);
+#line 1106 "GeometryModule.cs"
+                                float csharp2cuda_temp_516 = ((edges)[index]).weight;
+                                (*(csharp2cuda_temp_515) = csharp2cuda_temp_516);
                             }
                             csharp2cuda_for_continue_43:
-#line 1079 "GeometryModule.cs"
-                            int* csharp2cuda_temp_500 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_500));
+#line 1091 "GeometryModule.cs"
+                            int* csharp2cuda_temp_501 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_501));
                         }
                     }
-#line 1096 "GeometryModule.cs"
+#line 1108 "GeometryModule.cs"
                     {
-#line 1096 "GeometryModule.cs"
+#line 1108 "GeometryModule.cs"
                         int index = 0;
                         while (true)
                         {
                             if (!(((index) < (selected))))
                                 break;
-#line 1097 "GeometryModule.cs"
-#line 1097 "GeometryModule.cs"
-                            float csharp2cuda_temp_517 = (result)[index];
-                            if ((!(isfinite(csharp2cuda_temp_517))))
+#line 1109 "GeometryModule.cs"
+#line 1109 "GeometryModule.cs"
+                            float csharp2cuda_temp_518 = (result)[index];
+                            if ((!(isfinite(csharp2cuda_temp_518))))
                             {
-#line 1097 "GeometryModule.cs"
-#line 1097 "GeometryModule.cs"
-                                int* csharp2cuda_temp_518 = &((output)->valid);
-                                (*(csharp2cuda_temp_518) = 0);
+#line 1109 "GeometryModule.cs"
+#line 1109 "GeometryModule.cs"
+                                int* csharp2cuda_temp_519 = &((output)->valid);
+                                (*(csharp2cuda_temp_519) = 0);
                             }
-#line 1096 "GeometryModule.cs"
-                            int* csharp2cuda_temp_516 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_516));
+#line 1108 "GeometryModule.cs"
+                            int* csharp2cuda_temp_517 = &(index);
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_517));
                         }
                     }
-#line 1098 "GeometryModule.cs"
+#line 1110 "GeometryModule.cs"
                     break;
                 }
         }
-#line 1101 "GeometryModule.cs"
-#line 1101 "GeometryModule.cs"
-        bool csharp2cuda_temp_519 = (output)->valid;
-#line 1101 "GeometryModule.cs"
-        bool csharp2cuda_temp_520;
-#line 1101 "GeometryModule.cs"
-        if (csharp2cuda_temp_519)
-        {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_520 = ((opcode) != (0));
-        }
-        else
-        {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_520 = false;
-        }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
+        bool csharp2cuda_temp_520 = (output)->valid;
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_521;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_520)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_521 = ((opcode) != (1));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_521 = ((opcode) != (0));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_521 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_522;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_521)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_522 = ((opcode) != (3));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_522 = ((opcode) != (1));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_522 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_523;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_522)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_523 = ((opcode) != (4));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_523 = ((opcode) != (3));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_523 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_524;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_523)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_524 = ((opcode) != (5));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_524 = ((opcode) != (4));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_524 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_525;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_524)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_525 = ((opcode) != (10));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_525 = ((opcode) != (5));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_525 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_526;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_525)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_526 = ((opcode) != (19));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_526 = ((opcode) != (10));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_526 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_527;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_526)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_527 = ((opcode) != (20));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_527 = ((opcode) != (19));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_527 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_528;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_527)
         {
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_528 = ((opcode) != (21));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_528 = ((opcode) != (20));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_528 = false;
         }
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         bool csharp2cuda_temp_529;
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_528)
         {
-#line 1104 "GeometryModule.cs"
-            float csharp2cuda_temp_530 = (output)->scalar_value;
-#line 1101 "GeometryModule.cs"
-            csharp2cuda_temp_529 = (!(isfinite(csharp2cuda_temp_530)));
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_529 = ((opcode) != (21));
         }
         else
         {
-#line 1101 "GeometryModule.cs"
+#line 1113 "GeometryModule.cs"
             csharp2cuda_temp_529 = false;
         }
+#line 1113 "GeometryModule.cs"
+        bool csharp2cuda_temp_530;
+#line 1113 "GeometryModule.cs"
         if (csharp2cuda_temp_529)
-#line 1105 "GeometryModule.cs"
         {
-#line 1106 "GeometryModule.cs"
-#line 1106 "GeometryModule.cs"
-            int* csharp2cuda_temp_531 = &((output)->valid);
-            (*(csharp2cuda_temp_531) = 0);
+#line 1116 "GeometryModule.cs"
+            float csharp2cuda_temp_531 = (output)->scalar_value;
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_530 = (!(isfinite(csharp2cuda_temp_531)));
+        }
+        else
+        {
+#line 1113 "GeometryModule.cs"
+            csharp2cuda_temp_530 = false;
+        }
+        if (csharp2cuda_temp_530)
+#line 1117 "GeometryModule.cs"
+        {
+#line 1118 "GeometryModule.cs"
+#line 1118 "GeometryModule.cs"
+            int* csharp2cuda_temp_532 = &((output)->valid);
+            (*(csharp2cuda_temp_532) = 0);
         }
     }
 }
@@ -4536,319 +4541,319 @@ __device__ float mathblocks_geometry_distance_coordinates(
     return __fdiv_rn(mathblocks_square_root(__fadd_rn(__fmul_rn(x, x), __fmul_rn(y, y))), scale);
 }
 
-#line 361 "GeometryModule.cs"
+#line 372 "GeometryModule.cs"
 __device__ bool mathblocks_geometry_edge_less(
     const MathBlockGeometryEdge* left,
     const MathBlockGeometryEdge* right)
-#line 365 "GeometryModule.cs"
+#line 376 "GeometryModule.cs"
 {
-#line 366 "GeometryModule.cs"
-#line 366 "GeometryModule.cs"
+#line 377 "GeometryModule.cs"
+#line 377 "GeometryModule.cs"
     float csharp2cuda_temp_0 = (*(left)).weight;
-#line 366 "GeometryModule.cs"
+#line 377 "GeometryModule.cs"
     float csharp2cuda_temp_1 = (*(right)).weight;
     if (((csharp2cuda_temp_0) < (csharp2cuda_temp_1)))
     {
-#line 367 "GeometryModule.cs"
+#line 378 "GeometryModule.cs"
         return true;
     }
-#line 368 "GeometryModule.cs"
-#line 368 "GeometryModule.cs"
+#line 379 "GeometryModule.cs"
+#line 379 "GeometryModule.cs"
     float csharp2cuda_temp_2 = (*(right)).weight;
-#line 368 "GeometryModule.cs"
+#line 379 "GeometryModule.cs"
     float csharp2cuda_temp_3 = (*(left)).weight;
     if (((csharp2cuda_temp_2) < (csharp2cuda_temp_3)))
     {
-#line 369 "GeometryModule.cs"
+#line 380 "GeometryModule.cs"
         return false;
     }
-#line 370 "GeometryModule.cs"
-#line 370 "GeometryModule.cs"
+#line 381 "GeometryModule.cs"
+#line 381 "GeometryModule.cs"
     int csharp2cuda_temp_4 = (*(left)).from;
-#line 370 "GeometryModule.cs"
+#line 381 "GeometryModule.cs"
     int csharp2cuda_temp_5 = (*(right)).from;
     if (((csharp2cuda_temp_4) < (csharp2cuda_temp_5)))
     {
-#line 371 "GeometryModule.cs"
+#line 382 "GeometryModule.cs"
         return true;
     }
-#line 372 "GeometryModule.cs"
-#line 372 "GeometryModule.cs"
+#line 383 "GeometryModule.cs"
+#line 383 "GeometryModule.cs"
     int csharp2cuda_temp_6 = (*(right)).from;
-#line 372 "GeometryModule.cs"
+#line 383 "GeometryModule.cs"
     int csharp2cuda_temp_7 = (*(left)).from;
     if (((csharp2cuda_temp_6) < (csharp2cuda_temp_7)))
     {
-#line 373 "GeometryModule.cs"
+#line 384 "GeometryModule.cs"
         return false;
     }
-#line 374 "GeometryModule.cs"
-#line 374 "GeometryModule.cs"
+#line 385 "GeometryModule.cs"
+#line 385 "GeometryModule.cs"
     int csharp2cuda_temp_8 = (*(left)).to;
-#line 374 "GeometryModule.cs"
+#line 385 "GeometryModule.cs"
     int csharp2cuda_temp_9 = (*(right)).to;
     return ((csharp2cuda_temp_8) < (csharp2cuda_temp_9));
 }
 
-#line 350 "GeometryModule.cs"
+#line 361 "GeometryModule.cs"
 __device__ int mathblocks_geometry_find(int* parent, int value)
-#line 352 "GeometryModule.cs"
+#line 363 "GeometryModule.cs"
 {
-#line 353 "GeometryModule.cs"
+#line 364 "GeometryModule.cs"
     while (true)
     {
-#line 353 "GeometryModule.cs"
+#line 364 "GeometryModule.cs"
         int csharp2cuda_temp_0 = (parent)[value];
         if (!(((csharp2cuda_temp_0) != (value))))
             break;
-#line 354 "GeometryModule.cs"
+#line 365 "GeometryModule.cs"
         {
-#line 355 "GeometryModule.cs"
-#line 355 "GeometryModule.cs"
+#line 366 "GeometryModule.cs"
+#line 366 "GeometryModule.cs"
             int* csharp2cuda_temp_1 = &((parent)[value]);
-#line 355 "GeometryModule.cs"
+#line 366 "GeometryModule.cs"
             int csharp2cuda_temp_2 = (parent)[value];
-#line 355 "GeometryModule.cs"
+#line 366 "GeometryModule.cs"
             int csharp2cuda_temp_3 = (parent)[csharp2cuda_temp_2];
             (*(csharp2cuda_temp_1) = csharp2cuda_temp_3);
-#line 356 "GeometryModule.cs"
-#line 356 "GeometryModule.cs"
+#line 367 "GeometryModule.cs"
+#line 367 "GeometryModule.cs"
             int* csharp2cuda_temp_4 = &(value);
-#line 356 "GeometryModule.cs"
+#line 367 "GeometryModule.cs"
             int csharp2cuda_temp_5 = (parent)[value];
             (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
         }
     }
-#line 358 "GeometryModule.cs"
+#line 369 "GeometryModule.cs"
     return value;
 }
 
-#line 261 "GeometryModule.cs"
+#line 272 "GeometryModule.cs"
 __device__ void mathblocks_geometry_index_order(
     const float* points,
     int count,
     int* order,
     int* buffer)
-#line 267 "GeometryModule.cs"
+#line 278 "GeometryModule.cs"
 {
-#line 268 "GeometryModule.cs"
+#line 279 "GeometryModule.cs"
     {
-#line 268 "GeometryModule.cs"
+#line 279 "GeometryModule.cs"
         int index = 0;
         while (true)
         {
             if (!(((index) < (count))))
                 break;
-#line 269 "GeometryModule.cs"
-#line 269 "GeometryModule.cs"
+#line 280 "GeometryModule.cs"
+#line 280 "GeometryModule.cs"
             int* csharp2cuda_temp_1 = &((order)[index]);
             (*(csharp2cuda_temp_1) = index);
-#line 268 "GeometryModule.cs"
+#line 279 "GeometryModule.cs"
             int* csharp2cuda_temp_0 = &(index);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
         }
     }
-#line 270 "GeometryModule.cs"
+#line 281 "GeometryModule.cs"
     int* source = order;
-#line 271 "GeometryModule.cs"
+#line 282 "GeometryModule.cs"
     int* target = buffer;
-#line 272 "GeometryModule.cs"
+#line 283 "GeometryModule.cs"
     {
-#line 272 "GeometryModule.cs"
+#line 283 "GeometryModule.cs"
         int width = 1;
         while (true)
         {
             if (!(((width) < (count))))
                 break;
-#line 273 "GeometryModule.cs"
+#line 284 "GeometryModule.cs"
             {
-#line 274 "GeometryModule.cs"
+#line 285 "GeometryModule.cs"
                 {
-#line 274 "GeometryModule.cs"
+#line 285 "GeometryModule.cs"
                     int start = 0;
                     while (true)
                     {
                         if (!(((start) < (count))))
                             break;
-#line 275 "GeometryModule.cs"
+#line 286 "GeometryModule.cs"
                         {
-#line 276 "GeometryModule.cs"
+#line 287 "GeometryModule.cs"
                             int csharp2cuda_temp_6;
-#line 276 "GeometryModule.cs"
+#line 287 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(start, width)) < (count)))
                             {
-#line 276 "GeometryModule.cs"
+#line 287 "GeometryModule.cs"
                                 csharp2cuda_temp_6 = csharp2cuda_i32_add(start, width);
                             }
                             else
                             {
-#line 276 "GeometryModule.cs"
+#line 287 "GeometryModule.cs"
                                 csharp2cuda_temp_6 = count;
                             }
-#line 276 "GeometryModule.cs"
+#line 287 "GeometryModule.cs"
                             int middle = csharp2cuda_temp_6;
-#line 277 "GeometryModule.cs"
+#line 288 "GeometryModule.cs"
                             int csharp2cuda_temp_7;
-#line 277 "GeometryModule.cs"
+#line 288 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(middle, width)) < (count)))
                             {
-#line 277 "GeometryModule.cs"
+#line 288 "GeometryModule.cs"
                                 csharp2cuda_temp_7 = csharp2cuda_i32_add(middle, width);
                             }
                             else
                             {
-#line 277 "GeometryModule.cs"
+#line 288 "GeometryModule.cs"
                                 csharp2cuda_temp_7 = count;
                             }
-#line 277 "GeometryModule.cs"
+#line 288 "GeometryModule.cs"
                             int end = csharp2cuda_temp_7;
-#line 278 "GeometryModule.cs"
+#line 289 "GeometryModule.cs"
                             int left = start;
-#line 279 "GeometryModule.cs"
+#line 290 "GeometryModule.cs"
                             int right = middle;
-#line 280 "GeometryModule.cs"
+#line 291 "GeometryModule.cs"
                             int position = start;
-#line 281 "GeometryModule.cs"
+#line 292 "GeometryModule.cs"
                             while (true)
                             {
-#line 281 "GeometryModule.cs"
+#line 292 "GeometryModule.cs"
                                 bool csharp2cuda_temp_8;
-#line 281 "GeometryModule.cs"
+#line 292 "GeometryModule.cs"
                                 if (((left) < (middle)))
                                 {
-#line 281 "GeometryModule.cs"
+#line 292 "GeometryModule.cs"
                                     csharp2cuda_temp_8 = ((right) < (end));
                                 }
                                 else
                                 {
-#line 281 "GeometryModule.cs"
+#line 292 "GeometryModule.cs"
                                     csharp2cuda_temp_8 = false;
                                 }
                                 if (!(csharp2cuda_temp_8))
                                     break;
-#line 282 "GeometryModule.cs"
+#line 293 "GeometryModule.cs"
                                 {
-#line 283 "GeometryModule.cs"
+#line 294 "GeometryModule.cs"
                                     int csharp2cuda_temp_9 = (source)[right];
-#line 283 "GeometryModule.cs"
+#line 294 "GeometryModule.cs"
                                     int csharp2cuda_temp_10 = (source)[left];
-#line 283 "GeometryModule.cs"
+#line 294 "GeometryModule.cs"
                                     bool take_right = mathblocks_geometry_point_less(points, csharp2cuda_temp_9, csharp2cuda_temp_10);
-#line 284 "GeometryModule.cs"
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                     int* csharp2cuda_temp_11 = &(position);
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                     int csharp2cuda_temp_12 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_11));
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                     int* csharp2cuda_temp_13 = &((target)[csharp2cuda_temp_12]);
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                     int csharp2cuda_temp_14;
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                     if (take_right)
                                     {
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         int* csharp2cuda_temp_15 = &(right);
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         int csharp2cuda_temp_16 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_15));
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         csharp2cuda_temp_14 = (source)[csharp2cuda_temp_16];
                                     }
                                     else
                                     {
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         int* csharp2cuda_temp_17 = &(left);
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         int csharp2cuda_temp_18 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_17));
-#line 284 "GeometryModule.cs"
+#line 295 "GeometryModule.cs"
                                         csharp2cuda_temp_14 = (source)[csharp2cuda_temp_18];
                                     }
                                     (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
                                 }
                             }
-#line 286 "GeometryModule.cs"
+#line 297 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((left) < (middle))))
                                     break;
-#line 287 "GeometryModule.cs"
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int* csharp2cuda_temp_19 = &(position);
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int csharp2cuda_temp_20 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_19));
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int* csharp2cuda_temp_21 = &((target)[csharp2cuda_temp_20]);
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int* csharp2cuda_temp_22 = &(left);
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int csharp2cuda_temp_23 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_22));
-#line 287 "GeometryModule.cs"
+#line 298 "GeometryModule.cs"
                                 int csharp2cuda_temp_24 = (source)[csharp2cuda_temp_23];
                                 (*(csharp2cuda_temp_21) = csharp2cuda_temp_24);
                             }
-#line 288 "GeometryModule.cs"
+#line 299 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((right) < (end))))
                                     break;
-#line 289 "GeometryModule.cs"
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int* csharp2cuda_temp_25 = &(position);
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int csharp2cuda_temp_26 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_25));
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int* csharp2cuda_temp_27 = &((target)[csharp2cuda_temp_26]);
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int* csharp2cuda_temp_28 = &(right);
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int csharp2cuda_temp_29 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_28));
-#line 289 "GeometryModule.cs"
+#line 300 "GeometryModule.cs"
                                 int csharp2cuda_temp_30 = (source)[csharp2cuda_temp_29];
                                 (*(csharp2cuda_temp_27) = csharp2cuda_temp_30);
                             }
                         }
-#line 274 "GeometryModule.cs"
+#line 285 "GeometryModule.cs"
                         int* csharp2cuda_temp_4 = &(start);
-#line 274 "GeometryModule.cs"
+#line 285 "GeometryModule.cs"
                         int csharp2cuda_temp_5 = *(csharp2cuda_temp_4);
                         (*(csharp2cuda_temp_4) = csharp2cuda_i32_add(csharp2cuda_temp_5, csharp2cuda_i32_add(width, width)));
                     }
                 }
-#line 291 "GeometryModule.cs"
+#line 302 "GeometryModule.cs"
                 int* sorted = target;
-#line 292 "GeometryModule.cs"
-#line 292 "GeometryModule.cs"
+#line 303 "GeometryModule.cs"
+#line 303 "GeometryModule.cs"
                 int** csharp2cuda_temp_31 = &(target);
                 (*(csharp2cuda_temp_31) = source);
-#line 293 "GeometryModule.cs"
-#line 293 "GeometryModule.cs"
+#line 304 "GeometryModule.cs"
+#line 304 "GeometryModule.cs"
                 int** csharp2cuda_temp_32 = &(source);
                 (*(csharp2cuda_temp_32) = sorted);
             }
-#line 272 "GeometryModule.cs"
+#line 283 "GeometryModule.cs"
             int* csharp2cuda_temp_2 = &(width);
-#line 272 "GeometryModule.cs"
+#line 283 "GeometryModule.cs"
             int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
             (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, width));
         }
     }
-#line 295 "GeometryModule.cs"
+#line 306 "GeometryModule.cs"
     if (((((void*)(source))) != (((void*)(order)))))
     {
-#line 296 "GeometryModule.cs"
+#line 307 "GeometryModule.cs"
         {
-#line 296 "GeometryModule.cs"
+#line 307 "GeometryModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 297 "GeometryModule.cs"
-#line 297 "GeometryModule.cs"
+#line 308 "GeometryModule.cs"
+#line 308 "GeometryModule.cs"
                 int* csharp2cuda_temp_34 = &((order)[index]);
-#line 297 "GeometryModule.cs"
+#line 308 "GeometryModule.cs"
                 int csharp2cuda_temp_35 = (source)[index];
                 (*(csharp2cuda_temp_34) = csharp2cuda_temp_35);
-#line 296 "GeometryModule.cs"
+#line 307 "GeometryModule.cs"
                 int* csharp2cuda_temp_33 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_33));
             }
@@ -4904,46 +4909,46 @@ __device__ bool mathblocks_geometry_not_left_turn(
     return ((cross) <= (0.0f));
 }
 
-#line 239 "GeometryModule.cs"
+#line 250 "GeometryModule.cs"
 __device__ bool mathblocks_geometry_point_less(
     const float* points,
     int left,
     int right)
-#line 244 "GeometryModule.cs"
+#line 255 "GeometryModule.cs"
 {
-#line 245 "GeometryModule.cs"
+#line 256 "GeometryModule.cs"
     float left_x = (points)[csharp2cuda_i32_mul(2, left)];
-#line 246 "GeometryModule.cs"
+#line 257 "GeometryModule.cs"
     float right_x = (points)[csharp2cuda_i32_mul(2, right)];
-#line 247 "GeometryModule.cs"
+#line 258 "GeometryModule.cs"
     if (((left_x) < (right_x)))
     {
-#line 248 "GeometryModule.cs"
+#line 259 "GeometryModule.cs"
         return true;
     }
-#line 249 "GeometryModule.cs"
+#line 260 "GeometryModule.cs"
     if (((right_x) < (left_x)))
     {
-#line 250 "GeometryModule.cs"
+#line 261 "GeometryModule.cs"
         return false;
     }
-#line 251 "GeometryModule.cs"
+#line 262 "GeometryModule.cs"
     float left_y = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, left), 1)];
-#line 252 "GeometryModule.cs"
+#line 263 "GeometryModule.cs"
     float right_y = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, right), 1)];
-#line 253 "GeometryModule.cs"
+#line 264 "GeometryModule.cs"
     if (((left_y) < (right_y)))
     {
-#line 254 "GeometryModule.cs"
+#line 265 "GeometryModule.cs"
         return true;
     }
-#line 255 "GeometryModule.cs"
+#line 266 "GeometryModule.cs"
     if (((right_y) < (left_y)))
     {
-#line 256 "GeometryModule.cs"
+#line 267 "GeometryModule.cs"
         return false;
     }
-#line 257 "GeometryModule.cs"
+#line 268 "GeometryModule.cs"
     return ((left) < (right));
 }
 
@@ -5017,215 +5022,215 @@ __device__ float mathblocks_geometry_point_to_segment(
     return mathblocks_geometry_distance_coordinates(point_x, point_y, __fadd_rn(start_x, __fmul_rn(projection, x)), __fadd_rn(start_y, __fmul_rn(projection, y)));
 }
 
-#line 379 "GeometryModule.cs"
+#line 390 "GeometryModule.cs"
 __device__ void mathblocks_geometry_sort_edges(MathBlockGeometryEdge* edges, MathBlockGeometryEdge* buffer, int count)
-#line 381 "GeometryModule.cs"
+#line 392 "GeometryModule.cs"
 {
-#line 382 "GeometryModule.cs"
+#line 393 "GeometryModule.cs"
     MathBlockGeometryEdge* source = edges;
-#line 383 "GeometryModule.cs"
+#line 394 "GeometryModule.cs"
     MathBlockGeometryEdge* target = buffer;
-#line 384 "GeometryModule.cs"
+#line 395 "GeometryModule.cs"
     {
-#line 384 "GeometryModule.cs"
+#line 395 "GeometryModule.cs"
         int width = 1;
         while (true)
         {
             if (!(((width) < (count))))
                 break;
-#line 385 "GeometryModule.cs"
+#line 396 "GeometryModule.cs"
             {
-#line 386 "GeometryModule.cs"
+#line 397 "GeometryModule.cs"
                 {
-#line 386 "GeometryModule.cs"
+#line 397 "GeometryModule.cs"
                     int start = 0;
                     while (true)
                     {
                         if (!(((start) < (count))))
                             break;
-#line 387 "GeometryModule.cs"
+#line 398 "GeometryModule.cs"
                         {
-#line 388 "GeometryModule.cs"
+#line 399 "GeometryModule.cs"
                             int csharp2cuda_temp_4;
-#line 388 "GeometryModule.cs"
+#line 399 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(start, width)) < (count)))
                             {
-#line 388 "GeometryModule.cs"
+#line 399 "GeometryModule.cs"
                                 csharp2cuda_temp_4 = csharp2cuda_i32_add(start, width);
                             }
                             else
                             {
-#line 388 "GeometryModule.cs"
+#line 399 "GeometryModule.cs"
                                 csharp2cuda_temp_4 = count;
                             }
-#line 388 "GeometryModule.cs"
+#line 399 "GeometryModule.cs"
                             int middle = csharp2cuda_temp_4;
-#line 389 "GeometryModule.cs"
+#line 400 "GeometryModule.cs"
                             int csharp2cuda_temp_5;
-#line 389 "GeometryModule.cs"
+#line 400 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(middle, width)) < (count)))
                             {
-#line 389 "GeometryModule.cs"
+#line 400 "GeometryModule.cs"
                                 csharp2cuda_temp_5 = csharp2cuda_i32_add(middle, width);
                             }
                             else
                             {
-#line 389 "GeometryModule.cs"
+#line 400 "GeometryModule.cs"
                                 csharp2cuda_temp_5 = count;
                             }
-#line 389 "GeometryModule.cs"
+#line 400 "GeometryModule.cs"
                             int end = csharp2cuda_temp_5;
-#line 390 "GeometryModule.cs"
+#line 401 "GeometryModule.cs"
                             int left = start;
-#line 391 "GeometryModule.cs"
+#line 402 "GeometryModule.cs"
                             int right = middle;
-#line 392 "GeometryModule.cs"
+#line 403 "GeometryModule.cs"
                             int position = start;
-#line 393 "GeometryModule.cs"
+#line 404 "GeometryModule.cs"
                             while (true)
                             {
-#line 393 "GeometryModule.cs"
+#line 404 "GeometryModule.cs"
                                 bool csharp2cuda_temp_6;
-#line 393 "GeometryModule.cs"
+#line 404 "GeometryModule.cs"
                                 if (((left) < (middle)))
                                 {
-#line 393 "GeometryModule.cs"
+#line 404 "GeometryModule.cs"
                                     csharp2cuda_temp_6 = ((right) < (end));
                                 }
                                 else
                                 {
-#line 393 "GeometryModule.cs"
+#line 404 "GeometryModule.cs"
                                     csharp2cuda_temp_6 = false;
                                 }
                                 if (!(csharp2cuda_temp_6))
                                     break;
-#line 394 "GeometryModule.cs"
+#line 405 "GeometryModule.cs"
                                 {
-#line 395 "GeometryModule.cs"
-#line 395 "GeometryModule.cs"
+#line 406 "GeometryModule.cs"
+#line 406 "GeometryModule.cs"
                                     MathBlockGeometryEdge* csharp2cuda_temp_7 = &((source)[right]);
-#line 395 "GeometryModule.cs"
+#line 406 "GeometryModule.cs"
                                     MathBlockGeometryEdge* csharp2cuda_temp_8 = &((source)[left]);
                                     if (mathblocks_geometry_edge_less(csharp2cuda_temp_7, csharp2cuda_temp_8))
                                     {
-#line 396 "GeometryModule.cs"
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         int* csharp2cuda_temp_9 = &(position);
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         int csharp2cuda_temp_10 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_9));
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         MathBlockGeometryEdge* csharp2cuda_temp_11 = &((target)[csharp2cuda_temp_10]);
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         int* csharp2cuda_temp_12 = &(right);
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         int csharp2cuda_temp_13 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_12));
-#line 396 "GeometryModule.cs"
+#line 407 "GeometryModule.cs"
                                         MathBlockGeometryEdge csharp2cuda_temp_14 = (source)[csharp2cuda_temp_13];
                                         (*(csharp2cuda_temp_11) = csharp2cuda_temp_14);
                                     }
                                     else
                                     {
-#line 398 "GeometryModule.cs"
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         int* csharp2cuda_temp_15 = &(position);
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         int csharp2cuda_temp_16 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_15));
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         MathBlockGeometryEdge* csharp2cuda_temp_17 = &((target)[csharp2cuda_temp_16]);
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         int* csharp2cuda_temp_18 = &(left);
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         int csharp2cuda_temp_19 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_18));
-#line 398 "GeometryModule.cs"
+#line 409 "GeometryModule.cs"
                                         MathBlockGeometryEdge csharp2cuda_temp_20 = (source)[csharp2cuda_temp_19];
                                         (*(csharp2cuda_temp_17) = csharp2cuda_temp_20);
                                     }
                                 }
                             }
-#line 400 "GeometryModule.cs"
+#line 411 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((left) < (middle))))
                                     break;
-#line 401 "GeometryModule.cs"
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 int* csharp2cuda_temp_21 = &(position);
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 int csharp2cuda_temp_22 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_21));
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 MathBlockGeometryEdge* csharp2cuda_temp_23 = &((target)[csharp2cuda_temp_22]);
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 int* csharp2cuda_temp_24 = &(left);
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 int csharp2cuda_temp_25 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_24));
-#line 401 "GeometryModule.cs"
+#line 412 "GeometryModule.cs"
                                 MathBlockGeometryEdge csharp2cuda_temp_26 = (source)[csharp2cuda_temp_25];
                                 (*(csharp2cuda_temp_23) = csharp2cuda_temp_26);
                             }
-#line 402 "GeometryModule.cs"
+#line 413 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((right) < (end))))
                                     break;
-#line 403 "GeometryModule.cs"
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 int* csharp2cuda_temp_27 = &(position);
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 int csharp2cuda_temp_28 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_27));
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 MathBlockGeometryEdge* csharp2cuda_temp_29 = &((target)[csharp2cuda_temp_28]);
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 int* csharp2cuda_temp_30 = &(right);
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 int csharp2cuda_temp_31 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_30));
-#line 403 "GeometryModule.cs"
+#line 414 "GeometryModule.cs"
                                 MathBlockGeometryEdge csharp2cuda_temp_32 = (source)[csharp2cuda_temp_31];
                                 (*(csharp2cuda_temp_29) = csharp2cuda_temp_32);
                             }
                         }
-#line 386 "GeometryModule.cs"
+#line 397 "GeometryModule.cs"
                         int* csharp2cuda_temp_2 = &(start);
-#line 386 "GeometryModule.cs"
+#line 397 "GeometryModule.cs"
                         int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
                         (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, csharp2cuda_i32_add(width, width)));
                     }
                 }
-#line 405 "GeometryModule.cs"
+#line 416 "GeometryModule.cs"
                 MathBlockGeometryEdge* sorted = target;
-#line 406 "GeometryModule.cs"
-#line 406 "GeometryModule.cs"
+#line 417 "GeometryModule.cs"
+#line 417 "GeometryModule.cs"
                 MathBlockGeometryEdge** csharp2cuda_temp_33 = &(target);
                 (*(csharp2cuda_temp_33) = source);
-#line 407 "GeometryModule.cs"
-#line 407 "GeometryModule.cs"
+#line 418 "GeometryModule.cs"
+#line 418 "GeometryModule.cs"
                 MathBlockGeometryEdge** csharp2cuda_temp_34 = &(source);
                 (*(csharp2cuda_temp_34) = sorted);
             }
-#line 384 "GeometryModule.cs"
+#line 395 "GeometryModule.cs"
             int* csharp2cuda_temp_0 = &(width);
-#line 384 "GeometryModule.cs"
+#line 395 "GeometryModule.cs"
             int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
             (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, width));
         }
     }
-#line 409 "GeometryModule.cs"
+#line 420 "GeometryModule.cs"
     if (((((void*)(source))) != (((void*)(edges)))))
     {
-#line 410 "GeometryModule.cs"
+#line 421 "GeometryModule.cs"
         {
-#line 410 "GeometryModule.cs"
+#line 421 "GeometryModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (count))))
                     break;
-#line 411 "GeometryModule.cs"
-#line 411 "GeometryModule.cs"
+#line 422 "GeometryModule.cs"
+#line 422 "GeometryModule.cs"
                 MathBlockGeometryEdge* csharp2cuda_temp_36 = &((edges)[index]);
-#line 411 "GeometryModule.cs"
+#line 422 "GeometryModule.cs"
                 MathBlockGeometryEdge csharp2cuda_temp_37 = (source)[index];
                 (*(csharp2cuda_temp_36) = csharp2cuda_temp_37);
-#line 410 "GeometryModule.cs"
+#line 421 "GeometryModule.cs"
                 int* csharp2cuda_temp_35 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_35));
             }
@@ -5233,269 +5238,269 @@ __device__ void mathblocks_geometry_sort_edges(MathBlockGeometryEdge* edges, Mat
     }
 }
 
-#line 303 "GeometryModule.cs"
+#line 314 "GeometryModule.cs"
 __device__ void mathblocks_geometry_sort_points(float* points, float* buffer, int count)
-#line 305 "GeometryModule.cs"
+#line 316 "GeometryModule.cs"
 {
-#line 306 "GeometryModule.cs"
+#line 317 "GeometryModule.cs"
     float* source = points;
-#line 307 "GeometryModule.cs"
+#line 318 "GeometryModule.cs"
     float* target = buffer;
-#line 308 "GeometryModule.cs"
+#line 319 "GeometryModule.cs"
     {
-#line 308 "GeometryModule.cs"
+#line 319 "GeometryModule.cs"
         int width = 1;
         while (true)
         {
             if (!(((width) < (count))))
                 break;
-#line 309 "GeometryModule.cs"
+#line 320 "GeometryModule.cs"
             {
-#line 310 "GeometryModule.cs"
+#line 321 "GeometryModule.cs"
                 {
-#line 310 "GeometryModule.cs"
+#line 321 "GeometryModule.cs"
                     int start = 0;
                     while (true)
                     {
                         if (!(((start) < (count))))
                             break;
-#line 311 "GeometryModule.cs"
+#line 322 "GeometryModule.cs"
                         {
-#line 312 "GeometryModule.cs"
+#line 323 "GeometryModule.cs"
                             int csharp2cuda_temp_4;
-#line 312 "GeometryModule.cs"
+#line 323 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(start, width)) < (count)))
                             {
-#line 312 "GeometryModule.cs"
+#line 323 "GeometryModule.cs"
                                 csharp2cuda_temp_4 = csharp2cuda_i32_add(start, width);
                             }
                             else
                             {
-#line 312 "GeometryModule.cs"
+#line 323 "GeometryModule.cs"
                                 csharp2cuda_temp_4 = count;
                             }
-#line 312 "GeometryModule.cs"
+#line 323 "GeometryModule.cs"
                             int middle = csharp2cuda_temp_4;
-#line 313 "GeometryModule.cs"
+#line 324 "GeometryModule.cs"
                             int csharp2cuda_temp_5;
-#line 313 "GeometryModule.cs"
+#line 324 "GeometryModule.cs"
                             if (((csharp2cuda_i32_add(middle, width)) < (count)))
                             {
-#line 313 "GeometryModule.cs"
+#line 324 "GeometryModule.cs"
                                 csharp2cuda_temp_5 = csharp2cuda_i32_add(middle, width);
                             }
                             else
                             {
-#line 313 "GeometryModule.cs"
+#line 324 "GeometryModule.cs"
                                 csharp2cuda_temp_5 = count;
                             }
-#line 313 "GeometryModule.cs"
+#line 324 "GeometryModule.cs"
                             int end = csharp2cuda_temp_5;
-#line 314 "GeometryModule.cs"
+#line 325 "GeometryModule.cs"
                             int left = start;
-#line 315 "GeometryModule.cs"
+#line 326 "GeometryModule.cs"
                             int right = middle;
-#line 316 "GeometryModule.cs"
+#line 327 "GeometryModule.cs"
                             int position = start;
-#line 317 "GeometryModule.cs"
+#line 328 "GeometryModule.cs"
                             while (true)
                             {
-#line 317 "GeometryModule.cs"
+#line 328 "GeometryModule.cs"
                                 bool csharp2cuda_temp_6;
-#line 317 "GeometryModule.cs"
+#line 328 "GeometryModule.cs"
                                 if (((left) < (middle)))
                                 {
-#line 317 "GeometryModule.cs"
+#line 328 "GeometryModule.cs"
                                     csharp2cuda_temp_6 = ((right) < (end));
                                 }
                                 else
                                 {
-#line 317 "GeometryModule.cs"
+#line 328 "GeometryModule.cs"
                                     csharp2cuda_temp_6 = false;
                                 }
                                 if (!(csharp2cuda_temp_6))
                                     break;
-#line 318 "GeometryModule.cs"
+#line 329 "GeometryModule.cs"
                                 {
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                     float csharp2cuda_temp_7 = (source)[csharp2cuda_i32_mul(2, right)];
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                     float csharp2cuda_temp_8 = (source)[csharp2cuda_i32_mul(2, left)];
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                     bool csharp2cuda_temp_9;
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                     if (!(((csharp2cuda_temp_7) < (csharp2cuda_temp_8))))
                                     {
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                         float csharp2cuda_temp_10 = (source)[csharp2cuda_i32_mul(2, right)];
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                         float csharp2cuda_temp_11 = (source)[csharp2cuda_i32_mul(2, left)];
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                         bool csharp2cuda_temp_12;
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                         if (((csharp2cuda_temp_10) == (csharp2cuda_temp_11)))
                                         {
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                             float csharp2cuda_temp_13 = (source)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, right), 1)];
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                             float csharp2cuda_temp_14 = (source)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, left), 1)];
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                             csharp2cuda_temp_12 = ((csharp2cuda_temp_13) < (csharp2cuda_temp_14));
                                         }
                                         else
                                         {
-#line 320 "GeometryModule.cs"
+#line 331 "GeometryModule.cs"
                                             csharp2cuda_temp_12 = false;
                                         }
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                         csharp2cuda_temp_9 = csharp2cuda_temp_12;
                                     }
                                     else
                                     {
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                         csharp2cuda_temp_9 = true;
                                     }
-#line 319 "GeometryModule.cs"
+#line 330 "GeometryModule.cs"
                                     bool take_right = csharp2cuda_temp_9;
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                     int csharp2cuda_temp_15;
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                     if (take_right)
                                     {
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                         int* csharp2cuda_temp_16 = &(right);
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                         csharp2cuda_temp_15 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_16));
                                     }
                                     else
                                     {
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                         int* csharp2cuda_temp_17 = &(left);
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                         csharp2cuda_temp_15 = csharp2cuda_i32_post_increment(*(csharp2cuda_temp_17));
                                     }
-#line 321 "GeometryModule.cs"
+#line 332 "GeometryModule.cs"
                                     int from = csharp2cuda_temp_15;
-#line 322 "GeometryModule.cs"
-#line 322 "GeometryModule.cs"
+#line 333 "GeometryModule.cs"
+#line 333 "GeometryModule.cs"
                                     float* csharp2cuda_temp_18 = &((target)[csharp2cuda_i32_mul(2, position)]);
-#line 322 "GeometryModule.cs"
+#line 333 "GeometryModule.cs"
                                     float csharp2cuda_temp_19 = (source)[csharp2cuda_i32_mul(2, from)];
                                     (*(csharp2cuda_temp_18) = csharp2cuda_temp_19);
-#line 323 "GeometryModule.cs"
-#line 323 "GeometryModule.cs"
+#line 334 "GeometryModule.cs"
+#line 334 "GeometryModule.cs"
                                     float* csharp2cuda_temp_20 = &((target)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, position), 1)]);
-#line 323 "GeometryModule.cs"
+#line 334 "GeometryModule.cs"
                                     float csharp2cuda_temp_21 = (source)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, from), 1)];
                                     (*(csharp2cuda_temp_20) = csharp2cuda_temp_21);
-#line 324 "GeometryModule.cs"
-#line 324 "GeometryModule.cs"
+#line 335 "GeometryModule.cs"
+#line 335 "GeometryModule.cs"
                                     int* csharp2cuda_temp_22 = &(position);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_22));
                                 }
                             }
-#line 326 "GeometryModule.cs"
+#line 337 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((left) < (middle))))
                                     break;
-#line 327 "GeometryModule.cs"
+#line 338 "GeometryModule.cs"
                                 {
-#line 328 "GeometryModule.cs"
-#line 328 "GeometryModule.cs"
+#line 339 "GeometryModule.cs"
+#line 339 "GeometryModule.cs"
                                     float* csharp2cuda_temp_23 = &((target)[csharp2cuda_i32_mul(2, position)]);
-#line 328 "GeometryModule.cs"
+#line 339 "GeometryModule.cs"
                                     float csharp2cuda_temp_24 = (source)[csharp2cuda_i32_mul(2, left)];
                                     (*(csharp2cuda_temp_23) = csharp2cuda_temp_24);
-#line 329 "GeometryModule.cs"
-#line 329 "GeometryModule.cs"
+#line 340 "GeometryModule.cs"
+#line 340 "GeometryModule.cs"
                                     float* csharp2cuda_temp_25 = &((target)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, position), 1)]);
-#line 329 "GeometryModule.cs"
+#line 340 "GeometryModule.cs"
                                     float csharp2cuda_temp_26 = (source)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, left), 1)];
                                     (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
-#line 330 "GeometryModule.cs"
-#line 330 "GeometryModule.cs"
+#line 341 "GeometryModule.cs"
+#line 341 "GeometryModule.cs"
                                     int* csharp2cuda_temp_27 = &(position);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_27));
-#line 331 "GeometryModule.cs"
-#line 331 "GeometryModule.cs"
+#line 342 "GeometryModule.cs"
+#line 342 "GeometryModule.cs"
                                     int* csharp2cuda_temp_28 = &(left);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_28));
                                 }
                             }
-#line 333 "GeometryModule.cs"
+#line 344 "GeometryModule.cs"
                             while (true)
                             {
                                 if (!(((right) < (end))))
                                     break;
-#line 334 "GeometryModule.cs"
+#line 345 "GeometryModule.cs"
                                 {
-#line 335 "GeometryModule.cs"
-#line 335 "GeometryModule.cs"
+#line 346 "GeometryModule.cs"
+#line 346 "GeometryModule.cs"
                                     float* csharp2cuda_temp_29 = &((target)[csharp2cuda_i32_mul(2, position)]);
-#line 335 "GeometryModule.cs"
+#line 346 "GeometryModule.cs"
                                     float csharp2cuda_temp_30 = (source)[csharp2cuda_i32_mul(2, right)];
                                     (*(csharp2cuda_temp_29) = csharp2cuda_temp_30);
-#line 336 "GeometryModule.cs"
-#line 336 "GeometryModule.cs"
+#line 347 "GeometryModule.cs"
+#line 347 "GeometryModule.cs"
                                     float* csharp2cuda_temp_31 = &((target)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, position), 1)]);
-#line 336 "GeometryModule.cs"
+#line 347 "GeometryModule.cs"
                                     float csharp2cuda_temp_32 = (source)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, right), 1)];
                                     (*(csharp2cuda_temp_31) = csharp2cuda_temp_32);
-#line 337 "GeometryModule.cs"
-#line 337 "GeometryModule.cs"
+#line 348 "GeometryModule.cs"
+#line 348 "GeometryModule.cs"
                                     int* csharp2cuda_temp_33 = &(position);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_33));
-#line 338 "GeometryModule.cs"
-#line 338 "GeometryModule.cs"
+#line 349 "GeometryModule.cs"
+#line 349 "GeometryModule.cs"
                                     int* csharp2cuda_temp_34 = &(right);
                                     csharp2cuda_i32_post_increment(*(csharp2cuda_temp_34));
                                 }
                             }
                         }
-#line 310 "GeometryModule.cs"
+#line 321 "GeometryModule.cs"
                         int* csharp2cuda_temp_2 = &(start);
-#line 310 "GeometryModule.cs"
+#line 321 "GeometryModule.cs"
                         int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
                         (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, csharp2cuda_i32_add(width, width)));
                     }
                 }
-#line 341 "GeometryModule.cs"
+#line 352 "GeometryModule.cs"
                 float* sorted = target;
-#line 342 "GeometryModule.cs"
-#line 342 "GeometryModule.cs"
+#line 353 "GeometryModule.cs"
+#line 353 "GeometryModule.cs"
                 float** csharp2cuda_temp_35 = &(target);
                 (*(csharp2cuda_temp_35) = source);
-#line 343 "GeometryModule.cs"
-#line 343 "GeometryModule.cs"
+#line 354 "GeometryModule.cs"
+#line 354 "GeometryModule.cs"
                 float** csharp2cuda_temp_36 = &(source);
                 (*(csharp2cuda_temp_36) = sorted);
             }
-#line 308 "GeometryModule.cs"
+#line 319 "GeometryModule.cs"
             int* csharp2cuda_temp_0 = &(width);
-#line 308 "GeometryModule.cs"
+#line 319 "GeometryModule.cs"
             int csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
             (*(csharp2cuda_temp_0) = csharp2cuda_i32_add(csharp2cuda_temp_1, width));
         }
     }
-#line 345 "GeometryModule.cs"
+#line 356 "GeometryModule.cs"
     if (((((void*)(source))) != (((void*)(points)))))
     {
-#line 346 "GeometryModule.cs"
+#line 357 "GeometryModule.cs"
         {
-#line 346 "GeometryModule.cs"
+#line 357 "GeometryModule.cs"
             int index = 0;
             while (true)
             {
                 if (!(((index) < (csharp2cuda_i32_mul(2, count)))))
                     break;
-#line 347 "GeometryModule.cs"
-#line 347 "GeometryModule.cs"
+#line 358 "GeometryModule.cs"
+#line 358 "GeometryModule.cs"
                 float* csharp2cuda_temp_38 = &((points)[index]);
-#line 347 "GeometryModule.cs"
+#line 358 "GeometryModule.cs"
                 float csharp2cuda_temp_39 = (source)[index];
                 (*(csharp2cuda_temp_38) = csharp2cuda_temp_39);
-#line 346 "GeometryModule.cs"
+#line 357 "GeometryModule.cs"
                 int* csharp2cuda_temp_37 = &(index);
                 csharp2cuda_i32_post_increment(*(csharp2cuda_temp_37));
             }
@@ -5511,72 +5516,179 @@ __device__ bool mathblocks_geometry_try_circumcircle(
     int third,
     float* center_x,
     float* center_y,
-    float* radius_square)
-#line 207 "GeometryModule.cs"
-{
+    float* radius_square,
+    float* scale)
 #line 208 "GeometryModule.cs"
-    float first_x = (points)[csharp2cuda_i32_mul(2, first)];
-#line 209 "GeometryModule.cs"
-    float first_y = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, first), 1)];
+{
 #line 210 "GeometryModule.cs"
-    float second_x = (points)[csharp2cuda_i32_mul(2, second)];
+    float largest = 0.0f;
 #line 211 "GeometryModule.cs"
-    float second_y = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, second), 1)];
-#line 212 "GeometryModule.cs"
-    float third_x = (points)[csharp2cuda_i32_mul(2, third)];
-#line 213 "GeometryModule.cs"
-    float third_y = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, third), 1)];
-#line 214 "GeometryModule.cs"
-    float denominator = __fmul_rn(2.0f, __fadd_rn(__fadd_rn(__fmul_rn(first_x, __fsub_rn(second_y, third_y)), __fmul_rn(second_x, __fsub_rn(third_y, first_y))), __fmul_rn(third_x, __fsub_rn(first_y, second_y))));
-#line 217 "GeometryModule.cs"
-    if (((denominator) == (0.0f)))
-#line 218 "GeometryModule.cs"
     {
+#line 211 "GeometryModule.cs"
+        int point = 0;
+        while (true)
+        {
+            if (!(((point) < (3))))
+                break;
+#line 212 "GeometryModule.cs"
+            {
+#line 213 "GeometryModule.cs"
+                int csharp2cuda_temp_1;
+#line 213 "GeometryModule.cs"
+                if (((point) == (0)))
+                {
+#line 213 "GeometryModule.cs"
+                    csharp2cuda_temp_1 = first;
+                }
+                else
+                {
+#line 213 "GeometryModule.cs"
+                    int csharp2cuda_temp_2;
+#line 213 "GeometryModule.cs"
+                    if (((point) == (1)))
+                    {
+#line 213 "GeometryModule.cs"
+                        csharp2cuda_temp_2 = second;
+                    }
+                    else
+                    {
+#line 213 "GeometryModule.cs"
+                        csharp2cuda_temp_2 = third;
+                    }
+#line 213 "GeometryModule.cs"
+                    csharp2cuda_temp_1 = csharp2cuda_temp_2;
+                }
+#line 213 "GeometryModule.cs"
+                int vertex = csharp2cuda_temp_1;
+#line 214 "GeometryModule.cs"
+#line 214 "GeometryModule.cs"
+                float* csharp2cuda_temp_3 = &(largest);
+#line 214 "GeometryModule.cs"
+                float csharp2cuda_temp_4 = (points)[csharp2cuda_i32_mul(2, vertex)];
+#line 214 "GeometryModule.cs"
+                float csharp2cuda_temp_5;
+#line 214 "GeometryModule.cs"
+                if (((fabsf(csharp2cuda_temp_4)) > (largest)))
+                {
+#line 214 "GeometryModule.cs"
+                    float csharp2cuda_temp_6 = (points)[csharp2cuda_i32_mul(2, vertex)];
+#line 214 "GeometryModule.cs"
+                    csharp2cuda_temp_5 = fabsf(csharp2cuda_temp_6);
+                }
+                else
+                {
+#line 214 "GeometryModule.cs"
+                    csharp2cuda_temp_5 = largest;
+                }
+                (*(csharp2cuda_temp_3) = csharp2cuda_temp_5);
+#line 215 "GeometryModule.cs"
+#line 215 "GeometryModule.cs"
+                float* csharp2cuda_temp_7 = &(largest);
+#line 215 "GeometryModule.cs"
+                float csharp2cuda_temp_8 = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, vertex), 1)];
+#line 215 "GeometryModule.cs"
+                float csharp2cuda_temp_9;
+#line 215 "GeometryModule.cs"
+                if (((fabsf(csharp2cuda_temp_8)) > (largest)))
+                {
+#line 215 "GeometryModule.cs"
+                    float csharp2cuda_temp_10 = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, vertex), 1)];
+#line 215 "GeometryModule.cs"
+                    csharp2cuda_temp_9 = fabsf(csharp2cuda_temp_10);
+                }
+                else
+                {
+#line 215 "GeometryModule.cs"
+                    csharp2cuda_temp_9 = largest;
+                }
+                (*(csharp2cuda_temp_7) = csharp2cuda_temp_9);
+            }
+#line 211 "GeometryModule.cs"
+            int* csharp2cuda_temp_0 = &(point);
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+        }
+    }
+#line 217 "GeometryModule.cs"
+    float factor = mathblocks_square_scale(largest, 16);
+#line 218 "GeometryModule.cs"
+#line 218 "GeometryModule.cs"
+    float* csharp2cuda_temp_11 = scale;
+    (*(csharp2cuda_temp_11) = factor);
 #line 219 "GeometryModule.cs"
+    float csharp2cuda_temp_12 = (points)[csharp2cuda_i32_mul(2, first)];
 #line 219 "GeometryModule.cs"
-        float* csharp2cuda_temp_0 = center_x;
-        (*(csharp2cuda_temp_0) = 0.0f);
+    float first_x = __fmul_rn(csharp2cuda_temp_12, factor);
 #line 220 "GeometryModule.cs"
+    float csharp2cuda_temp_13 = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, first), 1)];
 #line 220 "GeometryModule.cs"
-        float* csharp2cuda_temp_1 = center_y;
-        (*(csharp2cuda_temp_1) = 0.0f);
+    float first_y = __fmul_rn(csharp2cuda_temp_13, factor);
 #line 221 "GeometryModule.cs"
+    float csharp2cuda_temp_14 = (points)[csharp2cuda_i32_mul(2, second)];
 #line 221 "GeometryModule.cs"
-        float* csharp2cuda_temp_2 = radius_square;
-        (*(csharp2cuda_temp_2) = 0.0f);
+    float second_x = __fmul_rn(csharp2cuda_temp_14, factor);
 #line 222 "GeometryModule.cs"
+    float csharp2cuda_temp_15 = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, second), 1)];
+#line 222 "GeometryModule.cs"
+    float second_y = __fmul_rn(csharp2cuda_temp_15, factor);
+#line 223 "GeometryModule.cs"
+    float csharp2cuda_temp_16 = (points)[csharp2cuda_i32_mul(2, third)];
+#line 223 "GeometryModule.cs"
+    float third_x = __fmul_rn(csharp2cuda_temp_16, factor);
+#line 224 "GeometryModule.cs"
+    float csharp2cuda_temp_17 = (points)[csharp2cuda_i32_add(csharp2cuda_i32_mul(2, third), 1)];
+#line 224 "GeometryModule.cs"
+    float third_y = __fmul_rn(csharp2cuda_temp_17, factor);
+#line 225 "GeometryModule.cs"
+    float denominator = __fmul_rn(2.0f, __fadd_rn(__fadd_rn(__fmul_rn(first_x, __fsub_rn(second_y, third_y)), __fmul_rn(second_x, __fsub_rn(third_y, first_y))), __fmul_rn(third_x, __fsub_rn(first_y, second_y))));
+#line 228 "GeometryModule.cs"
+    if (((denominator) == (0.0f)))
+#line 229 "GeometryModule.cs"
+    {
+#line 230 "GeometryModule.cs"
+#line 230 "GeometryModule.cs"
+        float* csharp2cuda_temp_18 = center_x;
+        (*(csharp2cuda_temp_18) = 0.0f);
+#line 231 "GeometryModule.cs"
+#line 231 "GeometryModule.cs"
+        float* csharp2cuda_temp_19 = center_y;
+        (*(csharp2cuda_temp_19) = 0.0f);
+#line 232 "GeometryModule.cs"
+#line 232 "GeometryModule.cs"
+        float* csharp2cuda_temp_20 = radius_square;
+        (*(csharp2cuda_temp_20) = 0.0f);
+#line 233 "GeometryModule.cs"
         return false;
     }
-#line 224 "GeometryModule.cs"
+#line 235 "GeometryModule.cs"
     float first_square = __fadd_rn(__fmul_rn(first_x, first_x), __fmul_rn(first_y, first_y));
-#line 225 "GeometryModule.cs"
-    float second_square = __fadd_rn(__fmul_rn(second_x, second_x), __fmul_rn(second_y, second_y));
-#line 226 "GeometryModule.cs"
-    float third_square = __fadd_rn(__fmul_rn(third_x, third_x), __fmul_rn(third_y, third_y));
-#line 227 "GeometryModule.cs"
-#line 227 "GeometryModule.cs"
-    float* csharp2cuda_temp_3 = center_x;
-#line 227 "GeometryModule.cs"
-    float csharp2cuda_temp_4 = __fdiv_rn(__fadd_rn(__fadd_rn(__fmul_rn(first_square, __fsub_rn(second_y, third_y)), __fmul_rn(second_square, __fsub_rn(third_y, first_y))), __fmul_rn(third_square, __fsub_rn(first_y, second_y))), denominator);
-    (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
-#line 230 "GeometryModule.cs"
-#line 230 "GeometryModule.cs"
-    float* csharp2cuda_temp_5 = center_y;
-#line 230 "GeometryModule.cs"
-    float csharp2cuda_temp_6 = __fdiv_rn(__fadd_rn(__fadd_rn(__fmul_rn(first_square, __fsub_rn(third_x, second_x)), __fmul_rn(second_square, __fsub_rn(first_x, third_x))), __fmul_rn(third_square, __fsub_rn(second_x, first_x))), denominator);
-    (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-#line 233 "GeometryModule.cs"
-    float csharp2cuda_temp_7 = *(center_x);
-#line 233 "GeometryModule.cs"
-    float x = __fsub_rn(first_x, csharp2cuda_temp_7);
-#line 234 "GeometryModule.cs"
-    float csharp2cuda_temp_8 = *(center_y);
-#line 234 "GeometryModule.cs"
-    float y = __fsub_rn(first_y, csharp2cuda_temp_8);
-#line 235 "GeometryModule.cs"
-#line 235 "GeometryModule.cs"
-    float* csharp2cuda_temp_9 = radius_square;
-    (*(csharp2cuda_temp_9) = __fadd_rn(__fmul_rn(x, x), __fmul_rn(y, y)));
 #line 236 "GeometryModule.cs"
+    float second_square = __fadd_rn(__fmul_rn(second_x, second_x), __fmul_rn(second_y, second_y));
+#line 237 "GeometryModule.cs"
+    float third_square = __fadd_rn(__fmul_rn(third_x, third_x), __fmul_rn(third_y, third_y));
+#line 238 "GeometryModule.cs"
+#line 238 "GeometryModule.cs"
+    float* csharp2cuda_temp_21 = center_x;
+#line 238 "GeometryModule.cs"
+    float csharp2cuda_temp_22 = __fdiv_rn(__fadd_rn(__fadd_rn(__fmul_rn(first_square, __fsub_rn(second_y, third_y)), __fmul_rn(second_square, __fsub_rn(third_y, first_y))), __fmul_rn(third_square, __fsub_rn(first_y, second_y))), denominator);
+    (*(csharp2cuda_temp_21) = csharp2cuda_temp_22);
+#line 241 "GeometryModule.cs"
+#line 241 "GeometryModule.cs"
+    float* csharp2cuda_temp_23 = center_y;
+#line 241 "GeometryModule.cs"
+    float csharp2cuda_temp_24 = __fdiv_rn(__fadd_rn(__fadd_rn(__fmul_rn(first_square, __fsub_rn(third_x, second_x)), __fmul_rn(second_square, __fsub_rn(first_x, third_x))), __fmul_rn(third_square, __fsub_rn(second_x, first_x))), denominator);
+    (*(csharp2cuda_temp_23) = csharp2cuda_temp_24);
+#line 244 "GeometryModule.cs"
+    float csharp2cuda_temp_25 = *(center_x);
+#line 244 "GeometryModule.cs"
+    float x = __fsub_rn(first_x, csharp2cuda_temp_25);
+#line 245 "GeometryModule.cs"
+    float csharp2cuda_temp_26 = *(center_y);
+#line 245 "GeometryModule.cs"
+    float y = __fsub_rn(first_y, csharp2cuda_temp_26);
+#line 246 "GeometryModule.cs"
+#line 246 "GeometryModule.cs"
+    float* csharp2cuda_temp_27 = radius_square;
+    (*(csharp2cuda_temp_27) = __fadd_rn(__fmul_rn(x, x), __fmul_rn(y, y)));
+#line 247 "GeometryModule.cs"
     return true;
 }

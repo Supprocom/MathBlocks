@@ -655,41 +655,149 @@ struct MathBlockSlot
     int capacity;
 };
 
-#line 497 "ScalarModule.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(float r, float low, float square, float squareError, float* resultLow);
+
+#line 470 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Cosine_c5e35ae3ed59afa2(float value);
+
+#line 66 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(float aHigh, float aLow, float bHigh, float bLow, float* low);
+
+#line 97 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialMinusOne_eff4a20649dae314(float x, float* low);
+
+#line 87 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a(float x, float xLow, float* low, int* exponent);
+
+#line 23 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(int bits);
+
+#line 209 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicCosine_64b7a088567939cd(float value);
+
+#line 182 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicSine_29e7e10b7c9b8e83(float value);
+
+#line 166 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicTangent_beeed1c02351084f(float value);
+
+#line 34 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+
+#line 497 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(float value, int exponent);
+
+#line 272 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosineRadicand_6ce83057ec77fd23(float value);
+
+#line 279 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosine_cc7f798d72372c2b(float value, float root);
+
+#line 230 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSineRadicand_43288584cb4ba12d(float value);
+
+#line 238 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSine_de4b288a26bb9141(float value, float root);
+
+#line 308 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicTangent_3c9f4ed983044555(float value);
+
+#line 326 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogOnePlus_2acd741090c1605f(float value);
+
+#line 147 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmForPower_7ca0ccfc0c48d9e4(float x, float* low);
+
+#line 112 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmStep_5ac4304d569fcc6e(float n, float nLow, float d, float dLow, float* qLow, int* exponent);
+
+#line 134 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(float n, float nLow, float d, float dLow, float* low);
+
+#line 357 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logistic_79c723f67f71c663(float value);
+
+#line 340 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logit_c8da52c71de65d94(float probability);
+
+#line 27 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(float value);
+
+#line 36 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(int exponent);
+
+#line 516 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Power_053eb89714fe5c46(float value, float exponent);
+
+#line 57 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(float a, float b, float product);
+
+#line 32 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+
+#line 402 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ReduceByQuarterTurns_b6201be8c1e18776(float magnitude, float* low, int* quadrant);
+
+#line 75 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Reduce_73d3a9c4688253c7(float x, float xLow, float* low, int* exponent);
+
+#line 39 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(float value, int exponent);
+
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(float value, float signSource);
+
+#line 428 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineKernel_35dff79457cbed6d(float r, float low, float square, float* resultLow);
+
+#line 445 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineOrCosine_037f943e3f9ccaa2(float value, int turn);
+
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sine_78bc8724e7c2d3b8(float value);
+
+#line 378 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Softplus_6ef2a61b6ea961c5(float value);
+
+#line 48 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(float a, float b, float* error);
+
+#line 472 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Tangent_b85c82927a41bb82(float value);
+
+#line 25 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(float value);
+
+#line 349 "ScalarModule.cs"
 __device__ float mathblocks_arc_cosine(float value);
 
-#line 734 "ScalarModule.cs"
+#line 521 "ScalarModule.cs"
 __device__ float mathblocks_arc_sine(float value);
 
-#line 447 "ScalarModule.cs"
+#line 299 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent(float value);
 
-#line 479 "ScalarModule.cs"
+#line 331 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent_2(float y, float x);
 
-#line 269 "ScalarModule.cs"
+#line 263 "ScalarModule.cs"
 __device__ float mathblocks_binary_logarithm(float value);
 
-#line 412 "ScalarModule.cs"
+#line 296 "ScalarModule.cs"
 __device__ float mathblocks_cosine(float value);
 
-#line 315 "ScalarModule.cs"
+#line 278 "ScalarModule.cs"
 __device__ float mathblocks_cube_root(float value);
 
-#line 318 "ScalarModule.cs"
+#line 281 "ScalarModule.cs"
 __device__ float mathblocks_cube_root_steps(float value, int newton_steps);
 
-#line 518 "ScalarModule.cs"
+#line 359 "ScalarModule.cs"
 __device__ float mathblocks_error_function(float value);
 
 #line 147 "ScalarModule.cs"
 __device__ float mathblocks_exponential(float value);
-
-#line 280 "ScalarModule.cs"
-__device__ float mathblocks_integer_power(float value, long long exponent);
-
-#line 507 "ScalarModule.cs"
-__device__ float mathblocks_inverse_hyperbolic_sine(float value);
 
 #line 176 "ScalarModule.cs"
 __device__ int mathblocks_leading_zeros(unsigned int value);
@@ -706,408 +814,2462 @@ __device__ float mathblocks_natural_logarithm(float value);
 #line 46 "ScalarModule.cs"
 __device__ float mathblocks_positive_infinity();
 
-#line 302 "ScalarModule.cs"
+#line 274 "ScalarModule.cs"
 __device__ float mathblocks_power(float value, float exponent);
-
-#line 339 "ScalarModule.cs"
-__device__ int mathblocks_quarter_turns(float x);
 
 #line 52 "ScalarModule.cs"
 __device__ float mathblocks_quiet_nan();
 
-#line 350 "ScalarModule.cs"
-__device__ float mathblocks_reduce_by_quarter_turns(float x, int count);
-
-#line 663 "ScalarModule.cs"
+#line 450 "ScalarModule.cs"
 __device__ void mathblocks_scalar_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output);
 
-#line 541 "ScalarModule.cs"
+#line 382 "ScalarModule.cs"
 __device__ bool mathblocks_scalar_value(int opcode, float a, float b, float c, float* value);
 
 #line 72 "ScalarModule.cs"
 __device__ float mathblocks_scale_binary(float value, int exponent);
 
-#line 369 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
 __device__ float mathblocks_sine(float value);
 
 #line 58 "ScalarModule.cs"
 __device__ float mathblocks_square_root(float value);
 
-#line 331 "ScalarModule.cs"
-__device__ float mathblocks_trigonometric_argument_limit();
-
-#line 497 "ScalarModule.cs"
-__device__ float mathblocks_arc_cosine(float value)
-#line 499 "ScalarModule.cs"
+#line 435 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(float r, float low, float square, float squareError, float* resultLow)
+#line 436 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 {
-#line 500 "ScalarModule.cs"
-#line 500 "ScalarModule.cs"
-    bool csharp2cuda_temp_0;
-#line 500 "ScalarModule.cs"
-    if (!(((value) < ((-(1.0f))))))
+#line 437 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float half = __fmul_rn(0.5f, square);
+#line 438 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float leading = __fsub_rn(1.0f, half);
+#line 439 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float series = __fadd_rn(0.041666668f, __fmul_rn(square, __fadd_rn((-(0.0013888889f)), __fmul_rn(square, __fadd_rn(2.4801588E-05f, __fmul_rn(square, __fadd_rn((-(2.755732E-07f)), __fmul_rn(square, 2.0876758E-09f))))))));
+#line 440 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float correction = __fadd_rn(__fsub_rn(__fsub_rn(1.0f, leading), half), __fsub_rn(__fmul_rn(__fmul_rn(square, square), series), __fadd_rn(__fmul_rn(r, low), __fmul_rn(0.5f, squareError))));
+#line 441 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 441 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = resultLow;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(leading, correction, csharp2cuda_temp_0);
+}
+
+#line 470 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Cosine_c5e35ae3ed59afa2(float value)
+#line 470 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 470 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineOrCosine_037f943e3f9ccaa2(value, 1);
+}
+
+#line 66 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(float aHigh, float aLow, float bHigh, float bLow, float* low)
+#line 67 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 68 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float quotient = __fdiv_rn(aHigh, bHigh);
+#line 69 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float product = __fmul_rn(quotient, bHigh);
+#line 70 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 70 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = low;
+#line 70 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(quotient, bHigh, product);
+#line 70 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_2 = __fdiv_rn(__fsub_rn(__fadd_rn(__fsub_rn(__fsub_rn(aHigh, product), csharp2cuda_temp_1), aLow), __fmul_rn(quotient, bLow)), bHigh);
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_2);
+#line 71 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return quotient;
+}
+
+#line 97 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialMinusOne_eff4a20649dae314(float x, float* low)
+#line 98 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 99 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rLow;
+#line 100 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 101 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(rLow);
+#line 101 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = &(exponent);
+#line 101 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Reduce_73d3a9c4688253c7(x, 0.0f, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 102 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float scale = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(exponent);
+#line 103 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float offsetError;
+#line 104 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(offsetError);
+#line 104 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float offset = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(scale, (-(1.0f)), csharp2cuda_temp_2);
+#line 105 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 106 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(error);
+#line 106 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(offset, __fmul_rn(scale, r), csharp2cuda_temp_3);
+#line 107 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 107 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_4 = low;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(high, __fadd_rn(error, __fadd_rn(offsetError, __fmul_rn(scale, rLow))), csharp2cuda_temp_4);
+}
+
+#line 87 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a(float x, float xLow, float* low, int* exponent)
+#line 88 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 89 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rLow;
+#line 90 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(rLow);
+#line 90 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = exponent;
+#line 90 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Reduce_73d3a9c4688253c7(x, xLow, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 91 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 92 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(error);
+#line 92 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, r, csharp2cuda_temp_2);
+#line 93 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 93 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = low;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(high, __fadd_rn(error, rLow), csharp2cuda_temp_3);
+}
+
+#line 23 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(int bits)
+#line 23 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 23 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __int_as_float(bits);
+}
+
+#line 209 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicCosine_64b7a088567939cd(float value)
+#line 210 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 211 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
     {
-#line 500 "ScalarModule.cs"
-        csharp2cuda_temp_0 = ((value) > (1.0f));
+#line 212 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 213 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (100.0f)))
+    {
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
     }
     else
     {
-#line 500 "ScalarModule.cs"
+#line 214 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 100.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 215 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float eLow;
+#line 216 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 217 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(eLow);
+#line 217 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_3 = &(exponent);
+#line 217 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float e = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a(magnitude, 0.0f, csharp2cuda_temp_2, csharp2cuda_temp_3);
+#line 218 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_4;
+#line 218 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((exponent) > (100)))
+    {
+#line 218 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = 40;
+    }
+    else
+    {
+#line 218 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = 0;
+    }
+#line 218 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int shift = csharp2cuda_temp_4;
+#line 219 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float scale = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_sub(csharp2cuda_i32_sub(exponent, shift), 1));
+#line 220 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float h = __fmul_rn(e, scale);
+#line 221 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float hLow = __fmul_rn(eLow, scale);
+#line 223 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(shift));
+#line 223 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6 = __fdiv_rn(__fmul_rn(0.25f, csharp2cuda_temp_5), h);
+#line 223 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(shift));
+#line 223 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float inverse = __fmul_rn(csharp2cuda_temp_6, csharp2cuda_temp_7);
+#line 224 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 225 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_8 = &(error);
+#line 225 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(h, inverse, csharp2cuda_temp_8);
+#line 226 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 226 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_9 = csharp2cuda_i32_div(shift, 2);
+#line 226 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_temp_9);
+#line 226 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_11 = csharp2cuda_i32_div(shift, 2);
+#line 226 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_12 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_temp_11);
+    return __fmul_rn(__fmul_rn(__fadd_rn(total, __fadd_rn(error, hLow)), csharp2cuda_temp_10), csharp2cuda_temp_12);
+}
+
+#line 182 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicSine_29e7e10b7c9b8e83(float value)
+#line 183 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 184 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 185 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 186 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (100.0f)))
+    {
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
+    }
+    else
+    {
+#line 187 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 100.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 188 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rLow;
+#line 189 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 190 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(rLow);
+#line 190 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_3 = &(exponent);
+#line 190 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Reduce_73d3a9c4688253c7(magnitude, 0.0f, csharp2cuda_temp_2, csharp2cuda_temp_3);
+#line 191 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_4;
+#line 191 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((exponent) > (100)))
+    {
+#line 191 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = 40;
+    }
+    else
+    {
+#line 191 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = 0;
+    }
+#line 191 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int shift = csharp2cuda_temp_4;
+#line 192 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float scale = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_sub(exponent, shift));
+#line 193 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float one = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(shift));
+#line 194 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float offsetError;
+#line 195 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_5 = &(offsetError);
+#line 195 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float offset = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(scale, (-(one)), csharp2cuda_temp_5);
+#line 196 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 197 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_6 = &(error);
+#line 197 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(offset, __fmul_rn(scale, r), csharp2cuda_temp_6);
+#line 198 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float mLow;
+#line 199 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_7 = &(mLow);
+#line 199 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float m = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(high, __fadd_rn(error, __fadd_rn(offsetError, __fmul_rn(scale, rLow))), csharp2cuda_temp_7);
+#line 200 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominatorError;
+#line 201 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_8 = &(denominatorError);
+#line 201 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominator = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(m, one, csharp2cuda_temp_8);
+#line 202 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 203 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_9 = &(qLow);
+#line 203 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(m, mLow, denominator, __fadd_rn(denominatorError, mLow), csharp2cuda_temp_9);
+#line 204 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float totalError;
+#line 205 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_10 = &(totalError);
+#line 205 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(m, __fmul_rn(q, one), csharp2cuda_temp_10);
+#line 206 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 206 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_11 = csharp2cuda_i32_div(shift, 2);
+#line 206 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_12 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_temp_11);
+#line 206 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_13 = csharp2cuda_i32_div(shift, 2);
+#line 206 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_14 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_temp_13);
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(__fmul_rn(__fmul_rn(__fmul_rn(__fadd_rn(total, __fadd_rn(totalError, __fadd_rn(mLow, __fmul_rn(qLow, one)))), 0.5f), csharp2cuda_temp_12), csharp2cuda_temp_14), value);
+}
+
+#line 166 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicTangent_beeed1c02351084f(float value)
+#line 167 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 168 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 169 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 170 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (10.0f)))
+    {
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
+    }
+    else
+    {
+#line 171 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 10.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 172 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float mLow;
+#line 173 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(mLow);
+#line 173 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float m = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialMinusOne_eff4a20649dae314(__fmul_rn(2.0f, magnitude), csharp2cuda_temp_2);
+#line 174 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominatorError;
+#line 175 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(denominatorError);
+#line 175 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominator = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(2.0f, m, csharp2cuda_temp_3);
+#line 176 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 177 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_4 = &(qLow);
+#line 177 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(m, mLow, denominator, __fadd_rn(denominatorError, mLow), csharp2cuda_temp_4);
+#line 178 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(__fadd_rn(q, qLow), value);
+}
+
+#line 34 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99()
+#line 34 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 34 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(2139095040);
+}
+
+#line 497 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(float value, int exponent)
+#line 498 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 499 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_0;
+#line 499 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((exponent) < (0)))
+    {
+#line 499 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = csharp2cuda_i32_neg(exponent);
+    }
+    else
+    {
+#line 499 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = exponent;
+    }
+#line 499 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int remaining = csharp2cuda_temp_0;
+#line 500 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    double powerBase = ((double)(value));
+#line 501 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    double result = 1.0;
+#line 502 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    while (true)
+    {
+        if (!(((remaining) != (0))))
+            break;
+#line 503 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        {
+#line 504 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            if (((csharp2cuda_i32_and(remaining, 1)) != (0)))
+            {
+#line 505 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 505 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                double* csharp2cuda_temp_1 = &(result);
+#line 505 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                double csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
+                (*(csharp2cuda_temp_1) = __dmul_rn(csharp2cuda_temp_2, powerBase));
+            }
+#line 506 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 506 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            int* csharp2cuda_temp_3 = &(remaining);
+#line 506 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            int csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
+            (*(csharp2cuda_temp_3) = csharp2cuda_i32_shr(csharp2cuda_temp_4, 1));
+#line 507 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            if (((remaining) != (0)))
+            {
+#line 508 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 508 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                double* csharp2cuda_temp_5 = &(powerBase);
+#line 508 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                double csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
+                (*(csharp2cuda_temp_5) = __dmul_rn(csharp2cuda_temp_6, powerBase));
+            }
+        }
+    }
+#line 511 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 511 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    double csharp2cuda_temp_7;
+#line 511 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((exponent) < (0)))
+    {
+#line 511 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = __ddiv_rn(1.0, result);
+    }
+    else
+    {
+#line 511 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = result;
+    }
+    return ((float)(csharp2cuda_temp_7));
+}
+
+#line 272 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosineRadicand_6ce83057ec77fd23(float value)
+#line 273 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 274 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_0;
+#line 274 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) < (4096.0f)))
+    {
+#line 274 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = value;
+    }
+    else
+    {
+#line 274 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = 4096.0f;
+    }
+#line 274 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float x = csharp2cuda_temp_0;
+#line 275 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __fmul_rn(__fsub_rn(x, 1.0f), __fadd_rn(x, 1.0f));
+}
+
+#line 279 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosine_cc7f798d72372c2b(float value, float root)
+#line 280 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 281 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 282 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 283 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) < (1.0f)))
+    {
+#line 284 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 285 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 285 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+    if ((!(((value) < (csharp2cuda_temp_0)))))
+    {
+#line 286 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 287 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool small = ((value) < (4096.0f));
+#line 288 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 288 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 288 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = value;
+    }
+    else
+    {
+#line 288 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 1.0f;
+    }
+#line 288 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float x = csharp2cuda_temp_1;
+#line 289 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float minusError;
+#line 290 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(minusError);
+#line 290 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float minus = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(x, (-(1.0f)), csharp2cuda_temp_2);
+#line 291 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float plusError;
+#line 292 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(plusError);
+#line 292 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float plus = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(x, 1.0f, csharp2cuda_temp_3);
+#line 293 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float radicand = __fmul_rn(minus, plus);
+#line 294 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(minus, plus, radicand);
+#line 294 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float radicandLow = __fadd_rn(csharp2cuda_temp_4, __fadd_rn(__fmul_rn(minus, plusError), __fmul_rn(minusError, plus)));
+#line 295 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rootSquare = __fmul_rn(root, root);
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_5;
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = ((root) > (0.0f));
+    }
+    else
+    {
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = false;
+    }
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6;
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (csharp2cuda_temp_5)
+    {
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(root, root, rootSquare);
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = __fdiv_rn(__fadd_rn(__fsub_rn(__fsub_rn(radicand, rootSquare), csharp2cuda_temp_7), radicandLow), __fmul_rn(2.0f, root));
+    }
+    else
+    {
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = 0.0f;
+    }
+#line 296 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rootLow = csharp2cuda_temp_6;
+#line 297 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_8;
+#line 297 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 297 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = root;
+    }
+    else
+    {
+#line 297 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = value;
+    }
+#line 297 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float h = csharp2cuda_temp_8;
+#line 298 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_9;
+#line 298 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) > (1.2676506E+30f)))
+    {
+#line 298 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_9 = 8;
+    }
+    else
+    {
+#line 298 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_9 = 0;
+    }
+#line 298 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int shift = csharp2cuda_temp_9;
+#line 299 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float down = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(shift));
+#line 300 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float totalError;
+#line 301 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_10 = &(totalError);
+#line 301 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fmul_rn(value, down), __fmul_rn(h, down), csharp2cuda_temp_10);
+#line 302 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 303 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_11 = &(low);
+#line 303 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(total, __fadd_rn(totalError, __fmul_rn(rootLow, down)), down, 0.0f, csharp2cuda_temp_11);
+#line 304 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __fadd_rn(high, low);
+}
+
+#line 230 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSineRadicand_43288584cb4ba12d(float value)
+#line 231 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 232 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (4096.0f)))
+    {
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
+    }
+    else
+    {
+#line 233 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 4096.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 234 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __fadd_rn(1.0f, __fmul_rn(magnitude, magnitude));
+}
+
+#line 238 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSine_de4b288a26bb9141(float value, float root)
+#line 239 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 240 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float x = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 241 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 241 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+    if ((!(((x) < (csharp2cuda_temp_0)))))
+    {
+#line 242 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 243 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool small = ((x) < (4096.0f));
+#line 244 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 244 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 244 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = x;
+    }
+    else
+    {
+#line 244 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 0.0f;
+    }
+#line 244 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float xSmall = csharp2cuda_temp_1;
+#line 245 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float square = __fmul_rn(xSmall, xSmall);
+#line 246 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float squareError = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(xSmall, xSmall, square);
+#line 247 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float radicandError;
+#line 248 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(radicandError);
+#line 248 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float radicand = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, square, csharp2cuda_temp_2);
+#line 249 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rootSquare = __fmul_rn(root, root);
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_3;
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(root, root, rootSquare);
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = __fdiv_rn(__fadd_rn(__fsub_rn(__fsub_rn(radicand, rootSquare), csharp2cuda_temp_4), __fadd_rn(radicandError, squareError)), __fmul_rn(2.0f, root));
+    }
+    else
+    {
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = 0.0f;
+    }
+#line 250 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rootLow = csharp2cuda_temp_3;
+#line 251 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5;
+#line 251 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 251 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = root;
+    }
+    else
+    {
+#line 251 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = x;
+    }
+#line 251 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float h = csharp2cuda_temp_5;
+#line 252 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float belowError;
+#line 253 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_6 = &(belowError);
+#line 253 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float below = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, h, csharp2cuda_temp_6);
+#line 254 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float ratioLow;
+#line 255 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_7 = &(ratioLow);
+#line 255 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float ratio = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(x, 0.0f, below, __fadd_rn(belowError, rootLow), csharp2cuda_temp_7);
+#line 257 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_8;
+#line 257 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((x) > (1.2676506E+30f)))
+    {
+#line 257 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = 8;
+    }
+    else
+    {
+#line 257 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = 0;
+    }
+#line 257 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int shift = csharp2cuda_temp_8;
+#line 258 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float down = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(shift));
+#line 259 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float part = __fmul_rn(x, ratio);
+#line 260 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(__fmul_rn(x, down), ratio, __fmul_rn(part, down));
+#line 260 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(shift);
+#line 260 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float partLow = __fadd_rn(__fmul_rn(csharp2cuda_temp_9, csharp2cuda_temp_10), __fmul_rn(x, ratioLow));
+#line 261 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float one = down;
+#line 262 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float firstError;
+#line 263 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_11 = &(firstError);
+#line 263 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float first = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fmul_rn(x, down), __fmul_rn(part, down), csharp2cuda_temp_11);
+#line 264 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float totalError;
+#line 265 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_12 = &(totalError);
+#line 265 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(one, first, csharp2cuda_temp_12);
+#line 266 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 267 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_13 = &(low);
+#line 267 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(total, __fadd_rn(totalError, __fadd_rn(firstError, __fmul_rn(partLow, down))), one, 0.0f, csharp2cuda_temp_13);
+#line 268 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(__fadd_rn(high, low), value);
+}
+
+#line 308 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicTangent_3c9f4ed983044555(float value)
+#line 309 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 310 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 311 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 312 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float x = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 313 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if ((!(((x) < (1.0f)))))
+    {
+#line 314 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 316 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float plusError;
+#line 317 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(plusError);
+#line 317 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float plus = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, x, csharp2cuda_temp_0);
+#line 318 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float minusError;
+#line 319 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_1 = &(minusError);
+#line 319 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float minus = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, (-(x)), csharp2cuda_temp_1);
+#line 320 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 321 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(low);
+#line 321 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(plus, plusError, minus, minusError, csharp2cuda_temp_2);
+#line 322 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 322 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_3;
+#line 322 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((x) < (0.00024414062f)))
+    {
+#line 322 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = value;
+    }
+    else
+    {
+#line 322 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(__fmul_rn(0.5f, __fadd_rn(high, low)), value);
+    }
+    return csharp2cuda_temp_3;
+}
+
+#line 326 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogOnePlus_2acd741090c1605f(float value)
+#line 327 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 328 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 329 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_0;
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (!((!(((value) > ((-(1.0f))))))))
+    {
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = (!(((value) < (csharp2cuda_temp_1))));
+    }
+    else
+    {
+#line 330 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_0 = true;
     }
     if (csharp2cuda_temp_0)
     {
-#line 501 "ScalarModule.cs"
-        return mathblocks_quiet_nan();
+#line 331 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
     }
-#line 502 "ScalarModule.cs"
-    return mathblocks_arc_tangent_2(mathblocks_square_root(__fmul_rn(__fsub_rn(1.0f, value), __fadd_rn(1.0f, value))), value);
+#line 332 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 333 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(error);
+#line 333 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, value, csharp2cuda_temp_2);
+#line 334 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 335 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(low);
+#line 335 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(total, error, 1.0f, 0.0f, csharp2cuda_temp_3);
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5;
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((csharp2cuda_temp_4) < (2.9802322E-08f)))
+    {
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = value;
+    }
+    else
+    {
+#line 337 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = __fadd_rn(high, low);
+    }
+    return csharp2cuda_temp_5;
 }
 
-#line 734 "ScalarModule.cs"
-__device__ float mathblocks_arc_sine(float value)
-#line 736 "ScalarModule.cs"
+#line 147 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmForPower_7ca0ccfc0c48d9e4(float x, float* low)
+#line 148 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
 {
-#line 737 "ScalarModule.cs"
-#line 737 "ScalarModule.cs"
-    bool csharp2cuda_temp_0;
-#line 737 "ScalarModule.cs"
-    if (!(((value) < ((-(1.0f))))))
+#line 149 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 150 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 151 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(qLow);
+#line 151 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = &(exponent);
+#line 151 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmStep_5ac4304d569fcc6e(x, 0.0f, 1.0f, 0.0f, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 152 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float square = __fmul_rn(q, q);
+#line 153 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float squareError = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(q, q, square);
+#line 154 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float cube = __fmul_rn(q, square);
+#line 155 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_2 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(q, square, cube);
+#line 155 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float cubeLow = __fadd_rn(__fadd_rn(csharp2cuda_temp_2, __fmul_rn(q, squareError)), __fmul_rn(__fmul_rn(3.0f, square), qLow));
+#line 156 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float third = __fmul_rn(cube, 0.083333336f);
+#line 157 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(cube, 0.083333336f, third);
+#line 157 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float thirdLow = __fadd_rn(__fadd_rn(csharp2cuda_temp_3, __fmul_rn(cube, (-(2.483527E-09f)))), __fmul_rn(cubeLow, 0.083333336f));
+#line 158 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rest = __fmul_rn(__fmul_rn(cube, square), __fadd_rn(0.0125f, __fmul_rn(square, __fadd_rn(0.002232143f, __fmul_rn(square, __fadd_rn(0.00043402778f, __fmul_rn(square, __fadd_rn(8.877841E-05f, __fmul_rn(square, 1.8780049E-05f)))))))));
+#line 159 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float middleError;
+#line 160 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_4 = &(middleError);
+#line 160 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float middle = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(q, third, csharp2cuda_temp_4);
+#line 161 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 162 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_5 = &(error);
+#line 162 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fmul_rn(((float)(exponent)), 0.69311523f), middle, csharp2cuda_temp_5);
+#line 163 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 163 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_6 = low;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(high, __fadd_rn(error, __fadd_rn(middleError, __fadd_rn(__fmul_rn(((float)(exponent)), 3.1946183E-05f), __fadd_rn(qLow, __fadd_rn(thirdLow, rest))))), csharp2cuda_temp_6);
+}
+
+#line 112 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmStep_5ac4304d569fcc6e(float n, float nLow, float d, float dLow, float* qLow, int* exponent)
+#line 113 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 114 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_0;
+#line 114 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((n) < (7.888609E-31f)))
     {
-#line 737 "ScalarModule.cs"
-        csharp2cuda_temp_0 = ((value) > (1.0f));
+#line 114 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = 64;
     }
     else
     {
-#line 737 "ScalarModule.cs"
-        csharp2cuda_temp_0 = true;
+#line 114 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = 0;
     }
-#line 737 "ScalarModule.cs"
+#line 114 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int lift = csharp2cuda_temp_0;
+#line 115 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(lift);
+#line 115 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float liftedN = __fmul_rn(n, csharp2cuda_temp_1);
+#line 116 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float estimate = __fdiv_rn(liftedN, d);
+#line 117 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 117 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_2 = exponent;
+#line 117 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(estimate);
+    (*(csharp2cuda_temp_2) = csharp2cuda_i32_shr(csharp2cuda_i32_sub(csharp2cuda_temp_3, 1060439283), 23));
+#line 118 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int half = csharp2cuda_i32_div(*(exponent), 2);
+#line 119 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float firstScale = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_neg(half));
+#line 120 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float secondScale = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_sub(half, *(exponent)));
+#line 121 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float scaledN = __fmul_rn(__fmul_rn(liftedN, firstScale), secondScale);
+#line 122 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(lift);
+#line 122 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float scaledLow = __fmul_rn(__fmul_rn(__fmul_rn(nLow, csharp2cuda_temp_4), firstScale), secondScale);
+#line 123 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 123 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_5 = exponent;
+#line 123 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
+    (*(csharp2cuda_temp_5) = csharp2cuda_i32_sub(csharp2cuda_temp_6, lift));
+#line 124 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float topLow;
+#line 125 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_7 = &(topLow);
+#line 125 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float top = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fsub_rn(scaledN, d), __fsub_rn(scaledLow, dLow), csharp2cuda_temp_7);
+#line 126 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float bottomError;
+#line 127 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_8 = &(bottomError);
+#line 127 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float bottom = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(scaledN, d, csharp2cuda_temp_8);
+#line 128 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float bottomLow;
+#line 129 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 129 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_9 = &(bottom);
+#line 129 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_10 = &(bottomLow);
+#line 129 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_11 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(bottom, __fadd_rn(bottomError, __fadd_rn(scaledLow, dLow)), csharp2cuda_temp_10);
+    (*(csharp2cuda_temp_9) = csharp2cuda_temp_11);
+#line 130 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 130 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_12 = qLow;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(__fmul_rn(2.0f, top), __fmul_rn(2.0f, topLow), bottom, bottomLow, csharp2cuda_temp_12);
+}
+
+#line 134 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(float n, float nLow, float d, float dLow, float* low)
+#line 135 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 136 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 137 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 138 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(qLow);
+#line 138 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = &(exponent);
+#line 138 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmStep_5ac4304d569fcc6e(n, nLow, d, dLow, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 139 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float square = __fmul_rn(q, q);
+#line 140 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float series = __fmul_rn(__fmul_rn(q, square), __fadd_rn(0.083333336f, __fmul_rn(square, __fadd_rn(0.0125f, __fmul_rn(square, __fadd_rn(0.002232143f, __fmul_rn(square, __fadd_rn(0.00043402778f, __fmul_rn(square, 8.877841E-05f)))))))));
+#line 141 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 142 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(error);
+#line 142 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fmul_rn(((float)(exponent)), 0.69311523f), q, csharp2cuda_temp_2);
+#line 143 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 143 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = low;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(high, __fadd_rn(error, __fadd_rn(__fadd_rn(__fmul_rn(((float)(exponent)), 3.1946183E-05f), qLow), series)), csharp2cuda_temp_3);
+}
+
+#line 357 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logistic_79c723f67f71c663(float value)
+#line 358 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 359 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 360 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 361 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (110.0f)))
+    {
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
+    }
+    else
+    {
+#line 362 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 110.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 364 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float eLow;
+#line 365 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 366 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(eLow);
+#line 366 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_3 = &(exponent);
+#line 366 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float e = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a((-(magnitude)), 0.0f, csharp2cuda_temp_2, csharp2cuda_temp_3);
+#line 367 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float z = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(e, exponent);
+#line 368 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float zLow = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(eLow, exponent);
+#line 369 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominatorError;
+#line 370 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_4 = &(denominatorError);
+#line 370 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float denominator = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, z, csharp2cuda_temp_4);
+#line 371 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool negative = ((value) < (0.0f));
+#line 372 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5;
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (negative)
+    {
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = e;
+    }
+    else
+    {
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = 1.0f;
+    }
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6;
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (negative)
+    {
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = eLow;
+    }
+    else
+    {
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = 0.0f;
+    }
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_7 = &(qLow);
+#line 373 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(csharp2cuda_temp_5, csharp2cuda_temp_6, denominator, __fadd_rn(denominatorError, zLow), csharp2cuda_temp_7);
+#line 374 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 374 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_8;
+#line 374 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (negative)
+    {
+#line 374 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = exponent;
+    }
+    else
+    {
+#line 374 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = 0;
+    }
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(__fadd_rn(q, qLow), csharp2cuda_temp_8);
+}
+
+#line 340 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logit_c8da52c71de65d94(float probability)
+#line 341 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 342 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(probability))
+    {
+#line 343 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return probability;
+    }
+#line 344 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((probability) == (0.0f)))
+    {
+#line 345 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 345 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+        return (-(csharp2cuda_temp_0));
+    }
+#line 346 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((probability) == (1.0f)))
+    {
+#line 347 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+    }
+#line 348 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
     bool csharp2cuda_temp_1;
-#line 737 "ScalarModule.cs"
-    if (!(csharp2cuda_temp_0))
+#line 348 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (!(((probability) < (0.0f))))
     {
-#line 737 "ScalarModule.cs"
-        csharp2cuda_temp_1 = isnan(value);
+#line 348 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = ((probability) > (1.0f));
     }
     else
     {
-#line 737 "ScalarModule.cs"
+#line 348 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
         csharp2cuda_temp_1 = true;
     }
     if (csharp2cuda_temp_1)
     {
-#line 738 "ScalarModule.cs"
+#line 349 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 350 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float restError;
+#line 351 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(restError);
+#line 351 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rest = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, (-(probability)), csharp2cuda_temp_2);
+#line 352 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 353 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(low);
+#line 353 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(probability, 0.0f, rest, restError, csharp2cuda_temp_3);
+#line 354 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __fadd_rn(high, low);
+}
+
+#line 27 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(float value)
+#line 27 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 27 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 27 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(value);
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_and(csharp2cuda_temp_0, 2147483647));
+}
+
+#line 36 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(int exponent)
+#line 36 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 36 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_shl(csharp2cuda_i32_add(exponent, 127), 23));
+}
+
+#line 516 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Power_053eb89714fe5c46(float value, float exponent)
+#line 517 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 519 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((exponent) == (2.0f)))
+    {
+#line 520 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return __fmul_rn(value, value);
+    }
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(exponent);
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_1;
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((csharp2cuda_temp_0) < (16777216.0f)))
+    {
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = ((((float)(csharp2cuda_f64_to_i32(exponent)))) == (exponent));
+    }
+    else
+    {
+#line 521 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = false;
+    }
+    if (csharp2cuda_temp_1)
+    {
+#line 522 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_IntegerPower_5cb553ffc1e5fa86(value, csharp2cuda_f64_to_i32(exponent));
+    }
+#line 523 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 523 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_2;
+#line 523 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (!(isnan(value)))
+    {
+#line 523 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_2 = isnan(exponent);
+    }
+    else
+    {
+#line 523 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_2 = true;
+    }
+    if (csharp2cuda_temp_2)
+    {
+#line 524 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 524 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_3;
+#line 524 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((value) == (0.0f)))
+        {
+#line 524 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+        }
+        else
+        {
+#line 524 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_3 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+        }
+        return csharp2cuda_temp_3;
+    }
+#line 525 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 526 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float size = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(exponent);
+#line 527 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 527 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool finite = ((size) < (csharp2cuda_temp_4));
+#line 529 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_5;
+#line 529 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (finite)
+    {
+#line 529 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = ((size) >= (16777216.0f));
+    }
+    else
+    {
+#line 529 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = false;
+    }
+#line 529 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool whole = csharp2cuda_temp_5;
+#line 530 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 530 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_6;
+#line 530 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) < (0.0f)))
+    {
+#line 530 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = (!(whole));
+    }
+    else
+    {
+#line 530 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = false;
+    }
+    if (csharp2cuda_temp_6)
+    {
+#line 531 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 532 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) == (0.0f)))
+    {
+#line 533 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 533 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_7;
+#line 533 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((exponent) > (0.0f)))
+        {
+#line 533 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_7 = 0.0f;
+        }
+        else
+        {
+#line 533 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+        }
+        return csharp2cuda_temp_7;
+    }
+#line 534 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 534 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_8 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+    if ((!(((magnitude) < (csharp2cuda_temp_8)))))
+    {
+#line 535 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 535 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_9;
+#line 535 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((exponent) > (0.0f)))
+        {
+#line 535 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+        }
+        else
+        {
+#line 535 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_9 = 0.0f;
+        }
+        return csharp2cuda_temp_9;
+    }
+#line 537 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float logarithmLow;
+#line 538 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_10 = &(logarithmLow);
+#line 538 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float logarithm = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogarithmForPower_7ca0ccfc0c48d9e4(magnitude, csharp2cuda_temp_10);
+#line 539 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float product = __fmul_rn(exponent, logarithm);
+#line 540 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float result;
+#line 541 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 541 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_11 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(product);
+    if ((!(((csharp2cuda_temp_11) < (150.0f)))))
+#line 542 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    {
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_12 = &(result);
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_13;
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((product) > (0.0f)))
+        {
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_13 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+        }
+        else
+        {
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            float csharp2cuda_temp_14;
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            if (((product) < (0.0f)))
+            {
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                csharp2cuda_temp_14 = 0.0f;
+            }
+            else
+            {
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+                csharp2cuda_temp_14 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+            }
+#line 544 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_13 = csharp2cuda_temp_14;
+        }
+        (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
+    }
+    else
+#line 547 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    {
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_15;
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (finite)
+        {
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            float csharp2cuda_temp_16 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(exponent, logarithm, product);
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_15 = __fadd_rn(csharp2cuda_temp_16, __fmul_rn(exponent, logarithmLow));
+        }
+        else
+        {
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_15 = 0.0f;
+        }
+#line 548 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float productLow = csharp2cuda_temp_15;
+#line 549 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float eLow;
+#line 550 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        int scale;
+#line 551 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_17 = &(eLow);
+#line 551 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        int* csharp2cuda_temp_18 = &(scale);
+#line 551 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float e = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a(product, productLow, csharp2cuda_temp_17, csharp2cuda_temp_18);
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_19 = &(result);
+#line 552 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_20 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(__fadd_rn(e, eLow), scale);
+        (*(csharp2cuda_temp_19) = csharp2cuda_temp_20);
+    }
+#line 555 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return result;
+}
+
+#line 57 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(float a, float b, float product)
+#line 58 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 59 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(a);
+#line 59 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float aHigh = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_and(csharp2cuda_temp_0, -4096));
+#line 60 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(b);
+#line 60 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float bHigh = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_and(csharp2cuda_temp_1, -4096));
+#line 61 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float aLow = __fsub_rn(a, aHigh);
+#line 62 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float bLow = __fsub_rn(b, bHigh);
+#line 63 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __fadd_rn(__fadd_rn(__fadd_rn(__fsub_rn(__fmul_rn(aHigh, bHigh), product), __fmul_rn(aHigh, bLow)), __fmul_rn(aLow, bHigh)), __fmul_rn(aLow, bLow));
+}
+
+#line 32 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380()
+#line 32 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 32 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(2143289344);
+}
+
+#line 402 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ReduceByQuarterTurns_b6201be8c1e18776(float magnitude, float* low, int* quadrant)
+#line 403 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 404 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int bits = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(magnitude);
+#line 405 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long significand = ((unsigned long long)(csharp2cuda_i32_or(csharp2cuda_i32_and(bits, 8388607), 8388608)));
+#line 406 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent = csharp2cuda_i32_sub(csharp2cuda_i32_shr(bits, 23), 150);
+#line 408 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long turns = ((((csharp2cuda_u64_shl(((significand) * (2734261102ull)), csharp2cuda_i32_add(exponent, 30))) + (csharp2cuda_u64_shr(((significand) * (1313084713ull)), csharp2cuda_i32_sub(2, exponent))))) + (csharp2cuda_u64_shr(((significand) * (4230436817ull)), csharp2cuda_i32_sub(34, exponent))));
+#line 411 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    unsigned long long nearest = csharp2cuda_u64_shr(((turns) + (2305843009213693952ull)), 62);
+#line 412 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    long long fraction = csharp2cuda_i64_from_bits(((turns) - (csharp2cuda_u64_shl(nearest, 62))));
+#line 413 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = ((float)(fraction));
+#line 414 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rest = ((float)(csharp2cuda_i64_sub(fraction, csharp2cuda_f64_to_i64(high))));
+#line 415 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 415 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(high);
+#line 415 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
+    (*(csharp2cuda_temp_0) = __fmul_rn(csharp2cuda_temp_1, 2.1684043E-19f));
+#line 416 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 416 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(rest);
+#line 416 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
+    (*(csharp2cuda_temp_2) = __fmul_rn(csharp2cuda_temp_3, 2.1684043E-19f));
+#line 417 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float product = __fmul_rn(high, 1.5707964f);
+#line 418 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(high, 1.5707964f, product);
+#line 418 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error = __fadd_rn(csharp2cuda_temp_4, __fadd_rn(__fmul_rn(high, -4.371139E-08f), __fmul_rn(rest, 1.5707964f)));
+#line 419 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool small = ((magnitude) < (0.75f));
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_5 = quadrant;
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_6;
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = 0;
+    }
+    else
+    {
+#line 420 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = csharp2cuda_i32_from_bits(nearest);
+    }
+    (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
+#line 421 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rLow;
+#line 422 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_7 = &(rLow);
+#line 422 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(product, error, csharp2cuda_temp_7);
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_8 = low;
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_9;
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_9 = 0.0f;
+    }
+    else
+    {
+#line 423 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_9 = rLow;
+    }
+    (*(csharp2cuda_temp_8) = csharp2cuda_temp_9);
+#line 424 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 424 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_10;
+#line 424 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (small)
+    {
+#line 424 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_10 = magnitude;
+    }
+    else
+    {
+#line 424 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_10 = r;
+    }
+    return csharp2cuda_temp_10;
+}
+
+#line 75 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Reduce_73d3a9c4688253c7(float x, float xLow, float* low, int* exponent)
+#line 76 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 77 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float count = __fsub_rn(__fadd_rn(__fmul_rn(x, 1.442695f), 12582912.0f), 12582912.0f);
+#line 78 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 78 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_0 = exponent;
+    (*(csharp2cuda_temp_0) = csharp2cuda_f64_to_i32(count));
+#line 79 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 80 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_1 = &(error);
+#line 80 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(__fsub_rn(x, __fmul_rn(count, 0.69311523f)), __fsub_rn(xLow, __fmul_rn(count, 3.1946183E-05f)), csharp2cuda_temp_1);
+#line 81 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float tail = __fadd_rn(0.16666667f, __fmul_rn(r, __fadd_rn(0.041666668f, __fmul_rn(r, __fadd_rn(0.008333334f, __fmul_rn(r, __fadd_rn(0.0013888889f, __fmul_rn(r, __fadd_rn(0.0001984127f, __fmul_rn(r, 2.4801588E-05f))))))))));
+#line 82 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 82 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = low;
+    (*(csharp2cuda_temp_2) = __fadd_rn(__fmul_rn(__fmul_rn(r, r), __fadd_rn(0.5f, __fmul_rn(r, tail))), __fadd_rn(error, __fmul_rn(error, r))));
+#line 83 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return r;
+}
+
+#line 39 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(float value, int exponent)
+#line 40 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 41 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int first = csharp2cuda_i32_div(exponent, 2);
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_0 = &(first);
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_1;
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((first) > (100)))
+    {
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 100;
+    }
+    else
+    {
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        int csharp2cuda_temp_2;
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((first) < (csharp2cuda_i32_neg(100))))
+        {
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_2 = csharp2cuda_i32_neg(100);
+        }
+        else
+        {
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_2 = first;
+        }
+#line 42 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = csharp2cuda_temp_2;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 43 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int rest = csharp2cuda_i32_sub(exponent, first);
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_3;
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((rest) > (100)))
+    {
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = 100;
+    }
+    else
+    {
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        int csharp2cuda_temp_4;
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        if (((rest) < (csharp2cuda_i32_neg(100))))
+        {
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_4 = csharp2cuda_i32_neg(100);
+        }
+        else
+        {
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+            csharp2cuda_temp_4 = rest;
+        }
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_3 = csharp2cuda_temp_4;
+    }
+#line 44 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int second = csharp2cuda_temp_3;
+#line 45 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 45 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(first);
+#line 45 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(second);
+#line 45 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_7 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_PowerOfTwo_1a9c670b849f775f(csharp2cuda_i32_sub(rest, second));
+    return __fmul_rn(__fmul_rn(__fmul_rn(value, csharp2cuda_temp_5), csharp2cuda_temp_6), csharp2cuda_temp_7);
+}
+
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Signed_38be98a354b0a135(float value, float signSource)
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(value);
+#line 30 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_1 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(signSource);
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_FromBits_01761850b1be2be9(csharp2cuda_i32_or(csharp2cuda_temp_0, csharp2cuda_i32_and(csharp2cuda_temp_1, (-2147483647 - 1))));
+}
+
+#line 428 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineKernel_35dff79457cbed6d(float r, float low, float square, float* resultLow)
+#line 429 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 430 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float series = __fadd_rn((-(0.16666667f)), __fmul_rn(square, __fadd_rn(0.008333334f, __fmul_rn(square, __fadd_rn((-(0.0001984127f)), __fmul_rn(square, __fadd_rn(2.7557319E-06f, __fmul_rn(square, (-(2.5052108E-08f))))))))));
+#line 431 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float correction = __fadd_rn(__fmul_rn(__fmul_rn(r, square), series), __fsub_rn(low, __fmul_rn(__fmul_rn(0.5f, square), low)));
+#line 432 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 432 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = resultLow;
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(r, correction, csharp2cuda_temp_0);
+}
+
+#line 445 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineOrCosine_037f943e3f9ccaa2(float value, int turn)
+#line 446 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 447 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 448 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if ((!(((magnitude) <= (16777216.0f)))))
+    {
+#line 449 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 450 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 451 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int quadrant;
+#line 452 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(low);
+#line 452 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = &(quadrant);
+#line 452 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ReduceByQuarterTurns_b6201be8c1e18776(magnitude, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 453 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 453 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_2 = &(quadrant);
+#line 453 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
+    (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, turn));
+#line 454 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float square = __fmul_rn(r, r);
+#line 455 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float squareError = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(r, r, square);
+#line 456 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float result;
+#line 457 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float resultLow;
+#line 458 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((csharp2cuda_i32_and(quadrant, 1)) != (0)))
+    {
+#line 459 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 459 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_4 = &(result);
+#line 459 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_5 = &(resultLow);
+#line 459 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(r, low, square, squareError, csharp2cuda_temp_5);
+        (*(csharp2cuda_temp_4) = csharp2cuda_temp_6);
+    }
+    else
+    {
+#line 461 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 461 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_7 = &(result);
+#line 461 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_8 = &(resultLow);
+#line 461 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float csharp2cuda_temp_9 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineKernel_35dff79457cbed6d(r, low, square, csharp2cuda_temp_8);
+        (*(csharp2cuda_temp_7) = csharp2cuda_temp_9);
+    }
+#line 462 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rounded = __fadd_rn(result, resultLow);
+#line 463 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((csharp2cuda_i32_and(quadrant, 2)) != (0)))
+    {
+#line 464 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 464 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_10 = &(rounded);
+        (*(csharp2cuda_temp_10) = (-(rounded)));
+    }
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool csharp2cuda_temp_11;
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((turn) == (0)))
+    {
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        int csharp2cuda_temp_12 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(value);
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = ((csharp2cuda_temp_12) < (0));
+    }
+    else
+    {
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = false;
+    }
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_13;
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (csharp2cuda_temp_11)
+    {
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_13 = (-(rounded));
+    }
+    else
+    {
+#line 465 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_13 = rounded;
+    }
+    return csharp2cuda_temp_13;
+}
+
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sine_78bc8724e7c2d3b8(float value)
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_0;
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) == (0.0f)))
+    {
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = value;
+    }
+    else
+    {
+#line 468 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_0 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineOrCosine_037f943e3f9ccaa2(value, 0);
+    }
+    return csharp2cuda_temp_0;
+}
+
+#line 378 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Softplus_6ef2a61b6ea961c5(float value)
+#line 379 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 380 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (isnan(value))
+    {
+#line 381 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 382 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(magnitude);
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_1;
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((magnitude) < (110.0f)))
+    {
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = magnitude;
+    }
+    else
+    {
+#line 383 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_1 = 110.0f;
+    }
+    (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 384 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float eLow;
+#line 385 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int exponent;
+#line 386 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(eLow);
+#line 386 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_3 = &(exponent);
+#line 386 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float e = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ExponentialParts_2a99743cac23140a((-(magnitude)), 0.0f, csharp2cuda_temp_2, csharp2cuda_temp_3);
+#line 387 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float z = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(e, exponent);
+#line 388 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float zLow = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(eLow, exponent);
+#line 389 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float error;
+#line 390 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_4 = &(error);
+#line 390 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float total = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(1.0f, z, csharp2cuda_temp_4);
+#line 391 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 392 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_5 = &(low);
+#line 392 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float high = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logarithm_9a7c8520b5e957dc(total, __fadd_rn(error, zLow), 1.0f, 0.0f, csharp2cuda_temp_5);
+#line 394 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6;
+#line 394 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((z) < (2.9802322E-08f)))
+    {
+#line 394 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Scale_2706a162264c46f1(__fadd_rn(e, eLow), exponent);
+    }
+    else
+    {
+#line 394 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = high;
+    }
+#line 394 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float tail = csharp2cuda_temp_6;
+#line 395 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_7;
+#line 395 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((z) < (2.9802322E-08f)))
+    {
+#line 395 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = 0.0f;
+    }
+    else
+    {
+#line 395 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = low;
+    }
+#line 395 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float tailLow = csharp2cuda_temp_7;
+#line 396 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float sumError;
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_8;
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) > (0.0f)))
+    {
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = value;
+    }
+    else
+    {
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_8 = 0.0f;
+    }
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_9 = &(sumError);
+#line 397 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float sum = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(csharp2cuda_temp_8, tail, csharp2cuda_temp_9);
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Infinity_0c0230002435da99();
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_11;
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) < (csharp2cuda_temp_10)))
+    {
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = __fadd_rn(sum, __fadd_rn(sumError, tailLow));
+    }
+    else
+    {
+#line 398 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = value;
+    }
+    return csharp2cuda_temp_11;
+}
+
+#line 48 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sum_987abe19fac8d108(float a, float b, float* error)
+#line 49 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 50 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float sum = __fadd_rn(a, b);
+#line 51 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float added = __fsub_rn(sum, a);
+#line 52 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 52 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = error;
+    (*(csharp2cuda_temp_0) = __fadd_rn(__fsub_rn(a, __fsub_rn(sum, added)), __fsub_rn(b, added)));
+#line 53 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return sum;
+}
+
+#line 472 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Tangent_b85c82927a41bb82(float value)
+#line 473 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 474 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((value) == (0.0f)))
+    {
+#line 475 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return value;
+    }
+#line 476 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float magnitude = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Magnitude_4d8bccd6f856a9f5(value);
+#line 477 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if ((!(((magnitude) <= (16777216.0f)))))
+    {
+#line 478 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_QuietNaN_ebde4f02a54b6380();
+    }
+#line 479 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float low;
+#line 480 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int quadrant;
+#line 481 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_0 = &(low);
+#line 481 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int* csharp2cuda_temp_1 = &(quadrant);
+#line 481 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float r = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ReduceByQuarterTurns_b6201be8c1e18776(magnitude, csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 482 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float square = __fmul_rn(r, r);
+#line 483 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float squareError = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ProductError_b8340024fdd5079a(r, r, square);
+#line 484 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float sineLow;
+#line 485 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_2 = &(sineLow);
+#line 485 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float sine = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_SineKernel_35dff79457cbed6d(r, low, square, csharp2cuda_temp_2);
+#line 486 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float cosineLow;
+#line 487 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_3 = &(cosineLow);
+#line 487 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float cosine = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_CosineKernel_557a4c1982e83b1b(r, low, square, squareError, csharp2cuda_temp_3);
+#line 488 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    bool odd = ((csharp2cuda_i32_and(quadrant, 1)) != (0));
+#line 489 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float qLow;
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_4;
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (odd)
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = cosine;
+    }
+    else
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_4 = sine;
+    }
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_5;
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (odd)
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = cosineLow;
+    }
+    else
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_5 = sineLow;
+    }
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_6;
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (odd)
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = sine;
+    }
+    else
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_6 = cosine;
+    }
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_7;
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (odd)
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = sineLow;
+    }
+    else
+    {
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_7 = cosineLow;
+    }
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float* csharp2cuda_temp_8 = &(qLow);
+#line 490 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float q = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Divide_10253b356ad6d310(csharp2cuda_temp_4, csharp2cuda_temp_5, csharp2cuda_temp_6, csharp2cuda_temp_7, csharp2cuda_temp_8);
+#line 491 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float rounded = __fadd_rn(q, qLow);
+#line 492 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (odd)
+    {
+#line 493 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 493 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        float* csharp2cuda_temp_9 = &(rounded);
+        (*(csharp2cuda_temp_9) = (-(rounded)));
+    }
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    int csharp2cuda_temp_10 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(value);
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    float csharp2cuda_temp_11;
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    if (((csharp2cuda_temp_10) < (0)))
+    {
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = (-(rounded));
+    }
+    else
+    {
+#line 494 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+        csharp2cuda_temp_11 = rounded;
+    }
+    return csharp2cuda_temp_11;
+}
+
+#line 25 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+__device__ int cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_ToBits_d44b5aaac11eda54(float value)
+#line 25 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+{
+#line 25 "../../Supprocom.MathBlocks/Core/Single/MathBlockSingleElementary.cs"
+    return __float_as_int(value);
+}
+
+#line 349 "ScalarModule.cs"
+__device__ float mathblocks_arc_cosine(float value)
+#line 351 "ScalarModule.cs"
+{
+#line 352 "ScalarModule.cs"
+#line 352 "ScalarModule.cs"
+    bool csharp2cuda_temp_0;
+#line 352 "ScalarModule.cs"
+    if (!(((value) < ((-(1.0f))))))
+    {
+#line 352 "ScalarModule.cs"
+        csharp2cuda_temp_0 = ((value) > (1.0f));
+    }
+    else
+    {
+#line 352 "ScalarModule.cs"
+        csharp2cuda_temp_0 = true;
+    }
+    if (csharp2cuda_temp_0)
+    {
+#line 353 "ScalarModule.cs"
         return mathblocks_quiet_nan();
     }
-#line 739 "ScalarModule.cs"
+#line 354 "ScalarModule.cs"
+    return mathblocks_arc_tangent_2(mathblocks_square_root(__fmul_rn(__fsub_rn(1.0f, value), __fadd_rn(1.0f, value))), value);
+}
+
+#line 521 "ScalarModule.cs"
+__device__ float mathblocks_arc_sine(float value)
+#line 523 "ScalarModule.cs"
+{
+#line 524 "ScalarModule.cs"
+#line 524 "ScalarModule.cs"
+    bool csharp2cuda_temp_0;
+#line 524 "ScalarModule.cs"
+    if (!(((value) < ((-(1.0f))))))
+    {
+#line 524 "ScalarModule.cs"
+        csharp2cuda_temp_0 = ((value) > (1.0f));
+    }
+    else
+    {
+#line 524 "ScalarModule.cs"
+        csharp2cuda_temp_0 = true;
+    }
+#line 524 "ScalarModule.cs"
+    bool csharp2cuda_temp_1;
+#line 524 "ScalarModule.cs"
+    if (!(csharp2cuda_temp_0))
+    {
+#line 524 "ScalarModule.cs"
+        csharp2cuda_temp_1 = isnan(value);
+    }
+    else
+    {
+#line 524 "ScalarModule.cs"
+        csharp2cuda_temp_1 = true;
+    }
+    if (csharp2cuda_temp_1)
+    {
+#line 525 "ScalarModule.cs"
+        return mathblocks_quiet_nan();
+    }
+#line 526 "ScalarModule.cs"
     return mathblocks_arc_tangent_2(value, mathblocks_square_root(__fmul_rn(__fsub_rn(1.0f, value), __fadd_rn(1.0f, value))));
 }
 
-#line 447 "ScalarModule.cs"
+#line 299 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent(float value)
-#line 449 "ScalarModule.cs"
+#line 301 "ScalarModule.cs"
 {
-#line 451 "ScalarModule.cs"
+#line 303 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 452 "ScalarModule.cs"
+#line 304 "ScalarModule.cs"
         return value;
     }
-#line 453 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
     float csharp2cuda_temp_0;
-#line 453 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
     if (((value) < (0.0f)))
     {
-#line 453 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
         csharp2cuda_temp_0 = (-(1.0f));
     }
     else
     {
-#line 453 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
         csharp2cuda_temp_0 = 1.0f;
     }
-#line 453 "ScalarModule.cs"
+#line 305 "ScalarModule.cs"
     float sign = csharp2cuda_temp_0;
-#line 454 "ScalarModule.cs"
+#line 306 "ScalarModule.cs"
     float x = fabsf(value);
-#line 455 "ScalarModule.cs"
+#line 307 "ScalarModule.cs"
     float offset = 0.0f;
-#line 456 "ScalarModule.cs"
+#line 308 "ScalarModule.cs"
     if (((x) > (2.4142137f)))
-#line 457 "ScalarModule.cs"
+#line 309 "ScalarModule.cs"
     {
-#line 458 "ScalarModule.cs"
-#line 458 "ScalarModule.cs"
+#line 310 "ScalarModule.cs"
+#line 310 "ScalarModule.cs"
         float* csharp2cuda_temp_1 = &(offset);
-#line 458 "ScalarModule.cs"
+#line 310 "ScalarModule.cs"
         float csharp2cuda_temp_2 = __fdiv_rn(3.1415927f, 2.0f);
         (*(csharp2cuda_temp_1) = csharp2cuda_temp_2);
-#line 459 "ScalarModule.cs"
-#line 459 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
         float* csharp2cuda_temp_3 = &(x);
-#line 459 "ScalarModule.cs"
+#line 311 "ScalarModule.cs"
         float csharp2cuda_temp_4 = __fdiv_rn((-(1.0f)), x);
         (*(csharp2cuda_temp_3) = csharp2cuda_temp_4);
     }
     else
     {
-#line 461 "ScalarModule.cs"
+#line 313 "ScalarModule.cs"
         if (((x) > (0.41421357f)))
-#line 462 "ScalarModule.cs"
+#line 314 "ScalarModule.cs"
         {
-#line 463 "ScalarModule.cs"
-#line 463 "ScalarModule.cs"
+#line 315 "ScalarModule.cs"
+#line 315 "ScalarModule.cs"
             float* csharp2cuda_temp_5 = &(offset);
-#line 463 "ScalarModule.cs"
+#line 315 "ScalarModule.cs"
             float csharp2cuda_temp_6 = __fdiv_rn(3.1415927f, 4.0f);
             (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-#line 464 "ScalarModule.cs"
-#line 464 "ScalarModule.cs"
+#line 316 "ScalarModule.cs"
+#line 316 "ScalarModule.cs"
             float* csharp2cuda_temp_7 = &(x);
-#line 464 "ScalarModule.cs"
+#line 316 "ScalarModule.cs"
             float csharp2cuda_temp_8 = __fdiv_rn(__fsub_rn(x, 1.0f), __fadd_rn(x, 1.0f));
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
         }
     }
-#line 467 "ScalarModule.cs"
+#line 319 "ScalarModule.cs"
     float z = __fmul_rn(x, x);
-#line 468 "ScalarModule.cs"
+#line 320 "ScalarModule.cs"
     float numerator = __fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fsub_rn(__fmul_rn((-(0.87506086f)), z), 16.157537f), z), 75.00856f), z), 122.886665f), z), 64.85022f);
-#line 472 "ScalarModule.cs"
+#line 324 "ScalarModule.cs"
     float denominator = __fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fadd_rn(z, 24.858465f), z), 165.02701f), z), 432.88107f), z), 485.3904f), z), 194.55066f);
-#line 476 "ScalarModule.cs"
-#line 476 "ScalarModule.cs"
+#line 328 "ScalarModule.cs"
+#line 328 "ScalarModule.cs"
     float csharp2cuda_temp_9 = __fdiv_rn(__fmul_rn(__fmul_rn(x, z), numerator), denominator);
     return __fmul_rn(sign, __fadd_rn(__fadd_rn(offset, x), csharp2cuda_temp_9));
 }
 
-#line 479 "ScalarModule.cs"
+#line 331 "ScalarModule.cs"
 __device__ float mathblocks_arc_tangent_2(float y, float x)
-#line 481 "ScalarModule.cs"
+#line 333 "ScalarModule.cs"
 {
-#line 482 "ScalarModule.cs"
+#line 334 "ScalarModule.cs"
     const float pi = 3.1415927f;
-#line 483 "ScalarModule.cs"
+#line 335 "ScalarModule.cs"
     if (((x) > (0.0f)))
     {
-#line 484 "ScalarModule.cs"
-#line 484 "ScalarModule.cs"
+#line 336 "ScalarModule.cs"
+#line 336 "ScalarModule.cs"
         float csharp2cuda_temp_0 = __fdiv_rn(y, x);
         return mathblocks_arc_tangent(csharp2cuda_temp_0);
     }
-#line 485 "ScalarModule.cs"
+#line 337 "ScalarModule.cs"
     if (((x) < (0.0f)))
     {
-#line 486 "ScalarModule.cs"
-#line 486 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
         float csharp2cuda_temp_1;
-#line 486 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
         if ((!(signbit(((double)(y))))))
         {
-#line 487 "ScalarModule.cs"
+#line 339 "ScalarModule.cs"
             float csharp2cuda_temp_2 = __fdiv_rn(y, x);
-#line 486 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
             csharp2cuda_temp_1 = __fadd_rn(mathblocks_arc_tangent(csharp2cuda_temp_2), pi);
         }
         else
         {
-#line 488 "ScalarModule.cs"
+#line 340 "ScalarModule.cs"
             float csharp2cuda_temp_3 = __fdiv_rn(y, x);
-#line 486 "ScalarModule.cs"
+#line 338 "ScalarModule.cs"
             csharp2cuda_temp_1 = __fsub_rn(mathblocks_arc_tangent(csharp2cuda_temp_3), pi);
         }
         return csharp2cuda_temp_1;
     }
-#line 489 "ScalarModule.cs"
+#line 341 "ScalarModule.cs"
     if (((y) > (0.0f)))
     {
-#line 490 "ScalarModule.cs"
+#line 342 "ScalarModule.cs"
         return __fdiv_rn(pi, 2.0f);
     }
-#line 491 "ScalarModule.cs"
+#line 343 "ScalarModule.cs"
     if (((y) < (0.0f)))
     {
-#line 492 "ScalarModule.cs"
+#line 344 "ScalarModule.cs"
         return __fdiv_rn((-(pi)), 2.0f);
     }
-#line 494 "ScalarModule.cs"
-#line 494 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
     float csharp2cuda_temp_4;
-#line 494 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
     if (signbit(((double)(x))))
     {
-#line 494 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
         csharp2cuda_temp_4 = copysignf(pi, y);
     }
     else
     {
-#line 494 "ScalarModule.cs"
+#line 346 "ScalarModule.cs"
         csharp2cuda_temp_4 = y;
     }
     return csharp2cuda_temp_4;
 }
 
-#line 269 "ScalarModule.cs"
+#line 263 "ScalarModule.cs"
 __device__ float mathblocks_binary_logarithm(float value)
-#line 271 "ScalarModule.cs"
+#line 265 "ScalarModule.cs"
 {
-#line 272 "ScalarModule.cs"
+#line 266 "ScalarModule.cs"
     unsigned int bits = ((unsigned int)(__float_as_int(value)));
-#line 273 "ScalarModule.cs"
+#line 267 "ScalarModule.cs"
     int exponent = csharp2cuda_i32_from_bits(((csharp2cuda_u32_shr(bits, 23)) & (255u)));
-#line 274 "ScalarModule.cs"
+#line 268 "ScalarModule.cs"
     unsigned int fraction = ((bits) & (8388607u));
-#line 275 "ScalarModule.cs"
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
     bool csharp2cuda_temp_0;
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
     if (((exponent) > (0)))
     {
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((exponent) < (255));
     }
     else
     {
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
         csharp2cuda_temp_0 = false;
     }
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
     bool csharp2cuda_temp_1;
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
     if (csharp2cuda_temp_0)
     {
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
         csharp2cuda_temp_1 = ((fraction) == (0u));
     }
     else
     {
-#line 275 "ScalarModule.cs"
+#line 269 "ScalarModule.cs"
         csharp2cuda_temp_1 = false;
     }
     if (csharp2cuda_temp_1)
     {
-#line 276 "ScalarModule.cs"
+#line 270 "ScalarModule.cs"
         return ((float)(csharp2cuda_i32_sub(exponent, 127)));
     }
-#line 277 "ScalarModule.cs"
+#line 271 "ScalarModule.cs"
     return __fdiv_rn(mathblocks_natural_logarithm(value), 0.6931472f);
 }
 
-#line 412 "ScalarModule.cs"
+#line 296 "ScalarModule.cs"
 __device__ float mathblocks_cosine(float value)
-#line 414 "ScalarModule.cs"
+#line 296 "ScalarModule.cs"
 {
-#line 415 "ScalarModule.cs"
-    float x = fabsf(value);
-#line 417 "ScalarModule.cs"
-    if ((!(((x) <= (mathblocks_trigonometric_argument_limit())))))
-    {
-#line 418 "ScalarModule.cs"
-        return mathblocks_quiet_nan();
-    }
-#line 419 "ScalarModule.cs"
-    int count = mathblocks_quarter_turns(x);
-#line 420 "ScalarModule.cs"
-    float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-#line 421 "ScalarModule.cs"
-    int quadrant = csharp2cuda_i32_and(count, 3);
-#line 422 "ScalarModule.cs"
-    float sign = 1.0f;
-#line 423 "ScalarModule.cs"
-    if (((csharp2cuda_i32_and(csharp2cuda_i32_add(quadrant, 1), 2)) != (0)))
-    {
-#line 424 "ScalarModule.cs"
-#line 424 "ScalarModule.cs"
-        float* csharp2cuda_temp_0 = &(sign);
-        (*(csharp2cuda_temp_0) = (-(sign)));
-    }
-#line 425 "ScalarModule.cs"
-    float square = __fmul_rn(reduced, reduced);
-#line 426 "ScalarModule.cs"
-    if (((csharp2cuda_i32_and(quadrant, 1)) != (0)))
-#line 427 "ScalarModule.cs"
-    {
-#line 428 "ScalarModule.cs"
-        float sine_polynomial = __fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(1.589623E-10f, square), 2.5050747E-08f), square), 2.7557314E-06f), square), 0.0001984127f), square), 0.008333334f), square), 0.16666667f);
-#line 435 "ScalarModule.cs"
-        return __fmul_rn(sign, __fadd_rn(reduced, __fmul_rn(__fmul_rn(reduced, square), sine_polynomial)));
-    }
-#line 437 "ScalarModule.cs"
-    float polynomial = __fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn((-(1.13585365E-11f)), square), 2.0875701E-09f), square), 2.7557314E-07f), square), 2.4801588E-05f), square), 0.0013888889f), square), 0.041666668f);
-#line 444 "ScalarModule.cs"
-    return __fmul_rn(sign, __fadd_rn(__fsub_rn(1.0f, __fmul_rn(0.5f, square)), __fmul_rn(__fmul_rn(square, square), polynomial)));
+#line 297 "ScalarModule.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Cosine_c5e35ae3ed59afa2(value);
 }
 
-#line 315 "ScalarModule.cs"
+#line 278 "ScalarModule.cs"
 __device__ float mathblocks_cube_root(float value)
-#line 315 "ScalarModule.cs"
+#line 278 "ScalarModule.cs"
 {
-#line 316 "ScalarModule.cs"
+#line 279 "ScalarModule.cs"
     return mathblocks_cube_root_steps(value, 3);
 }
 
-#line 318 "ScalarModule.cs"
+#line 281 "ScalarModule.cs"
 __device__ float mathblocks_cube_root_steps(float value, int newton_steps)
-#line 320 "ScalarModule.cs"
+#line 283 "ScalarModule.cs"
 {
-#line 321 "ScalarModule.cs"
+#line 284 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 322 "ScalarModule.cs"
+#line 285 "ScalarModule.cs"
         return value;
     }
-#line 323 "ScalarModule.cs"
+#line 286 "ScalarModule.cs"
     float magnitude = fabsf(value);
-#line 324 "ScalarModule.cs"
+#line 287 "ScalarModule.cs"
     float csharp2cuda_temp_0 = __fdiv_rn(mathblocks_natural_logarithm(magnitude), 3.0f);
-#line 324 "ScalarModule.cs"
+#line 287 "ScalarModule.cs"
     float estimate = mathblocks_exponential(csharp2cuda_temp_0);
-#line 325 "ScalarModule.cs"
+#line 288 "ScalarModule.cs"
     {
-#line 325 "ScalarModule.cs"
+#line 288 "ScalarModule.cs"
         int iteration = 0;
         while (true)
         {
             if (!(((iteration) < (newton_steps))))
                 break;
-#line 326 "ScalarModule.cs"
-#line 326 "ScalarModule.cs"
+#line 289 "ScalarModule.cs"
+#line 289 "ScalarModule.cs"
             float* csharp2cuda_temp_2 = &(estimate);
-#line 326 "ScalarModule.cs"
+#line 289 "ScalarModule.cs"
             float csharp2cuda_temp_3 = __fdiv_rn(magnitude, __fmul_rn(estimate, estimate));
-#line 326 "ScalarModule.cs"
+#line 289 "ScalarModule.cs"
             float csharp2cuda_temp_4 = __fdiv_rn(__fadd_rn(__fmul_rn(2.0f, estimate), csharp2cuda_temp_3), 3.0f);
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_4);
-#line 325 "ScalarModule.cs"
+#line 288 "ScalarModule.cs"
             int* csharp2cuda_temp_1 = &(iteration);
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
         }
     }
-#line 327 "ScalarModule.cs"
+#line 290 "ScalarModule.cs"
     return copysignf(estimate, value);
 }
 
-#line 518 "ScalarModule.cs"
+#line 359 "ScalarModule.cs"
 __device__ float mathblocks_error_function(float value)
-#line 520 "ScalarModule.cs"
+#line 361 "ScalarModule.cs"
 {
-#line 522 "ScalarModule.cs"
+#line 363 "ScalarModule.cs"
     if (((value) == (0.0f)))
     {
-#line 523 "ScalarModule.cs"
+#line 364 "ScalarModule.cs"
         return value;
     }
-#line 524 "ScalarModule.cs"
+#line 365 "ScalarModule.cs"
     float magnitude = fabsf(value);
-#line 525 "ScalarModule.cs"
+#line 366 "ScalarModule.cs"
     float t = __fdiv_rn(1.0f, __fadd_rn(1.0f, __fmul_rn(0.5f, magnitude)));
-#line 526 "ScalarModule.cs"
+#line 367 "ScalarModule.cs"
     float tau = __fmul_rn(t, mathblocks_exponential(__fadd_rn(__fsub_rn(__fmul_rn((-(magnitude)), magnitude), 1.2655122f), __fmul_rn(t, __fadd_rn(1.0000237f, __fmul_rn(t, __fadd_rn(0.37409195f, __fmul_rn(t, __fadd_rn(0.09678418f, __fmul_rn(t, __fadd_rn((-(0.18628806f)), __fmul_rn(t, __fadd_rn(0.27886808f, __fmul_rn(t, __fadd_rn((-(1.135204f)), __fmul_rn(t, __fadd_rn(1.4885159f, __fmul_rn(t, __fadd_rn((-(0.82215226f)), __fmul_rn(t, 0.17087276f))))))))))))))))))));
-#line 536 "ScalarModule.cs"
+#line 377 "ScalarModule.cs"
     return copysignf(__fsub_rn(1.0f, tau), value);
 }
 
@@ -1159,105 +3321,6 @@ __device__ float mathblocks_exponential(float value)
     }
 #line 172 "ScalarModule.cs"
     return mathblocks_scale_binary(result, exponent);
-}
-
-#line 280 "ScalarModule.cs"
-__device__ float mathblocks_integer_power(float value, long long exponent)
-#line 282 "ScalarModule.cs"
-{
-#line 283 "ScalarModule.cs"
-    if (((exponent) == (((long long)(0)))))
-    {
-#line 284 "ScalarModule.cs"
-        return 1.0f;
-    }
-#line 285 "ScalarModule.cs"
-    bool negative = ((exponent) < (((long long)(0))));
-#line 286 "ScalarModule.cs"
-    unsigned long long csharp2cuda_temp_0;
-#line 286 "ScalarModule.cs"
-    if (negative)
-    {
-#line 286 "ScalarModule.cs"
-        csharp2cuda_temp_0 = ((((unsigned long long)(csharp2cuda_i64_neg(csharp2cuda_i64_add(exponent, ((long long)(1))))))) + (1ull));
-    }
-    else
-    {
-#line 286 "ScalarModule.cs"
-        csharp2cuda_temp_0 = ((unsigned long long)(exponent));
-    }
-#line 286 "ScalarModule.cs"
-    unsigned long long remaining = csharp2cuda_temp_0;
-#line 289 "ScalarModule.cs"
-    float power_base = value;
-#line 290 "ScalarModule.cs"
-    float result = 1.0f;
-#line 291 "ScalarModule.cs"
-    while (true)
-    {
-        if (!(((remaining) != (0ull))))
-            break;
-#line 292 "ScalarModule.cs"
-        {
-#line 293 "ScalarModule.cs"
-            if (((((remaining) & (1ull))) != (0ull)))
-            {
-#line 294 "ScalarModule.cs"
-#line 294 "ScalarModule.cs"
-                float* csharp2cuda_temp_1 = &(result);
-#line 294 "ScalarModule.cs"
-                float csharp2cuda_temp_2 = *(csharp2cuda_temp_1);
-                (*(csharp2cuda_temp_1) = __fmul_rn(csharp2cuda_temp_2, power_base));
-            }
-#line 295 "ScalarModule.cs"
-#line 295 "ScalarModule.cs"
-            unsigned long long* csharp2cuda_temp_3 = &(remaining);
-#line 295 "ScalarModule.cs"
-            unsigned long long csharp2cuda_temp_4 = *(csharp2cuda_temp_3);
-            (*(csharp2cuda_temp_3) = csharp2cuda_u64_shr(csharp2cuda_temp_4, 1));
-#line 296 "ScalarModule.cs"
-            if (((remaining) != (0ull)))
-            {
-#line 297 "ScalarModule.cs"
-#line 297 "ScalarModule.cs"
-                float* csharp2cuda_temp_5 = &(power_base);
-#line 297 "ScalarModule.cs"
-                float csharp2cuda_temp_6 = *(csharp2cuda_temp_5);
-                (*(csharp2cuda_temp_5) = __fmul_rn(csharp2cuda_temp_6, power_base));
-            }
-        }
-    }
-#line 299 "ScalarModule.cs"
-#line 299 "ScalarModule.cs"
-    float csharp2cuda_temp_7;
-#line 299 "ScalarModule.cs"
-    if (negative)
-    {
-#line 299 "ScalarModule.cs"
-        csharp2cuda_temp_7 = __fdiv_rn(1.0f, result);
-    }
-    else
-    {
-#line 299 "ScalarModule.cs"
-        csharp2cuda_temp_7 = result;
-    }
-    return csharp2cuda_temp_7;
-}
-
-#line 507 "ScalarModule.cs"
-__device__ float mathblocks_inverse_hyperbolic_sine(float value)
-#line 509 "ScalarModule.cs"
-{
-#line 510 "ScalarModule.cs"
-    if (((value) == (0.0f)))
-    {
-#line 511 "ScalarModule.cs"
-        return value;
-    }
-#line 512 "ScalarModule.cs"
-    float magnitude = fabsf(value);
-#line 513 "ScalarModule.cs"
-    return copysignf(mathblocks_natural_logarithm(__fadd_rn(magnitude, mathblocks_square_root(__fadd_rn(__fmul_rn(magnitude, magnitude), 1.0f)))), value);
 }
 
 #line 176 "ScalarModule.cs"
@@ -1348,27 +3411,10 @@ __device__ int mathblocks_leading_zeros(unsigned int value)
 
 #line 260 "ScalarModule.cs"
 __device__ float mathblocks_log_one_plus(float value)
-#line 262 "ScalarModule.cs"
+#line 260 "ScalarModule.cs"
 {
-#line 263 "ScalarModule.cs"
-    float sum = __fadd_rn(1.0f, value);
-#line 264 "ScalarModule.cs"
-#line 264 "ScalarModule.cs"
-    float csharp2cuda_temp_0;
-#line 264 "ScalarModule.cs"
-    if (((sum) == (1.0f)))
-    {
-#line 264 "ScalarModule.cs"
-        csharp2cuda_temp_0 = value;
-    }
-    else
-    {
-#line 266 "ScalarModule.cs"
-        float csharp2cuda_temp_1 = __fdiv_rn(__fsub_rn(__fsub_rn(sum, 1.0f), value), sum);
-#line 264 "ScalarModule.cs"
-        csharp2cuda_temp_0 = __fsub_rn(mathblocks_natural_logarithm(sum), csharp2cuda_temp_1);
-    }
-    return csharp2cuda_temp_0;
+#line 261 "ScalarModule.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_LogOnePlus_2acd741090c1605f(value);
 }
 
 #line 108 "ScalarModule.cs"
@@ -1632,100 +3678,12 @@ __device__ float mathblocks_positive_infinity()
     return __int_as_float(2139095040);
 }
 
-#line 302 "ScalarModule.cs"
+#line 274 "ScalarModule.cs"
 __device__ float mathblocks_power(float value, float exponent)
-#line 304 "ScalarModule.cs"
+#line 274 "ScalarModule.cs"
 {
-#line 305 "ScalarModule.cs"
-#line 305 "ScalarModule.cs"
-    bool csharp2cuda_temp_0;
-#line 305 "ScalarModule.cs"
-    if (((exponent) == (truncf(exponent))))
-    {
-#line 305 "ScalarModule.cs"
-        csharp2cuda_temp_0 = ((fabsf(exponent)) <= (9.223372E+18f));
-    }
-    else
-    {
-#line 305 "ScalarModule.cs"
-        csharp2cuda_temp_0 = false;
-    }
-    if (csharp2cuda_temp_0)
-    {
-#line 306 "ScalarModule.cs"
-        return mathblocks_integer_power(value, csharp2cuda_f64_to_i64(exponent));
-    }
-#line 307 "ScalarModule.cs"
-    if (((value) < (0.0f)))
-    {
-#line 308 "ScalarModule.cs"
-        return mathblocks_quiet_nan();
-    }
-#line 309 "ScalarModule.cs"
-    if (((value) == (0.0f)))
-    {
-#line 310 "ScalarModule.cs"
-#line 310 "ScalarModule.cs"
-        float csharp2cuda_temp_1;
-#line 310 "ScalarModule.cs"
-        if (((exponent) > (0.0f)))
-        {
-#line 310 "ScalarModule.cs"
-            csharp2cuda_temp_1 = 0.0f;
-        }
-        else
-        {
-#line 310 "ScalarModule.cs"
-            csharp2cuda_temp_1 = mathblocks_positive_infinity();
-        }
-        return csharp2cuda_temp_1;
-    }
-#line 311 "ScalarModule.cs"
-    return mathblocks_exponential(__fmul_rn(exponent, mathblocks_natural_logarithm(value)));
-}
-
-#line 339 "ScalarModule.cs"
-__device__ int mathblocks_quarter_turns(float x)
-#line 341 "ScalarModule.cs"
-{
-#line 342 "ScalarModule.cs"
-    int count = csharp2cuda_f64_to_i32(__fadd_rn(__fmul_rn(x, 0.63661975f), 0.5f));
-#line 343 "ScalarModule.cs"
-    float high = ((float)(csharp2cuda_i32_shl(csharp2cuda_i32_shr(count, 12), 12)));
-#line 344 "ScalarModule.cs"
-    float low = ((float)(csharp2cuda_i32_and(count, 4095)));
-#line 345 "ScalarModule.cs"
-    float leading = __fsub_rn(__fsub_rn(__fsub_rn(x, __fmul_rn(high, 1.5708008f)), __fmul_rn(low, 1.5708008f)), __fmul_rn(high, (-(4.4535846E-06f))));
-#line 346 "ScalarModule.cs"
-    int csharp2cuda_temp_0;
-#line 346 "ScalarModule.cs"
-    if (((leading) > (0.7853982f)))
-    {
-#line 346 "ScalarModule.cs"
-        csharp2cuda_temp_0 = 1;
-    }
-    else
-    {
-#line 346 "ScalarModule.cs"
-        csharp2cuda_temp_0 = 0;
-    }
-#line 346 "ScalarModule.cs"
-    int csharp2cuda_temp_1;
-#line 346 "ScalarModule.cs"
-    if (((leading) < ((-(0.7853982f)))))
-    {
-#line 346 "ScalarModule.cs"
-        csharp2cuda_temp_1 = 1;
-    }
-    else
-    {
-#line 346 "ScalarModule.cs"
-        csharp2cuda_temp_1 = 0;
-    }
-#line 346 "ScalarModule.cs"
-    int correction = csharp2cuda_i32_sub(csharp2cuda_temp_0, csharp2cuda_temp_1);
-#line 347 "ScalarModule.cs"
-    return csharp2cuda_i32_add(count, correction);
+#line 275 "ScalarModule.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Power_053eb89714fe5c46(value, exponent);
 }
 
 #line 52 "ScalarModule.cs"
@@ -1736,1035 +3694,900 @@ __device__ float mathblocks_quiet_nan()
     return __int_as_float(2143289344);
 }
 
-#line 350 "ScalarModule.cs"
-__device__ float mathblocks_reduce_by_quarter_turns(float x, int count)
-#line 352 "ScalarModule.cs"
-{
-#line 353 "ScalarModule.cs"
-    float high = ((float)(csharp2cuda_i32_shl(csharp2cuda_i32_shr(count, 12), 12)));
-#line 354 "ScalarModule.cs"
-    float low = ((float)(csharp2cuda_i32_and(count, 4095)));
-#line 355 "ScalarModule.cs"
-    float leading = __fsub_rn(__fsub_rn(__fsub_rn(x, __fmul_rn(high, 1.5708008f)), __fmul_rn(low, 1.5708008f)), __fmul_rn(high, (-(4.4535846E-06f))));
-#line 356 "ScalarModule.cs"
-    float trailing = __fadd_rn(__fmul_rn(low, 1.6446172E-26f), __fmul_rn(high, 1.6446172E-26f));
-#line 357 "ScalarModule.cs"
-#line 357 "ScalarModule.cs"
-    float* csharp2cuda_temp_0 = &(trailing);
-    (*(csharp2cuda_temp_0) = __fadd_rn(trailing, __fmul_rn(low, 3.281839E-22f)));
-#line 358 "ScalarModule.cs"
-#line 358 "ScalarModule.cs"
-    float* csharp2cuda_temp_1 = &(trailing);
-    (*(csharp2cuda_temp_1) = __fadd_rn(trailing, __fmul_rn(high, 3.281839E-22f)));
-#line 359 "ScalarModule.cs"
-#line 359 "ScalarModule.cs"
-    float* csharp2cuda_temp_2 = &(trailing);
-    (*(csharp2cuda_temp_2) = __fadd_rn(trailing, __fmul_rn(low, 5.7208605E-18f)));
-#line 360 "ScalarModule.cs"
-#line 360 "ScalarModule.cs"
-    float* csharp2cuda_temp_3 = &(trailing);
-    (*(csharp2cuda_temp_3) = __fadd_rn(trailing, __fmul_rn(high, 5.7208605E-18f)));
-#line 361 "ScalarModule.cs"
-#line 361 "ScalarModule.cs"
-    float* csharp2cuda_temp_4 = &(trailing);
-    (*(csharp2cuda_temp_4) = __fadd_rn(trailing, __fmul_rn(low, 6.2228E-14f)));
-#line 362 "ScalarModule.cs"
-#line 362 "ScalarModule.cs"
-    float* csharp2cuda_temp_5 = &(trailing);
-    (*(csharp2cuda_temp_5) = __fadd_rn(trailing, __fmul_rn(high, 6.2228E-14f)));
-#line 363 "ScalarModule.cs"
-#line 363 "ScalarModule.cs"
-    float* csharp2cuda_temp_6 = &(trailing);
-    (*(csharp2cuda_temp_6) = __fadd_rn(trailing, __fmul_rn(low, (-(8.706138E-10f)))));
-#line 364 "ScalarModule.cs"
-#line 364 "ScalarModule.cs"
-    float* csharp2cuda_temp_7 = &(trailing);
-    (*(csharp2cuda_temp_7) = __fadd_rn(trailing, __fmul_rn(high, (-(8.706138E-10f)))));
-#line 365 "ScalarModule.cs"
-#line 365 "ScalarModule.cs"
-    float* csharp2cuda_temp_8 = &(trailing);
-    (*(csharp2cuda_temp_8) = __fadd_rn(trailing, __fmul_rn(low, (-(4.4535846E-06f)))));
-#line 366 "ScalarModule.cs"
-    return __fsub_rn(leading, trailing);
-}
-
-#line 663 "ScalarModule.cs"
+#line 450 "ScalarModule.cs"
 __device__ void mathblocks_scalar_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 669 "ScalarModule.cs"
+#line 456 "ScalarModule.cs"
 {
-#line 670 "ScalarModule.cs"
+#line 457 "ScalarModule.cs"
     if (((threadIdx.x) != (0)))
     {
-#line 671 "ScalarModule.cs"
+#line 458 "ScalarModule.cs"
         return;
     }
-#line 673 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 673 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
     if (((input_count) > (0)))
     {
-#line 673 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
         csharp2cuda_temp_0 = (inputs)[0];
     }
     else
     {
-#line 673 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
         csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
     }
-#line 673 "ScalarModule.cs"
+#line 460 "ScalarModule.cs"
     const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 674 "ScalarModule.cs"
+#line 461 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_1;
-#line 674 "ScalarModule.cs"
+#line 461 "ScalarModule.cs"
     if (((input_count) > (1)))
     {
-#line 674 "ScalarModule.cs"
+#line 461 "ScalarModule.cs"
         csharp2cuda_temp_1 = (inputs)[1];
     }
     else
     {
-#line 674 "ScalarModule.cs"
+#line 461 "ScalarModule.cs"
         csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
     }
-#line 674 "ScalarModule.cs"
+#line 461 "ScalarModule.cs"
     const MathBlockSlot* second = csharp2cuda_temp_1;
-#line 675 "ScalarModule.cs"
+#line 462 "ScalarModule.cs"
     MathBlockSlot* csharp2cuda_temp_2;
-#line 675 "ScalarModule.cs"
+#line 462 "ScalarModule.cs"
     if (((input_count) > (2)))
     {
-#line 675 "ScalarModule.cs"
+#line 462 "ScalarModule.cs"
         csharp2cuda_temp_2 = (inputs)[2];
     }
     else
     {
-#line 675 "ScalarModule.cs"
+#line 462 "ScalarModule.cs"
         csharp2cuda_temp_2 = ((MathBlockSlot*)(nullptr));
     }
-#line 675 "ScalarModule.cs"
+#line 462 "ScalarModule.cs"
     const MathBlockSlot* third = csharp2cuda_temp_2;
-#line 677 "ScalarModule.cs"
-#line 677 "ScalarModule.cs"
+#line 464 "ScalarModule.cs"
+#line 464 "ScalarModule.cs"
     float* csharp2cuda_temp_3 = &((output)->scalar_value);
     (*(csharp2cuda_temp_3) = 0.0f);
-#line 678 "ScalarModule.cs"
-#line 678 "ScalarModule.cs"
+#line 465 "ScalarModule.cs"
+#line 465 "ScalarModule.cs"
     int* csharp2cuda_temp_4 = &((output)->boolean_value);
     (*(csharp2cuda_temp_4) = 0);
-#line 679 "ScalarModule.cs"
-#line 679 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
     int* csharp2cuda_temp_5 = &((output)->valid);
-#line 679 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
     bool csharp2cuda_temp_6;
-#line 679 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
     if (!(((((void*)(first))) == (((void*)(nullptr))))))
     {
-#line 679 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
         csharp2cuda_temp_6 = (first)->valid;
     }
     else
     {
-#line 679 "ScalarModule.cs"
+#line 466 "ScalarModule.cs"
         csharp2cuda_temp_6 = true;
     }
     (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-#line 680 "ScalarModule.cs"
+#line 467 "ScalarModule.cs"
     if (((((void*)(second))) != (((void*)(nullptr)))))
     {
-#line 681 "ScalarModule.cs"
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
         int* csharp2cuda_temp_7 = &((output)->valid);
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
         bool csharp2cuda_temp_8 = (output)->valid;
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
         bool csharp2cuda_temp_9;
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
         if (csharp2cuda_temp_8)
         {
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
             csharp2cuda_temp_9 = (second)->valid;
         }
         else
         {
-#line 681 "ScalarModule.cs"
+#line 468 "ScalarModule.cs"
             csharp2cuda_temp_9 = false;
         }
         (*(csharp2cuda_temp_7) = csharp2cuda_temp_9);
     }
-#line 682 "ScalarModule.cs"
+#line 469 "ScalarModule.cs"
     if (((((void*)(third))) != (((void*)(nullptr)))))
     {
-#line 683 "ScalarModule.cs"
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
         int* csharp2cuda_temp_10 = &((output)->valid);
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
         bool csharp2cuda_temp_11 = (output)->valid;
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
         bool csharp2cuda_temp_12;
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
         if (csharp2cuda_temp_11)
         {
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
             csharp2cuda_temp_12 = (third)->valid;
         }
         else
         {
-#line 683 "ScalarModule.cs"
+#line 470 "ScalarModule.cs"
             csharp2cuda_temp_12 = false;
         }
         (*(csharp2cuda_temp_10) = csharp2cuda_temp_12);
     }
-#line 684 "ScalarModule.cs"
-#line 684 "ScalarModule.cs"
+#line 471 "ScalarModule.cs"
+#line 471 "ScalarModule.cs"
     bool csharp2cuda_temp_13 = (output)->valid;
     if ((!(csharp2cuda_temp_13)))
     {
-#line 685 "ScalarModule.cs"
+#line 472 "ScalarModule.cs"
         return;
     }
-#line 687 "ScalarModule.cs"
+#line 474 "ScalarModule.cs"
     float csharp2cuda_temp_14;
-#line 687 "ScalarModule.cs"
+#line 474 "ScalarModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
     {
-#line 687 "ScalarModule.cs"
+#line 474 "ScalarModule.cs"
         csharp2cuda_temp_14 = 0.0f;
     }
     else
     {
-#line 687 "ScalarModule.cs"
+#line 474 "ScalarModule.cs"
         csharp2cuda_temp_14 = (first)->scalar_value;
     }
-#line 687 "ScalarModule.cs"
+#line 474 "ScalarModule.cs"
     float a = csharp2cuda_temp_14;
-#line 688 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
     float csharp2cuda_temp_15;
-#line 688 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
     if (((((void*)(second))) == (((void*)(nullptr)))))
     {
-#line 688 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
         csharp2cuda_temp_15 = 0.0f;
     }
     else
     {
-#line 688 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
         csharp2cuda_temp_15 = (second)->scalar_value;
     }
-#line 688 "ScalarModule.cs"
+#line 475 "ScalarModule.cs"
     float b = csharp2cuda_temp_15;
-#line 689 "ScalarModule.cs"
+#line 476 "ScalarModule.cs"
     float csharp2cuda_temp_16;
-#line 689 "ScalarModule.cs"
+#line 476 "ScalarModule.cs"
     if (((((void*)(third))) == (((void*)(nullptr)))))
     {
-#line 689 "ScalarModule.cs"
+#line 476 "ScalarModule.cs"
         csharp2cuda_temp_16 = 0.0f;
     }
     else
     {
-#line 689 "ScalarModule.cs"
+#line 476 "ScalarModule.cs"
         csharp2cuda_temp_16 = (third)->scalar_value;
     }
-#line 689 "ScalarModule.cs"
+#line 476 "ScalarModule.cs"
     float c = csharp2cuda_temp_16;
-#line 690 "ScalarModule.cs"
-#line 690 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
     bool csharp2cuda_temp_17;
-#line 690 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
     if (((opcode) >= (0)))
     {
-#line 690 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
         csharp2cuda_temp_17 = ((opcode) <= (43));
     }
     else
     {
-#line 690 "ScalarModule.cs"
+#line 477 "ScalarModule.cs"
         csharp2cuda_temp_17 = false;
     }
     if (csharp2cuda_temp_17)
-#line 691 "ScalarModule.cs"
+#line 478 "ScalarModule.cs"
     {
-#line 692 "ScalarModule.cs"
+#line 479 "ScalarModule.cs"
         float value = 0.0f;
-#line 693 "ScalarModule.cs"
-#line 693 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
         int* csharp2cuda_temp_18 = &((output)->valid);
-#line 693 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
         float* csharp2cuda_temp_19 = &(value);
-#line 693 "ScalarModule.cs"
+#line 480 "ScalarModule.cs"
         int csharp2cuda_temp_20 = mathblocks_scalar_value(opcode, a, b, c, csharp2cuda_temp_19);
         (*(csharp2cuda_temp_18) = csharp2cuda_temp_20);
-#line 694 "ScalarModule.cs"
-#line 694 "ScalarModule.cs"
+#line 481 "ScalarModule.cs"
+#line 481 "ScalarModule.cs"
         float* csharp2cuda_temp_21 = &((output)->scalar_value);
         (*(csharp2cuda_temp_21) = value);
-#line 695 "ScalarModule.cs"
+#line 482 "ScalarModule.cs"
         return;
     }
-#line 698 "ScalarModule.cs"
+#line 485 "ScalarModule.cs"
     bool scalar_output = true;
-#line 699 "ScalarModule.cs"
+#line 486 "ScalarModule.cs"
     switch (opcode)
     {
-#line 701 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
         case 44:
-#line 701 "ScalarModule.cs"
-#line 701 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
             int* csharp2cuda_temp_22 = &((output)->boolean_value);
             (*(csharp2cuda_temp_22) = ((a) == (b)));
-#line 701 "ScalarModule.cs"
-#line 701 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
             bool* csharp2cuda_temp_23 = &(scalar_output);
             (*(csharp2cuda_temp_23) = false);
-#line 701 "ScalarModule.cs"
+#line 488 "ScalarModule.cs"
             break;
-#line 702 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
         case 45:
-#line 702 "ScalarModule.cs"
-#line 702 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
             int* csharp2cuda_temp_24 = &((output)->boolean_value);
             (*(csharp2cuda_temp_24) = ((a) != (b)));
-#line 702 "ScalarModule.cs"
-#line 702 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
             bool* csharp2cuda_temp_25 = &(scalar_output);
             (*(csharp2cuda_temp_25) = false);
-#line 702 "ScalarModule.cs"
+#line 489 "ScalarModule.cs"
             break;
-#line 703 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
         case 46:
-#line 703 "ScalarModule.cs"
-#line 703 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
             int* csharp2cuda_temp_26 = &((output)->boolean_value);
             (*(csharp2cuda_temp_26) = ((a) < (b)));
-#line 703 "ScalarModule.cs"
-#line 703 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
             bool* csharp2cuda_temp_27 = &(scalar_output);
             (*(csharp2cuda_temp_27) = false);
-#line 703 "ScalarModule.cs"
+#line 490 "ScalarModule.cs"
             break;
-#line 704 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
         case 47:
-#line 704 "ScalarModule.cs"
-#line 704 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
             int* csharp2cuda_temp_28 = &((output)->boolean_value);
             (*(csharp2cuda_temp_28) = ((a) <= (b)));
-#line 704 "ScalarModule.cs"
-#line 704 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
             bool* csharp2cuda_temp_29 = &(scalar_output);
             (*(csharp2cuda_temp_29) = false);
-#line 704 "ScalarModule.cs"
+#line 491 "ScalarModule.cs"
             break;
-#line 705 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
         case 48:
-#line 705 "ScalarModule.cs"
-#line 705 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
             int* csharp2cuda_temp_30 = &((output)->boolean_value);
             (*(csharp2cuda_temp_30) = ((a) > (b)));
-#line 705 "ScalarModule.cs"
-#line 705 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
             bool* csharp2cuda_temp_31 = &(scalar_output);
             (*(csharp2cuda_temp_31) = false);
-#line 705 "ScalarModule.cs"
+#line 492 "ScalarModule.cs"
             break;
-#line 706 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
         case 49:
-#line 706 "ScalarModule.cs"
-#line 706 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
             int* csharp2cuda_temp_32 = &((output)->boolean_value);
             (*(csharp2cuda_temp_32) = ((a) >= (b)));
-#line 706 "ScalarModule.cs"
-#line 706 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
             bool* csharp2cuda_temp_33 = &(scalar_output);
             (*(csharp2cuda_temp_33) = false);
-#line 706 "ScalarModule.cs"
+#line 493 "ScalarModule.cs"
             break;
-#line 707 "ScalarModule.cs"
+#line 494 "ScalarModule.cs"
         case 50:
-#line 708 "ScalarModule.cs"
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
             int* csharp2cuda_temp_34 = &((output)->boolean_value);
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
             bool csharp2cuda_temp_35 = (first)->boolean_value;
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
             bool csharp2cuda_temp_36;
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
             if (csharp2cuda_temp_35)
             {
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
                 csharp2cuda_temp_36 = (second)->boolean_value;
             }
             else
             {
-#line 708 "ScalarModule.cs"
+#line 495 "ScalarModule.cs"
                 csharp2cuda_temp_36 = false;
             }
             (*(csharp2cuda_temp_34) = csharp2cuda_temp_36);
-#line 709 "ScalarModule.cs"
-#line 709 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
+#line 496 "ScalarModule.cs"
             bool* csharp2cuda_temp_37 = &(scalar_output);
             (*(csharp2cuda_temp_37) = false);
-#line 710 "ScalarModule.cs"
+#line 497 "ScalarModule.cs"
             break;
-#line 711 "ScalarModule.cs"
+#line 498 "ScalarModule.cs"
         case 51:
-#line 712 "ScalarModule.cs"
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
             int* csharp2cuda_temp_38 = &((output)->boolean_value);
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
             bool csharp2cuda_temp_39 = (first)->boolean_value;
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
             bool csharp2cuda_temp_40;
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
             if (!(csharp2cuda_temp_39))
             {
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
                 csharp2cuda_temp_40 = (second)->boolean_value;
             }
             else
             {
-#line 712 "ScalarModule.cs"
+#line 499 "ScalarModule.cs"
                 csharp2cuda_temp_40 = true;
             }
             (*(csharp2cuda_temp_38) = csharp2cuda_temp_40);
-#line 713 "ScalarModule.cs"
-#line 713 "ScalarModule.cs"
+#line 500 "ScalarModule.cs"
+#line 500 "ScalarModule.cs"
             bool* csharp2cuda_temp_41 = &(scalar_output);
             (*(csharp2cuda_temp_41) = false);
-#line 714 "ScalarModule.cs"
+#line 501 "ScalarModule.cs"
             break;
-#line 715 "ScalarModule.cs"
+#line 502 "ScalarModule.cs"
         case 52:
-#line 716 "ScalarModule.cs"
-#line 716 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
             int* csharp2cuda_temp_42 = &((output)->boolean_value);
-#line 716 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
             int csharp2cuda_temp_43 = (first)->boolean_value;
-#line 716 "ScalarModule.cs"
+#line 503 "ScalarModule.cs"
             int csharp2cuda_temp_44 = (second)->boolean_value;
             (*(csharp2cuda_temp_42) = ((csharp2cuda_temp_43) != (csharp2cuda_temp_44)));
-#line 717 "ScalarModule.cs"
-#line 717 "ScalarModule.cs"
+#line 504 "ScalarModule.cs"
+#line 504 "ScalarModule.cs"
             bool* csharp2cuda_temp_45 = &(scalar_output);
             (*(csharp2cuda_temp_45) = false);
-#line 718 "ScalarModule.cs"
+#line 505 "ScalarModule.cs"
             break;
-#line 719 "ScalarModule.cs"
+#line 506 "ScalarModule.cs"
         case 53:
-#line 720 "ScalarModule.cs"
-#line 720 "ScalarModule.cs"
+#line 507 "ScalarModule.cs"
+#line 507 "ScalarModule.cs"
             int* csharp2cuda_temp_46 = &((output)->boolean_value);
-#line 720 "ScalarModule.cs"
+#line 507 "ScalarModule.cs"
             bool csharp2cuda_temp_47 = (first)->boolean_value;
             (*(csharp2cuda_temp_46) = (!(csharp2cuda_temp_47)));
-#line 721 "ScalarModule.cs"
-#line 721 "ScalarModule.cs"
+#line 508 "ScalarModule.cs"
+#line 508 "ScalarModule.cs"
             bool* csharp2cuda_temp_48 = &(scalar_output);
             (*(csharp2cuda_temp_48) = false);
-#line 722 "ScalarModule.cs"
+#line 509 "ScalarModule.cs"
             break;
-#line 723 "ScalarModule.cs"
+#line 510 "ScalarModule.cs"
         case 54:
-#line 724 "ScalarModule.cs"
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
             float* csharp2cuda_temp_49 = &((output)->scalar_value);
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
             bool csharp2cuda_temp_50 = (first)->boolean_value;
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
             float csharp2cuda_temp_51;
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
             if (csharp2cuda_temp_50)
             {
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
                 csharp2cuda_temp_51 = (second)->scalar_value;
             }
             else
             {
-#line 724 "ScalarModule.cs"
+#line 511 "ScalarModule.cs"
                 csharp2cuda_temp_51 = (third)->scalar_value;
             }
             (*(csharp2cuda_temp_49) = csharp2cuda_temp_51);
-#line 725 "ScalarModule.cs"
+#line 512 "ScalarModule.cs"
             break;
-#line 726 "ScalarModule.cs"
+#line 513 "ScalarModule.cs"
         default:
-#line 726 "ScalarModule.cs"
-#line 726 "ScalarModule.cs"
+#line 513 "ScalarModule.cs"
+#line 513 "ScalarModule.cs"
             int* csharp2cuda_temp_52 = &((output)->valid);
             (*(csharp2cuda_temp_52) = 0);
-#line 726 "ScalarModule.cs"
+#line 513 "ScalarModule.cs"
             return;
     }
-#line 729 "ScalarModule.cs"
-#line 729 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
     bool csharp2cuda_temp_53;
-#line 729 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
     if (scalar_output)
     {
-#line 729 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
         float csharp2cuda_temp_54 = (output)->scalar_value;
-#line 729 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
         csharp2cuda_temp_53 = (!(isfinite(csharp2cuda_temp_54)));
     }
     else
     {
-#line 729 "ScalarModule.cs"
+#line 516 "ScalarModule.cs"
         csharp2cuda_temp_53 = false;
     }
     if (csharp2cuda_temp_53)
     {
-#line 730 "ScalarModule.cs"
-#line 730 "ScalarModule.cs"
+#line 517 "ScalarModule.cs"
+#line 517 "ScalarModule.cs"
         int* csharp2cuda_temp_55 = &((output)->valid);
         (*(csharp2cuda_temp_55) = 0);
     }
 }
 
-#line 541 "ScalarModule.cs"
+#line 382 "ScalarModule.cs"
 __device__ bool mathblocks_scalar_value(int opcode, float a, float b, float c, float* value)
-#line 543 "ScalarModule.cs"
+#line 384 "ScalarModule.cs"
 {
-#line 544 "ScalarModule.cs"
+#line 385 "ScalarModule.cs"
     float result = 0.0f;
-#line 545 "ScalarModule.cs"
+#line 386 "ScalarModule.cs"
     switch (opcode)
     {
-#line 547 "ScalarModule.cs"
+#line 388 "ScalarModule.cs"
         case 0:
-#line 547 "ScalarModule.cs"
-#line 547 "ScalarModule.cs"
+#line 388 "ScalarModule.cs"
+#line 388 "ScalarModule.cs"
             float* csharp2cuda_temp_0 = &(result);
             (*(csharp2cuda_temp_0) = mathblocks_row_value_add(a, b));
-#line 547 "ScalarModule.cs"
+#line 388 "ScalarModule.cs"
             break;
-#line 548 "ScalarModule.cs"
+#line 389 "ScalarModule.cs"
         case 1:
-#line 548 "ScalarModule.cs"
-#line 548 "ScalarModule.cs"
+#line 389 "ScalarModule.cs"
+#line 389 "ScalarModule.cs"
             float* csharp2cuda_temp_1 = &(result);
             (*(csharp2cuda_temp_1) = mathblocks_row_value_subtract(a, b));
-#line 548 "ScalarModule.cs"
+#line 389 "ScalarModule.cs"
             break;
-#line 549 "ScalarModule.cs"
+#line 390 "ScalarModule.cs"
         case 2:
-#line 549 "ScalarModule.cs"
-#line 549 "ScalarModule.cs"
+#line 390 "ScalarModule.cs"
+#line 390 "ScalarModule.cs"
             float* csharp2cuda_temp_2 = &(result);
             (*(csharp2cuda_temp_2) = mathblocks_row_value_multiply(a, b));
-#line 549 "ScalarModule.cs"
+#line 390 "ScalarModule.cs"
             break;
-#line 550 "ScalarModule.cs"
+#line 391 "ScalarModule.cs"
         case 3:
-#line 550 "ScalarModule.cs"
-#line 550 "ScalarModule.cs"
+#line 391 "ScalarModule.cs"
+#line 391 "ScalarModule.cs"
             float* csharp2cuda_temp_3 = &(result);
             (*(csharp2cuda_temp_3) = mathblocks_row_value_divide(a, b));
-#line 550 "ScalarModule.cs"
+#line 391 "ScalarModule.cs"
             break;
-#line 551 "ScalarModule.cs"
+#line 392 "ScalarModule.cs"
         case 4:
-#line 551 "ScalarModule.cs"
-#line 551 "ScalarModule.cs"
+#line 392 "ScalarModule.cs"
+#line 392 "ScalarModule.cs"
             float* csharp2cuda_temp_4 = &(result);
             (*(csharp2cuda_temp_4) = (-(a)));
-#line 551 "ScalarModule.cs"
+#line 392 "ScalarModule.cs"
             break;
-#line 552 "ScalarModule.cs"
+#line 393 "ScalarModule.cs"
         case 5:
-#line 552 "ScalarModule.cs"
-#line 552 "ScalarModule.cs"
+#line 393 "ScalarModule.cs"
+#line 393 "ScalarModule.cs"
             float* csharp2cuda_temp_5 = &(result);
             (*(csharp2cuda_temp_5) = mathblocks_row_value_absolute(a));
-#line 552 "ScalarModule.cs"
+#line 393 "ScalarModule.cs"
             break;
-#line 553 "ScalarModule.cs"
+#line 394 "ScalarModule.cs"
         case 6:
-#line 553 "ScalarModule.cs"
-#line 553 "ScalarModule.cs"
+#line 394 "ScalarModule.cs"
+#line 394 "ScalarModule.cs"
             float* csharp2cuda_temp_6 = &(result);
             (*(csharp2cuda_temp_6) = ((float)(csharp2cuda_i32_sub(((((a) > (0.0f))) ? 1 : 0), ((((a) < (0.0f))) ? 1 : 0)))));
-#line 553 "ScalarModule.cs"
+#line 394 "ScalarModule.cs"
             break;
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
         case 7:
-#line 554 "ScalarModule.cs"
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
             float* csharp2cuda_temp_7 = &(result);
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
             float csharp2cuda_temp_8;
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
             if (((a) > (0.0f)))
             {
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
                 csharp2cuda_temp_8 = a;
             }
             else
             {
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
                 csharp2cuda_temp_8 = 0.0f;
             }
             (*(csharp2cuda_temp_7) = csharp2cuda_temp_8);
-#line 554 "ScalarModule.cs"
+#line 395 "ScalarModule.cs"
             break;
-#line 555 "ScalarModule.cs"
+#line 396 "ScalarModule.cs"
         case 8:
-#line 555 "ScalarModule.cs"
-#line 555 "ScalarModule.cs"
+#line 396 "ScalarModule.cs"
+#line 396 "ScalarModule.cs"
             float* csharp2cuda_temp_9 = &(result);
             (*(csharp2cuda_temp_9) = csharp2cuda_f32_minimum(a, b));
-#line 555 "ScalarModule.cs"
+#line 396 "ScalarModule.cs"
             break;
-#line 556 "ScalarModule.cs"
+#line 397 "ScalarModule.cs"
         case 9:
-#line 556 "ScalarModule.cs"
-#line 556 "ScalarModule.cs"
+#line 397 "ScalarModule.cs"
+#line 397 "ScalarModule.cs"
             float* csharp2cuda_temp_10 = &(result);
             (*(csharp2cuda_temp_10) = csharp2cuda_f32_maximum(a, b));
-#line 556 "ScalarModule.cs"
+#line 397 "ScalarModule.cs"
             break;
-#line 557 "ScalarModule.cs"
+#line 398 "ScalarModule.cs"
         case 10:
-#line 560 "ScalarModule.cs"
+#line 401 "ScalarModule.cs"
             if (((b) > (c)))
-#line 561 "ScalarModule.cs"
+#line 402 "ScalarModule.cs"
             {
-#line 562 "ScalarModule.cs"
-#line 562 "ScalarModule.cs"
+#line 403 "ScalarModule.cs"
+#line 403 "ScalarModule.cs"
                 float* csharp2cuda_temp_11 = value;
                 (*(csharp2cuda_temp_11) = 0.0f);
-#line 563 "ScalarModule.cs"
+#line 404 "ScalarModule.cs"
                 return false;
             }
-#line 565 "ScalarModule.cs"
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
             float* csharp2cuda_temp_12 = &(result);
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
             float csharp2cuda_temp_13;
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
             if (((a) < (b)))
             {
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                 csharp2cuda_temp_13 = b;
             }
             else
             {
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                 float csharp2cuda_temp_14;
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                 if (((a) > (c)))
                 {
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                     csharp2cuda_temp_14 = c;
                 }
                 else
                 {
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                     csharp2cuda_temp_14 = a;
                 }
-#line 565 "ScalarModule.cs"
+#line 406 "ScalarModule.cs"
                 csharp2cuda_temp_13 = csharp2cuda_temp_14;
             }
             (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
-#line 566 "ScalarModule.cs"
+#line 407 "ScalarModule.cs"
             break;
-#line 567 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
         case 11:
-#line 567 "ScalarModule.cs"
-#line 567 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
             float* csharp2cuda_temp_15 = &(result);
-#line 567 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
             float csharp2cuda_temp_16 = __fdiv_rn(1.0f, a);
             (*(csharp2cuda_temp_15) = csharp2cuda_temp_16);
-#line 567 "ScalarModule.cs"
+#line 408 "ScalarModule.cs"
             break;
-#line 568 "ScalarModule.cs"
+#line 409 "ScalarModule.cs"
         case 12:
-#line 568 "ScalarModule.cs"
-#line 568 "ScalarModule.cs"
+#line 409 "ScalarModule.cs"
+#line 409 "ScalarModule.cs"
             float* csharp2cuda_temp_17 = &(result);
             (*(csharp2cuda_temp_17) = __fmul_rn(a, a));
-#line 568 "ScalarModule.cs"
+#line 409 "ScalarModule.cs"
             break;
-#line 569 "ScalarModule.cs"
+#line 410 "ScalarModule.cs"
         case 13:
-#line 569 "ScalarModule.cs"
-#line 569 "ScalarModule.cs"
+#line 410 "ScalarModule.cs"
+#line 410 "ScalarModule.cs"
             float* csharp2cuda_temp_18 = &(result);
             (*(csharp2cuda_temp_18) = __fmul_rn(__fmul_rn(a, a), a));
-#line 569 "ScalarModule.cs"
+#line 410 "ScalarModule.cs"
             break;
-#line 570 "ScalarModule.cs"
+#line 411 "ScalarModule.cs"
         case 14:
-#line 570 "ScalarModule.cs"
-#line 570 "ScalarModule.cs"
+#line 411 "ScalarModule.cs"
+#line 411 "ScalarModule.cs"
             float* csharp2cuda_temp_19 = &(result);
             (*(csharp2cuda_temp_19) = mathblocks_square_root(a));
-#line 570 "ScalarModule.cs"
+#line 411 "ScalarModule.cs"
             break;
-#line 571 "ScalarModule.cs"
+#line 412 "ScalarModule.cs"
         case 15:
-#line 571 "ScalarModule.cs"
-#line 571 "ScalarModule.cs"
+#line 412 "ScalarModule.cs"
+#line 412 "ScalarModule.cs"
             float* csharp2cuda_temp_20 = &(result);
             (*(csharp2cuda_temp_20) = mathblocks_cube_root_steps(a, mathblocks_limit_cube_root_newton_steps()));
-#line 571 "ScalarModule.cs"
+#line 412 "ScalarModule.cs"
             break;
-#line 572 "ScalarModule.cs"
+#line 413 "ScalarModule.cs"
         case 16:
-#line 572 "ScalarModule.cs"
-#line 572 "ScalarModule.cs"
+#line 413 "ScalarModule.cs"
+#line 413 "ScalarModule.cs"
             float* csharp2cuda_temp_21 = &(result);
-            (*(csharp2cuda_temp_21) = mathblocks_power(a, b));
-#line 572 "ScalarModule.cs"
+#line 413 "ScalarModule.cs"
+            float csharp2cuda_temp_22 = mathblocks_power(a, b);
+            (*(csharp2cuda_temp_21) = csharp2cuda_temp_22);
+#line 413 "ScalarModule.cs"
             break;
-#line 573 "ScalarModule.cs"
+#line 414 "ScalarModule.cs"
         case 17:
-#line 573 "ScalarModule.cs"
-#line 573 "ScalarModule.cs"
-            float* csharp2cuda_temp_22 = &(result);
-            (*(csharp2cuda_temp_22) = mathblocks_exponential(a));
-#line 573 "ScalarModule.cs"
-            break;
-#line 574 "ScalarModule.cs"
-        case 18:
-#line 574 "ScalarModule.cs"
-#line 574 "ScalarModule.cs"
+#line 414 "ScalarModule.cs"
+#line 414 "ScalarModule.cs"
             float* csharp2cuda_temp_23 = &(result);
-            (*(csharp2cuda_temp_23) = mathblocks_natural_logarithm(a));
-#line 574 "ScalarModule.cs"
+            (*(csharp2cuda_temp_23) = mathblocks_exponential(a));
+#line 414 "ScalarModule.cs"
             break;
-#line 575 "ScalarModule.cs"
-        case 19:
-#line 575 "ScalarModule.cs"
-#line 575 "ScalarModule.cs"
+#line 415 "ScalarModule.cs"
+        case 18:
+#line 415 "ScalarModule.cs"
+#line 415 "ScalarModule.cs"
             float* csharp2cuda_temp_24 = &(result);
-            (*(csharp2cuda_temp_24) = mathblocks_binary_logarithm(a));
-#line 575 "ScalarModule.cs"
+            (*(csharp2cuda_temp_24) = mathblocks_natural_logarithm(a));
+#line 415 "ScalarModule.cs"
             break;
-#line 576 "ScalarModule.cs"
-        case 20:
-#line 577 "ScalarModule.cs"
-#line 577 "ScalarModule.cs"
+#line 416 "ScalarModule.cs"
+        case 19:
+#line 416 "ScalarModule.cs"
+#line 416 "ScalarModule.cs"
             float* csharp2cuda_temp_25 = &(result);
-#line 577 "ScalarModule.cs"
-            float csharp2cuda_temp_26 = __fdiv_rn(mathblocks_natural_logarithm(a), 2.3025851f);
-            (*(csharp2cuda_temp_25) = csharp2cuda_temp_26);
-#line 578 "ScalarModule.cs"
+            (*(csharp2cuda_temp_25) = mathblocks_binary_logarithm(a));
+#line 416 "ScalarModule.cs"
             break;
-#line 579 "ScalarModule.cs"
+#line 417 "ScalarModule.cs"
+        case 20:
+#line 418 "ScalarModule.cs"
+#line 418 "ScalarModule.cs"
+            float* csharp2cuda_temp_26 = &(result);
+#line 418 "ScalarModule.cs"
+            float csharp2cuda_temp_27 = __fdiv_rn(mathblocks_natural_logarithm(a), 2.3025851f);
+            (*(csharp2cuda_temp_26) = csharp2cuda_temp_27);
+#line 419 "ScalarModule.cs"
+            break;
+#line 420 "ScalarModule.cs"
         case 21:
-#line 579 "ScalarModule.cs"
-#line 579 "ScalarModule.cs"
-            float* csharp2cuda_temp_27 = &(result);
-            (*(csharp2cuda_temp_27) = mathblocks_sine(a));
-#line 579 "ScalarModule.cs"
-            break;
-#line 580 "ScalarModule.cs"
-        case 22:
-#line 580 "ScalarModule.cs"
-#line 580 "ScalarModule.cs"
+#line 420 "ScalarModule.cs"
+#line 420 "ScalarModule.cs"
             float* csharp2cuda_temp_28 = &(result);
-            (*(csharp2cuda_temp_28) = mathblocks_cosine(a));
-#line 580 "ScalarModule.cs"
+#line 420 "ScalarModule.cs"
+            float csharp2cuda_temp_29 = mathblocks_sine(a);
+            (*(csharp2cuda_temp_28) = csharp2cuda_temp_29);
+#line 420 "ScalarModule.cs"
             break;
-#line 581 "ScalarModule.cs"
+#line 421 "ScalarModule.cs"
+        case 22:
+#line 421 "ScalarModule.cs"
+#line 421 "ScalarModule.cs"
+            float* csharp2cuda_temp_30 = &(result);
+#line 421 "ScalarModule.cs"
+            float csharp2cuda_temp_31 = mathblocks_cosine(a);
+            (*(csharp2cuda_temp_30) = csharp2cuda_temp_31);
+#line 421 "ScalarModule.cs"
+            break;
+#line 422 "ScalarModule.cs"
         case 23:
-#line 581 "ScalarModule.cs"
-#line 581 "ScalarModule.cs"
-            float* csharp2cuda_temp_29 = &(result);
-#line 581 "ScalarModule.cs"
-            float csharp2cuda_temp_30 = __fdiv_rn(mathblocks_sine(a), mathblocks_cosine(a));
-            (*(csharp2cuda_temp_29) = csharp2cuda_temp_30);
-#line 581 "ScalarModule.cs"
-            break;
-#line 582 "ScalarModule.cs"
-        case 24:
-#line 582 "ScalarModule.cs"
-#line 582 "ScalarModule.cs"
-            float* csharp2cuda_temp_31 = &(result);
-            (*(csharp2cuda_temp_31) = mathblocks_arc_sine(a));
-#line 582 "ScalarModule.cs"
-            break;
-#line 583 "ScalarModule.cs"
-        case 25:
-#line 583 "ScalarModule.cs"
-#line 583 "ScalarModule.cs"
+#line 422 "ScalarModule.cs"
+#line 422 "ScalarModule.cs"
             float* csharp2cuda_temp_32 = &(result);
-            (*(csharp2cuda_temp_32) = mathblocks_arc_cosine(a));
-#line 583 "ScalarModule.cs"
+#line 422 "ScalarModule.cs"
+            float csharp2cuda_temp_33 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Tangent_b85c82927a41bb82(a);
+            (*(csharp2cuda_temp_32) = csharp2cuda_temp_33);
+#line 422 "ScalarModule.cs"
             break;
-#line 584 "ScalarModule.cs"
-        case 26:
-#line 584 "ScalarModule.cs"
-#line 584 "ScalarModule.cs"
-            float* csharp2cuda_temp_33 = &(result);
-            (*(csharp2cuda_temp_33) = mathblocks_arc_tangent(a));
-#line 584 "ScalarModule.cs"
-            break;
-#line 585 "ScalarModule.cs"
-        case 27:
-#line 585 "ScalarModule.cs"
-#line 585 "ScalarModule.cs"
+#line 423 "ScalarModule.cs"
+        case 24:
+#line 423 "ScalarModule.cs"
+#line 423 "ScalarModule.cs"
             float* csharp2cuda_temp_34 = &(result);
-            (*(csharp2cuda_temp_34) = mathblocks_arc_tangent_2(a, b));
-#line 585 "ScalarModule.cs"
+            (*(csharp2cuda_temp_34) = mathblocks_arc_sine(a));
+#line 423 "ScalarModule.cs"
             break;
-#line 586 "ScalarModule.cs"
+#line 424 "ScalarModule.cs"
+        case 25:
+#line 424 "ScalarModule.cs"
+#line 424 "ScalarModule.cs"
+            float* csharp2cuda_temp_35 = &(result);
+            (*(csharp2cuda_temp_35) = mathblocks_arc_cosine(a));
+#line 424 "ScalarModule.cs"
+            break;
+#line 425 "ScalarModule.cs"
+        case 26:
+#line 425 "ScalarModule.cs"
+#line 425 "ScalarModule.cs"
+            float* csharp2cuda_temp_36 = &(result);
+            (*(csharp2cuda_temp_36) = mathblocks_arc_tangent(a));
+#line 425 "ScalarModule.cs"
+            break;
+#line 426 "ScalarModule.cs"
+        case 27:
+#line 426 "ScalarModule.cs"
+#line 426 "ScalarModule.cs"
+            float* csharp2cuda_temp_37 = &(result);
+            (*(csharp2cuda_temp_37) = mathblocks_arc_tangent_2(a, b));
+#line 426 "ScalarModule.cs"
+            break;
+#line 427 "ScalarModule.cs"
         case 28:
-#line 587 "ScalarModule.cs"
-            {
-#line 588 "ScalarModule.cs"
-                if (((a) == (0.0f)))
-#line 589 "ScalarModule.cs"
-                {
-#line 590 "ScalarModule.cs"
-#line 590 "ScalarModule.cs"
-                    float* csharp2cuda_temp_35 = &(result);
-                    (*(csharp2cuda_temp_35) = a);
-#line 591 "ScalarModule.cs"
-                    break;
-                }
-#line 593 "ScalarModule.cs"
-                float positive = mathblocks_exponential(a);
-#line 594 "ScalarModule.cs"
-                float negative = mathblocks_exponential((-(a)));
-#line 595 "ScalarModule.cs"
-                float quotient = __fdiv_rn(__fsub_rn(positive, negative), 2.0f);
-#line 597 "ScalarModule.cs"
-                float halfExponential = mathblocks_exponential(__fmul_rn(fabsf(a), 0.5f));
-#line 598 "ScalarModule.cs"
-                float alternative = __fmul_rn(__fmul_rn(halfExponential, 0.5f), halfExponential);
-#line 599 "ScalarModule.cs"
-#line 599 "ScalarModule.cs"
-                float* csharp2cuda_temp_36 = &(result);
-#line 599 "ScalarModule.cs"
-                float csharp2cuda_temp_37;
-#line 599 "ScalarModule.cs"
-                if (isinf(quotient))
-                {
-#line 599 "ScalarModule.cs"
-                    csharp2cuda_temp_37 = copysignf(alternative, a);
-                }
-                else
-                {
-#line 599 "ScalarModule.cs"
-                    csharp2cuda_temp_37 = quotient;
-                }
-                (*(csharp2cuda_temp_36) = csharp2cuda_temp_37);
-#line 600 "ScalarModule.cs"
-                break;
-            }
-#line 602 "ScalarModule.cs"
+#line 427 "ScalarModule.cs"
+#line 427 "ScalarModule.cs"
+            float* csharp2cuda_temp_38 = &(result);
+#line 427 "ScalarModule.cs"
+            float csharp2cuda_temp_39 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicSine_29e7e10b7c9b8e83(a);
+            (*(csharp2cuda_temp_38) = csharp2cuda_temp_39);
+#line 427 "ScalarModule.cs"
+            break;
+#line 428 "ScalarModule.cs"
         case 29:
-#line 603 "ScalarModule.cs"
-            {
-#line 604 "ScalarModule.cs"
-                float positive = mathblocks_exponential(a);
-#line 605 "ScalarModule.cs"
-                float negative = mathblocks_exponential((-(a)));
-#line 606 "ScalarModule.cs"
-                float quotient = __fdiv_rn(__fadd_rn(positive, negative), 2.0f);
-#line 608 "ScalarModule.cs"
-                float halfExponential = mathblocks_exponential(__fmul_rn(fabsf(a), 0.5f));
-#line 609 "ScalarModule.cs"
-                float alternative = __fmul_rn(__fmul_rn(halfExponential, 0.5f), halfExponential);
-#line 610 "ScalarModule.cs"
-#line 610 "ScalarModule.cs"
-                float* csharp2cuda_temp_38 = &(result);
-#line 610 "ScalarModule.cs"
-                float csharp2cuda_temp_39;
-#line 610 "ScalarModule.cs"
-                if (isinf(quotient))
-                {
-#line 610 "ScalarModule.cs"
-                    csharp2cuda_temp_39 = alternative;
-                }
-                else
-                {
-#line 610 "ScalarModule.cs"
-                    csharp2cuda_temp_39 = quotient;
-                }
-                (*(csharp2cuda_temp_38) = csharp2cuda_temp_39);
-#line 611 "ScalarModule.cs"
-                break;
-            }
-#line 613 "ScalarModule.cs"
+#line 428 "ScalarModule.cs"
+#line 428 "ScalarModule.cs"
+            float* csharp2cuda_temp_40 = &(result);
+#line 428 "ScalarModule.cs"
+            float csharp2cuda_temp_41 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicCosine_64b7a088567939cd(a);
+            (*(csharp2cuda_temp_40) = csharp2cuda_temp_41);
+#line 428 "ScalarModule.cs"
+            break;
+#line 429 "ScalarModule.cs"
         case 30:
-#line 614 "ScalarModule.cs"
-            {
-#line 615 "ScalarModule.cs"
-                if (((a) == (0.0f)))
-#line 616 "ScalarModule.cs"
-                {
-#line 617 "ScalarModule.cs"
-#line 617 "ScalarModule.cs"
-                    float* csharp2cuda_temp_40 = &(result);
-                    (*(csharp2cuda_temp_40) = a);
-#line 618 "ScalarModule.cs"
-                    break;
-                }
-#line 621 "ScalarModule.cs"
-                if (((fabsf(a)) > (20.0f)))
-#line 622 "ScalarModule.cs"
-                {
-#line 623 "ScalarModule.cs"
-#line 623 "ScalarModule.cs"
-                    float* csharp2cuda_temp_41 = &(result);
-                    (*(csharp2cuda_temp_41) = copysignf(1.0f, a));
-#line 624 "ScalarModule.cs"
-                    break;
-                }
-#line 626 "ScalarModule.cs"
-                float positive = mathblocks_exponential(a);
-#line 627 "ScalarModule.cs"
-                float negative = mathblocks_exponential((-(a)));
-#line 628 "ScalarModule.cs"
-#line 628 "ScalarModule.cs"
-                float* csharp2cuda_temp_42 = &(result);
-#line 628 "ScalarModule.cs"
-                float csharp2cuda_temp_43 = __fdiv_rn(__fsub_rn(positive, negative), __fadd_rn(positive, negative));
-                (*(csharp2cuda_temp_42) = csharp2cuda_temp_43);
-#line 629 "ScalarModule.cs"
-                break;
-            }
-#line 631 "ScalarModule.cs"
+#line 429 "ScalarModule.cs"
+#line 429 "ScalarModule.cs"
+            float* csharp2cuda_temp_42 = &(result);
+#line 429 "ScalarModule.cs"
+            float csharp2cuda_temp_43 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_HyperbolicTangent_beeed1c02351084f(a);
+            (*(csharp2cuda_temp_42) = csharp2cuda_temp_43);
+#line 429 "ScalarModule.cs"
+            break;
+#line 430 "ScalarModule.cs"
         case 31:
-#line 631 "ScalarModule.cs"
-#line 631 "ScalarModule.cs"
+#line 430 "ScalarModule.cs"
+#line 430 "ScalarModule.cs"
             float* csharp2cuda_temp_44 = &(result);
-            (*(csharp2cuda_temp_44) = mathblocks_inverse_hyperbolic_sine(a));
-#line 631 "ScalarModule.cs"
+#line 430 "ScalarModule.cs"
+            float csharp2cuda_temp_45 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSineRadicand_43288584cb4ba12d(a);
+#line 430 "ScalarModule.cs"
+            float csharp2cuda_temp_46 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicSine_de4b288a26bb9141(a, mathblocks_row_value_square_root(csharp2cuda_temp_45));
+            (*(csharp2cuda_temp_44) = csharp2cuda_temp_46);
+#line 430 "ScalarModule.cs"
             break;
-#line 632 "ScalarModule.cs"
+#line 431 "ScalarModule.cs"
         case 32:
-#line 633 "ScalarModule.cs"
-#line 633 "ScalarModule.cs"
-            float* csharp2cuda_temp_45 = &(result);
-            (*(csharp2cuda_temp_45) = mathblocks_natural_logarithm(__fadd_rn(a, mathblocks_square_root(__fsub_rn(__fmul_rn(a, a), 1.0f)))));
-#line 635 "ScalarModule.cs"
+#line 431 "ScalarModule.cs"
+#line 431 "ScalarModule.cs"
+            float* csharp2cuda_temp_47 = &(result);
+#line 431 "ScalarModule.cs"
+            float csharp2cuda_temp_48 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosine_cc7f798d72372c2b(a, mathblocks_row_value_square_root(cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicCosineRadicand_6ce83057ec77fd23(a)));
+            (*(csharp2cuda_temp_47) = csharp2cuda_temp_48);
+#line 431 "ScalarModule.cs"
             break;
-#line 636 "ScalarModule.cs"
+#line 432 "ScalarModule.cs"
         case 33:
-#line 636 "ScalarModule.cs"
-#line 636 "ScalarModule.cs"
-            float* csharp2cuda_temp_46 = &(result);
-#line 636 "ScalarModule.cs"
-            float csharp2cuda_temp_47 = __fdiv_rn(__fmul_rn(2.0f, a), __fsub_rn(1.0f, a));
-            (*(csharp2cuda_temp_46) = __fmul_rn(0.5f, mathblocks_log_one_plus(csharp2cuda_temp_47)));
-#line 636 "ScalarModule.cs"
-            break;
-#line 637 "ScalarModule.cs"
-        case 34:
-#line 637 "ScalarModule.cs"
-#line 637 "ScalarModule.cs"
-            float* csharp2cuda_temp_48 = &(result);
-            (*(csharp2cuda_temp_48) = floorf(a));
-#line 637 "ScalarModule.cs"
-            break;
-#line 638 "ScalarModule.cs"
-        case 35:
-#line 638 "ScalarModule.cs"
-#line 638 "ScalarModule.cs"
+#line 432 "ScalarModule.cs"
+#line 432 "ScalarModule.cs"
             float* csharp2cuda_temp_49 = &(result);
-            (*(csharp2cuda_temp_49) = ceilf(a));
-#line 638 "ScalarModule.cs"
+#line 432 "ScalarModule.cs"
+            float csharp2cuda_temp_50 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_InverseHyperbolicTangent_3c9f4ed983044555(a);
+            (*(csharp2cuda_temp_49) = csharp2cuda_temp_50);
+#line 432 "ScalarModule.cs"
             break;
-#line 639 "ScalarModule.cs"
-        case 36:
-#line 639 "ScalarModule.cs"
-#line 639 "ScalarModule.cs"
-            float* csharp2cuda_temp_50 = &(result);
-            (*(csharp2cuda_temp_50) = nearbyintf(a));
-#line 639 "ScalarModule.cs"
-            break;
-#line 640 "ScalarModule.cs"
-        case 37:
-#line 640 "ScalarModule.cs"
-#line 640 "ScalarModule.cs"
+#line 433 "ScalarModule.cs"
+        case 34:
+#line 433 "ScalarModule.cs"
+#line 433 "ScalarModule.cs"
             float* csharp2cuda_temp_51 = &(result);
-            (*(csharp2cuda_temp_51) = truncf(a));
-#line 640 "ScalarModule.cs"
+            (*(csharp2cuda_temp_51) = floorf(a));
+#line 433 "ScalarModule.cs"
             break;
-#line 641 "ScalarModule.cs"
-        case 38:
-#line 641 "ScalarModule.cs"
-#line 641 "ScalarModule.cs"
+#line 434 "ScalarModule.cs"
+        case 35:
+#line 434 "ScalarModule.cs"
+#line 434 "ScalarModule.cs"
             float* csharp2cuda_temp_52 = &(result);
-            (*(csharp2cuda_temp_52) = mathblocks_modulo(a, b));
-#line 641 "ScalarModule.cs"
+            (*(csharp2cuda_temp_52) = ceilf(a));
+#line 434 "ScalarModule.cs"
             break;
-#line 642 "ScalarModule.cs"
-        case 39:
-#line 643 "ScalarModule.cs"
-#line 643 "ScalarModule.cs"
+#line 435 "ScalarModule.cs"
+        case 36:
+#line 435 "ScalarModule.cs"
+#line 435 "ScalarModule.cs"
             float* csharp2cuda_temp_53 = &(result);
-#line 643 "ScalarModule.cs"
-            float csharp2cuda_temp_54;
-#line 643 "ScalarModule.cs"
-            if (((a) >= (0.0f)))
-            {
-#line 643 "ScalarModule.cs"
-                csharp2cuda_temp_54 = __fdiv_rn(1.0f, __fadd_rn(1.0f, mathblocks_exponential((-(a)))));
-            }
-            else
-            {
-#line 643 "ScalarModule.cs"
-                csharp2cuda_temp_54 = __fdiv_rn(mathblocks_exponential(a), __fadd_rn(1.0f, mathblocks_exponential(a)));
-            }
-            (*(csharp2cuda_temp_53) = csharp2cuda_temp_54);
-#line 646 "ScalarModule.cs"
+            (*(csharp2cuda_temp_53) = nearbyintf(a));
+#line 435 "ScalarModule.cs"
             break;
-#line 647 "ScalarModule.cs"
-        case 40:
-#line 648 "ScalarModule.cs"
-#line 648 "ScalarModule.cs"
+#line 436 "ScalarModule.cs"
+        case 37:
+#line 436 "ScalarModule.cs"
+#line 436 "ScalarModule.cs"
+            float* csharp2cuda_temp_54 = &(result);
+            (*(csharp2cuda_temp_54) = truncf(a));
+#line 436 "ScalarModule.cs"
+            break;
+#line 437 "ScalarModule.cs"
+        case 38:
+#line 437 "ScalarModule.cs"
+#line 437 "ScalarModule.cs"
             float* csharp2cuda_temp_55 = &(result);
-#line 648 "ScalarModule.cs"
-            float csharp2cuda_temp_56 = __fdiv_rn(a, __fsub_rn(1.0f, a));
-            (*(csharp2cuda_temp_55) = mathblocks_natural_logarithm(csharp2cuda_temp_56));
-#line 649 "ScalarModule.cs"
+            (*(csharp2cuda_temp_55) = mathblocks_modulo(a, b));
+#line 437 "ScalarModule.cs"
             break;
-#line 650 "ScalarModule.cs"
-        case 41:
-#line 651 "ScalarModule.cs"
-#line 651 "ScalarModule.cs"
-            float* csharp2cuda_temp_57 = &(result);
-            (*(csharp2cuda_temp_57) = __fadd_rn(csharp2cuda_f32_maximum(a, 0.0f), mathblocks_log_one_plus(mathblocks_exponential((-(fabsf(a)))))));
-#line 653 "ScalarModule.cs"
+#line 438 "ScalarModule.cs"
+        case 39:
+#line 438 "ScalarModule.cs"
+#line 438 "ScalarModule.cs"
+            float* csharp2cuda_temp_56 = &(result);
+#line 438 "ScalarModule.cs"
+            float csharp2cuda_temp_57 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logistic_79c723f67f71c663(a);
+            (*(csharp2cuda_temp_56) = csharp2cuda_temp_57);
+#line 438 "ScalarModule.cs"
             break;
-#line 654 "ScalarModule.cs"
-        case 42:
-#line 654 "ScalarModule.cs"
-#line 654 "ScalarModule.cs"
+#line 439 "ScalarModule.cs"
+        case 40:
+#line 439 "ScalarModule.cs"
+#line 439 "ScalarModule.cs"
             float* csharp2cuda_temp_58 = &(result);
-            (*(csharp2cuda_temp_58) = mathblocks_log_one_plus(a));
-#line 654 "ScalarModule.cs"
+#line 439 "ScalarModule.cs"
+            float csharp2cuda_temp_59 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Logit_c8da52c71de65d94(a);
+            (*(csharp2cuda_temp_58) = csharp2cuda_temp_59);
+#line 439 "ScalarModule.cs"
             break;
-#line 655 "ScalarModule.cs"
+#line 440 "ScalarModule.cs"
+        case 41:
+#line 440 "ScalarModule.cs"
+#line 440 "ScalarModule.cs"
+            float* csharp2cuda_temp_60 = &(result);
+#line 440 "ScalarModule.cs"
+            float csharp2cuda_temp_61 = cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Softplus_6ef2a61b6ea961c5(a);
+            (*(csharp2cuda_temp_60) = csharp2cuda_temp_61);
+#line 440 "ScalarModule.cs"
+            break;
+#line 441 "ScalarModule.cs"
+        case 42:
+#line 441 "ScalarModule.cs"
+#line 441 "ScalarModule.cs"
+            float* csharp2cuda_temp_62 = &(result);
+#line 441 "ScalarModule.cs"
+            float csharp2cuda_temp_63 = mathblocks_log_one_plus(a);
+            (*(csharp2cuda_temp_62) = csharp2cuda_temp_63);
+#line 441 "ScalarModule.cs"
+            break;
+#line 442 "ScalarModule.cs"
         case 43:
-#line 655 "ScalarModule.cs"
-#line 655 "ScalarModule.cs"
-            float* csharp2cuda_temp_59 = &(result);
-            (*(csharp2cuda_temp_59) = mathblocks_error_function(a));
-#line 655 "ScalarModule.cs"
+#line 442 "ScalarModule.cs"
+#line 442 "ScalarModule.cs"
+            float* csharp2cuda_temp_64 = &(result);
+            (*(csharp2cuda_temp_64) = mathblocks_error_function(a));
+#line 442 "ScalarModule.cs"
             break;
-#line 656 "ScalarModule.cs"
+#line 443 "ScalarModule.cs"
         default:
-#line 656 "ScalarModule.cs"
-#line 656 "ScalarModule.cs"
-            float* csharp2cuda_temp_60 = value;
-            (*(csharp2cuda_temp_60) = 0.0f);
-#line 656 "ScalarModule.cs"
+#line 443 "ScalarModule.cs"
+#line 443 "ScalarModule.cs"
+            float* csharp2cuda_temp_65 = value;
+            (*(csharp2cuda_temp_65) = 0.0f);
+#line 443 "ScalarModule.cs"
             return false;
     }
-#line 659 "ScalarModule.cs"
-#line 659 "ScalarModule.cs"
-    float* csharp2cuda_temp_61 = value;
-    (*(csharp2cuda_temp_61) = result);
-#line 660 "ScalarModule.cs"
+#line 446 "ScalarModule.cs"
+#line 446 "ScalarModule.cs"
+    float* csharp2cuda_temp_66 = value;
+    (*(csharp2cuda_temp_66) = result);
+#line 447 "ScalarModule.cs"
     return isfinite(result);
 }
 
@@ -2867,68 +4690,12 @@ __device__ float mathblocks_scale_binary(float value, int exponent)
     return __fmul_rn(scaled, __int_as_float(csharp2cuda_i32_shl(csharp2cuda_i32_add(remaining, 127), 23)));
 }
 
-#line 369 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
 __device__ float mathblocks_sine(float value)
-#line 371 "ScalarModule.cs"
+#line 293 "ScalarModule.cs"
 {
-#line 373 "ScalarModule.cs"
-    if (((value) == (0.0f)))
-    {
-#line 374 "ScalarModule.cs"
-        return value;
-    }
-#line 375 "ScalarModule.cs"
-    float sign = 1.0f;
-#line 376 "ScalarModule.cs"
-    float x = value;
-#line 377 "ScalarModule.cs"
-    if (((x) < (0.0f)))
-#line 378 "ScalarModule.cs"
-    {
-#line 379 "ScalarModule.cs"
-#line 379 "ScalarModule.cs"
-        float* csharp2cuda_temp_0 = &(sign);
-        (*(csharp2cuda_temp_0) = (-(1.0f)));
-#line 380 "ScalarModule.cs"
-#line 380 "ScalarModule.cs"
-        float* csharp2cuda_temp_1 = &(x);
-        (*(csharp2cuda_temp_1) = (-(x)));
-    }
-#line 383 "ScalarModule.cs"
-    if ((!(((x) <= (mathblocks_trigonometric_argument_limit())))))
-    {
-#line 384 "ScalarModule.cs"
-        return mathblocks_quiet_nan();
-    }
-#line 385 "ScalarModule.cs"
-    int count = mathblocks_quarter_turns(x);
-#line 386 "ScalarModule.cs"
-    float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-#line 387 "ScalarModule.cs"
-    int quadrant = csharp2cuda_i32_and(count, 3);
-#line 388 "ScalarModule.cs"
-    if (((csharp2cuda_i32_and(quadrant, 2)) != (0)))
-    {
-#line 389 "ScalarModule.cs"
-#line 389 "ScalarModule.cs"
-        float* csharp2cuda_temp_2 = &(sign);
-        (*(csharp2cuda_temp_2) = (-(sign)));
-    }
-#line 390 "ScalarModule.cs"
-    float square = __fmul_rn(reduced, reduced);
-#line 391 "ScalarModule.cs"
-    if (((csharp2cuda_i32_and(quadrant, 1)) != (0)))
-#line 392 "ScalarModule.cs"
-    {
-#line 393 "ScalarModule.cs"
-        float polynomial = __fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn((-(1.13585365E-11f)), square), 2.0875701E-09f), square), 2.7557314E-07f), square), 2.4801588E-05f), square), 0.0013888889f), square), 0.041666668f);
-#line 400 "ScalarModule.cs"
-        return __fmul_rn(sign, __fadd_rn(__fsub_rn(1.0f, __fmul_rn(0.5f, square)), __fmul_rn(__fmul_rn(square, square), polynomial)));
-    }
-#line 402 "ScalarModule.cs"
-    float sine_polynomial = __fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(__fadd_rn(__fmul_rn(__fsub_rn(__fmul_rn(1.589623E-10f, square), 2.5050747E-08f), square), 2.7557314E-06f), square), 0.0001984127f), square), 0.008333334f), square), 0.16666667f);
-#line 409 "ScalarModule.cs"
-    return __fmul_rn(sign, __fadd_rn(reduced, __fmul_rn(__fmul_rn(reduced, square), sine_polynomial)));
+#line 294 "ScalarModule.cs"
+    return cs2cuda_Supprocom_MathBlocks_MathBlockSingleElementary_Sine_78bc8724e7c2d3b8(value);
 }
 
 #line 58 "ScalarModule.cs"
@@ -2988,12 +4755,4 @@ __device__ float mathblocks_square_root(float value)
     }
 #line 66 "ScalarModule.cs"
     return mathblocks_row_value_square_root(value);
-}
-
-#line 331 "ScalarModule.cs"
-__device__ float mathblocks_trigonometric_argument_limit()
-#line 333 "ScalarModule.cs"
-{
-#line 334 "ScalarModule.cs"
-    return 16777216.0f;
 }
