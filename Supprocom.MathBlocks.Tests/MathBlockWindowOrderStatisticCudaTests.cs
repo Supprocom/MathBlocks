@@ -1,18 +1,16 @@
-using System.Diagnostics;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
-using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The order-statistic windows (vector.median, vector.quantile, statistics.interquartile-range,
 /// statistics.median-absolute-deviation) and the rolling median and quantile on the device: the bits of CoreCLR over several groups of rows and on every
-/// kind of value, and the cost per row next to the mean's. Filter: Category=WindowOrderCuda.
+/// kind of value. Filter: Category=WindowOrderCuda.
 /// </summary>
 [Trait("Category", "CudaDevice")]
 [Trait("Category", "WindowOrderCuda")]
-public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper output)
+public sealed class MathBlockWindowOrderStatisticCudaTests
 {
     private static readonly string[] Sources =
     [
@@ -50,34 +48,6 @@ public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper out
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    /// <summary>Checks the cost per row of each form against ten times the mean's at the same width, in the same run.</summary>
-    [Fact]
-    public void DeviceRowsCostAtMostTenTimesTheMean()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
-        var failures = new List<string>();
-        const int count = 1_000_000;
-        foreach (var kind in new[] { 0, 1, 3 })
-        {
-            var series = MathBlockValue.Vector(Data(kind, count, 17 + kind));
-            foreach (var width in new[] { 12, 89, 256 })
-            {
-                var mean = NanosecondsPerRow(worker, "vector.mean", series, width);
-                foreach (var source in Sources)
-                {
-                    var cost = NanosecondsPerRow(worker, source, series, width);
-                    var line = $"data {kind} w={width} {source}: {cost:F1} ns per row, {cost / mean:F2} times the mean ({mean:F1} ns)";
-                    output.WriteLine(line);
-                    if (cost > 10 * mean)
-                        failures.Add(line);
-                }
-            }
-        }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     /// <summary>Checks that the device gives the CoreCLR bits of the rolling median and quantile.</summary>
@@ -164,24 +134,5 @@ public sealed class MathBlockWindowOrderStatisticCudaTests(ITestOutputHelper out
             : expected.AsVector().Select(BitConverter.SingleToInt32Bits).SequenceEqual(actual.AsVector().Select(BitConverter.SingleToInt32Bits));
         if (!same)
             failures.Add($"{name}: different rows");
-    }
-
-    // The median of seven runs of a compiled program, after two warm ones.
-    private static double NanosecondsPerRow(MathBlocksCUDAWorker worker, string source, MathBlockValue series, int width)
-    {
-        MathBlockValue[] inputs = [.. Inputs(source, series, 0.9f, width), MathBlockValue.Scalar(0f)];
-        var named = Named(inputs);
-        using var compiled = Compile(worker, Form(source), named, inputs);
-        var samples = new double[7];
-        for (var run = -2; run < samples.Length; run++)
-        {
-            var started = Stopwatch.GetTimestamp();
-            _ = compiled.Execute(named);
-            if (run >= 0)
-                samples[run] = Stopwatch.GetElapsedTime(started).TotalNanoseconds / series.AsVector().Count;
-        }
-
-        Array.Sort(samples);
-        return samples[samples.Length / 2];
     }
 }

@@ -76,11 +76,17 @@ public sealed class MathBlockWindowCudaPlanTests
     /// n 1,000,000, w 1,024: c = 9,215; state 144 words and 1 + 18 + 4 counts, 1,244, so 1,248 bytes; max(147,440,
     /// 233,464); 456 floats; 123 blocks: 233,472 x 123 = 28,717,056 bytes.
     /// </para>
+    /// <para>
+    /// Distance correlation: a thread holds 2w row sums of 4 bytes and takes max(32, w/4) rows. n 302,893, w 96: 32 rows,
+    /// 9,466 threads, 74 blocks of 128 x 768 bytes = 7,274,496 bytes. n 65,536, w 256: 64 rows, 1,024 threads, 8 blocks of
+    /// 128 x 2,048 bytes = 2,097,152 bytes.
+    /// </para>
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 1_277_952)]
-    [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
+    [InlineData("statistics.distance-correlation", 302_893, 96, 7_274_496)]
+    [InlineData("statistics.distance-correlation", 65_536, 256, 2_097_152)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]

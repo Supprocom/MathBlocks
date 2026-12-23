@@ -325,7 +325,10 @@ internal static class WindowCudaBlockCatalog
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
     // sources slide their state over a block of consecutive rows after adding the width - 1 rows before it, so a block of
     // twice the width (at least
-    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. The
+    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. Distance
+    // correlation takes a quarter of the width (at least 32 rows): its time is one thread's run, so shorter runs, which
+    // are more threads, finish sooner, although the first window, half of width^2 pairs, is then up to two thirds of the
+    // about 3 width^2 / 4 steps of the run's rows. The
     // other sources evaluate one row per thread. The block size changes only the speed: every row's bits are those
     // of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
@@ -340,7 +343,14 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
+        if (source is DistanceCorrelation)
+        {
+            // UGG override: UGG7001
+            // Why: the run only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
+            return width is not { } distanceWidth ? 256 : distanceWidth < 128 ? 32 : distanceWidth / 4;
+        }
+
+        if (source is not (Pseudomedian or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;

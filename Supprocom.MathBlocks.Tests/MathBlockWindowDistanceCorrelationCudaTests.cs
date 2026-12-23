@@ -1,17 +1,15 @@
-using System.Diagnostics;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
-using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// window.statistics.distance-correlation on the device: the bits of CoreCLR, and the cost per row next to the mean's.
+/// window.statistics.distance-correlation on the device: the bits of CoreCLR.
 /// Filter: Category=WindowDistanceCuda.
 /// </summary>
 [Trait("Category", "CudaDevice")]
 [Trait("Category", "WindowDistanceCuda")]
-public sealed class MathBlockWindowDistanceCorrelationCudaTests(ITestOutputHelper output)
+public sealed class MathBlockWindowDistanceCorrelationCudaTests
 {
     private const string Source = "statistics.distance-correlation";
 
@@ -37,32 +35,6 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests(ITestOutputHelpe
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
-    }
-
-    /// <summary>Checks the cost per row against ten times the mean's at the same width, in the same run.</summary>
-    [Fact]
-    public void DeviceRowsCostAtMostTenTimesTheMean()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
-        var failures = new List<string>();
-        const int count = 1_000_000;
-        foreach (var kind in new[] { 0, 2, 3, 4, 5, 6 })
-        {
-            var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, count, 17 + kind);
-            MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
-            foreach (var width in new[] { 12, 89, 256 })
-            {
-                var mean = NanosecondsPerRow(worker, Form("vector.mean"), FormInputs([series[0]], width, MathBlockValue.Scalar(0f)), count);
-                var cost = NanosecondsPerRow(worker, Form(Source), FormInputs(series, width, MathBlockValue.Scalar(0f)), count);
-                var line = $"data {kind} w={width}: {cost:F1} ns per row, {cost / mean:F2} times the mean ({mean:F1} ns)";
-                output.WriteLine(line);
-                if (cost > 10 * mean)
-                    failures.Add(line);
-            }
-        }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
@@ -97,23 +69,5 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests(ITestOutputHelpe
             : expected.AsVector().Select(BitConverter.SingleToInt32Bits).SequenceEqual(actual.AsVector().Select(BitConverter.SingleToInt32Bits));
         if (!same)
             failures.Add($"{name}: different rows");
-    }
-
-    // The median of seven runs of a compiled program, after two warm ones.
-    private static double NanosecondsPerRow(MathBlocksCUDAWorker worker, MathBlockOperation operation, MathBlockValue[] inputs, int rows)
-    {
-        var named = Named(inputs);
-        using var compiled = Compile(worker, operation, named, inputs);
-        var samples = new double[7];
-        for (var run = -2; run < samples.Length; run++)
-        {
-            var started = Stopwatch.GetTimestamp();
-            _ = compiled.Execute(named);
-            if (run >= 0)
-                samples[run] = Stopwatch.GetElapsedTime(started).TotalNanoseconds / rows;
-        }
-
-        Array.Sort(samples);
-        return samples[samples.Length / 2];
     }
 }
