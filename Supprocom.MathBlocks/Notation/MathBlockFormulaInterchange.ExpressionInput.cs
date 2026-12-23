@@ -588,7 +588,7 @@ public static partial class MathBlockFormulaInterchange
         var head = element.Children[0];
         var elementForm = !IsFormulaElement(head, "csymbol", MathMlNamespace) &&
             !IsFormulaElement(head, "OMS", OpenMathNamespace);
-        var arguments = element.Children.Skip(1).ToList();
+        var arguments = WithoutFirst(element.Children);
         switch (symbol.Dictionary, symbol.Name)
         {
             case ("minmax1", "max"):
@@ -700,7 +700,32 @@ public static partial class MathBlockFormulaInterchange
         {
             return false;
         }
-        members = element.Children.Skip(1).ToList();
+        members = WithoutFirst(element.Children);
+        return true;
+    }
+
+    private static List<FormulaXmlElement> WithoutFirst(IReadOnlyList<FormulaXmlElement> elements)
+    {
+        var rest = new List<FormulaXmlElement>();
+        for (var index = 1; index < elements.Count; index++)
+            rest.Add(elements[index]);
+        return rest;
+    }
+
+    // The first variable that stands for this node, or none.
+    private static string? VariableName(VisibleExpressionState state, int node)
+    {
+        foreach (var pair in state.Variables)
+            if (pair.Value == node)
+                return pair.Key;
+        return null;
+    }
+
+    private static bool HoldsOnlySeparators(FormulaXmlElement element)
+    {
+        foreach (var child in element.Children)
+            if (!IsFormulaElement(child, "sep", MathMlNamespace) || child.Children.Length != 0)
+                return false;
         return true;
     }
 
@@ -722,7 +747,7 @@ public static partial class MathBlockFormulaInterchange
                 if (arguments[0].Children.Length != 1)
                     throw new FormatException("The degree of a root has to hold one number.");
                 degree = arguments[0].Children[0];
-                rest = arguments.Skip(1).ToList();
+                rest = WithoutFirst(arguments);
             }
             if (rest.Count != 1)
                 throw new FormatException($"The operator 'root' takes one value, not {rest.Count}.");
@@ -774,7 +799,7 @@ public static partial class MathBlockFormulaInterchange
                 if (arguments[0].Children.Length != 1)
                     throw new FormatException("The base of a logarithm has to hold one number.");
                 logBase = arguments[0].Children[0];
-                rest = arguments.Skip(1).ToList();
+                rest = WithoutFirst(arguments);
             }
             if (rest.Count != 1)
                 throw new FormatException($"The operator 'log' takes one value, not {rest.Count}.");
@@ -849,9 +874,9 @@ public static partial class MathBlockFormulaInterchange
             foreach (var input in inputs)
             {
                 var type = state.Builder.TypeOf(input).Kind;
-                var variable = state.Variables.FirstOrDefault(pair => pair.Value == input);
-                operands.Add(variable.Key is not null
-                    ? $"the variable '{variable.Key}' of type {type}"
+                var variable = VariableName(state, input);
+                operands.Add(variable is not null
+                    ? $"the variable '{variable}' of type {type}"
                     : $"an expression of type {type}");
             }
             throw new FormatException(
@@ -1430,7 +1455,7 @@ string.Equals(symbol.ContentDictionaryBase, OfficialContentDictionaryBase, Strin
     {
         if (element.Children.Length != 0 &&
             !(IsFormulaElement(element, "cn", MathMlNamespace) &&
-              element.Children.All(child => IsFormulaElement(child, "sep", MathMlNamespace) && child.Children.Length == 0)))
+              HoldsOnlySeparators(element)))
         {
             throw new FormatException("A formula number is invalid.");
         }

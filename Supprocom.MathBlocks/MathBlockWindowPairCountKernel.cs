@@ -1,7 +1,7 @@
 using System.Buffers;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
@@ -12,18 +12,18 @@ namespace Supprocom.MathBlocks;
 // pair with a row before the series counts nothing and the first rows need no code of their own.
 internal abstract class MathBlockWindowPairCountKernel : MathBlockWindowKernel
 {
-    // The copy of the series for one width: row t is at x[width + t], and Vector<float>.Count NaNs follow the last row.
+    // The copy of the series for one width: row t is at x[width + t], and Vector256<float>.Count NaNs follow the last row.
     protected static float[] Padded(ReadOnlySpan<float> series, int width)
     {
-        var length = checked(width + series.Length + Vector<float>.Count);
+        var length = checked(width + series.Length + Vector256<float>.Count);
         var buffer = ArrayPool<float>.Shared.Rent(length);
         buffer.AsSpan(0, width).Fill(float.NaN);
         series.CopyTo(buffer.AsSpan(width));
-        buffer.AsSpan(width + series.Length, Vector<float>.Count).Fill(float.NaN);
+        buffer.AsSpan(width + series.Length, Vector256<float>.Count).Fill(float.NaN);
         return buffer;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    protected static Vector<float> Load(float[] buffer, int index) =>
-        Unsafe.ReadUnaligned<Vector<float>>(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(buffer), index)));
+    protected static Vector256<float> Load(float[] buffer, int index) =>
+        Unsafe.ReadUnaligned<Vector256<float>>(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(buffer), index)));
 }

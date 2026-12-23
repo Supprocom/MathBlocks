@@ -1,3 +1,5 @@
+using System.Runtime.Intrinsics;
+
 namespace Supprocom.MathBlocks;
 
 // The kernel of window.statistics.distance-correlation: MathBlockDistanceWindow, which the device runs too, slid over
@@ -52,8 +54,11 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         var varianceX = (square * (2.0 * totals[4])) - (twice * Wide(totals[10], totals[11])) + (sa * sa);
         var varianceY = (square * (2.0 * totals[5])) - (twice * Wide(totals[12], totals[13])) + (sb * sb);
         covariance = covariance > 0.0 ? covariance : 0.0;
-        return (float)System.Math.Sqrt(covariance / System.Math.Sqrt(varianceX * varianceY));
+        return (float)Root(covariance / Root(varianceX * varianceY));
     }
+
+    // The correctly rounded square root of a double, by the hardware.
+    private static double Root(double value) => Vector128.Sqrt(Vector128.CreateScalar(value)).ToScalar();
 
     private static double Wide(long low, long high) => (high * 18446744073709551616.0) + (ulong)low;
 }

@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Supprocom.MathBlocks;
 
 // A set of the ranks 0 .. capacity - 1: one bit per rank, the number of members per block of 8 words (512 ranks) and per
@@ -59,17 +57,17 @@ internal static unsafe class MathBlockRankSet
             block++;
         }
         var word = block << 3;
-        var members = BitOperations.PopCount(words[word]);
+        var members = (int)ulong.PopCount(words[word]);
         while (k >= members)
         {
             k -= members;
             word++;
-            members = BitOperations.PopCount(words[word]);
+            members = (int)ulong.PopCount(words[word]);
         }
         var bits = words[word];
         var position = 0;
         var part = (uint)bits;
-        var below = BitOperations.PopCount(part);
+        var below = (int)uint.PopCount(part);
         if (k >= below)
         {
             k -= below;
@@ -78,7 +76,7 @@ internal static unsafe class MathBlockRankSet
         }
         for (var size = 16; size > 0; size >>= 1)
         {
-            below = BitOperations.PopCount(part & ((1u << size) - 1u));
+            below = (int)uint.PopCount(part & ((1u << size) - 1u));
             if (k >= below)
             {
                 k -= below;
@@ -99,7 +97,7 @@ internal static unsafe class MathBlockRankSet
             word++;
             bits = words[word];
         }
-        return (word << 6) + BitOperations.PopCount(~bits & (bits - 1UL));
+        return (word << 6) + (int)ulong.PopCount(~bits & (bits - 1UL));
     }
 
     // The largest member below rank, which must exist.
@@ -118,7 +116,7 @@ internal static unsafe class MathBlockRankSet
         bits |= bits >> 8;
         bits |= bits >> 16;
         bits |= bits >> 32;
-        return (word << 6) + BitOperations.PopCount(bits) - 1;
+        return (word << 6) + (int)ulong.PopCount(bits) - 1;
     }
 
     // The number of members below rank, 0 <= rank <= capacity.
@@ -134,9 +132,9 @@ internal static unsafe class MathBlockRankSet
             total += blocks[index];
         var word = rank >> 6;
         for (var index = block << 3; index < word; index++)
-            total += BitOperations.PopCount(words[index]);
+            total += (int)ulong.PopCount(words[index]);
         if ((rank & 63) != 0)
-            total += BitOperations.PopCount(words[word] & ((1UL << (rank & 63)) - 1UL));
+            total += (int)ulong.PopCount(words[word] & ((1UL << (rank & 63)) - 1UL));
         return total;
     }
 }

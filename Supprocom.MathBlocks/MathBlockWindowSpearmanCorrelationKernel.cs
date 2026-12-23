@@ -1,7 +1,7 @@
 using System.Buffers;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Supprocom.MathBlocks;
 
@@ -27,7 +27,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
-        var lanes = Vector<float>.Count;
+        var lanes = Vector256<float>.Count;
         var slots = checked((width + lanes - 1) / lanes * lanes);
         var ring = ArrayPool<float>.Shared.Rent(checked(2 * slots));
         var ranks = ArrayPool<int>.Shared.Rent(checked(2 * slots));
@@ -37,7 +37,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         ref var y = ref Unsafe.Add(ref x, slots);
         ref var xRank = ref MemoryMarshal.GetArrayDataReference(ranks);
         ref var yRank = ref Unsafe.Add(ref xRank, slots);
-        var center = new Vector<int>(width + 1);
+        var center = Vector256.Create(width + 1);
         var slot = 0;
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
         for (var row = 0; row < count; row++)
@@ -79,7 +79,7 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
         ref float x,
         ref int xRank,
         int slots,
-        Vector<int> center,
+        Vector256<int> center,
         float xEntering,
         float yEntering,
         float xLeaving,
@@ -87,21 +87,21 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     {
         ref var y = ref Unsafe.Add(ref x, slots);
         ref var yRank = ref Unsafe.Add(ref xRank, slots);
-        var lanes = Vector<float>.Count;
-        var xNew = new Vector<float>(xEntering);
-        var yNew = new Vector<float>(yEntering);
-        var xOld = new Vector<float>(xLeaving);
-        var yOld = new Vector<float>(yLeaving);
-        var xLess = Vector<int>.Zero;
-        var yLess = Vector<int>.Zero;
-        var xEqual = Vector<int>.Zero;
-        var yEqual = Vector<int>.Zero;
+        var lanes = Vector256<float>.Count;
+        var xNew = Vector256.Create(xEntering);
+        var yNew = Vector256.Create(yEntering);
+        var xOld = Vector256.Create(xLeaving);
+        var yOld = Vector256.Create(yLeaving);
+        var xLess = Vector256<int>.Zero;
+        var yLess = Vector256<int>.Zero;
+        var xEqual = Vector256<int>.Zero;
+        var yEqual = Vector256<int>.Zero;
         long xySum = 0;
         long xxSum = 0;
         long yySum = 0;
-        var xy = Vector<double>.Zero;
-        var xx = Vector<double>.Zero;
-        var yy = Vector<double>.Zero;
+        var xy = Vector256<double>.Zero;
+        var xx = Vector256<double>.Zero;
+        var yy = Vector256<double>.Zero;
         for (var index = 0; index < slots; index += lanes)
         {
             var xs = Load(ref x, index);
@@ -109,45 +109,45 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             var xr = Load(ref xRank, index);
             var yr = Load(ref yRank, index);
             // A true comparison is -1.
-            var above = Vector.LessThan(xNew, xs);
-            var same = Vector.Equals(xNew, xs);
-            var oldAbove = Vector.LessThan(xOld, xs);
-            xr += oldAbove + oldAbove + Vector.Equals(xOld, xs) - above - above - same;
-            xLess -= Vector.LessThan(xs, xNew);
+            var above = Vector256.LessThan(xNew, xs).AsInt32();
+            var same = Vector256.Equals(xNew, xs).AsInt32();
+            var oldAbove = Vector256.LessThan(xOld, xs).AsInt32();
+            xr += oldAbove + oldAbove + Vector256.Equals(xOld, xs).AsInt32() - above - above - same;
+            xLess -= Vector256.LessThan(xs, xNew).AsInt32();
             xEqual -= same;
-            above = Vector.LessThan(yNew, ys);
-            same = Vector.Equals(yNew, ys);
-            oldAbove = Vector.LessThan(yOld, ys);
-            yr += oldAbove + oldAbove + Vector.Equals(yOld, ys) - above - above - same;
-            yLess -= Vector.LessThan(ys, yNew);
+            above = Vector256.LessThan(yNew, ys).AsInt32();
+            same = Vector256.Equals(yNew, ys).AsInt32();
+            oldAbove = Vector256.LessThan(yOld, ys).AsInt32();
+            yr += oldAbove + oldAbove + Vector256.Equals(yOld, ys).AsInt32() - above - above - same;
+            yLess -= Vector256.LessThan(ys, yNew).AsInt32();
             yEqual -= same;
             Store(ref xRank, index, xr);
             Store(ref yRank, index, yr);
-            var occupied = Vector.Equals(xs, xs);
-            Vector.Widen(Vector.ConvertToSingle((xr - center) & occupied), out var xLow, out var xHigh);
-            Vector.Widen(Vector.ConvertToSingle((yr - center) & occupied), out var yLow, out var yHigh);
+            var occupied = Vector256.Equals(xs, xs).AsInt32();
+            var (xLow, xHigh) = Vector256.Widen(Vector256.ConvertToSingle((xr - center) & occupied));
+            var (yLow, yHigh) = Vector256.Widen(Vector256.ConvertToSingle((yr - center) & occupied));
             xy += (xLow * yLow) + (xHigh * yHigh);
             xx += (xLow * xLow) + (xHigh * xHigh);
             yy += (yLow * yLow) + (yHigh * yHigh);
             // The products of this many slots are exact in double below a width of a million; the whole sums are in long.
             if ((index + lanes) % ExactSlots == 0 || index + lanes == slots)
             {
-                xySum += (long)Vector.Sum(xy);
-                xxSum += (long)Vector.Sum(xx);
-                yySum += (long)Vector.Sum(yy);
-                xy = Vector<double>.Zero;
-                xx = Vector<double>.Zero;
-                yy = Vector<double>.Zero;
+                xySum += (long)Vector256.Sum(xy);
+                xxSum += (long)Vector256.Sum(xx);
+                yySum += (long)Vector256.Sum(yy);
+                xy = Vector256<double>.Zero;
+                xx = Vector256<double>.Zero;
+                yy = Vector256<double>.Zero;
             }
         }
-        return new RowPass(Vector.Sum(xLess), Vector.Sum(xEqual), Vector.Sum(yLess), Vector.Sum(yEqual), xySum, xxSum, yySum);
+        return new RowPass(Vector256.Sum(xLess), Vector256.Sum(xEqual), Vector256.Sum(yLess), Vector256.Sum(yEqual), xySum, xxSum, yySum);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector<T> Load<T>(ref T start, int index) => Unsafe.ReadUnaligned<Vector<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
+    private static Vector256<T> Load<T>(ref T start, int index) => Unsafe.ReadUnaligned<Vector256<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Store<T>(ref T start, int index, Vector<T> value) => Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
+    private static void Store<T>(ref T start, int index, Vector256<T> value) => Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, long Xy, long Xx, long Yy);

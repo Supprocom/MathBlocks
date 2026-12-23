@@ -244,7 +244,7 @@ internal sealed class MathBlockExactAccumulator
             chunk--;
         if (chunk < lowest)
             return 0f;
-        var bit = System.Numerics.BitOperations.Log2((ulong)value[chunk]);
+        var bit = (int)ulong.Log2((ulong)value[chunk]);
         var most = BaseExponent + 32 * chunk + bit;
         var least = most - MathBlockBits32.ExponentShift < MathBlockBits32.SmallestSubnormalExponent
             ? MathBlockBits32.SmallestSubnormalExponent
