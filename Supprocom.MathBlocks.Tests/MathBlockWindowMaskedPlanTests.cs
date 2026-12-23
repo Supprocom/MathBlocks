@@ -64,8 +64,11 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>Verifies the masked scratch: a term per row for the term sources, none for the sources that walk their window, and for every
-    /// other source the unmasked source's scratch plus the gathered series, the offsets and for the Boolean series the flags.</summary>
+    /// <summary>
+    /// Verifies the masked scratch: a term per row for the term sources, none for the sources that walk their window, the unmasked form's share of
+    /// the sorted group for the order statistics, and for every other source the unmasked source's scratch plus the gathered series, the offsets and
+    /// for the Boolean series the flags.
+    /// </summary>
     [Fact]
     public void MaskedScratchHoldsTheSourceScratchAndTheGather()
     {
@@ -74,6 +77,13 @@ public sealed class MathBlockWindowMaskedPlanTests
         for (var index = 0; index < Sources.Length; index++)
         {
             var source = FrozenSourceMap[index];
+            if (IsOrderStatistic(source))
+            {
+                foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
+                    Assert.Equal((long)scratch.Invoke(null, [source, width])!, (long)scratch.Invoke(null, [59 + index, width])!);
+                continue;
+            }
+
             var flags = string.Equals(Sources[index], "path.longest-true-run", StringComparison.Ordinal);
             var series = flags ? 0 : SeriesCount(Sources[index]);
             foreach (var width in new long[] { 1, 3, 13, 89, 1_000 })
@@ -99,7 +109,10 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>Verifies one row per thread for every masked form, and the rows per thread and scratch of the sources 0 to 58 other than the order statistics.</summary>
+    /// <summary>
+    /// Verifies one row per thread for every masked form other than the order statistics, which run as their unmasked forms do, and the rows per
+    /// thread and scratch of the sources 0 to 58 other than the order statistics.
+    /// </summary>
     [Fact]
     public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
     {
@@ -108,7 +121,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         for (var source = 0; source < 59; source++)
         {
             // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
-            if (source is 2 or 3 or 8 or 47 or 48)
+            if (source == 2 || IsOrderStatistic(source))
                 continue;
             Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
             Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
@@ -119,8 +132,11 @@ public sealed class MathBlockWindowMaskedPlanTests
 
         for (var index = 0; index < Sources.Length; index++)
         {
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, null])!);
-            Assert.Equal(1L, (long)rows.Invoke(null, [59 + index, 13L])!);
+            foreach (var width in new long?[] { null, 13L, 10_000L })
+            {
+                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width])! : 1L;
+                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width])!);
+            }
         }
     }
 
@@ -140,6 +156,9 @@ public sealed class MathBlockWindowMaskedPlanTests
                 Assert.True((long)scratch.Invoke(null, [59 + index, width + 1])! > limit, Sources[index]);
         }
     }
+
+    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
 
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)

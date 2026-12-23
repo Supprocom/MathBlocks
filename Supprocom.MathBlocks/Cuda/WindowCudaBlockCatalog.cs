@@ -220,11 +220,14 @@ internal static class WindowCudaBlockCatalog
     // The same for blocks of blockSize threads, which only the order-statistic sources' shares depend on.
     internal static long BlockScratchDoubles(int source, long width, int blockSize) => source switch
     {
+        _ when IsOrderStatistic(UnmaskedSource(source)) => OrderScratch(width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
-        _ when IsOrderStatistic(source) => OrderScratch(width, blockSize),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
         _ => SourceScratch(source, width)
     };
+
+    // The window source a masked form (59 + its masked index) evaluates; an unmasked source itself.
+    private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
@@ -252,8 +255,8 @@ internal static class WindowCudaBlockCatalog
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width) => source switch
     {
-        GeometricMean or Median or Quantile => width,
-        DistanceCorrelation or InterquartileRange or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        GeometricMean => width,
+        DistanceCorrelation or SpearmanCorrelation => width * 2,
         // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
         KendallTauB => 12,
         RecurrenceRate => 4,
@@ -347,6 +350,8 @@ internal static class WindowCudaBlockCatalog
     // of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
     {
+        if (IsOrderStatistic(UnmaskedSource(source)))
+            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
         if (source >= FirstMaskedSource)
             return 1;
         // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
@@ -355,8 +360,6 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (IsOrderStatistic(source))
-            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
         if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
             return 1;
         if (width is not { } planned)

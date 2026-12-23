@@ -87,9 +87,6 @@ internal static unsafe class WindowModule
     private static float mathblocks_statistics_pearson([CudaReadOnly] float* left, [CudaReadOnly] float* right, int count) => throw new NotSupportedException();
 
     [CudaExternal]
-    private static void mathblocks_statistics_sort_copy([CudaReadOnly] float* values, int count, float* result, bool descending) => throw new NotSupportedException();
-
-    [CudaExternal]
     private static float* mathblocks_stable_merge_sort(float* values, float* buffer, int count, bool descending) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -130,9 +127,6 @@ internal static unsafe class WindowModule
 
     [CudaExternal]
     private static bool mathblocks_probability_ordered_entropy_value([CudaReadOnly] float* values, int count, float order, bool renyi, float* value) => throw new NotSupportedException();
-
-    [CudaExternal]
-    private static float mathblocks_quantile_values([CudaReadOnly] float* values, int count, float* sorted, float probability) => throw new NotSupportedException();
 
     [CudaExternal]
     private static bool mathblocks_vector_geometric_mean_value([CudaReadOnly] float* values, int count, float* logarithms, float* value) => throw new NotSupportedException();
@@ -220,12 +214,7 @@ internal static unsafe class WindowModule
         long count = width;
         switch (source)
         {
-            case 47:
-            case 48:
-                return count;
             case 2:
-            case 3:
-            case 8:
             case 21:
                 return count * 2;
             case 4:
@@ -503,14 +492,6 @@ internal static unsafe class WindowModule
             }
             case 1:
                 return mathblocks_window_central_moment(a, present, count, rows, first_parameter->scalar_value, value);
-            case 3:
-                if (count <= 0 || scratch == null)
-                    return false;
-                mathblocks_statistics_sort_copy(a, count, scratch, false);
-                *value =
-                    mathblocks_statistics_sorted_quantile(scratch, count, 0.75f) -
-                    mathblocks_statistics_sorted_quantile(scratch, count, 0.25f);
-                break;
             case 5:
             case 6:
             case 7:
@@ -540,20 +521,6 @@ internal static unsafe class WindowModule
                     float correlation = mathblocks_statistics_pearson(a, b, count);
                     *value = source == 6 ? correlation * correlation : correlation;
                 }
-                break;
-            }
-            case 8:
-            {
-                if (count <= 0 || scratch == null)
-                    return false;
-                float* sorted = scratch;
-                float* deviations = scratch + count;
-                mathblocks_statistics_sort_copy(a, count, sorted, false);
-                float median = mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
-                for (int index = 0; index < count; index++)
-                    deviations[index] = MathF.Abs(a[index] - median);
-                mathblocks_statistics_sort_copy(deviations, count, sorted, false);
-                *value = mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
                 break;
             }
             case 11:
@@ -636,15 +603,6 @@ internal static unsafe class WindowModule
             case 46:
                 *value = mathblocks_l2_norm(a, count);
                 break;
-            case 47:
-            case 48:
-            {
-                float probability = source == 47 ? 0.5f : first_parameter->scalar_value;
-                if (count <= 0 || scratch == null || probability < 0.0f || probability > 1.0f)
-                    return false;
-                *value = mathblocks_quantile_values(a, count, scratch, probability);
-                break;
-            }
             case 49:
             case 50:
                 return mathblocks_vector_arg_extreme_value(a, count, source == 49, value);
@@ -1142,7 +1100,8 @@ internal static unsafe class WindowModule
     // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 47 median, 48 quantile). A block
     // takes the window ends in groups: the group's values (its rows and the width - 1 before them) are sorted once by all its
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
-    // MathBlockOrderStatistic, the core CoreCLR runs too).
+    // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
+    // values enter the set.
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
@@ -1315,6 +1274,8 @@ internal static unsafe class WindowModule
         int block,
         int blocks,
         bool rolling,
+        int* present,
+        int missing,
         MathBlockSlot* output)
     {
         int kind = source == 3 ? 1 : (source == 8 ? 2 : 0);
@@ -1356,25 +1317,44 @@ internal static unsafe class WindowModule
             int* counts = (int*)(words + (size + 63) / 64);
             int* cursor = counts + Supprocom.MathBlocks.MathBlockRankSet.CountLength(size);
             Supprocom.MathBlocks.MathBlockRankSet.Clear(words, counts, size);
+            // A masked form's set holds the present values only, so members changes from row to row; without a presence
+            // series every value is present.
+            int start = (int)first;
+            int members = 0;
             for (int position = begin; position < begin + width - 1; position++)
-                Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[position]);
+            {
+                if (present == null || present[start + position] != 0)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[position]);
+                    members++;
+                }
+            }
+            // The cursors are placed at the thread's first computed row and follow every change of the set from then on.
+            bool started = false;
             for (int index = begin; index < stop; index++)
             {
-                Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[index + width - 1]);
+                bool here = present == null || present[start + index + width - 1] != 0;
+                if (here)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Add(words, counts, size, rank[index + width - 1]);
+                    members++;
+                    if (started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index + width - 1], 1);
+                }
                 long row = first + offset + index;
                 bool computed = false;
                 float value = 0.0f;
                 // A probability outside [0, 1] places no member.
-                if (computable)
+                if (computable && Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing))
                 {
-                    if (index == begin)
-                        Supprocom.MathBlocks.MathBlockOrderStatistic.Start(kind, words, counts, size, width, probability, cursor);
-                    else
-                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index + width - 1], 1);
+                    if (!started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Start(
+                            kind, words, counts, size, members, probability, cursor);
+                    started = true;
                     value = first_maximum
-                        ? Supprocom.MathBlocks.MathBlockOrderStatistic.FirstMaximum(words, counts, size, sorted, width)
+                        ? Supprocom.MathBlocks.MathBlockOrderStatistic.FirstMaximum(words, counts, size, sorted, members)
                         : Supprocom.MathBlocks.MathBlockOrderStatistic.Value(
-                            kind, words, counts, size, sorted, width, probability, cursor);
+                            kind, words, counts, size, sorted, members, probability, cursor);
                     computed = float.IsFinite(value);
                 }
                 if (rolling)
@@ -1387,9 +1367,13 @@ internal static unsafe class WindowModule
                     boolean_result[row] = computed;
                 else
                     result[row] = computed ? value : fill;
-                Supprocom.MathBlocks.MathBlockRankSet.Remove(words, counts, size, rank[index]);
-                if (computable)
-                    Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index], -1);
+                if (present == null || present[start + index] != 0)
+                {
+                    Supprocom.MathBlocks.MathBlockRankSet.Remove(words, counts, size, rank[index]);
+                    members--;
+                    if (started)
+                        Supprocom.MathBlocks.MathBlockOrderStatistic.Track(cursor, rank[index], -1);
+                }
             }
             if (!rolling)
                 mathblocks_window_clear_owned(x, (int)first + width - 1 + begin, (int)first + width - 1 + stop, output);
@@ -1462,6 +1446,8 @@ internal static unsafe class WindowModule
             0,
             1,
             true,
+            null,
+            0,
             output);
     }
 
@@ -2178,19 +2164,19 @@ internal static unsafe class WindowModule
             valid = false;
         if (!mathblocks_result_fits(output, count))
             valid = false;
-        bool order = !masked && mathblocks_window_is_order(source);
+        bool order = mathblocks_window_is_order(source);
         bool terms = mathblocks_window_has_terms(source);
         // Central moment and maximum relative decline walk each window; their masked forms pass the presence and gather
         // nothing.
         bool walks = masked && (source == 1 || source == 27);
         long required = 0;
         if (valid)
-            required = terms
-                ? width
-                : (masked
-                    ? mathblocks_window_masked_scratch_count(masked_index, width)
-                    : (order
-                        ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
+            required = order
+                ? mathblocks_window_order_scratch_count(width, (int)Cuda.BlockDim.X)
+                : (terms
+                    ? width
+                    : (masked
+                        ? mathblocks_window_masked_scratch_count(masked_index, width)
                         : mathblocks_window_scratch_count(source, width)));
         long capacity = scratch_capacity < 0 ? required : scratch_capacity;
         if (required > capacity || (required > 0 && output->scratch_pointer == 0))
@@ -2269,6 +2255,8 @@ internal static unsafe class WindowModule
                 block,
                 threads / lanes,
                 false,
+                present,
+                missing,
                 output);
             return;
         }
