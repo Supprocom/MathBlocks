@@ -68,6 +68,22 @@ public sealed class MathBlockWindowMaskedOrderStatisticTests
         }
     }
 
+    /// <summary>
+    /// Verifies the median absolute deviation when it counts the members below the median and more than half of the sorted
+    /// group is NaN of absent slots. The two middle members are the negative value nearest zero, whose interpolated median
+    /// rounds to -0, above both of them, so the count is taken; the distances below the median are not all equal.
+    /// </summary>
+    [Fact]
+    public void NaNInAbsentSlotsDoesNotMoveTheCountBelowTheMedian()
+    {
+        float[] clean = [0f, 0f, 0f, 0f, 0f, -1f, -float.Epsilon, -float.Epsilon, 5f];
+        bool[] presence = [false, false, false, false, false, true, true, true, true];
+        var owned = (float[])clean.Clone();
+        var vector = MathBlockValue.VectorOwned(owned, default);
+        Array.Fill(owned, float.NaN, 0, 5);
+        AssertRows("statistics.median-absolute-deviation", clean, vector, presence, 0.5f, 4, 0, "median below zero");
+    }
+
     private static void AssertRows(
         string source,
         float[] reference,

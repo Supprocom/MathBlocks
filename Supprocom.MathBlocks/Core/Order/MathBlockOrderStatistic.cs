@@ -157,7 +157,8 @@ internal static unsafe class MathBlockOrderStatistic
             while (low < high)
             {
                 var middle = low + ((high - low) >> 1);
-                if (sorted[middle] < median)
+                // A NaN of an absent slot is in the group, below every number.
+                if (!(sorted[middle] >= median))
                     low = middle + 1;
                 else
                     high = middle;
