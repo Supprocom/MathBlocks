@@ -781,7 +781,7 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7
     float probability,
     int* cursor);
 
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(float left, float right);
 
 #line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
@@ -790,7 +790,7 @@ __device__ void cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Insert_5ada99
 #line 130 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101ada154a1b958(float lower, float upper);
 
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Quantile_0d7747b195b8e3e4(float* sorted, int width, float probability);
 
 #line 32 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
@@ -3539,12 +3539,12 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Value_41f7
     return cs2cuda_Supprocom_MathBlocks_MathBlockOrderStatistic_Deviation_44f02818f1246434(words, counts, capacity, sorted, width, first);
 }
 
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Average_467b030b9a34b3c8(float left, float right)
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
 {
-#line 144 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-    return __fdiv_rn(__fadd_rn(left, right), 2.0f);
+#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+    return __fmul_rn(__fadd_rn(left, right), 0.5f);
 }
 
 #line 19 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
@@ -3618,35 +3618,35 @@ __device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Middle_4101a
     return csharp2cuda_temp_0;
 }
 
-#line 146 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Quantile_0d7747b195b8e3e4(float* sorted, int width, float probability)
-#line 147 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-{
 #line 148 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-    float position = __fmul_rn(probability, ((float)(csharp2cuda_i32_sub(width, 1))));
+__device__ float cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Quantile_0d7747b195b8e3e4(float* sorted, int width, float probability)
 #line 149 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+{
+#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+    float position = __fmul_rn(probability, ((float)(csharp2cuda_i32_sub(width, 1))));
+#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int lower = csharp2cuda_f64_to_i32(position);
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int csharp2cuda_temp_0;
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     if (((csharp2cuda_i32_add(lower, 1)) < (width)))
     {
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_add(lower, 1);
     }
     else
     {
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
         csharp2cuda_temp_0 = csharp2cuda_i32_sub(width, 1);
     }
-#line 150 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 152 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     int upper = csharp2cuda_temp_0;
-#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
-#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_1 = (sorted)[lower];
-#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_2 = (sorted)[upper];
-#line 151 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
+#line 153 "../../Supprocom.MathBlocks/Core/Order/MathBlockPseudomedian.cs"
     float csharp2cuda_temp_3 = (sorted)[lower];
     return __fadd_rn(csharp2cuda_temp_1, __fmul_rn(__fsub_rn(position, ((float)(lower))), __fsub_rn(csharp2cuda_temp_2, csharp2cuda_temp_3)));
 }
