@@ -384,10 +384,10 @@ internal static unsafe class WindowModule
         int count,
         int rows,
         float left_scale,
-        float right_scale)
+        float right_scale,
+        float left_mean,
+        float right_mean)
     {
-        float left_mean = mathblocks_window_present_scaled_sum(left, present, count, left_scale) / rows;
-        float right_mean = mathblocks_window_present_scaled_sum(right, present, count, right_scale) / rows;
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
             sum += mathblocks_window_includes(present, index)
@@ -403,9 +403,9 @@ internal static unsafe class WindowModule
         [CudaReadOnly] int* present,
         int count,
         int rows,
-        float scale)
+        float scale,
+        float mean)
     {
-        float mean = mathblocks_window_present_scaled_sum(values, present, count, scale) / rows;
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
         {
@@ -434,7 +434,8 @@ internal static unsafe class WindowModule
         else if (source == 13 || source == 14 || source == 19 || source == 20)
         {
             float scale = mathblocks_window_present_scale(a, present, count, 16);
-            float variance = mathblocks_window_present_variance(a, present, count, rows, scale);
+            float mean = mathblocks_window_present_scaled_sum(a, present, count, scale) / rows;
+            float variance = mathblocks_window_present_variance(a, present, count, rows, scale, mean);
             if (source == 19 || source == 20)
                 variance = variance * rows / (rows - 1.0f);
             *value = source == 13 || source == 19
@@ -447,7 +448,10 @@ internal static unsafe class WindowModule
             int high_exponent = correlation ? 16 : 47;
             float left_scale = mathblocks_window_present_scale(a, present, count, high_exponent);
             float right_scale = mathblocks_window_present_scale(b, present, count, high_exponent);
-            float covariance = mathblocks_window_present_covariance(a, b, present, count, rows, left_scale, right_scale);
+            float left_mean = mathblocks_window_present_scaled_sum(a, present, count, left_scale) / rows;
+            float right_mean = mathblocks_window_present_scaled_sum(b, present, count, right_scale) / rows;
+            float covariance = mathblocks_window_present_covariance(
+                a, b, present, count, rows, left_scale, right_scale, left_mean, right_mean);
             if (source == 10 || source == 18)
             {
                 float population = mathblocks_statistics_shift(
@@ -457,10 +461,10 @@ internal static unsafe class WindowModule
             }
             else
             {
-                float left_variance = mathblocks_window_present_variance(a, present, count, rows, left_scale);
+                float left_variance = mathblocks_window_present_variance(a, present, count, rows, left_scale, left_mean);
                 if (correlation)
                 {
-                    float right_variance = mathblocks_window_present_variance(b, present, count, rows, right_scale);
+                    float right_variance = mathblocks_window_present_variance(b, present, count, rows, right_scale, right_mean);
                     float pearson = mathblocks_statistics_correlation_value(covariance, left_variance, right_variance);
                     *value = source == 6 ? pearson * pearson : pearson;
                 }
@@ -473,8 +477,6 @@ internal static unsafe class WindowModule
                 else
                 {
                     float slope = covariance / left_variance;
-                    float left_mean = mathblocks_window_present_scaled_sum(a, present, count, left_scale) / rows;
-                    float right_mean = mathblocks_window_present_scaled_sum(b, present, count, right_scale) / rows;
                     *value = mathblocks_statistics_shift(
                         right_mean - slope * left_mean, -mathblocks_statistics_scale_exponent(right_scale));
                 }
@@ -629,8 +631,8 @@ internal static unsafe class WindowModule
         }
         return mathblocks_statistics_correlation_value(
             covariance / pairs,
-            mathblocks_window_present_variance(values, present, left_end, pairs, left_scale),
-            mathblocks_window_present_variance(right, right_present, count - right_start, pairs, right_scale));
+            mathblocks_window_present_variance(values, present, left_end, pairs, left_scale, left_mean),
+            mathblocks_window_present_variance(right, right_present, count - right_start, pairs, right_scale, right_mean));
     }
 
     // A walked source on the rows present values of a window of count slots, by the source's own steps in its order. A
@@ -779,7 +781,7 @@ internal static unsafe class WindowModule
             // Source 52, standardize: the last value by mathblocks_window_standardize_last's steps.
             float scale = mathblocks_window_present_scale(a, present, count, 16);
             float mean = mathblocks_window_present_scaled_sum(a, present, count, scale) / rows;
-            float deviation = mathblocks_square_root(mathblocks_window_present_variance(a, present, count, rows, scale));
+            float deviation = mathblocks_square_root(mathblocks_window_present_variance(a, present, count, rows, scale, mean));
             bool finite = true;
             for (int index = 0; index < count; index++)
                 if (present[index] != 0 && !float.IsFinite((a[index] * scale - mean) / deviation))
