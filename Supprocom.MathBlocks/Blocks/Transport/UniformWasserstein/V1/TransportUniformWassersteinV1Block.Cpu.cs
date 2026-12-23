@@ -14,9 +14,10 @@ public static partial class MathBlockTransport
         var rightSorted = MathBlockCollectionPrimitives.SortedCopy(
             right,
             MathBlockCollectionPrimitives.CompareDoubleAscending);
-        var sum = 0f;
-        for (var index = 0; index < leftSorted.Length; index++)
-            sum += MathBlockScalar.Power(MathBlockScalar.Absolute(leftSorted[index] - rightSorted[index]), order);
+        var bases = MathBlockWindowScratch.Products(leftSorted.Length)[..leftSorted.Length];
+        for (var index = 0; index < bases.Length; index++)
+            bases[index] = MathBlockScalar.Absolute(leftSorted[index] - rightSorted[index]);
+        var sum = MathBlockSingleElementaryVector.PowerSum(bases, order);
         return MathBlockScalar.Power(sum / leftSorted.Length, 1f / order);
     }
 }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Lane = System.Numerics.Vector<float>;
 using Word = System.Numerics.Vector<int>;
 
@@ -8,28 +9,40 @@ namespace Supprocom.MathBlocks;
 // special argument (NaN, an infinity, outside the domain) takes the scalar function's value.
 internal static class MathBlockSingleElementaryVector
 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane All(float value) => new(value);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Word All(int value) => new(value);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane FromBits(Word bits) => Vector.AsVectorSingle(bits);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Word ToBits(Lane value) => Vector.AsVectorInt32(value);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Pick(Word condition, Lane first, Lane second) => Vector.ConditionalSelect(condition, first, second);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Word Pick(Word condition, Word first, Word second) => Vector.ConditionalSelect(condition, first, second);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Magnitude(Lane value) => FromBits(ToBits(value) & All(0x7fffffff));
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Signed(Lane value, Lane signSource) => FromBits(ToBits(value) | (ToBits(signSource) & All(int.MinValue)));
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane PowerOfTwo(Word exponent) => FromBits(Vector.ShiftLeft(exponent + All(127), 23));
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Word Halve(Word value) => Vector.ShiftRightArithmetic(value + Vector.ShiftRightLogical(value, 31), 1);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Word Clamp(Word value) => Vector.Max(Vector.Min(value, All(100)), All(-100));
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Scale(Lane value, Word exponent)
     {
         var first = Clamp(Halve(exponent));
@@ -38,6 +51,7 @@ internal static class MathBlockSingleElementaryVector
         return value * PowerOfTwo(first) * PowerOfTwo(second) * PowerOfTwo(rest - second);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Sum(Lane a, Lane b, out Lane error)
     {
         var sum = a + b;
@@ -46,6 +60,7 @@ internal static class MathBlockSingleElementaryVector
         return sum;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane ProductError(Lane a, Lane b, Lane product)
     {
         var aHigh = FromBits(ToBits(a) & All(-4096));
@@ -55,6 +70,7 @@ internal static class MathBlockSingleElementaryVector
         return (((aHigh * bHigh - product) + aHigh * bLow) + aLow * bHigh) + aLow * bLow;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Divide(Lane aHigh, Lane aLow, Lane bHigh, Lane bLow, out Lane low)
     {
         var quotient = aHigh / bHigh;
@@ -63,6 +79,7 @@ internal static class MathBlockSingleElementaryVector
         return quotient;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Reduce(Lane x, Lane xLow, out Lane low, out Word exponent)
     {
         var count = (x * All(1.44269502163f) + All(12582912f)) - All(12582912f);
@@ -74,6 +91,7 @@ internal static class MathBlockSingleElementaryVector
         return r;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane ExponentialParts(Lane x, Lane xLow, out Lane low, out Word exponent)
     {
         var r = Reduce(x, xLow, out var rLow, out exponent);
@@ -81,6 +99,7 @@ internal static class MathBlockSingleElementaryVector
         return Sum(high, error + rLow, out low);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane LogarithmStep(Lane n, Lane nLow, Lane d, Lane dLow, out Lane qLow, out Word exponent)
     {
         var lift = Pick(Vector.LessThan(n, All(7.8886090522e-31f)), All(64), All(0));
@@ -99,6 +118,7 @@ internal static class MathBlockSingleElementaryVector
         return Divide(All(2f) * top, All(2f) * topLow, bottom, bottomLow, out qLow);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Logarithm(Lane n, Lane nLow, Lane d, Lane dLow, out Lane low)
     {
         var q = LogarithmStep(n, nLow, d, dLow, out var qLow, out var exponent);
@@ -110,6 +130,7 @@ internal static class MathBlockSingleElementaryVector
         return Sum(high, error + ((count * All(MathBlockSingleElementary.Ln2Low) + qLow) + series), out low);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane LogarithmForPower(Lane x, out Lane low)
     {
         var q = LogarithmStep(x, Lane.Zero, All(1f), Lane.Zero, out var qLow, out var exponent);
@@ -127,6 +148,7 @@ internal static class MathBlockSingleElementaryVector
         return Sum(high, error + (middleError + (count * All(MathBlockSingleElementary.Ln2Low) + (qLow + (thirdLow + rest)))), out low);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Lane Special(Lane result, Word ordinary, Lane value, Func<float, float> scalar)
     {
         if (Vector.EqualsAll(ordinary, All(-1)))
@@ -142,6 +164,7 @@ internal static class MathBlockSingleElementaryVector
         return new Lane(lanes);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane HyperbolicTangentLanes(Lane value)
     {
         var magnitude = Magnitude(value);
@@ -156,6 +179,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(Signed(q + qLow, value), Vector.Equals(value, value), value, MathBlockSingleElementary.HyperbolicTangent);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane HyperbolicSineLanes(Lane value)
     {
         var magnitude = Magnitude(value);
@@ -174,6 +198,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(Signed(result, value), Vector.Equals(value, value), value, MathBlockSingleElementary.HyperbolicSine);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane InverseHyperbolicSineLanes(Lane value)
     {
         var x = Magnitude(value);
@@ -201,6 +226,7 @@ internal static class MathBlockSingleElementaryVector
 
     private static float InverseHyperbolicSineScalar(float value) => MathBlockScalar.InverseHyperbolicSine(value);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane InverseHyperbolicCosineLanes(Lane value)
     {
         var clamped = Pick(Vector.LessThan(value, All(4096f)), value, All(4096f));
@@ -225,6 +251,7 @@ internal static class MathBlockSingleElementaryVector
 
     private static float InverseHyperbolicCosineScalar(float value) => MathBlockScalar.InverseHyperbolicCosine(value);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane InverseHyperbolicTangentLanes(Lane value)
     {
         var x = Magnitude(value);
@@ -235,6 +262,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(result, Vector.LessThan(x, All(1f)), value, MathBlockSingleElementary.InverseHyperbolicTangent);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane LogOnePlusLanes(Lane value)
     {
         var total = Sum(All(1f), value, out var error);
@@ -244,6 +272,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(result, ordinary, value, MathBlockSingleElementary.LogOnePlus);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane LogitLanes(Lane probability)
     {
         var rest = Sum(All(1f), -probability, out var restError);
@@ -252,6 +281,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(high + low, ordinary, probability, MathBlockSingleElementary.Logit);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane LogisticLanes(Lane value)
     {
         var magnitude = Magnitude(value);
@@ -265,6 +295,7 @@ internal static class MathBlockSingleElementaryVector
         return Special(Scale(q + qLow, Pick(negative, exponent, All(0))), Vector.Equals(value, value), value, MathBlockSingleElementary.Logistic);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane SoftplusLanes(Lane value)
     {
         var magnitude = Magnitude(value);
@@ -283,6 +314,7 @@ internal static class MathBlockSingleElementaryVector
 
     // x^y by the logarithm for a positive finite x, a finite exponent that is no integer below 2^24 and a result in range; every other lane takes the
     // scalar value.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane PowerLanes(Lane value, Lane exponent)
     {
         var logarithm = LogarithmForPower(value, out var logarithmLow);
@@ -308,6 +340,7 @@ internal static class MathBlockSingleElementaryVector
     }
 
     // MathBlockSingleElementary's repeated multiplication in doubles, for one integer exponent below 2^24 on every lane.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static Lane IntegerPowerLanes(Lane value, int exponent)
     {
         Vector.Widen(value, out var lower, out var upper);
@@ -333,6 +366,31 @@ internal static class MathBlockSingleElementaryVector
         return exponent < 0
             ? Vector.Narrow(Vector<double>.One / lowerResult, Vector<double>.One / upperResult)
             : Vector.Narrow(lowerResult, upperResult);
+    }
+
+    // The whole-vector form of the one-argument source operation with this identity, or null where rows are evaluated one by one.
+    internal static Action<ReadOnlySpan<float>, Span<float>>? Find(string identity) => identity switch
+    {
+        "scalar.hyperbolic-tangent@1" => HyperbolicTangent,
+        "scalar.hyperbolic-sine@1" => HyperbolicSine,
+        "scalar.inverse-hyperbolic-sine@1" => InverseHyperbolicSine,
+        "scalar.inverse-hyperbolic-cosine@1" => InverseHyperbolicCosine,
+        "scalar.inverse-hyperbolic-tangent@1" => InverseHyperbolicTangent,
+        "scalar.log-one-plus@1" => LogOnePlus,
+        "scalar.logit@1" => Logit,
+        "scalar.logistic@1" => Logistic,
+        "scalar.softplus@1" => Softplus,
+        _ => null
+    };
+
+    // The sum, left to right, of bases[i] ^ exponent; bases is overwritten by the powers.
+    internal static float PowerSum(Span<float> bases, float exponent)
+    {
+        Power(bases, exponent, bases);
+        var sum = 0f;
+        foreach (var power in bases)
+            sum += power;
+        return sum;
     }
 
     // Writes function(values[i]) to output, a full vector at a time and the rest one by one.

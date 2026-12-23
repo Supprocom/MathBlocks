@@ -43,9 +43,9 @@ internal static class MathBlockWindowRemainingKernels
                     }
                     else
                     {
-                        var sum = 0f;
-                        for (var index = 0; index < window.Length; index++)
-                            sum += MathBlockScalar.Power(window[index], order);
+                        var bases = MathBlockWindowScratch.Products(window.Length)[..window.Length];
+                        window.CopyTo(bases);
+                        var sum = MathBlockSingleElementaryVector.PowerSum(bases, order);
                         result = tsallis ? (1f - sum) / (order - 1f) : MathBlockScalar.NaturalLogarithm(sum) / (1f - order);
                     }
                 }
@@ -141,9 +141,10 @@ internal static class MathBlockWindowRemainingKernels
             for (var end = width - 1; end < count; end++)
             {
                 var window = series.Slice(end - width + 1, width);
-                var sum = 0f;
-                for (var index = 1; index < window.Length; index++)
-                    sum += MathBlockScalar.Power(Math.Abs(window[index] - window[index - 1]), order);
+                var bases = MathBlockWindowScratch.Products(window.Length - 1)[..(window.Length - 1)];
+                for (var index = 0; index < bases.Length; index++)
+                    bases[index] = Math.Abs(window[index + 1] - window[index]);
+                var sum = MathBlockSingleElementaryVector.PowerSum(bases, order);
                 MathBlockWindowSliceKernel.StoreRow(end, sum, fill, values, valid);
             }
         }
@@ -210,19 +211,17 @@ internal static class MathBlockWindowRemainingKernels
             for (var end = width - 1; end < count; end++)
             {
                 var window = series.Slice(end - width + 1, width);
-                var sum = 0f;
+                var bases = MathBlockWindowScratch.Products(window.Length)[..window.Length];
                 if (central)
                 {
                     var mean = MathBlockVectorMath.MeanSpan(window);
                     for (var index = 0; index < window.Length; index++)
-                        sum += MathBlockScalar.Power(window[index] - mean, order);
+                        bases[index] = window[index] - mean;
                 }
                 else
-                {
-                    for (var index = 0; index < window.Length; index++)
-                        sum += MathBlockScalar.Power(window[index], order);
-                }
+                    window.CopyTo(bases);
 
+                var sum = MathBlockSingleElementaryVector.PowerSum(bases, order);
                 MathBlockWindowSliceKernel.StoreRow(end, sum / window.Length, fill, values, valid);
             }
         }

@@ -178,18 +178,6 @@ internal static partial class MathBlockSpanKernels
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
 
-    private static SpanEvaluator WithScalar(Func<float, float, float> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var scalar = inputs[1].AsScalar();
-            var rows = values.Length;
-            RequireLength(output, rows);
-            for (var index = 0; index < rows; index++)
-                output[index] = function(values[index], scalar);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
-        };
-
     private static SpanEvaluator Comparison(Func<float, float, bool> function) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
@@ -491,17 +479,10 @@ internal static partial class MathBlockSpanKernels
         {
             "scalar.natural-logarithm@1" => RunNaturalLogarithmRows,
             "scalar.exponential@1" => RunExponentialRows,
-            "scalar.hyperbolic-tangent@1" => Rows(MathBlockSingleElementaryVector.HyperbolicTangent),
-            "scalar.hyperbolic-sine@1" => Rows(MathBlockSingleElementaryVector.HyperbolicSine),
-            "scalar.inverse-hyperbolic-sine@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicSine),
-            "scalar.inverse-hyperbolic-cosine@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicCosine),
-            "scalar.inverse-hyperbolic-tangent@1" => Rows(MathBlockSingleElementaryVector.InverseHyperbolicTangent),
-            "scalar.log-one-plus@1" => Rows(MathBlockSingleElementaryVector.LogOnePlus),
-            "scalar.logit@1" => Rows(MathBlockSingleElementaryVector.Logit),
-            "scalar.logistic@1" => Rows(MathBlockSingleElementaryVector.Logistic),
-            "scalar.softplus@1" => Rows(MathBlockSingleElementaryVector.Softplus),
             _ => null
         };
+        if (kernel is null && MathBlockSingleElementaryVector.Find(sourceIdentity) is { } vector)
+            kernel = Rows(vector);
         return kernel is not null;
     }
 

@@ -6,8 +6,7 @@ namespace Supprocom.MathBlocks;
 // The functions that need a square root take it from the caller, who has the correctly rounded one of its side.
 internal static class MathBlockSingleElementary
 {
-    // UGG override: UGG7001
-    // Why: ln 2 split so that the product of its high part with an exponent is exact, its reciprocal, the number whose addition rounds to an integer,
+    // ln 2 split so that the product of its high part with an exponent is exact, its reciprocal, the number whose addition rounds to an integer,
     // and the bit pattern of the square root of one half, where the logarithm's significand range starts.
     internal const float Ln2High = 0.693115234375f, Ln2Low = 3.19461832987e-05f, InverseLn2 = 1.44269502163f, RoundingShift = 12582912f;
     // UGG override: UGG7001

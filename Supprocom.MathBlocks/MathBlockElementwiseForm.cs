@@ -272,7 +272,18 @@ internal sealed class MathBlockElementwiseForm
             if (source.UnaryDomainKernel is { } unaryDomain)
                 RunUnaryDomainRows(unaryDomain, first, firstIsVector, c0, count, fill, values, valid, domain);
             else
-                RunUnaryRows(source.RowUnaryKernel, first, firstIsVector, c0, count, fill, values, valid);
+            {
+                if (firstIsVector && MathBlockSingleElementaryVector.Find(source.Identity) is { } vector)
+                {
+                    var results = values.IsEmpty ? new float[count] : values[..count];
+                    vector(first[..count], results);
+                    for (var row = 0; row < count; row++)
+                        Store(row, Math.IsFinite(first[row]) && Math.IsFinite(results[row]), results[row], fill, values, valid);
+                }
+                else
+                    RunUnaryRows(source.RowUnaryKernel, first, firstIsVector, c0, count, fill, values, valid);
+            }
+
             return;
         }
 
@@ -289,6 +300,22 @@ internal sealed class MathBlockElementwiseForm
                     RunBlocks(kind, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
                     return;
                 }
+            }
+
+            if (firstIsVector && string.Equals(source.Identity, "scalar.power@1", StringComparison.Ordinal))
+            {
+                var results = values.IsEmpty ? new float[count] : values[..count];
+                if (secondIsVector)
+                    MathBlockSingleElementaryVector.Power(first[..count], second[..count], results);
+                else
+                    MathBlockSingleElementaryVector.Power(first[..count], c1, results);
+                for (var row = 0; row < count; row++)
+                {
+                    var finite = Math.IsFinite(first[row]) && Math.IsFinite(secondIsVector ? second[row] : c1) && Math.IsFinite(results[row]);
+                    Store(row, finite, results[row], fill, values, valid);
+                }
+
+                return;
             }
 
             RunBinaryRows(binary, first, second, firstIsVector, secondIsVector, c0, c1, count, fill, values, valid);
