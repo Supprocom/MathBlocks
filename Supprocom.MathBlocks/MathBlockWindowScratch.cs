@@ -17,8 +17,19 @@ internal static class MathBlockWindowScratch
     [ThreadStatic]
     private static int[]? selectionDeque;
 
+    [ThreadStatic]
+    private static double[]? order;
+
     // The products buffer of Dot(p, p): at least length elements; contents are unspecified.
     internal static Span<float> Products(int length) => Grow(ref products, length);
+
+    // The Theil-Sen state of a window: at least length elements; contents are unspecified.
+    internal static double[] Order(int length)
+    {
+        if (order is null || order.Length < length)
+            order = new double[length];
+        return order;
+    }
 
     // The sorted copy of a window: sliced to exactly length elements.
     internal static Span<float> Sorted(int length) => Grow(ref sorted, length)[..length];

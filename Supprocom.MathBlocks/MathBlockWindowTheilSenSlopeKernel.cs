@@ -16,7 +16,9 @@ internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindo
         var first = inputs[0].AsVector().Span;
         var second = inputs[1].AsVector().Span;
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
-        var state = new double[8 + (2 * width) + ((width + 1) / 2)];
+        var state = MathBlockWindowScratch.Order(8 + (2 * width) + ((width + 1) / 2));
+        // The buffer is reused: it holds no window yet.
+        state[0] = 0.0;
         fixed (float* x = first)
         fixed (float* y = second)
         fixed (double* kept = state)
