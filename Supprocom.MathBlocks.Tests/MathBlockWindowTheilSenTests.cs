@@ -54,11 +54,11 @@ public sealed class MathBlockWindowTheilSenTests
         y[121] = float.NaN;
         var core = typeof(MathBlockOperation).Assembly.GetType("Supprocom.MathBlocks.MathBlockTheilSen", throwOnError: true)!;
         var method = core.GetMethod("Row", BindingFlags.Static | BindingFlags.Public)!;
-        var state = new double[8 + (2 * Width) + ((Width + 1) / 2)];
+        var state = new long[8 + (2 * Width) + ((Width + 1) / 2)];
         var value = new float[1];
         fixed (float* first = x)
         fixed (float* second = y)
-        fixed (double* kept = state)
+        fixed (long* kept = state)
         fixed (float* result = value)
         {
             for (var end = Width - 1; end < x.Length; end++)

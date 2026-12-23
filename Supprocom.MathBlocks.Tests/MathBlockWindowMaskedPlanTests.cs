@@ -102,7 +102,7 @@ public sealed class MathBlockWindowMaskedPlanTests
                     continue;
                 }
 
-                // The Theil-Sen state holds doubles, so its masked slice is kept even.
+                // The Theil-Sen state holds 64-bit words, so its masked slice is kept even.
                 var expected = (long)perWindow.Invoke(null, [source, width])! + ((series + 1 + (flags ? 1 : 0)) * width) +
                     (source == 22 ? width & 1 : 0);
                 Assert.Equal(expected, (long)scratch.Invoke(null, [59 + index, width])!);
@@ -188,7 +188,7 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
-        // Theil-Sen keeps eight totals and the window in residual order as doubles.
+        // Theil-Sen keeps eight totals and the window in residual order as 64-bit words.
         22 => 16 + (5 * width) + (width & 1),
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,

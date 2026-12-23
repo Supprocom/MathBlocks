@@ -519,8 +519,8 @@ internal static unsafe class WindowModule
             {
                 if (count <= 0 || scratch == null)
                     return false;
-                double* state = (double*)scratch;
-                ((long*)state)[0] = 0L;
+                long* state = (long*)scratch;
+                state[0] = 0L;
                 return Supprocom.MathBlocks.MathBlockTheilSen.Row(a, b, count - 1, count, state, value);
             }
             case 23:
@@ -1881,9 +1881,9 @@ internal static unsafe class WindowModule
         bool sibling,
         float* result,
         CudaInt32* boolean_result,
-        double* state)
+        long* state)
     {
-        ((long*)state)[0] = 0L;
+        state[0] = 0L;
         for (int end = first_row; end < last_row; end++)
         {
             bool row_valid = false;
@@ -2349,7 +2349,7 @@ internal static unsafe class WindowModule
                     sibling,
                     result,
                     boolean_result,
-                    (double*)scratch);
+                    (long*)scratch);
                 mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
             }
             else if (source == 15)

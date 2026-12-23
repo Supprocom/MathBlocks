@@ -212,7 +212,7 @@ internal static class WindowCudaBlockCatalog
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
     // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the
-    // rows in residual order as doubles (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
+    // rows in residual order as 64-bit words (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -288,7 +288,7 @@ internal static class WindowCudaBlockCatalog
             return 0;
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        // The Theil-Sen state holds doubles, so its slice is kept even.
+        // The Theil-Sen state holds 64-bit words, so its slice is kept even.
         return SourceScratch(source, width) + ((floatSeries + intSlots) * width) + (source == TheilSenSlope ? width & 1 : 0);
     }
 
