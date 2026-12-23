@@ -54,20 +54,22 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w, distance correlation, MAD and Spearman 2w, the
-    /// order statistics and geometric mean w, Kendall tau-b a constant 12, every other source none. The order statistics
-    /// share a block's group of rows; distance correlation, pseudomedian, median, quantile, Spearman and Kendall threads take more than
-    /// one row, so their grid is smaller.
+    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w, distance correlation and Spearman 2w, geometric mean w, Kendall
+    /// tau-b a constant 12, every other source none. The order statistics (IQR, MAD, median, quantile) share a block's group
+    /// of rows: a thread has its share of the two arrays of sort keys of a group of max(64 x 128, 4w) rows and the w - 1
+    /// before them, or of the ranks, the sorted values and one set of ranks per thread: 410 values at width 17 and 412 at 96.
+    /// Distance correlation, pseudomedian, the order statistics, Spearman and Kendall threads take more than one row, so
+    /// their grid is smaller.
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
     [InlineData("statistics.pseudomedian", 302_893, 96, 638_976)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
-    [InlineData("statistics.interquartile-range", 1_000, 17, 139_264)]
-    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 139_264)]
+    [InlineData("statistics.interquartile-range", 1_000, 17, 209_920)]
+    [InlineData("statistics.median-absolute-deviation", 1_000, 17, 209_920)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
-    [InlineData("vector.quantile", 1_000, 17, 8_704)]
-    [InlineData("vector.median", 302_893, 96, 638_976)]
+    [InlineData("vector.quantile", 1_000, 17, 209_920)]
+    [InlineData("vector.median", 302_893, 96, 7_804_928)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
