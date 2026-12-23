@@ -211,8 +211,8 @@ internal static class WindowCudaBlockCatalog
     // median, quantile): a share of its block's sorted group (OrderScratch). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window (pseudomedian), or the pair values
-    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the
+    // rows in residual order as doubles (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -260,7 +260,7 @@ internal static class WindowCudaBlockCatalog
         // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
         KendallTauB => 12,
         RecurrenceRate => 4,
-        TheilSenSlope => width * (width - 1),
+        TheilSenSlope => 16 + (5 * width) + (width & 1),
         Pseudomedian => width,
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
         AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
@@ -288,7 +288,8 @@ internal static class WindowCudaBlockCatalog
             return 0;
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        return SourceScratch(source, width) + ((floatSeries + intSlots) * width);
+        // The Theil-Sen state holds doubles, so its slice is kept even.
+        return SourceScratch(source, width) + ((floatSeries + intSlots) * width) + (source == TheilSenSlope ? width & 1 : 0);
     }
 
     private static int[] CreateMaskedSourceNumbers()
@@ -325,7 +326,7 @@ internal static class WindowCudaBlockCatalog
     {
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
-        // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
+        // (a source's scratch can grow with the width from a value that fits at width 1), so that is not the test.
         if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
@@ -360,7 +361,7 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
+        if (source is not (DistanceCorrelation or Pseudomedian or TheilSenSlope or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
@@ -368,10 +369,6 @@ internal static class WindowCudaBlockCatalog
         // Why: the block size only sets how many consecutive rows one thread slides over, so it changes speed and no result bit.
         return planned * 2 < 32 ? 32 : planned * 2;
     }
-
-    // Theil-Sen needs w^2 scratch per thread, so its plan needs the width itself rather
-    // than the series length as a bound.
-    internal static bool RequiresPlanTimeWidth(int source) => source is TheilSenSlope;
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

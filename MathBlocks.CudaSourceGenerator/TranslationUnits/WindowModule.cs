@@ -95,9 +95,6 @@ internal static unsafe class WindowModule
     [CudaExternal]
     private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, int weight_count, bool variance, float* value) => throw new NotSupportedException();
 
-    [CudaExternal]
-    private static int mathblocks_statistics_pair_slopes([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float* slopes) => throw new NotSupportedException();
-
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sequence_first_passage_value([CudaReadOnly] float* values, int count, float threshold, bool at_or_above) => throw new NotSupportedException();
 
@@ -204,7 +201,7 @@ internal static unsafe class WindowModule
             case 30:
                 return 4;
             case 22:
-                return count * (count - 1);
+                return 16 + 5 * count + (count & 1);
             case 15:
                 return count;
             case 53:
@@ -248,14 +245,6 @@ internal static unsafe class WindowModule
             else
                 result[end] = row_valid ? value : fill;
         }
-    }
-
-    // The source's median of the first count scratch values, sorted with the merge sort into the buffer after them.
-    [CudaDevice]
-    private static float mathblocks_window_scratch_median(float* scratch, int count)
-    {
-        float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
-        return mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
     }
 
     // vector.standardize on the window, taken at its last position. The window is invalid when any standardized
@@ -528,11 +517,11 @@ internal static unsafe class WindowModule
                 break;
             case 22:
             {
-                int slope_count = mathblocks_statistics_pair_slopes(a, b, count, scratch);
-                if (slope_count <= 0)
+                if (count <= 0 || scratch == null)
                     return false;
-                *value = mathblocks_window_scratch_median(scratch, slope_count);
-                break;
+                double* state = (double*)scratch;
+                ((long*)state)[0] = 0L;
+                return Supprocom.MathBlocks.MathBlockTheilSen.Row(a, b, count - 1, count, state, value);
             }
             case 23:
             case 24:
@@ -1880,6 +1869,34 @@ internal static unsafe class WindowModule
         }
     }
 
+    // The Theil-Sen rows first_row .. last_row - 1 of one thread, sliding one state over them.
+    [CudaDevice]
+    private static void mathblocks_window_theil_sen_rows(
+        float* x,
+        float* y,
+        int width,
+        int first_row,
+        int last_row,
+        float fill,
+        bool sibling,
+        float* result,
+        CudaInt32* boolean_result,
+        double* state)
+    {
+        ((long*)state)[0] = 0L;
+        for (int end = first_row; end < last_row; end++)
+        {
+            bool row_valid = false;
+            float value = 0.0f;
+            if (end >= width - 1)
+                row_valid = Supprocom.MathBlocks.MathBlockTheilSen.Row(x, y, end, width, state, &value);
+            if (sibling)
+                boolean_result[end] = row_valid;
+            else
+                result[end] = row_valid ? value : fill;
+        }
+    }
+
     // The rows first_row .. last_row - 1 of window.statistics.pseudomedian from a sorted copy of the window that slides
     // with the rows.
     [CudaDevice]
@@ -2052,7 +2069,7 @@ internal static unsafe class WindowModule
             return 0;
         long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
         long int_slots = source == 25 ? 2 : 1;
-        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
+        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width) + (source == 22 ? width & 1 : 0);
     }
 
     // One masked form or sibling. The inputs are the source's series, the presence, the source's parameters, the width W, the
@@ -2296,7 +2313,7 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == 21 || source == 15 || source >= 53))
+        if (!masked && (source == 21 || source == 15 || source == 22 || source >= 53))
         {
             // These sources slide a state over consecutive rows, so each thread owns one block of rows.
             long rows_per_thread = ((long)count + threads - 1) / threads;
@@ -2318,6 +2335,21 @@ internal static unsafe class WindowModule
                     boolean_result,
                     strided_scratch,
                     scratch_stride);
+                mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
+            }
+            else if (source == 22)
+            {
+                mathblocks_window_theil_sen_rows(
+                    a,
+                    b,
+                    width,
+                    (int)first_row,
+                    (int)last_row,
+                    fill,
+                    sibling,
+                    result,
+                    boolean_result,
+                    (double*)scratch);
                 mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
             }
             else if (source == 15)

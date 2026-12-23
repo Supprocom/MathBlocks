@@ -48,8 +48,7 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: Theil-Sen slopes
-    /// of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
+    /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: medians and quantiles of windows mixing -0.0 and +0.0.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -61,7 +60,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var failures = new List<string>();
         foreach (var (source, width) in new[]
                  {
-                     ("statistics.theil-sen-slope", 7), ("vector.median", 7),
+                     ("vector.median", 7),
                      ("vector.quantile", 5), ("statistics.interquartile-range", 9),
                      ("statistics.median-absolute-deviation", 7)
                  })

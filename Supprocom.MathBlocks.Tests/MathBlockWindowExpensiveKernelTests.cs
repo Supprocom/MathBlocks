@@ -29,8 +29,7 @@ public sealed class MathBlockWindowExpensiveKernelTests
     private static readonly string[] PairSeriesSources =
     [
         "statistics.kendall-tau-b",
-        "statistics.spearman-correlation",
-        "statistics.theil-sen-slope"
+        "statistics.spearman-correlation"
     ];
 
     private static readonly int[] Widths = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 96];

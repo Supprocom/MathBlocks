@@ -15,22 +15,10 @@ internal static class MathBlockWindowScratch
     private static float[]? logarithms;
 
     [ThreadStatic]
-    private static float[]? pairs;
-
-    [ThreadStatic]
-    private static float[]? pairWork;
-
-    [ThreadStatic]
     private static int[]? selectionDeque;
 
     // The products buffer of Dot(p, p): at least length elements; contents are unspecified.
     internal static Span<float> Products(int length) => Grow(ref products, length);
-
-    // Pairwise averages or slopes buffer: at least length elements.
-    internal static Span<float> Pairs(int length) => Grow(ref pairs, length);
-
-    // Merge-sort work buffer for pairwise values: at least length elements.
-    internal static Span<float> PairWork(int length) => Grow(ref pairWork, length);
 
     // The sorted copy of a window: sliced to exactly length elements.
     internal static Span<float> Sorted(int length) => Grow(ref sorted, length)[..length];

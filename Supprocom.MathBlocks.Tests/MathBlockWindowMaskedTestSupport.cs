@@ -136,6 +136,15 @@ internal static class MathBlockWindowMaskedTestSupport
                     .Evaluate([.. alone, MathBlockValue.Scalar(0f, inputs[0].Type.Unit)]).AsVector()[offsets.Count - 1];
                 continue;
             }
+            if (string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal))
+            {
+                var exact = MathBlockTheilSenReference.Window(inputs[0].AsVector().ToArray(), inputs[1].AsVector().ToArray());
+                if (!exact.Valid)
+                    continue;
+                valid[end] = true;
+                values[end] = exact.Value;
+                continue;
+            }
             var result = operation.Evaluate(inputs);
             if (!result.IsValid)
                 continue;

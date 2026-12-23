@@ -179,6 +179,16 @@ internal static class MathBlockWindowTestSupport
                     values[end] = Form(source).Evaluate([.. alone, MathBlockValue.Scalar(0f, window[0].Type.Unit)]).AsVector()[width - 1];
                 return;
             }
+            // window.statistics.theil-sen-slope pairs in double with one rounding, where its source subtracts in float.
+            if (string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal))
+            {
+                var exact = MathBlockTheilSenReference.Window(window[0].AsVector().ToArray(), window[1].AsVector().ToArray());
+                isChecked[end] = true;
+                valid[end] = exact.Valid;
+                if (exact.Valid)
+                    values[end] = exact.Value;
+                return;
+            }
             var result = operation.Evaluate(window);
             isChecked[end] = true;
             valid[end] = result.IsValid;

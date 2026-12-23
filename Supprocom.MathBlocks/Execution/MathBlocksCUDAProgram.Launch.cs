@@ -123,10 +123,6 @@ public sealed partial class MathBlocksCUDAProgram
             width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
             plannedWidth = width;
         }
-        else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
-        {
-            throw new InvalidOperationException($"CUDA window scratch for {identity} needs a plan-time width.");
-        }
         else
         {
             width = rows;

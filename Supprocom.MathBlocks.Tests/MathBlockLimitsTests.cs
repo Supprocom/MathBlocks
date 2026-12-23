@@ -126,14 +126,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // A value per thread and width: geometric mean, pseudomedian, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(18, byValue[4_194_303]);
         Assert.Equal(4, byValue[2_097_151]);
-        Assert.Equal(2, byValue[2_048]);
+        Assert.Equal(2, byValue[838_857]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(8, byValue[17_158_387]);
         Assert.Equal(86, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(2_048, Width(widths, "window.statistics.theil-sen-slope@1"));
+        Assert.Equal(838_857, Width(widths, "window.statistics.theil-sen-slope@1"));
         Assert.Equal(4_194_303, Width(widths, "window.statistics.pseudomedian@1"));
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));

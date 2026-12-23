@@ -1,41 +1,32 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.theil-sen-slope: pairwise slopes (y[j] - y[i]) / (x[j] - x[i]) for x[j] != x[i]
-// into reused scratch, sorted with the same stable merge sort as MathBlockStatistics.TheilSenSlope.
-internal sealed class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowPairSliceKernel
+// The kernel of window.statistics.theil-sen-slope: MathBlockTheilSen keeps the window in residual order and slides it from
+// row to row, the same core as the device.
+internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    internal override void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
     {
-        var capacity = checked((int)((long)left.Length * (left.Length - 1L) / 2L));
-        if (capacity == 0)
-            return float.NaN;
-        var slopes = MathBlockWindowScratch.Pairs(capacity);
-        var slopeCount = 0;
-        for (var first = 0; first < left.Length; first++)
+        var first = inputs[0].AsVector().Span;
+        var second = inputs[1].AsVector().Span;
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        var state = new double[8 + (2 * width) + ((width + 1) / 2)];
+        fixed (float* x = first)
+        fixed (float* y = second)
+        fixed (double* kept = state)
         {
-            var xFirst = left[first];
-            var yFirst = right[first];
-            for (var second = first + 1; second < left.Length; second++)
+            for (var end = width - 1; end < count; end++)
             {
-                var difference = left[second] - xFirst;
-                if (!Math.IsFinite(difference))
-                    return float.NaN;
-                if (difference != 0f)
-                {
-                    var rise = right[second] - yFirst;
-                    var slope = rise / difference;
-                    if (!Math.IsFinite(rise) || !Math.IsFinite(slope))
-                        return float.NaN;
-                    slopes[slopeCount++] = slope;
-                }
+                var result = 0.0f;
+                var computed = MathBlockTheilSen.Row(x, y, end, width, kept, &result);
+                MathBlockWindowSliceKernel.StoreRow(end, computed ? result : float.NaN, fill, values, valid);
             }
         }
-
-        if (slopeCount == 0)
-            return float.NaN;
-        var filled = slopes[..slopeCount];
-        var work = MathBlockWindowScratch.PairWork(slopeCount)[..slopeCount];
-        MathBlockCollectionPrimitives.StableMergeSort(filled, work, MathBlockCollectionPrimitives.CompareDoubleAscending);
-        return MathBlockVectorMath.QuantileOfSorted(filled, 0.5f);
     }
 }
