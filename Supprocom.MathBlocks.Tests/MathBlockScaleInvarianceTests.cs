@@ -30,6 +30,13 @@ public sealed class MathBlockScaleInvarianceTests
             ["standardize/series"] = ("vector.standardize", [0], 0, Single)
         };
 
+    // The y of a slope or intercept enters linearly and is not scaled, so scaling it down keeps the bits only while its products with the
+    // deviations of x stay normal numbers. Draw gives multiples of 2^-21 (NextSingle is a multiple of 2^-24, times 8; the rounded values are
+    // integers), so a sum of them is one too, a nonzero mean of at most 9 of them is above 2^-25 with a spacing of at least 2^-48, and a
+    // nonzero deviation is at least 2^-48. The smallest nonzero product, 2^-96, scaled by 2^k is normal (at least 2^-126) for k >= -30.
+    // x is scaled by the operation and takes every k; scaling y up is exact at every k.
+    private const int SmallestLinearScale = -126 + 2 * 48;
+
     /// <summary>Gets the rule names.</summary>
     public static TheoryData<string> RuleNames => [.. Rules.Keys.Order(StringComparer.Ordinal)];
 
@@ -45,6 +52,7 @@ public sealed class MathBlockScaleInvarianceTests
         var (identity, scaled, degree, create) = Rules[name];
         var operation = MathBlockCatalog.Standard.Get(identity);
         var random = new Random(20261101);
+        var scalesLinearY = identity is "statistics.linear-slope" or "statistics.linear-intercept" && scaled.Contains(1);
         var failures = new List<string>();
         var moderate = 0;
         for (var trial = 0; trial < 60; trial++)
@@ -55,6 +63,8 @@ public sealed class MathBlockScaleInvarianceTests
                 continue;
             foreach (var k in new[] { -120, -100, -20, -5, 5, 20, 100, 120 })
             {
+                if (scalesLinearY && k < SmallestLinearScale)
+                    continue;
                 if (!TryScale(inputs, scaled, k, out var scaledInputs) || !TryScaleScalar(ToNumbers(expected), degree * k, out var expectedScaled))
                     continue;
                 var actual = operation.Evaluate(scaledInputs);
