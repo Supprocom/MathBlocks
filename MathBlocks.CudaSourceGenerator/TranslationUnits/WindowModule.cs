@@ -208,12 +208,14 @@ internal static unsafe class WindowModule
                 return count * (count - 1);
             case 53:
             case 54:
-                return 118;
+                return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
+                    Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum, width);
             case 55:
             case 56:
             case 57:
             case 58:
-                return 236;
+                return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
+                    Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment, width);
             default:
                 return 0;
         }
@@ -601,483 +603,55 @@ internal static unsafe class WindowModule
         return float.IsFinite(*value);
     }
 
-    // The window-accurate.* sources (53 sum, 54 mean, 55 population variance, 56 sample variance, 57 population
-    // standard deviation, 58 sample standard deviation) mirror MathBlockExactAccumulator and MathBlockWindowAccurate
-    // step for step. An accumulator is 59 longs of the thread's scratch: the chunks 0 .. 27 (chunk i counts units
-    // of 2^(-352 + 32 i)), the read scratch 28 .. 55, then lowest, highest and the count of additions since the
-    // last in-place carry. The sum is exact, so its value, and every read, does not depend on the order or history
-    // of the additions; a thread can start from any earlier row.
-    [CudaDevice]
-    private static float mathblocks_window_power_of_two(int exponent)
-    {
-        return BitConverter.Int32BitsToSingle((exponent + 127) << 23);
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_exact_clear(long* accumulator)
-    {
-        for (int index = 0; index < 56; index++)
-            accumulator[index] = 0L;
-        accumulator[56] = 28L;
-        accumulator[57] = -1L;
-        accumulator[58] = 0L;
-    }
-
-    // Adds value * 2^shift to the chunks of target in pieces below 2^32 and returns the lowest chunk index touched.
-    [CudaDevice]
-    private static int mathblocks_window_exact_add_to(long* target, float value, int shift, bool subtract)
-    {
-        int bits = BitConverter.SingleToInt32Bits(value);
-        bool negative = (bits < 0) != subtract;
-        int biased = (bits >> 23) & 255;
-        long significand = bits & 8388607;
-        int exponent;
-        if (biased == 0)
-        {
-            exponent = -149;
-        }
-        else
-        {
-            significand |= 1L << 23;
-            exponent = biased - 150;
-        }
-        int position = exponent + shift + 352;
-        int index = position >> 5;
-        int offset = position & 31;
-        long shifted = significand << offset;
-        long first = shifted & 4294967295L;
-        long second = shifted >> 32;
-        if (negative)
-        {
-            target[index] -= first;
-            target[index + 1] -= second;
-        }
-        else
-        {
-            target[index] += first;
-            target[index + 1] += second;
-        }
-        return index;
-    }
-
-    // Carries chunks first .. last into [0, 2^32) and adds the final carry to chunk last + 1, which then holds the
-    // sign of the value.
-    [CudaDevice]
-    private static long mathblocks_window_exact_carry(long* target, int first, int last)
-    {
-        long carry = 0L;
-        for (int index = first; index <= last; index++)
-        {
-            long current = target[index] + carry;
-            carry = current >> 32;
-            target[index] = current & 4294967295L;
-        }
-        target[last + 1] += carry;
-        return target[last + 1];
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_exact_negate(long* target, int first, int last)
-    {
-        for (int index = first; index <= last; index++)
-            target[index] = -target[index];
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_exact_add(long* accumulator, float value, int shift, bool subtract)
-    {
-        if (value == 0.0f)
-            return;
-        int index = mathblocks_window_exact_add_to(accumulator, value, shift, subtract);
-        if (index < accumulator[56])
-            accumulator[56] = index;
-        if (index + 1 > accumulator[57])
-            accumulator[57] = index + 1;
-        accumulator[58] += 1L;
-        if (accumulator[58] == 134217728L)
-        {
-            mathblocks_window_exact_carry(accumulator, (int)accumulator[56], (int)accumulator[57]);
-            accumulator[57] += 1L;
-            accumulator[58] = 0L;
-        }
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_split(float a, float* high, float* low)
-    {
-        float c = 4097.0f * a;
-        *high = c - (c - a);
-        *low = a - *high;
-    }
-
-    // Dekker's product without FMA: p = fl(a b) and p + e = a b exactly, barring overflow and underflow.
-    [CudaDevice]
-    private static void mathblocks_window_two_product(float a, float b, float* p, float* e)
-    {
-        *p = a * b;
-        float ah = 0.0f;
-        float al = 0.0f;
-        float bh = 0.0f;
-        float bl = 0.0f;
-        mathblocks_window_split(a, &ah, &al);
-        mathblocks_window_split(b, &bh, &bl);
-        *e = ((ah * bh - *p) + ah * bl + al * bh) + al * bl;
-    }
-
-    // Adds (or subtracts) value^2 exactly as the product pair of value scaled by 2^90 below 2^-40 or by 2^-70 above
-    // 2^40, added back at that scale.
-    [CudaDevice]
-    private static void mathblocks_window_exact_add_square(long* accumulator, float value, bool subtract)
-    {
-        if (value == 0.0f)
-            return;
-        float magnitude = MathF.Abs(value);
-        float scaled = value;
-        int shift = 0;
-        if (magnitude < mathblocks_window_power_of_two(-40))
-        {
-            scaled = value * mathblocks_window_power_of_two(90);
-            shift = -180;
-        }
-        else if (magnitude > mathblocks_window_power_of_two(40))
-        {
-            scaled = value * mathblocks_window_power_of_two(-70);
-            shift = 140;
-        }
-        float product = 0.0f;
-        float error = 0.0f;
-        mathblocks_window_two_product(scaled, scaled, &product, &error);
-        mathblocks_window_exact_add(accumulator, product, shift, subtract);
-        mathblocks_window_exact_add(accumulator, error, shift, subtract);
-    }
-
-    // Copies the chunks into the read scratch in canonical form with the magnitude of the value and returns top:
-    // chunks lowest .. top are in [0, 2^32).
-    [CudaDevice]
-    private static int mathblocks_window_exact_load(long* accumulator, bool* negative)
-    {
-        long* scratch = accumulator + 28;
-        int lowest = (int)accumulator[56];
-        int highest = (int)accumulator[57];
-        for (int index = lowest; index <= highest; index++)
-            scratch[index] = accumulator[index];
-        for (int index = highest + 1; index <= highest + 4; index++)
-            scratch[index] = 0L;
-        *negative = mathblocks_window_exact_carry(scratch, lowest, highest) < 0L;
-        if (*negative)
-        {
-            mathblocks_window_exact_negate(scratch, lowest, highest + 1);
-            mathblocks_window_exact_carry(scratch, lowest, highest + 1);
-        }
-        return highest + 1;
-    }
-
-    // count (1 .. 53) bits of the canonical value starting at the bit with weight 2^position.
-    [CudaDevice]
-    private static long mathblocks_window_exact_bits([CudaReadOnly] long* value, int position, int count)
-    {
-        int relative = position + 352;
-        int index = relative >> 5;
-        int offset = relative & 31;
-        ulong word = (ulong)value[index] | ((ulong)value[index + 1] << 32);
-        ulong result = word >> offset;
-        if (offset != 0)
-            result |= (ulong)value[index + 2] << (64 - offset);
-        return (long)(result & ((1UL << count) - 1UL));
-    }
-
-    // Whether any bit with weight below 2^position is set.
-    [CudaDevice]
-    private static bool mathblocks_window_exact_any_below([CudaReadOnly] long* value, int lowest, int position)
-    {
-        int relative = position + 352;
-        int index = relative >> 5;
-        int offset = relative & 31;
-        if ((value[index] & ((1L << offset) - 1L)) != 0L)
-            return true;
-        for (int chunk = lowest; chunk < index; chunk++)
-            if (value[chunk] != 0L)
-                return true;
-        return false;
-    }
-
-    // Rounds a nonnegative canonical value (zero above top) to the nearest single, ties to even, with sticky an
-    // extra nonzero part below every chunk bit. The result's bits are built directly.
-    [CudaDevice]
-    private static float mathblocks_window_exact_round([CudaReadOnly] long* value, int lowest, int top, bool sticky)
-    {
-        int chunk = top;
-        while (chunk >= lowest && value[chunk] == 0L)
-            chunk--;
-        if (chunk < lowest)
-            return 0.0f;
-        int bit = 31 - mathblocks_leading_zeros((uint)value[chunk]);
-        int most = -352 + 32 * chunk + bit;
-        int least = most - 23 < -149 ? -149 : most - 23;
-        int count = most - least + 1;
-        long significand = count > 0 ? mathblocks_window_exact_bits(value, least, count) : 0L;
-        bool round = mathblocks_window_exact_bits(value, least - 1, 1) != 0L;
-        bool below = sticky || mathblocks_window_exact_any_below(value, lowest, least - 1);
-        if (round && (below || (significand & 1L) != 0L))
-            significand++;
-        if (significand == 1L << 24)
-        {
-            significand = 1L << 23;
-            least++;
-        }
-        if (significand >= 1L << 23)
-        {
-            int biased = least + 150;
-            if (biased >= 255)
-                return BitConverter.Int32BitsToSingle(0x7f800000);
-            return BitConverter.Int32BitsToSingle((biased << 23) | (int)(significand - (1L << 23)));
-        }
-        return BitConverter.Int32BitsToSingle((int)significand);
-    }
-
-    // high = RN(S) and low = RN(S - high); an overflow gives an infinite high and a zero low. zero tells whether
-    // the exact value is 0, which a high of 0 alone doesn't (S may round to 0).
-    [CudaDevice]
-    private static void mathblocks_window_exact_read_pair(long* accumulator, float* high, float* low, bool* zero)
-    {
-        *high = 0.0f;
-        *low = 0.0f;
-        *zero = true;
-        if (accumulator[57] < 0L)
-            return;
-        long* scratch = accumulator + 28;
-        int lowest = (int)accumulator[56];
-        bool negative = false;
-        int top = mathblocks_window_exact_load(accumulator, &negative);
-        for (int index = lowest; index <= top; index++)
-            if (scratch[index] != 0L)
-                *zero = false;
-        *high = mathblocks_window_exact_round(scratch, lowest, top, false);
-        if (!float.IsFinite(*high))
-        {
-            *high = negative ? -*high : *high;
-            return;
-        }
-        mathblocks_window_exact_add_to(scratch, *high, 0, true);
-        bool rest_negative = mathblocks_window_exact_carry(scratch, lowest, top) < 0L;
-        if (rest_negative)
-        {
-            mathblocks_window_exact_negate(scratch, lowest, top + 1);
-            mathblocks_window_exact_carry(scratch, lowest, top + 1);
-        }
-        *low = mathblocks_window_exact_round(scratch, lowest, top + 1, false);
-        if (rest_negative)
-            *low = -*low;
-        if (negative)
-        {
-            *high = -*high;
-            *low = -*low;
-        }
-    }
-
-    // RN(S / divisor) for an integer divisor >= 1 by long division over the canonical chunks, down to four chunks
-    // below the leading one, with a nonzero remainder as the sticky bit; the chunks below lowest that it writes are
-    // cleared again.
-    [CudaDevice]
-    private static float mathblocks_window_exact_read_quotient(long* accumulator, int divisor)
-    {
-        if (accumulator[57] < 0L)
-            return 0.0f;
-        long* scratch = accumulator + 28;
-        int lowest = (int)accumulator[56];
-        bool negative = false;
-        int top = mathblocks_window_exact_load(accumulator, &negative);
-        int leading = top;
-        while (leading > lowest && scratch[leading] == 0L)
-            leading--;
-        int start = leading - 4 < lowest ? leading - 4 : lowest;
-        if (start < 0)
-            start = 0;
-        long remainder = 0L;
-        for (int index = top + 1; index >= start; index--)
-        {
-            long current = (remainder << 32) | scratch[index];
-            scratch[index] = current / divisor;
-            remainder = current % divisor;
-        }
-        float result = mathblocks_window_exact_round(scratch, start, top + 1, remainder != 0L);
-        for (int index = start; index < lowest; index++)
-            scratch[index] = 0L;
-        return negative ? -result : result;
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_two_sum(float a, float b, float* s, float* e)
-    {
-        *s = a + b;
-        float b_virtual = *s - a;
-        float a_virtual = *s - b_virtual;
-        *e = (a - a_virtual) + (b - b_virtual);
-    }
-
-    [CudaDevice]
-    private static void mathblocks_window_fast_two_sum(float a, float b, float* s, float* e)
-    {
-        *s = a + b;
-        *e = b - (*s - a);
-    }
-
-    // (h + l)^2: h^2 exactly plus the rounded cross term 2 h l.
-    [CudaDevice]
-    private static void mathblocks_window_square(float h, float l, float* sh, float* sl)
-    {
-        float p = 0.0f;
-        float e = 0.0f;
-        mathblocks_window_two_product(h, h, &p, &e);
-        float low = e + (h + h) * l;
-        mathblocks_window_fast_two_sum(p, low, sh, sl);
-    }
-
-    // (h + l) / width: the quotient's high part, then the exact remainder h - q width plus l, over width.
-    [CudaDevice]
-    private static void mathblocks_window_divide_by_integer(float h, float l, int width, float* qh, float* ql)
-    {
-        float divisor = width;
-        float high = h / divisor;
-        float p = 0.0f;
-        float e = 0.0f;
-        mathblocks_window_two_product(high, divisor, &p, &e);
-        float low = ((h - p) - e + l) / divisor;
-        mathblocks_window_fast_two_sum(high, low, qh, ql);
-    }
-
-    // (ah + al) - (bh + bl) by the accurate double-double addition, rounded once to double.
-    [CudaDevice]
-    private static float mathblocks_window_subtract_rounded(float ah, float al, float bh, float bl)
-    {
-        float sh = 0.0f;
-        float sl = 0.0f;
-        float th = 0.0f;
-        float tl = 0.0f;
-        mathblocks_window_two_sum(ah, -bh, &sh, &sl);
-        mathblocks_window_two_sum(al, -bl, &th, &tl);
-        float c = sl + th;
-        float vh = 0.0f;
-        float vl = 0.0f;
-        mathblocks_window_fast_two_sum(sh, c, &vh, &vl);
-        float w = tl + vl;
-        float zh = 0.0f;
-        float zl = 0.0f;
-        mathblocks_window_fast_two_sum(vh, w, &zh, &zl);
-        return zh;
-    }
-
-    // Whether value is 0 or within [2^-101, largest]; false for an infinity or NaN.
-    [CudaDevice]
-    private static bool mathblocks_window_in_range(float value, float largest)
-    {
-        return value == 0.0f ||
-            (MathF.Abs(value) >= mathblocks_window_power_of_two(-101) && MathF.Abs(value) <= largest);
-    }
-
-    // The rows first_row .. last_row - 1 of a window-accurate source. The thread first adds the up to width - 1 rows
-    // before first_row, then adds x[row] and subtracts x[row - width] per row as the sequential CoreCLR pass does;
-    // the change count covers the pairs of adjacent rows inside the window in the same way.
+    // The window-accurate sources (53 sum, 54 mean, 55 population variance, 56 sample variance, 57 population standard
+    // deviation, 58 sample standard deviation): the shared core MathBlockWindowAccurateSegment, which CoreCLR runs too.
+    // A thread takes whole segments of width rows; the core writes their values (NaN for a row that is not computed).
     [CudaDevice]
     private static void mathblocks_window_accurate_rows(
         int source,
         [CudaReadOnly] float* x,
+        int count,
         int width,
-        int first_row,
-        int last_row,
         float fill,
         bool sibling,
         float* result,
         CudaInt32* boolean_result,
-        long* scratch)
+        float* scratch,
+        int stride,
+        int thread,
+        int threads,
+        MathBlockSlot* output)
     {
-        bool variance = source >= 55;
         bool sample = source == 56 || source == 58;
         bool deviation = source >= 57;
-        long* first = scratch;
-        long* second = scratch + 59;
-        mathblocks_window_exact_clear(first);
-        if (variance)
-            mathblocks_window_exact_clear(second);
+        int kind = source == 53
+            ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Sum
+            : (source == 54
+                ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Mean
+                : Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment);
         float divisor = sample ? width - 1.0f : width;
-        int begin = first_row - width + 1 < 0 ? 0 : first_row - width + 1;
-        int changes = 0;
-        for (int row = begin; row < last_row; row++)
+        for (long segment = thread; segment * width < count; segment += threads)
         {
-            mathblocks_window_exact_add(first, x[row], 0, false);
-            if (variance)
+            int begin = (int)(segment * width);
+            int end = count - begin < width ? count : begin + width;
+            Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Run(
+                x, count, width, (int)segment, kind, scratch, stride, result + begin);
+            for (int row = begin; row < end; row++)
             {
-                mathblocks_window_exact_add_square(second, x[row], false);
-                if (row > begin && x[row] != x[row - 1])
-                    changes++;
-            }
-            if (row - width >= begin)
-            {
-                mathblocks_window_exact_add(first, x[row - width], 0, true);
-                if (variance)
+                float value = result[row];
+                if (source >= 55)
                 {
-                    mathblocks_window_exact_add_square(second, x[row - width], true);
-                    if (x[row - width + 1] != x[row - width])
-                        changes--;
-                }
-            }
-            if (row < first_row)
-                continue;
-            bool computed = false;
-            float value = 0.0f;
-            if (row >= width - 1)
-            {
-                if (!variance)
-                {
-                    float low = 0.0f;
-                    bool zero = true;
-                    if (source == 54)
-                        value = mathblocks_window_exact_read_quotient(first, width);
-                    else
-                        mathblocks_window_exact_read_pair(first, &value, &low, &zero);
-                    computed = float.IsFinite(value);
-                }
-                else
-                {
-                    float moment = 0.0f;
-                    bool in_range = true;
-                    if (changes != 0)
-                    {
-                        float s1h = 0.0f;
-                        float s1l = 0.0f;
-                        float s2h = 0.0f;
-                        float s2l = 0.0f;
-                        float qh = 0.0f;
-                        float ql = 0.0f;
-                        float rh = 0.0f;
-                        float rl = 0.0f;
-                        bool s1_zero = true;
-                        bool s2_zero = true;
-                        mathblocks_window_exact_read_pair(first, &s1h, &s1l, &s1_zero);
-                        mathblocks_window_exact_read_pair(second, &s2h, &s2l, &s2_zero);
-                        mathblocks_window_square(s1h, s1l, &qh, &ql);
-                        mathblocks_window_divide_by_integer(qh, ql, width, &rh, &rl);
-                        moment = mathblocks_window_subtract_rounded(s2h, s2l, rh, rl);
-                        float largest = BitConverter.Int32BitsToSingle(0x7f7fffff);
-                        if (!mathblocks_window_in_range(s2h, largest) ||
-                            !mathblocks_window_in_range(qh, largest) ||
-                            !mathblocks_window_in_range(rh, mathblocks_window_power_of_two(115)) ||
-                            (s2h == 0.0f && !s2_zero) || (qh == 0.0f && s1h != 0.0f) ||
-                            (moment > 0.0f && moment < mathblocks_window_power_of_two(-101)))
-                            in_range = false;
-                        else if (moment <= 0.0f)
-                            moment = 0.0f;
-                    }
-                    value = moment / divisor;
+                    value = value / divisor;
                     if (deviation)
                         value = mathblocks_square_root(value);
-                    computed = in_range && float.IsFinite(value);
                 }
+                bool computed = float.IsFinite(value);
+                if (sibling)
+                    boolean_result[row] = computed;
+                else
+                    result[row] = computed ? value : fill;
             }
-            if (sibling)
-                boolean_result[row] = computed;
-            else
-                result[row] = computed ? value : fill;
+            mathblocks_window_clear_owned(x, begin, end, output);
         }
     }
 
@@ -2266,7 +1840,25 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == 21 || source == 15 || source >= 53))
+        if (!masked && source >= 53)
+        {
+            mathblocks_window_accurate_rows(
+                source,
+                a,
+                count,
+                width,
+                fill,
+                sibling,
+                result,
+                boolean_result,
+                strided_scratch,
+                scratch_stride,
+                thread,
+                threads,
+                output);
+            return;
+        }
+        if (!masked && (source == 21 || source == 15))
         {
             // These sources slide a state over consecutive rows, so each thread owns one block of rows.
             long rows_per_thread = ((long)count + threads - 1) / threads;
@@ -2290,7 +1882,7 @@ internal static unsafe class WindowModule
                     scratch_stride);
                 mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
             }
-            else if (source == 15)
+            else
             {
                 mathblocks_window_pseudomedian_rows(
                     a,
@@ -2302,20 +1894,6 @@ internal static unsafe class WindowModule
                     result,
                     boolean_result,
                     scratch);
-            }
-            else
-            {
-                mathblocks_window_accurate_rows(
-                    source,
-                    a,
-                    width,
-                    (int)first_row,
-                    (int)last_row,
-                    fill,
-                    sibling,
-                    result,
-                    boolean_result,
-                    (long*)scratch);
             }
             mathblocks_window_clear_owned(a, (int)first_row, (int)last_row, output);
             return;

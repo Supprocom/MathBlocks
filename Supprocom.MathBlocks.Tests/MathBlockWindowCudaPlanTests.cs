@@ -169,16 +169,17 @@ public sealed class MathBlockWindowCudaPlanTests
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     /// <summary>
-    /// Verifies the window-accurate plans give each thread one exact accumulator (59 words) for the sum and mean
-    /// and two for the variances and deviations, whatever the width, with one thread per block of max(2w, 32) rows.
+    /// Verifies the window-accurate plans give each thread the held suffix states of one segment, 2 ceil(sqrt(n))
+    /// states of 2 floats for the sum and mean and of 5 for the variances and deviations (n the series length, so any
+    /// width fits), with one thread per segment of w rows, blocks of 128 threads and the 256 MiB scratch budget.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 13 * 128 * 59 * 8)]
-    [InlineData("mean", 302_893, 2, 74 * 128 * 59 * 8)]
-    [InlineData("population-variance", 302_893, 96, 13 * 128 * 118 * 8)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 70 * 128 * 118 * 8)]
-    [InlineData("sample-variance", 6, 3, 128 * 118 * 8)]
-    public void WindowAccurateCUDAPlanGivesEachThreadAConstantAccumulatorScratch(
+    [InlineData("sum", 302_893, 96, 25 * 128 * 2_204 * 4)]
+    [InlineData("mean", 302_893, 2, 237 * 128 * 2_204 * 4)]
+    [InlineData("population-variance", 302_893, 96, 25 * 128 * 5_510 * 4)]
+    [InlineData("sample-standard-deviation", 302_893, 17, 95 * 128 * 5_510 * 4)]
+    [InlineData("sample-variance", 6, 3, 128 * 30 * 4)]
+    public void WindowAccurateCUDAPlanGivesEachThreadItsSuffixStates(
         string name,
         int count,
         int width,

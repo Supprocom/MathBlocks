@@ -112,8 +112,8 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies only a window whose sum overflows holds the fill: the exact sums recover after it, and a window of
-    /// huge values with a representable sum is computed.
+    /// Verifies a window whose sum or partial sum overflows holds the fill, and that later windows without those
+    /// values are computed.
     /// </summary>
     [Fact]
     public void OnlyWindowsWhoseResultOverflowsHoldTheFill()
@@ -122,10 +122,11 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         var sum = AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(2f), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
         var valid = AccurateValidity("sum").Evaluate(x, MathBlockValue.Scalar(2f)).AsBooleanVector().ToArray();
         var wide = AccurateForm("sum").Evaluate(x, MathBlockValue.Scalar(3f), MathBlockValue.Scalar(Sentinel)).AsVector().ToArray();
+        // The first window of three fits a single, but its partial sum 3.16e38 + 3.16e38 does not.
 
         Assert.Equal([Sentinel, Sentinel, 0f, -3.16e38f, 5f], sum);
         Assert.Equal([false, false, true, true, true], valid);
-        Assert.Equal([Sentinel, Sentinel, 3.16e38f, 3.16e38f - 3.16e38f + 2f, -3.16e38f + 5f], wide);
+        Assert.Equal([Sentinel, Sentinel, Sentinel, 3.16e38f - 3.16e38f + 2f, -3.16e38f + 5f], wide);
     }
 
     /// <summary>
@@ -198,14 +199,12 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies squares of the smallest doubles fit the accumulator: subnormal and near-subnormal values, whose
-    /// scaled square or Dekker error term has significand bits below 2^-2176, give a valid result. The sums and means
-    /// are the exact values correctly rounded, which double addition and one division give here because every value
-    /// is a multiple of 2^-1074 below 2^-1000; the variance and deviation rows hold the fill or a value of at least
-    /// +0.
+    /// Verifies the smallest values give valid results. The sums and means of subnormal and near-subnormal values are
+    /// those of single additions in order and one division, which are exact or correctly rounded here; the variance
+    /// and deviation rows hold the fill or a value of at least +0.
     /// </summary>
     [Fact]
-    public void SquaresOfTheSmallestValuesStayInsideTheAccumulator()
+    public void SquaresOfTheSmallestValuesGiveValidResults()
     {
         float[] values = [1.4e-45f, -1.4e-45f, 5.28e-41f, 1.19e-38f, -1.4e-45f, 0f, float.Epsilon, 1.4e-45f, -1.16e-38f, 3.7e-45f];
         var x = MathBlockValue.Vector(values);
@@ -358,9 +357,8 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     private static readonly float SquareRootError = 1.5f * Unit + 4f * Unit * Unit;
 
     // Checks every computed row of the six forms at one width against the exact reference: the sum and the mean
-    // equal the exact values correctly rounded, bit for bit; the variances and deviations are within their stated
-    // bounds, and constant windows give +0. Appends one report line per form with the worst ratio of error to the
-    // bound (for the sum and the mean, to u times the exact value) and the worst relative error.
+    // the variances and deviations are within their stated bounds, and constant windows give +0. Appends one report
+    // line per form with the worst ratio of error to the bound and the worst relative error.
     internal static List<string> CheckBounds(string family, float[] x, int width, List<string> report)
     {
         var failures = new List<string>();
@@ -390,7 +388,7 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
                     failures.Add($"{where}: computed {computed[row]}, expected {expectComputed}");
                     continue;
                 }
-                if (!expectComputed || !Measure(reference, name, values[row], row, width, where, failures, out var error, out var bound, out var exact))
+                if (!expectComputed || !Measure(reference, name, values[row], row, width, out var error, out var bound, out var exact))
                     continue;
                 var ratio = Ratio(error, bound);
                 if (!(ratio <= 1f))
@@ -412,17 +410,13 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         return failures;
     }
 
-    // The exact error of one computed row, its bound and the exact value. The sum and the mean must equal the
-    // correctly rounded exact value (a failure is recorded otherwise) and report their error against u |exact|.
-    // Returns false for a constant window, whose variance must be +0 exactly.
+    // The exact error of one computed row, its bound and the exact value. Returns false for a constant window, whose variance must be +0 exactly.
     private static bool Measure(
         MathBlockWindowExactReference reference,
         string name,
         float value,
         int row,
         int width,
-        string where,
-        List<string> failures,
         out float error,
         out float bound,
         out float exact)
@@ -434,12 +428,12 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
             case "mean":
                 {
                     var mean = string.Equals(name, "mean", StringComparison.Ordinal);
-                    var rounded = mean ? reference.RoundedMean(row, width) : reference.RoundedSum(row, width);
-                    if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
-                        failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
                     error = mean ? reference.MeanError(value, row, width) : reference.SumError(value, row, width);
                     exact = mean ? reference.Sum(row, width) / width : reference.Sum(row, width);
-                    bound = Unit * Math.Abs(exact);
+                    // u |exact| + 2 w u^2 A (A / w for the mean); the factor and the smallest subnormal cover the
+                    // rounding of this expression.
+                    var absolute = reference.WindowAbsoluteSum(row, width) / (mean ? width : 1);
+                    bound = (Unit * Math.Abs(exact) + 2f * width * Unit * Unit * absolute) * (1f + 4f * Unit) + float.Epsilon;
                     return true;
                 }
         }
@@ -451,7 +445,7 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
             return false;
         }
         var variance = reference.Variance(row, width, sample);
-        var varianceBound = VarianceBound(reference, row, width, sample, variance);
+        var varianceBound = VarianceBound(width, variance);
         if (name.EndsWith("standard-deviation", StringComparison.Ordinal))
         {
             error = reference.StandardDeviationError(value, row, width, sample);
@@ -470,18 +464,9 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     private static float Ratio(float error, float bound) =>
         bound > 0f ? error / bound : error == 0f ? 0f : float.PositiveInfinity;
 
-    // 2u v + 18 u^2 kappa v, kappa = 1 + m^2 / v_population.
-    internal static float VarianceBound(
-        MathBlockWindowExactReference reference,
-        int row,
-        int width,
-        bool sample,
-        float variance)
-    {
-        var populationVariance = sample ? variance * (width - 1) / width : variance;
-        var kappa = 1f + reference.MeanSquare(row, width) / populationVariance;
-        return 2f * Unit * variance + 18f * Unit * Unit * kappa * variance;
-    }
+    // 2u v + 8 w (w + 3) u^2 v.
+    internal static float VarianceBound(int width, float variance) =>
+        2f * Unit * variance + 8f * width * (width + 3f) * Unit * Unit * variance;
 
     // min(B / (sqrt(max(v - B, 0)) + sqrt(v)), sqrt(B)) + e sqrt(v + B), e the square-root error.
     internal static float DeviationBound(float variance, float varianceBound)

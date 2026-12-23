@@ -256,7 +256,7 @@ public sealed partial class MathBlockCudaWorkerTests
                 yield return item;
 
         // A fill equal to a computed value; run-time widths above n, non-integer, and wider or narrower than the
-        // planned width (the accumulator scratch does not depend on the width).
+        // planned width (the scratch is sized for the series, so every width fits).
         var series = MathBlockValue.Vector(CreateAccurateFamily("random-walk", 300, 5));
         foreach (var accurate in AccurateNames)
         {

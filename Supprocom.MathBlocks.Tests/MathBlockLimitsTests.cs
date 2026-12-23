@@ -17,7 +17,6 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         ["MB-5"] = ["cuda.fused.maximum-blocks", "cuda.fused.block-size"],
         ["MB-6"] = ["cuda.block-size", "cuda.device-module.dispatcher-block-size"],
         ["MB-7"] = ["cuda.slot.size-bytes", "cuda.slot.maximum-count", "cuda.run.size-bytes", "cuda.graph-edge.size-bytes"],
-        ["MB-8"] = ["cuda.window-accurate.accumulator-words", "cuda.window-accurate.accumulator-chunks", "cuda.window-accurate.variance-accumulator-words", "cuda.window-accurate.carry-flush-additions"],
         ["MB-9"] = ["domain.maximum-explicit-subset-size"],
         ["MB-10"] = ["domain.maximum-state-count"],
         ["MB-11"] = ["domain.lag", "domain.rolling-width"],
@@ -78,10 +77,6 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(3, Value("fused.maximum-source-arity"));
         Assert.True(Value("fused.operation-count") > 26);
         Assert.Equal(48, Value("cuda.slot.size-bytes"));
-        Assert.Equal(59, Value("cuda.window-accurate.accumulator-words"));
-        Assert.Equal(28, Value("cuda.window-accurate.accumulator-chunks"));
-        Assert.Equal(118, Value("cuda.window-accurate.variance-accumulator-words"));
-        Assert.Equal(134_217_728, Value("cuda.window-accurate.carry-flush-additions"));
         Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "matrix.principal-minors@1"));
         Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "combinatorics.nonempty-subset-sums@1"));
         Assert.Equal(20, Value("domain.maximum-explicit-subset-size", "transport.minimum-assignment@1"));

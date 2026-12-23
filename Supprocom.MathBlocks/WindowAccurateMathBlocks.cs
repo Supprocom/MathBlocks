@@ -2,30 +2,36 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>
 /// The six <c>window-accurate.*</c> forms <c>(x, width, fill)</c> and their <c>window-accurate-valid.*</c> siblings
-/// <c>(x, width)</c>, computed from exact sliding window sums. Row t depends only on rows t - width + 1 .. t.
+/// <c>(x, width)</c>, computed from window sums in pairs of singles. Row t depends only on rows t - width + 1 .. t and on t
+/// modulo the width.
 /// </summary>
 /// <remarks>
-/// <para>Guarantees, with u = 2^-53, v the exact window variance, m the exact window mean and
-/// kappa = 1 + m^2 / v (population variance):</para>
+/// <para>Guarantees, with u = 2^-24, S the exact window sum, A the sum of the window's absolute values and v the exact
+/// window variance:</para>
 /// <list type="bullet">
-/// <item><description><c>window-accurate.sum@1</c>: the exact window sum, correctly rounded.</description></item>
-/// <item><description><c>window-accurate.mean@1</c>: the exact window sum divided by the width, correctly
-/// rounded.</description></item>
+/// <item><description><c>window-accurate.sum@1</c>: the window sum in a pair of singles, rounded once: within
+/// u |S| + 2 w u^2 A of the exact sum S, A the sum of the window's absolute values and u = 2^-24; within 1 unit in
+/// the last place unless A / |S| exceeds about 2^23 / w.</description></item>
+/// <item><description><c>window-accurate.mean@1</c>: that pair divided by the width, with the same bound for
+/// S / w and A / w.</description></item>
 /// <item><description><c>window-accurate.population-variance@1</c> and <c>window-accurate.sample-variance@1</c>:
-/// +0 when every value of the window compares equal, otherwise within 2u v + 18 u^2 kappa v of the exact variance.
-/// Valid input range: a row is computed only when S2 = sum x^2 and S1^2 are exactly 0 or within [2^-968, the
-/// largest double], S1^2 / w is 0 or within [2^-968, 2^996] and the rounded S2 - S1^2 / w is 0 or at least
-/// 2^-968, roughly windows of values between 1e-146 and 1e149 in magnitude; other rows hold the fill and the
-/// sibling is false.</description></item>
+/// +0 when every value of the window compares equal, otherwise within 2u v + 8 w (w + 3) u^2 v of the exact
+/// variance v. Valid input range: a row is computed only when S2 = sum x^2, S1^2 and S1^2 / w are 0 (S1 exactly 0)
+/// or within [2^-101, the largest single], S1^2 / w is at most 2^115 and S2 - S1^2 / w is at least 2^-101, roughly
+/// windows of values between 4e-16 and 2e17 in magnitude; other rows hold the fill and the sibling is
+/// false.</description></item>
 /// <item><description><c>window-accurate.population-standard-deviation@1</c> and
 /// <c>window-accurate.sample-standard-deviation@1</c>: the square root of that variance, within
 /// min(B / (sqrt(max(v - B, 0)) + sqrt(v)), sqrt(B)) + u sqrt(v + B) of the exact deviation, B the variance bound,
 /// for a correctly rounded square root (the current MathBlockPrimitives.Sqrt needs 3u/2 + 4u^2 in place of
 /// u). Same valid input range as the variances.</description></item>
 /// </list>
+/// <para>A row reads the values of its own window only. Its last bits depend on those values and on the row's number
+/// modulo the width, which fixes the order of the additions. A sum, mean or variance whose partial sums overflow a
+/// single holds the fill, also when the result itself would fit.</para>
 /// <para>Each form has the length, warm-up and fill rules of the window lift; a row whose result is not finite holds
 /// the fill. Its source operation supplies the types (the result unit and the fill unit); the rows and the derivation
-/// of the bounds are in MathBlockWindowAccurate.</para>
+/// of the bounds are in MathBlockWindowAccurateSegment.</para>
 /// </remarks>
 internal static class WindowAccurateMathBlocks
 {

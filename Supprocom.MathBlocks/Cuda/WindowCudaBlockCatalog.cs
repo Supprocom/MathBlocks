@@ -60,9 +60,6 @@ internal static class WindowCudaBlockCatalog
     private const int AccuratePopulationStandardDeviation = 57;
     private const int AccurateSampleStandardDeviation = 58;
 
-    // Scratch values of one exact accumulator (59 words of 64 bits); the variances and deviations keep two.
-    private const int ExactAccumulatorScratch = 118;
-
     public static string KernelEntryPoint => "mathblocks_window";
     public static string HeadKernelEntryPoint => "mathblocks_window_head";
     public static uint BlockSize => 128;
@@ -212,18 +209,19 @@ internal static class WindowCudaBlockCatalog
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
     // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window and its merge buffer (pseudomedian), or the pair values
-    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
-    // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
-    // whatever the width.
+    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58): the held suffix
+    // states of one segment, 2 ceil(sqrt(n)) of them for a series of n rows (MathBlockWindowAccurateSegment.ScratchValues).
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
 
-    // The same for blocks of blockSize threads and a series of at most rows values, which only the order-statistic sources'
-    // shares depend on.
+    // The same for blocks of blockSize threads and a series of at most rows values, which the order-statistic sources'
+    // shares and the window-accurate sources' states depend on.
     internal static long BlockScratchDoubles(int source, long width, int blockSize, long rows = long.MaxValue) => source switch
     {
         _ when IsOrderStatistic(UnmaskedSource(source)) => MathBlockOrderStatistic.ScratchValues(rows, width, blockSize),
         >= FirstMaskedSource => MaskedScratchDoubles(source - FirstMaskedSource, width),
         RawMoment or PowerVariation or ShannonEntropy or RenyiEntropy or TsallisEntropy or GiniImpurity or BinaryShannonEntropy => width,
+        // The planned width may come from a prototype; sized for the series, the scratch holds every width that fits it.
+        >= AccurateSum => SourceScratch(source, rows == long.MaxValue ? width : rows),
         _ => SourceScratch(source, width)
     };
 
@@ -242,9 +240,10 @@ internal static class WindowCudaBlockCatalog
         KendallTauB => 12,
         RecurrenceRate => 4,
         TheilSenSlope => width * (width - 1),
-        AccurateSum or AccurateMean => ExactAccumulatorScratch,
+        AccurateSum or AccurateMean =>
+            MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Sum, (int)width),
         AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
-            => 2 * ExactAccumulatorScratch,
+            => MathBlockWindowAccurateSegment.ScratchValues(MathBlockWindowAccurateSegment.Moment, (int)width),
         _ => 0
     };
 
@@ -323,11 +322,10 @@ internal static class WindowCudaBlockCatalog
     }
 
     // Rows each thread evaluates. The order-statistic sources: a block's group over its threads. The window-accurate
-    // sources slide their state over a block of consecutive rows after adding the width - 1 rows before it, so a block of
-    // twice the width (at least
-    // 32 rows) keeps that start-up below half of the work; without a plan-time width the block is 256 rows. The
-    // other sources evaluate one row per thread. The block size changes only the speed: every row's bits are those
-    // of the sequential pass.
+    // sources: a segment of width rows (256 without a plan-time width). Distance correlation and the pseudomedian slide
+    // a state over a block of consecutive rows after adding the width - 1 rows before it, so a block of twice the width
+    // (at least 32 rows) keeps that start-up below half of the work. The other sources evaluate one row per thread. The
+    // block size changes only the speed: every row's bits are those of the sequential pass.
     internal static long RowsPerThread(int source, long? width)
     {
         if (IsOrderStatistic(UnmaskedSource(source)))
@@ -340,7 +338,9 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        if (source is not (DistanceCorrelation or Pseudomedian or >= AccurateSum))
+        if (source is >= AccurateSum)
+            return width ?? 256;
+        if (source is not (DistanceCorrelation or Pseudomedian))
             return 1;
         if (width is not { } planned)
             return 256;
