@@ -23,15 +23,15 @@ public static partial class MathBlockVectorMath
     private delegate void BlockZip(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> result);
 
     // The block form of Zip for an arithmetic operation whose packed result equals its scalar result (see
-    // MathBlockSimd). It applies when both lists are vectors; any other call takes Zip.
+    // MathBlockSimd). It applies when both lists are vectors and the right one has at least as many elements; any
+    // other call, including a shorter right list that must throw at its first missing element, takes Zip.
     private static float[] Zip(
         IReadOnlyList<float> left,
         IReadOnlyList<float> right,
         Func<float, float, float> function,
         BlockZip block)
     {
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
-        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector)
+        if (left is MathBlockVector leftVector && right is MathBlockVector rightVector && rightVector.Count >= leftVector.Count)
         {
             var result = new float[leftVector.Count];
             block(leftVector.Span, rightVector.Span, result);
@@ -64,7 +64,6 @@ public static partial class MathBlockVectorMath
         IReadOnlyList<float> right,
         Func<float, float, bool> function)
     {
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
         var result = new bool[left.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = function(left[index], right[index]);

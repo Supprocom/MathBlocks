@@ -2,7 +2,7 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockVectorMath
 {
-    /// <summary>Computes the <c>vector.equal@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>vector.equal@1</c> mathematical operation. A right list shorter than the left one is an <see cref="IndexOutOfRangeException"/>, as in 0.7.4.</summary>
     public static bool[] Equal(IReadOnlyList<float> left, IReadOnlyList<float> right)
     {
         ArgumentNullException.ThrowIfNull(left);
