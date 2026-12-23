@@ -1,62 +1,113 @@
+using System.Buffers;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.spearman-correlation: average 1-based ranks of left and right via sorted binary search
-// into reused scratch, followed by the exact Pearson correlation accumulation of MathBlockStatistics.PearsonCorrelation.
-internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowPairSliceKernel
+// The kernel of window.statistics.spearman-correlation. The window's members stay in a ring of width slots with twice their
+// average ranks, 2 * less + equal + 1, a whole number. A row that replaces the oldest one changes every member's doubled rank by
+// 2 * (new < member) + (new == member) - 2 * (old < member) - (old == member) and counts its own less and equal members in the
+// same pass, which also sums the products of the centred doubled ranks, rank - (width + 1). An empty slot holds NaN, which
+// compares false with everything, so the first rows run the same pass. The sums are whole numbers, exact in double: the value is
+// Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
+internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal override void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
     {
-        var count = left.Length;
-        var sorted = MathBlockWindowScratch.Pairs(count)[..count];
-        var work = MathBlockWindowScratch.PairWork(count)[..count];
-        var leftRanks = MathBlockWindowScratch.LeftScratch(count)[..count];
-        var rightRanks = MathBlockWindowScratch.RightScratch(count)[..count];
-
-        RankSpan(left, sorted, work, leftRanks);
-        RankSpan(right, sorted, work, rightRanks);
-
-        var leftVariance = MathBlockStatistics.PopulationVarianceSpan(leftRanks);
-        var rightVariance = MathBlockStatistics.PopulationVarianceSpan(rightRanks);
-        var denominator = Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance);
-        var leftMean = MathBlockVectorMath.SumSpan(leftRanks) / count;
-        var rightMean = MathBlockVectorMath.SumSpan(rightRanks) / count;
-        var covariance = 0f;
-        for (var index = 0; index < count; index++)
-            covariance += (leftRanks[index] - leftMean) * (rightRanks[index] - rightMean);
-        covariance /= count;
-        return covariance / denominator;
-    }
-
-    private static void RankSpan(ReadOnlySpan<float> values, Span<float> sorted, Span<float> work, Span<float> ranks)
-    {
-        values.CopyTo(sorted);
-        MathBlockCollectionPrimitives.StableMergeSort(sorted, work, MathBlockCollectionPrimitives.CompareDoubleAscending);
-        for (var index = 0; index < values.Length; index++)
+        var first = inputs[0].AsVector().Span;
+        var second = inputs[1].AsVector().Span;
+        var lanes = Vector<float>.Count;
+        var slots = checked((width + lanes - 1) / lanes * lanes);
+        var ring = ArrayPool<float>.Shared.Rent(checked(2 * slots));
+        var ranks = ArrayPool<int>.Shared.Rent(checked(2 * slots));
+        ring.AsSpan(0, 2 * slots).Fill(float.NaN);
+        ranks.AsSpan(0, 2 * slots).Clear();
+        ref var x = ref MemoryMarshal.GetArrayDataReference(ring);
+        ref var y = ref Unsafe.Add(ref x, slots);
+        ref var xRank = ref MemoryMarshal.GetArrayDataReference(ranks);
+        ref var yRank = ref Unsafe.Add(ref xRank, slots);
+        var center = new Vector<int>(width + 1);
+        var slot = 0;
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        for (var row = 0; row < count; row++)
         {
-            var value = values[index];
-            var low = 0;
-            var high = sorted.Length;
-            while (low < high)
+            var xNew = new Vector<float>(first[row]);
+            var yNew = new Vector<float>(second[row]);
+            var xOld = new Vector<float>(Unsafe.Add(ref x, slot));
+            var yOld = new Vector<float>(Unsafe.Add(ref y, slot));
+            Unsafe.Add(ref x, slot) = first[row];
+            Unsafe.Add(ref y, slot) = second[row];
+            var xLess = Vector<int>.Zero;
+            var yLess = Vector<int>.Zero;
+            var xEqual = Vector<int>.Zero;
+            var yEqual = Vector<int>.Zero;
+            var xy = Vector<double>.Zero;
+            var xx = Vector<double>.Zero;
+            var yy = Vector<double>.Zero;
+            for (var index = 0; index < slots; index += lanes)
             {
-                var middle = low + ((high - low) / 2);
-                if (sorted[middle] < value)
-                    low = middle + 1;
-                else
-                    high = middle;
+                var xs = Load(ref x, index);
+                var ys = Load(ref y, index);
+                var xr = Load(ref xRank, index);
+                var yr = Load(ref yRank, index);
+                // A true comparison is -1.
+                var above = Vector.LessThan(xNew, xs);
+                var same = Vector.Equals(xNew, xs);
+                var oldAbove = Vector.LessThan(xOld, xs);
+                xr += oldAbove + oldAbove + Vector.Equals(xOld, xs) - above - above - same;
+                xLess -= Vector.LessThan(xs, xNew);
+                xEqual -= same;
+                above = Vector.LessThan(yNew, ys);
+                same = Vector.Equals(yNew, ys);
+                oldAbove = Vector.LessThan(yOld, ys);
+                yr += oldAbove + oldAbove + Vector.Equals(yOld, ys) - above - above - same;
+                yLess -= Vector.LessThan(ys, yNew);
+                yEqual -= same;
+                Store(ref xRank, index, xr);
+                Store(ref yRank, index, yr);
+                var occupied = Vector.Equals(xs, xs);
+                Vector.Widen(Vector.ConvertToSingle((xr - center) & occupied), out var xLow, out var xHigh);
+                Vector.Widen(Vector.ConvertToSingle((yr - center) & occupied), out var yLow, out var yHigh);
+                xy += (xLow * yLow) + (xHigh * yHigh);
+                xx += (xLow * xLow) + (xHigh * xHigh);
+                yy += (yLow * yLow) + (yHigh * yHigh);
             }
 
-            var start = low;
-            high = sorted.Length;
-            while (low < high)
-            {
-                var middle = low + ((high - low) / 2);
-                if (sorted[middle] > value)
-                    high = middle;
-                else
-                    low = middle + 1;
-            }
-
-            ranks[index] = (start + 1f + low) / 2f;
+            // The new member's slot went through the pass with the rank of the member it replaced: its own goes in its place.
+            double xStale = Unsafe.Add(ref xRank, slot) - (width + 1);
+            double yStale = Unsafe.Add(ref yRank, slot) - (width + 1);
+            var xFresh = (2 * Vector.Sum(xLess)) + Vector.Sum(xEqual) + 1;
+            var yFresh = (2 * Vector.Sum(yLess)) + Vector.Sum(yEqual) + 1;
+            Unsafe.Add(ref xRank, slot) = xFresh;
+            Unsafe.Add(ref yRank, slot) = yFresh;
+            slot = slot + 1 == width ? 0 : slot + 1;
+            if (row < width - 1)
+                continue;
+            double xCentred = xFresh - (width + 1);
+            double yCentred = yFresh - (width + 1);
+            var covariance = (float)((Vector.Sum(xy) - (xStale * yStale) + (xCentred * yCentred)) * 0.25) / width;
+            var leftVariance = (float)((Vector.Sum(xx) - (xStale * xStale) + (xCentred * xCentred)) * 0.25) / width;
+            var rightVariance = (float)((Vector.Sum(yy) - (yStale * yStale) + (yCentred * yCentred)) * 0.25) / width;
+            var value = covariance / (Math.Sqrt(leftVariance) * Math.Sqrt(rightVariance));
+            MathBlockWindowSliceKernel.StoreRow(row, value, fill, values, valid);
         }
+
+        ArrayPool<float>.Shared.Return(ring);
+        ArrayPool<int>.Shared.Return(ranks);
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<T> Load<T>(ref T start, int index) => Unsafe.ReadUnaligned<Vector<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Store<T>(ref T start, int index, Vector<T> value) => Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
 }

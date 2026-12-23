@@ -200,7 +200,7 @@ internal static class WindowCudaBlockCatalog
 
     // Scratch doubles one thread needs for one window: the sorted copy (interquartile range, median, quantile),
     // the logarithms (geometric mean), two rows of means (distance correlation), the sorted copy and deviations
-    // (median absolute deviation), two rank vectors (Spearman), or the pair values and a merge buffer of equal
+    // (median absolute deviation), two rank rings (Spearman), or the pair values and a merge buffer of equal
     // size (Theil-Sen, pseudomedian). The window-accurate sources (53 .. 58) need one exact accumulator of 59
     // 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations, whatever the width.
     internal static long ScratchDoubles(int source, long width) => source switch
@@ -299,6 +299,9 @@ internal static class WindowCudaBlockCatalog
         // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
         if (source is KendallTauB or RecurrenceRate)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
+        // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
+        if (source is SpearmanCorrelation)
+            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
         if (source is not (Median or Quantile or >= AccurateSum))
             return 1;
         if (width is not { } planned)
