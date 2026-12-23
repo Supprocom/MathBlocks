@@ -1,155 +1,106 @@
 namespace Supprocom.MathBlocks;
 
-// The pseudomedian of one window from its values in ascending order: the median of the pair averages (v[i] + v[j]) / 2 over
-// i <= j, found by counting instead of listing the pairs. One walk with two indices over the sorted window counts the averages
-// that are not above a trial value and gives the largest of them and the smallest above it. A few walks narrow the trial value down,
-// three in wide windows and more in narrow ones, where a walk is cheap: up to width 12 there are walks enough for every pair
-// and each walk passes at least one, so the result there is exact. When a walk has the wanted rank beside its trial value the result is the exact median; otherwise it is the
-// last step's trial value, kept between the two nearest averages known. The result depends on the window's values only.
-// Zeros are held as +0, so the sorted window is one function of the values. Plain static methods over pointers, one source
-// for CoreCLR and the device.
+// The pseudomedian from a few values of the data in ascending order. The samples are the values at Count ranks spread evenly
+// over the sorted data, the upper half the mirror image of the lower, so that negating the data negates the samples. Up to
+// Samples values the samples are the data, and the result is the median of the pair averages (v[i] + v[j]) / 2 over i <= j.
+// Above, it is the mean of the pair averages at 0.47 and 0.53 of the samples' pair averages: the middle of a narrow band, so
+// that a jump of the median between two levels shows as the level between them. The pair averages are never written out: an
+// order statistic of them is found by counting along the staircase of the samples, in at most 32 steps. Zeros are held as +0.
+// Plain static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockPseudomedian
 {
-    private const int LeastWalks = 3;
+    // The number of samples, even. It sets the error and the cost of every value.
+    internal const int Samples = 16;
 
-    // 12 * 12 * 85: at width 12 the walks number 85, more than the 78 pairs. It only trades speed for accuracy.
-    private const int WalkBudget = 12_288;
+    // The floats of a float's bit pattern are 2^32, so halving the range between two of them ends in as many steps.
+    private const int MostSteps = 32;
 
-    // Adds value to the size ascending values of sorted.
-    internal static void Insert(float* sorted, int size, float value)
+    internal static int Count(int width) => width < Samples ? width : Samples;
+
+    // The rank of sample index among count samples of width values: the middle of the index-th of count equal parts, and in
+    // the upper half the mirror of the lower.
+    internal static int Rank(int index, int count, int width)
     {
-        var entering = value + 0.0f;
-        var position = size;
-        while (position > 0 && sorted[position - 1] > entering)
-        {
-            sorted[position] = sorted[position - 1];
-            position--;
-        }
-        sorted[position] = entering;
+        if (count == width)
+            return index;
+        var lower = index < count / 2 ? index : count - 1 - index;
+        var rank = (int)((2L * lower + 1L) * width / (2L * count));
+        return lower == index ? rank : width - 1 - rank;
     }
 
-    // Replaces the value leaving by the value entering in the width ascending values of sorted.
-    internal static void Slide(float* sorted, int width, float leaving, float entering)
+    // count samples in ascending order, of width values. A result that is not finite makes the row invalid.
+    internal static float Value(float* samples, int count, int width)
     {
-        var low = 0;
-        var high = width - 1;
-        while (low < high)
-        {
-            var middle = low + ((high - low) >> 1);
-            if (sorted[middle] < leaving)
-                low = middle + 1;
-            else
-                high = middle;
-        }
-        for (var index = low; index < width - 1; index++)
-            sorted[index] = sorted[index + 1];
-        Insert(sorted, width - 1, entering);
+        var total = count * (count + 1) / 2;
+        var lower = width <= Samples ? (total - 1) / 2 : total * 47 / 100;
+        var upper = total - 1 - lower;
+        var first = Select(samples, count, lower);
+        if (upper == lower)
+            return first;
+        return Middle(first, Select(samples, count, upper));
     }
 
-    // A result that is not finite makes the row invalid.
-    internal static float Value(float* sorted, int width)
-    {
-        var total = (long)width * (width + 1) / 2;
-        var lower = (total - 1) / 2;
-        var upper = total / 2;
-        // The nearest averages known on each side of the median.
-        var below = Average(sorted[0], sorted[0]);
-        var above = Average(sorted[width - 1], sorted[width - 1]);
-        var median = Quantile(sorted, width, 0.5f);
-        var first = Quantile(sorted, width, 0.25f);
-        var third = Quantile(sorted, width, 0.75f);
-        var trial = (median / 3.0f) + (first / 3.0f) + (third / 3.0f);
-        var density = 0.75f * total / (third - first);
-        var target = (0.5f * (lower + upper)) + 0.5f;
-        var previous = 0.0f;
-        var previousCount = 0L;
-        var walks = WalkBudget / ((long)width * width);
-        if (walks < LeastWalks)
-            walks = LeastWalks;
-        for (var walk = 0L; walk < walks && below != above; walk++)
-        {
-            var count = 0L;
-            var largest = float.NegativeInfinity;
-            var smallest = float.PositiveInfinity;
-            var last = width - 1;
-            for (var index = 0; index < width; index++)
-            {
-                var value = sorted[index];
-                while (last >= index && Average(value, sorted[last]) > trial)
-                    last--;
-                if (last >= index)
-                {
-                    count += last - index + 1;
-                    var pair = Average(value, sorted[last]);
-                    if (pair > largest)
-                        largest = pair;
-                }
-                var next = last + 1 > index ? last + 1 : index;
-                if (next < width)
-                {
-                    var pair = Average(value, sorted[next]);
-                    if (pair < smallest)
-                        smallest = pair;
-                }
-            }
-            // largest has rank count - 1 and smallest has rank count.
-            if ((total & 1L) != 0L)
-            {
-                if (count - 1 == lower)
-                    return largest;
-                if (count == lower)
-                    return smallest;
-            }
-            else if (count == upper)
-            {
-                return Middle(largest, smallest);
-            }
-            if (count <= lower)
-                below = smallest;
-            else
-                above = largest;
-            var missing = target - count;
-            var step = walk == 0 ? trial + (missing / density) : trial + (missing * (trial - previous) / (count - previousCount));
-            previous = trial;
-            previousCount = count;
-            if (!(step >= below && step <= above))
-                step = trial + (missing / density);
-            step = step < below ? below : (step > above ? above : step);
-            trial = float.IsFinite(step) ? step : (below * 0.5f) + (above * 0.5f);
-            // A trial at the upper end would count every pair up to it again: the float below it makes each walk pass a pair.
-            if (trial >= above && above > below)
-                trial = Under(above);
-        }
-        if (below == above)
-            return below;
-        return trial < below ? below : (trial > above ? above : trial);
-    }
-
-    // The mean of the two middle averages, rounded once, ties to even, for the source and this form alike. A sum below 2^-125
-    // is exact, so halving it is the one rounding; a sum that overflows is of halves that are exact.
+    // The mean of two pair averages, rounded once, ties to even. A sum below 2^-125 is exact, so halving it is the one
+    // rounding; a sum that overflows is of halves that are exact.
     internal static float Middle(float lower, float upper)
     {
         var sum = lower + upper;
         return float.IsFinite(sum) ? sum * 0.5f : (lower * 0.5f) + (upper * 0.5f);
     }
 
-    private static float Under(float value)
+    // The pair average of the given rank, from 0: between the smallest and the largest average, each step counts the averages
+    // not above the middle float and moves one end to an average.
+    private static float Select(float* samples, int count, int rank)
     {
-        if (value == 0.0f)
-            return -float.Epsilon;
+        var low = Average(samples[0], samples[0]);
+        var high = Average(samples[count - 1], samples[count - 1]);
+        for (var step = 0; step < MostSteps && low < high; step++)
+        {
+            var lowOrdinal = Ordinal(low);
+            var trial = FromOrdinal(lowOrdinal + (int)(((long)Ordinal(high) - lowOrdinal) >> 1));
+            var notAbove = 0;
+            var largest = float.NegativeInfinity;
+            var smallest = float.PositiveInfinity;
+            var last = count - 1;
+            for (var index = 0; index < count; index++)
+            {
+                var value = samples[index];
+                while (last >= index && Average(value, samples[last]) > trial)
+                    last--;
+                if (last >= index)
+                {
+                    notAbove += last - index + 1;
+                    var pair = Average(value, samples[last]);
+                    if (pair > largest)
+                        largest = pair;
+                }
+                var next = last + 1 > index ? last + 1 : index;
+                if (next < count)
+                {
+                    var pair = Average(value, samples[next]);
+                    if (pair < smallest)
+                        smallest = pair;
+                }
+            }
+            if (notAbove > rank)
+                high = largest;
+            else
+                low = smallest;
+        }
+        return low;
+    }
+
+    // The floats in order as whole numbers, both zeros 0.
+    private static int Ordinal(float value)
+    {
         var bits = System.BitConverter.SingleToInt32Bits(value);
-        return System.BitConverter.Int32BitsToSingle(value > 0.0f ? bits - 1 : bits + 1);
+        return bits < 0 ? -(bits & int.MaxValue) : bits;
     }
 
-    // Halved by a multiplication, which has the bits of the source's division by 2: the card divides by a longer path for
-    // numbers near zero, and a walk halves three sums per value.
+    private static float FromOrdinal(int ordinal) =>
+        System.BitConverter.Int32BitsToSingle(ordinal < 0 ? int.MinValue | -ordinal : ordinal);
+
+    // Halved by a multiplication, which has the bits of a division by 2: the card divides by a longer path for numbers near
+    // zero.
     private static float Average(float left, float right) => (left + right) * 0.5f;
-
-    private static float Quantile(float* sorted, int width, float probability)
-    {
-        var position = probability * (width - 1);
-        var lower = (int)position;
-        var upper = lower + 1 < width ? lower + 1 : width - 1;
-        return sorted[lower] + ((position - lower) * (sorted[upper] - sorted[lower]));
-    }
 }

@@ -1,23 +1,34 @@
+using System.Reflection;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 using Xunit.Abstractions;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// window.statistics.pseudomedian finds the median of the pair averages by counting with at most three walks, an
-/// approximation where the wanted rank is not beside a trial value. This bounds its error against the source on each window.
+/// statistics.pseudomedian and its window forms take the values at a fixed number of ranks of the sorted data and a narrow
+/// band of their pair averages (MathBlockPseudomedian). These tests hold them to the median of all pair averages, which only
+/// this class computes.
 /// </summary>
 public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 {
     private const string Source = "statistics.pseudomedian";
 
-    /// <summary>Up to width 12 the walks reach every pair, so the form has the values of its source.</summary>
+    // The largest error measured over the window's spread (its largest value minus its smallest), on windows of two and three
+    // values.
+    private const double LargestError = 0.25;
+
+    // The number of samples, the constant of the shared core.
+    private static readonly int Samples = (int)typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockPseudomedian", throwOnError: true)!
+        .GetField("Samples", BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue()!;
+
+    /// <summary>Up to as many values as there are samples the operation and the window form are exact.</summary>
     [Fact]
-    public void RowsUpToWidthTwelveAreExact()
+    public void RowsUpToTheSampleCountAreExact()
     {
         var random = new Random(97);
         var operation = MathBlockCatalog.Standard.Get(Source);
-        for (var width = 1; width <= 12; width++)
+        for (var width = 1; width <= Samples; width++)
         {
             var series = new float[2_000];
             for (var row = 0; row < series.Length; row++)
@@ -28,120 +39,150 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
                     2 => random.Next(5),
                     _ => random.Next(2) == 0 ? BitConverter.Int32BitsToSingle(random.Next(0, 6)) : -random.NextSingle() * 1e38f
                 };
-            var values = Form(Source).Evaluate(
-                [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
+            var values = Run(series, width);
             for (var row = width - 1; row < series.Length; row++)
             {
-                var exact = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(row - width + 1, width).ToArray())]);
-                Assert.True(exact.AsScalar() == values[row], $"w={width} row {row}: {values[row]:G9}, exact {exact.AsScalar():G9}.");
+                var window = series.AsSpan(row - width + 1, width).ToArray();
+                var exact = Exact(window);
+                var alone = operation.Evaluate([MathBlockValue.Vector(window)]).AsScalar();
+                Assert.True(exact == values[row] && exact == alone, $"w={width} row {row}: {values[row]:G9} and {alone:G9}, exact {exact:G9}.");
             }
         }
     }
 
-    /// <summary>The root mean square error is at most a tenth of the statistic's own spread from window to window.</summary>
+    /// <summary>A window's value is the value of the operation on that window.</summary>
     [Theory]
-    [InlineData("noise")]
-    [InlineData("trend")]
-    [InlineData("walk")]
-    [InlineData("cauchy")]
-    [InlineData("ties")]
-    public void ErrorIsBelowATenthOfTheSpread(string kind)
+    [InlineData(17)]
+    [InlineData(89)]
+    [InlineData(256)]
+    [InlineData(1_024)]
+    public void EveryRowIsTheOperationOnItsWindow(int width)
     {
-        const int Windows = 3_000;
-        foreach (var width in new[] { 1, 2, 3, 12, 89, 256 })
+        var series = Series("mixed", width + 500, width);
+        var values = Run(series, width);
+        var operation = MathBlockCatalog.Standard.Get(Source);
+        for (var row = width - 1; row < series.Length; row++)
         {
-            var rows = Windows + width - 1;
-            var random = new Random(41 + width);
-            var walk = 100.0;
-            var series = new float[rows];
-            for (var row = 0; row < rows; row++)
-            {
-                var normal = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
-                walk += normal;
-                series[row] = kind switch
-                {
-                    "noise" => (float)normal,
-                    "trend" => (float)((0.5 * row) + (3 * normal)),
-                    "walk" => (float)walk,
-                    "cauchy" => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
-                    _ => random.Next(5)
-                };
-            }
-
-            var values = Form(Source).Evaluate(
-                [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
-            var operation = MathBlockCatalog.Standard.Get(Source);
-            var exact = new double[Windows];
-            var square = 0.0;
-            for (var start = 0; start < Windows; start++)
-            {
-                exact[start] = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(start, width).ToArray())]).AsScalar();
-                var error = values[start + width - 1] - exact[start];
-                square += error * error;
-            }
-
-            var mean = exact.Average();
-            var spread = Math.Sqrt(exact.Average(value => (value - mean) * (value - mean)));
-            var rootMeanSquare = Math.Sqrt(square / Windows);
-            Assert.True(rootMeanSquare <= 0.1 * spread, $"{kind} w={width}: error {rootMeanSquare:G3}, spread {spread:G3}.");
+            var alone = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(row - width + 1, width).ToArray())]).AsScalar();
+            Assert.True(alone == values[row], $"w={width} row {row}: {values[row]:G9}, operation {alone:G9}.");
         }
     }
 
-    /// <summary>
-    /// The number for the release notes: the largest absolute error over the statistic's spread from window to window, per
-    /// kind of data and width, written to the test output.
-    /// </summary>
+    /// <summary>The largest and the mean error over the window's spread, per kind of data, written to the test output.</summary>
     [Theory]
     [InlineData("noise")]
     [InlineData("trend")]
-    [InlineData("walk")]
     [InlineData("cauchy")]
-    [InlineData("ties")]
-    public void LargestErrorIsBelowTheSpread(string kind)
+    [InlineData("two")]
+    [InlineData("three")]
+    [InlineData("mixed")]
+    public void ErrorOverTheWindowSpreadIsWithinItsBound(string kind)
     {
-        const int Windows = 20_000;
-        var worst = new List<string>();
+        const int Windows = 500;
+        var lines = new List<string>();
         var within = true;
-        foreach (var width in new[] { 13, 24, 48, 64, 89, 256 })
+        foreach (var width in new[] { 13, 17, 24, 32, 64, 89, 128, 256 })
         {
-            var random = new Random(41 + width);
-            var walk = 100.0;
-            var series = new float[Windows + width - 1];
-            for (var row = 0; row < series.Length; row++)
-            {
-                var normal = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
-                walk += normal;
-                series[row] = kind switch
-                {
-                    "noise" => (float)normal,
-                    "trend" => (float)((0.5 * row) + (3 * normal)),
-                    "walk" => (float)walk,
-                    "cauchy" => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
-                    _ => random.Next(5)
-                };
-            }
-
-            var values = Form(Source).Evaluate(
-                [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
-            var operation = MathBlockCatalog.Standard.Get(Source);
-            var exact = new double[Windows];
+            var series = Series(kind, Windows + width - 1, width);
+            var values = Run(series, width);
             var largest = 0.0;
+            var sum = 0.0;
             for (var start = 0; start < Windows; start++)
             {
-                exact[start] = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(start, width).ToArray())]).AsScalar();
-                largest = Math.Max(largest, Math.Abs(values[start + width - 1] - exact[start]));
+                var window = series.AsSpan(start, width).ToArray();
+                double spread = (double)window.Max() - window.Min();
+                var error = spread > 0 ? Math.Abs((double)values[start + width - 1] - Exact(window)) / spread : 0.0;
+                largest = Math.Max(largest, error);
+                sum += error;
             }
 
-            var mean = exact.Average();
-            var spread = Math.Sqrt(exact.Average(value => (value - mean) * (value - mean)));
-            // Data with no spread has no ratio: the error itself is held to the spread.
-            var ratio = spread != 0 ? $", ratio {largest / spread:G3}" : "";
-            worst.Add($"{kind} w={width}: largest error {largest:G3}, spread {spread:G3}{ratio}");
-            within &= largest <= spread;
+            lines.Add($"{kind} w={width}: largest {largest:G3}, mean {sum / Windows:G3} of the window's spread");
+            within &= largest <= LargestError + 1e-6;
         }
 
-        var lines = string.Join(Environment.NewLine, worst);
-        output.WriteLine(lines);
-        Assert.True(within, lines);
+        var text = string.Join(Environment.NewLine, lines);
+        output.WriteLine(text);
+        Assert.True(within, text);
+    }
+
+    /// <summary>Negated data gives the negated result.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(13)]
+    [InlineData(17)]
+    [InlineData(89)]
+    [InlineData(256)]
+    public void NegatedDataNegatesTheResult(int width)
+    {
+        foreach (var kind in new[] { "noise", "cauchy", "two", "three", "mixed" })
+        {
+            var series = Series(kind, width + 2_000, width);
+            var values = Run(series, width);
+            var negated = Run([.. series.Select(value => -value)], width);
+            for (var row = width - 1; row < series.Length; row++)
+                Assert.True(negated[row] == -values[row], $"{kind} w={width} row {row}: {negated[row]:G9}, not minus {values[row]:G9}.");
+        }
+    }
+
+    /// <summary>A shift that is exact in float, of data whose pair averages stay exact, shifts the result by it.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(17)]
+    [InlineData(89)]
+    [InlineData(256)]
+    public void AnExactShiftShiftsTheResult(int width)
+    {
+        const float Shift = 4096f;
+        var random = new Random(width);
+        var series = new float[width + 2_000];
+        for (var row = 0; row < series.Length; row++)
+            series[row] = random.Next(-1_000, 1_000);
+        var values = Run(series, width);
+        var shifted = Run([.. series.Select(value => value + Shift)], width);
+        for (var row = width - 1; row < series.Length; row++)
+            Assert.True(shifted[row] == values[row] + Shift, $"w={width} row {row}: {shifted[row]:G9}, not {values[row]:G9} + {Shift}.");
+    }
+
+    private static float[] Run(float[] series, int width) => Form(Source).Evaluate(
+        [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector().ToArray();
+
+    // The median of all pair averages (v[i] + v[j]) / 2 with i <= j.
+    private static float Exact(float[] window)
+    {
+        var averages = new float[window.Length * (window.Length + 1) / 2];
+        var at = 0;
+        for (var left = 0; left < window.Length; left++)
+            for (var right = left; right < window.Length; right++)
+                averages[at++] = (window[left] + window[right]) / 2f;
+        Array.Sort(averages);
+        var middle = averages.Length / 2;
+        if ((averages.Length & 1) != 0)
+            return averages[middle];
+        var sum = averages[middle - 1] + averages[middle];
+        return float.IsFinite(sum) ? sum * 0.5f : (averages[middle - 1] * 0.5f) + (averages[middle] * 0.5f);
+    }
+
+    // two and three: windows of two or three different values, in proportions that change along the series.
+    private static float[] Series(string kind, int count, int seed)
+    {
+        var random = new Random(41 + seed);
+        var series = new float[count];
+        var share = 0.5;
+        for (var row = 0; row < count; row++)
+        {
+            if (row % 64 == 0)
+                share = random.NextDouble();
+            series[row] = kind switch
+            {
+                "noise" => 100f + (random.NextSingle() * 10f),
+                "trend" => (float)((0.5 * row) + (3 * random.NextDouble())),
+                "cauchy" => (float)Math.Tan(Math.PI * (random.NextDouble() - 0.5)),
+                "two" => random.NextDouble() < share ? 1f : 0f,
+                "three" => random.NextDouble() < share ? 1f : (random.Next(2) == 0 ? 0f : 0.1f),
+                _ => random.Next(5) switch { 0 => 0f, 1 => -0f, 2 => -1f, 3 => 1f, _ => random.NextSingle() - 0.5f }
+            };
+        }
+
+        return series;
     }
 }

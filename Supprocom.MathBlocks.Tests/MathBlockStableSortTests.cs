@@ -24,7 +24,7 @@ public sealed class MathBlockStableSortTests
     /// <summary>Gets the operations with their scratch in doubles for n rows: the data sorted, and the other array.</summary>
     public static TheoryData<string, int, long> ScratchDoubles => new()
     {
-        { "statistics.pseudomedian@1", 1031, 1031L * 1032L },
+        { "statistics.pseudomedian@1", 1031, 2L * 1031L },
         { "statistics.theil-sen-slope@1", 1031, 1031L * 1030L },
         { "statistics.interquartile-range@1", 1031, 2L * 1031L },
         { "vector.sort@1", 1031, 2L * 1031L },
@@ -60,10 +60,10 @@ public sealed class MathBlockStableSortTests
 
     /// <summary>
     /// Verifies the plan rejects a pair form above the row count its scratch byte count allows with a message that names the
-    /// operation and the limit, and plans the largest allowed count: 16,383 rows for the pseudomedian, 16,384 for Theil-Sen.
+    /// operation and the limit, and plans the largest allowed count: 16,384 rows for Theil-Sen.
     /// </summary>
     [Theory]
-    [InlineData("statistics.pseudomedian", 16_383)]
+    [InlineData("statistics.pseudomedian", 134_217_727)]
     [InlineData("statistics.theil-sen-slope", 16_384)]
     [InlineData("vector.sort", 134_217_727)]
     [InlineData("transport.uniform-wasserstein", 89_478_485)]
@@ -148,8 +148,7 @@ public sealed class MathBlockStableSortTests
 
     /// <summary>
     /// Verifies the device source holds an insertion loop only in the functions whose sorted array is a window, a value list of at
-    /// most 30 entries, or the window's quantile fallback: every sort of a whole input is the merge sort. The pseudomedian's
-    /// function is no sort: it places the one entering value of a row in its sorted window, in at most width steps.
+    /// most 30 entries, or the window's quantile fallback: every sort of a whole input is the merge sort.
     /// </summary>
     [Fact]
     public void CUDASourceKeepsInsertionLoopsOnlyInTheBoundedFunctions()
@@ -166,7 +165,6 @@ public sealed class MathBlockStableSortTests
             index = source.IndexOf(InsertionShift, index + 1, StringComparison.Ordinal);
         }
 
-        Assert.Equal(1, owners.RemoveWhere(name => name.StartsWith("cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Insert_", StringComparison.Ordinal)));
         Assert.Equal(["mathblocks_advanced_dispatch", "mathblocks_sort_copy_values"], owners);
     }
 
@@ -179,8 +177,7 @@ public sealed class MathBlockStableSortTests
         long Doubles(int source, long width) => (long)scratch.Invoke(null, [source, width])!;
         // The order-statistic sources: a block's share of one group of rows, whatever the source.
         Assert.Equal(412L, Doubles(3, 96));
-        // The pseudomedian: the sorted window of 96 values and the merge sort's buffer of as many.
-        Assert.Equal(192L, Doubles(15, 96));
+        Assert.Equal(412L, Doubles(15, 96));
         Assert.Equal(96L * 95L, Doubles(22, 96));
         Assert.Equal(412L, Doubles(47, 96));
     }
@@ -191,6 +188,7 @@ public sealed class MathBlockStableSortTests
     /// </summary>
     [Theory]
     [InlineData("mathblocks_statistics_median")]
+    [InlineData("mathblocks_statistics_pseudomedian")]
     [InlineData("mathblocks_statistics_sort_copy")]
     [InlineData("mathblocks_copy_and_sort")]
     [InlineData("mathblocks_quantile")]

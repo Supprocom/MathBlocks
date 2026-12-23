@@ -19,7 +19,7 @@ public sealed class MathBlockWindowPseudomedianCudaTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
-        foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2500 })
+        foreach (var width in new[] { 1, 2, 3, 12, 16, 17, 89, 256, 2500 })
         {
             foreach (var count in new[] { width, width + 1, 40_000 })
             {

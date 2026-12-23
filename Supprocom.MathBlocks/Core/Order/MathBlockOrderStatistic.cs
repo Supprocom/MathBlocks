@@ -6,11 +6,12 @@ namespace Supprocom.MathBlocks;
 // source for CoreCLR and the device.
 internal static unsafe class MathBlockOrderStatistic
 {
-    // The kinds: vector.quantile (and vector.median at probability 0.5), statistics.interquartile-range and
-    // statistics.median-absolute-deviation.
+    // The kinds: vector.quantile (and vector.median at probability 0.5), statistics.interquartile-range,
+    // statistics.median-absolute-deviation and statistics.pseudomedian.
     internal const int Quantile = 0;
     internal const int InterquartileRange = 1;
     internal const int MedianAbsoluteDeviation = 2;
+    internal const int Pseudomedian = 3;
 
     // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
     // group of GroupRows window ends at a time: 64 rows per thread, and four widths so that building a thread's set and
@@ -64,6 +65,8 @@ internal static unsafe class MathBlockOrderStatistic
     internal static float Value(
         int kind, ulong* words, int* counts, int capacity, float* sorted, int width, float probability, int* cursor)
     {
+        if (kind == Pseudomedian)
+            return PseudomedianOfSamples(words, counts, capacity, sorted, width);
         var at = kind == Quantile ? probability : (kind == InterquartileRange ? 0.25f : 0.5f);
         var rank = Seek(words, cursor, 0, Place(kind, 0, width, probability), width);
         var first = Interpolate(words, sorted, rank, width, at);
@@ -75,6 +78,19 @@ internal static unsafe class MathBlockOrderStatistic
             return Interpolate(words, sorted, rank, width, 0.75f) - first;
         }
         return Deviation(words, counts, capacity, sorted, width, first);
+    }
+
+    // The samples of MathBlockPseudomedian are order statistics of the window, each found by its rank.
+    private static float PseudomedianOfSamples(ulong* words, int* counts, int capacity, float* sorted, int width)
+    {
+        var count = MathBlockPseudomedian.Count(width);
+        float* samples = stackalloc float[MathBlockPseudomedian.Samples];
+        for (var index = 0; index < count; index++)
+        {
+            var rank = MathBlockRankSet.Kth(words, counts, capacity, MathBlockPseudomedian.Rank(index, count, width));
+            samples[index] = sorted[rank] + 0.0f;
+        }
+        return MathBlockPseudomedian.Value(samples, count, width);
     }
 
     // Sliding a full window moves the members at a probability by a few places, so a run of rows keeps cursors instead of

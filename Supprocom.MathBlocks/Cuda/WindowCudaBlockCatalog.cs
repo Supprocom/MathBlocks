@@ -208,10 +208,10 @@ internal static class WindowCudaBlockCatalog
             : throw new NotSupportedException($"MathBlock '{identity}' has no CUDA implementation.");
 
     // Scratch doubles one thread needs. The order-statistic sources (interquartile range, median absolute deviation,
-    // median, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
+    // median, pseudomedian, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window and its merge buffer (pseudomedian), or the pair values
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), or the pair values
     // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
@@ -231,13 +231,13 @@ internal static class WindowCudaBlockCatalog
     private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
-    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
+    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile;
 
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width) => source switch
     {
         GeometricMean => width,
-        DistanceCorrelation or SpearmanCorrelation or Pseudomedian => width * 2,
+        DistanceCorrelation or SpearmanCorrelation => width * 2,
         // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
         KendallTauB => 12,
         RecurrenceRate => 4,
@@ -340,10 +340,6 @@ internal static class WindowCudaBlockCatalog
         // Spearman's thread slides its ranks over one run of rows, after the width - 1 rows before it.
         if (source is SpearmanCorrelation)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        // The pseudomedian's thread sorts its first window, about width * log2(width) steps, and then walks the window on every
-        // row, about 4 width: a short run keeps many threads at work and the sort a small part of each.
-        if (source is Pseudomedian)
-            return width is not { } sortedWidth ? 64 : Math.Min(64L, Math.Max(32L, 2L * sortedWidth));
         if (source is not (DistanceCorrelation or >= AccurateSum))
             return 1;
         if (width is not { } planned)

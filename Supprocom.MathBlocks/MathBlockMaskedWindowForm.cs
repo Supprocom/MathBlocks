@@ -47,6 +47,7 @@ internal sealed class MathBlockMaskedWindowForm
             "vector.median" or "vector.quantile" => MathBlockOrderStatistic.Quantile,
             "statistics.interquartile-range" => MathBlockOrderStatistic.InterquartileRange,
             "statistics.median-absolute-deviation" => MathBlockOrderStatistic.MedianAbsoluteDeviation,
+            "statistics.pseudomedian" => MathBlockOrderStatistic.Pseudomedian,
             _ => -1
         };
         FormTypeResolver = ResolveFormType;

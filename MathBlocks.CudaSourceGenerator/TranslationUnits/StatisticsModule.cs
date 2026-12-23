@@ -568,19 +568,22 @@ internal static unsafe class StatisticsModule
         return float.IsFinite(*value);
     }
 
-    // Writes the pair averages (values[left] + values[right]) / 2 for left <= right in row order and returns
-    // their count.
+    // statistics.pseudomedian: the values sorted with zeros held as +0, then the samples and their pair averages by the core
+    // CoreCLR runs too (MathBlockPseudomedian). values and the merge sort's buffer are the two halves of the scratch.
     [CudaDevice]
-    private static int mathblocks_statistics_pair_averages(
+    private static float mathblocks_statistics_pseudomedian(
         [CudaReadOnly] float* values,
         int count,
-        float* averages)
+        float* scratch)
     {
-        int average_count = 0;
-        for (int left = 0; left < count; left++)
-            for (int right = left; right < count; right++)
-                averages[average_count++] = (values[left] + values[right]) / 2.0f;
-        return average_count;
+        for (int index = 0; index < count; index++)
+            scratch[index] = values[index] + 0.0f;
+        float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
+        int sample_count = Supprocom.MathBlocks.MathBlockPseudomedian.Count(count);
+        float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
+        for (int index = 0; index < sample_count; index++)
+            samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
+        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count);
     }
 
     // Writes the pair slopes of the Theil-Sen estimator for left < right with distinct x in row order and
@@ -957,18 +960,7 @@ internal static unsafe class StatisticsModule
                         output->valid = 0;
                         break;
                     }
-                    int count = mathblocks_statistics_pair_averages(a, first->count, scratch);
-                    if ((count & 1) != 0)
-                    {
-                        output->scalar_value = mathblocks_statistics_median(scratch, count);
-                        break;
-                    }
-                    // The mean of the two middle averages rounded once, as MathBlockPseudomedian.Middle.
-                    float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
-                    float lower = sorted[count / 2 - 1];
-                    float upper = sorted[count / 2];
-                    float sum = lower + upper;
-                    output->scalar_value = float.IsFinite(sum) ? sum * 0.5f : lower * 0.5f + upper * 0.5f;
+                    output->scalar_value = mathblocks_statistics_pseudomedian(a, first->count, scratch);
                     break;
                 }
                 case 19:
