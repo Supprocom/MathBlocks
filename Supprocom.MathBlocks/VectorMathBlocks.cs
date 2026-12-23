@@ -30,7 +30,7 @@ public static partial class MathBlockVectorMath
         Func<float, float, float> function,
         BlockZip block)
     {
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         if (left is MathBlockVector leftVector && right is MathBlockVector rightVector)
         {
             var result = new float[leftVector.Count];
@@ -64,7 +64,7 @@ public static partial class MathBlockVectorMath
         IReadOnlyList<float> right,
         Func<float, float, bool> function)
     {
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var result = new bool[left.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = function(left[index], right[index]);
@@ -120,13 +120,10 @@ internal static partial class VectorMathBlocks
         string identifier,
         Func<IReadOnlyList<float>, IReadOnlyList<float>, float[]> function,
         float[] expected,
-        MathBlockTypeResolver resolver,
-        bool paired = true) => MathBlockOperationFactory.Create(
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 2, resolver,
         inputs =>
         {
-            if (paired && inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inputs must have the same length.");
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
             return MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit, true);
         },
@@ -205,9 +202,7 @@ internal static partial class VectorMathBlocks
         Func<IReadOnlyList<float>, IReadOnlyList<float>, bool[]> function,
         bool[] expected) => MathBlockOperationFactory.Create(
         identifier, 2, VectorComparisonType,
-        inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count
-            ? MathBlockValue.BooleanVector(function(inputs[0].AsVector(), inputs[1].AsVector()), true)
-            : MathBlockOperationFactory.Invalid(VectorComparisonType, inputs, "The inputs must have the same length."),
+        inputs => MathBlockValue.BooleanVector(function(inputs[0].AsVector(), inputs[1].AsVector()), true),
         [sampleVector, secondVector], MathBlockValue.BooleanVector(expected), performanceIterations: 64);
 
     private static MathBlockOperation CreateBooleanVectorBinary(

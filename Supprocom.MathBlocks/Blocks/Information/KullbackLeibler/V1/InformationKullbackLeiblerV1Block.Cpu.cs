@@ -7,6 +7,7 @@ public static partial class MathBlockProbability
     {
         ArgumentNullException.ThrowIfNull(probabilities);
         ArgumentNullException.ThrowIfNull(reference);
+        MathBlockGuard.RequireCount(reference.Count, probabilities.Count, nameof(reference));
         var result = 0f;
         for (var index = 0; index < probabilities.Count; index++)
             if (probabilities[index] > 0f)

@@ -110,8 +110,20 @@ public sealed class MathBlockShapeMismatchTests
             () => MathBlockTransport.SinkhornCoupling(square, three, [0.5f, 0.5f], 1f, 1),
             () => MathBlockTransport.SinkhornCoupling(square, [0.5f, 0.5f], three, 1f, 1),
             () => MathBlockVectorMath.Add(three, [1f]),
+            () => MathBlockVectorMath.Subtract([1f], three),
+            () => MathBlockVectorMath.Multiply([1f], three),
+            () => MathBlockVectorMath.Divide([1f], three),
+            () => MathBlockVectorMath.Equal([1f], three),
+            () => MathBlockVectorMath.LessThan([1f], three),
+            () => MathBlockVectorMath.GreaterThan([1f], three),
+            () => MathBlockVectorMath.Dot([1f], three),
+            () => MathBlockVectorMath.Select([true], three, [1f]),
+            () => MathBlockVectorMath.Select([true], [1f], three),
+            () => MathBlockStructure.StackRows([1f], three),
+            () => MathBlockStructure.ComplexVector([1f], three),
             () => MathBlockStatistics.PearsonCorrelation([1f], three),
             () => MathBlockStatistics.SpearmanCorrelation([1f], three),
+            () => MathBlockStatistics.KendallTauB([1f], three),
             () => MathBlockStatistics.DistanceCorrelation([1f], three),
             () => MathBlockStatistics.PopulationCovariance([1f], three),
             () => MathBlockStatistics.SampleCovariance([1f], three),
@@ -119,11 +131,24 @@ public sealed class MathBlockShapeMismatchTests
             () => MathBlockStatistics.LinearIntercept([1f], three),
             () => MathBlockStatistics.LinearRSquared([1f], three),
             () => MathBlockStatistics.TheilSenSlope([1f], three),
+            () => MathBlockStatistics.WeightedMean([1f], three),
             () => MathBlockStatistics.WeightedPopulationVariance([1f], three),
+            () => MathBlockProbability.BhattacharyyaCoefficient([1f], three),
+            () => MathBlockProbability.CrossEntropy([1f], three),
+            () => MathBlockProbability.HellingerDistance([1f], three),
+            () => MathBlockProbability.JensenShannonDivergence([1f], three),
+            () => MathBlockProbability.KullbackLeiblerDivergence([1f], three),
+            () => MathBlockProbability.TotalVariationDistance([1f], three),
+            () => MathBlockAdvanced.FisherRaoDistance([1f], three),
+            () => MathBlockAdvanced.HilbertProjectiveDistance([1f], three),
+            () => MathBlockAdvanced.Majorizes([1f], three),
             () => MathBlockAdvanced.ChoquetIntegral([1f], three),
             () => MathBlockAdvanced.McShaneExtension([1f], three, [1f], 1f),
             () => MathBlockAdvanced.WhitneyExtension([1f], three, [1f], 1f),
+            () => MathBlockAdvanced.PickMatrix([default], [default, default]),
+            () => MathBlockAdvanced.ProductLimitSurvival([1f], three),
             () => MathBlockTransport.OrderedEarthMoverDistance([1f], three),
+            () => MathBlockTransport.UniformWasserstein([1f], three, 1f),
             () => MathBlockTransport.WeightedWasserstein1([1f], three, [1f], [1f]),
             () => MathBlockTransport.WeightedWasserstein1([1f], [1f], [1f], three),
             () => MathBlockGraphMath.HodgeResidualNorm(new MathBlockGraph(2, []), three),
@@ -132,20 +157,6 @@ public sealed class MathBlockShapeMismatchTests
 
         foreach (var call in calls)
             _ = Assert.ThrowsAny<ArgumentException>(call);
-    }
-
-    /// <summary>Verifies that the extra values of a longer second argument are ignored.</summary>
-    [Fact]
-    public void TheExtraValuesOfALongerSecondArgumentAreIgnored()
-    {
-        float[] three = [1f, 2f, 3f];
-
-        Assert.Equal(new[] { 2f }, MathBlockVectorMath.Add([1f], three));
-        Assert.Equal(new[] { true }, MathBlockVectorMath.Equal([1f], three));
-        Assert.Equal(new[] { 1f }, MathBlockVectorMath.Select([true], three, [1f]));
-        Assert.Equal(1f, MathBlockVectorMath.Dot([1f], three));
-        Assert.Equal(0f, MathBlockProbability.TotalVariationDistance([1f], three));
-        Assert.Equal(1f, MathBlockProbability.BhattacharyyaCoefficient([1f], three));
     }
 
     private static MathBlockValue Matrix(int rows, int columns) =>

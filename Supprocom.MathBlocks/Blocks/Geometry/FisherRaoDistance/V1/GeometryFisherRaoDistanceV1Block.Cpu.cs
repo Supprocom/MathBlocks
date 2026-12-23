@@ -8,7 +8,7 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var affinity = 0f;
         for (var index = 0; index < left.Count; index++)
             affinity += MathBlockScalar.SquareRoot(left[index] * right[index]);

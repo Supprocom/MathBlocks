@@ -8,7 +8,6 @@ internal static partial class AdvancedMathBlocks
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
         internal static MathBlockOperation Create() => CreatePickMatrix();
         private static MathBlockOperation CreatePickMatrix() => MathBlockOperationFactory.Create("complex-matrix.pick", 2, PickMatrixType, inputs => inputs[0].AsComplexVector().Count > 0 &&
-                     inputs[0].AsComplexVector().Count == inputs[1].AsComplexVector().Count &&
                      MathBlockCollectionPrimitives.All(
                          inputs[0].AsComplexVector(),
                          value => MathBlockComplex.Magnitude(value) < 1f) &&

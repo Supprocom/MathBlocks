@@ -253,7 +253,7 @@ internal static partial class AdvancedMathBlocks
         Supprocom.MathBlocks.MathBlockVector right,
         bool distribution)
     {
-        if (left.Count == 0 || left.Count != right.Count)
+        if (left.Count == 0)
             return false;
         if (distribution)
             return IsDistribution(left) && IsDistribution(right);

@@ -7,7 +7,7 @@ public static partial class MathBlockProbability
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var sum = 0f;
         for (var index = 0; index < left.Count; index++)
         {

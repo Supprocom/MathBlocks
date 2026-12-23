@@ -69,8 +69,6 @@ internal static partial class StatisticalMathBlocks
         identifier, 2, resolver,
         inputs =>
         {
-            if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockOperationFactory.Invalid(resolver, inputs, "The inputs must have the same length.");
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
             return MathBlockValue.Scalar(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit);
         },
@@ -85,8 +83,6 @@ internal static partial class StatisticalMathBlocks
         inputs =>
         {
             var type = outputResolver([inputs[0].Type]);
-            if (inputs[0].AsVector().Count != inputs[1].AsVector().Count)
-                return MathBlockValue.Invalid(MathBlockType.Scalar(type.Unit), "The inputs must have the same length.");
             return MathBlockValue.Scalar(function(inputs[0].AsVector(), inputs[1].AsVector()), type.Unit);
         },
         [MathBlockValue.Vector([2f, 4f]), MathBlockValue.Vector([1f, 1f])],
