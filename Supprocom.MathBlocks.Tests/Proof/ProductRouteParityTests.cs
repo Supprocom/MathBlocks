@@ -43,7 +43,7 @@ public sealed class ProductRouteParityTests
     {
         var supported = MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity).ToHashSet(StringComparer.Ordinal);
         var missing = ProductRouteBlocks.All.Where(identity => !supported.Contains(identity)).ToArray();
-        Assert.True(missing.Length == 0, "Not in SupportedBlockIdentities: " + string.Join(", ", missing));
+        Assert.True(missing.Length == 0, "Not in MathBlockCudaDeviceModule.Operations: " + string.Join(", ", missing));
     }
 
     /// <summary>Verifies the vector arithmetic blocks, those with a domain among them, at the row counts that span several device blocks.</summary>
