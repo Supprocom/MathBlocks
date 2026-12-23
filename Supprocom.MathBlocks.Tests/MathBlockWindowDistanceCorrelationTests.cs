@@ -82,27 +82,48 @@ public sealed class MathBlockWindowDistanceCorrelationTests
         y[90] = float.PositiveInfinity;
         x[140] = float.NegativeInfinity;
         var bits = (int)bitsOf.Invoke(null, [width])!;
-        var slid = new long[8 + (4 * width)];
-        var alone = new long[8 + (4 * width)];
+        var slid = new long[8];
+        var alone = new long[8];
+        var slidSums = new uint[2 * width];
+        var aloneSums = new uint[2 * width];
         var compared = 0;
         fixed (float* px = x, py = y)
         fixed (long* state = slid, fresh = alone)
+        fixed (uint* stateSums = slidSums, freshSums = aloneSums)
         {
             for (var end = width - 1; end < count; end++)
             {
                 var value = 0f;
-                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(&value, typeof(float*))])!;
+                var computed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(state, typeof(long*)), Pointer.Box(stateSums, typeof(uint*)), Pointer.Box(&value, typeof(float*))])!;
                 if (Enumerable.Range(end - width + 1, width).Any(index => !float.IsFinite(x[index]) || !float.IsFinite(y[index])))
                     continue;
                 alone[0] = 0L;
                 var rebuilt = 0f;
-                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(&rebuilt, typeof(float*))])!;
+                var rebuiltComputed = (bool)row.Invoke(null, [Pointer.Box(px, typeof(float*)), Pointer.Box(py, typeof(float*)), end, width, bits, Pointer.Box(fresh, typeof(long*)), Pointer.Box(freshSums, typeof(uint*)), Pointer.Box(&rebuilt, typeof(float*))])!;
                 Assert.Equal(rebuiltComputed, computed);
                 Assert.Equal(BitConverter.SingleToInt32Bits(rebuilt), BitConverter.SingleToInt32Bits(value));
                 compared++;
             }
         }
         Assert.True(compared > 100);
+    }
+
+    /// <summary>
+    /// Checks, planning only, the widest window of a block of 128 threads and the first that does not fit: the scratch is
+    /// 2w values per thread, as before this form slid its sums, so the limit is the one of earlier versions.
+    /// </summary>
+    [Fact]
+    public void ThePlanTakesTheWidestWindowAndRefusesTheNext()
+    {
+        const int widest = 2_097_151;
+        var series = MathBlockValue.Vector(new float[widest + 1]);
+        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
+
+        var plan = contract.PlanCUDA(FormInputs([series, series], widest, MathBlockValue.Scalar(0f)));
+        Assert.Equal(widest * 2 * sizeof(float) * 128, plan.ScratchBytes);
+        var refusal = Assert.ThrowsAny<Exception>(
+            () => contract.PlanCUDA(FormInputs([series, series], widest + 1, MathBlockValue.Scalar(0f))));
+        Assert.Contains("scratch", refusal.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     // Normal dependent and independent, random walks, tied, mixed magnitudes, subnormal, extreme, a large level with a

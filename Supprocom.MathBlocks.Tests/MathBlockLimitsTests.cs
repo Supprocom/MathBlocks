@@ -122,10 +122,9 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(6, byValue.Count);
+        Assert.Equal(5, byValue.Count);
         Assert.Equal(6, byValue[4_194_303]);
-        Assert.Equal(8, byValue[2_097_151]);
-        Assert.Equal(2, byValue[524_285]);
+        Assert.Equal(10, byValue[2_097_151]);
         Assert.Equal(2, byValue[2_048]);
         Assert.Equal(2, byValue[2_047]);
         Assert.Equal(98, byValue[int.MaxValue]);
@@ -134,8 +133,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
         Assert.Equal(2_048, Width(widths, "window.statistics.theil-sen-slope@1"));
         Assert.Equal(2_047, Width(widths, "window.statistics.pseudomedian@1"));
-        Assert.Equal(524_285, Width(widths, "window.statistics.distance-correlation@1"));
-        Assert.Equal(524_285, Width(widths, "window-valid.statistics.distance-correlation@1"));
+        Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
+        Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
     }
 
@@ -158,10 +157,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         for (var index = 0; index < 46; index++)
         {
             var perRow = (long)scratch.Invoke(null, [59 + index, 1L])!;
-            // Distance correlation: 11 w + 16 floats, one more at an odd width.
-            var expected = string.Equals(MathBlockWindowMaskedTestSupport.Sources[index], "statistics.distance-correlation", StringComparison.Ordinal)
-                ? 381_298L
-                : limitValues / perRow;
+            var expected = limitValues / perRow;
             Assert.Equal(expected, Width(widths, $"window-masked.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
             Assert.Equal(expected, Width(widths, $"window-masked-valid.{MathBlockWindowMaskedTestSupport.Sources[index]}@1"));
         }
@@ -176,8 +172,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var narrow = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 64 });
         const string form = "window.statistics.distance-correlation@1";
 
-        Assert.Equal(262_141, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
-        Assert.Equal(1_048_573, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(1_048_575, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
+        Assert.Equal(4_194_303, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
         var derived = wide.Single(limit => Is(limit, "cuda.window.maximum-width", form));
         Assert.Equal(MathBlockLimitKind.Derived, derived.Kind);
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);

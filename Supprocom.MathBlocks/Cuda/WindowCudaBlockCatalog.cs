@@ -240,8 +240,7 @@ internal static class WindowCudaBlockCatalog
     private static long GatheredScratchDoubles(int source, long width) => source switch
     {
         GeometricMean or Median or Quantile => width,
-        DistanceCorrelation => 2 * MathBlockDistanceWindow.MemoryLength(width),
-        InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
+        DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
         TheilSenSlope => width * (width - 1),
         Pseudomedian => width * (width + 1),
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
@@ -264,8 +263,7 @@ internal static class WindowCudaBlockCatalog
         var source = MaskedSources[maskedIndex];
         var floatSeries = source == LongestTrueRun ? 0 : SeriesCount(source);
         var intSlots = source == LongestTrueRun ? 2 : 1;
-        // A distance-correlation slice holds longs, so it stays even.
-        return GatheredScratchDoubles(source, width) + ((floatSeries + intSlots) * width) + (source == DistanceCorrelation ? width & 1 : 0);
+        return GatheredScratchDoubles(source, width) + ((floatSeries + intSlots) * width);
     }
 
     private static int[] CreateMaskedSourceNumbers()

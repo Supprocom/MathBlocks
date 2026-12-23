@@ -225,7 +225,6 @@ internal static unsafe class WindowModule
             case 48:
                 return count;
             case 2:
-                return 2 * Supprocom.MathBlocks.MathBlockDistanceWindow.MemoryLength(count);
             case 3:
             case 4:
             case 8:
@@ -259,11 +258,11 @@ internal static unsafe class WindowModule
     {
         if (count <= 0)
             return false;
-        long* memory = (long*)scratch;
-        Supprocom.MathBlocks.MathBlockDistanceWindow.Start(memory);
+        long* totals = stackalloc long[8];
+        totals[0] = 0L;
         return Supprocom.MathBlocks.MathBlockDistanceWindow.Row(
             (float*)left_values, (float*)right_values, count - 1, count,
-            Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(count), memory, value);
+            Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(count), totals, (uint*)scratch, value);
     }
 
     // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them.
@@ -278,16 +277,17 @@ internal static unsafe class WindowModule
         bool sibling,
         float* result,
         CudaInt32* boolean_result,
-        long* memory)
+        uint* sums)
     {
         int bits = Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(width);
-        Supprocom.MathBlocks.MathBlockDistanceWindow.Start(memory);
+        long* totals = stackalloc long[8];
+        totals[0] = 0L;
         for (int end = first_row; end < last_row; end++)
         {
             bool row_valid = false;
             float value = 0.0f;
             if (end >= width - 1)
-                row_valid = Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, memory, &value);
+                row_valid = Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, sums, &value);
             if (sibling)
                 boolean_result[end] = row_valid;
             else
@@ -1630,8 +1630,7 @@ internal static unsafe class WindowModule
         int source = mathblocks_window_masked_source(index);
         long float_series = source == 25 ? 0 : mathblocks_window_series_count(source);
         long int_slots = source == 25 ? 2 : 1;
-        // A distance-correlation slice holds longs, so it stays even.
-        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width) + (source == 2 ? width & 1 : 0);
+        return mathblocks_window_scratch_count(source, width) + ((float_series + int_slots) * width);
     }
 
     // One masked form or sibling. The inputs are the source's series, the presence, the source's parameters, the width W, the
@@ -1821,7 +1820,7 @@ internal static unsafe class WindowModule
                 return;
             long stop = count - begin < share ? count : begin + share;
             mathblocks_window_distance_rows(
-                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (long*)scratch);
+                a, b, width, (int)begin, (int)stop, fill, sibling, result, boolean_result, (uint*)scratch);
             mathblocks_window_clear_owned(a, (int)begin, (int)stop, output);
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
