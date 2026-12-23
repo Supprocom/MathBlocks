@@ -24,8 +24,7 @@ public sealed class MathBlockWindowExpensiveKernelTests
 
     private static readonly string[] SingleSeriesSources =
     [
-        "vector.rank",
-        "statistics.pseudomedian"
+        "vector.rank"
     ];
 
     private static readonly string[] PairSeriesSources =

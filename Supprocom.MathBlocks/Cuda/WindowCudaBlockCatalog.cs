@@ -237,7 +237,7 @@ internal static class WindowCudaBlockCatalog
         GeometricMean or Median or Quantile => width,
         DistanceCorrelation or InterquartileRange or KendallTauB or MedianAbsoluteDeviation or SpearmanCorrelation => width * 2,
         TheilSenSlope => width * (width - 1),
-        Pseudomedian => width * (width + 1),
+        Pseudomedian => width,
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
         AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
             => 2 * ExactAccumulatorScratch,
@@ -324,7 +324,7 @@ internal static class WindowCudaBlockCatalog
             return 1;
         if (IsOrderStatistic(source))
             return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
-        if (source < AccurateSum)
+        if (source is not (Pseudomedian or >= AccurateSum))
             return 1;
         if (width is not { } planned)
             return 256;
@@ -333,9 +333,9 @@ internal static class WindowCudaBlockCatalog
         return planned * 2 < 32 ? 32 : planned * 2;
     }
 
-    // Theil-Sen and the pseudomedian need w^2 scratch per thread, so their plan needs the width itself rather
+    // Theil-Sen needs w^2 scratch per thread, so its plan needs the width itself rather
     // than the series length as a bound.
-    internal static bool RequiresPlanTimeWidth(int source) => source is Pseudomedian or TheilSenSlope;
+    internal static bool RequiresPlanTimeWidth(int source) => source is TheilSenSlope;
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {
