@@ -26,7 +26,7 @@ internal static unsafe class MathBlockWindowAccurate
             or MathBlockWindowAccurateStatistic.SampleStandardDeviation;
         var deviation = statistic is MathBlockWindowAccurateStatistic.PopulationStandardDeviation
             or MathBlockWindowAccurateStatistic.SampleStandardDeviation;
-        var divisor = sample ? width - 1f : width;
+        var divisor = sample ? width - 1 : width;
         var scratch = new float[MathBlockWindowAccurateSegment.ScratchValues(kind, width)];
         var rows = new float[width];
         fixed (float* series = x)
@@ -35,17 +35,13 @@ internal static unsafe class MathBlockWindowAccurate
         {
             for (var segment = 0; (long)segment * width < count; segment++)
             {
-                MathBlockWindowAccurateSegment.Run(series, count, width, segment, kind, held, 1, segmentRows);
+                MathBlockWindowAccurateSegment.Run(series, count, width, segment, kind, divisor, held, 1, segmentRows);
                 var begin = segment * width;
                 for (var index = 0; index < width && index < count - begin; index++)
                 {
                     var result = rows[index];
-                    if (kind == MathBlockWindowAccurateSegment.Moment)
-                    {
-                        result /= divisor;
-                        if (deviation)
-                            result = Math.Sqrt(result);
-                    }
+                    if (deviation)
+                        result = Math.Sqrt(result);
 
                     MathBlockRowStore.Store(values, valid, begin + index, fill, result, float.IsFinite(result));
                 }

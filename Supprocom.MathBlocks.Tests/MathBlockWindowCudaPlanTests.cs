@@ -170,15 +170,15 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the window-accurate plans give each thread the held suffix states of one segment, 2 ceil(sqrt(n))
-    /// states of 2 floats for the sum and mean and of 5 for the variances and deviations (n the series length, so any
+    /// states of 11 words for the sum and mean and of 7 floats for the variances and deviations (n the series length, so any
     /// width fits), with one thread per segment of w rows, blocks of 128 threads and the 256 MiB scratch budget.
     /// </summary>
     [Theory]
-    [InlineData("sum", 302_893, 96, 25 * 128 * 2_204 * 4)]
-    [InlineData("mean", 302_893, 2, 237 * 128 * 2_204 * 4)]
-    [InlineData("population-variance", 302_893, 96, 25 * 128 * 5_510 * 4)]
-    [InlineData("sample-standard-deviation", 302_893, 17, 95 * 128 * 5_510 * 4)]
-    [InlineData("sample-variance", 6, 3, 128 * 30 * 4)]
+    [InlineData("sum", 302_893, 96, 25 * 128 * 12_122 * 4)]
+    [InlineData("mean", 302_893, 2, 43 * 128 * 12_122 * 4)]
+    [InlineData("population-variance", 302_893, 96, 25 * 128 * 7_714 * 4)]
+    [InlineData("sample-standard-deviation", 302_893, 17, 67 * 128 * 7_714 * 4)]
+    [InlineData("sample-variance", 6, 3, 128 * 42 * 4)]
     public void WindowAccurateCUDAPlanGivesEachThreadItsSuffixStates(
         string name,
         int count,

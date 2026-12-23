@@ -629,22 +629,18 @@ internal static unsafe class WindowModule
             : (source == 54
                 ? Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Mean
                 : Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Moment);
-        float divisor = sample ? width - 1.0f : width;
+        int divisor = sample ? width - 1 : width;
         for (long segment = thread; segment * width < count; segment += threads)
         {
             int begin = (int)(segment * width);
             int end = count - begin < width ? count : begin + width;
             Supprocom.MathBlocks.MathBlockWindowAccurateSegment.Run(
-                x, count, width, (int)segment, kind, scratch, stride, result + begin);
+                x, count, width, (int)segment, kind, divisor, scratch, stride, result + begin);
             for (int row = begin; row < end; row++)
             {
                 float value = result[row];
-                if (source >= 55)
-                {
-                    value = value / divisor;
-                    if (deviation)
-                        value = mathblocks_square_root(value);
-                }
+                if (deviation)
+                    value = mathblocks_square_root(value);
                 bool computed = float.IsFinite(value);
                 if (sibling)
                     boolean_result[row] = computed;

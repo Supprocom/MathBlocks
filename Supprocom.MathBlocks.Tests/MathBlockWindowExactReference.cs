@@ -56,9 +56,6 @@ internal sealed class MathBlockWindowExactReference
     // Row t's window is rows t - width + 1 .. t.
     public float Sum(int row, int width) => ToDouble(WindowSum(sum, row, width), BigInteger.One, Scale);
 
-    // Sum over the window of |x_i|.
-    public float WindowAbsoluteSum(int row, int width) => ToDouble(WindowSum(absoluteSum, row, width), BigInteger.One, Scale);
-
     // Sum over i <= row of |x_i|.
     public float AbsoluteHistory(int row) => ToDouble(absoluteSum[row + 1], BigInteger.One, Scale);
 

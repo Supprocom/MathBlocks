@@ -10,8 +10,8 @@ namespace Supprocom.MathBlocks;
 /// <para>The supported forms are <c>window.vector.minimum@1</c>, <c>window.vector.maximum@1</c>,
 /// <c>window.vector.arg-minimum@1</c>, <c>window.vector.arg-maximum@1</c>, <c>window.vector.median@1</c> and
 /// <c>window.vector.quantile@1</c>, which give the bits of their source on each window, and the six
-/// <c>window-accurate.*</c> forms: <c>window-accurate.sum@1</c> and <c>window-accurate.mean@1</c>, the window sum
-/// and mean from a pair of singles within the stated bound, and <c>window-accurate.population-variance@1</c>,
+/// <c>window-accurate.*</c> forms: <c>window-accurate.sum@1</c> and <c>window-accurate.mean@1</c>, the exact window
+/// sum and mean correctly rounded, and <c>window-accurate.population-variance@1</c>,
 /// <c>window-accurate.sample-variance@1</c>, <c>window-accurate.population-standard-deviation@1</c> and
 /// <c>window-accurate.sample-standard-deviation@1</c>, within the stated bound of the exact window variance and
 /// deviation.</para>

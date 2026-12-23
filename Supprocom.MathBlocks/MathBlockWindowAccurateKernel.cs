@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of one window-accurate.* form and its sibling. The segment sums depend on the width, so there is no
+// The kernel of one window-accurate.* form and its sibling. The segment states depend on the width, so there is no
 // width-independent preparation: each width runs its own pass.
 internal sealed class MathBlockWindowAccurateKernel(MathBlockWindowAccurateStatistic statistic) : MathBlockWindowKernel
 {

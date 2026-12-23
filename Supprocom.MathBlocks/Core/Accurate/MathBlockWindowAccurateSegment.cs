@@ -1,45 +1,54 @@
 namespace Supprocom.MathBlocks;
 
-// The window-accurate.* forms, one source for CoreCLR and the device: window sums, means and second moments in pairs of
-// singles (a high and a low part). Plain static methods over pointers, with no FMA.
+// The window-accurate.* forms, one source for CoreCLR and the device: exact window sums for the sum and the mean, and
+// second moments in groups of singles. Plain static methods over pointers, with no FMA.
 //
 // The rows are taken in segments of w rows from row 0. The window that ends at row kw + i (0 <= i < w) is the suffix of
 // segment k - 1 from its offset i + 1 and the prefix of segment k up to offset i. Both only add; nothing is ever
 // subtracted out again. So a row reads its own window's values and no others (an infinity or NaN outside the window can't
-// reach it), and nothing drifts. Its last bits depend on the window's values and on its end row modulo w, which fixes
-// the order of the additions; rows removed after the end change no bit.
+// reach it), and nothing drifts.
 //
 // The suffixes are built backwards, and only about 2 sqrt(w) of them are held: with c = ceil(sqrt(w)), one at every c-th
 // offset from a first pass, and the c of the current run, rebuilt from the next held one by the same additions in the
-// same order. A row costs about four pair additions at any width.
+// same order. A row costs about four additions of a state at any width.
 //
-// Second moment: the values are taken as differences from x[kw], a value of every window that ends in segment k, exact
-// as pairs. So kappa_d = 1 + (mean - x[kw])^2 / v_population is at most w (Samuelson), whatever the data's level.
-// The differences are scaled by 2^-4, so that a square of one doesn't overflow while S2 = sum x^2 is finite.
+// Sum and mean: the sum is a whole number of ten 32-bit parts in two's complement, in units of 2^-149. Every finite
+// single is a multiple of that unit below 2^128 (277 bits), and 2^31 of them with a sign fit in 320 bits, so every
+// partial sum is exact and none overflows. The sum is that number, and the mean that number divided by w by long
+// division, rounded once to the nearest single, ties to even: correctly rounded, the same bits whatever the row number.
+// A sum beyond the singles is infinite. A window that holds an infinity or NaN gives NaN.
 //
-// Guarantees (u = 2^-24; S the exact window sum, A the exact sum of the window's absolute values; v the exact window
-// variance, population or sample):
-// - sum: |sum^ - S| <= u |S| + 2 w u^2 A to first order: within 1 unit in the last place unless A / |S| exceeds about
-//   2^23 / w.
-// - mean: the same bound for S / w, with A / w.
-// - variance: a window whose values all compare equal gives +0 exactly; otherwise |v^ - v| <= 2u v + 8 w (w + 3) u^2 v.
-//   The first term is the two final roundings. The second bounds the pair steps, about (8 w + 24) u^2 S2_d, by
-//   S2_d = kappa_d M <= w M. It is below 2u v up to w = 1,000, and grows with w^2 (worst case, not typical).
-// - A sum, a mean or a variance whose partial sums overflow a single gives NaN, also when the result itself would fit.
+// Variance: a window whose values all compare equal gives +0 exactly. Otherwise the values are taken as differences
+// d = x - x[kw] from a value of every window that ends in segment k, exact as pairs, and scaled by 2^-4. D1 = sum d and
+// D2 = sum d^2 are held in three singles each, renormalized after every term. M = D2 - D1^2 / w is evaluated in pair
+// arithmetic, divided by w (population) or w - 1 (sample) as a pair and rounded once. The last bits can depend on the row
+// number modulo w, which fixes x[kw] and the order of the additions.
 //
-// Which variance rows are computed: S2, S1^2 and S1^2 / w are 0 (S1 exactly 0) or within [2^-101, the largest single],
-// S1^2 / w is at most 2^115, and M is at least 2^-101: roughly, windows of values between 4e-16 and 2e17 in magnitude.
-// S1 = w x[kw] + D1 and S2 = M + S1^2 / w are formed for this test.
+// Bound (u = 2^-24, v the exact window variance, kappa_d = 1 + (mean - x[kw])^2 / v_population, at most w by
+// Samuelson): |v^ - v| <= u v + 32 u^2 kappa_d v + 2^-139, for w <= 2^19. With S2 = sum d^2 = kappa_d M, in units of
+// u^2 S2: each square is held as p + (e + 2 h l) with d = h + l, p + e = h^2, which omits l^2 and rounds twice (6);
+// D2 rounded from three singles to a pair (1); D1^2 / w: D1 rounded to a pair and squared (2), the pair division by w
+// (4) and the pair product by D1 (8), times D1^2 / w <= S2; the pair subtraction (Joldes, Muller and Popescu, ACM TOMS
+// 44(2), 2017, Algorithm 6: 3, of M <= S2); the renormalized three-single sums add at most 12 w u^3 S2, below 1.
+// That is 25; the pair division of M adds 4 u^2 v, and the single rounding u v. 32 covers the products of these.
+// The 2^-139 is for the error terms that underflow. Since kappa_d <= w, the whole is at most 2 u v for w <= 2^19 and
+// v >= 2^-115.
+//
+// Which variance rows are computed: S2, S1^2 and S1^2 / w (S = the values themselves) are 0 (S1 exactly 0) or within
+// [2^-101, the largest single], S1^2 / w is at most 2^115, and M is at least 2^-101: roughly, windows of values between
+// 4e-16 and 2e17 in magnitude. S1 = w x[kw] + D1 and S2 = M + S1^2 / w are formed for this test. A row whose D2 overflows
+// is not computed either.
 internal static unsafe class MathBlockWindowAccurateSegment
 {
     internal const int Sum = 0;
     internal const int Mean = 1;
     internal const int Moment = 2;
 
-    // The floats of one held state: the sum's pair; for the moment, the pairs of D1 and D2 and whether a value differs
-    // from the anchor.
-    private const int SumFields = 2;
-    private const int MomentFields = 5;
+    // The 4-byte words of one held state: for the sum, the ten parts and the count of non-finite values; for the moment,
+    // the three singles of D1 and of D2 and whether a value differs from the anchor.
+    private const int Parts = 10;
+    private const int SumFields = 11;
+    private const int MomentFields = 7;
 
     // The differences from the anchor are held at 2^-4 of their size; a square and M at 2^-8.
     private const float Shrink = 0.0625f;
@@ -55,24 +64,105 @@ internal static unsafe class MathBlockWindowAccurateSegment
         return chunk;
     }
 
-    // The scratch floats of one call: c held suffixes and a run of c.
+    // The scratch words of one call: c held suffixes and a run of c.
     internal static long ScratchValues(int kind, int width) =>
         2L * Chunk(width) * (kind == Moment ? MomentFields : SumFields);
 
-    // The rows of segment k (segment * width < count): rows[i] is the value of row segment * width + i, or NaN when the
-    // row is not computed (before the first full window, or a moment outside the range). The scratch is taken with the
-    // given stride.
+    // The rows of segment k (segment * width < count): rows[i] is the value of row segment * width + i. It is NaN when
+    // the row is not computed and infinite when the sum or mean is beyond the singles. divisor is the variance's w or
+    // w - 1. The scratch is taken with the given stride.
     internal static void Run(
         float* x,
         int count,
         int width,
         int segment,
         int kind,
+        int divisor,
         float* scratch,
         int stride,
         float* rows)
     {
-        var fields = kind == Moment ? MomentFields : SumFields;
+        if (kind == Moment)
+            Moments(x, count, width, segment, divisor, scratch, stride, rows);
+        else
+            Sums(x, count, width, segment, kind == Mean ? width : 1, scratch, stride, rows);
+    }
+
+    private static void Sums(
+        float* x,
+        int count,
+        int width,
+        int segment,
+        int divisor,
+        float* scratch,
+        int stride,
+        float* rows)
+    {
+        var chunk = Chunk(width);
+        var begin = segment * width;
+        var length = count - begin < width ? count - begin : width;
+        var previous = begin - width;
+        var held = (uint*)scratch;
+        uint* state = stackalloc uint[SumFields];
+        uint* suffix = stackalloc uint[SumFields];
+        if (segment > 0)
+        {
+            ClearParts(state);
+            for (var offset = width - 1; offset > 0; offset--)
+            {
+                AddValue(state, x[previous + offset]);
+                if (offset % chunk == 0)
+                    StoreParts(held, stride, offset / chunk, state);
+            }
+        }
+
+        ClearParts(state);
+        for (var row = 0; row < length; row++)
+        {
+            AddValue(state, x[begin + row]);
+            var from = row + 1;
+            if (segment == 0 && from < width)
+            {
+                rows[row] = System.BitConverter.Int32BitsToSingle(0x7fc00000);
+                continue;
+            }
+
+            ClearParts(suffix);
+            if (from < width)
+            {
+                var first = from / chunk * chunk;
+                if (from == 1 || from == first)
+                {
+                    // The run of held offsets that starts here, from the next held suffix down.
+                    var top = width - first > chunk ? first + chunk : width;
+                    if (top < width)
+                        LoadParts(held, stride, top / chunk, suffix);
+                    var lowest = first < 1 ? 1 : first;
+                    for (var offset = top - 1; offset >= lowest; offset--)
+                    {
+                        AddValue(suffix, x[previous + offset]);
+                        StoreParts(held, stride, chunk + offset - first, suffix);
+                    }
+                }
+
+                LoadParts(held, stride, chunk + from - first, suffix);
+            }
+
+            AddParts(suffix, state);
+            rows[row] = suffix[Parts] == 0U ? Round(suffix, divisor) : System.BitConverter.Int32BitsToSingle(0x7fc00000);
+        }
+    }
+
+    private static void Moments(
+        float* x,
+        int count,
+        int width,
+        int segment,
+        int divisor,
+        float* scratch,
+        int stride,
+        float* rows)
+    {
         var chunk = Chunk(width);
         var begin = segment * width;
         var length = count - begin < width ? count - begin : width;
@@ -82,19 +172,19 @@ internal static unsafe class MathBlockWindowAccurateSegment
         float* suffix = stackalloc float[MomentFields];
         if (segment > 0)
         {
-            Clear(state, fields);
+            Clear(state);
             for (var offset = width - 1; offset > 0; offset--)
             {
-                Add(state, kind, x[previous + offset], anchor);
+                Add(state, x[previous + offset], anchor);
                 if (offset % chunk == 0)
-                    Store(scratch, stride, fields, offset / chunk, state);
+                    Store(scratch, stride, offset / chunk, state);
             }
         }
 
-        Clear(state, fields);
+        Clear(state);
         for (var row = 0; row < length; row++)
         {
-            Add(state, kind, x[begin + row], anchor);
+            Add(state, x[begin + row], anchor);
             var from = row + 1;
             if (segment == 0 && from < width)
             {
@@ -102,102 +192,244 @@ internal static unsafe class MathBlockWindowAccurateSegment
                 continue;
             }
 
-            Clear(suffix, fields);
+            Clear(suffix);
             if (from < width)
             {
                 var first = from / chunk * chunk;
                 if (from == 1 || from == first)
                 {
-                    // The run of held offsets that starts here, from the next held suffix down.
                     var top = width - first > chunk ? first + chunk : width;
                     if (top < width)
-                        Load(scratch, stride, fields, top / chunk, suffix);
+                        Load(scratch, stride, top / chunk, suffix);
                     var lowest = first < 1 ? 1 : first;
                     for (var offset = top - 1; offset >= lowest; offset--)
                     {
-                        Add(suffix, kind, x[previous + offset], anchor);
-                        Store(scratch, stride, fields, chunk + offset - first, suffix);
+                        Add(suffix, x[previous + offset], anchor);
+                        Store(scratch, stride, chunk + offset - first, suffix);
                     }
                 }
 
-                Load(scratch, stride, fields, chunk + from - first, suffix);
+                Load(scratch, stride, chunk + from - first, suffix);
             }
 
-            rows[row] = Read(suffix, state, kind, width, anchor);
+            rows[row] = Read(suffix, state, width, divisor, anchor);
         }
     }
 
-    private static void Clear(float* state, int fields)
+    private static void ClearParts(uint* state)
     {
-        for (var field = 0; field < fields; field++)
+        for (var field = 0; field < SumFields; field++)
+            state[field] = 0U;
+    }
+
+    private static void StoreParts(uint* held, int stride, int entry, uint* state)
+    {
+        for (var field = 0; field < SumFields; field++)
+            held[((long)entry * SumFields + field) * stride] = state[field];
+    }
+
+    private static void LoadParts(uint* held, int stride, int entry, uint* state)
+    {
+        for (var field = 0; field < SumFields; field++)
+            state[field] = held[((long)entry * SumFields + field) * stride];
+    }
+
+    // Adds a single exactly: its 24 bits, shifted, lie in two parts; the carry, or for a negative value the borrow of
+    // the two's complement, runs through all parts. No early exit, so all device threads stay in step.
+    private static void AddValue(uint* state, float value)
+    {
+        var bits = System.BitConverter.SingleToInt32Bits(value);
+        var biased = (bits >> 23) & 255;
+        var significand = (uint)(bits & 8388607);
+        if (biased != 0)
+            significand |= 8388608U;
+        if (biased == 255)
+        {
+            significand = 0U;
+            state[Parts] += 1U;
+        }
+
+        var shift = biased == 0 ? 0 : biased - 1;
+        var part = shift >> 5;
+        var wide = (ulong)significand << (shift & 31);
+        var low = (uint)wide;
+        var high = (uint)(wide >> 32);
+        var negative = bits < 0;
+        var carry = negative ? 1UL : 0UL;
+        for (var index = 0; index < Parts; index++)
+        {
+            var term = index == part ? low : (index == part + 1 ? high : 0U);
+            if (negative)
+                term = ~term;
+            var sum = (ulong)state[index] + term + carry;
+            state[index] = (uint)sum;
+            carry = sum >> 32;
+        }
+    }
+
+    private static void AddParts(uint* state, uint* other)
+    {
+        var carry = 0UL;
+        for (var index = 0; index < Parts; index++)
+        {
+            var sum = (ulong)state[index] + other[index] + carry;
+            state[index] = (uint)sum;
+            carry = sum >> 32;
+        }
+
+        state[Parts] += other[Parts];
+    }
+
+    // The exact number divided by divisor, rounded to the nearest single, ties to even. The long division takes the
+    // leading three parts, at least 65 bits; the remainder and the parts below are the sticky bit.
+    private static float Round(uint* state, int divisor)
+    {
+        uint* magnitude = stackalloc uint[Parts];
+        var negative = (state[Parts - 1] >> 31) != 0U;
+        var carry = negative ? 1UL : 0UL;
+        var leading = 0;
+        for (var index = 0; index < Parts; index++)
+        {
+            var sum = (ulong)(negative ? ~state[index] : state[index]) + carry;
+            magnitude[index] = (uint)sum;
+            carry = sum >> 32;
+            if (magnitude[index] != 0U)
+                leading = index;
+        }
+
+        var start = leading > 2 ? leading - 2 : 0;
+        uint* quotient = stackalloc uint[3];
+        var remainder = 0UL;
+        var top = -1;
+        for (var index = 2; index >= 0; index--)
+        {
+            var current = (remainder << 32) | magnitude[start + index];
+            quotient[index] = (uint)(current / (ulong)divisor);
+            remainder = current % (ulong)divisor;
+            if (quotient[index] != 0U && top < 0)
+                top = index;
+        }
+
+        var sticky = remainder != 0UL;
+        for (var index = 0; index < start; index++)
+            sticky = sticky || magnitude[index] != 0U;
+        var most = -1;
+        if (top >= 0)
+        {
+            var word = quotient[top];
+            most = 32 * top;
+            for (var step = 16; step > 0; step >>= 1)
+            {
+                if ((word >> step) != 0U)
+                {
+                    word >>= step;
+                    most += step;
+                }
+            }
+        }
+
+        uint result;
+        if (most < 24)
+        {
+            // Below 2^24 units every whole number of units is a single, and its bits are that number.
+            result = quotient[0];
+            var twice = remainder << 1;
+            if (twice > (ulong)divisor || (twice == (ulong)divisor && (result & 1U) != 0U))
+                result += 1U;
+        }
+        else
+        {
+            var position = most - 23;
+            var part = position >> 5;
+            var pair = (ulong)quotient[part];
+            if (part < 2)
+                pair |= (ulong)quotient[part + 1] << 32;
+            var significand = (uint)(pair >> (position & 31)) & 16777215U;
+            var half = position - 1;
+            var round = (quotient[half >> 5] >> (half & 31)) & 1U;
+            for (var index = 0; index < (half >> 5); index++)
+                sticky = sticky || quotient[index] != 0U;
+            sticky = sticky || (quotient[half >> 5] & ((1U << (half & 31)) - 1U)) != 0U;
+            if (round != 0U && (sticky || (significand & 1U) != 0U))
+                significand += 1U;
+            // The implicit bit of the significand raises the exponent field by one, a rounding carry by one more.
+            result = ((uint)(most + 32 * start - 23) << 23) + significand;
+        }
+
+        if (result >= 2139095040U)
+            result = 2139095040U;
+        if (negative)
+            result |= 2147483648U;
+        return System.BitConverter.Int32BitsToSingle((int)result);
+    }
+
+    private static void Clear(float* state)
+    {
+        for (var field = 0; field < MomentFields; field++)
             state[field] = 0.0f;
     }
 
-    private static void Store(float* scratch, int stride, int fields, int entry, float* state)
+    private static void Store(float* scratch, int stride, int entry, float* state)
     {
-        for (var field = 0; field < fields; field++)
-            scratch[((long)entry * fields + field) * stride] = state[field];
+        for (var field = 0; field < MomentFields; field++)
+            scratch[((long)entry * MomentFields + field) * stride] = state[field];
     }
 
-    private static void Load(float* scratch, int stride, int fields, int entry, float* state)
+    private static void Load(float* scratch, int stride, int entry, float* state)
     {
-        for (var field = 0; field < fields; field++)
-            state[field] = scratch[((long)entry * fields + field) * stride];
+        for (var field = 0; field < MomentFields; field++)
+            state[field] = scratch[((long)entry * MomentFields + field) * stride];
     }
 
-    private static void Add(float* state, int kind, float value, float anchor)
+    private static void Add(float* state, float value, float anchor)
     {
-        if (kind != Moment)
-        {
-            AddTerm(state, value, 0.0f);
-            return;
-        }
-
         float high = 0.0f;
         float low = 0.0f;
         TwoSum(value * Shrink, -anchor * Shrink, &high, &low);
         float square = 0.0f;
         float error = 0.0f;
         TwoProduct(high, high, &square, &error);
-        AddTerm(state, high, low);
-        AddTerm(state + 2, square, error + (high + high) * low);
+        AddTerm(state, high);
+        AddTerm(state, low);
+        AddTerm(state + 3, square);
+        AddTerm(state + 3, error + (high + high) * low);
         if (value != anchor)
-            state[4] = 1.0f;
+            state[6] = 1.0f;
     }
 
-    // (h, l) + (high, low) for a small term pair: the high parts exactly, the low parts rounded, then renormalized.
-    private static void AddTerm(float* pair, float high, float low)
+    // Adds a single to a number held in three singles and renormalizes; only the lowest addition rounds.
+    private static void AddTerm(float* triple, float term)
     {
         float sum = 0.0f;
-        float error = 0.0f;
-        TwoSum(pair[0], high, &sum, &error);
-        TwoSum(sum, pair[1] + low + error, pair, pair + 1);
+        float first = 0.0f;
+        TwoSum(triple[0], term, &sum, &first);
+        float middle = 0.0f;
+        float second = 0.0f;
+        TwoSum(triple[1], first, &middle, &second);
+        var low = triple[2] + second;
+        float rest = 0.0f;
+        TwoSum(sum, middle, triple, &rest);
+        TwoSum(rest, low, triple + 1, triple + 2);
     }
 
-    // The value of the window made of the two states: the sum, the mean or the second moment M.
-    private static float Read(float* suffix, float* prefix, int kind, int width, float anchor)
+    // The variance of the window made of the two states.
+    private static float Read(float* suffix, float* prefix, int width, int divisor, float anchor)
     {
-        float high = 0.0f;
-        float low = 0.0f;
-        AddPairs(suffix[0], suffix[1], prefix[0], prefix[1], &high, &low);
-        if (kind == Sum)
-            return high;
-        if (kind == Mean)
+        var none = System.BitConverter.Int32BitsToSingle(0x7fc00000);
+        if (suffix[6] == 0.0f && prefix[6] == 0.0f)
+            return divisor == 0 ? none : 0.0f;
+        for (var term = 0; term < 3; term++)
         {
-            // Dekker's split overflows above about 2^115, so a huge sum is divided at 2^-32 of its size.
-            var huge = System.BitConverter.Int32BitsToSingle(227 << 23);
-            var scale = high > huge || high < -huge ? System.BitConverter.Int32BitsToSingle(95 << 23) : 1.0f;
-            float quotient = 0.0f;
-            float rest = 0.0f;
-            DivideByInteger(high * scale, low * scale, width, &quotient, &rest);
-            return quotient / scale;
+            AddTerm(suffix, prefix[term]);
+            AddTerm(suffix + 3, prefix[3 + term]);
         }
 
-        if (suffix[4] == 0.0f && prefix[4] == 0.0f)
-            return 0.0f;
+        float high = 0.0f;
+        float low = 0.0f;
+        TwoSum(suffix[0], suffix[1] + suffix[2], &high, &low);
         float secondHigh = 0.0f;
         float secondLow = 0.0f;
-        AddPairs(suffix[2], suffix[3], prefix[2], prefix[3], &secondHigh, &secondLow);
+        TwoSum(suffix[3], suffix[4] + suffix[5], &secondHigh, &secondLow);
         // D1^2 / w as (D1 / w) D1, which doesn't overflow while D2 is finite.
         float meanHigh = 0.0f;
         float meanLow = 0.0f;
@@ -225,12 +457,16 @@ internal static unsafe class MathBlockWindowAccurateSegment
         var second = moment + ratio;
         var smallest = System.BitConverter.Int32BitsToSingle(26 << 23);
         var largest = System.BitConverter.Int32BitsToSingle(0x7f7fffff);
-        if (!(moment >= smallest) ||
+        if (divisor == 0 ||
+            !(moment >= smallest) ||
             !(second >= smallest && second <= largest) ||
             !(square == 0.0f && totalHigh == 0.0f || square >= smallest && square <= largest) ||
             !(ratio == 0.0f || ratio >= smallest && ratio <= System.BitConverter.Int32BitsToSingle(242 << 23)))
-            return System.BitConverter.Int32BitsToSingle(0x7fc00000);
-        return moment;
+            return none;
+        float variance = 0.0f;
+        float rest = 0.0f;
+        DivideByInteger(moment, momentLow * GrowSquare, divisor, &variance, &rest);
+        return variance;
     }
 
     // Knuth's TwoSum: s = fl(a + b) and s + e = a + b exactly, for any finite a and b whose sum doesn't overflow.
@@ -275,13 +511,21 @@ internal static unsafe class MathBlockWindowAccurateSegment
     }
 
     // (h + l) / w for an integer w >= 1: the quotient's high part, then the exact remainder h - q w plus l, over w.
+    // Dekker's split overflows above about 2^115, so a huge h is divided at 2^-32 of its size.
     private static void DivideByInteger(float h, float l, int width, float* qh, float* ql)
     {
+        var huge = System.BitConverter.Int32BitsToSingle(227 << 23);
+        var scale = h > huge || h < -huge ? System.BitConverter.Int32BitsToSingle(95 << 23) : 1.0f;
         var divisor = (float)width;
-        var quotient = h / divisor;
+        var scaled = h * scale;
+        var quotient = scaled / divisor;
         float p = 0.0f;
         float e = 0.0f;
         TwoProduct(quotient, divisor, &p, &e);
-        TwoSum(quotient, ((h - p) - e + l) / divisor, qh, ql);
+        float high = 0.0f;
+        float low = 0.0f;
+        TwoSum(quotient, ((scaled - p) - e + l * scale) / divisor, &high, &low);
+        *qh = high / scale;
+        *ql = low / scale;
     }
 }

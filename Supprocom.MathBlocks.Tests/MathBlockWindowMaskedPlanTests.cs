@@ -187,9 +187,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         4 => 12,
         30 => 4,
         22 => width * (width - 1),
-        // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 2 floats, or of 5.
-        53 or 54 => 4 * (long)Math.Ceiling(Math.Sqrt(width)),
-        55 or 56 or 57 or 58 => 10 * (long)Math.Ceiling(Math.Sqrt(width)),
+        // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 11 words, or of 7 floats.
+        53 or 54 => 22 * (long)Math.Ceiling(Math.Sqrt(width)),
+        55 or 56 or 57 or 58 => 14 * (long)Math.Ceiling(Math.Sqrt(width)),
         _ => 0
     };
 
