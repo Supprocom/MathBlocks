@@ -421,6 +421,12 @@ public sealed partial class MathBlocksCUDAProgram
                 RequireDomain(count >= minimum && count <= domainOptions.MaximumGeneratedVectorLength, node, "output length");
             }
         }
+        // A slice length that is not a whole number sizes no output: the node is always invalid, as on CoreCLR.
+        if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
+            TryGetExactScalar(inputExactValues, 2, out _))
+        {
+            RequireDomain(TryGetExactNonnegativeInteger(inputExactValues, 2, out _), node, "slice length");
+        }
         if (string.Equals(identity, "vector.slice@1", StringComparison.Ordinal) &&
             TryGetExactInteger(inputExactValues, 1, out var start) &&
             TryGetExactInteger(inputExactValues, 2, out var length))
