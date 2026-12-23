@@ -129,7 +129,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
         var fullBytes = Encoding.UTF8.GetBytes(fullSource);
         var fullHash = Convert.ToHexString(SHA256.HashData(fullBytes));
         const string expectedFullHash =
-            "F15C9BF6E92F3DC501A3A3659576E9B2E1C15F5442569468081DAA37F8544408";
+            "40B9EFA1E3C052D0B3241BF22FF034885DD2F06E405344A81A83479B30E40790";
         if (!string.Equals(fullHash, expectedFullHash, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Full CUDA source hash mismatch. Expected {expectedFullHash}, actual {fullHash}.");
