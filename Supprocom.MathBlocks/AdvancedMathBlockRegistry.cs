@@ -67,7 +67,9 @@ internal static partial class AdvancedMathBlocks
         Func<MathBlockMatrix, MathBlockMatrix, MathBlockMatrix> function,
         MathBlockMatrix expected) => MathBlockOperationFactory.Create(
         identifier, 2, AdditiveMatrixProductType,
-        inputs => MathBlockValue.Matrix(function(inputs[0].AsMatrix(), inputs[1].AsMatrix()), inputs[0].Type.Unit),
+        inputs => inputs[0].AsMatrix().Columns != inputs[1].AsMatrix().Rows
+            ? MathBlockOperationFactory.Invalid(AdditiveMatrixProductType, inputs, "The inner matrix dimensions must be equal.")
+            : MathBlockValue.Matrix(function(inputs[0].AsMatrix(), inputs[1].AsMatrix()), inputs[0].Type.Unit),
         [MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 2f, 3f, 4f])),
          MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [5f, 6f, 7f, 8f]))],
         MathBlockValue.Matrix(expected), performanceIterations: 8);
@@ -88,6 +90,7 @@ internal static partial class AdvancedMathBlocks
         MathBlockOperationFactory.Create(
             identifier, 4, LipschitzType,
             inputs => inputs[0].AsVector().Count > 0 &&
+                      inputs[1].AsVector().Count == inputs[0].AsVector().Count &&
                       inputs[3].AsScalar() >= 0f
                 ? MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector(), inputs[2].AsVector(),
                     inputs[3].AsScalar()), inputs[1].Type.Unit, true)

@@ -7,8 +7,15 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(y);
         ArgumentNullException.ThrowIfNull(x);
-        MathBlockGuard.RequireCount(y.Count, x.Count, nameof(y));
-        return LinearInterceptSpan(MathBlockSpans.AsSpan(x), MathBlockSpans.AsSpanSecond(y));
+        MathBlockGuard.RequireAtLeast(y.Count, x.Count, nameof(y));
+        var xSpan = MathBlockSpans.AsSpan(x);
+        var ySpan = MathBlockSpans.AsSpanSecond(y);
+        if (ySpan.Length == xSpan.Length)
+            return LinearInterceptSpan(xSpan, ySpan);
+        // As in 0.7.4, the mean of a longer y is that of the whole y.
+        var xScale = MathBlockSquareScale.Of(xSpan, MathBlockSquareScale.SlopeHighExponent);
+        var slope = LongerSecondCovariance(xSpan, ySpan, xScale, 1f) / ScaledPopulationVariance(xSpan, xScale);
+        return MathBlockVectorMath.MeanSpan(ySpan) - slope * (MathBlockSquareScale.ScaledSum(xSpan, xScale) / xSpan.Length);
     }
 
     // The span form of LinearIntercept, shared with the window kernels: the slope and the mean of the scaled x, whose

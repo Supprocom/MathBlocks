@@ -4,12 +4,12 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
-    /// <summary>Computes the <c>matrix.inverse@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>matrix.inverse@1</c> mathematical operation. A matrix with fewer columns than rows is an <see cref="ArgumentException"/>.</summary>
     public static bool TryInverse(MathBlockMatrix matrix, [NotNullWhen(true)] out MathBlockMatrix? inverse)
     {
         ArgumentNullException.ThrowIfNull(matrix);
         var size = matrix.Rows;
-        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
+        MathBlockGuard.RequireNotTall(matrix, nameof(matrix));
         var values = new float[size * size];
         var right = new float[size];
         for (var column = 0; column < size; column++)

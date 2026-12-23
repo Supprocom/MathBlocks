@@ -17,7 +17,8 @@ internal static partial class GraphMathBlocks
         {
             var graph = inputs[0].AsGraph();
             var subset = inputs[1].AsBooleanVector();
-            return MathBlockCollectionPrimitives.Any(graph, edge => edge.Weight < 0f) ||
+            return subset.Count != graph.VertexCount ||
+                   MathBlockCollectionPrimitives.Any(graph, edge => edge.Weight < 0f) ||
                    MathBlockCollectionPrimitives.All(subset, value => value) ||
                    MathBlockCollectionPrimitives.All(subset, value => !value)
                 ? MathBlockValue.Invalid(

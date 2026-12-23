@@ -14,6 +14,8 @@ internal static partial class AdvancedMathBlocks
             MathBlockTypeRules.RequireDimensionless(types[1]);
             return MathBlockType.Scalar(types[0].Unit);
         }, (inputs, domain) => inputs[0].AsVector().Count <= domain.Options.MaximumChoquetPlayerCount &&
+                     inputs[0].AsVector().Count <= int.Log2(int.MaxValue) &&
+                     inputs[1].AsVector().Count == 1 << inputs[0].AsVector().Count &&
                      MathBlockCollectionPrimitives.All(inputs[0].AsVector(), value => value >= 0f)
             ? MathBlockValue.Scalar(
                 MathBlockAdvanced.ChoquetIntegral(inputs[0].AsVector(), inputs[1].AsVector()),

@@ -1,8 +1,8 @@
 namespace Supprocom.MathBlocks;
 
 // The guards the operation definitions and the public functions share. The type-rule guards throw the exception the per-class
-// copies threw. A value guard refuses a shape that does not fit with an ArgumentOutOfRangeException, which an operation turns
-// into an invalid result, so an operation that calls a public function states no shape condition of its own.
+// copies threw. A public function accepts what 0.7.4 accepted: it has a guard only where .NET's bounds checks would not
+// refuse in time. An operation therefore states its own shape condition and does not rely on the function to refuse.
 internal static class MathBlockGuard
 {
     internal static void RequireSquareMatrix(MathBlockType type)
@@ -20,22 +20,17 @@ internal static class MathBlockGuard
             throw new ArgumentOutOfRangeException(parameter, "The matrix must be square.");
     }
 
-    internal static void RequireSameShape(MathBlockMatrix left, MathBlockMatrix right, string parameter)
-    {
-        if (left.Rows != right.Rows || left.Columns != right.Columns)
-            throw new ArgumentOutOfRangeException(parameter, "The matrices must have the same shape.");
-    }
-
-    internal static void RequireInnerDimensions(MathBlockMatrix left, MathBlockMatrix right, string parameter)
-    {
-        if (left.Columns != right.Rows)
-            throw new ArgumentOutOfRangeException(parameter, "The inner matrix dimensions must be equal.");
-    }
-
     internal static void RequireCount(int actual, int expected, string parameter)
     {
         if (actual != expected)
             throw new ArgumentOutOfRangeException(parameter, "The number of values does not fit the other input.");
+    }
+
+    // For a function that reads a square of the rows: fewer columns would fail only after working memory is reserved.
+    internal static void RequireNotTall(MathBlockMatrix matrix, string parameter)
+    {
+        if (matrix.Columns < matrix.Rows)
+            throw new ArgumentOutOfRangeException(parameter, "The matrix has fewer columns than rows.");
     }
 
     // A second argument may be longer than the first one needs: the extra values are not read.

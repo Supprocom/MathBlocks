@@ -2,14 +2,12 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockTransport
 {
-    /// <summary>Computes the <c>transport.sinkhorn-coupling@1</c> mathematical operation. Inputs whose lengths do not fit are an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>transport.sinkhorn-coupling@1</c> mathematical operation. A mass that is read and missing is refused with an exception.</summary>
     public static MathBlockMatrix SinkhornCoupling(MathBlockMatrix cost, IReadOnlyList<float> leftMass, IReadOnlyList<float> rightMass, float regularization, int iterations)
     {
         ArgumentNullException.ThrowIfNull(cost);
         ArgumentNullException.ThrowIfNull(leftMass);
         ArgumentNullException.ThrowIfNull(rightMass);
-        MathBlockGuard.RequireCount(leftMass.Count, cost.Rows, nameof(leftMass));
-        MathBlockGuard.RequireCount(rightMass.Count, cost.Columns, nameof(rightMass));
         var rows = cost.Rows;
         var columns = cost.Columns;
         var kernel = new float[rows * columns];

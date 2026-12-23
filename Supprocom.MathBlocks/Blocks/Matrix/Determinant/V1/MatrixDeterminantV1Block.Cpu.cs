@@ -3,11 +3,10 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockLinearAlgebra
 {
-    /// <summary>Computes the <c>matrix.determinant@1</c> mathematical operation. A matrix that is not square is an <see cref="ArgumentException"/>.</summary>
+    /// <summary>Computes the <c>matrix.determinant@1</c> mathematical operation. A matrix with fewer columns than rows is refused with an exception.</summary>
     public static float Determinant(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        MathBlockGuard.RequireSquare(matrix, nameof(matrix));
         var values = matrix.ToArray();
         var size = matrix.Rows;
         var determinant = 1f;
