@@ -15,13 +15,7 @@ internal static partial class MathBlockSpanKernels
     private static float[]? seriesFloatScratchC;
 
     [ThreadStatic]
-    private static int[]? seriesIntScratchA;
-
-    [ThreadStatic]
     private static int[]? seriesIntScratchB;
-
-    [ThreadStatic]
-    private static sbyte[]? seriesSbyteScratch;
 
     private static Span<bool> BoolScratch(int length)
     {
@@ -51,25 +45,11 @@ internal static partial class MathBlockSpanKernels
         return seriesFloatScratchC.AsSpan(0, length);
     }
 
-    private static Span<int> IntScratchA(int length)
-    {
-        if (seriesIntScratchA is null || seriesIntScratchA.Length < length)
-            seriesIntScratchA = new int[length];
-        return seriesIntScratchA.AsSpan(0, length);
-    }
-
     private static Span<int> IntScratchB(int length)
     {
         if (seriesIntScratchB is null || seriesIntScratchB.Length < length)
             seriesIntScratchB = new int[length];
         return seriesIntScratchB.AsSpan(0, length);
-    }
-
-    private static Span<sbyte> SbyteScratch(int length)
-    {
-        if (seriesSbyteScratch is null || seriesSbyteScratch.Length < length)
-            seriesSbyteScratch = new sbyte[length];
-        return seriesSbyteScratch.AsSpan(0, length);
     }
 
     private static SpanEvaluator? CreateSeries(string identity) => identity switch
@@ -698,196 +678,9 @@ internal static partial class MathBlockSpanKernels
             var rows = values.Length - width + 1;
             RequireLength(output, rows);
             var slice = output[..rows];
-            RollingQuantileInto(values, width, probability, slice);
+            MathBlockOrderRows.Rolling(values, width, probability, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
         };
-
-    private static void RollingQuantileInto(ReadOnlySpan<float> values, int width, float probability, Span<float> output)
-    {
-        if (width == 1)
-        {
-            values[..output.Length].CopyTo(output);
-            return;
-        }
-
-        if (probability is 0f or 1f)
-        {
-            var deque = IntScratchA(values.Length);
-            var head = 0;
-            var tail = 0;
-            var minimum = probability == 0f;
-            for (var index = 0; index < values.Length; index++)
-            {
-                while (head < tail && deque[head] <= index - width)
-                    head++;
-                while (head < tail && (minimum ? values[deque[tail - 1]] > values[index] : values[deque[tail - 1]] < values[index]))
-                    tail--;
-                deque[tail++] = index;
-                if (index >= width - 1)
-                    output[index - width + 1] = values[deque[head]];
-            }
-
-            return;
-        }
-
-        var position = probability * (width - 1);
-        var lowerIndex = (int)Math.Floor(position);
-        var upperIndex = (int)Math.Ceiling(position);
-        var weight = position - lowerIndex;
-        var lowerHeap = MathBlockWindowScratch.HeapLower(width).AsSpan(0, width);
-        var upperHeap = MathBlockWindowScratch.HeapUpper(width).AsSpan(0, width);
-        var positions = IntScratchA(values.Length);
-        var kinds = SbyteScratch(values.Length);
-        positions.Fill(-1);
-        kinds.Fill(-1);
-        var heaps = new SpanRollingHeaps(values, lowerIndex + 1, lowerHeap, upperHeap, positions, kinds);
-        for (var index = 0; index < width; index++)
-        {
-            heaps.Insert(index);
-            heaps.Rebalance(Math.Min(lowerIndex + 1, index + 1));
-        }
-
-        for (var start = 0; start < output.Length; start++)
-        {
-            var lower = heaps.LowerValue;
-            var upper = lowerIndex == upperIndex ? lower : heaps.UpperValue;
-            output[start] = lower * (1f - weight) + upper * weight;
-            if (start + 1 != output.Length)
-                heaps.Slide(start, start + width);
-        }
-    }
-
-    private ref struct SpanRollingHeaps(
-        ReadOnlySpan<float> values,
-        int targetLowerCount,
-        Span<int> lower,
-        Span<int> upper,
-        Span<int> positions,
-        Span<sbyte> kinds)
-    {
-        private readonly ReadOnlySpan<float> values = values;
-        private readonly int targetLowerCount = targetLowerCount;
-        private readonly Span<int> lower = lower;
-        private readonly Span<int> upper = upper;
-        private readonly Span<int> positions = positions;
-        private readonly Span<sbyte> kinds = kinds;
-        private int lowerCount;
-        private int upperCount;
-
-        public readonly float LowerValue => values[lower[0]];
-        public readonly float UpperValue => values[upper[0]];
-
-        public void Slide(int outgoing, int incoming)
-        {
-            if (kinds[outgoing] == 0)
-                Remove(lower, ref lowerCount, outgoing, maximum: true);
-            else
-                Remove(upper, ref upperCount, outgoing, maximum: false);
-            Insert(incoming);
-            Rebalance(targetLowerCount);
-        }
-
-        public void Insert(int item)
-        {
-            if (lowerCount == 0 && upperCount == 0)
-                InsertInto(lower, ref lowerCount, item, 0, maximum: true);
-            else if (lowerCount == 0)
-                InsertInto(upper, ref upperCount, item, 1, maximum: false);
-            else if (Compare(item, lower[0]) <= 0)
-                InsertInto(lower, ref lowerCount, item, 0, maximum: true);
-            else
-                InsertInto(upper, ref upperCount, item, 1, maximum: false);
-        }
-
-        public void Rebalance(int requiredLowerCount)
-        {
-            while (lowerCount > requiredLowerCount)
-            {
-                var item = lower[0];
-                Remove(lower, ref lowerCount, item, maximum: true);
-                InsertInto(upper, ref upperCount, item, 1, maximum: false);
-            }
-
-            while (lowerCount < requiredLowerCount)
-            {
-                var item = upper[0];
-                Remove(upper, ref upperCount, item, maximum: false);
-                InsertInto(lower, ref lowerCount, item, 0, maximum: true);
-            }
-        }
-
-        private void InsertInto(Span<int> heap, ref int count, int item, sbyte kind, bool maximum)
-        {
-            var pos = count++;
-            heap[pos] = item;
-            positions[item] = pos;
-            kinds[item] = kind;
-            SiftUp(heap, pos, maximum);
-        }
-
-        private void Remove(Span<int> heap, ref int count, int item, bool maximum)
-        {
-            var pos = positions[item];
-            var replacement = heap[--count];
-            positions[item] = -1;
-            kinds[item] = -1;
-            if (pos >= count)
-                return;
-            heap[pos] = replacement;
-            positions[replacement] = pos;
-            if (pos > 0 && Precedes(heap[pos], heap[(pos - 1) >> 1], maximum))
-                SiftUp(heap, pos, maximum);
-            else
-                SiftDown(heap, count, pos, maximum);
-        }
-
-        private readonly void SiftUp(Span<int> heap, int pos, bool maximum)
-        {
-            while (pos > 0)
-            {
-                var parent = (pos - 1) >> 1;
-                if (!Precedes(heap[pos], heap[parent], maximum))
-                    return;
-                Swap(heap, pos, parent);
-                pos = parent;
-            }
-        }
-
-        private readonly void SiftDown(Span<int> heap, int count, int pos, bool maximum)
-        {
-            while (true)
-            {
-                var left = pos * 2 + 1;
-                if (left >= count)
-                    return;
-                var right = left + 1;
-                var selected = right < count && Precedes(heap[right], heap[left], maximum) ? right : left;
-                if (!Precedes(heap[selected], heap[pos], maximum))
-                    return;
-                Swap(heap, pos, selected);
-                pos = selected;
-            }
-        }
-
-        private readonly bool Precedes(int left, int right, bool maximum)
-        {
-            var comparison = Compare(left, right);
-            return maximum ? comparison > 0 : comparison < 0;
-        }
-
-        private readonly int Compare(int left, int right)
-        {
-            var comparison = MathBlockCollectionPrimitives.CompareDoubleAscending(values[left], values[right]);
-            return comparison != 0 ? comparison : left.CompareTo(right);
-        }
-
-        private readonly void Swap(Span<int> heap, int left, int right)
-        {
-            (heap[left], heap[right]) = (heap[right], heap[left]);
-            positions[heap[left]] = left;
-            positions[heap[right]] = right;
-        }
-    }
 
     private static SpanEvaluator MatrixSliceIndex(bool row) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>

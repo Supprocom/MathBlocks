@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Supprocom.MathBlocks;
 
 // Per-thread work arrays of the window kernels, reused across rows, widths and runs instead of allocating on each call.
@@ -38,25 +36,7 @@ internal static class MathBlockWindowScratch
     private static int[]? indexWork;
 
     [ThreadStatic]
-    private static float[]? heapRingValues;
-
-    [ThreadStatic]
     private static int[]? selectionDeque;
-
-    [ThreadStatic]
-    private static int[]? heapLower;
-
-    [ThreadStatic]
-    private static int[]? heapUpper;
-
-    [ThreadStatic]
-    private static int[]? heapPositions;
-
-    [ThreadStatic]
-    private static int[]? heapSides;
-
-    [ThreadStatic]
-    private static int[]? heapRingRows;
 
     // The products buffer of Dot(p, p): at least length elements; contents are unspecified.
     internal static Span<float> Products(int length) => Grow(ref products, length);
@@ -88,76 +68,8 @@ internal static class MathBlockWindowScratch
     // The per-element natural logarithms buffer (or 2 * width mirrored ring): sliced to exactly length elements.
     internal static Span<float> Logarithms(int length) => Grow(ref logarithms, length)[..length];
 
-    // Sliding quantile ring of live window values indexed by slot 0 .. width - 1.
-    internal static float[] HeapRingValues(int length) => GrowArray(ref heapRingValues, length);
-
     // Monotone deque index ring of capacity at least length.
     internal static int[] SelectionDeque(int length) => GrowIntArray(ref selectionDeque, length);
-
-    // Sliding quantile lower max-heap of capacity at least length.
-    internal static int[] HeapLower(int length) => GrowIntArray(ref heapLower, length);
-
-    // Sliding quantile upper min-heap of capacity at least length.
-    internal static int[] HeapUpper(int length) => GrowIntArray(ref heapUpper, length);
-
-    // Sliding quantile slot-to-heap-position map of capacity at least length.
-    internal static int[] HeapPositions(int length) => GrowIntArray(ref heapPositions, length);
-
-    // Sliding quantile slot-to-heap-side map of capacity at least length.
-    internal static int[] HeapSides(int length) => GrowIntArray(ref heapSides, length);
-
-    // Sliding quantile ring of live row indexes indexed by slot 0 .. width - 1.
-    internal static int[] HeapRingRows(int length) => GrowIntArray(ref heapRingRows, length);
-
-    // Updates an index-stable ascending sorted window of length >= 1 by removing the oldest window element (lowest
-    // series index among equal values, hence LowerBound) and inserting the newest window element (highest series index
-    // among equal values, hence UpperBound), preserving exact StableMergeSort order including -0.0f and +0.0f ties.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void SlideSorted(Span<float> windowSorted, float outgoing, float incoming)
-    {
-        if (windowSorted.Length <= 1)
-        {
-            windowSorted[0] = incoming;
-            return;
-        }
-
-        var low = 0;
-        var high = windowSorted.Length;
-        while (low < high)
-        {
-            var middle = (low + high) >>> 1;
-            if (windowSorted[middle] < outgoing)
-                low = middle + 1;
-            else
-                high = middle;
-        }
-
-        var removeIndex = low;
-        low = 0;
-        high = windowSorted.Length;
-        while (low < high)
-        {
-            var middle = (low + high) >>> 1;
-            if (incoming < windowSorted[middle])
-                high = middle;
-            else
-                low = middle + 1;
-        }
-
-        var insertUpper = low;
-        if (insertUpper <= removeIndex)
-        {
-            if (insertUpper < removeIndex)
-                windowSorted.Slice(insertUpper, removeIndex - insertUpper).CopyTo(windowSorted[(insertUpper + 1)..]);
-            windowSorted[insertUpper] = incoming;
-            return;
-        }
-
-        var target = insertUpper - 1;
-        if (target > removeIndex)
-            windowSorted.Slice(removeIndex + 1, target - removeIndex).CopyTo(windowSorted[removeIndex..]);
-        windowSorted[target] = incoming;
-    }
 
     private static Span<float> Grow(ref float[]? slot, int length) => GrowArray(ref slot, length);
 
