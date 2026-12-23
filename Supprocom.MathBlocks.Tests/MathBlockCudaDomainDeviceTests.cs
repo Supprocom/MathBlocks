@@ -65,8 +65,7 @@ public sealed class MathBlockCudaDomainDeviceTests
         var (program, inputs) = Build(item.Identity, item.Inputs);
 
         var coreclr = MathBlocksCoreCLRWorker.Create(item.Other).Execute(program, inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, item.Other);
-        var cuda = compiled.Execute(inputs)["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, inputs, item.Other)["result"];
 
         Assert.True(MathBlockDomainWiringTests.Same(coreclr, cuda), $"{name}: CoreCLR valid={coreclr.IsValid}, CUDA valid={cuda.IsValid}");
         Assert.Equal(name.StartsWith("lowered:", StringComparison.Ordinal), !coreclr.IsValid);
@@ -80,11 +79,9 @@ public sealed class MathBlockCudaDomainDeviceTests
     {
         var (program, inputs) = Build(identity, values);
         var coreclr = MathBlocksCoreCLRWorker.Create(domain).ExecuteWithDiagnostics(program, inputs);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, domain);
-        var cuda = compiled.ExecuteWithDiagnostics(inputs);
+        var cuda = MathBlockCudaHarness.Run(program, inputs, domain);
         Assert.True(MathBlockDomainWiringTests.Same(coreclr.Outputs["result"], cuda.Outputs["result"]), identity);
         Assert.Equal(coreclr.NonConvergedEvaluations, cuda.NonConvergedEvaluations);
-        Assert.Equal(compiled.NonConvergedEvaluations, cuda.NonConvergedEvaluations);
         return (
             cuda.NonConvergedEvaluations.GetValueOrDefault(counted),
             coreclr.NonConvergedEvaluations.GetValueOrDefault(counted),
@@ -168,24 +165,6 @@ public sealed class MathBlockCudaDomainDeviceTests
         Assert.Equal(3L, counts.CoreCLR);
     }
 
-    /// <summary>Verifies the counters are zeroed before each execution: a converging execution after a non-converging one reports nothing.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void ACudaExecutionZeroesTheCountersFirst()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        MathBlockValue[] hard = [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(1e6f), MathBlockValue.Scalar(1e6f)];
-        MathBlockValue[] easy = [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(3f)];
-        var (program, inputs) = Build("special.regularized-incomplete-beta@1", hard);
-        using var compiled = new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, inputs, MathBlockDomainOptions.Default);
-
-        Assert.Equal(1L, compiled.ExecuteWithDiagnostics(inputs).NonConvergedEvaluations["special.regularized-incomplete-beta@1"]);
-        var second = compiled.ExecuteWithDiagnostics(Build("special.regularized-incomplete-beta@1", easy).Inputs);
-
-        Assert.Empty(second.NonConvergedEvaluations);
-        Assert.Empty(compiled.NonConvergedEvaluations);
-    }
-
     /// <summary>Verifies a consumer kernel compiles after the device source of the domain options and reaches the counter global by its public name.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -195,28 +174,9 @@ public sealed class MathBlockCudaDomainDeviceTests
         var consumer =
             $"extern \"C\" __global__ void consumer_count(unsigned long long* total) {{ *total = {MathBlockCudaDeviceModule.NonConvergenceCountsSymbol}[0]; }}";
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(consumer, "domain-consumer.cu", new MathBlockDomainOptions { MaximumStateCount = 8192 });
+        var ptx = MathBlockCudaTestPtx.Compile(consumer, "domain-consumer.cu", new MathBlockDomainOptions { MaximumStateCount = 8192 });
 
         Assert.Contains(MathBlockCudaDeviceModule.NonConvergenceCountsSymbol, System.Text.Encoding.ASCII.GetString(ptx), StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies the device ordinal: 0 is the default device, and an ordinal past the device count throws naming the count.</summary>
-    [Fact]
-    [Trait("Category", "CudaDevice")]
-    public void ADeviceOrdinalPastTheDeviceCountNamesTheCount()
-    {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var (program, inputs) = Build("special.regularized-incomplete-beta@1", [MathBlockValue.Scalar(0.5f), MathBlockValue.Scalar(2f), MathBlockValue.Scalar(3f)]);
-
-        using var first = new MathBlocksCUDAWorker().CompileWithOptions(program, new MathBlocksCudaOptions { DeviceOrdinal = 0 }, inputs);
-        var thrown = Assert.Throws<ArgumentOutOfRangeException>(() => new MathBlocksCUDAWorker().CompileWithOptions(
-            program, new MathBlocksCudaOptions { DeviceOrdinal = 1_000_000 }, inputs));
-
-        Assert.Equal(0, first.Options.DeviceOrdinal);
-        Assert.Equal(nameof(MathBlocksCudaOptions.DeviceOrdinal), thrown.ParamName);
-        Assert.Contains("cuDeviceGetCount reports", thrown.Message, StringComparison.Ordinal);
-        Assert.True(MathBlockDomainWiringTests.Same(
-            MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"],
-            first.Execute(inputs)["result"]));
-    }
 }

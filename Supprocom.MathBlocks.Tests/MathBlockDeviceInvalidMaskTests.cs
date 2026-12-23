@@ -21,7 +21,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
 
     /// <summary>
     /// One kernel with three Number outputs (exponential of x, natural logarithm of y, x + y; one invalid-mask bit each) over 1,048,583 raw rows, launched with the default block size and with 100, 20 and 1 threads per block
-    /// (the smallest FusedBlockSize allowed is 1, MathBlockLimitSeam.cs:33). Row sets: every row invalid, every 16th row invalid, a lone invalid row at lane 31 of a warp, a lone invalid row as the last row, no invalid row, invalid
+    /// (the smallest block size is 1). Row sets: every row invalid, every 16th row invalid, a lone invalid row at lane 31 of a warp, a lone invalid row as the last row, no invalid row, invalid
     /// rows on different output nodes (several distinct mask bits, and each bit alone), 1,000 rows on the maximum grid and on 64 blocks (most threads run no loop iteration), and rows invalid only through the validity of an input
     /// (mask 0, output validity 0); 1, 7 and 31 rows (none, all and the last row invalid); a lone lane-31 row in the last block of a 256-thread grid (the block partly filled, and full). A second kernel of 34 operation nodes sets mask bits 32 and 33 (rows of 3e38) and 0 to 33 (a NaN row). The device mask must equal the OR of the CPU per-row results, and every output and validity
     /// bit must match the CPU bit for bit (a result that is not finite is the quiet NaN 0x7fc00000).
@@ -48,7 +48,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var yOrdinal = expression.VectorInputNames.ToList().IndexOf("y");
         Assert.True(xOrdinal >= 0 && yOrdinal >= 0 && xOrdinal != yOrdinal);
 
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource)), "cuModuleLoadData");
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
         var table = new StringBuilder("row_set\tblock_size\texpected_mask\tdevice_mask\toutput_mismatches\tvalidity_mismatches\n");
         var failures = new List<string>();
         try
@@ -91,7 +91,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             var vector = MathBlockValue.Vector([0f]).Type;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource)), "cuModuleLoadData");
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var started, 0), "cuEventCreate");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var finished, 0), "cuEventCreate");
             try
@@ -213,7 +213,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var validityY = Enumerable.Range(0, rows).Select(row => row == rows - 1 ? 0u : 1u).ToArray();
         return
         [
-            ($"{fewRows} rows, maximum grid", fewX, fewY, null, null, MathBlocksCudaOptions.Default.FusedMaximumBlocks),
+            ($"{fewRows} rows, maximum grid", fewX, fewY, null, null, MathBlockCudaFusedHarness.DefaultMaximumBlocks),
             ($"{fewRows} rows, 64 blocks", fewX, fewY, null, null, 64),
             ("invalid only through input validity", FiniteColumn(rows, 0.5f, 8), FiniteColumn(rows, 1.5f, 13), validityX, validityY, 0),
         ];
@@ -266,7 +266,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var (label, xs, ys, validityX, validityY, gridBlocks) = rowSet;
         var rowCount = xs.Length;
         var (expected, expectedValidity, expectedMask) = CpuExpected(bits, xs, ys, validityX, validityY);
-        foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20, 1 })
+        foreach (var blockSize in new[] { MathBlockCudaFusedHarness.DefaultBlockSize, 100, 20, 1 })
         {
             var inputs = new uint[2][];
             inputs[xOrdinal] = xs;
@@ -344,7 +344,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         Assert.Equal(34, expression.MaskNodeIndexes.Count);
         var xOrdinal = expression.VectorInputNames.ToList().IndexOf("x");
         var zOrdinal = expression.VectorInputNames.ToList().IndexOf("z");
-        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource)), "cuModuleLoadData");
+        VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
         try
         {
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
@@ -372,7 +372,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
                     expected[row] = MathBlockBits32.IsFinite(current) ? MathBlockBits32.ToBits(current) : QuietNaN;
                 }
 
-                foreach (var blockSize in new[] { MathBlocksCudaOptions.Default.FusedBlockSize, 100, 20 })
+                foreach (var blockSize in new[] { MathBlockCudaFusedHarness.DefaultBlockSize, 100, 20 })
                 {
                     var inputs = new uint[2][];
                     inputs[xOrdinal] = xs;
@@ -438,10 +438,9 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             parameters[4] = (IntPtr)(&outputTable);
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
-            var options = MathBlocksCudaOptions.Default;
             var blocks = gridBlocks > 0
                 ? (uint)gridBlocks
-                : (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + blockSize - 1L) / blockSize);
+                : (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, (rows + blockSize - 1L) / blockSize);
             VectorBlockDriver.Require(
                 VectorBlockDriver.cuLaunchKernel(function, blocks, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel");

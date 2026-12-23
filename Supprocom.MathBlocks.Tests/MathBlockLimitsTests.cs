@@ -11,11 +11,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string[]> RowRecords = new(StringComparer.Ordinal)
     {
         ["MB-1"] = ["cuda.window.maximum-width"],
-        ["MB-2"] = ["cuda.window.scratch-budget-bytes"],
-        ["MB-3"] = ["cuda.grid-x"],
         ["MB-4"] = ["fused.maximum-operation-nodes", "fused.maximum-vector-inputs", "fused.maximum-outputs"],
-        ["MB-5"] = ["cuda.fused.maximum-blocks", "cuda.fused.block-size"],
-        ["MB-6"] = ["cuda.block-size", "cuda.device-module.dispatcher-block-size"],
+        ["MB-6"] = ["cuda.device-module.dispatcher-block-size"],
         ["MB-7"] = ["cuda.slot.size-bytes", "cuda.slot.maximum-count", "cuda.run.size-bytes", "cuda.graph-edge.size-bytes"],
         ["MB-8"] = ["cuda.window-accurate.accumulator-words", "cuda.window-accurate.accumulator-chunks", "cuda.window-accurate.variance-accumulator-words", "cuda.window-accurate.carry-flush-additions"],
         ["MB-9"] = ["domain.maximum-explicit-subset-size"],
@@ -26,15 +23,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         ["N-MB-1"] = ["domain.maximum-generated-vector-length"],
         ["N-MB-2"] = ["domain.incomplete-beta-maximum-iterations", "domain.incomplete-beta-non-convergence"],
         ["N-MB-3"] = ["units.dimension-count", "units.exponent-component"],
-        ["N-MB-4"] = ["fused.maximum-source-arity", "fused.operation-count", "fused.row-block"],
+        ["N-MB-4"] = ["fused.maximum-source-arity", "fused.operation-count"],
         ["N-MB-5"] = ["domain.maximum-submodular-set-function-values", "domain.maximum-shapley-coalition-values", "domain.maximum-choquet-player-count"],
         ["N-MB-6"] = ["domain.maximum-maximal-minor-columns", "domain.maximum-totally-nonnegative-size"],
         ["N-MB-7"] = ["domain.maximum-matrix-size"],
         ["N-MB-8"] = ["domain.maximum-iteration-count"],
         ["N-MB-9"] = ["openmath.maximum-document-characters", "openmath.maximum-document-bytes", "interchange.maximum-document-characters", "interchange.maximum-document-utf8-bytes", "interchange.maximum-expression-elements", "interchange.maximum-expression-depth"],
-        ["N-MB-10"] = ["cuda.device-ordinal"],
         ["N-MB-11"] = ["domain.jacobi-rotation-multiplier", "domain.jacobi-non-convergence", "domain.matrix-exponential-taylor-terms", "domain.cube-root-newton-steps"],
-        ["N-MB-12"] = ["packaging.target-framework", "packaging.cuda-toolkit-minimum-major", "packaging.profile-1-operation-count"]
+        ["N-MB-12"] = ["packaging.target-framework", "packaging.profile-1-operation-count"]
     };
 
     private static readonly string[] JsonFields =
@@ -45,8 +41,10 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
     public void EveryAuditRowHasARecord()
     {
         var names = MathBlockLimits.Resolve().Select(limit => limit.Name).ToHashSet(StringComparer.Ordinal);
+        // The limits of MB-2, MB-3, MB-5 and N-MB-10 were launch settings of the library, which no longer launches anything.
         var expectedRows = Enumerable.Range(1, 13).Select(row => $"MB-{row}")
-            .Concat(Enumerable.Range(1, 12).Select(row => $"N-MB-{row}"));
+            .Concat(Enumerable.Range(1, 12).Select(row => $"N-MB-{row}"))
+            .Except(["MB-2", "MB-3", "MB-5", "N-MB-10"], StringComparer.Ordinal);
 
         Assert.Equal(expectedRows.Order(StringComparer.Ordinal), RowRecords.Keys.Order(StringComparer.Ordinal));
         foreach (var (row, records) in RowRecords)
@@ -65,13 +63,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         long Value(string name, string? operation = null) =>
             limits.Single(limit => Is(limit, name, operation)).Value!.Value;
 
-        Assert.Equal(128, Value("cuda.block-size"));
-        Assert.Equal(65_535, Value("cuda.grid-x"));
-        Assert.Equal(256L * 1024 * 1024, Value("cuda.window.scratch-budget-bytes"));
-        Assert.Equal(4_096, Value("cuda.fused.maximum-blocks"));
-        Assert.Equal(256, Value("cuda.fused.block-size"));
-        Assert.Equal(8_192, Value("fused.row-block"));
-        Assert.Equal(0, Value("cuda.device-ordinal"));
+        Assert.Equal(128, Value("cuda.device-module.dispatcher-block-size"));
         Assert.Equal(64, Value("fused.maximum-operation-nodes"));
         Assert.Equal(16, Value("fused.maximum-vector-inputs"));
         Assert.Equal(4, Value("fused.maximum-outputs"));
@@ -105,7 +97,6 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(16 * 1024, Value("interchange.maximum-expression-elements"));
         Assert.Equal(256, Value("interchange.maximum-expression-depth"));
         Assert.Equal(337, Value("packaging.profile-1-operation-count"));
-        Assert.Equal(12, Value("packaging.cuda-toolkit-minimum-major"));
         foreach (var iterative in new[] { "matrix.perron-vector@1", "matrix.perron-value@1", "matrix.spectral-norm@1", "markov.stationary-distribution@1", "graph.page-rank@1", "transport.sinkhorn-coupling@1" })
             Assert.Equal(10_000, Value("domain.maximum-iteration-count", iterative));
     }
@@ -164,43 +155,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.All(widths, limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
     }
 
-    /// <summary>Verifies the window width records follow the block size option.</summary>
-    [Fact]
-    public void WindowWidthRecordsFollowTheBlockSize()
-    {
-        var wide = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 256 });
-        var narrow = MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 64 });
-        const string form = "window.statistics.distance-correlation@1";
-
-        Assert.Equal(1_048_575, wide.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
-        Assert.Equal(4_194_303, narrow.Single(limit => Is(limit, "cuda.window.maximum-width", form)).Value);
-        var derived = wide.Single(limit => Is(limit, "cuda.window.maximum-width", form));
-        Assert.Equal(MathBlockLimitKind.Derived, derived.Kind);
-        Assert.Equal(["cuda.block-size"], derived.DrivenBy);
-        Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.block-size")).Value);
-        Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.device-module.dispatcher-block-size")).Value);
-        Assert.Equal(1_448, Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@1"));
-    }
-
-    /// <summary>Verifies the records resolve against the given CUDA and domain options.</summary>
+    /// <summary>Verifies the records resolve against the given domain options.</summary>
     [Fact]
     public void RecordsResolveAgainstTheGivenOptions()
     {
-        var cuda = new MathBlocksCudaOptions
-        {
-            MaximumGridX = 1_000,
-            WindowScratchBudgetBytes = 1L << 20,
-            FusedMaximumBlocks = 7,
-            FusedBlockSize = 32
-        };
         var domain = new MathBlockDomainOptions { MaximumMatrixSize = 99, MaximumExplicitSubsetSize = 22, JacobiRotationMultiplier = 5 };
 
-        var limits = MathBlockLimits.Resolve(cuda, domain);
+        var limits = MathBlockLimits.Resolve(domain);
 
-        Assert.Equal(1_000, limits.Single(limit => Named(limit, "cuda.grid-x")).Value);
-        Assert.Equal(1L << 20, limits.Single(limit => Named(limit, "cuda.window.scratch-budget-bytes")).Value);
-        Assert.Equal(7, limits.Single(limit => Named(limit, "cuda.fused.maximum-blocks")).Value);
-        Assert.Equal(32, limits.Single(limit => Named(limit, "cuda.fused.block-size")).Value);
         Assert.Equal(99, limits.Single(limit => Named(limit, "domain.maximum-matrix-size")).Value);
         Assert.Equal(99, limits.Single(limit => Named(limit, "cuda.device-module.maximum-matrix-size")).Value);
         Assert.All(limits.Where(limit => Named(limit, "domain.maximum-explicit-subset-size")), limit => Assert.Equal(22, limit.Value));
@@ -214,14 +176,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var limits = MathBlockLimits.Resolve();
         MathBlockLimit One(string name) => limits.First(limit => Named(limit, name));
 
-        Assert.Equal(MathBlockLimitKind.Launch, One("cuda.grid-x").Kind);
-        Assert.Equal(MathBlockLimitKind.Launch, One("cuda.window.scratch-budget-bytes").Kind);
-        Assert.Equal(MathBlockLimitKind.Launch, One("cuda.fused.maximum-blocks").Kind);
-        Assert.Equal(MathBlockLimitKind.Launch, One("cuda.fused.block-size").Kind);
-        Assert.Equal("speed-only; results unchanged", One("cuda.grid-x").Rule);
-        Assert.Equal(MathBlockLimitKind.Option, One("cuda.block-size").Kind);
         Assert.Equal(MathBlockLimitKind.Option, One("coreclr.maximum-concurrency").Kind);
-        Assert.Equal(MathBlockLimitKind.Option, One("cuda.device-ordinal").Kind);
         Assert.Equal(MathBlockLimitKind.Option, One("openmath.maximum-document-characters").Kind);
         Assert.Equal(MathBlockLimitKind.Option, One("interchange.maximum-expression-depth").Kind);
         Assert.Equal(MathBlockLimitKind.Fixed, One("cuda.slot.size-bytes").Kind);
@@ -229,9 +184,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(MathBlockLimitKind.Fixed, One("fused.maximum-source-arity").Kind);
         Assert.Equal(MathBlockLimitKind.Domain, One("domain.maximum-matrix-size").Kind);
         Assert.Equal(MathBlockLimitKind.Domain, One("domain.rolling-width").Kind);
-        Assert.Equal(MathBlockLimitDevice.Cuda, One("cuda.grid-x").Device);
         Assert.Equal(MathBlockLimitDevice.CoreCLR, One("coreclr.maximum-concurrency").Device);
-        Assert.Equal("MathBlocksCudaOptions.MaximumGridX", One("cuda.grid-x").Option);
         Assert.Equal("MathBlockDomainOptions.MaximumMatrixSize", One("domain.maximum-matrix-size").Option);
 
         var dispatcher = One("cuda.device-module.dispatcher-block-size");
@@ -276,7 +229,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         var identity = MathBlockLimits.For("matrix.identity@1");
 
         Assert.Contains(identity, limit => Is(limit, "domain.maximum-matrix-size", "matrix.identity@1"));
-        Assert.Contains(identity, limit => Named(limit, "cuda.block-size") && limit.Operation is null);
+        Assert.Contains(identity, limit => Named(limit, "cuda.device-module.dispatcher-block-size") && limit.Operation is null);
         Assert.DoesNotContain(identity, limit => limit.Operation is not null && !string.Equals(limit.Operation, "matrix.identity@1", StringComparison.Ordinal));
         Assert.Equal(identity, MathBlockCatalog.Standard.Get("matrix.identity").Limits);
         Assert.Equal(
@@ -285,20 +238,12 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
             StringComparer.Ordinal);
         Assert.Throws<ArgumentException>(() => MathBlockLimits.For("no.such-operation@1"));
         Assert.Throws<ArgumentNullException>(() => MathBlockLimits.For(null!));
-        Assert.Equal(
-            MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Is(limit, "cuda.window.maximum-width", "window.statistics.theil-sen-slope@1")).Value,
-            MathBlockLimits.For("window.statistics.theil-sen-slope@1", new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Named(limit, "cuda.window.maximum-width")).Value);
     }
 
     /// <summary>Verifies options outside their range are load errors naming the limit.</summary>
     [Fact]
     public void OptionsOutsideTheirRangeAreLoadErrors()
     {
-        Assert.Equal("BlockSize", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 0 })).ParamName);
-        var tooWide = Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 1_025 }));
-        Assert.Contains("1,024 threads per block", tooWide.Message, StringComparison.Ordinal);
-        Assert.Equal("MaximumGridX", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(new MathBlocksCudaOptions { MaximumGridX = 0 })).ParamName);
-        Assert.Equal("WindowScratchBudgetBytes", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(new MathBlocksCudaOptions { WindowScratchBudgetBytes = 0 })).ParamName);
         Assert.Equal("MaximumMatrixSize", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.Resolve(domain: new MathBlockDomainOptions { MaximumMatrixSize = 16_384 })).ParamName);
         Assert.Equal("MaximumExplicitSubsetSize", Assert.Throws<ArgumentOutOfRangeException>(() => MathBlockLimits.For("matrix.identity@1", domain: new MathBlockDomainOptions { MaximumExplicitSubsetSize = 27 })).ParamName);
     }

@@ -349,7 +349,6 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
         Assert.Equal("Supprocom.MathBlocks", package.Attribute("Include")!.Value);
         Assert.DoesNotContain("System.Reflection", source, StringComparison.Ordinal);
         Assert.DoesNotContain("InternalsVisibleTo", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("MathBlocksCUDAProgram", source, StringComparison.Ordinal);
         Assert.Contains("--formula-smoke", source, StringComparison.Ordinal);
         Assert.Contains("MathBlockFormulaInterchange.Profile", source, StringComparison.Ordinal);
     }
@@ -425,9 +424,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "docs/development.md", Strin
             var relative = Path.GetRelativePath(sourceRoot, file);
             foreach (Match match in ForbiddenSemanticWord().Matches(text))
                 failures.Add($"{Path.GetFileName(file)}: {match.Value}");
-            var isNativeInfrastructure = relative.StartsWith($"Cuda{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
-string.Equals(relative, Path.Combine("Execution", "MathBlocksCUDAWorker.cs"), StringComparison.Ordinal) ||
-relative.StartsWith(Path.Combine("Execution", "MathBlocksCUDAProgram"), StringComparison.Ordinal);
+            var isNativeInfrastructure = relative.StartsWith($"Cuda{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
             if (!isNativeInfrastructure)
                 foreach (Match match in ForbiddenEffectWord().Matches(text))
                 {

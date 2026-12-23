@@ -15,11 +15,11 @@ public sealed class MathBlockStableSortTests
     private const string InsertionShift = "csharp2cuda_i32_sub(position, 1)]";
 
     private static readonly MethodInfo ResolveScratchBytes = typeof(MathBlockCudaDeviceModule).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
+        .GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!
         .GetMethod(
             "ResolveScratchBytes",
             BindingFlags.Static | BindingFlags.NonPublic,
-            [typeof(string), typeof(MathBlockType), typeof(MathBlockType[]), typeof(int[]), typeof(int[]), typeof(int[])])!;
+            [typeof(string), typeof(MathBlockType), typeof(MathBlockType[]), typeof(int[]), typeof(int[]), typeof(int[]), typeof(MathBlockDomainOptions)])!;
 
     /// <summary>Gets the operations with their scratch in doubles for n rows: the data sorted, and the other array.</summary>
     public static TheoryData<string, int, long> ScratchDoubles => new()
@@ -54,7 +54,7 @@ public sealed class MathBlockStableSortTests
         }).ToArray();
         var capacities = types.Select(type => type.Kind is MathBlockValueKind.Vector or MathBlockValueKind.PointSet ? rows : 0).ToArray();
         var outputType = operation.ResolveOutputType(types);
-        var bytes = (int)ResolveScratchBytes.Invoke(null, [identity, outputType, types, capacities, capacities, new int[types.Length]])!;
+        var bytes = (int)ResolveScratchBytes.Invoke(null, [identity, outputType, types, capacities, capacities, new int[types.Length], MathBlockDomainOptions.Default])!;
         Assert.Equal(expected * 8L, bytes);
     }
 
@@ -83,17 +83,17 @@ public sealed class MathBlockStableSortTests
         {
             var program = Build(rows);
             // The prototype shapes only: a vector of the planned length is enough, the values are not read by the plan.
-            var layout = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
+            var layout = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!
                 .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
                 .Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal))
-                .Invoke(null, [program.PlanNodes, null, null, null, null, null])!;
-            var scratch = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
+                .Invoke(null, [program.PlanNodes, new Dictionary<string, MathBlockValue>(), MathBlockDomainOptions.Default])!;
+            var scratch = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!
                 .GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
-                .Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 3);
+                .Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
             var node = program.PlanNodes.Single(item => item.Kind == MathBlockProgramNodeKind.Operation);
             try
             {
-                return (int)scratch.Invoke(null, [node, program.PlanNodes, layout])!;
+                return (int)scratch.Invoke(null, [node, program.PlanNodes, layout, MathBlockCudaDeviceModule.DispatcherBlockSize, MathBlockDomainOptions.Default])!;
             }
             catch (TargetInvocationException exception) when (exception.InnerException is not null)
             {
@@ -112,7 +112,7 @@ public sealed class MathBlockStableSortTests
     [Fact]
     public void CUDAWindowPlanRejectsWidthsAboveTheScratchLimitWithAClearMessage()
     {
-        var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
+        var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", throwOnError: true)!;
         var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.pseudomedian");
         var sample = operation.RegressionCases[0].Inputs.ToArray();
         MathBlockProgram Build(int width)
@@ -127,11 +127,11 @@ public sealed class MathBlockStableSortTests
         void Plan(int width)
         {
             var built = Build(width);
-            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, null, null, null, null, null])!;
-            var scratch = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 3);
+            var layout = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolvePayloadLayout", StringComparison.Ordinal)).Invoke(null, [built.PlanNodes, new Dictionary<string, MathBlockValue>(), MathBlockDomainOptions.Default])!;
+            var scratch = program.GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Single(method => string.Equals(method.Name, "ResolveScratchBytes", StringComparison.Ordinal) && method.GetParameters().Length == 5);
             try
             {
-                scratch.Invoke(null, [built.PlanNodes.Single(item => item.Kind == MathBlockProgramNodeKind.Operation), built.PlanNodes, layout]);
+                scratch.Invoke(null, [built.PlanNodes.Single(item => item.Kind == MathBlockProgramNodeKind.Operation), built.PlanNodes, layout, MathBlockCudaDeviceModule.DispatcherBlockSize, MathBlockDomainOptions.Default]);
             }
             catch (TargetInvocationException exception) when (exception.InnerException is not null)
             {

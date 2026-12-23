@@ -149,7 +149,7 @@ public sealed class MathBlockConsumerDispatchTests
     private static Outcome[] Run(List<DispatchCase> cases, bool oldHostLayout, bool staleOutputValid, Action<IntPtr, int>? alter = null)
     {
         var slotBase = Align(cases.Count * DescriptorBytes);
-        var arenaBytes = PlanArena(cases, slotBase);
+        var arenaBytes = LayOutArena(cases, slotBase);
         var host = Marshal.AllocHGlobal(arenaBytes);
         var buffers = new List<ulong>();
         var module = IntPtr.Zero;
@@ -163,7 +163,7 @@ public sealed class MathBlockConsumerDispatchTests
             FillArena(cases, host, device, slotBase, oldHostLayout, staleOutputValid);
             alter?.Invoke(host, slotBase);
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "consumer-operation.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "consumer-operation.cu", MathBlockDomainOptions.Default);
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, "consumer_operation"), "cuModuleGetFunction");
             IntPtr[] arguments = [Box(device, small), Box(cases.Count, small), Box(device + (ulong)slotBase, small)];
@@ -189,7 +189,7 @@ public sealed class MathBlockConsumerDispatchTests
     }
 
     // Gives every case its payload, output and scratch offsets and returns the size of the arena: descriptors, slots, then the payloads.
-    private static int PlanArena(List<DispatchCase> cases, int slotBase)
+    private static int LayOutArena(List<DispatchCase> cases, int slotBase)
     {
         var slotCount = 0;
         for (var caseIndex = 0; caseIndex < cases.Count; caseIndex++)
