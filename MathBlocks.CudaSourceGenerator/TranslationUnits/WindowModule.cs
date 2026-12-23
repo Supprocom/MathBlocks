@@ -197,6 +197,7 @@ internal static unsafe class WindowModule
         switch (source)
         {
             case 2:
+            case 15:
             case 21:
                 return count * 2;
             case 4:
@@ -205,8 +206,6 @@ internal static unsafe class WindowModule
                 return 4;
             case 22:
                 return count * (count - 1);
-            case 15:
-                return count;
             case 53:
             case 54:
                 return 118;
@@ -1875,19 +1874,20 @@ internal static unsafe class WindowModule
         if (row >= last_row)
             return;
         int start = row - width + 1;
-        for (int index = 0; index < width - 1; index++)
-            Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, index, x[start + index]);
-        Supprocom.MathBlocks.MathBlockPseudomedian.Insert(sorted, width - 1, x[row]);
+        // The first window of the run, with zeros held as +0: the merge sort, its buffer the second half of the scratch.
+        for (int index = 0; index < width; index++)
+            sorted[index] = x[start + index] + 0.0f;
+        float* window = mathblocks_stable_merge_sort(sorted, sorted + width, width, false);
         for (; row < last_row; row++)
         {
-            float value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(sorted, width);
+            float value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(window, width);
             bool computed = float.IsFinite(value);
             if (sibling)
                 boolean_result[row] = computed;
             else
                 result[row] = computed ? value : fill;
             if (row + 1 < last_row)
-                Supprocom.MathBlocks.MathBlockPseudomedian.Slide(sorted, width, x[row + 1 - width], x[row + 1]);
+                Supprocom.MathBlocks.MathBlockPseudomedian.Slide(window, width, x[row + 1 - width], x[row + 1]);
         }
     }
 

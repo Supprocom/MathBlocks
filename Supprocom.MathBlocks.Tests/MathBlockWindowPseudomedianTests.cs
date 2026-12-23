@@ -101,7 +101,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     {
         const int Windows = 20_000;
         var worst = new List<string>();
-        var largestOfAll = 0.0;
+        var within = true;
         foreach (var width in new[] { 13, 24, 48, 64, 89, 256 })
         {
             var random = new Random(41 + width);
@@ -134,13 +134,14 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 
             var mean = exact.Average();
             var spread = Math.Sqrt(exact.Average(value => (value - mean) * (value - mean)));
-            var ratio = largest / spread;
-            worst.Add($"{kind} w={width}: largest error {largest:G3}, spread {spread:G3}, ratio {ratio:G3}");
-            largestOfAll = Math.Max(largestOfAll, ratio);
+            // Data with no spread has no ratio: the error itself is held to the spread.
+            var ratio = spread != 0 ? $", ratio {largest / spread:G3}" : "";
+            worst.Add($"{kind} w={width}: largest error {largest:G3}, spread {spread:G3}{ratio}");
+            within &= largest <= spread;
         }
 
         var lines = string.Join(Environment.NewLine, worst);
         output.WriteLine(lines);
-        Assert.True(largestOfAll <= 1.0, lines);
+        Assert.True(within, lines);
     }
 }

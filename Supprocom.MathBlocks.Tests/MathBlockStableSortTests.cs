@@ -148,7 +148,8 @@ public sealed class MathBlockStableSortTests
 
     /// <summary>
     /// Verifies the device source holds an insertion loop only in the functions whose sorted array is a window, a value list of at
-    /// most 30 entries, or the window's quantile fallback: every sort of a whole input is the merge sort.
+    /// most 30 entries, or the window's quantile fallback: every sort of a whole input is the merge sort. The pseudomedian's
+    /// function is no sort: it places the one entering value of a row in its sorted window, in at most width steps.
     /// </summary>
     [Fact]
     public void CUDASourceKeepsInsertionLoopsOnlyInTheBoundedFunctions()
@@ -165,6 +166,7 @@ public sealed class MathBlockStableSortTests
             index = source.IndexOf(InsertionShift, index + 1, StringComparison.Ordinal);
         }
 
+        Assert.Equal(1, owners.RemoveWhere(name => name.StartsWith("cs2cuda_Supprocom_MathBlocks_MathBlockPseudomedian_Insert_", StringComparison.Ordinal)));
         Assert.Equal(["mathblocks_advanced_dispatch", "mathblocks_sort_copy_values"], owners);
     }
 
@@ -177,7 +179,8 @@ public sealed class MathBlockStableSortTests
         long Doubles(int source, long width) => (long)scratch.Invoke(null, [source, width])!;
         // The order-statistic sources: a block's share of one group of rows, whatever the source.
         Assert.Equal(412L, Doubles(3, 96));
-        Assert.Equal(96L * 97L, Doubles(15, 96));
+        // The pseudomedian: the sorted window of 96 values and the merge sort's buffer of as many.
+        Assert.Equal(192L, Doubles(15, 96));
         Assert.Equal(96L * 95L, Doubles(22, 96));
         Assert.Equal(412L, Doubles(47, 96));
     }

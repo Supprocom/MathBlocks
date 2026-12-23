@@ -55,7 +55,7 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian w, distance correlation and Spearman 2w, geometric mean w, Kendall
+    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian, distance correlation and Spearman 2w, geometric mean w, Kendall
     /// tau-b a constant 12, every other source none. Distance correlation, pseudomedian, the order statistics, Spearman and
     /// Kendall threads take more than one row, so their grid is smaller.
     /// <para>
@@ -79,7 +79,7 @@ public sealed class MathBlockWindowCudaPlanTests
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
-    [InlineData("statistics.pseudomedian", 302_893, 96, 638_976)]
+    [InlineData("statistics.pseudomedian", 302_893, 96, 1_277_952)]
     [InlineData("statistics.distance-correlation", 302_893, 96, 1_277_952)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
@@ -91,7 +91,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
-    [InlineData("statistics.pseudomedian", 6, 1, 512)]
+    [InlineData("statistics.pseudomedian", 6, 1, 1_024)]
     [InlineData("vector.sum", 302_893, 96, 0)]
     [InlineData("statistics.kendall-tau-b", 302_893, 96, 3_637_248)]
     [InlineData("path.recurrence-rate", 302_893, 96, 1_212_416)]

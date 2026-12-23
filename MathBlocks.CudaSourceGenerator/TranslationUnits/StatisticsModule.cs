@@ -933,7 +933,17 @@ internal static unsafe class StatisticsModule
                         break;
                     }
                     int count = mathblocks_statistics_pair_averages(a, first->count, scratch);
-                    output->scalar_value = mathblocks_statistics_median(scratch, count);
+                    if ((count & 1) != 0)
+                    {
+                        output->scalar_value = mathblocks_statistics_median(scratch, count);
+                        break;
+                    }
+                    // The mean of the two middle averages rounded once, as MathBlockPseudomedian.Middle.
+                    float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
+                    float lower = sorted[count / 2 - 1];
+                    float upper = sorted[count / 2];
+                    float sum = lower + upper;
+                    output->scalar_value = float.IsFinite(sum) ? sum * 0.5f : lower * 0.5f + upper * 0.5f;
                     break;
                 }
                 case 19:

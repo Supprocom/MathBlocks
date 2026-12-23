@@ -102,7 +102,7 @@ internal static unsafe class MathBlockPseudomedian
             }
             else if (count == upper)
             {
-                return (largest * 0.5f) + (smallest * 0.5f);
+                return Middle(largest, smallest);
             }
             if (count <= lower)
                 below = smallest;
@@ -123,6 +123,14 @@ internal static unsafe class MathBlockPseudomedian
         if (below == above)
             return below;
         return trial < below ? below : (trial > above ? above : trial);
+    }
+
+    // The mean of the two middle averages, rounded once, ties to even, for the source and this form alike. A sum below 2^-125
+    // is exact, so halving it is the one rounding; a sum that overflows is of halves that are exact.
+    internal static float Middle(float lower, float upper)
+    {
+        var sum = lower + upper;
+        return float.IsFinite(sum) ? sum * 0.5f : (lower * 0.5f) + (upper * 0.5f);
     }
 
     private static float Under(float value)

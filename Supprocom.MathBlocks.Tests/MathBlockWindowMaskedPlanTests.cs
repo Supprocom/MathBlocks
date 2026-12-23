@@ -181,8 +181,8 @@ public sealed class MathBlockWindowMaskedPlanTests
     // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
-        15 or 16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
-        2 or 3 or 8 or 21 => width * 2,
+        16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
+        2 or 3 or 8 or 15 or 21 => width * 2,
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,

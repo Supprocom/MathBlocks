@@ -11,6 +11,10 @@ public static partial class MathBlockAdvanced
         for (var left = 0; left < values.Count; left++)
             for (var right = left; right < values.Count; right++)
                 averages.Add((values[left] + values[right]) / 2f);
-        return MathBlockVectorMath.Median(averages);
+        // The mean of two middle averages is rounded once; the general median halves each first and can round twice.
+        if ((averages.Count & 1) != 0)
+            return MathBlockVectorMath.Median(averages);
+        var sorted = MathBlockCollectionPrimitives.SortedCopy(averages, MathBlockCollectionPrimitives.CompareDoubleAscending);
+        return MathBlockPseudomedian.Middle(sorted[(sorted.Length / 2) - 1], sorted[sorted.Length / 2]);
     }
 }
