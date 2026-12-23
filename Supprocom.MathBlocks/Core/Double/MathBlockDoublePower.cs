@@ -40,24 +40,27 @@ internal static class MathBlockDoublePower
     private const double CbrtG = 3.57142857142857150787e-01;
 
     // e_pow.c
-    private const double PowDpH1 = 5.84962487220764160156e-01;
-    private const double PowDpL1 = 1.35003920212974897128e-08;
-    private const double PowTwo53 = 9007199254740992.0;
-    private const double PowL1 = 5.99999999999994648725e-01;
-    private const double PowL2 = 4.28571428578550184252e-01;
-    private const double PowL3 = 3.33333329818377432918e-01;
-    private const double PowL4 = 2.72728123808534006489e-01;
-    private const double PowL5 = 2.30660745775561754067e-01;
-    private const double PowL6 = 2.06975017800338417784e-01;
-    private const double PowLg2 = 6.93147180559945286227e-01;
-    private const double PowLg2High = 6.93147182464599609375e-01;
-    private const double PowLg2Low = -1.90465429995776804525e-09;
-    private const double PowOvt = 8.0085662595372944372e-17;
-    private const double PowCp = 9.61796693925975554329e-01;
-    private const double PowCpHigh = 9.61796700954437255859e-01;
-    private const double PowCpLow = -7.02846165095275826516e-09;
-    private const double PowInvLn2High = 1.44269502162933349609e+00;
-    private const double PowInvLn2Low = 1.92596299112661746887e-08;
+    // UGG override: UGG7001
+    // Why: the constants of fdlibm e_pow.c; another value changes the promised result bits.
+    private const double
+        PowDpH1 = 5.84962487220764160156e-01,
+        PowDpL1 = 1.35003920212974897128e-08,
+        PowTwo53 = 9007199254740992.0,
+        PowL1 = 5.99999999999994648725e-01,
+        PowL2 = 4.28571428578550184252e-01,
+        PowL3 = 3.33333329818377432918e-01,
+        PowL4 = 2.72728123808534006489e-01,
+        PowL5 = 2.30660745775561754067e-01,
+        PowL6 = 2.06975017800338417784e-01,
+        PowLg2 = 6.93147180559945286227e-01,
+        PowLg2High = 6.93147182464599609375e-01,
+        PowLg2Low = -1.90465429995776804525e-09,
+        PowOvt = 8.0085662595372944372e-17,
+        PowCp = 9.61796693925975554329e-01,
+        PowCpHigh = 9.61796700954437255859e-01,
+        PowCpLow = -7.02846165095275826516e-09,
+        PowInvLn2High = 1.44269502162933349609e+00,
+        PowInvLn2Low = 1.92596299112661746887e-08;
 
     /// <summary>cbrt(value) (fdlibm s_cbrt.c), odd, exact for zero, infinities and cubes it rounds to; the canonical NaN for NaN.</summary>
     public static double CubeRoot(double value)
@@ -206,7 +209,7 @@ internal static class MathBlockDoublePower
             if (pl + PowOvt > z - ph)
                 return s * MathBlockDoubleWords.PositiveInfinity();
         }
-        else if ((j & 0x7fffffff) >= UnderflowProduct)
+        else if ((j & MathBlockDoubleHighWords.Magnitude) >= UnderflowProduct)
         {
             if (((uint)j - 0xc090cc00u | i) != 0u)
                 return s * 0.0;
@@ -214,13 +217,13 @@ internal static class MathBlockDoublePower
                 return s * 0.0;
         }
 
-        var absolute = j & 0x7fffffff;
+        var absolute = j & MathBlockDoubleHighWords.Magnitude;
         var k = (absolute >> 20) - 0x3ff;
         var n = 0;
         if (absolute > MathBlockDoubleHighWords.Half)
         {
             n = j + (0x00100000 >> (k + 1));
-            k = ((n & 0x7fffffff) >> 20) - 0x3ff;
+            k = ((n & MathBlockDoubleHighWords.Magnitude) >> 20) - 0x3ff;
             var tt = MathBlockDoubleWords.FromWords(n & ~(0x000fffff >> k), 0u);
             n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
             if (j < 0)
@@ -253,8 +256,8 @@ internal static class MathBlockDoublePower
         var lx = MathBlockDoubleWords.Low(x);
         var hy = MathBlockDoubleWords.High(y);
         var ly = MathBlockDoubleWords.Low(y);
-        var ix = hx & 0x7fffffff;
-        var iy = hy & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
+        var iy = hy & MathBlockDoubleHighWords.Magnitude;
         if ((iy | (int)ly) == 0)
             return 1.0;
         if (MathBlockBits64.IsNaN(x) || MathBlockBits64.IsNaN(y))

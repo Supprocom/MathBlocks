@@ -18,10 +18,15 @@ internal static class MathBlockBits64
         ExponentFieldMax = 0x7ff,
         SmallestNormalField = 1,
         ShiftedOut = ExponentShift + 2;
+    // UGG override: UGG7001
+    // Why: the exponent bias of IEEE double.
     public const int Bias = 1023;
     // The exponent field with every bit set: the number is an infinity or a NaN.
-    public const ulong HalfBits = 0x3fe0_0000_0000_0000ul;
-    public const ulong OneBits = 0x3ff0_0000_0000_0000ul;
+    // UGG override: UGG7001
+    // Why: the bit patterns of 0.5 and 1 in IEEE double.
+    public const ulong
+        HalfBits = 0x3fe0_0000_0000_0000ul,
+        OneBits = 0x3ff0_0000_0000_0000ul;
     // UGG override: UGG7001
     // Why: the exponent field of IEEE double; C# has no constant expression that takes it from the type.
     public const ulong ExponentMask = 0x7ff0_0000_0000_0000ul;
@@ -31,6 +36,9 @@ internal static class MathBlockBits64
     // Why: the implicit leading bit of the IEEE double significand, one above its fraction field.
     public const ulong ImplicitBit = 0x0010_0000_0000_0000ul;
     public const ulong MagnitudeMask = 0x7fff_ffff_ffff_fffful;
+    // UGG override: UGG7001
+    // Why: the eleven bits of the exponent field of IEEE double, after the shift.
+    public const ulong ExponentFieldBits = 0x7fful;
     public const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;
 
     public static ulong ToBits(double value) => (ulong)System.BitConverter.DoubleToInt64Bits(value);
@@ -114,7 +122,7 @@ internal static class MathBlockBits64
     }
 
     // The biased exponent field, the mantissa field, and the value they make with a sign (the exponent and mantissa split and its inverse).
-    public static int ExponentField(double value) => (int)((ToBits(value) >> ExponentShift) & 0x7fful);
+    public static int ExponentField(double value) => (int)((ToBits(value) >> ExponentShift) & ExponentFieldBits);
 
     public static ulong MantissaField(double value) => ToBits(value) & MantissaMask;
 
@@ -165,7 +173,7 @@ internal static class MathBlockBits64
     public static double Truncate(double value)
     {
         var bits = ToBits(value);
-        var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
+        var exponent = (int)((bits >> ExponentShift) & ExponentFieldBits) - Bias;
         if (exponent < 0)
             return FromBits(bits & SignMask);
         if (exponent >= ExponentShift)
@@ -177,7 +185,7 @@ internal static class MathBlockBits64
     public static double Floor(double value)
     {
         var bits = ToBits(value);
-        var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
+        var exponent = (int)((bits >> ExponentShift) & ExponentFieldBits) - Bias;
         if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0ul;
@@ -199,7 +207,7 @@ internal static class MathBlockBits64
     public static double Ceiling(double value)
     {
         var bits = ToBits(value);
-        var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
+        var exponent = (int)((bits >> ExponentShift) & ExponentFieldBits) - Bias;
         if (exponent >= ExponentShift)
             return value;
         var negative = (bits & SignMask) != 0ul;
@@ -223,13 +231,13 @@ internal static class MathBlockBits64
     {
         var bits = ToBits(value);
         var sign = bits & SignMask;
-        var exponent = (int)((bits >> ExponentShift) & 0x7fful) - Bias;
+        var exponent = (int)((bits >> ExponentShift) & ExponentFieldBits) - Bias;
         if (exponent >= ExponentShift)
             return value;
         if (exponent < 0)
         {
             // Below 0.5 and exactly 0.5 the result is zero (0 is even); above 0.5 and below 1 it is 1.
-            return FromBits(exponent == -1 && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
+            return FromBits(exponent == -MathBlockSampleSizes.Single && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
         }
 
         var unit = 1ul << (52 - exponent);
@@ -265,7 +273,7 @@ internal static class MathBlockBits64
         if ((bits & MagnitudeMask) == 0ul || (bits & ExponentMask) == ExponentMask)
             return value;
         var sign = bits & SignMask;
-        long biased = (long)((bits >> ExponentShift) & 0x7fful);
+        long biased = (long)((bits >> ExponentShift) & ExponentFieldBits);
         var significand = bits & MantissaMask;
         if (biased == 0L)
         {
@@ -310,7 +318,7 @@ internal static class MathBlockBits64
             return value;
         }
 
-        var field = (int)((bits >> ExponentShift) & 0x7fful);
+        var field = (int)((bits >> ExponentShift) & ExponentFieldBits);
         var significand = bits & MantissaMask;
         if (field == 0)
         {

@@ -77,59 +77,79 @@ internal static class MathBlockDoubleTrigonometric
     // Why: 2^53, the largest argument of the double sine, cosine and tangent; beyond it the spacing of doubles exceeds 1.
     public const double DoubleTrigDomainLimit = 9007199254740992.0;
 
+    // UGG override: UGG7001
+    // Why: the factor of fdlibm kernels, one half.
     private const double Half = 0.5;
 
     // pi/2 and its parts, pi and its low part.
-    internal const double PiOverTwoHigh = 1.57079632679489655800e+00;
-    internal const double PiOverTwoLow = 6.12323399573676603587e-17;
-    internal const double PiOverFourHigh = 7.85398163397448278999e-01;
-    internal const double Pi = 3.14159265358979311600e+00;
-    internal const double PiLow = 1.2246467991473531772e-16;
+    // UGG override: UGG7001
+    // Why: pi/2 and pi with their low parts, as fdlibm splits them.
+    internal const double
+        PiOverTwoHigh = 1.57079632679489655800e+00,
+        PiOverTwoLow = 6.12323399573676603587e-17,
+        PiOverFourHigh = 7.85398163397448278999e-01,
+        Pi = 3.14159265358979311600e+00,
+        PiLow = 1.2246467991473531772e-16;
+    // UGG override: UGG7001
+    // Why: the low part of pi/4, as fdlibm splits it.
     private const double PiOverFourLow = 3.06161699786838301793e-17;
 
     // k_sin.c
-    private const double Sin1 = -1.66666666666666324348e-01;
-    private const double Sin2 = 8.33333333332248946124e-03;
-    private const double Sin3 = -1.98412698298579493134e-04;
-    private const double Sin4 = 2.75573137070700676789e-06;
-    private const double Sin5 = -2.50507602534068634195e-08;
-    private const double Sin6 = 1.58969099521155010221e-10;
+    // UGG override: UGG7001
+    // Why: the minimax coefficients of fdlibm k_sin.c.
+    private const double
+        Sin1 = -1.66666666666666324348e-01,
+        Sin2 = 8.33333333332248946124e-03,
+        Sin3 = -1.98412698298579493134e-04,
+        Sin4 = 2.75573137070700676789e-06,
+        Sin5 = -2.50507602534068634195e-08,
+        Sin6 = 1.58969099521155010221e-10;
 
     // k_cos.c
-    private const double Cos1 = 4.16666666666666019037e-02;
-    private const double Cos2 = -1.38888888888741095749e-03;
-    private const double Cos3 = 2.48015872894767294178e-05;
-    private const double Cos4 = -2.75573143513906633035e-07;
-    private const double Cos5 = 2.08757232129817482790e-09;
-    private const double Cos6 = -1.13596475577881948265e-11;
+    // UGG override: UGG7001
+    // Why: the minimax coefficients of fdlibm k_cos.c.
+    private const double
+        Cos1 = 4.16666666666666019037e-02,
+        Cos2 = -1.38888888888741095749e-03,
+        Cos3 = 2.48015872894767294178e-05,
+        Cos4 = -2.75573143513906633035e-07,
+        Cos5 = 2.08757232129817482790e-09,
+        Cos6 = -1.13596475577881948265e-11;
 
     // k_tan.c, T[0] to T[12]
-    private const double Tan0 = 3.33333333333334091986e-01;
-    private const double Tan1 = 1.33333333333201242699e-01;
-    private const double Tan2 = 5.39682539762260521377e-02;
-    private const double Tan3 = 2.18694882948595424599e-02;
-    private const double Tan4 = 8.86323982359930005737e-03;
-    private const double Tan5 = 3.59207910759131235356e-03;
-    private const double Tan6 = 1.45620945432529025516e-03;
-    private const double Tan7 = 5.88041240820264096874e-04;
-    private const double Tan8 = 2.46463134818469906812e-04;
-    private const double Tan9 = 7.81794442939557092300e-05;
-    private const double Tan10 = 7.14072491382608190305e-05;
-    private const double Tan11 = -1.85586374855275456654e-05;
-    private const double Tan12 = 2.59073051863633712884e-05;
+    // UGG override: UGG7001
+    // Why: the minimax coefficients of fdlibm k_tan.c.
+    private const double
+        Tan0 = 3.33333333333334091986e-01,
+        Tan1 = 1.33333333333201242699e-01,
+        Tan2 = 5.39682539762260521377e-02,
+        Tan3 = 2.18694882948595424599e-02,
+        Tan4 = 8.86323982359930005737e-03,
+        Tan5 = 3.59207910759131235356e-03,
+        Tan6 = 1.45620945432529025516e-03,
+        Tan7 = 5.88041240820264096874e-04,
+        Tan8 = 2.46463134818469906812e-04,
+        Tan9 = 7.81794442939557092300e-05,
+        Tan10 = 7.14072491382608190305e-05,
+        Tan11 = -1.85586374855275456654e-05,
+        Tan12 = 2.59073051863633712884e-05;
 
     // e_rem_pio2.c
-    private const double TwoOverPi = 6.36619772367581382433e-01;
-    private const double PiOverTwo1 = 1.57079632673412561417e+00;
-    private const double PiOverTwo1Tail = 6.07710050650619224932e-11;
-    private const double PiOverTwo2 = 6.07710050630396597660e-11;
-    private const double PiOverTwo2Tail = 2.02226624879595063154e-21;
-    private const double PiOverTwo3 = 2.02226624871116645580e-21;
-    private const double PiOverTwo3Tail = 8.47842766036889956997e-32;
+    // UGG override: UGG7001
+    // Why: 2/pi and the parts of pi/2 of the fdlibm argument reduction (e_rem_pio2.c).
+    private const double
+        TwoOverPi = 6.36619772367581382433e-01,
+        PiOverTwo1 = 1.57079632673412561417e+00,
+        PiOverTwo1Tail = 6.07710050650619224932e-11,
+        PiOverTwo2 = 6.07710050630396597660e-11,
+        PiOverTwo2Tail = 2.02226624879595063154e-21,
+        PiOverTwo3 = 2.02226624871116645580e-21,
+        PiOverTwo3Tail = 8.47842766036889956997e-32;
     // UGG override: UGG7001
     // Why: 2^24, the radix of the digits the remainder kernel works in.
-    private const double Two24 = 16777216.0;
-    private const double TwoNeg24 = 5.96046447753906250000e-08;
+    private const double
+        Two24 = 16777216.0,
+        TwoNeg24 = 5.96046447753906250000e-08;
 
     // e_asin.c and e_acos.c: the coefficients of R(x^2)
     private const double AsinP0 = 1.66666666666666657415e-01;
@@ -144,30 +164,33 @@ internal static class MathBlockDoubleTrigonometric
     private const double AsinQ4 = 7.70381505559019352791e-02;
 
     // s_atan.c
-    private const double AtanHigh0 = 4.63647609000806093515e-01;
-    private const double AtanHigh1 = 7.85398163397448278999e-01;
-    private const double AtanHigh2 = 9.82793723247329054082e-01;
-    private const double AtanHigh3 = 1.57079632679489655800e+00;
-    private const double AtanLow0 = 2.26987774529616870924e-17;
-    private const double AtanLow1 = 3.06161699786838301793e-17;
-    private const double AtanLow2 = 1.39033110312309984516e-17;
-    private const double AtanLow3 = 6.12323399573676603587e-17;
-    private const double AtanT0 = 3.33333333333329318027e-01;
-    private const double AtanT1 = -1.99999999998764832476e-01;
-    private const double AtanT2 = 1.42857142725034663711e-01;
-    private const double AtanT3 = -1.11111104054623557880e-01;
-    private const double AtanT4 = 9.09088713343650656196e-02;
-    private const double AtanT5 = -7.69187620504482999495e-02;
-    private const double AtanT6 = 6.66107313738753120669e-02;
-    private const double AtanT7 = -5.83357013379057348645e-02;
-    private const double AtanT8 = 4.97687799461593236017e-02;
-    private const double AtanT9 = -3.65315727442169155270e-02;
-    private const double AtanT10 = 1.62858201153657823623e-02;
+    // UGG override: UGG7001
+    // Why: the breakpoint values and coefficients of fdlibm s_atan.c.
+    private const double
+        AtanHigh0 = 4.63647609000806093515e-01,
+        AtanHigh1 = 7.85398163397448278999e-01,
+        AtanHigh2 = 9.82793723247329054082e-01,
+        AtanHigh3 = 1.57079632679489655800e+00,
+        AtanLow0 = 2.26987774529616870924e-17,
+        AtanLow1 = 3.06161699786838301793e-17,
+        AtanLow2 = 1.39033110312309984516e-17,
+        AtanLow3 = 6.12323399573676603587e-17,
+        AtanT0 = 3.33333333333329318027e-01,
+        AtanT1 = -1.99999999998764832476e-01,
+        AtanT2 = 1.42857142725034663711e-01,
+        AtanT3 = -1.11111104054623557880e-01,
+        AtanT4 = 9.09088713343650656196e-02,
+        AtanT5 = -7.69187620504482999495e-02,
+        AtanT6 = 6.66107313738753120669e-02,
+        AtanT7 = -5.83357013379057348645e-02,
+        AtanT8 = 4.97687799461593236017e-02,
+        AtanT9 = -3.65315727442169155270e-02,
+        AtanT10 = 1.62858201153657823623e-02;
 
     /// <summary>k_sin.c: sin(x + y) for |x| &lt;= pi/4, y the tail (iy = 0 when there is none).</summary>
     internal static double KernelSine(double x, double y, int iy)
     {
-        var ix = MathBlockDoubleWords.High(x) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(x) & MathBlockDoubleHighWords.Magnitude;
         if (ix < TwoToMinus27)
             return x;
         var z = x * x;
@@ -181,7 +204,7 @@ internal static class MathBlockDoubleTrigonometric
     /// <summary>k_cos.c: cos(x + y) for |x| &lt;= pi/4.</summary>
     internal static double KernelCosine(double x, double y)
     {
-        var ix = MathBlockDoubleWords.High(x) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(x) & MathBlockDoubleHighWords.Magnitude;
         if (ix < TwoToMinus27)
             return 1.0;
         var z = x * x;
@@ -202,7 +225,7 @@ internal static class MathBlockDoubleTrigonometric
     internal static double KernelTangent(double x, double y, int iy)
     {
         var hx = MathBlockDoubleWords.High(x);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         double z;
         double w;
         double v;
@@ -548,7 +571,7 @@ internal static class MathBlockDoubleTrigonometric
     internal static int RemainderPiOverTwo(double x, out double yHigh, out double yLow)
     {
         var hx = MathBlockDoubleWords.High(x);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         double z;
         double r0;
         double r1;
@@ -668,7 +691,7 @@ internal static class MathBlockDoubleTrigonometric
     {
         if (OutsideTrigDomain(value))
             return MathBlockDoubleWords.QuietNaN();
-        var ix = MathBlockDoubleWords.High(value) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
             return KernelSine(value, 0.0, 0);
         var n = RemainderPiOverTwo(value, out var y0, out var y1);
@@ -686,7 +709,7 @@ internal static class MathBlockDoubleTrigonometric
     {
         if (OutsideTrigDomain(value))
             return MathBlockDoubleWords.QuietNaN();
-        var ix = MathBlockDoubleWords.High(value) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
             return KernelCosine(value, 0.0);
         var n = RemainderPiOverTwo(value, out var y0, out var y1);
@@ -704,7 +727,7 @@ internal static class MathBlockDoubleTrigonometric
     {
         if (OutsideTrigDomain(value))
             return MathBlockDoubleWords.QuietNaN();
-        var ix = MathBlockDoubleWords.High(value) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix <= PiOverFourHighWord)
             return KernelTangent(value, 0.0, 1);
         var n = RemainderPiOverTwo(value, out var y0, out var y1);
@@ -723,7 +746,7 @@ internal static class MathBlockDoubleTrigonometric
     public static double ArcSine(double value)
     {
         var hx = MathBlockDoubleWords.High(value);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.One)
         {
             if (((ix - 0x3ff00000) | (int)MathBlockDoubleWords.Low(value)) == 0)
@@ -764,7 +787,7 @@ internal static class MathBlockDoubleTrigonometric
     public static double ArcCosine(double value)
     {
         var hx = MathBlockDoubleWords.High(value);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.One)
         {
             if (((ix - 0x3ff00000) | (int)MathBlockDoubleWords.Low(value)) == 0)
@@ -801,7 +824,7 @@ internal static class MathBlockDoubleTrigonometric
     {
         var x = value;
         var hx = MathBlockDoubleWords.High(x);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= ArcTangentHuge)
         {
             if (ix > MathBlockDoubleHighWords.Infinity || (ix == MathBlockDoubleHighWords.Infinity && MathBlockDoubleWords.Low(x) != 0u))
@@ -880,10 +903,10 @@ internal static class MathBlockDoubleTrigonometric
     public static double ArcTangent2(double y, double x)
     {
         var hx = MathBlockDoubleWords.High(x);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         var lx = MathBlockDoubleWords.Low(x);
         var hy = MathBlockDoubleWords.High(y);
-        var iy = hy & 0x7fffffff;
+        var iy = hy & MathBlockDoubleHighWords.Magnitude;
         var ly = MathBlockDoubleWords.Low(y);
         if (MathBlockBits64.IsNaN(x) || MathBlockBits64.IsNaN(y))
             return MathBlockDoubleWords.QuietNaN();

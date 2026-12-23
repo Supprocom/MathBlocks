@@ -14,6 +14,8 @@ internal static unsafe class MathBlockMaskedExpansion
     internal const int Hysteresis = 3;
     internal const int ReflectedCumulativeSum = 4;
 
+    // UGG override: UGG7001
+    // Why: the fill value of the operation's own sample case, test data and no bound.
     private const float SampleFill = -1f;
 
     // UGG override: UGG7001
