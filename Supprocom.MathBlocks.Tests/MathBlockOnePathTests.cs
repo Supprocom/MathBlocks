@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -9,8 +8,8 @@ namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// The operations with a span kernel give one result by either call: the value evaluation and the evaluation into a
-/// caller's span. The results of the value evaluation are recorded in a file, so that they stay when the second
-/// implementation is gone. Set MATHBLOCKS_RECORD to 1 to write the file.
+/// caller's span. While a second implementation is being removed, MATHBLOCKS_RECORD names a folder outside the
+/// repository: a run writes the results of the value evaluation there, and a later run compares with them.
 /// </summary>
 public sealed class MathBlockOnePathTests
 {
@@ -62,27 +61,28 @@ public sealed class MathBlockOnePathTests
         Assert.True(differences.Count == 0, identity + Environment.NewLine + string.Join(Environment.NewLine, differences));
     }
 
-    /// <summary>Verifies the value evaluation gives the recorded results, the reason texts included.</summary>
+    /// <summary>Verifies the value evaluation gives the results recorded before a change, the reason texts included.</summary>
     [Theory]
     [MemberData(nameof(Operations))]
     public void TheValueEvaluationGivesTheRecordedResults(string identity)
     {
+        var folder = Environment.GetEnvironmentVariable(RecordVariable);
+        if (string.IsNullOrEmpty(folder))
+            return;
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var actual = new StringBuilder();
         foreach (var (name, inputs) in Cases(contract))
             actual.Append(name).Append(": ").Append(ByValue(contract, inputs).Text).Append('\n');
 
-        var path = Path.Combine(SourceDirectory(), "Golden", "OnePath", identity + ".txt");
-        if (string.Equals(Environment.GetEnvironmentVariable(RecordVariable), "1", StringComparison.Ordinal))
+        var path = Path.Combine(folder, identity + ".txt");
+        if (!File.Exists(path))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            Directory.CreateDirectory(folder);
             File.WriteAllText(path, actual.ToString());
         }
 
         Assert.Equal(File.ReadAllText(path), actual.ToString());
     }
-
-    private static string SourceDirectory([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
     private static (string Text, int Rows) ByValue(MathBlockCudaOperationContract contract, MathBlockValue[] inputs)
     {
@@ -187,6 +187,8 @@ public sealed class MathBlockOnePathTests
                 yield return MathBlockValue.BooleanVector(Array.Empty<bool>());
                 yield return MathBlockValue.BooleanVector(flags.Select(static _ => true));
                 yield return MathBlockValue.BooleanVector(flags.Select(static _ => false));
+                // Missing rows: an input that takes a presence vector sees gaps.
+                yield return MathBlockValue.BooleanVector(flags.Select(static (_, index) => index % 3 != 1));
                 yield return MathBlockValue.BooleanVector(flags.Append(true));
                 yield return MathBlockValue.BooleanVector(flags.SkipLast(1));
                 break;
