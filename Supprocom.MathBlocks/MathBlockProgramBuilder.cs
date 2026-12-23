@@ -1,3 +1,4 @@
+using System.Diagnostics;
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the Math Block Program Builder contract.</summary>
@@ -89,7 +90,7 @@ public sealed class MathBlockProgramBuilder
         Operation
     }
 
-    internal sealed class NodeDefinition
+    internal class NodeDefinition
     {
         private NodeDefinition(
             NodeKind kind,
@@ -116,17 +117,31 @@ public sealed class MathBlockProgramBuilder
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
 
-        // UGG override: UGG4003
-        // Why: only an operation node is asked for its operation, and its factory takes a non-null one.
-        public MathBlockOperation AppliedOperation => Operation!;
+        // Input and operation definitions carry their name or operation as non-null; no other node has one to give.
+        public virtual MathBlockOperation AppliedOperation => throw new UnreachableException($"A node of kind {Kind} has no operation.");
 
-        // UGG override: UGG4003
-        // Why: only an input node is asked for its name, and its factory takes a non-null one.
-        public string InputName => Name!;
+        public virtual string InputName => throw new UnreachableException($"A node of kind {Kind} has no input name.");
 
-        public static NodeDefinition Input(string name, MathBlockType type) => new(NodeKind.Input, type, name);
+        public virtual MathBlockProgram.Node ToNode() => new(this);
+
+        public static NodeDefinition Input(string name, MathBlockType type) => new InputDefinition(name, type);
         public static NodeDefinition Constant(MathBlockValue value) => new(NodeKind.Constant, value.Type, value: value);
         public static NodeDefinition CreateOperation(MathBlockOperation operation, int[] inputs, MathBlockType type) =>
-            new(NodeKind.Operation, type, operation: operation, inputs: MathBlockCollectionPrimitives.Copy(inputs));
+            new OperationDefinition(operation, MathBlockCollectionPrimitives.Copy(inputs), type);
+
+        private sealed class InputDefinition(string name, MathBlockType type) : NodeDefinition(NodeKind.Input, type, name)
+        {
+            public override string InputName { get; } = name;
+
+            public override MathBlockProgram.Node ToNode() => new MathBlockProgram.InputNode(this);
+        }
+
+        private sealed class OperationDefinition(MathBlockOperation operation, int[] inputs, MathBlockType type)
+            : NodeDefinition(NodeKind.Operation, type, operation: operation, inputs: inputs)
+        {
+            public override MathBlockOperation AppliedOperation { get; } = operation;
+
+            public override MathBlockProgram.Node ToNode() => new MathBlockProgram.OperationNode(this);
+        }
     }
 }

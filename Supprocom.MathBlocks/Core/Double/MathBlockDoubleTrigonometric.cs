@@ -355,12 +355,10 @@ internal static class MathBlockDoubleTrigonometric
             case 62: return 0x1556ca;
             case 63: return 0x73a8c9;
             case 64: return 0x60e27b;
-            case 65: return 0xc08c6b;
-            // UGG override: UGG3103
-            // Why: the switch is over the case the caller computed; the default is its last case, as fdlibm writes it.
-            default:
-                return 0;
         }
+
+        // Entry 65, the last of the table.
+        return 0xc08c6b;
     }
 
     // k_rem_pio2.c PIo2: pi/2 in 24 bit pieces.
@@ -377,10 +375,10 @@ internal static class MathBlockDoubleTrigonometric
             case 4: return 1.27065575308067607349e-29;
             case 5: return 1.22933308981111328932e-36;
             case 6: return 2.73370053816464559624e-44;
-            // UGG override: UGG3103
-            // Why: the switch is over the case the caller computed; the default is its last case, as fdlibm writes it.
-            default: return 2.16741683877804819444e-51;
         }
+
+        // Entry 7, the last of the table.
+        return 2.16741683877804819444e-51;
     }
 
     /// <summary>

@@ -23,7 +23,7 @@ public sealed class MathBlockProgram
         IReadOnlyList<MathBlockProgramBuilder.NodeDefinition> definitions,
         IReadOnlyList<(string Name, int Node)> outputDefinitions)
     {
-        nodes = MathBlockCollectionPrimitives.Map(definitions, definition => new Node(definition));
+        nodes = MathBlockCollectionPrimitives.Map(definitions, definition => definition.ToNode());
         outputs = MathBlockCollectionPrimitives.Map(
             outputDefinitions,
             output => new Output(output.Name, output.Node));
@@ -316,7 +316,7 @@ public sealed class MathBlockProgram
     private static char HexDigit(int value) =>
         value < DecimalDigits ? (char)('0' + value) : (char)('a' + value - DecimalDigits);
 
-    internal sealed class Node
+    internal class Node
     {
         public Node(MathBlockProgramBuilder.NodeDefinition definition)
         {
@@ -335,13 +335,19 @@ public sealed class MathBlockProgram
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
 
-        // UGG override: UGG4003
-        // Why: only an operation node is asked for its operation, and its definition carries a non-null one.
-        public MathBlockOperation AppliedOperation => Operation!;
+        public virtual MathBlockOperation AppliedOperation => throw new UnreachableException($"A node of kind {Kind} has no operation.");
 
-        // UGG override: UGG4003
-        // Why: only an input node is asked for its name, and its definition carries a non-null one.
-        public string InputName => Name!;
+        public virtual string InputName => throw new UnreachableException($"A node of kind {Kind} has no input name.");
+    }
+
+    internal sealed class InputNode(MathBlockProgramBuilder.NodeDefinition definition) : Node(definition)
+    {
+        public override string InputName { get; } = definition.InputName;
+    }
+
+    internal sealed class OperationNode(MathBlockProgramBuilder.NodeDefinition definition) : Node(definition)
+    {
+        public override MathBlockOperation AppliedOperation { get; } = definition.AppliedOperation;
     }
 
     private sealed record Output(string Name, int NodeIndex);
