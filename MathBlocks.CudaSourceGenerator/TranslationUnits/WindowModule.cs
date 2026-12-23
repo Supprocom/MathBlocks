@@ -220,7 +220,6 @@ internal static unsafe class WindowModule
         long count = width;
         switch (source)
         {
-            case 44:
             case 47:
             case 48:
                 return count;
