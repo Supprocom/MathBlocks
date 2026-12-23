@@ -20,6 +20,9 @@ public sealed class MathBlockWindowTheilSenTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
     public void RowsHaveTheBitsOfTheExactReference(int kind)
     {
         foreach (var width in Widths)
@@ -175,6 +178,10 @@ public sealed class MathBlockWindowTheilSenTests
                 5 => (row, random.Next(2) == 0 ? row : MathF.BitIncrement(row)),
                 6 => (random.Next(3) == 0 ? random.NextSingle() * 1e30f : random.NextSingle() * 1e-30f,
                     random.Next(3) == 0 ? random.NextSingle() * 1e-35f : random.NextSingle()),
+                // Two values only, and slopes 0 and 1 in turns of equal weight, so that the median jumps between them.
+                8 => (row, random.Next(2)),
+                9 => (random.Next(2), random.Next(2)),
+                10 => (row % 2, row % 2 != 0 ? row / 2 % 2 : 0),
                 _ => (random.Next(4) switch { 0 => float.MaxValue, 1 => -float.MaxValue, _ => random.NextSingle() * 1e38f },
                     random.NextSingle() * 3e38f)
             };

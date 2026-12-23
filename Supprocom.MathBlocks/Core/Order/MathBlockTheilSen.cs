@@ -13,9 +13,17 @@ namespace Supprocom.MathBlocks;
 // exactly the slopes that round to f or below. A row enters or leaves in one pass over the order. The slopes of ranks K - 1
 // and K are those of neighbours in the order, and re-sorting by insertion at a new b exchanges exactly the pairs passed.
 //
-// The search is over the floats in their order. The first 32 steps are secant steps on K or steps to the neighbouring slope;
-// every later one halves the interval between the bounds. There are fewer than 2^32 floats, so 32 halvings leave one for any
-// data: StepLimit is 64. The result is a function of the window alone.
+// The state carries the float f of the last result, the counts at the two midpoints around it and the order at one of them. A
+// row that enters or leaves updates both counts in one pass over the window. While they bracket the wanted rank, f is the
+// result and nothing is sorted; this is every row's first step. A search starts only when the rank has left the bracket.
+//
+// The search is over the floats in their order, from the side on which the rank left: first the neighbouring float that a pair
+// has, then secant steps on K or neighbour steps up to step 32, and from there steps that halve the interval between the
+// bounds. There are fewer than 2^32 floats, so 32 halvings leave one for any data: StepLimit is 64. Each bound is known with
+// the count at its midpoint, so the result comes with its bracket. It is a function of the window alone.
+//
+// With an even number of pairs the two middle ranks can round to different floats: the bracket is that of the lower one, and
+// the upper one is the smallest slope above its upper midpoint, found by one pass over the order held there.
 //
 // The state is 8 + 2*width + (width + 1) / 2 64-bit words: the totals, then x and y in residual order, then their row numbers.
 internal static unsafe class MathBlockTheilSen
@@ -57,7 +65,7 @@ internal static unsafe class MathBlockTheilSen
         long* orderY = orderX + width;
         int* rows = (int*)(orderY + width);
         // On a new grid the state is kept only if every value that stays is exact on the old grid and on the new one.
-        bool keep = state[0] == 1L;
+        bool keep = state[0] != 0L;
         int oldX = keep ? (int)state[1] : exponentX;
         int oldY = keep ? (int)state[2] : exponentY;
         if (keep && (oldX != exponentX || oldY != exponentY))
@@ -67,16 +75,27 @@ internal static unsafe class MathBlockTheilSen
         }
 
         int scale = exponentY - exponentX;
-        // The trial is the midpoint above the float of this ordinal, the same slope on every grid.
-        int trial = keep ? (int)state[5] : 0;
+        // The result of the last row and whether the order is held below it or above it: ordinals are the same on every grid.
+        int bound = keep ? (int)state[5] : 0;
+        int bottom = keep ? (int)(state[6] >> 32) : 0;
         float density = keep ? System.BitConverter.Int32BitsToSingle((int)state[6]) : 0.0f;
-        long passed = keep ? state[3] : 0L;
+        // The pairs passed at the midpoint below that result and at the one above it; the order is at one of the two.
+        long low = keep ? state[0] - 1L : 0L;
+        long high = keep ? state[3] : 0L;
+        long passed = bottom != 0 ? low : high;
+        long other = bottom != 0 ? high : low;
         long pairs = keep ? state[4] : 0L;
         long infinite = keep ? state[7] : 0L;
+        int trial = bound - bottom;
+        int away = bottom != 0 ? bound : bound - 1;
         long mantissa;
         int power;
         int strict;
+        long otherMantissa;
+        int otherPower;
+        int otherStrict;
         Midpoint(trial, scale, &mantissa, &power, &strict);
+        Midpoint(away, scale, &otherMantissa, &otherPower, &otherStrict);
         if (keep)
         {
             int leaving = 0;
@@ -85,10 +104,15 @@ internal static unsafe class MathBlockTheilSen
             // Counted on the grid the pairs were counted on.
             if (oldY - oldX >= OverflowScale)
                 infinite -= Overflows(orderX, orderY, width, leaving, orderX[leaving], orderY[leaving], oldY - oldX);
+            long oldMantissa;
+            int oldPower;
+            int oldStrict;
+            Midpoint(away, oldY - oldX, &oldMantissa, &oldPower, &oldStrict);
+            other -= Passed(orderX, orderY, width, leaving, orderX[leaving], orderY[leaving], oldMantissa, oldPower, oldStrict);
             Remove(orderX, orderY, rows, width, leaving, &passed, &pairs);
             if (oldX != exponentX || oldY != exponentY)
             {
-                // The order and the count stay: the same slopes and the same trial in the new units.
+                // The order and the counts stay: the same slopes and the same midpoints in the new units.
                 Rescale(orderX, width - 1, oldX - exponentX);
                 Rescale(orderY, width - 1, oldY - exponentY);
             }
@@ -96,6 +120,7 @@ internal static unsafe class MathBlockTheilSen
             long enteringY = Units(y[end], exponentY);
             if (scale >= OverflowScale)
                 infinite += Overflows(orderX, orderY, width - 1, width - 1, enteringX, enteringY, scale);
+            other += Passed(orderX, orderY, width - 1, width - 1, enteringX, enteringY, otherMantissa, otherPower, otherStrict);
             Insert(orderX, orderY, rows, width - 1, enteringX, enteringY, end, mantissa, power, strict, &passed, &pairs);
         }
         else
@@ -106,13 +131,15 @@ internal static unsafe class MathBlockTheilSen
                 long enteringY = Units(y[first + size], exponentY);
                 if (scale >= OverflowScale)
                     infinite += Overflows(orderX, orderY, size, size, enteringX, enteringY, scale);
+                other += Passed(orderX, orderY, size, size, enteringX, enteringY, otherMantissa, otherPower, otherStrict);
                 Insert(orderX, orderY, rows, size, enteringX, enteringY, first + size, mantissa, power, strict, &passed, &pairs);
             }
         }
         // No pair overflows on a grid that rules it out, so none is left from an earlier grid.
         if (scale < OverflowScale)
             infinite = 0L;
-        state[0] = 1L;
+        low = bottom != 0 ? passed : other;
+        high = bottom != 0 ? other : passed;
         state[1] = exponentX;
         state[2] = exponentY;
 
@@ -121,80 +148,112 @@ internal static unsafe class MathBlockTheilSen
         {
             long lowerRank = (pairs - 1L) / 2L;
             long upperRank = pairs / 2L;
-            // The ordinals of floats at most and at least the wanted slope.
-            int lower = -Infinity;
-            int upper = Infinity;
-            float previous = 0.0f;
-            long previousPassed = -1L;
-            for (int step = 0; step < StepLimit; step++)
+            computed = keep && low <= lowerRank && lowerRank < high;
+            if (!computed)
             {
+                if (keep)
+                {
+                    // To the midpoint on the side the rank left, where the neighbouring slope beyond it is in the order.
+                    int side = high <= lowerRank ? bound : bound - 1;
+                    if (side != trial)
+                    {
+                        trial = side;
+                        Midpoint(trial, scale, &mantissa, &power, &strict);
+                        Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                    }
+                }
+                // The ordinals of floats at most and at least the wanted one, and the pairs passed just below and at them.
+                int lower = -Infinity;
+                int upper = Infinity;
+                long lowerPassed = 0L;
+                long upperPassed = pairs;
+                float previous = 0.0f;
+                long previousPassed = -1L;
+                for (int step = 0; step < StepLimit; step++)
+                {
+                    long belowRise;
+                    long belowRun;
+                    long aboveRise;
+                    long aboveRun;
+                    Neighbours(orderX, orderY, width, &belowRise, &belowRun, &aboveRise, &aboveRun);
+                    bool up = passed <= lowerRank;
+                    // No slope lies between the trial and its neighbour, so the count holds up to the neighbour's float.
+                    if (up)
+                    {
+                        lower = Ordinal(Nearest(aboveRise, aboveRun, scale));
+                        lowerPassed = passed;
+                    }
+                    else
+                    {
+                        upper = Ordinal(Nearest(belowRise, belowRun, scale));
+                        upperPassed = passed;
+                    }
+                    if (lower >= upper)
+                    {
+                        bound = lower;
+                        bottom = up ? 1 : 0;
+                        trial = bound - bottom;
+                        low = lowerPassed;
+                        high = upperPassed;
+                        computed = true;
+                        break;
+                    }
+
+                    // The next trial: a secant step in float only chooses where to look, and decides nothing.
+                    float current = Float(trial);
+                    if (previousPassed >= 0L && (passed - previousPassed >= 8L || previousPassed - passed >= 8L) && current != previous)
+                    {
+                        float slopeDensity = (passed - previousPassed) / (current - previous);
+                        if (slopeDensity > 0.0f && slopeDensity < float.PositiveInfinity)
+                            density = slopeDensity;
+                    }
+                    previous = current;
+                    previousPassed = passed;
+                    long missing = lowerRank + 1L - passed;
+                    // The neighbour step: through the next slope above, or all slopes that round below the next one under.
+                    int next = up ? lower : upper - 1;
+                    if (step > 0 && (missing > 4L || missing < -4L) && density > 0.0f)
+                    {
+                        float guess = current + missing / density;
+                        int ordinal = Ordinal(guess);
+                        // Taken only between the bounds, so that the step passes a new slope.
+                        if (ordinal >= lower && ordinal < upper)
+                            next = ordinal;
+                    }
+                    if (step >= FreeSteps)
+                        next = (int)(lower + (((long)upper - lower) >> 1));
+                    if (density == 0.0f)
+                        density = pairs / (1.0f + System.MathF.Abs(Float(next)));
+                    trial = next;
+                    Midpoint(trial, scale, &mantissa, &power, &strict);
+                    Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                }
+            }
+            float lowerValue = Float(bound);
+            float upperValue = lowerValue;
+            if ((pairs & 1L) == 0L && high == upperRank)
+            {
+                if (bottom != 0)
+                {
+                    bottom = 0;
+                    trial = bound;
+                    Midpoint(trial, scale, &mantissa, &power, &strict);
+                    Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                }
                 long belowRise;
                 long belowRun;
                 long aboveRise;
                 long aboveRun;
                 Neighbours(orderX, orderY, width, &belowRise, &belowRun, &aboveRise, &aboveRun);
-                // below is the slope of rank passed - 1 and above the slope of rank passed; a run of 0 is none.
-                float below = belowRun > 0L ? Nearest(belowRise, belowRun, scale) : 0.0f;
-                float above = aboveRun > 0L ? Nearest(aboveRise, aboveRun, scale) : 0.0f;
-                if ((pairs & 1L) != 0L && (passed == lowerRank + 1L || passed == lowerRank))
-                {
-                    *value = passed == lowerRank ? above + 0.0f : below + 0.0f;
-                    computed = true;
-                    break;
-                }
-                if ((pairs & 1L) == 0L && passed == upperRank)
-                {
-                    *value = below * 0.5f + above * 0.5f + 0.0f;
-                    computed = true;
-                    break;
-                }
-                bool up = passed <= lowerRank;
-                if (up)
-                    lower = Ordinal(above);
-                else
-                    upper = Ordinal(below);
-                // Slopes that round alike: the count jumps over the wanted ranks, and both bounds are then that float.
-                if (lower >= upper)
-                {
-                    *value = Float(lower);
-                    computed = true;
-                    break;
-                }
-
-                // The next trial: a secant step in float only chooses where to look, and decides nothing.
-                float current = Float(trial);
-                if (previousPassed >= 0L && (passed - previousPassed >= 8L || previousPassed - passed >= 8L) && current != previous)
-                {
-                    float slopeDensity = (passed - previousPassed) / (current - previous);
-                    if (slopeDensity > 0.0f && slopeDensity < float.PositiveInfinity)
-                        density = slopeDensity;
-                }
-                previous = current;
-                previousPassed = passed;
-                long missing = ((pairs & 1L) != 0L ? lowerRank + 1L : upperRank) - passed;
-                // The neighbour step: through the next slope above, or all slopes that round below the next one under.
-                int next = up ? lower : upper - 1;
-                if ((missing > 4L || missing < -4L) && density > 0.0f)
-                {
-                    float guess = current + missing / density;
-                    int ordinal = Ordinal(guess);
-                    // Taken only between the bounds, so that the step passes a new slope.
-                    if (ordinal >= lower && ordinal < upper)
-                        next = ordinal;
-                }
-                if (step >= FreeSteps)
-                    next = (int)(lower + (((long)upper - lower) >> 1));
-                if (density == 0.0f)
-                    density = pairs / (1.0f + System.MathF.Abs(Float(next)));
-                trial = next;
-                Midpoint(trial, scale, &mantissa, &power, &strict);
-                Sort(orderX, orderY, rows, width, mantissa, power, strict, &passed);
+                upperValue = Nearest(aboveRise, aboveRun, scale);
             }
+            *value = (pairs & 1L) != 0L ? lowerValue + 0.0f : lowerValue * 0.5f + upperValue * 0.5f + 0.0f;
         }
-        state[3] = passed;
+        state[0] = low + 1L;
+        state[3] = high;
         state[4] = pairs;
-        state[5] = trial;
-        state[6] = System.BitConverter.SingleToInt32Bits(density);
+        state[5] = bound;
+        state[6] = ((long)bottom << 32) | (System.BitConverter.SingleToInt32Bits(density) & 4294967295L);
         state[7] = infinite;
         return computed && float.IsFinite(*value);
     }
@@ -412,6 +471,21 @@ internal static unsafe class MathBlockTheilSen
         *mantissa = ordinal >= 0 ? odd : -odd;
         *power = (field != 0 ? field : 1) - 151 - scale;
         *strict = ordinal & 1;
+    }
+
+    // The pairs of the row (x, y) with the size rows of the order, but the one at skip, that the midpoint passes.
+    private static long Passed(long* orderX, long* orderY, int size, int skip, long x, long y, long mantissa, int power, int strict)
+    {
+        long count = 0L;
+        for (int place = 0; place < size; place++)
+        {
+            long run = orderX[place] - x;
+            long rise = orderY[place] - y;
+            if (place != skip && run != 0L &&
+                Against(run < 0L ? -rise : rise, run < 0L ? -run : run, mantissa, power) < 1 - strict)
+                count++;
+        }
+        return count;
     }
 
     // The pairs of the row (x, y) with the size rows of the order, but the one at skip, whose slope rounds to infinity.
