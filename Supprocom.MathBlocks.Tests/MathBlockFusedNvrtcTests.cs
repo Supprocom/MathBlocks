@@ -142,16 +142,10 @@ public sealed class MathBlockFusedNvrtcTests
     public void EveryFusedExpressionSourceCompilesWithNVRTCUnderTheDefaults(bool fusedMultiplyAdd)
     {
         var distinct = Expressions().DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal).ToArray();
-        var split = distinct.Length / 2;
-        Parallel.Invoke(
-            () => CompileRaw(
-                MathBlockCudaDeviceModule.ComposeSource(FusedSource(distinct[..split]), MathBlockDomainOptions.Default),
-                fusedMultiplyAdd,
-                $"defaults[0..{split}) fmad={fusedMultiplyAdd}"),
-            () => CompileRaw(
-                MathBlockCudaDeviceModule.ComposeSource(FusedSource(distinct[split..]), MathBlockDomainOptions.Default),
-                fusedMultiplyAdd,
-                $"defaults[{split}..{distinct.Length}) fmad={fusedMultiplyAdd}"));
+        _ = CompileRaw(
+            MathBlockCudaDeviceModule.ComposeSource(FusedSource(distinct), MathBlockDomainOptions.Default),
+            fusedMultiplyAdd,
+            $"defaults[0..{distinct.Length}) fmad={fusedMultiplyAdd}");
     }
 
     /// <summary>
