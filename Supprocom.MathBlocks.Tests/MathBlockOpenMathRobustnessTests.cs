@@ -32,6 +32,22 @@ public sealed class MathBlockOpenMathRobustnessTests
         Assert.True(MathBlockOpenMath.TryImportUtf8(bytes).Succeeded);
     }
 
+    /// <summary>Verifies a unit exponent that leaves the int32 range in an operation is a format error.</summary>
+    [Fact]
+    public void UnitExponentOverflowInAnOperationIsAFormatError()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Scalar(new MathBlockUnit(new MathRational(2_000_000_000), default, default, default)));
+        var y = builder.Input("y", MathBlockType.Scalar(new MathBlockUnit(new MathRational(-999_999_999), default, default, default)));
+        var product = builder.Apply("scalar.multiply", inputs: [x, y]);
+        var text = MathBlockOpenMath.Export(builder.Output("result", product).Build());
+        Assert.True(MathBlockOpenMath.TryImport(text).Succeeded);
+        var overflowing = text.Replace("-999999999", "999999999", StringComparison.Ordinal);
+
+        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(overflowing));
+        Assert.False(MathBlockOpenMath.TryImport(overflowing).Succeeded);
+    }
+
     /// <summary>Verifies utf 8 reader rejects each malformed sequence class.</summary>
     [Fact]
     public void UTF8ReaderRejectsEachMalformedSequenceClass()
