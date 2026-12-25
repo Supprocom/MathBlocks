@@ -26,6 +26,8 @@ public sealed class MathBlockCudaOptionsTests
 
     private static readonly MethodInfo PlanArenaFor = ProgramType.GetMethod("PlanArenaFor", BindingFlags.Static | BindingFlags.NonPublic)!;
 
+    private static readonly MethodInfo PlanArenaForDevice = ProgramType.GetMethod("PlanArenaForDevice", BindingFlags.Static | BindingFlags.NonPublic)!;
+
     /// <summary>Gets the option names, each with one value outside its range.</summary>
     public static TheoryData<string, int> BelowOne => new()
     {
@@ -410,6 +412,35 @@ public sealed class MathBlockCudaOptionsTests
 
         Assert.Contains("MaximumExplicitSubsetSize", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("26", thrown.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies an order-statistic window launch sizes its grid from the device's multiprocessor count (two blocks per multiprocessor up to width 32,
+    /// one above it) rather than a fixed constant, while honouring MaximumGridX and WindowScratchBudgetBytes clamps.
+    /// </summary>
+    [Theory]
+    [InlineData(20, 12, 40)]
+    [InlineData(38, 12, 76)]
+    [InlineData(80, 12, 160)]
+    [InlineData(20, 89, 20)]
+    [InlineData(38, 89, 38)]
+    [InlineData(80, 256, 80)]
+    public void OrderStatisticLaunchesScaleBlocksFromTheDeviceMultiprocessorCount(int multiprocessors, int width, int expectedBlocks)
+    {
+        var (program, inputs) = WindowProgram("vector.median", 200_000, width);
+        var plan = PlanArenaForDevice.Invoke(null, [program, inputs, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, true, multiprocessors])!;
+        var launches = (IReadOnlyList<MathBlockCudaLaunch>)plan.GetType().GetProperty("Launches")!.GetValue(plan)!;
+        var launch = Assert.Single(launches);
+
+        Assert.Equal(expectedBlocks, launch.Blocks);
+        Assert.Equal(expectedBlocks, launch.WantedBlocks);
+        Assert.Null(launch.ClampedBy);
+
+        var clampedPlan = PlanArenaForDevice.Invoke(null, [program, inputs, new MathBlocksCudaOptions { MaximumGridX = 11 }, MathBlockDomainOptions.Default, true, multiprocessors])!;
+        var clampedLaunch = Assert.Single((IReadOnlyList<MathBlockCudaLaunch>)clampedPlan.GetType().GetProperty("Launches")!.GetValue(clampedPlan)!);
+        Assert.Equal(11, clampedLaunch.Blocks);
+        Assert.Equal(expectedBlocks, clampedLaunch.WantedBlocks);
+        Assert.Equal("MaximumGridX", clampedLaunch.ClampedBy);
     }
 
     private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) WindowProgram(string source, int count, int width)

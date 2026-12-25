@@ -75,15 +75,16 @@ internal static class MathBlocksCudaNative
         return device;
     }
 
-    // The limits of the device with the given ordinal: CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK (1) and
-    // CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X (5).
+    // The limits of the device with the given ordinal: CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK (1),
+    // CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X (5) and CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT (16).
     public static MathBlockCudaDeviceLimits GetDeviceLimits(int ordinal)
     {
         EnsureContext(ordinal);
         var device = GetDevice(ordinal);
         ThrowIfFailed(cuDeviceGetAttribute(out var threads, 1, device), "cuDeviceGetAttribute(max threads per block)");
         ThrowIfFailed(cuDeviceGetAttribute(out var grid, 5, device), "cuDeviceGetAttribute(max grid dim x)");
-        return new MathBlockCudaDeviceLimits(threads, grid);
+        ThrowIfFailed(cuDeviceGetAttribute(out var multiprocessors, 16, device), "cuDeviceGetAttribute(multiprocessor count)");
+        return new MathBlockCudaDeviceLimits(threads, grid, multiprocessors);
     }
 
     // CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK (0): the most threads per block this compiled kernel can launch with.

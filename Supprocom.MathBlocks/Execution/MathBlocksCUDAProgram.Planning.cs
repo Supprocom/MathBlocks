@@ -19,7 +19,16 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget) =>
+        PlanArenaForDevice(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount: 0);
+
+    internal static ArenaPlan PlanArenaForDevice(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget,
+        int multiprocessorCount)
     {
         ValidateProgram(program);
         // A precision that an operation of the program does not support, or a value of another precision, fails here, before anything is planned.
@@ -104,14 +113,14 @@ public sealed partial class MathBlocksCUDAProgram
             if (node.Kind != MathBlockProgramNodeKind.Operation || payloadLayout.AlwaysInvalid[node.Index])
                 continue;
             var scratchBytes = ResolveScratchBytesOrMarkInvalid(
-                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget);
+                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget, multiprocessorCount);
             scratchSizes[node.Index] = scratchBytes;
             if (scratchBytes == 0)
                 continue;
             scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(scratchOffsets[node.Index] + scratchBytes);
         }
-        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);
+        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision, multiprocessorCount);
         return new ArenaPlan(
             plannedSlotOffsets,
             plannedPayloadOffsets,

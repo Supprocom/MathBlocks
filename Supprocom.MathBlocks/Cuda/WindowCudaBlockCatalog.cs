@@ -233,6 +233,22 @@ internal static class WindowCudaBlockCatalog
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
     private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Quantile;
 
+    internal static bool IsOrderStatisticSource(int source) => IsOrderStatistic(UnmaskedSource(source));
+
+    // On a device with multiprocessorCount multiprocessors, an order-statistic launch runs two blocks per multiprocessor at
+    // short widths (up to 32) and one block per multiprocessor above that, bounded by the blocks that keep at least four widths
+    // and four rows per thread in each group (at least one block).
+    internal static long OrderStatisticDeviceBlocks(long rows, long? plannedWidth, long blockSize, int multiprocessorCount)
+    {
+        long blocksPerMultiprocessor = plannedWidth is > 0L and <= MathBlockOrderStatistic.ShortWidthLimit ? 2L : 1L;
+        long target = blocksPerMultiprocessor * multiprocessorCount;
+        long effectiveWidth = plannedWidth is > 0L ? plannedWidth.Value : 1L;
+        long ends = rows >= effectiveWidth ? rows - effectiveWidth + 1L : 1L;
+        long leastGroup = Math.Max(4L * (plannedWidth ?? 0L), 4L * blockSize);
+        long useful = leastGroup <= 0L ? 1L : Math.Max(1L, ends / leastGroup);
+        return target < useful ? target : useful;
+    }
+
     // The scratch of the per-window function of a source, which the other masked forms run on their gathered values.
     private static long SourceScratch(int source, long width) => source switch
     {
@@ -331,7 +347,7 @@ internal static class WindowCudaBlockCatalog
     internal static long RowsPerThread(int source, long? width)
     {
         if (IsOrderStatistic(UnmaskedSource(source)))
-            return Math.Max(64L, (4L * (width ?? 0L)) / BlockSize);
+            return (MathBlockOrderStatistic.GroupRows(width ?? 0L, BlockSize) + BlockSize - 1L) / BlockSize;
         if (source >= FirstMaskedSource)
             return 1;
         // The pair counts run in blocks of one run of rows each, which first goes over the width - 1 rows before it.
@@ -371,8 +387,6 @@ internal static class WindowCudaBlockCatalog
     internal static long PlannedRowsPerThread(int source, long? width, long rows)
     {
         var upper = RowsPerThread(source, width);
-        if (IsOrderStatistic(UnmaskedSource(source)))
-            return SharedRows(rows, Math.Max(16L, (4L * (width ?? 0L)) / BlockSize), upper);
         if (source is DistanceCorrelation && width is { } planned && planned > 0)
             return SharedRows(rows, Math.Min(planned, Math.Max(32L, planned / 4)), 2 * planned);
         return upper;

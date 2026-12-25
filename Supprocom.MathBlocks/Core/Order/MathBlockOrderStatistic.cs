@@ -12,14 +12,21 @@ internal static unsafe class MathBlockOrderStatistic
     internal const int InterquartileRange = 1;
     internal const int MedianAbsoluteDeviation = 2;
 
+    // UGG override: UGG7001
+    // Why: short windows sort smaller groups so two blocks per multiprocessor stay in cache; wider windows sort 16 rows per lane.
+    internal const long ShortWidthLimit = 32L;
+    internal const long ShortRowsPerLane = 8L;
+    internal const long WideRowsPerLane = 16L;
+
     // The scratch of the order-statistic windows, one formula for the plan and the device. A block of lanes threads takes a
-    // group of at most GroupRows window ends at a time: 64 rows per thread, and four widths so that building a thread's set
-    // and sorting the rows before the group stay below the sliding. A launch with more blocks than such groups takes
-    // smaller ones, down to four widths (WindowModule). The group and the width - 1 values before it, never more than
-    // the series has (rows), are its capacity.
+    // group of at most GroupRows window ends at a time: 8 rows per thread up to width 32, 16 rows per thread above it, and at
+    // least four widths so that building a thread's set and sorting the rows before the group stay below the sliding. A launch
+    // with more blocks than such groups takes smaller ones, down to four widths (WindowModule). The group and the width - 1
+    // values before it, never more than the series has (rows), are its capacity.
     internal static long GroupRows(long width, long lanes)
     {
-        long byLanes = 64L * lanes;
+        long rowsPerLane = width > 0L && width <= ShortWidthLimit ? ShortRowsPerLane : WideRowsPerLane;
+        long byLanes = rowsPerLane * lanes;
         long byWidth = 4L * width;
         return byLanes > byWidth ? byLanes : byWidth;
     }

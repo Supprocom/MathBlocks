@@ -16,10 +16,11 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
         bool enforceWindowBudget,
-        MathBlockPrecision precision)
+        MathBlockPrecision precision,
+        int multiprocessorCount = 0)
     {
         if (!ElementwiseCudaBlockCatalog.IsElementwiseIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, precision, multiprocessorCount);
         var gridX = ElementwiseCudaBlockCatalog.GridXFor(
             payloadLayout.Capacities[node.Index], options.BlockSize, options.MaximumGridX, out var wanted);
         return new RowStripedPlan(
@@ -107,7 +108,8 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
         bool enforceWindowBudget,
-        MathBlockPrecision precision = MathBlockPrecision.Single)
+        MathBlockPrecision precision = MathBlockPrecision.Single,
+        int multiprocessorCount = 0)
     {
         var identity = node.OperationIdentity!;
         // One window scratch element is one number of the precision.
@@ -134,7 +136,9 @@ public sealed partial class MathBlocksCUDAProgram
         var blockSize = (long)options.BlockSize;
         var rowsPerThread = WindowCudaBlockCatalog.PlannedRowsPerThread(source, plannedWidth, rows);
         var threads = (rows + rowsPerThread - 1L) / rowsPerThread;
-        var wantedBlocks = threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
+        var wantedBlocks = multiprocessorCount > 0 && WindowCudaBlockCatalog.IsOrderStatisticSource(source)
+            ? WindowCudaBlockCatalog.OrderStatisticDeviceBlocks(rows, plannedWidth, blockSize, multiprocessorCount)
+            : threads <= blockSize ? 1L : (threads + blockSize - 1L) / blockSize;
         var rowBlocks = wantedBlocks;
         if (rowBlocks > options.MaximumGridX)
             rowBlocks = options.MaximumGridX;
@@ -182,7 +186,8 @@ public sealed partial class MathBlocksCUDAProgram
         int[] scratchSizes,
         MathBlocksCudaOptions options,
         bool enforceWindowBudget,
-        MathBlockPrecision precision)
+        MathBlockPrecision precision,
+        int multiprocessorCount = 0)
     {
         var result = new List<MathBlockCudaLaunch>();
         foreach (var node in program.PlanNodes)
@@ -193,7 +198,7 @@ public sealed partial class MathBlocksCUDAProgram
             var family = MathBlockCudaFeatureIndex.Resolve(identity).Family;
             if (family is MathBlockCudaFamily.Window or MathBlockCudaFamily.Elementwise)
             {
-                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget, precision);
+                var plan = ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget, precision, multiprocessorCount);
                 result.Add(new MathBlockCudaLaunch(
                     identity,
                     node.Index,

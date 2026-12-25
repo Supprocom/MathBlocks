@@ -60,27 +60,28 @@ public sealed class MathBlockWindowCudaPlanTests
     /// Kendall threads take more than one row, so their grid is smaller.
     /// <para>
     /// The order statistics (IQR, MAD, median, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
-    /// group of max(64 x 128, 4w) rows and the w - 1 before them, at most n: the capacity c. Its scratch is the larger of
-    /// two arrays of 64-bit sort keys, 16c bytes, and the ranks and sorted values, 8c bytes, with one state per thread:
-    /// ceil(c/64) words of 8 bytes, then ceil(c/16384) coarse counts, ceil(c/512) block counts and 4 cursors of 4 bytes,
-    /// rounded up to 8 bytes. A thread's share is that divided by 4 x 128, rounded up to an even number of floats. A
-    /// thread takes max(64, 4w/128) rows and a block 128 threads.
+    /// group of max(8 x 128, 4w) rows up to width 32 or max(16 x 128, 4w) above it, and the w - 1 before them, at most n:
+    /// the capacity c. Its scratch is the larger of two arrays of 64-bit sort keys, 16c bytes, and the ranks and sorted
+    /// values, 8c bytes, with one state per thread: ceil(c/64) words of 8 bytes, then ceil(c/16384) coarse counts,
+    /// ceil(c/512) block counts and 4 cursors of 4 bytes, rounded up to 8 bytes. A thread's share is that divided by 4 x 128,
+    /// rounded up to an even number of floats. Without a device's multiprocessor count, a thread takes GroupRows(w, 128) / 128
+    /// rows and a block 128 threads.
     /// </para>
     /// <para>
     /// n 1,000, w 17: c = 1,000; state 16 words and 1 + 2 + 4 counts, 156, so 160 bytes; max(16,000, 8,000 + 128 x 160 =
-    /// 28,480); 56 floats; 16 threads, 1 block: 56 x 4 x 128 = 28,672 bytes.
-    /// n 302,893, w 96: c = 8,192 + 95 = 8,287; state 130 words and 1 + 17 + 4 counts, 1,128 bytes; max(132,592, 66,296 +
-    /// 144,384 = 210,680); 412 floats; 4,733 threads, 37 blocks: 210,944 x 37 = 7,804,928 bytes.
-    /// n 1,000,000, w 256: c = 8,447; state 132 words and 22 counts, 1,144 bytes; max(135,152, 214,008); 418 floats;
-    /// 15,625 threads, 123 blocks: 214,016 x 123 = 26,323,968 bytes.
-    /// n 1,000,000, w 1,024: c = 9,215; state 144 words and 1 + 18 + 4 counts, 1,244, so 1,248 bytes; max(147,440,
-    /// 233,464); 456 floats; 123 blocks: 233,472 x 123 = 28,717,056 bytes.
+    /// 28,480); 56 floats; 125 threads, 1 block: 56 x 4 x 128 = 28,672 bytes.
+    /// n 302,893, w 96: c = 2,048 + 95 = 2,143; state 34 words and 1 + 5 + 4 counts, 312 bytes; max(34,288, 17,144 +
+    /// 39,936 = 57,080); 112 floats; 18,931 threads, 148 blocks: 57,344 x 148 = 8,486,912 bytes.
+    /// n 1,000,000, w 256: c = 2,303; state 36 words and 10 counts, 328 bytes; max(36,848, 60,408); 118 floats;
+    /// 62,500 threads, 489 blocks: 60,416 x 489 = 29,543,424 bytes.
+    /// n 1,000,000, w 1,024: c = 5,119; state 80 words and 1 + 11 + 4 counts, 704 bytes; max(81,904,
+    /// 131,064); 256 floats; 245 blocks: 131,072 x 245 = 32,112,640 bytes.
     /// </para>
     /// <para>
     /// Distance correlation: a thread holds 2w row sums of 4 bytes and takes n / 4,096 rows, at least min(w, max(32, w/4))
     /// and at most 2w. n 302,893, w 96: 73 rows, 4,150 threads, 33 blocks of 128 x 768 bytes = 3,244,032 bytes. n 65,536,
-    /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. The order statistics take n / 4,096
-    /// rows between 16 and 64: n 65,536, w 256: 16 rows, 32 blocks of 214,016 bytes = 6,848,512 bytes.
+    /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. For the order statistics, n 65,536,
+    /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
     /// </para>
     /// </summary>
     [Theory]
@@ -92,10 +93,10 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
     [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
     [InlineData("vector.quantile", 1_000, 17, 28_672)]
-    [InlineData("vector.median", 302_893, 96, 7_804_928)]
-    [InlineData("vector.median", 65_536, 256, 6_848_512)]
-    [InlineData("vector.median", 1_000_000, 256, 26_323_968)]
-    [InlineData("vector.median", 1_000_000, 1_024, 28_717_056)]
+    [InlineData("vector.median", 302_893, 96, 8_486_912)]
+    [InlineData("vector.median", 65_536, 256, 1_933_312)]
+    [InlineData("vector.median", 1_000_000, 256, 29_543_424)]
+    [InlineData("vector.median", 1_000_000, 1_024, 32_112_640)]
     [InlineData("vector.geometric-mean", 1_000, 17, 69_632)]
     [InlineData("statistics.theil-sen-slope", 6, 3, 3_072)]
     [InlineData("statistics.theil-sen-slope", 6, 1, 0)]
