@@ -32,6 +32,21 @@ public sealed class MathBlockOpenMathRobustnessTests
     }
 
     [Fact]
+    public void Unit_exponent_overflow_in_an_operation_is_a_format_error()
+    {
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var x = builder.Input("x", MathBlockType.Scalar(new MathBlockUnit(new MathRational(2_000_000_000), default, default, default)));
+        var y = builder.Input("y", MathBlockType.Scalar(new MathBlockUnit(new MathRational(-999_999_999), default, default, default)));
+        var product = builder.Apply("scalar.multiply", inputs: [x, y]);
+        var text = MathBlockOpenMath.Export(builder.Output("result", product).Build());
+        Assert.True(MathBlockOpenMath.TryImport(text).Succeeded);
+        var overflowing = text.Replace("-999999999", "999999999", StringComparison.Ordinal);
+
+        Assert.Throws<FormatException>(() => MathBlockOpenMath.Import(overflowing));
+        Assert.False(MathBlockOpenMath.TryImport(overflowing).Succeeded);
+    }
+
+    [Fact]
     public void UTF8_reader_rejects_each_malformed_sequence_class()
     {
         byte[][] malformed =
