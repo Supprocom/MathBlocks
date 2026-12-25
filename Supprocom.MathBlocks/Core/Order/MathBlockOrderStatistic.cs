@@ -93,11 +93,19 @@ internal static unsafe class MathBlockOrderStatistic
 
     internal static void Start(int kind, ulong* words, int* counts, int capacity, int width, float probability, int* cursor)
     {
-        for (var side = 0; side < 2; side++)
+        var place = Place(kind, 0, width, probability);
+        cursor[0] = MathBlockRankSet.Kth(words, counts, capacity, place);
+        cursor[2] = place;
+        if (kind == InterquartileRange)
         {
-            var place = Place(kind, side, width, probability);
-            cursor[side] = MathBlockRankSet.Kth(words, counts, capacity, place);
-            cursor[2 + side] = place;
+            var secondPlace = Place(kind, 1, width, probability);
+            cursor[1] = MathBlockRankSet.Kth(words, counts, capacity, secondPlace);
+            cursor[3] = secondPlace;
+        }
+        else
+        {
+            cursor[1] = -1;
+            cursor[3] = 0;
         }
     }
 

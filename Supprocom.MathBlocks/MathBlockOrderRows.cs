@@ -94,17 +94,18 @@ internal static unsafe class MathBlockOrderRows
         fixed (int* countsPointer = countBuffer)
         fixed (int* present = presence)
         {
+            int* activeCounts = kind == MathBlockOrderStatistic.MedianAbsoluteDeviation || firstMaximum ? countsPointer : null;
             for (var first = 0; first < rows; first += groupRows)
             {
                 var size = Math.Min(groupRows, rows - first) + width - 1;
                 Sort(series.Slice(first, size), keyBuffer, spareBuffer, histogramBuffer, rank, sorted);
-                MathBlockRankSet.Clear(word, countsPointer, size);
+                MathBlockRankSet.Clear(word, activeCounts, size);
                 var members = 0;
                 for (var position = 0; position < width - 1; position++)
                 {
                     if (present == null || present[first + position] != 0)
                     {
-                        MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
+                        MathBlockRankSet.Add(word, activeCounts, size, rank[position]);
                         members++;
                     }
                 }
@@ -115,7 +116,7 @@ internal static unsafe class MathBlockOrderRows
                     var here = present == null || present[first + position] != 0;
                     if (here)
                     {
-                        MathBlockRankSet.Add(word, countsPointer, size, rank[position]);
+                        MathBlockRankSet.Add(word, activeCounts, size, rank[position]);
                         members++;
                         if (started)
                             MathBlockOrderStatistic.Track(cursor, rank[position], 1);
@@ -125,11 +126,11 @@ internal static unsafe class MathBlockOrderRows
                     if (computed)
                     {
                         if (!started)
-                            MathBlockOrderStatistic.Start(kind, word, countsPointer, size, members, probability, cursor);
+                            MathBlockOrderStatistic.Start(kind, word, activeCounts, size, members, probability, cursor);
                         started = true;
                         result = firstMaximum
-                            ? MathBlockOrderStatistic.FirstMaximum(word, countsPointer, size, sorted, members)
-                            : MathBlockOrderStatistic.Value(kind, word, countsPointer, size, sorted, members, probability, cursor);
+                            ? MathBlockOrderStatistic.FirstMaximum(word, activeCounts, size, sorted, members)
+                            : MathBlockOrderStatistic.Value(kind, word, activeCounts, size, sorted, members, probability, cursor);
                     }
                     var row = first + position - (width - 1) + offset;
                     if (rolling)
@@ -146,7 +147,7 @@ internal static unsafe class MathBlockOrderRows
                     }
                     if (present == null || present[first + position - width + 1] != 0)
                     {
-                        MathBlockRankSet.Remove(word, countsPointer, size, rank[position - width + 1]);
+                        MathBlockRankSet.Remove(word, activeCounts, size, rank[position - width + 1]);
                         members--;
                         if (started)
                             MathBlockOrderStatistic.Track(cursor, rank[position - width + 1], -1);
