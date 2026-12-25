@@ -19,7 +19,16 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget) =>
+        PlanArenaForDevice(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount: 0, reads: null);
+
+    internal static ArenaPlan PlanArenaForDevice(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
         bool enforceWindowBudget,
+        int multiprocessorCount,
         byte[]? reads = null)
     {
         ValidateProgram(program);
@@ -107,14 +116,14 @@ public sealed partial class MathBlocksCUDAProgram
                 continue;
             RecordScratchReads(program.PlanNodes, node, reads);
             var scratchBytes = ResolveScratchBytesOrMarkInvalid(
-                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget);
+                node, program.PlanNodes, payloadLayout, options, domainOptions, enforceWindowBudget, multiprocessorCount);
             scratchSizes[node.Index] = scratchBytes;
             if (scratchBytes == 0)
                 continue;
             scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
             plannedArenaSize = checked(scratchOffsets[node.Index] + scratchBytes);
         }
-        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision);
+        var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision, multiprocessorCount);
         return new ArenaPlan(
             plannedSlotOffsets,
             plannedPayloadOffsets,

@@ -1153,9 +1153,30 @@ internal static unsafe class WindowModule
         long begin_long = (long)lane * chunk;
         int begin = begin_long < size ? (int)begin_long : size;
         int stop = size - begin < chunk ? size : begin + chunk;
-        for (int position = begin; position < stop; position++)
-            from[position] = Supprocom.MathBlocks.MathBlockOrderStatistic.Key(group[position], position);
-        mathblocks_window_key_sort(from + begin, stop - begin);
+        ulong* local_keys = stackalloc ulong[18];
+        int local_count = stop - begin;
+        if (local_count <= 18)
+        {
+            for (int index = 0; index < local_count; index++)
+            {
+                ulong key = Supprocom.MathBlocks.MathBlockOrderStatistic.Key(group[begin + index], begin + index);
+                int insert = index;
+                while (insert > 0 && local_keys[insert - 1] > key)
+                {
+                    local_keys[insert] = local_keys[insert - 1];
+                    insert--;
+                }
+                local_keys[insert] = key;
+            }
+            for (int index = 0; index < local_count; index++)
+                from[begin + index] = local_keys[index];
+        }
+        else
+        {
+            for (int position = begin; position < stop; position++)
+                from[position] = Supprocom.MathBlocks.MathBlockOrderStatistic.Key(group[position], position);
+            mathblocks_window_key_sort(from + begin, local_count);
+        }
         Cuda.SyncThreads();
         for (long run = chunk; run < size; run *= 2)
         {
@@ -1253,6 +1274,9 @@ internal static unsafe class WindowModule
         long least_rows = 4L * width;
         if (fair_rows < group_rows)
             group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
+        ulong* local_words = stackalloc ulong[18];
+        int* cursor = stackalloc int[4];
+        bool need_counts = kind == 2 || first_maximum;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
@@ -1269,9 +1293,9 @@ internal static unsafe class WindowModule
             int begin = (int)begin_long;
             int stop = rows - begin < share ? rows : begin + share;
             byte* set = pool + (int)(8L * size + lane * Supprocom.MathBlocks.MathBlockOrderStatistic.SetBytes(size));
-            ulong* words = (ulong*)set;
-            int* counts = (int*)(words + (size + 63) / 64);
-            int* cursor = counts + Supprocom.MathBlocks.MathBlockRankSet.CountLength(size);
+            int word_count = (size + 63) / 64;
+            ulong* words = word_count <= 18 ? local_words : (ulong*)set;
+            int* counts = need_counts ? (int*)((ulong*)set + word_count) : null;
             Supprocom.MathBlocks.MathBlockRankSet.Clear(words, counts, size);
             // A masked form's set holds the present values only, so members changes from row to row; without a presence
             // series every value is present.

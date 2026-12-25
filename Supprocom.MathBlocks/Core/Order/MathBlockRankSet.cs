@@ -21,6 +21,8 @@ internal static unsafe class MathBlockRankSet
         var wordCount = WordCount(capacity);
         for (var index = 0; index < wordCount; index++)
             words[index] = 0UL;
+        if (counts == null)
+            return;
         var countLength = CountLength(capacity);
         for (var index = 0; index < countLength; index++)
             counts[index] = 0;
@@ -29,6 +31,8 @@ internal static unsafe class MathBlockRankSet
     internal static void Add(ulong* words, int* counts, int capacity, int rank)
     {
         words[rank >> 6] |= 1UL << (rank & 63);
+        if (counts == null)
+            return;
         counts[rank >> 14]++;
         counts[CoarseLength(capacity) + (rank >> 9)]++;
     }
@@ -36,27 +40,33 @@ internal static unsafe class MathBlockRankSet
     internal static void Remove(ulong* words, int* counts, int capacity, int rank)
     {
         words[rank >> 6] &= ~(1UL << (rank & 63));
+        if (counts == null)
+            return;
         counts[rank >> 14]--;
         counts[CoarseLength(capacity) + (rank >> 9)]--;
     }
 
-    // The rank of the k-th smallest member, k from 0.
+    // The rank of the k-th smallest member, k from 0. When counts is null, walks words from 0.
     internal static int Kth(ulong* words, int* counts, int capacity, int k)
     {
-        var coarse = 0;
-        while (k >= counts[coarse])
+        var word = 0;
+        if (counts != null)
         {
-            k -= counts[coarse];
-            coarse++;
+            var coarse = 0;
+            while (k >= counts[coarse])
+            {
+                k -= counts[coarse];
+                coarse++;
+            }
+            var blocks = counts + CoarseLength(capacity);
+            var block = coarse << 5;
+            while (k >= blocks[block])
+            {
+                k -= blocks[block];
+                block++;
+            }
+            word = block << 3;
         }
-        var blocks = counts + CoarseLength(capacity);
-        var block = coarse << 5;
-        while (k >= blocks[block])
-        {
-            k -= blocks[block];
-            block++;
-        }
-        var word = block << 3;
         var members = MathBlockBitCount.Of(words[word]);
         while (k >= members)
         {

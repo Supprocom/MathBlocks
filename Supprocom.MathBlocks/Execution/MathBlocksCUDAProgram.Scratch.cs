@@ -17,13 +17,14 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget,
+        int multiprocessorCount = 0)
     {
         if (payloadLayout.AlwaysInvalid[node.Index])
             return 0;
         try
         {
-            return ResolveScratchBytes(node, nodes, payloadLayout, options, domainOptions, enforceWindowBudget);
+            return ResolveScratchBytes(node, nodes, payloadLayout, options, domainOptions, enforceWindowBudget, multiprocessorCount);
         }
         catch (StaticDomainException)
         {
@@ -44,12 +45,13 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlockCudaPayloadLayout payloadLayout,
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget)
+        bool enforceWindowBudget,
+        int multiprocessorCount = 0)
     {
         if (node.Kind != MathBlockProgramNodeKind.Operation)
             return 0;
         if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
-            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, domainOptions.Precision).Launch.ScratchBytes;
+            return ResolveWindowLaunch(node, payloadLayout, options, enforceWindowBudget, domainOptions.Precision, multiprocessorCount).Launch.ScratchBytes;
         var inputTypes = new MathBlockType[node.Inputs.Count];
         var inputCapacities = new int[node.Inputs.Count];
         var inputShapeRows = new int[node.Inputs.Count];

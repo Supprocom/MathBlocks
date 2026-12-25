@@ -300,11 +300,22 @@ public sealed class ExpensiveWindowCudaProofTests
         var call = Call(identity, width, withSibling: true);
         var emptySeries = BuildSeriesPair(ProductRouteBlocks.Typical, arity, 0, 0, 0);
         var inputs = BuildInputs(emptySeries, width, VectorBlockCalls.Fill, withSibling: true);
+        MathBlockValue[] expected =
+        [
+            MathBlockCudaDeviceModule.GetOperation(call.Contracts[0]).EvaluateCoreCLR(inputs[0]),
+            MathBlockCudaDeviceModule.GetOperation(call.Contracts[1]).EvaluateCoreCLR(inputs[1])
+        ];
         try
         {
             using var run = new VectorBlockRun(device, call, inputs, inputs);
-            _ = run.Execute();
-            failures.Add($"{identity} w={width}: expected zero-row refusal with 'row authority'.");
+            var actual = run.Execute();
+            for (var step = 0; step < actual.Length; step++)
+            {
+                var difference = LogicBlocks.Difference(expected[step], actual[step]);
+                if (difference is not null)
+                    failures.Add($"{identity} w={width} zero rows step={call.Contracts[step]}: {difference}");
+            }
+
             return 0;
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("row authority", StringComparison.Ordinal))

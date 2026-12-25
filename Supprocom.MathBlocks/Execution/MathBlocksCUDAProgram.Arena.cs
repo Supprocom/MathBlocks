@@ -12,8 +12,15 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs)
     {
         MathBlocksCudaNative.EnsureContext(0);
-        var arenaPlan = PlanArena(program, prototypeInputs);
-        return Create(program, prototypeInputs, arenaPlan, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default);
+        var limits = MathBlocksCudaNative.GetDeviceLimits(0);
+        var arenaPlan = PlanArenaForDevice(
+            program,
+            prototypeInputs,
+            MathBlocksCudaOptions.Default,
+            MathBlockDomainOptions.Default,
+            enforceWindowBudget: false,
+            limits.MultiprocessorCount);
+        return Create(program, prototypeInputs, arenaPlan, MathBlocksCudaOptions.Default, MathBlockDomainOptions.Default, limits.MultiprocessorCount);
     }
 
     // CompileWithOptions: the options are checked before the device is touched where they can be (ranges, the window scratch
@@ -25,10 +32,12 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlockDomainOptions domainOptions)
     {
         MathBlocksCudaOptionsValidator.ValidateRanges(options);
-        var arenaPlan = PlanArenaFor(program, prototypeInputs, options, domainOptions, enforceWindowBudget: true);
+        _ = PlanArenaFor(program, prototypeInputs, options, domainOptions, enforceWindowBudget: true);
         MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
-        MathBlocksCudaOptionsValidator.ValidateDevice(options, MathBlocksCudaNative.GetDeviceLimits(options.DeviceOrdinal));
-        return Create(program, prototypeInputs, arenaPlan, options, domainOptions);
+        var limits = MathBlocksCudaNative.GetDeviceLimits(options.DeviceOrdinal);
+        MathBlocksCudaOptionsValidator.ValidateDevice(options, limits);
+        var arenaPlan = PlanArenaForDevice(program, prototypeInputs, options, domainOptions, enforceWindowBudget: true, limits.MultiprocessorCount);
+        return Create(program, prototypeInputs, arenaPlan, options, domainOptions, limits.MultiprocessorCount);
     }
 
     private static MathBlocksCUDAProgram Create(
@@ -36,7 +45,8 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         ArenaPlan arenaPlan,
         MathBlocksCudaOptions options,
-        MathBlockDomainOptions domainOptions)
+        MathBlockDomainOptions domainOptions,
+        int multiprocessorCount)
     {
         var plannedSlotOffsets = arenaPlan.SlotOffsets;
         var plannedPayloadOffsets = arenaPlan.PayloadOffsets;
@@ -169,7 +179,7 @@ public sealed partial class MathBlocksCUDAProgram
                     continue;
                 var kernel = kernels[node.Index];
                 var launch = kernel.RowStriped
-                    ? ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget: false, domainOptions.Precision).Launch
+                    ? ResolveRowStripedLaunch(node, payloadLayout, options, enforceWindowBudget: false, domainOptions.Precision, multiprocessorCount).Launch
                     : new WindowLaunch(1, 0, 0);
                 var inputPointers = checked(allocatedDeviceArena + (ulong)plannedInputPointerOffsets[node.Index]);
                 var output = checked(allocatedDeviceArena + (ulong)plannedSlotOffsets[node.Index]);
