@@ -128,16 +128,16 @@ internal static class MathBlockWindowM2TestSupport
         }
         if (expected.Type.Kind == MathBlockValueKind.BooleanVector)
         {
-            var left = expected.AsBooleanVector().ToArray();
-            var right = actual.AsBooleanVector().ToArray();
-            for (var row = 0; row < left.Length; row++)
+            var left = expected.AsBooleanVector();
+            var right = actual.AsBooleanVector();
+            for (var row = 0; row < left.Count; row++)
                 if (left[row] != right[row])
                     return $"row {row}: {right[row]}, expected {left[row]}";
             return null;
         }
-        var values = expected.AsVector().ToArray();
-        var others = actual.AsVector().ToArray();
-        for (var row = 0; row < values.Length; row++)
+        var values = expected.AsVector();
+        var others = actual.AsVector();
+        for (var row = 0; row < values.Count; row++)
         {
             if (BitConverter.SingleToInt32Bits(values[row]) != BitConverter.SingleToInt32Bits(others[row]))
             {

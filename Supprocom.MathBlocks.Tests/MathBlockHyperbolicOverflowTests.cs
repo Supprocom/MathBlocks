@@ -24,7 +24,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// </summary>
     [Fact]
     public void HyperbolicSineIsBitIdenticalWhereTheFormulaWasFinite() =>
-        VerifyBitIdentity("sinh", MathBlockTrigonometricOldOracle.HyperbolicSine, MathBlockScalar.HyperbolicSine);
+        VerifyBitIdentity("sinh", cosine: false);
 
     /// <summary>
     /// Verifies the hyperbolic cosine is bit-identical to the old formula where that was finite: every float of +-[70, 88.8], and every 7th float of
@@ -32,7 +32,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// </summary>
     [Fact]
     public void HyperbolicCosineIsBitIdenticalWhereTheFormulaWasFinite() =>
-        VerifyBitIdentity("cosh", MathBlockTrigonometricOldOracle.HyperbolicCosine, MathBlockScalar.HyperbolicCosine);
+        VerifyBitIdentity("cosh", cosine: true);
 
     /// <summary>
     /// Verifies for every float of +-[88.7, 89.5] that the hyperbolic sine is within 4 * 2^-23 relative of Math.Sinh on the double where that is within
@@ -40,7 +40,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// </summary>
     [Fact]
     public void HyperbolicSineIsAccurateAcrossTheOverflowEdge() =>
-        VerifyEdgeAccuracy("sinh", MathBlockScalar.HyperbolicSine, Math.Sinh);
+        VerifyEdgeAccuracy("sinh", cosine: false);
 
     /// <summary>
     /// Verifies for every float of +-[88.7, 89.5] that the hyperbolic cosine is within 4 * 2^-23 relative of Math.Cosh on the double where that is within
@@ -48,7 +48,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     /// </summary>
     [Fact]
     public void HyperbolicCosineIsAccurateAcrossTheOverflowEdge() =>
-        VerifyEdgeAccuracy("cosh", MathBlockScalar.HyperbolicCosine, Math.Cosh);
+        VerifyEdgeAccuracy("cosh", cosine: true);
 
     /// <summary>Verifies NaN stays NaN, the infinities stay infinite and the signs are right beyond the old overflow.</summary>
     [Fact]
@@ -100,7 +100,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         return MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
     }
 
-    private void VerifyBitIdentity(string name, Func<float, float> old, Func<float, float> current)
+    private void VerifyBitIdentity(string name, bool cosine)
     {
         var stop = BitConverter.SingleToInt32Bits(Upper);
         var full = BitConverter.SingleToInt32Bits(FullRangeFrom);
@@ -116,27 +116,57 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
             long skippedHere = 0;
             float? differing = null;
             var end = count * (chunk + 1) / Chunks;
-            for (var index = count * chunk / Chunks; index < end && differing is null; index++)
+            if (cosine)
             {
-                var x = BitConverter.Int32BitsToSingle((int)(index < strided ? index * Stride : everyFrom + (index - strided)));
-                for (var sign = 0; sign < 2 && differing is null; sign++)
+                for (var index = count * chunk / Chunks; index < end && differing is null; index++)
                 {
-                    var value = sign == 0 ? x : -x;
-                    var before = old(value);
-                    var after = current(value);
-                    if (float.IsFinite(before))
+                    var bits = (int)(index < strided ? index * Stride : everyFrom + (index - strided));
+                    for (var sign = 0; sign < 2 && differing is null; sign++)
                     {
-                        if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
-                            differing = value;
-                        sameHere++;
+                        var value = BitConverter.Int32BitsToSingle(sign == 0 ? bits : bits | int.MinValue);
+                        var before = MathBlockTrigonometricOldOracle.HyperbolicCosine(value);
+                        var after = MathBlockScalar.HyperbolicCosine(value);
+                        if (float.IsFinite(before))
+                        {
+                            if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
+                                differing = value;
+                            sameHere++;
+                        }
+                        else if (float.IsFinite(after))
+                        {
+                            rescuedHere++;
+                        }
+                        else
+                        {
+                            skippedHere++;
+                        }
                     }
-                    else if (float.IsFinite(after))
+                }
+            }
+            else
+            {
+                for (var index = count * chunk / Chunks; index < end && differing is null; index++)
+                {
+                    var bits = (int)(index < strided ? index * Stride : everyFrom + (index - strided));
+                    for (var sign = 0; sign < 2 && differing is null; sign++)
                     {
-                        rescuedHere++;
-                    }
-                    else
-                    {
-                        skippedHere++;
+                        var value = BitConverter.Int32BitsToSingle(sign == 0 ? bits : bits | int.MinValue);
+                        var before = MathBlockTrigonometricOldOracle.HyperbolicSine(value);
+                        var after = MathBlockScalar.HyperbolicSine(value);
+                        if (float.IsFinite(before))
+                        {
+                            if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
+                                differing = value;
+                            sameHere++;
+                        }
+                        else if (float.IsFinite(after))
+                        {
+                            rescuedHere++;
+                        }
+                        else
+                        {
+                            skippedHere++;
+                        }
                     }
                 }
             }
@@ -150,7 +180,11 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         foreach (var chunk in chunks)
         {
             if (chunk.Differing is { } value)
-                Assert.Equal(BitConverter.SingleToInt32Bits(old(value)), BitConverter.SingleToInt32Bits(current(value)));
+            {
+                var expectedBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockTrigonometricOldOracle.HyperbolicCosine(value) : MathBlockTrigonometricOldOracle.HyperbolicSine(value));
+                var actualBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockScalar.HyperbolicCosine(value) : MathBlockScalar.HyperbolicSine(value));
+                Assert.Equal(expectedBits, actualBits);
+            }
             identical += chunk.Identical;
             rescued += chunk.Rescued;
             skipped += chunk.Skipped;
@@ -160,7 +194,7 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         output.WriteLine($"{name}: {identical} floats bit-identical where the old result was finite (every float of +-[70, {Upper}], every {Stride}th of +-[0, 70]); {rescued} newly finite; {skipped} still infinite.");
     }
 
-    private void VerifyEdgeAccuracy(string name, Func<float, float> function, Func<double, double> reference)
+    private void VerifyEdgeAccuracy(string name, bool cosine)
     {
         var first = BitConverter.SingleToInt32Bits(88.7f);
         var last = BitConverter.SingleToInt32Bits(89.5f);
@@ -176,12 +210,12 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
             var end = count * (chunk + 1) / Chunks;
             for (var index = count * chunk / Chunks; index < end && failing is null; index++)
             {
-                var x = BitConverter.Int32BitsToSingle((int)(first + index));
+                var bits = (int)(first + index);
                 for (var sign = 0; sign < 2 && failing is null; sign++)
                 {
-                    var value = sign == 0 ? x : -x;
-                    var expected = reference(value);
-                    var actual = function(value);
+                    var value = BitConverter.Int32BitsToSingle(sign == 0 ? bits : bits | int.MinValue);
+                    var expected = cosine ? Math.Cosh(value) : Math.Sinh(value);
+                    var actual = cosine ? MathBlockScalar.HyperbolicCosine(value) : MathBlockScalar.HyperbolicSine(value);
                     if (Math.Abs(expected) <= float.MaxValue)
                     {
                         var error = Math.Abs(actual - expected) / Math.Abs(expected);
@@ -215,7 +249,11 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         foreach (var chunk in chunks)
         {
             if (chunk.Failing is { } value)
-                AssertEdgeValue(name, value, function(value), reference(value));
+            {
+                var actual = cosine ? MathBlockScalar.HyperbolicCosine(value) : MathBlockScalar.HyperbolicSine(value);
+                var expected = cosine ? Math.Cosh(value) : Math.Sinh(value);
+                AssertEdgeValue(name, value, actual, expected);
+            }
             maxError = Math.Max(maxError, chunk.MaxError);
             finiteCount += chunk.Finite;
             infiniteCount += chunk.Infinite;
