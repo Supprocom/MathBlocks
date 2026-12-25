@@ -39,7 +39,7 @@ public sealed class MathBlockConsumerDispatchTests
     public void TheDispatcherEqualsCoreCLROnEveryOperationAndOnTheEmptyVectorCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = BuildCases();
+        var cases = AllCases.Value;
         var empty = cases.Where(item => string.Equals(item.Group, "empty", StringComparison.Ordinal)).ToArray();
         Assert.Equal(158, empty.Length);
         Assert.Equal(573, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
@@ -58,7 +58,7 @@ public sealed class MathBlockConsumerDispatchTests
     public void AHostWithTheEarlierSlotLayoutGetsNoValidResult()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = BuildCases().Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
+        var cases = AllCases.Value.Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
         Assert.Equal(573, cases.Count);
         var outcomes = Run(cases, oldHostLayout: true, staleOutputValid: true);
         var valid = Enumerable.Range(0, cases.Count).Where(index => outcomes[index].Actual.IsValid).Select(index => cases[index].Label).ToArray();
@@ -98,6 +98,9 @@ public sealed class MathBlockConsumerDispatchTests
             .Select(index => $"{cases[index].Label} input {parameters[index].Input} {parameters[index].Value}").ToArray();
         Assert.True(valid.Length == 0, "Valid results: " + string.Join(", ", valid));
     }
+
+    // Built once for both tests; each run sets the offsets and slots of every case again.
+    private static readonly Lazy<List<DispatchCase>> AllCases = new(BuildCases);
 
     private static List<DispatchCase> BuildCases()
     {
@@ -163,7 +166,7 @@ public sealed class MathBlockConsumerDispatchTests
             FillArena(cases, host, device, slotBase, oldHostLayout, staleOutputValid);
             alter?.Invoke(host, slotBase);
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
-            var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "consumer-operation.cu");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "consumer-operation.cu");
             Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, "consumer_operation"), "cuModuleGetFunction");
             IntPtr[] arguments = [Box(device, small), Box(cases.Count, small), Box(device + (ulong)slotBase, small)];

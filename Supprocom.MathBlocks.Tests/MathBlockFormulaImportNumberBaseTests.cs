@@ -235,7 +235,7 @@ public sealed class MathBlockFormulaImportNumberBaseTests
 
     /// <summary>
     /// Verifies a number of a million digits at and next to a half-way point, in a base where the point ends and in one where it
-    /// does not. The time limit is wide.
+    /// does not. The time limit is wide; it only separates one pass over the digits from work that grows with their square.
     /// </summary>
     [Fact]
     public void AMillionDigitsAtAHalfwayPointAreReadInOnePass()

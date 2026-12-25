@@ -232,6 +232,7 @@ public sealed partial class MathBlocksCUDAProgram
             MathBlocksCudaNative.ThrowIfFailed(
                 MathBlocksCudaNative.cuGraphInstantiateWithFlags(out createdExecutable, createdGraph, 0),
                 "cuGraphInstantiate(mathblocks)");
+            var staged = InputsAreStaged(program, prototypeInputs);
             return new MathBlocksCUDAProgram(
                 program,
                 options,
@@ -253,7 +254,11 @@ public sealed partial class MathBlocksCUDAProgram
                 createdStream,
                 createdGraph,
                 createdExecutable,
-                InputsAreStaged(program, prototypeInputs));
+                staged,
+                scratchOffsets,
+                arenaPlan.ScratchSizes,
+                arenaPlan.SizeReads,
+                staged ? prototypeInputs : null);
         }
         catch
         {

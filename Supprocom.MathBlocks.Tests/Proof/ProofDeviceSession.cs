@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -21,7 +20,7 @@ internal sealed class ProofDeviceSession : IDisposable
     internal ProofDeviceSession(string source, string name)
     {
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(source, name);
+        var ptx = MathBlockCudaTestPtx.Compile(source, name);
         Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
     }
 

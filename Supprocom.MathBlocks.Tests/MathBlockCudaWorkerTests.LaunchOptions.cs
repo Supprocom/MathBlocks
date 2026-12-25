@@ -15,86 +15,37 @@ public sealed partial class MathBlockCudaWorkerTests
 
     private static readonly string[] LaunchElementwiseSources = ["scalar.negate", "scalar.maximum", "scalar.logit", "scalar.clamp", "probability.poisson-pmf"];
 
-    /// <summary>Gets the names of the launch option sets: block sizes 1, 7, 32, 100, 129, 256 and the device maximum, grids of 1 and 7 blocks, both together, and the smallest scratch budget.</summary>
-    public static TheoryData<string> LaunchOptionSets =>
-    [
-        "block-1", "block-7", "block-32", "block-100", "block-129", "block-256", "block-device-maximum",
-        "grid-1", "grid-7", "block-7-grid-3", "block-1-grid-1", "minimum-budget"
-    ];
+    // The cases and their CoreCLR results do not depend on the option set, so they are built once for all of them.
+    private static readonly Lazy<(WindowCase[] Cases, MathBlockValue[] Expected)> LaunchWindowData = new(CreateLaunchWindowData);
 
-    /// <summary>Verifies the window forms and siblings, including the sliding median, quantile and accurate sources, match CoreCLR under the option set.</summary>
-    [Theory]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "LaunchOptions")]
-    [MemberData(nameof(LaunchOptionSets))]
-    public void CUDAWindowFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
+    private static readonly Lazy<(ElementwiseCase[] Cases, MathBlockValue[] Expected)> LaunchElementwiseData = new(CreateLaunchElementwiseData);
+
+    private static readonly Lazy<(string Label, MathBlockOperation Operation, MathBlockValue[] Inputs, MathBlockValue Expected)[]> LaunchRollingData =
+        new(CreateLaunchRollingData);
+
+    private static readonly Lazy<(int Count, MathBlockValue[] Inputs, MathBlockValue Expected)[]> LaunchDistanceData = new(CreateLaunchDistanceData);
+
+    private static (WindowCase[] Cases, MathBlockValue[] Expected) CreateLaunchWindowData()
     {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var cases = new List<WindowCase>();
-        foreach (var source in LaunchWindowSources)
-            cases.AddRange(CreateWindowCases(source));
-        cases.AddRange(CreateAccurateCases().Where(item =>
+        var cases = LaunchWindowSources.SelectMany(CreateWindowCases).Concat(AccurateCases.Value.Where(item =>
             (item.Operation.Identity.Contains("sample-variance", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("accurate.mean", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("vector.median", StringComparison.Ordinal) ||
              item.Operation.Identity.Contains("vector.quantile", StringComparison.Ordinal)) &&
             (item.Name.StartsWith("random", StringComparison.Ordinal) || item.Name.StartsWith("equal-runs", StringComparison.Ordinal) ||
-             item.Name.StartsWith("out-of-range", StringComparison.Ordinal) || item.Name.StartsWith("regression", StringComparison.Ordinal))));
-        var failures = new List<string>();
-        foreach (ref readonly var windowCase in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(cases))
-        {
-            var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
-            var cuda = ExecuteWithLaunchOptions(
-                MathBlockWindowTestSupport.Windowed, windowCase.Operation, windowCase.Prototype, windowCase.Inputs, optionSet);
-            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
-        }
-
-        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {cases.Count} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
-        Assert.True(cases.Count >= LaunchWindowSources.Length * 17, $"Only {cases.Count} window cases ran.");
+             item.Name.StartsWith("out-of-range", StringComparison.Ordinal) || item.Name.StartsWith("regression", StringComparison.Ordinal)))).ToArray();
+        return (cases, cases.Select(item => item.Operation.Evaluate(item.Inputs)).ToArray());
     }
 
-    /// <summary>Verifies the elementwise forms and siblings, which stripe one row per thread over the clamped grid, match CoreCLR under the option set.</summary>
-    [Theory]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "LaunchOptions")]
-    [MemberData(nameof(LaunchOptionSets))]
-    public void CUDAElementwiseFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
+    private static (ElementwiseCase[] Cases, MathBlockValue[] Expected) CreateLaunchElementwiseData()
     {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var failures = new List<string>();
-        var caseCount = 0;
-        foreach (var source in LaunchElementwiseSources)
-        {
-            foreach (var elementwiseCase in CreateElementwiseCases(source))
-            {
-                caseCount++;
-                var coreclr = elementwiseCase.Operation.Evaluate(elementwiseCase.Inputs);
-                var cuda = ExecuteWithLaunchOptions(
-                    MathBlockCatalog.Standard,
-                    elementwiseCase.Operation,
-                    elementwiseCase.Prototype ?? elementwiseCase.Inputs,
-                    elementwiseCase.Inputs,
-                    optionSet);
-                if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                    failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
-            }
-        }
-
-        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {caseCount} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
-        Assert.True(caseCount >= LaunchElementwiseSources.Length * 12, $"Only {caseCount} elementwise cases ran.");
+        var cases = LaunchElementwiseSources.SelectMany(CreateElementwiseCases).ToArray();
+        return (cases, cases.Select(item => item.Operation.Evaluate(item.Inputs)).ToArray());
     }
 
-    /// <summary>Verifies the rolling median and quantile, whose rank radix sort runs on 128 virtual lanes, match CoreCLR under the option set.</summary>
-    [Theory]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "LaunchOptions")]
-    [MemberData(nameof(LaunchOptionSets))]
-    public void CUDARollingMedianAndQuantileMatchCoreCLRUnderLaunchOptions(string optionSet)
+    private static (string Label, MathBlockOperation Operation, MathBlockValue[] Inputs, MathBlockValue Expected)[] CreateLaunchRollingData()
     {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var failures = new List<string>();
-        var caseCount = 0;
+        var data = new List<(string, MathBlockOperation, MathBlockValue[], MathBlockValue)>();
         foreach (var count in new[] { 5, 127, 129, 300, 1_031 })
         {
             var x = MathBlockValue.Vector(CreateRadixSeries(count));
@@ -111,13 +62,104 @@ public sealed partial class MathBlockCudaWorkerTests
                 {
                     MathBlockValue[] inputs = [x, MathBlockValue.Scalar(width), .. extra.Select(value => MathBlockValue.Scalar(value))];
                     var operation = MathBlockCatalog.Standard.Get(identity);
-                    caseCount++;
-                    var coreclr = operation.Evaluate(inputs);
-                    var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
-                    if (!IsExact(coreclr, cuda))
-                        failures.Add($"{identity} n={count} w={width} {string.Join(',', extra)}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
+                    data.Add(($"{identity} n={count} w={width} {string.Join(',', extra)}", operation, inputs, operation.Evaluate(inputs)));
                 }
             }
+        }
+
+        return [.. data];
+    }
+
+    private static (int Count, MathBlockValue[] Inputs, MathBlockValue Expected)[] CreateLaunchDistanceData()
+    {
+        var operation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
+        return new[] { 1, 2, 3, 4, 31, 129, 200 }.Select(count =>
+        {
+            var random = new Random(5_000 + count);
+            var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => MathF.Round(random.NextSingle() * 20f - 10f, 2, MidpointRounding.ToEven)).ToArray());
+            var y = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => random.NextSingle() * 4f).ToArray());
+            MathBlockValue[] inputs = [x, y];
+            return (count, inputs, operation.Evaluate(inputs));
+        }).ToArray();
+    }
+
+    /// <summary>Gets the names of the launch option sets: block sizes 1, 7, 32, 100, 129, 256 and the device maximum, grids of 1 and 7 blocks, both together, and the smallest scratch budget.</summary>
+    public static TheoryData<string> LaunchOptionSets =>
+    [
+        "block-1", "block-7", "block-32", "block-100", "block-129", "block-256", "block-device-maximum",
+        "grid-1", "grid-7", "block-7-grid-3", "block-1-grid-1", "minimum-budget"
+    ];
+
+    /// <summary>Verifies the window forms and siblings, including the sliding median, quantile and accurate sources, match CoreCLR under the option set.</summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "LaunchOptions")]
+    [MemberData(nameof(LaunchOptionSets))]
+    public void CUDAWindowFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var (cases, expected) = LaunchWindowData.Value;
+        var results = ExecuteSharingPrograms(
+            cases.Select(item => (item.Operation, item.Prototype, item.Inputs)).ToArray(),
+            (operation, prototype) => CompileCheckedForOptionSet(MathBlockWindowTestSupport.Windowed, operation, prototype, optionSet));
+        var failures = new List<string>();
+        for (var index = 0; index < cases.Length; index++)
+        {
+            var windowCase = cases[index];
+            var coreclr = expected[index];
+            var cuda = results[index];
+            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
+        }
+
+        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {cases.Length} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
+        Assert.True(cases.Length >= LaunchWindowSources.Length * 17, $"Only {cases.Length} window cases ran.");
+    }
+
+    /// <summary>Verifies the elementwise forms and siblings, which stripe one row per thread over the clamped grid, match CoreCLR under the option set.</summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "LaunchOptions")]
+    [MemberData(nameof(LaunchOptionSets))]
+    public void CUDAElementwiseFormsMatchCoreCLRUnderLaunchOptions(string optionSet)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var (cases, expected) = LaunchElementwiseData.Value;
+        var results = ExecuteSharingPrograms(
+            cases.Select(item => (item.Operation, item.Prototype ?? item.Inputs, item.Inputs)).ToArray(),
+            (operation, prototype) => CompileCheckedForOptionSet(MathBlockCatalog.Standard, operation, prototype, optionSet));
+        var failures = new List<string>();
+        var caseCount = 0;
+        for (var index = 0; index < cases.Length; index++)
+        {
+            var elementwiseCase = cases[index];
+            caseCount++;
+            var coreclr = expected[index];
+            var cuda = results[index];
+            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                failures.Add($"{elementwiseCase.Operation.Identity}/{elementwiseCase.Name}: {difference}");
+        }
+
+        Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {caseCount} cases differ. {string.Join(Environment.NewLine, failures.Take(40))}");
+        Assert.True(caseCount >= LaunchElementwiseSources.Length * 12, $"Only {caseCount} elementwise cases ran.");
+    }
+
+    /// <summary>Verifies the rolling median and quantile, whose rank radix sort runs on 128 virtual lanes, match CoreCLR under the option set.</summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "LaunchOptions")]
+    [MemberData(nameof(LaunchOptionSets))]
+    public void CUDARollingMedianAndQuantileMatchCoreCLRUnderLaunchOptions(string optionSet)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var failures = new List<string>();
+        var caseCount = 0;
+        foreach (var (label, operation, inputs, coreclr) in LaunchRollingData.Value)
+        {
+            caseCount++;
+            var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
+            if (!IsExact(coreclr, cuda))
+                failures.Add($"{label}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
         }
 
         Assert.True(failures.Count == 0, $"{optionSet}: {failures.Count} of {caseCount} cases differ. {string.Join(Environment.NewLine, failures.Take(20))}");
@@ -133,13 +175,8 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var operation = MathBlockCatalog.Standard.Get("statistics.distance-correlation");
         var failures = new List<string>();
-        foreach (var count in new[] { 1, 2, 3, 4, 31, 129, 200 })
+        foreach (var (count, inputs, coreclr) in LaunchDistanceData.Value)
         {
-            var random = new Random(5_000 + count);
-            var x = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => MathF.Round(random.NextSingle() * 20f - 10f, 2, MidpointRounding.ToEven)).ToArray());
-            var y = MathBlockValue.Vector(Enumerable.Range(0, count).Select(_ => random.NextSingle() * 4f).ToArray());
-            MathBlockValue[] inputs = [x, y];
-            var coreclr = operation.Evaluate(inputs);
             var cuda = ExecuteWithLaunchOptions(MathBlockCatalog.Standard, operation, inputs, inputs, optionSet);
             if (!IsExact(coreclr, cuda))
                 failures.Add($"n={count}: CoreCLR={DescribeBits(coreclr)}, CUDA={DescribeBits(cuda)}");
@@ -196,8 +233,7 @@ public sealed partial class MathBlockCudaWorkerTests
         return values;
     }
 
-    // Compiles the operation with CompileWithOptions for the named option set and runs it on the inputs. The program's own launches are checked
-    // against the option set: the block size of every kernel but the scalar family, and a grid within MaximumGridX.
+    // Compiles the operation for the named option set and runs it on the inputs.
     private static MathBlockValue ExecuteWithLaunchOptions(
         MathBlockRegistry registry,
         MathBlockOperation operation,
@@ -205,19 +241,40 @@ public sealed partial class MathBlockCudaWorkerTests
         MathBlockValue[] inputs,
         string optionSet)
     {
+        using var compiled = CompileCheckedForOptionSet(registry, operation, prototype, optionSet);
+        return compiled.Execute(NameWindowInputs(inputs))["result"];
+    }
+
+    // Compiles the operation with CompileWithOptions for the named option set. The program's own launches are checked against the option set:
+    // the block size of every kernel but the scalar family, and a grid within MaximumGridX.
+    private static MathBlocksCUDAProgram CompileCheckedForOptionSet(
+        MathBlockRegistry registry,
+        MathBlockOperation operation,
+        MathBlockValue[] prototype,
+        string optionSet)
+    {
         var program = BuildSingleOperationProgram(registry, operation, prototype);
         var named = NameWindowInputs(prototype);
         var options = CreateLaunchOptions(optionSet, program, named);
-        using var compiled = CompileForOptionSet(optionSet, program, named, ref options);
-        foreach (var launch in compiled.Launches)
+        var compiled = CompileForOptionSet(optionSet, program, named, ref options);
+        try
         {
-            Assert.True(launch.Blocks >= 1 && launch.Blocks <= options.MaximumGridX, $"{optionSet}: {launch.Operation} launched {launch.Blocks} blocks.");
-            Assert.True(
-                launch.ThreadsPerBlock == options.BlockSize || launch.ThreadsPerBlock == 1,
-                $"{optionSet}: {launch.Operation} launched {launch.ThreadsPerBlock} threads per block.");
-            Assert.True(launch.Blocks == launch.WantedBlocks || launch.ClampedBy is not null, $"{optionSet}: {launch.Operation} lost blocks without naming a clamp.");
+            foreach (var launch in compiled.Launches)
+            {
+                Assert.True(launch.Blocks >= 1 && launch.Blocks <= options.MaximumGridX, $"{optionSet}: {launch.Operation} launched {launch.Blocks} blocks.");
+                Assert.True(
+                    launch.ThreadsPerBlock == options.BlockSize || launch.ThreadsPerBlock == 1,
+                    $"{optionSet}: {launch.Operation} launched {launch.ThreadsPerBlock} threads per block.");
+                Assert.True(launch.Blocks == launch.WantedBlocks || launch.ClampedBy is not null, $"{optionSet}: {launch.Operation} lost blocks without naming a clamp.");
+            }
         }
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        catch
+        {
+            compiled.Dispose();
+            throw;
+        }
+
+        return compiled;
     }
 
     // Compiles with the options. For "block-device-maximum" the block size is the device's maximum, which a kernel whose register use limits it

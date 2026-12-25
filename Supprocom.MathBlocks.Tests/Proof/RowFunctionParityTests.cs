@@ -15,13 +15,16 @@ public sealed class RowFunctionParityTests
     private const int SumRows = 4096;
     private const int MaximumFailures = 20;
 
+    // The operand sets of Rows rows are built once; the tests only read them.
+    private static readonly Lazy<ProofSet[]> RowSets = new(() => ProofSets.ForRows(Rows, includeSpoof: true));
+
     /// <summary>Verifies each row function against the elementwise row function in both encodings and against the CoreCLR scalar operation, row by row.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void EveryRowFunctionMatchesTheElementwiseRowAndTheScalarOperationOverTheClassMatrix()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
+        var sets = RowSets.Value;
         using var harness = new RowFunctionHarness(Rows);
         var failures = new List<string>();
         for (var functionIndex = 0; functionIndex < RowFunctionOp.All.Length; functionIndex++)
@@ -67,7 +70,7 @@ public sealed class RowFunctionParityTests
     public void EveryRowFunctionMatchesTheWorkerElementwiseForms()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var sets = ProofSets.ForRows(Rows, includeSpoof: true);
+        var sets = RowSets.Value;
         using var harness = new RowFunctionHarness(Rows);
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();

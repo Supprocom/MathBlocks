@@ -6,8 +6,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// Contains the CUDA device tests of the domain options and non-convergence: each compiles the device source for the options, runs the
 /// operation and compares the bits with CoreCLR under the same options. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
-public sealed class MathBlockCudaDomainDeviceTests
+public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCudaDomainModuleFixture>
 {
+    /// <summary>Initializes a new instance of <see cref="MathBlockCudaDomainDeviceTests"/>.</summary>
+    public MathBlockCudaDomainDeviceTests(MathBlockCudaDomainModuleFixture modules) => ArgumentNullException.ThrowIfNull(modules);
     // The larger values of the device run: subset size 24 and 2,000,000 generated elements. The square matrices at 8,192 and 16,383 are in
     // MathBlockCudaDomainLargeDeviceTests, which needs more memory than the 4 GB cap.
     private static IEnumerable<MathBlockDomainWiringTests.Case> LargeCases()
@@ -15,6 +17,31 @@ public sealed class MathBlockCudaDomainDeviceTests
         yield return new("combinatorics.nonempty-subset-sums@1", [MathBlockValue.Vector(Enumerable.Range(1, 24).Select(value => (float)value))], new() { MaximumExplicitSubsetSize = 24 });
         yield return new("vector.repeat@1", [MathBlockValue.Scalar(1.25f), MathBlockValue.Scalar(2_000_000f)], new() { MaximumGeneratedVectorLength = 2_000_000 });
         yield return new("vector.linspace@1", [MathBlockValue.Scalar(0f), MathBlockValue.Scalar(1f), MathBlockValue.Scalar(2_000_000f)], new() { MaximumGeneratedVectorLength = 2_000_000 });
+    }
+
+    // The option sets the tests of this class load a device module for: the defaults, those of the cases, and those of the counting tests.
+    // MATHBLOCKS_TEST_DOMAIN_CASES names the parts to load, separated by commas (raised, lowered, large, counts), for a run of these cases only.
+    internal static IEnumerable<MathBlockDomainOptions> OptionSets()
+    {
+        var parts = Environment.GetEnvironmentVariable("MATHBLOCKS_TEST_DOMAIN_CASES")?.Split(',') ?? ["raised", "lowered", "large", "counts"];
+        IEnumerable<MathBlockDomainWiringTests.Case> cases = [];
+        if (parts.Contains("raised", StringComparer.Ordinal))
+            cases = cases.Concat(MathBlockDomainWiringTests.RaisedCases());
+        if (parts.Contains("lowered", StringComparer.Ordinal))
+            cases = cases.Concat(MathBlockDomainWiringTests.LoweredCases());
+        if (parts.Contains("large", StringComparer.Ordinal))
+            cases = cases.Concat(LargeCases());
+        foreach (var item in cases)
+            yield return item.Other;
+        if (!parts.Contains("counts", StringComparer.Ordinal))
+            yield break;
+        yield return MathBlockDomainOptions.Default;
+        foreach (var policy in Enum.GetValues<MathBlockNonConvergencePolicy>())
+        {
+            yield return new() { IncompleteBetaMaximumIterations = 256, IncompleteBetaNonConvergence = policy };
+            yield return new() { IncompleteBetaMaximumIterations = 513, IncompleteBetaNonConvergence = policy };
+            yield return new() { JacobiRotationMultiplier = 1, JacobiNonConvergence = policy };
+        }
     }
 
     /// <summary>Gets the names of the cases of each direction, as <c>direction:identity</c>.</summary>

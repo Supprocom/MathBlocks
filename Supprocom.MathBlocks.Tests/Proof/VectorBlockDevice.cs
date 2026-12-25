@@ -78,14 +78,11 @@ internal sealed class VectorBlockDevice : IDisposable
     internal IntPtr LaneFunction => lanesFunction;
     private readonly IntPtr finished;
 
-    private static readonly Lazy<byte[]> CompiledPtx =
-        new(() => MathBlockCudaDeviceModule.CompilePtx(KernelSource, "proof-vector-blocks.cu"));
-
     private static readonly Lazy<(IntPtr Function, IntPtr LanesFunction)> LoadedModule =
         new(() =>
         {
             VectorBlockDriver.Initialize();
-            var ptx = CompiledPtx.Value;
+            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "proof-vector-blocks.cu");
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var loadedModule, ptx), "cuModuleLoadData");
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");

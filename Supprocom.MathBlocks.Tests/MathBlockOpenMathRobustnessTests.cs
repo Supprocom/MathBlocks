@@ -32,7 +32,7 @@ public sealed class MathBlockOpenMathRobustnessTests
         Assert.True(MathBlockOpenMath.TryImportUtf8(bytes).Succeeded);
     }
 
-    /// <summary>Verifies the robustness of the import.</summary>
+    /// <summary>Verifies a unit exponent that leaves the int32 range in an operation is a format error.</summary>
     [Fact]
     public void UnitExponentOverflowInAnOperationIsAFormatError()
     {

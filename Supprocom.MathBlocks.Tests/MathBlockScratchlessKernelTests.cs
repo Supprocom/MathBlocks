@@ -1,12 +1,11 @@
 using System.Runtime.InteropServices;
-using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
 /// Calls the dispatch from a consumer-owned kernel for the two operations that work through scratch and have a result without it:
-/// matrix.is-positive-definite and vector.sort.
+/// matrix.is-positive-definite and vector.sort. A non-empty input with a scratch pointer of 0 gives an invalid result.
 /// </summary>
 public sealed class MathBlockScratchlessKernelTests
 {
@@ -63,7 +62,7 @@ public sealed class MathBlockScratchlessKernelTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "scratchless.cu");
+        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "scratchless.cu");
         Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         Driver.Require(Driver.cuModuleGetFunction(out var function, module, "scratchless_probe"), "cuModuleGetFunction");
         var host = new List<IntPtr>();
