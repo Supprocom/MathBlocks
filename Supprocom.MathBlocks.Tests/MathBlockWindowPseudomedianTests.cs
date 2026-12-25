@@ -32,7 +32,10 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
                 [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
             for (var row = width - 1; row < series.Length; row++)
             {
-                var exact = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(row - width + 1, width).ToArray())]);
+                var window = series.AsSpan(row - width + 1, width);
+                var exact = operation.Evaluate([MathBlockValue.Vector(window.ToArray())]);
+                var fastExact = ExactPairAverageMedian(window);
+                Assert.Equal(BitConverter.SingleToInt32Bits(exact.AsScalar()), BitConverter.SingleToInt32Bits(fastExact));
                 Assert.True(exact.AsScalar() == values[row], $"w={width} row {row}: {values[row]:G9}, exact {exact.AsScalar():G9}.");
             }
         }
@@ -70,12 +73,12 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 
             var values = Form(Source).Evaluate(
                 [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
-            var operation = MathBlockCatalog.Standard.Get(Source);
             var exact = new double[Windows];
             var square = 0.0;
+            var scratch = new float[width];
             for (var start = 0; start < Windows; start++)
             {
-                exact[start] = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(start, width).ToArray())]).AsScalar();
+                exact[start] = ExactPairAverageMedian(series.AsSpan(start, width), scratch);
                 var error = values[start + width - 1] - exact[start];
                 square += error * error;
             }
@@ -123,12 +126,12 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
 
             var values = Form(Source).Evaluate(
                 [MathBlockValue.Vector(series), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
-            var operation = MathBlockCatalog.Standard.Get(Source);
             var exact = new double[Windows];
             var largest = 0.0;
+            var scratch = new float[width];
             for (var start = 0; start < Windows; start++)
             {
-                exact[start] = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(start, width).ToArray())]).AsScalar();
+                exact[start] = ExactPairAverageMedian(series.AsSpan(start, width), scratch);
                 largest = Math.Max(largest, Math.Abs(values[start + width - 1] - exact[start]));
             }
 
@@ -143,5 +146,105 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
         var lines = string.Join(Environment.NewLine, worst);
         output.WriteLine(lines);
         Assert.True(within, lines);
+    }
+
+    private static float ExactPairAverageMedian(ReadOnlySpan<float> values, float[]? scratch = null)
+    {
+        var count = values.Length;
+        if (count == 1)
+            return (values[0] + values[0]) * 0.5f;
+
+        var sorted = scratch is not null && scratch.Length >= count ? scratch : new float[count];
+        values.CopyTo(sorted);
+        Array.Sort(sorted, 0, count);
+
+        var totalPairs = ((long)count * (count + 1)) >> 1;
+        var lowerRank = (totalPairs - 1) >> 1;
+        var upperRank = totalPairs >> 1;
+
+        var minKey = MagnitudeOrderKey((sorted[0] + sorted[0]) * 0.5f);
+        var maxKey = MagnitudeOrderKey((sorted[count - 1] + sorted[count - 1]) * 0.5f);
+        var lower = SelectPairAverageByRank(sorted, count, lowerRank, minKey, maxKey);
+        var upper = lowerRank == upperRank ? lower : SelectPairAverageByRank(sorted, count, upperRank, MagnitudeOrderKey(lower), maxKey);
+        if (lower == 0f && upper == 0f)
+            return ResolveSignedZero(values, sorted, count, lowerRank, upperRank);
+        var sum = lower + upper;
+        return float.IsFinite(sum) ? sum * 0.5f : (lower * 0.5f) + (upper * 0.5f);
+    }
+
+    private static float SelectPairAverageByRank(float[] sorted, int count, long targetRank, uint low, uint high)
+    {
+        while (low < high)
+        {
+            var mid = low + ((high - low) >> 1);
+            var threshold = FromMagnitudeOrderKey(mid);
+            long notAbove = 0;
+            var right = count - 1;
+            for (var left = 0; left < count; left++)
+            {
+                var first = sorted[left];
+                while (right >= left && MagnitudeOrderKey((first + sorted[right]) * 0.5f) > mid)
+                    right--;
+                if (right < left)
+                    break;
+                notAbove += right - left + 1;
+            }
+
+            _ = threshold;
+            if (notAbove <= targetRank)
+                low = mid + 1u;
+            else
+                high = mid;
+        }
+
+        return FromMagnitudeOrderKey(low);
+    }
+
+    private static float ResolveSignedZero(ReadOnlySpan<float> original, float[] sorted, int count, long lowerRank, long upperRank)
+    {
+        long strictlyNegative = 0;
+        var right = count - 1;
+        for (var left = 0; left < count; left++)
+        {
+            var first = sorted[left];
+            while (right >= left && (first + sorted[right]) * 0.5f >= 0f)
+                right--;
+            if (right >= left)
+                strictlyNegative += right - left + 1;
+        }
+
+        var lowerOffset = lowerRank - strictlyNegative;
+        var upperOffset = upperRank - strictlyNegative;
+        var zeros = new List<float>();
+        for (var left = 0; left < count; left++)
+        {
+            for (var r = left; r < count; r++)
+            {
+                var avg = (original[left] + original[r]) * 0.5f;
+                if (avg == 0f)
+                    zeros.Add(avg);
+            }
+        }
+
+        zeros.Sort(static (a, b) => MathBlockBits32.TotalOrderKey(a).CompareTo(MathBlockBits32.TotalOrderKey(b)));
+        var lo = zeros[(int)lowerOffset];
+        var hi = zeros[(int)upperOffset];
+        return (lo + hi) * 0.5f;
+    }
+
+    private static uint MagnitudeOrderKey(float value)
+    {
+        if (value == 0f)
+            return 0x8000_0000u;
+        var bits = (uint)BitConverter.SingleToInt32Bits(value);
+        return (bits & 0x8000_0000u) != 0 ? (~bits) + 1u : bits | 0x8000_0000u;
+    }
+
+    private static float FromMagnitudeOrderKey(uint key)
+    {
+        if (key == 0x8000_0000u)
+            return 0f;
+        var bits = key > 0x8000_0000u ? key & 0x7fff_ffffu : ~(key - 1u);
+        return BitConverter.Int32BitsToSingle((int)bits);
     }
 }

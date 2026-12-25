@@ -19,7 +19,49 @@ internal static partial class HighPrecisionReference
         public static readonly BigInteger Pi = ComputePi();
         public static readonly BigInteger HalfPi = Pi >> 1;
         public static readonly BigInteger TwoOverSqrtPi = DivideFixed(FixedOne << 1, SquareRootFixed(Pi));
+        public static readonly Fixed384 TwoOverSqrtPiFast = Fixed384.FromBigInteger(TwoOverSqrtPi);
         public static readonly BigInteger HalfLogTwoPi = LogMantissaAndExponent(new HighPrecisionValue(Pi << 1, -Bits)) >> 1;
+        public static readonly Fixed384 HalfLogTwoPiFast = Fixed384.FromBigInteger(HalfLogTwoPi);
+        public static readonly BigInteger LogPi = LogMantissaAndExponent(new HighPrecisionValue(Pi, -Bits));
+        public static readonly Fixed384[] AtanGridPoints = BuildAtanGridPoints();
+        public static readonly Fixed384[] AtanTable = BuildAtanTable();
+
+        private static Fixed384[] BuildAtanGridPoints()
+        {
+            var pts = new Fixed384[65];
+            for (var m = 0; m <= 64; m++)
+                pts[m] = Fixed384.FromDouble(m / 64.0);
+            return pts;
+        }
+
+        private static Fixed384[] BuildAtanTable()
+        {
+            var table = new Fixed384[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = Fixed384.FromBigInteger(ArctangentBootstrap(((BigInteger)m) << (Bits - 6)));
+            return table;
+        }
+
+        private static BigInteger ArctangentBootstrap(BigInteger z)
+        {
+            for (var i = 0; i < ArctangentHalvings; i++)
+                z = DivideFixed(z, FixedOne + SquareRootFixed(FixedOne + Multiply(z, z)));
+            var square = Multiply(z, z);
+            var term = z;
+            var sum = z;
+            var k = 1;
+            var sign = -1;
+            while (true)
+            {
+                term = Multiply(term, square);
+                if (term.IsZero)
+                    break;
+                k += 2;
+                sum += sign * Divide(term, k);
+                sign = -sign;
+            }
+            return sum << ArctangentHalvings;
+        }
 
         private static BigInteger ArctangentOfInverse(int n)
         {
@@ -52,7 +94,24 @@ internal static partial class HighPrecisionReference
     {
         if (n < 2)
             return n;
-        var x = BigInteger.One << (int)((n.GetBitLength() + 1) / 2);
+        var bl = (int)n.GetBitLength();
+        BigInteger x;
+        if (bl <= 62)
+        {
+            var root = (ulong)Math.Sqrt((ulong)n);
+            while ((root + 1ul) * (root + 1ul) <= (ulong)n)
+                root++;
+            while (root * root > (ulong)n)
+                root--;
+            return root;
+        }
+
+        var shift = bl - 62;
+        if ((shift & 1) != 0)
+            shift--;
+        var top = (ulong)(n >> shift);
+        var seed = (ulong)Math.Ceiling(Math.Sqrt(top)) + 2ul;
+        x = ((BigInteger)seed) << (shift >> 1);
         while (true)
         {
             var y = (x + (n / x)) >> 1;
@@ -66,7 +125,12 @@ internal static partial class HighPrecisionReference
     {
         if (n.IsZero)
             return n;
-        var x = BigInteger.One << (int)(((n.GetBitLength() + 2) / 3) + 1);
+        var bl = (int)n.GetBitLength();
+        var shift = Math.Max(0, bl - 60);
+        shift -= shift % 3;
+        var top = (ulong)(n >> shift);
+        var seed = (ulong)Math.Ceiling(Math.Cbrt(top)) + 2ul;
+        var x = ((BigInteger)seed) << (shift / 3);
         while (true)
         {
             var y = ((2 * x) + (n / (x * x))) / 3;
@@ -94,7 +158,28 @@ internal static partial class HighPrecisionReference
 
     private static HighPrecisionValue DivideValues(HighPrecisionValue a, HighPrecisionValue b)
     {
-        var shift = 600 + Math.Max(0, (int)(BigInteger.Abs(b.Mantissa).GetBitLength() - BigInteger.Abs(a.Mantissa).GetBitLength()));
+        if (a.Mantissa.IsZero)
+            return new HighPrecisionValue(0, 0);
+        if (a.Exponent == -Bits && b.Exponent == -Bits)
+        {
+            var bLead = b.LeadingExponent;
+            var aLead = a.LeadingExponent;
+            if (bLead is >= -80 and <= 80 && aLead is >= -300 and <= 160 && aLead - bLead <= 240)
+            {
+                var af = Fixed384.FromBigInteger(a.Mantissa);
+                var bf = Fixed384.FromBigInteger(b.Mantissa);
+                var neg = bf.Negative;
+                if (neg)
+                    bf = bf.Negate();
+                Fixed384.DivideFixed(in af, in bf, out var qf);
+                if (neg)
+                    qf = qf.Negate();
+                if (qf.Top >= Fixed384.FractionLimbs - 1)
+                    return new HighPrecisionValue(qf.ToBigInteger(), -Bits);
+            }
+        }
+
+        var shift = 400 + Math.Max(0, (int)(BigInteger.Abs(b.Mantissa).GetBitLength() - BigInteger.Abs(a.Mantissa).GetBitLength()));
         var quotient = BigInteger.Divide(a.Mantissa << shift, b.Mantissa);
         return new HighPrecisionValue(quotient, a.Exponent - b.Exponent - shift);
     }
@@ -104,87 +189,111 @@ internal static partial class HighPrecisionReference
     private static bool IsTiny(HighPrecisionValue v) => v.LeadingExponent < TinyLeadingExponent;
 
     // sin r and cos r by Taylor series for a fixed-point |r| up to pi/4.
-    private static (BigInteger Sine, BigInteger Cosine) SineCosineSeries(BigInteger r)
+    private static (BigInteger Sine, BigInteger Cosine) SineCosineSeries(BigInteger r, bool needSine, bool needCosine)
     {
         var rf = Fixed384.FromBigInteger(r);
-        var square = Fixed384.Multiply(in rf, in rf);
-        var sine = rf;
-        var term = rf;
-        var k = 1;
-        while (true)
+        Fixed384.Multiply(in rf, in rf, out var square);
+        var sineBig = BigInteger.Zero;
+        if (needSine)
         {
-            var prod = Fixed384.Multiply(in term, in square);
-            term = Fixed384.Divide(in prod, -((k + 1) * (k + 2)));
-            k += 2;
-            if (term.IsZero)
-                break;
-            sine = Fixed384.Add(in sine, in term);
+            var sine = rf;
+            var term = rf;
+            var k = 1;
+            while (true)
+            {
+                Fixed384.Multiply(in term, in square, out var prod);
+                Fixed384.Divide(in prod, -((k + 1) * (k + 2)), out term);
+                k += 2;
+                if (term.IsZero)
+                    break;
+                Fixed384.AddInPlace(ref sine, in term);
+            }
+            sineBig = sine.ToBigInteger();
         }
 
-        var cosine = Fixed384.One;
-        term = Fixed384.One;
-        k = 0;
-        while (true)
+        var cosineBig = BigInteger.Zero;
+        if (needCosine)
         {
-            var prod = Fixed384.Multiply(in term, in square);
-            term = Fixed384.Divide(in prod, -((k + 1) * (k + 2)));
-            k += 2;
-            if (term.IsZero)
-                break;
-            cosine = Fixed384.Add(in cosine, in term);
+            var cosine = Fixed384.One;
+            var term = Fixed384.One;
+            var k = 0;
+            while (true)
+            {
+                Fixed384.Multiply(in term, in square, out var prod);
+                Fixed384.Divide(in prod, -((k + 1) * (k + 2)), out term);
+                k += 2;
+                if (term.IsZero)
+                    break;
+                Fixed384.AddInPlace(ref cosine, in term);
+            }
+            cosineBig = cosine.ToBigInteger();
         }
 
-        return (sine.ToBigInteger(), cosine.ToBigInteger());
+        return (sineBig, cosineBig);
     }
 
     // sin(z)/z and cos(z) as fixed point from z^2 (fixed point), for a tiny z.
-    private static (BigInteger SineOverArgument, BigInteger Cosine) TinySeries(BigInteger square)
+    private static (BigInteger SineOverArgument, BigInteger Cosine) TinySeries(BigInteger square, bool needSine, bool needCosine)
     {
         var sq = Fixed384.FromBigInteger(square);
-        var s = Fixed384.One;
-        var t = Fixed384.One;
-        var k = 0;
-        while (true)
+        var sBig = BigInteger.Zero;
+        if (needSine)
         {
-            var prod = Fixed384.Multiply(in t, in sq);
-            t = Fixed384.Divide(in prod, -((2 * k + 2) * (2 * k + 3)));
-            k++;
-            if (t.IsZero)
-                break;
-            s = Fixed384.Add(in s, in t);
+            var s = Fixed384.One;
+            var t = Fixed384.One;
+            var k = 0;
+            while (true)
+            {
+                var prod = Fixed384.Multiply(in t, in sq);
+                t = Fixed384.Divide(in prod, -((2 * k + 2) * (2 * k + 3)));
+                k++;
+                if (t.IsZero)
+                    break;
+                s = Fixed384.Add(in s, in t);
+            }
+            sBig = s.ToBigInteger();
         }
 
-        var c = Fixed384.One;
-        t = Fixed384.One;
-        k = 0;
-        while (true)
+        var cBig = BigInteger.Zero;
+        if (needCosine)
         {
-            var prod = Fixed384.Multiply(in t, in sq);
-            t = Fixed384.Divide(in prod, -((2 * k + 1) * (2 * k + 2)));
-            k++;
-            if (t.IsZero)
-                break;
-            c = Fixed384.Add(in c, in t);
+            var c = Fixed384.One;
+            var t = Fixed384.One;
+            var k = 0;
+            while (true)
+            {
+                var prod = Fixed384.Multiply(in t, in sq);
+                t = Fixed384.Divide(in prod, -((2 * k + 1) * (2 * k + 2)));
+                k++;
+                if (t.IsZero)
+                    break;
+                c = Fixed384.Add(in c, in t);
+            }
+            cBig = c.ToBigInteger();
         }
 
-        return (s.ToBigInteger(), c.ToBigInteger());
+        return (sBig, cBig);
     }
 
     // sin and cos of an exact value.
-    private static (HighPrecisionValue Sine, HighPrecisionValue Cosine) SineCosineOf(HighPrecisionValue v)
+    private static (HighPrecisionValue Sine, HighPrecisionValue Cosine) SineCosineOf(HighPrecisionValue v, bool wantSine = true, bool wantCosine = true)
     {
         if (v.Mantissa.IsZero)
             return (new HighPrecisionValue(0, 0), HighPrecisionValue.One);
         var f = ToFixedValue(v);
         if (IsTiny(v))
         {
-            var (s, c) = TinySeries(Multiply(f, f));
-            return (new HighPrecisionValue(v.Mantissa * s, v.Exponent - Bits), FromFixed(c));
+            var (s, c) = TinySeries(Multiply(f, f), wantSine, wantCosine);
+            return (wantSine ? new HighPrecisionValue(v.Mantissa * s, v.Exponent - Bits) : default, wantCosine ? FromFixed(c) : default);
         }
 
         var n = FloorDivide(f + (Constants.HalfPi >> 1), Constants.HalfPi);
-        var (sine, cosine) = SineCosineSeries(f - (n * Constants.HalfPi));
-        return (int)(((n % 4) + 4) % 4) switch
+        var quadrant = (int)(((n % 4) + 4) % 4);
+        var odd = (quadrant & 1) != 0;
+        var needSeriesSine = odd ? wantCosine : wantSine;
+        var needSeriesCosine = odd ? wantSine : wantCosine;
+        var (sine, cosine) = SineCosineSeries(f - (n * Constants.HalfPi), needSeriesSine, needSeriesCosine);
+        return quadrant switch
         {
             0 => (FromFixed(sine), FromFixed(cosine)),
             1 => (FromFixed(cosine), FromFixed(-sine)),
@@ -194,10 +303,10 @@ internal static partial class HighPrecisionReference
     }
 
     /// <summary>sin(x) for a finite double x.</summary>
-    public static HighPrecisionValue Sin(double x) => SineCosineOf(HighPrecisionValue.FromDouble(x)).Sine;
+    public static HighPrecisionValue Sin(double x) => SineCosineOf(HighPrecisionValue.FromDouble(x), wantSine: true, wantCosine: false).Sine;
 
     /// <summary>cos(x) for a finite double x.</summary>
-    public static HighPrecisionValue Cos(double x) => SineCosineOf(HighPrecisionValue.FromDouble(x)).Cosine;
+    public static HighPrecisionValue Cos(double x) => SineCosineOf(HighPrecisionValue.FromDouble(x), wantSine: false, wantCosine: true).Cosine;
 
     /// <summary>tan(x) for a finite double x that is not an odd multiple of pi/2 (no double is).</summary>
     public static HighPrecisionValue Tan(double x)
@@ -206,33 +315,36 @@ internal static partial class HighPrecisionReference
         return DivideValues(sine, cosine);
     }
 
-    // atan of a fixed-point value in [0, 1] by eight halvings z -> z / (1 + sqrt(1 + z^2)) and the series.
+    // atan of a fixed-point value in [0, 1] via 65-entry dyadic table atan(m/64) + atan((z - c_m) / (1 + c_m z)), |w| <= 2^-7.
     private static BigInteger ArctangentFixed(BigInteger z)
     {
-        for (var i = 0; i < ArctangentHalvings; i++)
-        {
-            var zfLoop = Fixed384.FromBigInteger(z);
-            var zSq = Fixed384.Multiply(in zfLoop, in zfLoop).ToBigInteger();
-            z = DivideFixed(z, FixedOne + SquareRootFixed(FixedOne + zSq));
-        }
         var zf = Fixed384.FromBigInteger(z);
-        var square = Fixed384.Multiply(in zf, in zf);
-        var term = zf;
-        var sum = zf;
+        var m = Math.Clamp((int)Math.Round(zf.ToDouble() * 64.0), 0, 64);
+        ref readonly var cm = ref Constants.AtanGridPoints[m];
+        Fixed384.Subtract(in zf, in cm, out var num);
+        Fixed384.Multiply(in cm, in zf, out var cmz);
+        var one = Fixed384.One;
+        Fixed384.Add(in one, in cmz, out var den);
+        Fixed384.DivideFixed(in num, in den, out var w);
+        Fixed384.Multiply(in w, in w, out var square);
+        var term = w;
+        var sum = w;
         var k = 1;
         var sign = -1;
         while (true)
         {
-            term = Fixed384.Multiply(in term, in square);
+            Fixed384.Multiply(in term, in square, out var nextTerm);
+            term = nextTerm;
             if (term.IsZero)
                 break;
             k += 2;
-            var step = Fixed384.Divide(in term, sign * k);
-            sum = Fixed384.Add(in sum, in step);
+            Fixed384.Divide(in term, sign * k, out var step);
+            Fixed384.AddInPlace(ref sum, in step);
             sign = -sign;
         }
 
-        return sum.ShiftLeftSmall(ArctangentHalvings).ToBigInteger();
+        Fixed384.AddInPlace(ref sum, in Constants.AtanTable[m]);
+        return sum.ToBigInteger();
     }
 
     private static HighPrecisionValue ArctangentOf(HighPrecisionValue v)
@@ -286,29 +398,48 @@ internal static partial class HighPrecisionReference
         HighPrecisionValue result;
         if (IsTiny(a))
         {
-            var f = ToFixedValue(a);
-            var square = Multiply(f, f);
-            var series = FixedOne;
-            var t = FixedOne;
+            var f = Fixed384.FromBigInteger(ToFixedValue(a));
+            Fixed384.Multiply(in f, in f, out var square);
+            var series = Fixed384.One;
+            var t = Fixed384.One;
             var k = 0;
             while (true)
             {
                 k++;
-                t = BigInteger.Divide(Multiply(t, square) * ((2 * k) - 1) * ((2 * k) - 1), (2 * k) * ((2 * k) + 1));
+                var odd = (2 * k) - 1;
+                Fixed384.Multiply(in t, in square, out var prod);
+                Fixed384.MultiplyInt(in prod, odd * odd, out var scaled);
+                Fixed384.Divide(in scaled, (2 * k) * ((2 * k) + 1), out t);
                 if (t.IsZero)
                     break;
-                series += t;
+                Fixed384.AddInPlace(ref series, in t);
             }
 
-            result = new HighPrecisionValue(a.Mantissa * series, a.Exponent - Bits);
+            result = new HighPrecisionValue(a.Mantissa * series.ToBigInteger(), a.Exponent - Bits);
         }
         else
         {
             var f = ToFixedValue(a);
             if (f == FixedOne)
+            {
                 result = HalfPiValue;
+            }
             else
-                result = ArctangentOf(DivideValues(FromFixed(f), FromFixed(SquareRootFixed(FixedOne - Multiply(f, f)))));
+            {
+                var ff = Fixed384.FromBigInteger(f);
+                Fixed384.Multiply(in ff, in ff, out var f2);
+                var one = Fixed384.One;
+                Fixed384.Subtract(in one, in f2, out var oneMinusF2);
+                if (oneMinusF2.Top >= Fixed384.FractionLimbs - 1)
+                {
+                    Fixed384.Sqrt(in oneMinusF2, out var rootFast);
+                    result = ArctangentOf(DivideValues(FromFixed(f), FromFixed(rootFast.ToBigInteger())));
+                }
+                else
+                {
+                    result = ArctangentOf(DivideValues(FromFixed(f), FromFixed(SquareRootFixed(FixedOne - Multiply(f, f)))));
+                }
+            }
         }
 
         return v.Mantissa.Sign < 0 ? Negate(result) : result;
@@ -377,7 +508,16 @@ internal static partial class HighPrecisionReference
             return x > 0d ? near : Negate(near);
         }
 
-        return DivideValues(Sinh(x), Cosh(x));
+        var v = HighPrecisionValue.FromDouble(x);
+        if (v.Mantissa.IsZero || IsTiny(v))
+            return DivideValues(Sinh(x), Cosh(x));
+        var expPos = Exp(x);
+        var expNeg = Exp(-x);
+        var diff = expPos.Subtract(expNeg);
+        var sum = expPos.Add(expNeg);
+        return DivideValues(
+            new HighPrecisionValue(diff.Mantissa, diff.Exponent - 1),
+            new HighPrecisionValue(sum.Mantissa, sum.Exponent - 1));
     }
 
     /// <summary>The real cube root of a finite double.</summary>

@@ -105,7 +105,7 @@ internal static class MathBlockWindowM2TestSupport
         public (MathBlockValue Form, bool[]? Valid) EvaluateCapturing(MathBlockValue[] inputs)
         {
             var capture = Activator.CreateInstance(captureType)!;
-            Func<IReadOnlyList<MathBlockValue>, MathBlockValue> callback =
+            MathBlockEvaluator callback =
                 formInputs => (MathBlockValue)evaluateForm.Invoke(form, [formInputs, null, capture])!;
             var value = (MathBlockValue)evaluateWith.Invoke(FormOperation, [inputs, callback])!;
             var valid = (bool[]?)validProperty.GetValue(capture);

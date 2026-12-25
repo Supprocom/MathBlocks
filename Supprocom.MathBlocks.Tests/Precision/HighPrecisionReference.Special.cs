@@ -11,11 +11,25 @@ internal static partial class HighPrecisionReference
 {
     private const int StirlingShiftTarget = 100;
     private const int StirlingTerms = 124;
+    private const int FastStirlingTerms = 36;
 
     private static class BernoulliTable
     {
         // B_0 .. B_250 (B_1 = +1/2) by the Akiyama-Tanigawa algorithm on exact fractions.
         public static readonly (BigInteger Numerator, BigInteger Denominator)[] Values = Compute(250);
+        public static readonly Fixed384[] FastCoefficients = BuildFastCoefficients();
+
+        private static Fixed384[] BuildFastCoefficients()
+        {
+            var coeffs = new Fixed384[FastStirlingTerms];
+            for (var k = 1; k < FastStirlingTerms; k++)
+            {
+                var (num, den) = Values[2 * k];
+                var scaled = BigInteger.Divide(num << Bits, den * 2 * k * ((2 * k) - 1));
+                coeffs[k] = Fixed384.FromBigInteger(scaled);
+            }
+            return coeffs;
+        }
 
         private static (BigInteger Numerator, BigInteger Denominator)[] Compute(int count)
         {
@@ -58,25 +72,32 @@ internal static partial class HighPrecisionReference
         else
         {
             var f = Fixed384.FromBigInteger(ToFixedValue(a));
-            var square = Fixed384.Multiply(in f, in f);
+            Fixed384.Multiply(in f, in f, out var square);
             var series = Fixed384.One;
             var t = Fixed384.One;
             var k = 0;
             while (true)
             {
                 k++;
-                var prod = Fixed384.Multiply(in t, in square);
-                t = Fixed384.Divide(in prod, -k);
+                Fixed384.Multiply(in t, in square, out var prod);
+                Fixed384.Divide(in prod, -k, out t);
                 if (t.IsZero)
                     break;
-                var step = Fixed384.Divide(in t, (2 * k) + 1);
-                series = Fixed384.Add(in series, in step);
+                Fixed384.Divide(in t, (2 * k) + 1, out var step);
+                Fixed384.AddInPlace(ref series, in step);
             }
 
-            var seriesBig = series.ToBigInteger();
-            result = IsTiny(a)
-                ? new HighPrecisionValue(a.Mantissa * Multiply(seriesBig, Constants.TwoOverSqrtPi), a.Exponent - Bits)
-                : FromFixed(Multiply(Multiply(seriesBig, ToFixedValue(a)), Constants.TwoOverSqrtPi));
+            if (IsTiny(a))
+            {
+                Fixed384.Multiply(in series, in Constants.TwoOverSqrtPiFast, out var scaledTiny);
+                result = new HighPrecisionValue(a.Mantissa * scaledTiny.ToBigInteger(), a.Exponent - Bits);
+            }
+            else
+            {
+                Fixed384.Multiply(in series, in f, out var sf);
+                Fixed384.Multiply(in sf, in Constants.TwoOverSqrtPiFast, out var erfFixed);
+                result = FromFixed(erfFixed.ToBigInteger());
+            }
         }
 
         return v.Mantissa.Sign < 0 ? Negate(result) : result;
@@ -91,32 +112,79 @@ internal static partial class HighPrecisionReference
         var z = x;
         if (shift > 0)
         {
-            var xf = ToFixedValue(x);
-            var product = FixedOne;
+            var xf = Fixed384.FromBigInteger(ToFixedValue(x));
+            var product = Fixed384.One;
+            var prodShift = 0;
+            var one = Fixed384.One;
             for (var k = 1; k < shift; k++)
-                product = Multiply(product, xf + (new BigInteger(k) << Bits));
-            shiftTerm = LogMantissaAndExponent(x) + LogMantissaAndExponent(FromFixed(product));
+            {
+                Fixed384.MultiplyInt(in one, k, out var kFixed);
+                Fixed384.Add(in xf, in kFixed, out var factor);
+                Fixed384.Multiply(in product, in factor, out var nextProd);
+                product = nextProd;
+                if (product.Top >= 8)
+                {
+                    product = product.ShiftRightSmall(32);
+                    prodShift += 32;
+                }
+            }
+
+            shiftTerm = LogMantissaAndExponent(x);
+            if (shift > 1)
+                shiftTerm += LogMantissaAndExponent(new HighPrecisionValue(product.ToBigInteger(), prodShift - Bits));
             z = x.Add(new HighPrecisionValue(shift, 0));
+        }
+
+        if (z.LeadingExponent < 56)
+        {
+            var zfFast = Fixed384.FromBigInteger(ToFixedValue(z));
+            var half = Fixed384.FromDouble(0.5);
+            Fixed384.Subtract(in zfFast, in half, out var zMinusHalf);
+            var lnZ = Fixed384.FromBigInteger(LogMantissaAndExponent(z));
+            Fixed384.Multiply(in zMinusHalf, in lnZ, out var mainTerm);
+            Fixed384.Subtract(in mainTerm, in zfFast, out var sumFast);
+            Fixed384.AddInPlace(ref sumFast, in Constants.HalfLogTwoPiFast);
+
+            Fixed384.Reciprocal(in zfFast, out var invFast);
+            Fixed384.Multiply(in invFast, in invFast, out var invSqFast);
+            var powerFast = invFast;
+            var coeffs = BernoulliTable.FastCoefficients;
+            for (var k = 1; k < FastStirlingTerms; k++)
+            {
+                Fixed384.Multiply(in powerFast, in coeffs[k], out var term);
+                if (term.IsZero)
+                    break;
+                Fixed384.AddInPlace(ref sumFast, in term);
+                Fixed384.Multiply(in powerFast, in invSqFast, out var nextPower);
+                powerFast = nextPower;
+                if (powerFast.IsZero)
+                    break;
+            }
+
+            return FromFixed(sumFast.ToBigInteger() - shiftTerm);
         }
 
         var zf = ToFixedValue(z);
         var sum = Multiply(zf - (FixedOne >> 1), LogMantissaAndExponent(z)) - zf + Constants.HalfLogTwoPi;
-        var inverse = DivideFixed(FixedOne, zf);
-        var inverseSquare = Multiply(inverse, inverse);
-        var power = inverse;
-        for (var k = 1; k < StirlingTerms; k++)
+        if (z.LeadingExponent < Bits)
         {
-            var (numerator, denominator) = BernoulliTable.Values[2 * k];
-            sum += BigInteger.Divide(power * numerator, denominator * 2 * k * ((2 * k) - 1));
-            power = Multiply(power, inverseSquare);
-            if (power.IsZero)
-                break;
+            var inverse = DivideFixed(FixedOne, zf);
+            var inverseSquare = Multiply(inverse, inverse);
+            var power = inverse;
+            for (var k = 1; k < StirlingTerms; k++)
+            {
+                var (numerator, denominator) = BernoulliTable.Values[2 * k];
+                sum += BigInteger.Divide(power * numerator, denominator * 2 * k * ((2 * k) - 1));
+                power = Multiply(power, inverseSquare);
+                if (power.IsZero)
+                    break;
+            }
         }
 
         return FromFixed(sum - shiftTerm);
     }
 
-    /// <summary>ln|gamma(x)| for a finite double x that is not zero or a negative integer, |x| below 2^52.</summary>
+    /// <summary>ln|gamma(x)| for a finite double x that is not zero or a negative integer.</summary>
     public static HighPrecisionValue LogGamma(double x)
     {
         var v = HighPrecisionValue.FromDouble(x);
@@ -124,9 +192,9 @@ internal static partial class HighPrecisionReference
             return LogGammaPositive(v);
         var nearest = new BigInteger(Math.Round(x, MidpointRounding.ToEven));
         var fraction = v.Subtract(new HighPrecisionValue(nearest, 0));
-        var (sine, _) = SineCosineOf(new HighPrecisionValue(fraction.Mantissa * Constants.Pi, fraction.Exponent - Bits));
+        var (sine, _) = SineCosineOf(new HighPrecisionValue(fraction.Mantissa * Constants.Pi, fraction.Exponent - Bits), wantSine: true, wantCosine: false);
         var logSine = LogMantissaAndExponent(Magnitude(sine));
-        var reflected = FromFixed(LogMantissaAndExponent(PiValue) - logSine);
+        var reflected = FromFixed(Constants.LogPi - logSine);
         return reflected.Subtract(LogGammaPositive(HighPrecisionValue.One.Subtract(v)));
     }
 }
