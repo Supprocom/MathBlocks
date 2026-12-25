@@ -42,7 +42,7 @@ public sealed class MathBlockConsumerDispatchTests
         var cases = BuildCases();
         var empty = cases.Where(item => string.Equals(item.Group, "empty", StringComparison.Ordinal)).ToArray();
         Assert.Equal(158, empty.Length);
-        Assert.Equal(573, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
+        Assert.Equal(675, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
         var outcomes = Run(cases, oldHostLayout: false, staleOutputValid: true);
         var failures = new List<string>();
         for (var index = 0; index < cases.Count; index++)
@@ -52,14 +52,14 @@ public sealed class MathBlockConsumerDispatchTests
         Assert.All(outcomes, outcome => Assert.Equal(0, outcome.ReservedAfterLaunch));
     }
 
-    /// <summary>Verifies a host that lays its slots out as 0.7.3 does gets no valid result from any of the 573 operations, and a stale flag at offset 28 does not survive.</summary>
+    /// <summary>Verifies a host that lays its slots out as 0.7.3 does gets no valid result from any of the 675 operations, and a stale flag at offset 28 does not survive.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void AHostWithTheEarlierSlotLayoutGetsNoValidResult()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var cases = BuildCases().Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
-        Assert.Equal(573, cases.Count);
+        Assert.Equal(675, cases.Count);
         var outcomes = Run(cases, oldHostLayout: true, staleOutputValid: true);
         var valid = Enumerable.Range(0, cases.Count).Where(index => outcomes[index].Actual.IsValid).Select(index => cases[index].Label).ToArray();
         Assert.True(valid.Length == 0, $"{valid.Length} of {cases.Count} operations gave a valid result: {string.Join(", ", valid.Take(20))}.");
