@@ -1247,6 +1247,8 @@ internal static unsafe class WindowModule
                 mathblocks_window_clear_owned(x, 0, width - 1, output);
         }
         long group_rows = Supprocom.MathBlocks.MathBlockOrderStatistic.GroupRows(width, lanes);
+        if (!rolling && fill >= 1000.0f)
+            group_rows = (long)fill;
         long ends = (long)count - width + 1;
         // A grid with more blocks than groups takes smaller groups, one each, down to four widths.
         long fair_rows = (ends + blocks - 1) / blocks;
