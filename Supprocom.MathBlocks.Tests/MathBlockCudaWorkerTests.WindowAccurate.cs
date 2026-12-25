@@ -9,6 +9,9 @@ namespace Supprocom.MathBlocks.Tests;
 // equal the CoreCLR result on the same inputs.
 public sealed partial class MathBlockCudaWorkerTests
 {
+    // The accurate cases, built once for the sample test and the launch-option runs.
+    private static readonly Lazy<WindowCase[]> AccurateCases = new(() => CreateAccurateCases().ToArray());
+
     /// <summary>Gets the input families of the window-accurate parity tests.</summary>
     public static TheoryData<string> WindowAccurateFamilies =>
         ["random", "offset-1e9", "near-constant", "alternating", "random-walk", "spike", "equal-runs", "out-of-range"];
@@ -27,17 +30,19 @@ public sealed partial class MathBlockCudaWorkerTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
-        var cases = CreateAccurateCases().ToArray();
+        var cases = AccurateCases.Value;
+        var results = ExecuteWindowCases(worker, cases);
         var caseCount = 0;
         var computedFamilies = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var windowCase in cases)
+        for (var index = 0; index < cases.Length; index++)
         {
+            var windowCase = cases[index];
             caseCount++;
             var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
             if (coreclr.IsValid && coreclr.Type.Kind == MathBlockValueKind.BooleanVector &&
                 coreclr.AsBooleanVector().Any(value => value))
                 computedFamilies.Add(windowCase.Name.Split(' ')[0]);
-            var cuda = ExecuteWindowCase(worker, windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
+            var cuda = results[index];
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
         }

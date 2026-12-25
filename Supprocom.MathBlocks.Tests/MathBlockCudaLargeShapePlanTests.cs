@@ -44,7 +44,7 @@ public sealed class MathBlockCudaLargeShapePlanTests
         var domain = new MathBlockDomainOptions { MaximumStateCount = size, MaximumMatrixSize = size };
 
         var plan = ProgramType.GetMethod("PlanArenaFor", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [program, inputs, MathBlocksCudaOptions.Default, domain, false])!;
+            .Invoke(null, [program, inputs, MathBlocksCudaOptions.Default, domain, false, null])!;
         var arenaSize = (int)plan.GetType().GetProperty("ArenaSize")!.GetValue(plan)!;
         var slotOffsets = (int[])plan.GetType().GetProperty("SlotOffsets")!.GetValue(plan)!;
         var capacities = (int[])plan.GetType().GetProperty("Layout")!.GetValue(plan)!.GetType().GetProperty("Capacities")!.GetValue(plan.GetType().GetProperty("Layout")!.GetValue(plan))!;
