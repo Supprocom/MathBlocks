@@ -117,18 +117,49 @@ internal static class MathBlockWindowKernelTestSupport
         float[] parameters,
         int limit = 40)
     {
-        var failures = new List<string>();
         var widthList = widths.ToArray();
+        var pairs = new List<(string Name, float[] Values, int Width)>();
         foreach (var (name, values) in series)
         {
             foreach (var width in widthList)
-            {
-                failures.AddRange(MathBlockWindowFastPathTests.Compare(source, name, values, width, parameters));
-                if (failures.Count >= limit)
-                    return failures;
-            }
+                pairs.Add((name, values, width));
         }
-        return failures;
+
+        if (pairs.Count <= 1)
+        {
+            var single = new List<string>();
+            foreach (var (name, values, width) in pairs)
+                single.AddRange(MathBlockWindowFastPathTests.Compare(source, name, values, width, parameters));
+            return single;
+        }
+
+        var bag = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var count = 0;
+        _ = Parallel.ForEach(
+            pairs,
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) },
+            (pair, state) =>
+            {
+                if (Volatile.Read(ref count) >= limit)
+                {
+                    state.Stop();
+                    return;
+                }
+
+                var local = MathBlockWindowFastPathTests.Compare(source, pair.Name, pair.Values, pair.Width, parameters);
+                for (var idx = 0; idx < local.Count; idx++)
+                {
+                    bag.Add(local[idx]);
+                    if (Interlocked.Increment(ref count) >= limit)
+                    {
+                        state.Stop();
+                        break;
+                    }
+                }
+            });
+        var failures = bag.ToList();
+        failures.Sort(StringComparer.Ordinal);
+        return failures.Count > limit ? failures.GetRange(0, limit) : failures;
     }
 
     // Runs the contract's params, list, list-with-options and span overloads of source's form with the kernel and of the
@@ -219,8 +250,11 @@ internal static class MathBlockWindowKernelTestSupport
             if (directValue.IsValid && rows < directValue.AsVector().Count)
             {
                 var expectedMessage = string.Create(CultureInfo.InvariantCulture, $"The output span needs {directValue.AsVector().Count} elements; it has {rows}.");
+#pragma warning disable CA2208 // Constructing the expected ArgumentException message thrown by the span overload's 'output' parameter
+                var expectedExceptionMessage = new ArgumentException(expectedMessage, "output").Message;
+#pragma warning restore CA2208
                 return exception.GetType() == typeof(ArgumentException) &&
-                       string.Equals(exception.Message, new ArgumentException(expectedMessage, "output").Message, StringComparison.Ordinal)
+                       string.Equals(exception.Message, expectedExceptionMessage, StringComparison.Ordinal)
                     ? null
                     : $"span overload {exception.GetType().Name}: {exception.Message}";
             }

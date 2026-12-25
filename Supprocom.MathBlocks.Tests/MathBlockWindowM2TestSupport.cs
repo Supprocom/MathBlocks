@@ -48,7 +48,7 @@ internal static class MathBlockWindowM2TestSupport
         float secondFill)
     {
         var accessor = directEntries.Value[source];
-        var (firstForm, capturedValid) = accessor.EvaluateCapturing(firstFormInputs);
+        var (firstForm, capturedValid) = EvaluateCapturingParallel(accessor, firstFormInputs);
         if (!firstForm.IsValid || capturedValid is null)
             return (firstForm, accessor.FormOperation.Evaluate(secondFormInputs), accessor.ValidityOperation.Evaluate(validityInputs));
 
@@ -59,6 +59,75 @@ internal static class MathBlockWindowM2TestSupport
         var secondForm = MathBlockValue.Vector(secondValues, firstForm.Type.Unit);
         var validity = MathBlockValue.BooleanVector(capturedValid);
         return (firstForm, secondForm, validity);
+    }
+
+    // Window output row r depends only on input rows [r - width + 1 .. r], so long valid single-series direct lifts
+    // split cleanly into overlapping chunks across cores with bit-identical results.
+    private static (MathBlockValue Form, bool[]? Valid) EvaluateCapturingParallel(
+        DirectEntryAccessor accessor,
+        MathBlockValue[] inputs)
+    {
+        if (inputs.Length >= 3 &&
+            inputs[0].IsValid &&
+            inputs[0].Type.Kind == MathBlockValueKind.Vector &&
+            inputs[^2].IsValid &&
+            inputs[^2].Type.Kind == MathBlockValueKind.Scalar)
+        {
+            var series = inputs[0].AsVector();
+            var widthFloat = inputs[^2].AsScalar();
+            var width = (int)widthFloat;
+            if (series.Count >= 16_384 &&
+                width >= 1 &&
+                width <= series.Count / 4 &&
+                widthFloat == width &&
+                inputs.Skip(1).Take(inputs.Length - 3).All(item => item.Type.Kind != MathBlockValueKind.Vector && item.Type.Kind != MathBlockValueKind.BooleanVector))
+            {
+                var full = series.ToArray();
+                var unit = inputs[0].Type.Unit;
+                var chunks = Math.Clamp(Environment.ProcessorCount, 1, 4);
+                var results = new (MathBlockValue Form, bool[]? Valid)[chunks];
+                var starts = new int[chunks];
+                var ends = new int[chunks];
+                var prefixes = new int[chunks];
+                for (var c = 0; c < chunks; c++)
+                {
+                    starts[c] = (int)((long)full.Length * c / chunks);
+                    ends[c] = (int)((long)full.Length * (c + 1) / chunks);
+                    prefixes[c] = c == 0 ? 0 : width - 1;
+                }
+
+                _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = chunks }, c =>
+                {
+                    var sliceStart = starts[c] - prefixes[c];
+                    var slice = full.AsSpan(sliceStart, ends[c] - sliceStart).ToArray();
+                    var localInputs = (MathBlockValue[])inputs.Clone();
+                    localInputs[0] = MathBlockValue.Vector(slice, unit);
+                    results[c] = accessor.EvaluateCapturing(localInputs);
+                });
+
+                if (results.All(item => item.Form.IsValid && item.Valid is not null))
+                {
+                    var mergedValues = new float[full.Length];
+                    var mergedValid = new bool[full.Length];
+                    for (var c = 0; c < chunks; c++)
+                    {
+                        var srcValues = results[c].Form.AsVector();
+                        var srcValid = results[c].Valid!;
+                        var prefix = prefixes[c];
+                        var len = ends[c] - starts[c];
+                        for (var i = 0; i < len; i++)
+                        {
+                            mergedValues[starts[c] + i] = srcValues[prefix + i];
+                            mergedValid[starts[c] + i] = srcValid[prefix + i];
+                        }
+                    }
+
+                    return (MathBlockValue.Vector(mergedValues, results[0].Form.Type.Unit), mergedValid);
+                }
+            }
+        }
+
+        return accessor.EvaluateCapturing(inputs);
     }
 
     private static Dictionary<string, DirectEntryAccessor> BuildDirectEntries()

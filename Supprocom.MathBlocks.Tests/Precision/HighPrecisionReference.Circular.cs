@@ -319,7 +319,7 @@ internal static partial class HighPrecisionReference
     private static BigInteger ArctangentFixed(BigInteger z)
     {
         var zf = Fixed384.FromBigInteger(z);
-        var m = Math.Clamp((int)Math.Round(zf.ToDouble() * 64.0), 0, 64);
+        var m = Math.Clamp((int)Math.Round(zf.ToDouble() * 64.0, MidpointRounding.ToEven), 0, 64);
         ref readonly var cm = ref Constants.AtanGridPoints[m];
         Fixed384.Subtract(in zf, in cm, out var num);
         Fixed384.Multiply(in cm, in zf, out var cmz);

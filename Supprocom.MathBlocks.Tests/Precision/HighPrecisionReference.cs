@@ -221,9 +221,11 @@ internal static partial class HighPrecisionReference
     }
 
     // f in [1, 2) as Fixed384, value = f * 2^exponent.
+#pragma warning disable RCS1242 // Fixed384 is an 88-byte struct with a fixed limb buffer; pass by read-only ref to avoid copies
     private static void LogNormalizedFast(in Fixed384 f, int exponent, out Fixed384 ln)
+#pragma warning restore RCS1242
     {
-        var m = Math.Clamp((int)Math.Round((f.ToDouble() - 1.0) * 64.0), 0, 64);
+        var m = Math.Clamp((int)Math.Round((f.ToDouble() - 1.0) * 64.0, MidpointRounding.ToEven), 0, 64);
         ref readonly var cm = ref LogGridPoints[m];
         Fixed384.Subtract(in f, in cm, out var num);
         Fixed384.Add(in f, in cm, out var den);
@@ -309,10 +311,12 @@ internal static partial class HighPrecisionReference
         return sum;
     }
 
+#pragma warning disable RCS1242 // Fixed384 is an 88-byte struct with a fixed limb buffer; pass by read-only ref to avoid copies
     private static HighPrecisionValue ExpFixedFast(in Fixed384 x)
+#pragma warning restore RCS1242
     {
         const double InvLn2 = 1.4426950408889634;
-        var n = (int)Math.Round(x.ToDouble() * InvLn2);
+        var n = (int)Math.Round(x.ToDouble() * InvLn2, MidpointRounding.ToEven);
         Fixed384.MultiplyInt(in FixedLog2Fast, n, out var nLn2);
         Fixed384.Subtract(in x, in nLn2, out var reduced);
         var rDouble = reduced.ToDouble();
@@ -329,7 +333,7 @@ internal static partial class HighPrecisionReference
             rDouble = reduced.ToDouble();
         }
 
-        var m = Math.Clamp((int)Math.Round(rDouble * 64.0) + 32, 0, 64);
+        var m = Math.Clamp((int)Math.Round(rDouble * 64.0, MidpointRounding.ToEven) + 32, 0, 64);
         Fixed384.Subtract(in reduced, in ExpGridPoints[m], out var s);
         var term = Fixed384.One;
         var sum = Fixed384.One;

@@ -19,8 +19,9 @@ public sealed partial class MathBlocksCUDAProgram
         IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
-        bool enforceWindowBudget) =>
-        PlanArenaForDevice(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount: 0, reads: null);
+        bool enforceWindowBudget,
+        byte[]? reads = null) =>
+        PlanArenaForDeviceCore(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount: 0, reads);
 
     internal static ArenaPlan PlanArenaForDevice(
         MathBlockProgram program,
@@ -28,8 +29,17 @@ public sealed partial class MathBlocksCUDAProgram
         MathBlocksCudaOptions options,
         MathBlockDomainOptions domainOptions,
         bool enforceWindowBudget,
+        int multiprocessorCount) =>
+        PlanArenaForDeviceCore(program, prototypeInputs, options, domainOptions, enforceWindowBudget, multiprocessorCount, reads: null);
+
+    private static ArenaPlan PlanArenaForDeviceCore(
+        MathBlockProgram program,
+        IReadOnlyDictionary<string, MathBlockValue>? prototypeInputs,
+        MathBlocksCudaOptions options,
+        MathBlockDomainOptions domainOptions,
+        bool enforceWindowBudget,
         int multiprocessorCount,
-        byte[]? reads = null)
+        byte[]? reads)
     {
         ValidateProgram(program);
         reads ??= new byte[program.PlanNodes.Count];

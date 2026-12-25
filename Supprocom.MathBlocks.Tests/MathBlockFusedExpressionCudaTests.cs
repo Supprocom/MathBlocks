@@ -133,18 +133,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
             Assert.True(clamped > 0, $"{optionSet}: no case had more rows than the clamped grid covers.");
     }
 
-    /// <summary>
-    /// A scalar input that is not finite, passed to the ready-made kernel as it is, sets the mask bit of the node that takes it where the node's
-    /// arithmetic would not: the exponent of vector.power, an elementwise fill that no row takes, and the scalar argument of an elementwise
-    /// sibling and form. With a finite scalar no bit is set and every row is valid.
-    /// </summary>
-    [Theory]
-    [Trait("Category", "CudaDevice")]
-    [Trait("Category", "CudaExecution")]
-    [InlineData("vector.power", false, 2f, float.PositiveInfinity)]
-    [InlineData("elementwise.scalar.negate", false, -1f, float.NaN)]
-    [InlineData("elementwise-valid.scalar.maximum", false, 2f, float.NaN)]
-    [InlineData("elementwise.scalar.maximum", true, 2f, float.NaN)]
     internal static IEnumerable<MathBlockFusedExpression> NonFiniteScalarExpressions()
     {
         foreach (var (operation, constantFill) in new[]
@@ -170,6 +158,18 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
         return MathBlockFusedExpression.Create(builder.Output("y", node).Build());
     }
 
+    /// <summary>
+    /// A scalar input that is not finite, passed to the ready-made kernel as it is, sets the mask bit of the node that takes it where the node's
+    /// arithmetic would not: the exponent of vector.power, an elementwise fill that no row takes, and the scalar argument of an elementwise
+    /// sibling and form. With a finite scalar no bit is set and every row is valid.
+    /// </summary>
+    [Theory]
+    [Trait("Category", "CudaDevice")]
+    [Trait("Category", "CudaExecution")]
+    [InlineData("vector.power", false, 2f, float.PositiveInfinity)]
+    [InlineData("elementwise.scalar.negate", false, -1f, float.NaN)]
+    [InlineData("elementwise-valid.scalar.maximum", false, 2f, float.NaN)]
+    [InlineData("elementwise.scalar.maximum", true, 2f, float.NaN)]
     public void CUDAFusedKernelSetsTheMaskBitForAScalarInputThatIsNotFinite(string operation, bool constantFill, float finite, float notFinite)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");

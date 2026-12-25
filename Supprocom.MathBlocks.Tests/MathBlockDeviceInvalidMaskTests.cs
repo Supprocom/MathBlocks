@@ -55,6 +55,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         return MathBlockFusedExpression.Create(builder.Output("t", node).Build());
     }
 
+    /// <summary>Verifies the device invalid mask and outputs match CoreCLR on every invalid row set.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void CUDAInvalidMaskAndOutputsMatchTheCpuOnEveryInvalidRowSet()

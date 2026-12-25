@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
@@ -22,6 +23,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Abs32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -31,6 +33,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Abs32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -40,6 +43,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Abs32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -49,6 +53,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Neg32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -58,6 +63,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Neg32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -67,6 +73,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Sign32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -76,6 +83,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Sign32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -85,6 +93,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Copysign32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -94,6 +103,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Copysign32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -103,6 +113,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Copysign32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -112,6 +123,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -121,6 +133,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -130,6 +143,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -139,6 +153,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -148,6 +163,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -157,6 +173,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -166,6 +183,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -175,6 +193,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -184,6 +203,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -193,6 +213,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -202,6 +223,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -211,6 +233,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -220,6 +243,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc32Intrinsic : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -229,6 +253,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -238,6 +263,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -247,6 +273,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -256,6 +283,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -265,6 +293,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor32Intrinsic : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -274,6 +303,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -283,6 +313,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -292,6 +323,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -301,6 +333,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -310,6 +343,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil32Intrinsic : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -319,6 +353,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -328,6 +363,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -337,6 +373,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -346,6 +383,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -355,6 +393,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round32Intrinsic : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -364,6 +403,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ilogb32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -373,6 +413,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ilogb32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -382,6 +423,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ilogb32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -391,6 +433,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var n = (int)b;
@@ -400,6 +443,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var n = (int)b;
@@ -409,6 +453,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var n = (int)b;
@@ -418,6 +463,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb32Hybrid : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var n = (int)b;
@@ -427,6 +473,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isfinite32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -436,6 +483,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isfinite32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -445,6 +493,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isfinite32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -454,6 +503,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -463,6 +513,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan32Legacy : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -472,6 +523,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -481,6 +533,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan32Selfcompare : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -490,6 +543,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextup32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -499,6 +553,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextup32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -508,6 +563,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextdown32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -517,6 +573,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextdown32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -526,6 +583,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isinfinity32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -535,6 +593,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isinfinity32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -544,6 +603,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Issubnormal32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -553,6 +613,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Issubnormal32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -562,6 +623,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Iszero32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -571,6 +633,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Iszero32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -580,6 +643,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnegative32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -589,6 +653,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnegative32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a);
@@ -598,6 +663,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Equal32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -607,6 +673,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Equal32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -616,6 +683,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Less32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -625,6 +693,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Less32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -634,6 +703,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Lessorequal32Bits : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -643,6 +713,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Lessorequal32Hardware : IOp32
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint Apply(uint a, uint b)
         {
             var x = BitConverter.UInt32BitsToSingle(a); var y = BitConverter.UInt32BitsToSingle(b);
@@ -652,6 +723,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Abs64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -661,6 +733,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Abs64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -670,6 +743,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Neg64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -679,6 +753,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Neg64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -688,6 +763,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Sign64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -697,6 +773,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Sign64Arithmetic : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -706,6 +783,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Copysign64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -715,6 +793,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Copysign64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -724,6 +803,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -733,6 +813,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -742,6 +823,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Min64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -751,6 +833,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -760,6 +843,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -769,6 +853,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Max64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -778,6 +863,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -787,6 +873,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -796,6 +883,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -805,6 +893,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Trunc64Intrinsic : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -814,6 +903,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -823,6 +913,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -832,6 +923,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -841,6 +933,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Floor64Intrinsic : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -850,6 +943,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -859,6 +953,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -868,6 +963,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -877,6 +973,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ceil64Intrinsic : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -886,6 +983,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -895,6 +993,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -904,6 +1003,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -913,6 +1013,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Round64Intrinsic : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -922,6 +1023,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ilogb64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -931,6 +1033,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Ilogb64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -940,6 +1043,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var n = (int)b;
@@ -949,6 +1053,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var n = (int)b;
@@ -958,6 +1063,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Scaleb64Hybrid : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var n = (int)b;
@@ -967,6 +1073,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isfinite64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -976,6 +1083,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isfinite64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -985,6 +1093,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -994,6 +1103,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1003,6 +1113,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnan64Selfcompare : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1012,6 +1123,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextup64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1021,6 +1133,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextup64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1030,6 +1143,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextdown64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1039,6 +1153,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Nextdown64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1048,6 +1163,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isinfinity64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1057,6 +1173,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isinfinity64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1066,6 +1183,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Issubnormal64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1075,6 +1193,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Issubnormal64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1084,6 +1203,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Iszero64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1093,6 +1213,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Iszero64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1102,6 +1223,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnegative64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1111,6 +1233,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Isnegative64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a);
@@ -1120,6 +1243,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Equal64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -1129,6 +1253,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Equal64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -1138,6 +1263,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Less64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -1147,6 +1273,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Less64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -1156,6 +1283,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Lessorequal64Bits : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);
@@ -1165,6 +1293,7 @@ internal static class MathBlockBitsCandidates
 
     internal readonly struct Lessorequal64Hardware : IOp64
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ulong Apply(ulong a, ulong b)
         {
             var x = BitConverter.UInt64BitsToDouble(a); var y = BitConverter.UInt64BitsToDouble(b);

@@ -178,11 +178,11 @@ public sealed class MathBlockStableSortTests
         var scratch = catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         long Doubles(int source, long width) => (long)scratch.Invoke(null, [source, width])!;
         // The order-statistic sources: a block's share of one group of rows, whatever the source.
-        Assert.Equal(412L, Doubles(3, 96));
+        Assert.Equal(112L, Doubles(3, 96));
         // The pseudomedian: the sorted window of 96 values and the merge sort's buffer of as many.
         Assert.Equal(192L, Doubles(15, 96));
         Assert.Equal(96L * 95L, Doubles(22, 96));
-        Assert.Equal(412L, Doubles(47, 96));
+        Assert.Equal(112L, Doubles(47, 96));
     }
 
     /// <summary>

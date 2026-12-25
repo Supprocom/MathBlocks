@@ -721,7 +721,15 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             for (var i = 0; i < count; i++)
             {
                 var (x, y) = sweep.Sample(random);
-                var error = UlpMeasure.ErrorInUlps(sweep.Function(x, y), sweep.Reference(x, y));
+                var actual = sweep.Function(x, y);
+                if (DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, y, actual, out var fastError) &&
+                    fastError < sweep.Bound - 1e-4 &&
+                    fastError < max - 1e-4)
+                {
+                    continue;
+                }
+
+                var error = UlpMeasure.ErrorInUlps(actual, sweep.Reference(x, y));
                 if (error > max)
                 {
                     max = error;

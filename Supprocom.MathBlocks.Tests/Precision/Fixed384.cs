@@ -1,3 +1,4 @@
+#pragma warning disable RCS1242 // Fixed384 is an 88-byte struct with a fixed limb buffer; pass by read-only ref to avoid copies
 using System.Numerics;
 using System.Runtime.CompilerServices;
 

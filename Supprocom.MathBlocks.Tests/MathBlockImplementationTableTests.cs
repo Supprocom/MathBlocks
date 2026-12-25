@@ -50,16 +50,9 @@ public sealed class MathBlockImplementationTableTests
     private static void CompareWithTheOriginal(long count)
     {
         var primitives = typeof(MathBlockCatalog).Assembly.GetType("Supprocom.MathBlocks.MathBlockPrimitives", throwOnError: true)!;
-        var original = typeof(MathBlockLegacySinglePrimitives);
-        foreach (var name in new[] { "Abs", "Truncate", "Floor", "Ceiling", "Round" })
-            CompareUnarySingle(primitives, original, name, count);
-        foreach (var name in new[] { "ILogB", "Sign" })
-            CompareUnaryInt32(primitives, original, name, count);
-        foreach (var name in new[] { "IsFinite", "IsNaN" })
-            CompareUnaryBoolean(primitives, original, name, count);
-        foreach (var name in new[] { "CopySign", "Min", "Max" })
-            CompareBinary(primitives, original, name, count);
-        CompareScale(primitives, original, count);
+        CompareAllUnary(primitives, count);
+        CompareAllBinary(primitives, count);
+        CompareScale(primitives, typeof(MathBlockLegacySinglePrimitives), count);
     }
 
     private static IntPtr FunctionPointer(Type type, string name, params Type[] parameters)
@@ -69,21 +62,53 @@ public sealed class MathBlockImplementationTableTests
         return method.MethodHandle.GetFunctionPointer();
     }
 
-    private static unsafe void CompareUnarySingle(Type library, Type original, string name, long count)
+#pragma warning disable MA0051 // Fused single pass over all 2^32 single bit patterns for all 9 unary primitives
+    private static unsafe void CompareAllUnary(Type library, long count)
     {
-        var actual = (delegate*<float, float>)FunctionPointer(library, name, typeof(float));
-        var expected = (delegate*<float, float>)FunctionPointer(original, name, typeof(float));
+        var pAbs = (delegate*<float, float>)FunctionPointer(library, "Abs", typeof(float));
+        var pTrunc = (delegate*<float, float>)FunctionPointer(library, "Truncate", typeof(float));
+        var pFloor = (delegate*<float, float>)FunctionPointer(library, "Floor", typeof(float));
+        var pCeil = (delegate*<float, float>)FunctionPointer(library, "Ceiling", typeof(float));
+        var pRound = (delegate*<float, float>)FunctionPointer(library, "Round", typeof(float));
+        var pIlogb = (delegate*<float, int>)FunctionPointer(library, "ILogB", typeof(float));
+        var pSign = (delegate*<float, int>)FunctionPointer(library, "Sign", typeof(float));
+        var pIsFinite = (delegate*<float, bool>)FunctionPointer(library, "IsFinite", typeof(float));
+        var pIsNaN = (delegate*<float, bool>)FunctionPointer(library, "IsNaN", typeof(float));
         var bad = 0L;
         var first = string.Empty;
         var full = count == 1L << 32;
-        foreach (var edge in MathBlockBitsSweeps.SingleEdges)
+
+        void CheckSlow(uint pattern)
         {
-            var x = BitConverter.UInt32BitsToSingle(edge);
-            var left = BitConverter.SingleToUInt32Bits(actual(x));
-            var right = BitConverter.SingleToUInt32Bits(expected(x));
-            if (left != right && Interlocked.Increment(ref bad) == 1)
-                first = $"{name}({edge:x8}): library {left:x8}, original {right:x8}";
+            var x = BitConverter.UInt32BitsToSingle(pattern);
+            void CheckSingle(string name, float leftValue, float rightValue)
+            {
+                var left = BitConverter.SingleToUInt32Bits(leftValue);
+                var right = BitConverter.SingleToUInt32Bits(rightValue);
+                if (left != right && Interlocked.Increment(ref bad) == 1)
+                    first = $"{name}({pattern:x8}): library {left:x8}, original {right:x8}";
+            }
+            CheckSingle("Abs", pAbs(x), MathBlockLegacySinglePrimitives.Abs(x));
+            CheckSingle("Truncate", pTrunc(x), MathBlockLegacySinglePrimitives.Truncate(x));
+            CheckSingle("Floor", pFloor(x), MathBlockLegacySinglePrimitives.Floor(x));
+            CheckSingle("Ceiling", pCeil(x), MathBlockLegacySinglePrimitives.Ceiling(x));
+            CheckSingle("Round", pRound(x), MathBlockLegacySinglePrimitives.Round(x));
+            var li = pIlogb(x);
+            var ri = MathBlockLegacySinglePrimitives.ILogB(x);
+            if (li != ri && Interlocked.Increment(ref bad) == 1)
+                first = $"ILogB({pattern:x8}): library {li:x8}, original {ri:x8}";
+            var ls = pSign(x);
+            var rs = MathBlockLegacySinglePrimitives.Sign(x);
+            if (ls != rs && Interlocked.Increment(ref bad) == 1)
+                first = $"Sign({pattern:x8}): library {ls:x8}, original {rs:x8}";
+            if (pIsFinite(x) != MathBlockLegacySinglePrimitives.IsFinite(x) && Interlocked.Increment(ref bad) == 1)
+                first = $"IsFinite({pattern:x8}) differs";
+            if (pIsNaN(x) != MathBlockLegacySinglePrimitives.IsNaN(x) && Interlocked.Increment(ref bad) == 1)
+                first = $"IsNaN({pattern:x8}) differs";
         }
+
+        foreach (var edge in MathBlockBitsSweeps.SingleEdges)
+            CheckSlow(edge);
 
         _ = Parallel.For(0, (int)(count >> 20), chunk =>
         {
@@ -93,97 +118,54 @@ public sealed class MathBlockImplementationTableTests
                 var index = start | offset;
                 var pattern = full ? (uint)index : (uint)((ulong)index * 0x9e37_79b1ul);
                 var x = BitConverter.UInt32BitsToSingle(pattern);
-                var left = BitConverter.SingleToUInt32Bits(actual(x));
-                var right = BitConverter.SingleToUInt32Bits(expected(x));
-                if (left != right && Interlocked.Increment(ref bad) == 1)
-                    first = $"{name}({pattern:x8}): library {left:x8}, original {right:x8}";
+                var diff =
+                    (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x))) |
+                    (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x))) |
+                    (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x))) |
+                    (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x))) |
+                    (BitConverter.SingleToUInt32Bits(pRound(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x))) |
+                    (uint)(pIlogb(x) ^ MathBlockLegacySinglePrimitives.ILogB(x)) |
+                    (uint)(pSign(x) ^ MathBlockLegacySinglePrimitives.Sign(x));
+                if (diff != 0u ||
+                    pIsFinite(x) != MathBlockLegacySinglePrimitives.IsFinite(x) ||
+                    pIsNaN(x) != MathBlockLegacySinglePrimitives.IsNaN(x))
+                {
+                    CheckSlow(pattern);
+                }
             }
         });
         Assert.True(bad == 0, $"{bad} differ; {first}");
     }
 
-    private static unsafe void CompareUnaryInt32(Type library, Type original, string name, long count)
+    private static unsafe void CompareAllBinary(Type library, long count)
     {
-        var actual = (delegate*<float, int>)FunctionPointer(library, name, typeof(float));
-        var expected = (delegate*<float, int>)FunctionPointer(original, name, typeof(float));
-        var bad = 0L;
-        var first = string.Empty;
-        var full = count == 1L << 32;
-        foreach (var edge in MathBlockBitsSweeps.SingleEdges)
-        {
-            var x = BitConverter.UInt32BitsToSingle(edge);
-            var left = (uint)actual(x);
-            var right = (uint)expected(x);
-            if (left != right && Interlocked.Increment(ref bad) == 1)
-                first = $"{name}({edge:x8}): library {left:x8}, original {right:x8}";
-        }
-
-        _ = Parallel.For(0, (int)(count >> 20), chunk =>
-        {
-            var start = (long)chunk << 20;
-            for (var offset = 0L; offset < (1L << 20); offset++)
-            {
-                var index = start | offset;
-                var pattern = full ? (uint)index : (uint)((ulong)index * 0x9e37_79b1ul);
-                var x = BitConverter.UInt32BitsToSingle(pattern);
-                var left = (uint)actual(x);
-                var right = (uint)expected(x);
-                if (left != right && Interlocked.Increment(ref bad) == 1)
-                    first = $"{name}({pattern:x8}): library {left:x8}, original {right:x8}";
-            }
-        });
-        Assert.True(bad == 0, $"{bad} differ; {first}");
-    }
-
-    private static unsafe void CompareUnaryBoolean(Type library, Type original, string name, long count)
-    {
-        var actual = (delegate*<float, bool>)FunctionPointer(library, name, typeof(float));
-        var expected = (delegate*<float, bool>)FunctionPointer(original, name, typeof(float));
-        var bad = 0L;
-        var first = string.Empty;
-        var full = count == 1L << 32;
-        foreach (var edge in MathBlockBitsSweeps.SingleEdges)
-        {
-            var x = BitConverter.UInt32BitsToSingle(edge);
-            var left = actual(x) ? 1u : 0u;
-            var right = expected(x) ? 1u : 0u;
-            if (left != right && Interlocked.Increment(ref bad) == 1)
-                first = $"{name}({edge:x8}): library {left:x8}, original {right:x8}";
-        }
-
-        _ = Parallel.For(0, (int)(count >> 20), chunk =>
-        {
-            var start = (long)chunk << 20;
-            for (var offset = 0L; offset < (1L << 20); offset++)
-            {
-                var index = start | offset;
-                var pattern = full ? (uint)index : (uint)((ulong)index * 0x9e37_79b1ul);
-                var x = BitConverter.UInt32BitsToSingle(pattern);
-                var left = actual(x) ? 1u : 0u;
-                var right = expected(x) ? 1u : 0u;
-                if (left != right && Interlocked.Increment(ref bad) == 1)
-                    first = $"{name}({pattern:x8}): library {left:x8}, original {right:x8}";
-            }
-        });
-        Assert.True(bad == 0, $"{bad} differ; {first}");
-    }
-
-    private static unsafe void CompareBinary(Type library, Type original, string name, long count)
-    {
-        var actual = (delegate*<float, float, float>)FunctionPointer(library, name, typeof(float), typeof(float));
-        var expected = (delegate*<float, float, float>)FunctionPointer(original, name, typeof(float), typeof(float));
+        var pCopy = (delegate*<float, float, float>)FunctionPointer(library, "CopySign", typeof(float), typeof(float));
+        var pMin = (delegate*<float, float, float>)FunctionPointer(library, "Min", typeof(float), typeof(float));
+        var pMax = (delegate*<float, float, float>)FunctionPointer(library, "Max", typeof(float), typeof(float));
         var edges = MathBlockBitsSweeps.SingleEdges;
         long bad = 0;
         var first = string.Empty;
-        foreach (var a in edges)
+
+        void CheckSlow(uint a, uint b)
         {
-            foreach (var b in edges)
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var y = BitConverter.UInt32BitsToSingle(b);
+            void CheckPair(string name, float leftValue, float rightValue)
             {
-                var left = BitConverter.SingleToUInt32Bits(actual(BitConverter.UInt32BitsToSingle(a), BitConverter.UInt32BitsToSingle(b)));
-                var right = BitConverter.SingleToUInt32Bits(expected(BitConverter.UInt32BitsToSingle(a), BitConverter.UInt32BitsToSingle(b)));
+                var left = BitConverter.SingleToUInt32Bits(leftValue);
+                var right = BitConverter.SingleToUInt32Bits(rightValue);
                 if (left != right && Interlocked.Increment(ref bad) == 1)
                     first = $"{name}({a:x8}, {b:x8}): library {left:x8}, original {right:x8}";
             }
+            CheckPair("CopySign", pCopy(x, y), MathBlockLegacySinglePrimitives.CopySign(x, y));
+            CheckPair("Min", pMin(x, y), MathBlockLegacySinglePrimitives.Min(x, y));
+            CheckPair("Max", pMax(x, y), MathBlockLegacySinglePrimitives.Max(x, y));
+        }
+
+        foreach (var a in edges)
+        {
+            foreach (var b in edges)
+                CheckSlow(a, b);
         }
 
         var pairs = count == 1L << 32 ? 100_000_000L : 2_000_000L;
@@ -195,14 +177,19 @@ public sealed class MathBlockImplementationTableTests
                 var random = MathBlockBitsSweep.Split((ulong)index + 0x6d2b_79f5ul);
                 var a = (uint)random;
                 var b = (random >> 62) == 0ul ? (uint)(random >> 20) : edges[(int)((random >> 24) % (ulong)edges.Count)];
-                var left = BitConverter.SingleToUInt32Bits(actual(BitConverter.UInt32BitsToSingle(a), BitConverter.UInt32BitsToSingle(b)));
-                var right = BitConverter.SingleToUInt32Bits(expected(BitConverter.UInt32BitsToSingle(a), BitConverter.UInt32BitsToSingle(b)));
-                if (left != right && Interlocked.Increment(ref bad) == 1)
-                    first = $"{name}({a:x8}, {b:x8}): library {left:x8}, original {right:x8}";
+                var x = BitConverter.UInt32BitsToSingle(a);
+                var y = BitConverter.UInt32BitsToSingle(b);
+                var diff =
+                    (BitConverter.SingleToUInt32Bits(pCopy(x, y)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.CopySign(x, y))) |
+                    (BitConverter.SingleToUInt32Bits(pMin(x, y)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Min(x, y))) |
+                    (BitConverter.SingleToUInt32Bits(pMax(x, y)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Max(x, y)));
+                if (diff != 0u)
+                    CheckSlow(a, b);
             }
         });
         Assert.True(bad == 0, $"{bad} differ; {first}");
     }
+#pragma warning restore MA0051
 
     private static unsafe void CompareScale(Type library, Type original, long count)
     {

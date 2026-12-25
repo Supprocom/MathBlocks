@@ -26,9 +26,11 @@ public sealed class MathBlockWindowFullScaleTests
     [Trait("Category", "WindowFullScale")]
     public void FullLengthRowsEqualTheSourceOnEachWindowBitForBit(string source)
     {
-        var failures = new List<string>();
-        foreach (var width in new[] { 2, 17, 96 })
+        var widths = new[] { 2, 17, 96 };
+        var perWidth = new List<string>[widths.Length];
+        _ = Parallel.For(0, widths.Length, new ParallelOptions { MaxDegreeOfParallelism = widths.Length }, index =>
         {
+            var width = widths[index];
             var sourceInputs = CreateSourceInputs(source, FullLength, width, 31_000 + width);
             var unit = Form(source).ResolveOutputType(
                 [.. sourceInputs.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
@@ -40,8 +42,9 @@ public sealed class MathBlockWindowFullScaleTests
                 () => validity = Validity(source).Evaluate(ValidityInputs(sourceInputs, width)));
             var stride = width == 96 && QuadraticSources.Contains(source, StringComparer.Ordinal) ? 97 : 1;
             var reference = Reference(source, sourceInputs, FullLength, width, stride);
-            failures.AddRange(Compare(source, width, Sentinel, form, validity, reference));
-        }
+            perWidth[index] = Compare(source, width, Sentinel, form, validity, reference);
+        });
+        var failures = perWidth.SelectMany(items => items).ToList();
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }

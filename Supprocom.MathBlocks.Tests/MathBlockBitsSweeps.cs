@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics.X86;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -189,6 +190,143 @@ internal static class MathBlockBitsSweeps
         first ??= Describe64("mismatch", a, b, reference, candidate);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordMismatch32(
+        uint a,
+        uint b,
+        uint reference,
+        uint c1,
+        uint c2,
+        uint c3,
+        uint c4,
+        int candidateCount,
+        bool floatResult,
+        ref long m1, ref long n1, ref string? f1,
+        ref long m2, ref long n2, ref string? f2,
+        ref long m3, ref long n3, ref string? f3,
+        ref long m4, ref long n4, ref string? f4)
+    {
+        CheckPair32(a, b, reference, c1, floatResult, ref m1, ref n1, ref f1);
+        if (candidateCount >= 2)
+            CheckPair32(a, b, reference, c2, floatResult, ref m2, ref n2, ref f2);
+        if (candidateCount >= 3)
+            CheckPair32(a, b, reference, c3, floatResult, ref m3, ref n3, ref f3);
+        if (candidateCount >= 4)
+            CheckPair32(a, b, reference, c4, floatResult, ref m4, ref n4, ref f4);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalOne32<TReference, TC1, TC2, TC3, TC4>(
+        uint a,
+        uint b,
+        int candidateCount,
+        bool floatResult,
+        ref long m1, ref long n1, ref string? f1,
+        ref long m2, ref long n2, ref string? f2,
+        ref long m3, ref long n3, ref string? f3,
+        ref long m4, ref long n4, ref string? f4)
+        where TReference : MathBlockBitsCandidates.IOp32
+        where TC1 : MathBlockBitsCandidates.IOp32
+        where TC2 : MathBlockBitsCandidates.IOp32
+        where TC3 : MathBlockBitsCandidates.IOp32
+        where TC4 : MathBlockBitsCandidates.IOp32
+    {
+        var reference = TReference.Apply(a, b);
+        var c1 = TC1.Apply(a, b);
+        var diff = reference ^ c1;
+        uint c2 = 0u, c3 = 0u, c4 = 0u;
+        if (typeof(TC2) != typeof(UnusedOp32))
+        {
+            c2 = TC2.Apply(a, b);
+            diff |= reference ^ c2;
+        }
+        if (typeof(TC3) != typeof(UnusedOp32))
+        {
+            c3 = TC3.Apply(a, b);
+            diff |= reference ^ c3;
+        }
+        if (typeof(TC4) != typeof(UnusedOp32))
+        {
+            c4 = TC4.Apply(a, b);
+            diff |= reference ^ c4;
+        }
+        if (diff != 0u)
+        {
+            RecordMismatch32(
+                a, b, reference, c1, c2, c3, c4, candidateCount, floatResult,
+                ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordMismatch64(
+        ulong a,
+        ulong b,
+        ulong reference,
+        ulong c1,
+        ulong c2,
+        ulong c3,
+        ulong c4,
+        int candidateCount,
+        bool floatResult,
+        ref long m1, ref long n1, ref string? f1,
+        ref long m2, ref long n2, ref string? f2,
+        ref long m3, ref long n3, ref string? f3,
+        ref long m4, ref long n4, ref string? f4)
+    {
+        CheckPair64(a, b, reference, c1, floatResult, ref m1, ref n1, ref f1);
+        if (candidateCount >= 2)
+            CheckPair64(a, b, reference, c2, floatResult, ref m2, ref n2, ref f2);
+        if (candidateCount >= 3)
+            CheckPair64(a, b, reference, c3, floatResult, ref m3, ref n3, ref f3);
+        if (candidateCount >= 4)
+            CheckPair64(a, b, reference, c4, floatResult, ref m4, ref n4, ref f4);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalOne64<TReference, TC1, TC2, TC3, TC4>(
+        ulong a,
+        ulong b,
+        int candidateCount,
+        bool floatResult,
+        ref long m1, ref long n1, ref string? f1,
+        ref long m2, ref long n2, ref string? f2,
+        ref long m3, ref long n3, ref string? f3,
+        ref long m4, ref long n4, ref string? f4)
+        where TReference : MathBlockBitsCandidates.IOp64
+        where TC1 : MathBlockBitsCandidates.IOp64
+        where TC2 : MathBlockBitsCandidates.IOp64
+        where TC3 : MathBlockBitsCandidates.IOp64
+        where TC4 : MathBlockBitsCandidates.IOp64
+    {
+        var reference = TReference.Apply(a, b);
+        var c1 = TC1.Apply(a, b);
+        var diff = reference ^ c1;
+        ulong c2 = 0ul, c3 = 0ul, c4 = 0ul;
+        if (typeof(TC2) != typeof(UnusedOp64))
+        {
+            c2 = TC2.Apply(a, b);
+            diff |= reference ^ c2;
+        }
+        if (typeof(TC3) != typeof(UnusedOp64))
+        {
+            c3 = TC3.Apply(a, b);
+            diff |= reference ^ c3;
+        }
+        if (typeof(TC4) != typeof(UnusedOp64))
+        {
+            c4 = TC4.Apply(a, b);
+            diff |= reference ^ c4;
+        }
+        if (diff != 0ul)
+        {
+            RecordMismatch64(
+                a, b, reference, c1, c2, c3, c4, candidateCount, floatResult,
+                ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+        }
+    }
+
+#pragma warning disable MA0051 // Batched multi-candidate sweep keeps one reference evaluation per input
     private static MathBlockBitsProof[] ProveGroup32<TReference, TC1, TC2, TC3, TC4>(
         int candidateCount,
         MathBlockBitsMode mode,
@@ -207,24 +345,6 @@ internal static class MathBlockBitsSweeps
         var floatResult = result == MathBlockBitsResult.Float;
         var edges = Edges32;
         var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
-
-        void EvalOne(
-            uint a,
-            uint b,
-            ref long m1, ref long n1, ref string? f1,
-            ref long m2, ref long n2, ref string? f2,
-            ref long m3, ref long n3, ref string? f3,
-            ref long m4, ref long n4, ref string? f4)
-        {
-            var reference = TReference.Apply(a, b);
-            CheckPair32(a, b, reference, TC1.Apply(a, b), floatResult, ref m1, ref n1, ref f1);
-            if (candidateCount >= 2)
-                CheckPair32(a, b, reference, TC2.Apply(a, b), floatResult, ref m2, ref n2, ref f2);
-            if (candidateCount >= 3)
-                CheckPair32(a, b, reference, TC3.Apply(a, b), floatResult, ref m3, ref n3, ref f3);
-            if (candidateCount >= 4)
-                CheckPair32(a, b, reference, TC4.Apply(a, b), floatResult, ref m4, ref n4, ref f4);
-        }
 
         void Flush(
             long count,
@@ -245,102 +365,100 @@ internal static class MathBlockBitsSweeps
         switch (kind)
         {
             case MathBlockBitsKind.Unary:
-            {
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < edges.Length; i++)
-                    EvalOne(edges[i], 0u, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                Flush(edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                var count = full ? 1L << 32 : 1L << 20;
-                var chunks = (int)((count + Chunk - 1) / Chunk);
-                _ = Parallel.For(0, chunks, options, chunk =>
                 {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < edges.Length; i++)
+                        EvalOne32<TReference, TC1, TC2, TC3, TC4>(edges[i], 0u, candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+                    Flush(edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    var count = full ? 1L << 32 : 1L << 20;
+                    var chunks = (int)((count + Chunk - 1) / Chunk);
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        if (full)
+                        {
+                            for (var index = from; index < to; index++)
+                                EvalOne32<TReference, TC1, TC2, TC3, TC4>((uint)index, 0u, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        else
+                        {
+                            for (var index = from; index < to; index++)
+                                EvalOne32<TReference, TC1, TC2, TC3, TC4>((uint)((ulong)index * 0x9e37_79b1ul), 0u, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+                    break;
+                }
+            case MathBlockBitsKind.Binary:
+                {
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < edges.Length; i++)
+                    {
+                        var a = edges[i];
+                        for (var j = 0; j < edges.Length; j++)
+                            EvalOne32<TReference, TC1, TC2, TC3, TC4>(a, edges[j], candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+                    }
+                    Flush((long)edges.Length * edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    var count = full ? 100_000_000L : 1_000_000L;
+                    var chunks = (int)((count + Chunk - 1) / Chunk);
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        for (var index = from; index < to; index++)
+                        {
+                            var random = MathBlockBitsSweep.Split((ulong)index + 0x51ed_270bul);
+                            var a = (uint)(random >> 20) ^ (uint)(random << 3);
+                            var b = Partner32(a, MathBlockBitsSweep.Split(random));
+                            EvalOne32<TReference, TC1, TC2, TC3, TC4>(a, b, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+                    break;
+                }
+            default:
+                {
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < edges.Length; i++)
+                    {
+                        var a = edges[i];
+                        for (var j = 0; j < ScaleEdges.Length; j++)
+                            EvalOne32<TReference, TC1, TC2, TC3, TC4>(a, (uint)ScaleEdges[j], candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+                    }
+                    Flush((long)edges.Length * ScaleEdges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    var count = full ? 100_000_000L : 1_000_000L;
+                    var chunks = (int)((count + Chunk - 1) / Chunk);
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        for (var index = from; index < to; index++)
+                        {
+                            var random = MathBlockBitsSweep.Split((ulong)index + 0x7a3b_91c5ul);
+                            var n = (random >> 60) == 0ul ? (int)(random >> 8) : (int)((random >> 8) % 701ul) - 350;
+                            EvalOne32<TReference, TC1, TC2, TC3, TC4>((uint)random, (uint)n, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+
                     if (full)
                     {
-                        for (var index = from; index < to; index++)
-                            EvalOne((uint)index, 0u, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                    }
-                    else
-                    {
-                        for (var index = from; index < to; index++)
-                            EvalOne((uint)((ulong)index * 0x9e37_79b1ul), 0u, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                    }
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-                break;
-            }
-            case MathBlockBitsKind.Binary:
-            {
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < edges.Length; i++)
-                {
-                    var a = edges[i];
-                    for (var j = 0; j < edges.Length; j++)
-                        EvalOne(a, edges[j], ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                }
-                Flush((long)edges.Length * edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                var count = full ? 100_000_000L : 1_000_000L;
-                var chunks = (int)((count + Chunk - 1) / Chunk);
-                _ = Parallel.For(0, chunks, options, chunk =>
-                {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
-                    for (var index = from; index < to; index++)
-                    {
-                        var random = MathBlockBitsSweep.Split((ulong)index + 0x51ed_270bul);
-                        var a = (uint)(random >> 20) ^ (uint)(random << 3);
-                        var b = Partner32(a, MathBlockBitsSweep.Split(random));
-                        EvalOne(a, b, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                    }
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-                break;
-            }
-            default:
-            {
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < edges.Length; i++)
-                {
-                    var a = edges[i];
-                    for (var j = 0; j < ScaleEdges.Length; j++)
-                        EvalOne(a, (uint)ScaleEdges[j], ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                }
-                Flush((long)edges.Length * ScaleEdges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                var count = full ? 100_000_000L : 1_000_000L;
-                var chunks = (int)((count + Chunk - 1) / Chunk);
-                _ = Parallel.For(0, chunks, options, chunk =>
-                {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
-                    for (var index = from; index < to; index++)
-                    {
-                        var random = MathBlockBitsSweep.Split((ulong)index + 0x7a3b_91c5ul);
-                        var n = (random >> 60) == 0ul ? (int)(random >> 8) : (int)((random >> 8) % 701ul) - 350;
-                        EvalOne((uint)random, (uint)n, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                    }
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-
-                if (full)
-                {
-                    const long fullCount = 1L << 32;
-                    const int fullChunks = (int)(fullCount / Chunk);
-                    foreach (var exponent in FullScaleExponents32)
-                    {
-                        var b = (uint)exponent;
+                        const long fullCount = 1L << 32;
+                        const int fullChunks = (int)(fullCount / Chunk);
+                        var exps = FullScaleExponents32;
                         _ = Parallel.For(0, fullChunks, options, chunk =>
                         {
                             long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
@@ -348,13 +466,16 @@ internal static class MathBlockBitsSweeps
                             var from = (long)chunk * Chunk;
                             var to = from + Chunk;
                             for (var index = from; index < to; index++)
-                                EvalOne((uint)index, b, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                            Flush(Chunk, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                            {
+                                var a = (uint)index;
+                                for (var e = 0; e < exps.Length; e++)
+                                    EvalOne32<TReference, TC1, TC2, TC3, TC4>(a, (uint)exps[e], candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                            }
+                            Flush((long)Chunk * exps.Length, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
                         });
                     }
+                    break;
                 }
-                break;
-            }
         }
 
         var proofs = new MathBlockBitsProof[candidateCount];
@@ -384,24 +505,6 @@ internal static class MathBlockBitsSweeps
         var chunks = (int)((count + Chunk - 1) / Chunk);
         var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
 
-        void EvalOne(
-            ulong a,
-            ulong b,
-            ref long m1, ref long n1, ref string? f1,
-            ref long m2, ref long n2, ref string? f2,
-            ref long m3, ref long n3, ref string? f3,
-            ref long m4, ref long n4, ref string? f4)
-        {
-            var reference = TReference.Apply(a, b);
-            CheckPair64(a, b, reference, TC1.Apply(a, b), floatResult, ref m1, ref n1, ref f1);
-            if (candidateCount >= 2)
-                CheckPair64(a, b, reference, TC2.Apply(a, b), floatResult, ref m2, ref n2, ref f2);
-            if (candidateCount >= 3)
-                CheckPair64(a, b, reference, TC3.Apply(a, b), floatResult, ref m3, ref n3, ref f3);
-            if (candidateCount >= 4)
-                CheckPair64(a, b, reference, TC4.Apply(a, b), floatResult, ref m4, ref n4, ref f4);
-        }
-
         void Flush(
             long batch,
             long m1, long n1, string? f1,
@@ -421,84 +524,84 @@ internal static class MathBlockBitsSweeps
         switch (kind)
         {
             case MathBlockBitsKind.Unary:
-            {
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < edges.Length; i++)
-                    EvalOne(edges[i], 0ul, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                Flush(edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                _ = Parallel.For(0, chunks, options, chunk =>
                 {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
-                    for (var index = from; index < to; index++)
-                        EvalOne(MathBlockBitsSweep.Pattern64((ulong)index), 0ul, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-                break;
-            }
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < edges.Length; i++)
+                        EvalOne64<TReference, TC1, TC2, TC3, TC4>(edges[i], 0ul, candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
+                    Flush(edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        for (var index = from; index < to; index++)
+                            EvalOne64<TReference, TC1, TC2, TC3, TC4>(MathBlockBitsSweep.Pattern64((ulong)index), 0ul, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+                    break;
+                }
             case MathBlockBitsKind.Binary:
-            {
-                var matrix = edges.Where((_, position) => position % 29 == 0).ToArray();
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < matrix.Length; i++)
                 {
-                    var a = matrix[i];
-                    for (var j = 0; j < matrix.Length; j++)
-                        EvalOne(a, matrix[j], ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                }
-                Flush((long)matrix.Length * matrix.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                _ = Parallel.For(0, chunks, options, chunk =>
-                {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
-                    for (var index = from; index < to; index++)
+                    var matrix = edges.Where((_, position) => position % 29 == 0).ToArray();
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < matrix.Length; i++)
                     {
-                        var a = MathBlockBitsSweep.Pattern64((ulong)index);
-                        var b = Partner64(a, MathBlockBitsSweep.Split((ulong)index + 0x1357_9bdful));
-                        EvalOne(a, b, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        var a = matrix[i];
+                        for (var j = 0; j < matrix.Length; j++)
+                            EvalOne64<TReference, TC1, TC2, TC3, TC4>(a, matrix[j], candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
                     }
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-                break;
-            }
+                    Flush((long)matrix.Length * matrix.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        for (var index = from; index < to; index++)
+                        {
+                            var a = MathBlockBitsSweep.Pattern64((ulong)index);
+                            var b = Partner64(a, MathBlockBitsSweep.Split((ulong)index + 0x1357_9bdful));
+                            EvalOne64<TReference, TC1, TC2, TC3, TC4>(a, b, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+                    break;
+                }
             default:
-            {
-                var scaleMatrix = edges.Where((_, position) => position % 13 == 0).ToArray();
-                long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
-                string? f1 = null, f2 = null, f3 = null, f4 = null;
-                for (var i = 0; i < scaleMatrix.Length; i++)
                 {
-                    var a = scaleMatrix[i];
-                    for (var j = 0; j < ScaleEdges.Length; j++)
-                        EvalOne(a, (ulong)(uint)ScaleEdges[j], ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
-                }
-                Flush((long)scaleMatrix.Length * ScaleEdges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
-
-                _ = Parallel.For(0, chunks, options, chunk =>
-                {
-                    long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
-                    string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
-                    var from = (long)chunk * Chunk;
-                    var to = Math.Min(count, from + Chunk);
-                    for (var index = from; index < to; index++)
+                    var scaleMatrix = edges.Where((_, position) => position % 13 == 0).ToArray();
+                    long m1 = 0, n1 = 0, m2 = 0, n2 = 0, m3 = 0, n3 = 0, m4 = 0, n4 = 0;
+                    string? f1 = null, f2 = null, f3 = null, f4 = null;
+                    for (var i = 0; i < scaleMatrix.Length; i++)
                     {
-                        var a = MathBlockBitsSweep.Pattern64((ulong)index);
-                        var random = MathBlockBitsSweep.Split((ulong)index + 0x2468_ace0ul);
-                        var n = (random >> 60) == 0ul ? (int)(random >> 8) : MathBlockBitsSweep.ScaleExponent64(random);
-                        EvalOne(a, (ulong)(uint)n, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        var a = scaleMatrix[i];
+                        for (var j = 0; j < ScaleEdges.Length; j++)
+                            EvalOne64<TReference, TC1, TC2, TC3, TC4>(a, (ulong)(uint)ScaleEdges[j], candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
                     }
-                    Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
-                });
-                break;
-            }
+                    Flush((long)scaleMatrix.Length * ScaleEdges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
+
+                    _ = Parallel.For(0, chunks, options, chunk =>
+                    {
+                        long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
+                        string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
+                        var from = (long)chunk * Chunk;
+                        var to = Math.Min(count, from + Chunk);
+                        for (var index = from; index < to; index++)
+                        {
+                            var a = MathBlockBitsSweep.Pattern64((ulong)index);
+                            var random = MathBlockBitsSweep.Split((ulong)index + 0x2468_ace0ul);
+                            var n = (random >> 60) == 0ul ? (int)(random >> 8) : MathBlockBitsSweep.ScaleExponent64(random);
+                            EvalOne64<TReference, TC1, TC2, TC3, TC4>(a, (ulong)(uint)n, candidateCount, floatResult, ref cm1, ref cn1, ref cf1, ref cm2, ref cn2, ref cf2, ref cm3, ref cn3, ref cf3, ref cm4, ref cn4, ref cf4);
+                        }
+                        Flush(to - from, cm1, cn1, cf1, cm2, cn2, cf2, cm3, cn3, cf3, cm4, cn4, cf4);
+                    });
+                    break;
+                }
         }
 
         var proofs = new MathBlockBitsProof[candidateCount];
@@ -506,6 +609,7 @@ internal static class MathBlockBitsSweeps
             proofs[i] = tallies[i].Done();
         return proofs;
     }
+#pragma warning restore MA0051
 
     private static Dictionary<string, MathBlockBitsProof> BuildFullGroupProofs()
     {

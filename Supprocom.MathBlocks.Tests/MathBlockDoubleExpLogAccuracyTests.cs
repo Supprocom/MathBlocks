@@ -298,7 +298,15 @@ public sealed class MathBlockDoubleExpLogAccuracyTests(ITestOutputHelper output)
             for (var i = 0; i < count; i++)
             {
                 var x = sweep.Sample(random);
-                var error = UlpMeasure.ErrorInUlps(sweep.Function(x), sweep.Reference(x));
+                var actual = sweep.Function(x);
+                if (DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, 0.0, actual, out var fastError) &&
+                    fastError < CitedBoundUlps - 1e-4 &&
+                    fastError < max - 1e-4)
+                {
+                    continue;
+                }
+
+                var error = UlpMeasure.ErrorInUlps(actual, sweep.Reference(x));
                 if (error > max)
                 {
                     max = error;

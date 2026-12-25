@@ -211,7 +211,9 @@ public sealed class MathBlockFusedNvrtcTests
         const string marker = "// option-set-prelude-end";
         var withMarker = MathBlockCudaDeviceModule.ComposeSource(marker, options);
         var bodyWithMarker = MathBlockCudaDeviceModule.ComposeSource(marker, MathBlockDomainOptions.Default);
-        var defaultPreludeEnd = bodyWithMarker.IndexOf("\n// Generated CUDA device module", StringComparison.Ordinal);
+        var defaultPreludeEnd = bodyWithMarker.IndexOf("\n#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_", StringComparison.Ordinal);
+        if (defaultPreludeEnd < 0)
+            defaultPreludeEnd = bodyWithMarker.IndexOf("\n// Generated CUDA device module", StringComparison.Ordinal);
         if (defaultPreludeEnd < 0)
             defaultPreludeEnd = bodyWithMarker.IndexOf("\n#ifndef MATHBLOCKS_DOMAIN_PRELUDE", StringComparison.Ordinal);
         Assert.True(defaultPreludeEnd > 0, "Could not locate the end of the domain prelude.");
@@ -231,15 +233,15 @@ public sealed class MathBlockFusedNvrtcTests
             .Append(stripped)
             .Append("}\n")
             .Append("extern \"C\" __global__ void mathblocks_verify_option_set_").Append(index.ToString(CultureInfo.InvariantCulture))
-            .Append("(long long* sink)\n{\n    using namespace mathblocks_option_set_").Append(index.ToString(CultureInfo.InvariantCulture)).Append(";\n")
-            .Append("    long long total = mathblocks_limit_explicit_subset_size() + mathblocks_limit_state_count() + mathblocks_limit_generated_vector_length()\n")
-            .Append("        + mathblocks_limit_submodular_set_function_values() + mathblocks_limit_shapley_coalition_values() + mathblocks_limit_choquet_player_count()\n")
-            .Append("        + mathblocks_limit_maximal_minor_columns() + mathblocks_limit_totally_nonnegative_size() + mathblocks_limit_matrix_size()\n")
-            .Append("        + mathblocks_limit_iteration_count() + mathblocks_limit_incomplete_beta_maximum_iterations() + mathblocks_limit_incomplete_beta_policy()\n")
-            .Append("        + mathblocks_limit_matrix_exponential_taylor_terms() + mathblocks_limit_cube_root_newton_steps() + mathblocks_limit_jacobi_policy()\n")
-            .Append("        + mathblocks_limit_jacobi_rotation_budget(4) + mathblocks_limit_elementwise_source_count()\n")
-            .Append("        + (long long)(mathblocks_limit_incomplete_beta_tolerance() * 1024.0f) + ").Append(MathBlockCudaDeviceModule.AbiVersionSymbol).Append(";\n")
-            .Append("    if (sink != nullptr && threadIdx.x == 99999) { *sink = total; mathblocks_nonconvergence_record_probability(0); mathblocks_nonconvergence_record_elementwise(0); mathblocks_nonconvergence_record_matrix(0); mathblocks_nonconvergence_record_graph(0); }\n")
+            .Append("(long long* sink)\n{\n    namespace ns = mathblocks_option_set_").Append(index.ToString(CultureInfo.InvariantCulture)).Append(";\n")
+            .Append("    long long total = ns::mathblocks_limit_explicit_subset_size() + ns::mathblocks_limit_state_count() + ns::mathblocks_limit_generated_vector_length()\n")
+            .Append("        + ns::mathblocks_limit_submodular_set_function_values() + ns::mathblocks_limit_shapley_coalition_values() + ns::mathblocks_limit_choquet_player_count()\n")
+            .Append("        + ns::mathblocks_limit_maximal_minor_columns() + ns::mathblocks_limit_totally_nonnegative_size() + ns::mathblocks_limit_matrix_size()\n")
+            .Append("        + ns::mathblocks_limit_iteration_count() + ns::mathblocks_limit_incomplete_beta_maximum_iterations() + ns::mathblocks_limit_incomplete_beta_policy()\n")
+            .Append("        + ns::mathblocks_limit_matrix_exponential_taylor_terms() + ns::mathblocks_limit_cube_root_newton_steps() + ns::mathblocks_limit_jacobi_policy()\n")
+            .Append("        + ns::mathblocks_limit_jacobi_rotation_budget(4) + ns::mathblocks_limit_elementwise_source_count()\n")
+            .Append("        + (long long)(ns::mathblocks_limit_incomplete_beta_tolerance() * 1024.0f) + ns::").Append(MathBlockCudaDeviceModule.AbiVersionSymbol).Append(";\n")
+            .Append("    if (sink != nullptr && threadIdx.x == 99999) { *sink = total; ns::mathblocks_nonconvergence_record_probability(0); ns::mathblocks_nonconvergence_record_elementwise(0); ns::mathblocks_nonconvergence_record_matrix(0); ns::mathblocks_nonconvergence_record_graph(0); }\n")
             .Append("}\n");
     }
 }

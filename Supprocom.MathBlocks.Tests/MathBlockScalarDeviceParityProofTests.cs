@@ -216,6 +216,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             yield return item.Expression;
     }
 
+    /// <summary>Verifies raw NaN and infinity inputs of fused exponential and natural logarithm match CoreCLR bit for bit.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void CUDARawNaNAndInfinityInputsOfTheFusedExponentialAndLogarithmMatchTheCpuBitForBit()
