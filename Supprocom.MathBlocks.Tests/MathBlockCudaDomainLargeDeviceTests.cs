@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// are kept apart from the device tests that fit a 4 GB cap, in the category CudaDeviceLarge. Each compares the CUDA result with the CoreCLR result by a checksum of
 /// every element and by sampled rows, and holds one matrix at a time instead of two.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockCudaDomainLargeDeviceTests
 {
     // The option maximum for both options: floor(sqrt((2^31 - 1) / 8)).

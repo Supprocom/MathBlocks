@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <c>matrix.maximal-minors@1</c> lists the minors in the order of the column sets: CoreCLR enumerates them lexicographically (columns 0 1, 0 2, 0 3, 1 2, ...), and CUDA must give the same
 /// list element for element. From four columns with two or more rows the orders of an increasing column mask and of a lexicographic enumeration differ.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MaximalMinorsOrderTests
 {
     private const int MaximumColumns = 10;

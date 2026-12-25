@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// The square root of the generated source is rounded to nearest whatever the compiler's --prec-sqrt: the source holds no plain sqrtf, and a consumer's kernel built
 /// with --prec-sqrt=false or true gives CoreCLR's bits on 1,000,000 seeded values.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockSquareRootOptionsTests
 {
     private const int Count = 1_000_000;

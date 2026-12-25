@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// power of two inside the exponential and the logarithm. Each gives the CoreCLR bits over operands that reach every branch of the routine.
 /// They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockExactScalingDeviceTests
 {
     private static readonly float[] Edges =

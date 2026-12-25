@@ -5,6 +5,7 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>Reads the resource use of the lane harness kernels from the driver, to compare the lane kernel between two device dispatch functions.</summary>
+[Collection("CudaCard")]
 public sealed class LaneKernelResourceTests(ITestOutputHelper output)
 {
     private const int MaxThreadsPerBlock = 0;

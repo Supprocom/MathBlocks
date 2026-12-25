@@ -6,6 +6,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Compares the CUDA kernel of the window-masked forms and their validity siblings with their CoreCLR evaluation, bit for bit.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockWindowMaskedDeviceTests
 {
     private const float Fill = -777.25f;

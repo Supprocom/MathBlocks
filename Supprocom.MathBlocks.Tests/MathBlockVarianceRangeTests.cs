@@ -3,6 +3,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Variances whose sums of squares leave the float range, and covariances, which are not scaled.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockVarianceRangeTests
 {
     private static readonly float[] Left = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];

@@ -299,6 +299,8 @@ public static class MathBlockCudaDeviceModule
     private static int OffsetOf<T>(string fieldName) where T : struct =>
         Marshal.OffsetOf<T>(fieldName).ToInt32();
 
+    internal static string GeneratedSource => CreateSource();
+
     private static string CreateSource()
     {
         return MathBlockCudaGeneratedSource.Source;

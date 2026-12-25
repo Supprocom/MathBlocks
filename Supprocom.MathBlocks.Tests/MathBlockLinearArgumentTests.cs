@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Arguments that enter linearly are not scaled: large values can cancel or carry weight 0, and a small one then is the
 /// result. Each expected value is the plain formula.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockLinearArgumentTests
 {
     private static readonly float[] Cancelling = [1e38f, -1e38f, 1e-20f];

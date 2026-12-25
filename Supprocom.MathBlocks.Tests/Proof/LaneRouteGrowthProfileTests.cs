@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// file named by <c>MATHBLOCKS_LANE_PROFILE_TSV</c> (default lane-route-profile.tsv in the test output folder) with .single or .multi before the extension; the first lines are the load average at the
 /// start and the end. Columns: variant, block, rows, lanes, median_ns (the whole launch), ns_per_row (median over the rows of one lane), growth_vs_previous (median_ns over the previous row count's).
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LaneRouteGrowthProfileTests
 {
     private const string Variable = "MATHBLOCKS_LANE_PROFILE_TSV";

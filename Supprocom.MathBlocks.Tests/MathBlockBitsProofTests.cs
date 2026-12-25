@@ -53,7 +53,9 @@ public sealed class MathBlockBitsProofTests
         if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(proofCase.Name, StringComparer.Ordinal))
             return;
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var proof = proofCase.Prove(MathBlockBitsMode.Full);
+        var proof = string.IsNullOrEmpty(only) && MathBlockBitsSweeps.TryGetFullGroupProof(proofCase.Name, out var grouped)
+            ? grouped
+            : proofCase.Prove(MathBlockBitsMode.Full);
         watch.Stop();
         var line = string.Create(
             CultureInfo.InvariantCulture,

@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 [Trait("Category", "CudaDevice")]
 [Trait("Category", "WindowPseudomedianCuda")]
+[Collection("CudaCard")]
 public sealed class MathBlockWindowPseudomedianCudaTests
 {
     private const string Source = "statistics.pseudomedian";

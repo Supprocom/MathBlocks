@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Contains the CUDA device tests of the domain options and non-convergence: each compiles the device source for the options, runs the
 /// operation and compares the bits with CoreCLR under the same options. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockCudaDomainDeviceTests : IClassFixture<MathBlockCudaDomainModuleFixture>
 {
     /// <summary>Initializes a new instance of <see cref="MathBlockCudaDomainDeviceTests"/>.</summary>

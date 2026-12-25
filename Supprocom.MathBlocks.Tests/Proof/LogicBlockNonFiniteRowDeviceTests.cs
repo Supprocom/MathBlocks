@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// own slot can be valid and still hold such a row. The device must give the same invalid result: the vector comparisons and the vector select (a row of either branch counts, whichever the
 /// condition takes) make the whole output invalid, as the arithmetic vector forms already do. The Boolean-vector blocks have no float operand, so a row cannot be non-finite there.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LogicBlockNonFiniteRowDeviceTests
 {
     private const int Rows = 33;

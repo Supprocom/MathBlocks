@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// nanoseconds per row, next to a kernel that does the same plain arithmetic inline and, for the typical class, next to the per-node elementwise dispatch route that the main era
 /// ran (the elementwise form and its sibling as two graph nodes, which also move the operands and results through the host). The numbers go to l2-device-timing.tsv.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class RowFunctionTimingTests
 {
     private const int Rows = 1_000_000;

@@ -11,7 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
 {
     private const long Cases = 100_000_000;
-    private const int Threads = 2;
+    private const int Threads = 4;
 
     private void Record(string line)
     {

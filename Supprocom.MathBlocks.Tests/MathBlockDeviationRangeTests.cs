@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Verifies the standard deviations, their window forms, <c>sequence.rolling-standard-deviation</c> and <c>vector.standardize</c> where the
 /// squared deviations leave the float range and the result does not.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockDeviationRangeTests
 {
     private const string Population = "statistics.population-standard-deviation@1";

@@ -20,6 +20,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// version being built or an earlier one. MATHBLOCKS_BAR_FILTER restricts a run: "k/n" takes the k-th of n parts, and
 /// anything else is a comma-separated list of substrings of operation identifiers.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockWindowCostBarTests(ITestOutputHelper output)
 {
     private const double Bar = 10.0;

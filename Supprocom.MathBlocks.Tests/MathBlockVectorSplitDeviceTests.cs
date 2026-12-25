@@ -5,6 +5,7 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Runs the kernel of a split vector operation on slots whose scalar a CoreCLR value cannot hold.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockVectorSplitDeviceTests
 {
     private const int Rows = 1024;
@@ -27,7 +28,6 @@ public sealed class MathBlockVectorSplitDeviceTests
         var host = Marshal.AllocHGlobal(arenaBytes);
         var small = new List<IntPtr>();
         var device = 0UL;
-        var module = IntPtr.Zero;
         try
         {
             Marshal.Copy(new byte[arenaBytes], 0, host, arenaBytes);
@@ -42,9 +42,7 @@ public sealed class MathBlockVectorSplitDeviceTests
             Marshal.WriteInt64(host, pointerOffset + sizeof(ulong), (long)(device + (ulong)size));
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
 
-            var ptx = MathBlockCudaDeviceModule.CompilePtx("// The kernels of the module only.", "vector-split.cu");
-            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-            Driver.Require(Driver.cuModuleGetFunction(out var function, module, "mathblocks_vector_split"), "cuModuleGetFunction");
+            var function = MathBlockCudaSharedTestModule.GetFunction("mathblocks_vector_split");
             // Phase 1 is the head, one block; phase 2 the rows, a grid sized from the rows.
             foreach (var (phase, grid) in new[] { (1, 1), (2, Rows / BlockSize) })
             {
@@ -68,8 +66,6 @@ public sealed class MathBlockVectorSplitDeviceTests
         {
             for (var index = 0; index < small.Count; index++)
                 Marshal.FreeHGlobal(small[index]);
-            if (module != IntPtr.Zero)
-                _ = Driver.cuModuleUnload(module);
             if (device != 0UL)
                 _ = Driver.cuMemFree(device);
             Marshal.FreeHGlobal(host);

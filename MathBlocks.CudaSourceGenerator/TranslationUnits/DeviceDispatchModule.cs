@@ -91,10 +91,25 @@ internal static unsafe class DeviceDispatchModule
         return (MathBlockSlot**)(ulong)inputs;
     }
 
-    // The one check of the scalar inputs, as on CoreCLR. A scalar slot has columns == 0 and count == 0 in the value ABI. Every thread reads the
-    // same inputs and gets the same answer; on false thread 0 writes an invalid result and no operation runs.
+    [CudaDevice]
+    private static bool mathblocks_is_boolean_input(int family, int opcode, int index)
+    {
+        if (family == 6)
+            return (opcode >= 50 && opcode <= 52 && (index == 0 || index == 1)) || ((opcode == 53 || opcode == 54) && index == 0);
+        if (family == 7)
+            return opcode == 15 && index == 2;
+        if (family == 11)
+            return (opcode == 68 || opcode == 69) && index == 2;
+        return false;
+    }
+
+    // The one check of the scalar inputs, as on CoreCLR. A scalar slot has columns == 0 and count == 0 in the value ABI; a Boolean slot has the
+    // same zero shape and carries its value in boolean_value instead. Every thread reads the same inputs and gets the same answer; on false
+    // thread 0 writes an invalid result and no operation runs.
     [CudaDevice]
     private static bool mathblocks_scalar_inputs_finite(
+        int family,
+        int opcode,
         [CudaReadOnly] MathBlockSlot** inputs,
         int input_count,
         MathBlockSlot* output)
@@ -102,8 +117,16 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot** slots = mathblocks_dispatch_inputs(inputs);
         bool finite = true;
         for (int index = 0; index < input_count; index++)
-            if (slots[index] != null && slots[index]->columns == 0 && slots[index]->count == 0 && !float.IsFinite(slots[index]->scalar_value))
+        {
+            if (slots[index] != null &&
+                slots[index]->columns == 0 &&
+                slots[index]->count == 0 &&
+                !mathblocks_is_boolean_input(family, opcode, index) &&
+                !float.IsFinite(slots[index]->scalar_value))
+            {
                 finite = false;
+            }
+        }
         if (!finite && Cuda.ThreadIdx.X == 0)
         {
             output->scalar_value = 0.0f;
@@ -124,7 +147,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(family, opcode, inputs, input_count, output))
         {
             Cuda.SyncThreads();
             return;
@@ -170,7 +193,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(6, opcode, inputs, input_count, output))
             return;
         mathblocks_scalar_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -183,7 +206,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(10, opcode, inputs, input_count, output))
             return;
         mathblocks_vector_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -206,7 +229,7 @@ internal static unsafe class DeviceDispatchModule
             ? (int)Cuda.GridDim.X * (int)Cuda.BlockDim.X
             : (int)Cuda.BlockDim.X;
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(10, opcode, inputs, input_count, output))
             return;
         mathblocks_vector_phase(opcode, mathblocks_dispatch_inputs(inputs), input_count, output, phase, row_start, row_stride);
     }
@@ -219,7 +242,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(1, opcode, inputs, input_count, output))
             return;
         mathblocks_complex_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -232,7 +255,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(4, opcode, inputs, input_count, output))
             return;
         mathblocks_matrix_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -245,7 +268,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(5, opcode, inputs, input_count, output))
             return;
         mathblocks_probability_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -258,7 +281,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(7, opcode, inputs, input_count, output))
             return;
         if (opcode == 5 || opcode == 7)
             mathblocks_window_rolling_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
@@ -274,7 +297,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(8, opcode, inputs, input_count, output))
             return;
         mathblocks_statistics_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -287,7 +310,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(2, opcode, inputs, input_count, output))
             return;
         mathblocks_geometry_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -300,7 +323,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(3, opcode, inputs, input_count, output))
             return;
         mathblocks_graph_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -313,7 +336,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(0, opcode, inputs, input_count, output))
             return;
         mathblocks_advanced_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -326,7 +349,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(9, opcode, inputs, input_count, output))
             return;
         mathblocks_transport_dispatch(opcode, mathblocks_dispatch_inputs(inputs), input_count, output);
     }
@@ -343,7 +366,7 @@ internal static unsafe class DeviceDispatchModule
         int scratch_capacity)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(11, opcode, inputs, input_count, output))
             return;
         mathblocks_window_run(
             opcode,
@@ -387,7 +410,7 @@ internal static unsafe class DeviceDispatchModule
         MathBlockSlot* output)
     {
         mathblocks_clear_reserved(output);
-        if (!mathblocks_scalar_inputs_finite(inputs, input_count, output))
+        if (!mathblocks_scalar_inputs_finite(12, opcode, inputs, input_count, output))
             return;
         mathblocks_elementwise_run(
             opcode,

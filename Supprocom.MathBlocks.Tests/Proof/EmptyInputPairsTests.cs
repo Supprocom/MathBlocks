@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// apply: a pair such as 2 against 4 elements is refused when the program is built, and an empty vector passes the type rule against any length. For every pair of lengths (0,0), (0,n), (n,0),
 /// (2,4) and (4,2) the validity and the bits of CUDA equal those of CoreCLR; where CoreCLR is valid, planning for the same inputs succeeds.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class EmptyInputPairsTests
 {
     private static readonly (int First, int Second)[] Pairs = [(0, 0), (0, 3), (3, 0), (2, 4), (4, 2)];

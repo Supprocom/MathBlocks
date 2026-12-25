@@ -5,6 +5,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// Verifies the robustness of the eigenvalue operations.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockEigenvalueScaleTests
 {
     private static MathBlockValue Run(string identity, params MathBlockValue[] values)

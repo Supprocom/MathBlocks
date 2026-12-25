@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// A program compiled with small inputs and executed with larger ones: an operation whose scratch was planned from the small shapes gives an invalid result, and no other
 /// output changes (eight marked outputs lie before and eight after it). The same program executed again with small inputs is valid again.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockScratchFollowsInputShapeTests
 {
     private const int Neighbours = 8;

@@ -139,72 +139,95 @@ internal static class MathBlockWindowKernelTestSupport
         var kernel = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1");
         var direct = DirectForm(source);
         MathBlockValue[] inputs = [series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(fill)];
-        string[] names = ["params", "list", "options", "span"];
-        var expected = DirectOutcomes(direct, inputs, rows);
-        var actual = ContractOutcomes(kernel, inputs, rows);
-        for (var index = 0; index < names.Length; index++)
-        {
-            if (!string.Equals(expected[index], actual[index], StringComparison.Ordinal))
-                return $"{names[index]} overload {actual[index]}, expected {expected[index]}";
-        }
+        var list = (IReadOnlyList<MathBlockValue>)inputs.ToList();
 
-        return null;
-    }
-
-    private static string[] DirectOutcomes(MathBlockOperation direct, MathBlockValue[] inputs, int rows) =>
-    [
-        Describe(() => Dump(direct.Evaluate(inputs))),
-        Describe(() => Dump(direct.Evaluate((IReadOnlyList<MathBlockValue>)inputs.ToList()))),
-        Describe(() => Dump(direct.Evaluate(inputs.ToList(), MathBlockDomainOptions.Default))),
-        Describe(() =>
-        {
-            var value = direct.Evaluate(inputs.ToList(), MathBlockDomainOptions.Default);
-            if (!value.IsValid)
-                return $"{new MathBlockEvaluation(false, value.Type.Rows, 0)}|";
-            var vector = value.AsVector().ToArray();
-            if (rows < vector.Length)
-            {
-#pragma warning disable CA2208
-                throw new ArgumentException(
-                    string.Create(CultureInfo.InvariantCulture, $"The output span needs {vector.Length} elements; it has {rows}."),
-                    "output");
-#pragma warning restore CA2208
-            }
-
-            return $"{new MathBlockEvaluation(true, vector.Length, 0)}|{Bits(vector)}";
-        })
-    ];
-
-    private static string[] ContractOutcomes(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, int rows) =>
-    [
-        Describe(() => Dump(contract.EvaluateCoreCLR(inputs))),
-        Describe(() => Dump(contract.EvaluateCoreCLR((IReadOnlyList<MathBlockValue>)inputs.ToList()))),
-        Describe(() => Dump(contract.EvaluateCoreCLR(inputs.ToList(), MathBlockDomainOptions.Default))),
-        Describe(() =>
-        {
-            var output = new float[rows];
-            var evaluation = contract.EvaluateCoreCLR(inputs.AsSpan(), output, MathBlockDomainOptions.Default);
-            return $"{evaluation}|{(evaluation.IsValid ? Bits(output.Take(evaluation.Rows)) : string.Empty)}";
-        })
-    ];
-
-    private static string Describe(Func<string> evaluate)
-    {
+        Exception? directException = null;
+        MathBlockValue directValue = default;
         try
         {
-            return evaluate();
+            directValue = direct.Evaluate(inputs);
         }
         catch (ArgumentException exception)
         {
-            return $"{exception.GetType().Name}: {exception.Message}";
+            directException = exception;
+        }
+
+        string? CheckValueOverload(string name, Func<MathBlockValue> evaluate)
+        {
+            try
+            {
+                var actual = evaluate();
+                if (directException is not null)
+                    return $"{name} overload returned {actual.Type}, expected {directException.GetType().Name}: {directException.Message}";
+                var diff = Difference(directValue, actual);
+                return diff is null ? null : $"{name} overload {diff}";
+            }
+            catch (ArgumentException exception)
+            {
+                if (directException is null ||
+                    exception.GetType() != directException.GetType() ||
+                    !string.Equals(exception.Message, directException.Message, StringComparison.Ordinal))
+                {
+                    return $"{name} overload {exception.GetType().Name}: {exception.Message}, expected {(directException is null ? directValue.Type.ToString() : $"{directException.GetType().Name}: {directException.Message}")}";
+                }
+                return null;
+            }
+        }
+
+        if (CheckValueOverload("params", () => kernel.EvaluateCoreCLR(inputs)) is { } paramsDiff)
+            return paramsDiff;
+        if (CheckValueOverload("list", () => kernel.EvaluateCoreCLR(list)) is { } listDiff)
+            return listDiff;
+        if (CheckValueOverload("options", () => kernel.EvaluateCoreCLR(list, MathBlockDomainOptions.Default)) is { } optionsDiff)
+            return optionsDiff;
+
+        try
+        {
+            var output = new float[rows];
+            var evaluation = kernel.EvaluateCoreCLR(inputs.AsSpan(), output, MathBlockDomainOptions.Default);
+            if (directException is not null)
+                return $"span overload {evaluation}, expected {directException.GetType().Name}: {directException.Message}";
+            if (!directValue.IsValid)
+            {
+                var expectedInvalid = new MathBlockEvaluation(false, directValue.Type.Rows, 0);
+                return evaluation == expectedInvalid ? null : $"span overload {evaluation}, expected {expectedInvalid}";
+            }
+
+            var expectedVector = directValue.AsVector();
+            if (rows < expectedVector.Count)
+                return $"span overload {evaluation}, expected ArgumentException for output span {rows} < {expectedVector.Count}";
+            var expectedValid = new MathBlockEvaluation(true, expectedVector.Count, 0);
+            if (evaluation != expectedValid)
+                return $"span overload {evaluation}, expected {expectedValid}";
+            for (var row = 0; row < expectedVector.Count; row++)
+            {
+                if (BitConverter.SingleToInt32Bits(output[row]) != BitConverter.SingleToInt32Bits(expectedVector[row]))
+                    return $"span overload row {row}: {output[row]:R}, expected {expectedVector[row]:R}";
+            }
+            return null;
+        }
+        catch (ArgumentException exception)
+        {
+            if (directException is not null)
+            {
+                return exception.GetType() == directException.GetType() &&
+                       string.Equals(exception.Message, directException.Message, StringComparison.Ordinal)
+                    ? null
+                    : $"span overload {exception.GetType().Name}: {exception.Message}, expected {directException.GetType().Name}: {directException.Message}";
+            }
+
+            if (directValue.IsValid && rows < directValue.AsVector().Count)
+            {
+                var expectedMessage = string.Create(CultureInfo.InvariantCulture, $"The output span needs {directValue.AsVector().Count} elements; it has {rows}.");
+                return exception.GetType() == typeof(ArgumentException) &&
+                       string.Equals(exception.Message, new ArgumentException(expectedMessage, "output").Message, StringComparison.Ordinal)
+                    ? null
+                    : $"span overload {exception.GetType().Name}: {exception.Message}";
+            }
+
+            return $"span overload threw {exception.GetType().Name}: {exception.Message}";
         }
     }
-
-    private static string Dump(MathBlockValue value) =>
-        value.IsValid ? $"{value.Type}|{Bits(value.AsVector().ToArray())}" : $"invalid|{value.InvalidReason}";
-
-    private static string Bits(IEnumerable<float> values) =>
-        string.Join(',', values.Select(value => BitConverter.SingleToInt32Bits(value).ToString("x8", CultureInfo.InvariantCulture)));
 
     // The full matrix for one source: every length, the plan's widths plus count and count + 1, every series.
     internal static List<string> DifferentialMatrix(string source, float[] parameters, int seed = 20_261_203)

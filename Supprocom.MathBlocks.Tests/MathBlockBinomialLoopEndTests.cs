@@ -7,10 +7,11 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies the robustness of the binomial loop.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockBinomialLoopEndTests
 {
 #pragma warning disable MA0136 // NVRTC reads either line ending
-    private const string Kernel = """
+    internal const string Kernel = """
         extern "C" __global__ void binomial_loop_end(float* result)
         {
             if (threadIdx.x == 0)
@@ -42,9 +43,7 @@ public sealed class MathBlockBinomialLoopEndTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(Kernel, "binomial-loop-end.cu");
-        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
-        Driver.Require(Driver.cuModuleGetFunction(out var function, module, "binomial_loop_end"), "cuModuleGetFunction");
+        var function = MathBlockCudaSharedTestModule.GetFunction("binomial_loop_end");
         Driver.Require(Driver.cuMemAlloc(out var device, new UIntPtr(sizeof(float))), "cuMemAlloc");
         Driver.Require(cuStreamCreate(out var stream, 0), "cuStreamCreate");
         var argument = Marshal.AllocHGlobal(sizeof(ulong));
@@ -69,7 +68,6 @@ public sealed class MathBlockBinomialLoopEndTests
             Driver.Require(cuMemcpyDtoH(host, device, new UIntPtr(sizeof(float))), "cuMemcpyDtoH");
             Assert.Equal(float.PositiveInfinity, BitConverter.Int32BitsToSingle(Marshal.ReadInt32(host)));
             Driver.Require(Driver.cuMemFree(device), "cuMemFree");
-            Driver.Require(Driver.cuModuleUnload(module), "cuModuleUnload");
         }
         finally
         {

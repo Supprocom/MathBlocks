@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// values. The series is seeded and in memory (300 rows, mixed signs); the bad row is a NaN, +inf or -inf at row 150, and a NaN at the first and the last row. The CUDA routes write the raw value into the
 /// device operand (lane route) or produce it on the device by a division (graph route), as the other non-finite proofs do.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class ZeroCrossingNonFiniteRouteTests
 {
     private const string Form = "window.path.zero-crossing-count@1";

@@ -33,7 +33,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
             return (created, expected);
         });
 
-    private readonly Dictionary<bool, (IntPtr Module, (ulong Pointer, int Bytes) Counters)> modules = [];
+    private readonly Dictionary<bool, (IntPtr Module, (ulong Pointer, int Bytes) Counters, bool Owned)> modules = [];
 
     internal (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] Cases => cases.Value;
@@ -53,7 +53,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
         var limits = Call(Native, "GetDeviceLimits", [options.DeviceOrdinal]);
         _ = Call(Validator, "ValidateDevice", [options, limits]);
         _ = Call(Native, "EnsureContext", [options.DeviceOrdinal]);
-        var (module, counters) = Load(fusedMultiplyAdd);
+        var (module, counters, _) = Load(fusedMultiplyAdd);
         var run = Runner.GetMethod("RunCase", Statics)!;
         var results = new MathBlockFusedResult[expressions.Length];
         for (var index = 0; index < results.Length; index++)
@@ -71,27 +71,40 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
         if (modules.Count == 0)
             return;
         _ = Call(Native, "EnsureContext", [0]);
-        foreach (var (module, _) in modules.Values)
-            _ = Call(Native, "cuModuleUnload", [module]);
+        foreach (var (module, _, owned) in modules.Values)
+            if (owned)
+                _ = Call(Native, "cuModuleUnload", [module]);
         modules.Clear();
     }
 
-    private (IntPtr Module, (ulong Pointer, int Bytes) Counters) Load(bool fusedMultiplyAdd)
+    private (IntPtr Module, (ulong Pointer, int Bytes) Counters, bool Owned) Load(bool fusedMultiplyAdd)
     {
         if (modules.TryGetValue(fusedMultiplyAdd, out var loaded))
             return loaded;
-        var source = string.Concat(Cases.Concat(Elementwise.Cases)
-            .Select(item => item.Expression)
-            .DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal)
-            .Select(expression => expression.CudaSource + "\n"));
-        var compile = Native.GetMethod("CompilePtx", Statics, [typeof(string), typeof(string), typeof(bool), typeof(int)])!;
-        var ptx = (byte[])Invoke(compile, [MathBlockCudaDeviceModule.ComposeSource(source, MathBlockDomainOptions.Default), "mathblocks-fused.cu", fusedMultiplyAdd, 0])!;
-        object?[] load = [IntPtr.Zero, ptx];
-        Check(Call(Native, "cuModuleLoadData", load), "cuModuleLoadData");
-        var module = (IntPtr)load[0]!;
+        IntPtr module;
+        bool owned;
+        if (!fusedMultiplyAdd)
+        {
+            module = MathBlockCudaSharedTestModule.DefaultModule;
+            owned = false;
+        }
+        else
+        {
+            var source = string.Concat(Cases.Concat(Elementwise.Cases)
+                .Select(item => item.Expression)
+                .DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal)
+                .Select(expression => expression.CudaSource + "\n"));
+            var compile = Native.GetMethod("CompilePtx", Statics, [typeof(string), typeof(string), typeof(bool), typeof(int)])!;
+            var ptx = (byte[])Invoke(compile, [MathBlockCudaDeviceModule.ComposeSource(source, MathBlockDomainOptions.Default), "mathblocks-fused.cu", fusedMultiplyAdd, 0])!;
+            object?[] load = [IntPtr.Zero, ptx];
+            Check(Call(Native, "cuModuleLoadData", load), "cuModuleLoadData");
+            module = (IntPtr)load[0]!;
+            owned = true;
+        }
+
         object?[] global = [0UL, UIntPtr.Zero, module, MathBlockCudaDeviceModule.NonConvergenceCountsSymbol];
         Check(Call(Native, "cuModuleGetGlobal", global), "cuModuleGetGlobal(mathblocks_nonconvergence_counts)");
-        loaded = (module, ((ulong)global[0]!, checked((int)(UIntPtr)global[1]!)));
+        loaded = (module, ((ulong)global[0]!, checked((int)(UIntPtr)global[1]!)), owned);
         modules.Add(fusedMultiplyAdd, loaded);
         return loaded;
     }

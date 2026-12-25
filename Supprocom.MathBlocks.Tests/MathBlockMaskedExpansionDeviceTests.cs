@@ -4,6 +4,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Compares the CUDA kernels of the masked expanding and recursive forms with their CoreCLR evaluation, bit for bit.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockMaskedExpansionDeviceTests
 {
     private static readonly string[] Bases =

@@ -3,6 +3,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Distances whose squared differences leave the float range.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockDistanceRangeTests
 {
     private static readonly int[] Powers = [-100, -60, -40, 40, 60, 100];

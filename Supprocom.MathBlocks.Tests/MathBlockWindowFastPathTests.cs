@@ -104,16 +104,24 @@ public sealed class MathBlockWindowFastPathTests
         var failures = new List<string>();
         var x = MathBlockValue.Vector(series);
         MathBlockValue[] sourceInputs = [x, .. parameters.Select(parameter => MathBlockValue.Scalar(parameter))];
-        foreach (var fill in new[] { Sentinel, series[^1] })
-        {
-            var formInputs = FormInputs(sourceInputs, width, MathBlockValue.Scalar(fill));
-            var where = $"{source} {name} w={width} p=[{string.Join(',', parameters)}] fill={fill}";
-            var form = Difference(DirectForm(source).Evaluate(formInputs), Form(source).Evaluate(formInputs));
-            if (form is not null)
-                failures.Add($"{where}: form {form}");
-        }
+        var secondFill = series[^1];
+        var firstInputs = FormInputs(sourceInputs, width, MathBlockValue.Scalar(Sentinel));
+        var secondInputs = FormInputs(sourceInputs, width, MathBlockValue.Scalar(secondFill));
         var validityInputs = ValidityInputs(sourceInputs, width);
-        var validity = Difference(DirectValidity(source).Evaluate(validityInputs), Validity(source).Evaluate(validityInputs));
+        var (expectedFirst, expectedSecond, expectedValidity) = EvaluateDirectTriple(
+            source,
+            firstInputs,
+            secondInputs,
+            validityInputs,
+            secondFill);
+
+        var firstDiff = Difference(expectedFirst, Form(source).Evaluate(firstInputs));
+        if (firstDiff is not null)
+            failures.Add($"{source} {name} w={width} p=[{string.Join(',', parameters)}] fill={Sentinel}: form {firstDiff}");
+        var secondDiff = Difference(expectedSecond, Form(source).Evaluate(secondInputs));
+        if (secondDiff is not null)
+            failures.Add($"{source} {name} w={width} p=[{string.Join(',', parameters)}] fill={secondFill}: form {secondDiff}");
+        var validity = Difference(expectedValidity, Validity(source).Evaluate(validityInputs));
         if (validity is not null)
             failures.Add($"{source} {name} w={width}: sibling {validity}");
         return failures;

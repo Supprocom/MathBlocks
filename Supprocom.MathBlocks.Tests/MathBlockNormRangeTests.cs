@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Verifies <c>vector.l2-norm</c>, <c>matrix.frobenius-norm</c>, <c>statistics.root-mean-square</c>, <c>vector.normalize-l2</c> and their window
 /// forms where the squares of the values leave the float range and the result does not.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockNormRangeTests
 {
     private static readonly int[] Powers = [-100, -60, -40, -25, 40, 60, 100];

@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// extreme magnitudes, near-overflow pairs, subnormals, NaN and infinities, domain edges, Mixed and the spoof market columns), the value bits and the validity equal the elementwise
 /// row function for the same source (in both opcode encodings), the elementwise forms that the worker dispatches, and the CoreCLR scalar operations.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class RowFunctionParityTests
 {
     private const int Rows = 8192;

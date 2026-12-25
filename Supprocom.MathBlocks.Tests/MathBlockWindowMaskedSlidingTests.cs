@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Proves the sliding fast path of the masked extreme kernel (window-masked(.valid).vector.minimum, maximum, arg-minimum, arg-maximum) bit for bit
 /// against the gather path, on CoreCLR and on the device.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockWindowMaskedSlidingTests(ITestOutputHelper output)
 {
     private const float Fill = -777.25f;

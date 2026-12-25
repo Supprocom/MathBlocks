@@ -8,6 +8,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>Hashes the PTX of each device function of the module, to show which functions two commits compile to identical text.</summary>
+[Collection("CudaCard")]
 public sealed partial class DevicePtxFingerprintTests
 {
     // Same architecture as MathBlockPtxAllowListTests (Supprocom.MathBlocks.Tests/MathBlockPtxAllowListTests.cs:11). The library's own compile function

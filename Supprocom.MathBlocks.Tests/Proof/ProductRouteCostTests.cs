@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// The table (block, class, rows, median ns, ns per row) goes to the file named by <c>MATHBLOCKS_PRODUCT_COST_TSV</c>, by default product-route-cost.tsv in the test output folder; the growth
 /// test writes the same table form to the same name with a .growth.tsv ending.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class ProductRouteCostTests
 {
     private const int Samples = 7;

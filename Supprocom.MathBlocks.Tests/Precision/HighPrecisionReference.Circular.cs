@@ -106,62 +106,68 @@ internal static partial class HighPrecisionReference
     // sin r and cos r by Taylor series for a fixed-point |r| up to pi/4.
     private static (BigInteger Sine, BigInteger Cosine) SineCosineSeries(BigInteger r)
     {
-        var square = Multiply(r, r);
-        var sine = r;
-        var term = r;
+        var rf = Fixed384.FromBigInteger(r);
+        var square = Fixed384.Multiply(in rf, in rf);
+        var sine = rf;
+        var term = rf;
         var k = 1;
         while (true)
         {
-            term = -Divide(Multiply(term, square), (k + 1) * (k + 2));
+            var prod = Fixed384.Multiply(in term, in square);
+            term = Fixed384.Divide(in prod, -((k + 1) * (k + 2)));
             k += 2;
             if (term.IsZero)
                 break;
-            sine += term;
+            sine = Fixed384.Add(in sine, in term);
         }
 
-        var cosine = FixedOne;
-        term = FixedOne;
+        var cosine = Fixed384.One;
+        term = Fixed384.One;
         k = 0;
         while (true)
         {
-            term = -Divide(Multiply(term, square), (k + 1) * (k + 2));
+            var prod = Fixed384.Multiply(in term, in square);
+            term = Fixed384.Divide(in prod, -((k + 1) * (k + 2)));
             k += 2;
             if (term.IsZero)
                 break;
-            cosine += term;
+            cosine = Fixed384.Add(in cosine, in term);
         }
 
-        return (sine, cosine);
+        return (sine.ToBigInteger(), cosine.ToBigInteger());
     }
 
     // sin(z)/z and cos(z) as fixed point from z^2 (fixed point), for a tiny z.
     private static (BigInteger SineOverArgument, BigInteger Cosine) TinySeries(BigInteger square)
     {
-        var s = FixedOne;
-        var t = FixedOne;
+        var sq = Fixed384.FromBigInteger(square);
+        var s = Fixed384.One;
+        var t = Fixed384.One;
         var k = 0;
         while (true)
         {
-            t = -Divide(Multiply(t, square), (2 * k + 2) * (2 * k + 3));
+            var prod = Fixed384.Multiply(in t, in sq);
+            t = Fixed384.Divide(in prod, -((2 * k + 2) * (2 * k + 3)));
             k++;
             if (t.IsZero)
                 break;
-            s += t;
+            s = Fixed384.Add(in s, in t);
         }
 
-        var c = FixedOne;
-        t = FixedOne;
+        var c = Fixed384.One;
+        t = Fixed384.One;
         k = 0;
         while (true)
         {
-            t = -Divide(Multiply(t, square), (2 * k + 1) * (2 * k + 2));
+            var prod = Fixed384.Multiply(in t, in sq);
+            t = Fixed384.Divide(in prod, -((2 * k + 1) * (2 * k + 2)));
             k++;
             if (t.IsZero)
                 break;
-            c += t;
+            c = Fixed384.Add(in c, in t);
         }
 
-        return (s, c);
+        return (s.ToBigInteger(), c.ToBigInteger());
     }
 
     // sin and cos of an exact value.
@@ -204,23 +210,29 @@ internal static partial class HighPrecisionReference
     private static BigInteger ArctangentFixed(BigInteger z)
     {
         for (var i = 0; i < ArctangentHalvings; i++)
-            z = DivideFixed(z, FixedOne + SquareRootFixed(FixedOne + Multiply(z, z)));
-        var square = Multiply(z, z);
-        var term = z;
-        var sum = z;
+        {
+            var zfLoop = Fixed384.FromBigInteger(z);
+            var zSq = Fixed384.Multiply(in zfLoop, in zfLoop).ToBigInteger();
+            z = DivideFixed(z, FixedOne + SquareRootFixed(FixedOne + zSq));
+        }
+        var zf = Fixed384.FromBigInteger(z);
+        var square = Fixed384.Multiply(in zf, in zf);
+        var term = zf;
+        var sum = zf;
         var k = 1;
         var sign = -1;
         while (true)
         {
-            term = Multiply(term, square);
+            term = Fixed384.Multiply(in term, in square);
             if (term.IsZero)
                 break;
             k += 2;
-            sum += sign * Divide(term, k);
+            var step = Fixed384.Divide(in term, sign * k);
+            sum = Fixed384.Add(in sum, in step);
             sign = -sign;
         }
 
-        return sum << ArctangentHalvings;
+        return sum.ShiftLeftSmall(ArctangentHalvings).ToBigInteger();
     }
 
     private static HighPrecisionValue ArctangentOf(HighPrecisionValue v)
@@ -231,21 +243,22 @@ internal static partial class HighPrecisionReference
         HighPrecisionValue result;
         if (IsTiny(a))
         {
-            var f = ToFixedValue(a);
-            var square = Multiply(f, f);
-            var series = FixedOne;
-            var t = FixedOne;
+            var f = Fixed384.FromBigInteger(ToFixedValue(a));
+            var square = Fixed384.Multiply(in f, in f);
+            var series = Fixed384.One;
+            var t = Fixed384.One;
             var k = 0;
             while (true)
             {
-                t = -Multiply(t, square);
+                t = Fixed384.Multiply(in t, in square).Negate();
                 if (t.IsZero)
                     break;
                 k++;
-                series += Divide(t, (2 * k) + 1);
+                var step = Fixed384.Divide(in t, (2 * k) + 1);
+                series = Fixed384.Add(in series, in step);
             }
 
-            result = new HighPrecisionValue(a.Mantissa * series, a.Exponent - Bits);
+            result = new HighPrecisionValue(a.Mantissa * series.ToBigInteger(), a.Exponent - Bits);
         }
         else if (a.LeadingExponent > 0 || (a.LeadingExponent == 0 && ToFixedValue(a) > FixedOne))
         {
@@ -325,21 +338,22 @@ internal static partial class HighPrecisionReference
             return v;
         if (IsTiny(v))
         {
-            var f = ToFixedValue(v);
-            var square = Multiply(f, f);
-            var series = FixedOne;
-            var t = FixedOne;
+            var f = Fixed384.FromBigInteger(ToFixedValue(v));
+            var square = Fixed384.Multiply(in f, in f);
+            var series = Fixed384.One;
+            var t = Fixed384.One;
             var k = 0;
             while (true)
             {
-                t = Divide(Multiply(t, square), (2 * k + 2) * (2 * k + 3));
+                var prod = Fixed384.Multiply(in t, in square);
+                t = Fixed384.Divide(in prod, (2 * k + 2) * (2 * k + 3));
                 k++;
                 if (t.IsZero)
                     break;
-                series += t;
+                series = Fixed384.Add(in series, in t);
             }
 
-            return new HighPrecisionValue(v.Mantissa * series, v.Exponent - Bits);
+            return new HighPrecisionValue(v.Mantissa * series.ToBigInteger(), v.Exponent - Bits);
         }
 
         var difference = Exp(x).Subtract(Exp(-x));

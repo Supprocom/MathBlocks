@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// not numbers still has a valid result, and CUDA gives the same validity and the same bits, whichever entry the ordering of such a list selects. The whole list
 /// (<c>matrix.symmetric-eigenvalues@1</c>) is valid on CoreCLR only when every entry is finite, and CUDA agrees.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class SymmetricEigenvalueSelectionTests
 {
     private static readonly float[] Magnitudes = [float.MaxValue, 1e30f, 1e19f, 1f, 0.5f, 0f, 1e-30f];

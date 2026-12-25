@@ -15,12 +15,15 @@ internal static class MathBlocksCudaKernelModule
     public static KernelBinding Resolve(string identity, int blockSize) =>
         Resolve(identity, blockSize, 0, MathBlockDomainOptions.Default);
 
-    // The module of a device and domain option set, loaded once.
+    // The module of a device and precision route, loaded once; domain limits live in constant memory and update before launch.
     public static ModuleState GetState(int ordinal, MathBlockDomainOptions domainOptions)
     {
+        ArgumentNullException.ThrowIfNull(domainOptions);
+        domainOptions.Validate();
+        var route = domainOptions.Precision == MathBlockPrecision.Double ? (int)domainOptions.DoubleRoute : 0;
         var key = string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"{ordinal}\n{MathBlockCudaDevicePrelude.Create(domainOptions, MathBlockCudaDeviceModule.OperationIdentities)}");
+            $"{ordinal}\n{(int)domainOptions.Precision}\n{route}");
         return states.GetOrAdd(
             key,
             static (_, device) => new Lazy<ModuleState>(() => Load(device.Ordinal, device.Domain), LazyThreadSafetyMode.ExecutionAndPublication),
@@ -68,7 +71,8 @@ internal static class MathBlocksCudaKernelModule
 
     private static ModuleState Load(int ordinal, MathBlockDomainOptions domainOptions)
     {
-        var source = MathBlockCudaDeviceModule.GetSource(domainOptions);
+        var source = MathBlockCudaDevicePrelude.CreateRuntime(domainOptions, MathBlockCudaDeviceModule.OperationIdentities) +
+                     MathBlockCudaDeviceModule.GeneratedSource;
         var ptx = MathBlocksCudaNative.CompilePtx(source, "mathblocks.cu", ordinal);
         MathBlocksCudaNative.ThrowIfFailed(
             MathBlocksCudaNative.cuModuleLoadData(out var module, ptx),
@@ -95,7 +99,14 @@ internal static class MathBlocksCudaKernelModule
                 module,
                 MathBlockCudaDeviceModule.NonConvergenceCountsSymbol),
             "cuModuleGetGlobal(mathblocks_nonconvergence_counts)");
-        return new ModuleState(
+        MathBlocksCudaNative.ThrowIfFailed(
+            MathBlocksCudaNative.cuModuleGetGlobal(
+                out var limitsPointer,
+                out var limitsBytes,
+                module,
+                MathBlockCudaDevicePrelude.RuntimeLimitsSymbol),
+            "cuModuleGetGlobal(mathblocks_runtime_limits)");
+        var state = new ModuleState(
             module,
             scalarFunction,
             vectorFunction,
@@ -113,7 +124,11 @@ internal static class MathBlocksCudaKernelModule
             windowHeadFunction,
             elementwiseFunction,
             countsPointer,
-            checked((int)countsBytes));
+            checked((int)countsBytes),
+            limitsPointer,
+            checked((int)limitsBytes));
+        state.EnsureLimits(ordinal, RuntimeLimits.From(domainOptions));
+        return state;
     }
 
     private static IntPtr GetFunction(IntPtr module, string entryPoint, string operation)
@@ -138,6 +153,46 @@ internal static class MathBlocksCudaKernelModule
         bool ScratchCapacityArgument = false,
         IntPtr SplitFunction = default,
         IntPtr HeadFunction = default);
+    [StructLayout(LayoutKind.Sequential)]
+    internal readonly record struct RuntimeLimits(
+        int ExplicitSubsetSize,
+        int StateCount,
+        int GeneratedVectorLength,
+        int SubmodularSetFunctionValues,
+        int ShapleyCoalitionValues,
+        int ChoquetPlayerCount,
+        int MaximalMinorColumns,
+        int TotallyNonnegativeSize,
+        int MatrixSize,
+        int IterationCount,
+        int IncompleteBetaMaximumIterations,
+        int IncompleteBetaToleranceBits,
+        int IncompleteBetaPolicy,
+        int MatrixExponentialTaylorTerms,
+        int CubeRootNewtonSteps,
+        int JacobiPolicy,
+        int JacobiRotationMultiplier)
+    {
+        public static RuntimeLimits From(MathBlockDomainOptions domain) => new(
+            domain.MaximumExplicitSubsetSize,
+            domain.MaximumStateCount,
+            domain.MaximumGeneratedVectorLength,
+            domain.MaximumSubmodularSetFunctionValues,
+            domain.MaximumShapleyCoalitionValues,
+            domain.MaximumChoquetPlayerCount,
+            domain.MaximumMaximalMinorColumns,
+            domain.MaximumTotallyNonnegativeSize,
+            domain.MaximumMatrixSize,
+            domain.MaximumIterationCount,
+            domain.IncompleteBetaMaximumIterations,
+            BitConverter.SingleToInt32Bits(domain.IncompleteBetaTolerance),
+            (int)domain.IncompleteBetaNonConvergence,
+            domain.MatrixExponentialTaylorTerms,
+            domain.CubeRootNewtonSteps,
+            (int)domain.JacobiNonConvergence,
+            domain.JacobiRotationMultiplier);
+    }
+
     // CountsPointer and CountsBytes are the non-convergence counters (MathBlockCudaDeviceModule.NonConvergenceCountsSymbol) of the
     // module. CountsLock orders the zeroing, the launch and the read of one execution against another program's on this module.
     internal sealed record ModuleState(
@@ -158,8 +213,34 @@ internal static class MathBlocksCudaKernelModule
         IntPtr WindowHeadFunction,
         IntPtr ElementwiseFunction,
         ulong CountsPointer,
-        int CountsBytes)
+        int CountsBytes,
+        ulong LimitsPointer,
+        int LimitsBytes)
     {
+        private readonly Lock limitsLock = new();
+        private RuntimeLimits currentLimits;
+        private bool hasLimits;
+
         public Lock CountsLock { get; } = new();
+
+        public unsafe void EnsureLimits(int ordinal, RuntimeLimits limits)
+        {
+            lock (limitsLock)
+            {
+                if (hasLimits && currentLimits.Equals(limits))
+                    return;
+                if (LimitsBytes != sizeof(RuntimeLimits))
+                    throw new InvalidOperationException("CUDA runtime limits symbol size is inconsistent.");
+                MathBlocksCudaNative.EnsureContext(ordinal);
+                if (hasLimits)
+                    MathBlocksCudaNative.ThrowIfFailed(MathBlocksCudaNative.cuCtxSynchronize(), "cuCtxSynchronize(mathblocks runtime limits)");
+                var copy = limits;
+                MathBlocksCudaNative.ThrowIfFailed(
+                    MathBlocksCudaNative.cuMemcpyHtoD(LimitsPointer, (IntPtr)(&copy), new UIntPtr((uint)sizeof(RuntimeLimits))),
+                    "cuMemcpyHtoD(mathblocks_runtime_limits)");
+                currentLimits = limits;
+                hasLimits = true;
+            }
+        }
     }
 }

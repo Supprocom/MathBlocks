@@ -12,6 +12,8 @@ internal static class MathBlockWindowM2TestSupport
         .GetMethod("CreateDirectReference", BindingFlags.NonPublic | BindingFlags.Static)!
         .Invoke(null, null)!);
 
+    private static readonly Lazy<Dictionary<string, DirectEntryAccessor>> directEntries = new(BuildDirectEntries);
+
     // The M1 sources whose window forms have an M2 kernel.
     public static readonly string[] KernelSources =
     [
@@ -35,6 +37,81 @@ internal static class MathBlockWindowM2TestSupport
 
     public static MathBlockOperation AccurateValidity(string name) =>
         MathBlockWindowTestSupport.Windowed.Get($"window-accurate-valid.{name}");
+
+    // Evaluates the direct lift once with validity capture, deriving the second fill's vector and the validity sibling's
+    // vector without repeating the window walk across the series.
+    public static (MathBlockValue FirstForm, MathBlockValue SecondForm, MathBlockValue Validity) EvaluateDirectTriple(
+        string source,
+        MathBlockValue[] firstFormInputs,
+        MathBlockValue[] secondFormInputs,
+        MathBlockValue[] validityInputs,
+        float secondFill)
+    {
+        var accessor = directEntries.Value[source];
+        var (firstForm, capturedValid) = accessor.EvaluateCapturing(firstFormInputs);
+        if (!firstForm.IsValid || capturedValid is null)
+            return (firstForm, accessor.FormOperation.Evaluate(secondFormInputs), accessor.ValidityOperation.Evaluate(validityInputs));
+
+        var firstSpan = firstForm.AsVector();
+        var secondValues = new float[firstSpan.Count];
+        for (var row = 0; row < secondValues.Length; row++)
+            secondValues[row] = capturedValid[row] ? firstSpan[row] : secondFill;
+        var secondForm = MathBlockValue.Vector(secondValues, firstForm.Type.Unit);
+        var validity = MathBlockValue.BooleanVector(capturedValid);
+        return (firstForm, secondForm, validity);
+    }
+
+    private static Dictionary<string, DirectEntryAccessor> BuildDirectEntries()
+    {
+        var assembly = typeof(MathBlockCatalog).Assembly;
+        var windowBlocks = assembly.GetType("Supprocom.MathBlocks.WindowMathBlocks", throwOnError: true)!;
+        var sourcesField = windowBlocks.GetField("Sources", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? (MemberInfo?)windowBlocks.GetProperty("Sources", BindingFlags.NonPublic | BindingFlags.Static);
+        var sources = (Array)(sourcesField is FieldInfo field ? field.GetValue(null)! : ((PropertyInfo)sourcesField!).GetValue(null)!);
+        var createEntry = windowBlocks.GetMethod("CreateEntry", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var captureType = assembly.GetType("Supprocom.MathBlocks.MathBlockWindowValidityCapture", throwOnError: true)!;
+        var validProperty = captureType.GetProperty("Valid", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var evaluateWith = typeof(MathBlockOperation).GetMethod("EvaluateWith", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var map = new Dictionary<string, DirectEntryAccessor>(StringComparer.Ordinal);
+        foreach (var definition in sources)
+        {
+            var entry = createEntry.Invoke(null, [definition, true])!;
+            var entryType = entry.GetType();
+            var form = entryType.GetProperty("Form", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)!.GetValue(entry)!;
+            var formOp = (MathBlockOperation)entryType.GetProperty("FormOperation", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)!.GetValue(entry)!;
+            var validityOp = (MathBlockOperation)entryType.GetProperty("ValidityOperation", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)!.GetValue(entry)!;
+            var evaluateForm = form.GetType().GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+                .Single(method => string.Equals(method.Name, "EvaluateForm", StringComparison.Ordinal) && method.GetParameters().Length == 3);
+            var identifier = formOp.Identifier["window.".Length..];
+            map[identifier] = new DirectEntryAccessor(form, formOp, validityOp, evaluateForm, evaluateWith, captureType, validProperty);
+        }
+
+        return map;
+    }
+
+    private sealed class DirectEntryAccessor(
+        object form,
+        MathBlockOperation formOperation,
+        MathBlockOperation validityOperation,
+        MethodInfo evaluateForm,
+        MethodInfo evaluateWith,
+        Type captureType,
+        PropertyInfo validProperty)
+    {
+        public MathBlockOperation FormOperation { get; } = formOperation;
+
+        public MathBlockOperation ValidityOperation { get; } = validityOperation;
+
+        public (MathBlockValue Form, bool[]? Valid) EvaluateCapturing(MathBlockValue[] inputs)
+        {
+            var capture = Activator.CreateInstance(captureType)!;
+            Func<IReadOnlyList<MathBlockValue>, MathBlockValue> callback =
+                formInputs => (MathBlockValue)evaluateForm.Invoke(form, [formInputs, null, capture])!;
+            var value = (MathBlockValue)evaluateWith.Invoke(FormOperation, [inputs, callback])!;
+            var valid = (bool[]?)validProperty.GetValue(capture);
+            return (value, valid);
+        }
+    }
 
     // Describes the first difference between two values: type, invalid state and reason, then row bits.
     public static string? Difference(MathBlockValue expected, MathBlockValue actual)

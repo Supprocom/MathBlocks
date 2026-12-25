@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// The window forms of Kendall tau-b, recurrence rate and Spearman correlation keep whole-number counts from row to row. Every row,
 /// on CoreCLR and on the device, is compared bit for bit with the source operation on that row's window alone.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockWindowPairCountTests(ITestOutputHelper output)
 {
     private const float Fill = -7f;

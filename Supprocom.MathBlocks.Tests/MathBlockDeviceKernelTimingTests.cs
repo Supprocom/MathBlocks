@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Times the kernel alone of the device exponential and natural logarithm on the route of a consumer's own kernel (MathBlockFusedExpression.CudaSource over raw float buffers). CUDA events are recorded on the launch stream
 /// immediately before and after the kernel launch, with no copy in between. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockDeviceKernelTimingTests(ITestOutputHelper output)
 {
     private const int Rows = 1 << 24;

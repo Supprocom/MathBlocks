@@ -3,6 +3,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Contains the CUDA device tests of the triangle count against CoreCLR. They need a CUDA device.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockCudaTriangleCountDeviceTests
 {
     private const string Identity = "graph.triangle-count@1";

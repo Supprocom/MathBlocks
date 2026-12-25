@@ -14,6 +14,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// and per-class cost profile gating <c>Spoof &lt;= 2.0x Typical</c> on both CoreCLR and CUDA.
 /// </summary>
 #pragma warning disable MA0051
+[Collection("CudaCard")]
 public sealed class ExpensiveWindowCudaProofTests
 {
     private const int BlockSize = 128;

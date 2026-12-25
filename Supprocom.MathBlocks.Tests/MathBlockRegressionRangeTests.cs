@@ -3,6 +3,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Regression slopes and intercepts whose moments leave the float range.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockRegressionRangeTests
 {
     private static readonly float[] X = [3f, -1.25f, 0.3f, 7f, -5.5f, 0.7f, 2f, -0.25f];

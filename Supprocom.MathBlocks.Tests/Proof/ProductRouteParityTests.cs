@@ -12,6 +12,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// CoreCLR result for an empty vector is invalid is not accepted by the block and is listed on the console, not failed. The Facts of large counts have LargeCount in their names; a
 /// filter that leaves them out is <c>FullyQualifiedName~ProductRouteParityTests&amp;FullyQualifiedName!~LargeCount</c>.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class ProductRouteParityTests
 {
     private const int MaximumFailures = 20;

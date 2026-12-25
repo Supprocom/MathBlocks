@@ -10,6 +10,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// (MATHBLOCKS_GRAPH_WINDOW_ROWS, default 4096,262144) and resident launches per sample (MATHBLOCKS_GRAPH_WINDOW_CALLS, default 1; with K above 1 a sample is K launches and one synchronization, recorded as elapsed / K). The small row count shows the per-launch overhead, the large one the per-row cost. Each cell is compiled once, outside the timing; the timed
 /// section is the resident graph launch plus the stream synchronization (inputs uploaded once, outputs not downloaded), one warm-up and the median of 15 runs. The TSV is graph-window-timing.tsv.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class GraphRouteWindowTimingTests
 {
     private const string WidthsVariable = "MATHBLOCKS_GRAPH_WINDOW_WIDTHS";

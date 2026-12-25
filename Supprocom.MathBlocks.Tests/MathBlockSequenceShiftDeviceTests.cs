@@ -4,6 +4,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Compares the CUDA kernels of the lead and lag forms with their CoreCLR evaluation, bit for bit.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockSequenceShiftDeviceTests
 {
     private static readonly float[] Series = [1f, 2f, -0f, 4f, 5f, 6f, 7f, 8f, 9f];

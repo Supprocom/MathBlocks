@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// result bit for bit with CoreCLR. The elementwise dispatcher derives the argument kinds from the input slots.
 /// </summary>
 [Trait("Category", "CudaDevice")]
+[Collection("CudaCard")]
 public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<MathBlockCudaDispatchModuleFixture>
 {
     private readonly MathBlockCudaTestModuleCache modules;
@@ -176,15 +177,8 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
     // argument, not part of the source or the options.
     private static (IntPtr Module, IntPtr Function) LoadDispatchModule(MathBlockCudaTestModuleCache modules)
     {
-        const string name = "base-opcode-dispatch.cu";
-        var key = MathBlockCudaTestModuleCache.Key(KernelSource, name, MathBlockDomainOptions.Default, MathBlockCudaTestModuleCache.DeviceCompileOptions());
-        return modules.GetOrLoad(key, () =>
-        {
-            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, name);
-            CudaDriver.Require(CudaDriver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
-            CudaDriver.Require(CudaDriver.cuModuleGetFunction(out var function, module, "base_opcode_dispatch"), "cuModuleGetFunction");
-            return (module, function);
-        });
+        ArgumentNullException.ThrowIfNull(modules);
+        return (MathBlockCudaSharedTestModule.DefaultModule, MathBlockCudaSharedTestModule.GetFunction("base_opcode_dispatch"));
     }
 
     // The launch and the resource lifetime stay in one visible path, as in the package-only consumer.
@@ -302,7 +296,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
-    private const string KernelSource = """
+    internal const string KernelSource = """
         extern "C" __global__ void base_opcode_dispatch(MathBlockSlot* slots, int family, int opcode, int input_count, int output_slot)
         {
             const MathBlockSlot* inputs[8];

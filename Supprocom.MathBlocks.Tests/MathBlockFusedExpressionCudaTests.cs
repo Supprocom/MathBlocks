@@ -8,6 +8,7 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Checks CoreCLR/CUDA parity of fused expressions on a CUDA device.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, MathBlockFusedCudaModuleFixture shared)
     : IClassFixture<MathBlockFusedCudaModuleFixture>
 {
@@ -144,16 +145,35 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
     [InlineData("elementwise.scalar.negate", false, -1f, float.NaN)]
     [InlineData("elementwise-valid.scalar.maximum", false, 2f, float.NaN)]
     [InlineData("elementwise.scalar.maximum", true, 2f, float.NaN)]
-    public void CUDAFusedKernelSetsTheMaskBitForAScalarInputThatIsNotFinite(string operation, bool constantFill, float finite, float notFinite)
+    internal static IEnumerable<MathBlockFusedExpression> NonFiniteScalarExpressions()
     {
-        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        foreach (var (operation, constantFill) in new[]
+        {
+            ("vector.power", false),
+            ("elementwise.scalar.negate", false),
+            ("elementwise-valid.scalar.maximum", false),
+            ("elementwise.scalar.maximum", true),
+        })
+        {
+            yield return BuildNonFiniteScalarExpression(operation, constantFill);
+        }
+    }
+
+    private static MathBlockFusedExpression BuildNonFiniteScalarExpression(string operation, bool constantFill)
+    {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var x = builder.Input("x", MathBlockType.Vector());
         var scalar = builder.Input("s", MathBlockType.Scalar());
         var node = constantFill
             ? builder.Apply(operation, 1, x, scalar, builder.Constant(MathBlockValue.Scalar(-1f)))
             : builder.Apply(operation, 1, x, scalar);
-        var expression = MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+        return MathBlockFusedExpression.Create(builder.Output("y", node).Build());
+    }
+
+    public void CUDAFusedKernelSetsTheMaskBitForAScalarInputThatIsNotFinite(string operation, bool constantFill, float finite, float notFinite)
+    {
+        Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
+        var expression = BuildNonFiniteScalarExpression(operation, constantFill);
         float[] rows = [0.5f, 0.5f, 0.5f];
 
         var (valid, mask) = LaunchRaw(expression, rows, finite);
@@ -167,7 +187,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
     // scalar reaches it without the check a MathBlockValue makes. Gives the output's row validity and the invalid mask.
     private static (int[] Valid, ulong Mask) LaunchRaw(MathBlockFusedExpression expression, float[] rows, float scalar)
     {
-        var module = IntPtr.Zero;
         var buffers = new List<ulong>();
         var host = new List<IntPtr>();
 
@@ -203,9 +222,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
         try
         {
             Driver.Initialize();
-            var ptx = MathBlockCudaTestPtx.Compile(expression.CudaSource, "fused-raw-scalar.cu");
-            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-            Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
+            var function = MathBlockCudaSharedTestModule.GetFunction(expression.CudaKernelName);
 
             var output = Device();
             var outputValidity = Device();
@@ -240,8 +257,6 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
                 _ = Driver.cuMemFree(pointer);
             foreach (ref var pointer in CollectionsMarshal.AsSpan(host))
                 Marshal.FreeHGlobal(pointer);
-            if (module != IntPtr.Zero)
-                _ = Driver.cuModuleUnload(module);
         }
     }
 

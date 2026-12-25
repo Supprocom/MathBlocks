@@ -14,6 +14,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// split across runs, 1/1). The report files are the prefix plus .cost.tsv and .growth.tsv.
 /// </summary>
 #pragma warning disable MA0051
+[Collection("CudaCard")]
 public sealed class LaneWindowRouteTests
 {
     private const string FormsVariable = "MATHBLOCKS_WINDOW_FORMS";

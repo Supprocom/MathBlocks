@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// it is timed at 65,536 and 262,144 rows instead of 262,144 and 1,048,576; the growth bar still applies to it. The table (block, class, rows, ns per row) goes to the file named by
 /// <c>MATHBLOCKS_LANE_COST_TSV</c>, by default lane-route-cost.tsv in the test output folder; the growth test writes the same form to the same name with a .growth.tsv ending.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LaneRouteCostTests
 {
     private const float GrowthLimit = 5f;

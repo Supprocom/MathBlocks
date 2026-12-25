@@ -39,6 +39,8 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     private bool factsAreChecked;
     private bool executionInFlight;
     private bool disposed;
+    private readonly MathBlocksCudaKernelModule.ModuleState runtimeModule;
+    private readonly MathBlocksCudaKernelModule.RuntimeLimits runtimeLimits;
     private readonly MathBlocksCudaKernelModule.ModuleState? counterModule;
     private IReadOnlyDictionary<string, long> nonConverged = EmptyNonConverged;
 
@@ -106,8 +108,10 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
         }
         OperationNodeCount = CountOperationNodes(program.PlanNodes);
         MaximumParallelWidth = CalculateMaximumParallelWidth(program.PlanNodes);
+        runtimeModule = MathBlocksCudaKernelModule.GetState(options.DeviceOrdinal, domainOptions);
+        runtimeLimits = MathBlocksCudaKernelModule.RuntimeLimits.From(domainOptions);
         if (HasNonConvergenceCounters(program.PlanNodes))
-            counterModule = MathBlocksCudaKernelModule.GetState(options.DeviceOrdinal, domainOptions);
+            counterModule = runtimeModule;
     }
 
     // Whether any operation of the program can end without converging; only then does an execution zero and read the counters.
@@ -438,6 +442,7 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
             if (!inputsUploaded)
                 throw new InvalidOperationException("CUDA inputs are not available.");
             MathBlocksCudaNative.EnsureContext(options.DeviceOrdinal);
+            runtimeModule.EnsureLimits(options.DeviceOrdinal, runtimeLimits);
             if (counterModule is not null)
             {
                 MathBlocksCudaNative.ThrowIfFailed(

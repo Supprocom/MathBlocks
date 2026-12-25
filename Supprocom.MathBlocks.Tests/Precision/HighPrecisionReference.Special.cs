@@ -57,23 +57,26 @@ internal static partial class HighPrecisionReference
         }
         else
         {
-            var f = ToFixedValue(a);
-            var square = Multiply(f, f);
-            var series = FixedOne;
-            var t = FixedOne;
+            var f = Fixed384.FromBigInteger(ToFixedValue(a));
+            var square = Fixed384.Multiply(in f, in f);
+            var series = Fixed384.One;
+            var t = Fixed384.One;
             var k = 0;
             while (true)
             {
                 k++;
-                t = -Divide(Multiply(t, square), k);
+                var prod = Fixed384.Multiply(in t, in square);
+                t = Fixed384.Divide(in prod, -k);
                 if (t.IsZero)
                     break;
-                series += Divide(t, (2 * k) + 1);
+                var step = Fixed384.Divide(in t, (2 * k) + 1);
+                series = Fixed384.Add(in series, in step);
             }
 
+            var seriesBig = series.ToBigInteger();
             result = IsTiny(a)
-                ? new HighPrecisionValue(a.Mantissa * Multiply(series, Constants.TwoOverSqrtPi), a.Exponent - Bits)
-                : FromFixed(Multiply(Multiply(series, f), Constants.TwoOverSqrtPi));
+                ? new HighPrecisionValue(a.Mantissa * Multiply(seriesBig, Constants.TwoOverSqrtPi), a.Exponent - Bits)
+                : FromFixed(Multiply(Multiply(seriesBig, ToFixedValue(a)), Constants.TwoOverSqrtPi));
         }
 
         return v.Mantissa.Sign < 0 ? Negate(result) : result;

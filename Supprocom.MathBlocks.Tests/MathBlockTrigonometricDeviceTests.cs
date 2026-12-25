@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// and the CoreCLR validity, over the class matrix (typical, huge, around the bound 2^24, edges, subnormal, the largest floats, a mixed warp) and
 /// a dense sample of the domain. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockTrigonometricDeviceTests
 {
     private const float Limit = 16_777_216f;

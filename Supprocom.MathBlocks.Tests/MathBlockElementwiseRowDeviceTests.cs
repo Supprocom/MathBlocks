@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// on a grid of finite, non-finite, signed-zero and subnormal arguments, and compares the rows bit for bit with the dispatch's output for the
 /// same inputs, computed by the same kernel.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockElementwiseRowDeviceTests
 {
     private const float Fill = -98_765.25f;
@@ -16,7 +17,7 @@ public sealed class MathBlockElementwiseRowDeviceTests
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
-    private const string Kernel = """
+    internal const string Kernel = """
         __device__ void row_probe_slot(MathBlockSlot* slot, const float* data, int rows, int valid)
         {
             slot->scalar_value = 0.0f;
@@ -30,7 +31,7 @@ public sealed class MathBlockElementwiseRowDeviceTests
             slot->capacity = rows;
         }
 
-        extern "C" __global__ void row_vs_dispatch(
+        extern "C" __global__ void elementwise_row_vs_dispatch(
             int source, int wide, float fill, int rows, const float* a, const float* b, const float* c,
             float* dispatch_values, int* dispatch_valid, float* row_values, int* row_valid)
         {
@@ -96,17 +97,12 @@ public sealed class MathBlockElementwiseRowDeviceTests
             c[row] = Grid[row / (Grid.Length * Grid.Length)];
         }
 
-        var module = IntPtr.Zero;
         var buffers = new List<ulong>();
         var host = new List<IntPtr>();
         try
         {
             Driver.Initialize();
-            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "elementwise-row-dispatch.cu");
-            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-            Driver.Require(
-                Driver.cuModuleGetFunction(out var function, module, "row_vs_dispatch"),
-                "cuModuleGetFunction");
+            var function = MathBlockCudaSharedTestModule.GetFunction("elementwise_row_vs_dispatch");
 
             var aDevice = Upload(a, buffers);
             var bDevice = Upload(b, buffers);
@@ -160,8 +156,6 @@ public sealed class MathBlockElementwiseRowDeviceTests
                 Marshal.FreeHGlobal(host[index]);
             for (var index = 0; index < buffers.Count; index++)
                 _ = Driver.cuMemFree(buffers[index]);
-            if (module != IntPtr.Zero)
-                _ = Driver.cuModuleUnload(module);
         }
     }
 

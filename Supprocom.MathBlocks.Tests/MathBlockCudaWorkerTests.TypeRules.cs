@@ -26,6 +26,18 @@ public sealed partial class MathBlockCudaWorkerTests
         public int Denominator3;
     }
 
+    internal static readonly string TypeRuleGridKernel = string.Join(
+        "\n",
+        "",
+        "extern \"C\" __global__ void mathblocks_type_resolve_grid(",
+        "    const int* rows, const int* rowOffsets, const MathBlockDeviceType* inputs, const int* inputStarts,",
+        "    const int* counts, MathBlockDeviceType* outputs, int caseCount)",
+        "{",
+        "    for (int index = blockIdx.x * blockDim.x + threadIdx.x; index < caseCount; index += gridDim.x * blockDim.x)",
+        "        mathblocks_type_resolve(rows + rowOffsets[index], inputs + inputStarts[index], counts[index], &outputs[index]);",
+        "}",
+        "");
+
     /// <summary>Verifies the CUDA type-rule resolver agrees with the host resolver, and with the legacy delegate, on the grid of kinds, shapes and units of every signed operation.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -33,17 +45,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDATypeRuleResolverEqualsTheHostResolverOnTheGrid()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var kernel = string.Join(
-            "\n",
-            "",
-            "extern \"C\" __global__ void mathblocks_type_resolve_grid(",
-            "    const int* rows, const int* rowOffsets, const MathBlockDeviceType* inputs, const int* inputStarts,",
-            "    const int* counts, MathBlockDeviceType* outputs, int caseCount)",
-            "{",
-            "    for (int index = blockIdx.x * blockDim.x + threadIdx.x; index < caseCount; index += gridDim.x * blockDim.x)",
-            "        mathblocks_type_resolve(rows + rowOffsets[index], inputs + inputStarts[index], counts[index], &outputs[index]);",
-            "}",
-            "");
         MathBlockTypeSignatures.WriteTable(out var offsets, out var tableRows);
         var operations = MathBlockCatalog.Standard.Operations;
         var rowOffsets = new List<int>();
@@ -72,8 +73,7 @@ public sealed partial class MathBlockCudaWorkerTests
             }
         }
 
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(MathBlockCudaTypeRuleModule.Source + kernel, "mathblocks-type-rule-grid.cu");
-        var actual = TypeRuleDevice.Run(ptx, tableRows, [.. rowOffsets], [.. inputs], [.. inputStarts], [.. counts]);
+        var actual = TypeRuleDevice.Run(MathBlockCudaSharedTestModule.DefaultModule, tableRows, [.. rowOffsets], [.. inputs], [.. inputStarts], [.. counts]);
 
         var failures = new List<string>();
         for (var index = 0; index < expected.Count; index++)
@@ -118,14 +118,13 @@ public sealed partial class MathBlockCudaWorkerTests
     {
         private static readonly bool ResolverSet = Register();
 
-        internal static TypeRuleDeviceType[] Run(byte[] ptx, int[] rows, int[] rowOffsets, TypeRuleDeviceType[] inputs, int[] inputStarts, int[] counts)
+        internal static TypeRuleDeviceType[] Run(IntPtr module, int[] rows, int[] rowOffsets, TypeRuleDeviceType[] inputs, int[] inputStarts, int[] counts)
         {
             _ = ResolverSet;
             typeof(MathBlockCatalog).Assembly
                 .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
                 .GetMethod("EnsureContext", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!
                 .Invoke(null, [0]);
-            Check(cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
             Check(cuModuleGetFunction(out var function, module, "mathblocks_type_resolve_grid\0"u8.ToArray()), "cuModuleGetFunction");
             var caseCount = counts.Length;
             var outputs = new TypeRuleDeviceType[caseCount];
@@ -166,8 +165,6 @@ public sealed partial class MathBlockCudaWorkerTests
                     if (buffers[index] != 0)
                         _ = cuMemFree(buffers[index]);
                 }
-
-                _ = cuModuleUnload(module);
             }
 
             return outputs;

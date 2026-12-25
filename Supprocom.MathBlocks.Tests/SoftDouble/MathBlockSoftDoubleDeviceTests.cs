@@ -13,6 +13,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// native fp64 route likewise (NaN payloads aside, which the native route does not canonicalize); then every soft candidate and the native instruction are timed as a dependent chain.
 /// Set MATHBLOCKS_SOFTDOUBLE_DEVICE_TSV to a file to receive the timing table.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockSoftDoubleDeviceTests
 {
     internal const int ParityRows = 1 << 21;

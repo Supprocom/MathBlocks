@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// The scalar classes keep NaN and the infinities (such an operand is an invalid value); the vector classes replace them by zero, as the host does. The matrix goes to logic-blocks-cost.tsv.
 /// boolean-vector.any and boolean-vector.all are whole-vector reducers with no window form.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LogicBlockCostTests
 {
     private const int Dispatches = 2048;

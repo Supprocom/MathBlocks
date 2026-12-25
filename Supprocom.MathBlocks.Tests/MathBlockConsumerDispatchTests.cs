@@ -10,13 +10,14 @@ namespace Supprocom.MathBlocks.Tests;
 /// of two empty, in both orders), give CoreCLR's result, with validity and shape. A host that lays its slots out as 0.7.3 does (valid at offset 28,
 /// columns 0 for vectors) gets an invalid result for every operation, and the dispatcher writes 0 to offset 28 of every output.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockConsumerDispatchTests
 {
     private const int Alignment = 16;
     private const int DescriptorBytes = 20;
 
 #pragma warning disable MA0136
-    private const string Kernel = """
+    internal const string Kernel = """
         struct ConsumerOperationDescriptor { int family; int opcode; int first_input_slot; int input_count; int output_slot; };
 
         extern "C" __global__ void consumer_operation(const ConsumerOperationDescriptor* operations, int operation_count, MathBlockSlot* slots)
@@ -42,7 +43,7 @@ public sealed class MathBlockConsumerDispatchTests
         var cases = AllCases.Value;
         var empty = cases.Where(item => string.Equals(item.Group, "empty", StringComparison.Ordinal)).ToArray();
         Assert.Equal(158, empty.Length);
-        Assert.Equal(573, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
+        Assert.Equal(675, cases.Count(item => string.Equals(item.Group, "first", StringComparison.Ordinal)));
         var outcomes = Run(cases, oldHostLayout: false, staleOutputValid: true);
         var failures = new List<string>();
         for (var index = 0; index < cases.Count; index++)
@@ -52,14 +53,14 @@ public sealed class MathBlockConsumerDispatchTests
         Assert.All(outcomes, outcome => Assert.Equal(0, outcome.ReservedAfterLaunch));
     }
 
-    /// <summary>Verifies a host that lays its slots out as 0.7.3 does gets no valid result from any of the 573 operations, and a stale flag at offset 28 does not survive.</summary>
+    /// <summary>Verifies a host that lays its slots out as 0.7.3 does gets no valid result from any of the 675 operations, and a stale flag at offset 28 does not survive.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void AHostWithTheEarlierSlotLayoutGetsNoValidResult()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var cases = AllCases.Value.Where(item => string.Equals(item.Group, "first", StringComparison.Ordinal)).ToList();
-        Assert.Equal(573, cases.Count);
+        Assert.Equal(675, cases.Count);
         var outcomes = Run(cases, oldHostLayout: true, staleOutputValid: true);
         var valid = Enumerable.Range(0, cases.Count).Where(index => outcomes[index].Actual.IsValid).Select(index => cases[index].Label).ToArray();
         Assert.True(valid.Length == 0, $"{valid.Length} of {cases.Count} operations gave a valid result: {string.Join(", ", valid.Take(20))}.");
@@ -155,7 +156,6 @@ public sealed class MathBlockConsumerDispatchTests
         var arenaBytes = PlanArena(cases, slotBase);
         var host = Marshal.AllocHGlobal(arenaBytes);
         var buffers = new List<ulong>();
-        var module = IntPtr.Zero;
         var small = new List<IntPtr>();
         try
         {
@@ -166,9 +166,7 @@ public sealed class MathBlockConsumerDispatchTests
             FillArena(cases, host, device, slotBase, oldHostLayout, staleOutputValid);
             alter?.Invoke(host, slotBase);
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
-            var ptx = MathBlockCudaTestPtx.Compile(Kernel, "consumer-operation.cu");
-            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
-            Driver.Require(Driver.cuModuleGetFunction(out var function, module, "consumer_operation"), "cuModuleGetFunction");
+            var function = MathBlockCudaSharedTestModule.GetFunction("consumer_operation");
             IntPtr[] arguments = [Box(device, small), Box(cases.Count, small), Box(device + (ulong)slotBase, small)];
             var parameterArray = Marshal.AllocHGlobal(arguments.Length * IntPtr.Size);
             small.Add(parameterArray);
@@ -185,8 +183,6 @@ public sealed class MathBlockConsumerDispatchTests
                 Marshal.FreeHGlobal(small[index]);
             for (var index = 0; index < buffers.Count; index++)
                 _ = Driver.cuMemFree(buffers[index]);
-            if (module != IntPtr.Zero)
-                _ = Driver.cuModuleUnload(module);
             Marshal.FreeHGlobal(host);
         }
     }

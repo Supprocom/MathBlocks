@@ -13,7 +13,7 @@ internal sealed class VectorBlockDevice : IDisposable
     // NVRTC ignores source line endings; the kernel text is not a fingerprinted fixture. The kernel is the consumer shape of PatternResearcher's dispatch (a block dispatches one operation on the
     // slots, with the operation's family and opcode), one dispatch after another.
 #pragma warning disable MA0136
-    private const string KernelSource = """
+    internal const string KernelSource = """
         struct VectorBlockStep
         {
             int family;
@@ -82,8 +82,7 @@ internal sealed class VectorBlockDevice : IDisposable
         new(() =>
         {
             VectorBlockDriver.Initialize();
-            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, "proof-vector-blocks.cu");
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var loadedModule, ptx), "cuModuleLoadData");
+            var loadedModule = MathBlockCudaSharedTestModule.DefaultModule;
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");
             return (dispatchFunction, laneFunction);

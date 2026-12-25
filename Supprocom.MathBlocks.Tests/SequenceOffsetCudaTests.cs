@@ -3,6 +3,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Compares the offset operations on CUDA with CoreCLR, bit for bit, on cases that cover the reachability, validity and zero rules.</summary>
+[Collection("CudaCard")]
 public sealed class SequenceOffsetCudaTests
 {
     private static readonly float[] Counts8 = [0f, 1f, 2f, 3f, 4f, 5f, 6f, 7f];

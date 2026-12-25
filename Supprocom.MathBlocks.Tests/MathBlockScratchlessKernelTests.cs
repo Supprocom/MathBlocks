@@ -7,10 +7,11 @@ namespace Supprocom.MathBlocks.Tests;
 /// Calls the dispatch from a consumer-owned kernel for the two operations that work through scratch and have a result without it:
 /// matrix.is-positive-definite and vector.sort. A non-empty input with a scratch pointer of 0 gives an invalid result.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockScratchlessKernelTests
 {
 #pragma warning disable MA0136 // NVRTC reads either line ending
-    private const string Kernel = """
+    internal const string Kernel = """
         __device__ void scratch_probe_slot(MathBlockSlot* slot, const float* data, unsigned long long scratch, int rows, int columns)
         {
             slot->scalar_value = 0.0f;
@@ -62,9 +63,7 @@ public sealed class MathBlockScratchlessKernelTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "scratchless.cu");
-        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
-        Driver.Require(Driver.cuModuleGetFunction(out var function, module, "scratchless_probe"), "cuModuleGetFunction");
+        var function = MathBlockCudaSharedTestModule.GetFunction("scratchless_probe");
         var host = new List<IntPtr>();
         var buffers = new List<ulong>();
         try
@@ -97,7 +96,6 @@ public sealed class MathBlockScratchlessKernelTests
                 Marshal.FreeHGlobal(pointer);
             foreach (ref var buffer in CollectionsMarshal.AsSpan(buffers))
                 _ = Driver.cuMemFree(buffer);
-            _ = Driver.cuModuleUnload(module);
         }
     }
 

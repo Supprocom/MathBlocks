@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <c>complex-matrix.pick@1</c> takes two complex vectors of the same length. When they differ, as when one is empty (the planner treats a length of 0 as unknown, so it accepts the pair),
 /// the result is invalid on CoreCLR and on CUDA, and CUDA must not read the shorter vector beyond its own count: the device reads the empty vector's payload pointer, which is null.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class ComplexMatrixPickCountTests
 {
     /// <summary>The first vector longer than the empty second one, and the first one empty with a second that is not: both give an invalid result on CUDA, as on CoreCLR, and the launch survives.</summary>

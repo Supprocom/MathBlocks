@@ -3,6 +3,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies <c>graph.hodge-residual-norm</c> where the squared residuals leave the float range and the norm does not.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockResidualRangeTests
 {
     private const string Identity = "graph.hodge-residual-norm@1";

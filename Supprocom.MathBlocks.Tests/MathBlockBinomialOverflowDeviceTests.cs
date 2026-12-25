@@ -6,6 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Contains the CUDA device tests of the binomial coefficient where the product loop overflows although C(n, k) fits in a double: the binomial coefficient and the ballot
 /// count give the CoreCLR bits, and the rows are valid. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockBinomialOverflowDeviceTests
 {
     private const string BallotCount = "elementwise.combinatorics.ballot-count@1";

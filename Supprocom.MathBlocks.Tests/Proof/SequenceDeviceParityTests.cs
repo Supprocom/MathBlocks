@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// Compares the six new sequence operations and their -valid siblings on CUDA with CoreCLR, bit for bit, over the same input-class matrix, counts classes and parameter range
 /// as the CoreCLR safety sweep, including parameter settings that make the whole call invalid. Each operation is compiled once and run on every case.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class SequenceDeviceParityTests
 {
     private const int Rows = 1200;

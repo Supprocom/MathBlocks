@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 [Trait("Category", "CudaDevice")]
 [Trait("Category", "WindowDistanceCuda")]
+[Collection("CudaCard")]
 public sealed class MathBlockWindowDistanceCorrelationCudaTests
 {
     private const string Source = "statistics.distance-correlation";

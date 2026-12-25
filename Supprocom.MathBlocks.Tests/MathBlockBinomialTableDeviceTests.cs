@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// Contains the CUDA device tests of the binomial table: the ballot count and the binomial coefficient give the CoreCLR bits on a cold table and on a warm one, and the
 /// time of a million trade-count-like rows on each. They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockBinomialTableDeviceTests
 {
     private const string BallotCount = "elementwise.combinatorics.ballot-count@1";

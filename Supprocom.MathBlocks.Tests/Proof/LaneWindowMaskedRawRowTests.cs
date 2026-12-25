@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// into the series payload of a dispatch planned from valid prototypes, as the unmasked raw-row cells of LaneWindowRouteTests do. Each admitted source's form and validity sibling are compared with
 /// the CoreCLR evaluation of the same operand made invalid, for every float series, bad value and row (first, an absent slot, last), and a control with no raw row must equal the valid evaluation.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LaneWindowMaskedRawRowTests
 {
     private const int Length = 64;

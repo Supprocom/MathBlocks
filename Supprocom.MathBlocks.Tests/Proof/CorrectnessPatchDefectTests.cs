@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// own kernel can, by writing raw rows into slots before it calls mathblocks_operation_dispatch. D5 is proven on raw valid slots through the one-block device harness (VectorBlockRun), and the expected
 /// result is CoreCLR's with that operand invalid.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
 {
     private const int Rows = 129;

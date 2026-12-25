@@ -11,6 +11,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// true-count also run flags that mix true and false inside one warp (a single true or false at each lane position, alternating, first only, last only). A chained program cannot be built in
 /// the harness (a step's operands are slots of their own), so the chained divide of the product-route proof has no counterpart here. With MATHBLOCKS_SANITIZER_SMALL=1 the counts stop at 129.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LaneRouteParityTests
 {
     private const int MaximumFailures = 20;

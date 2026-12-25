@@ -13,6 +13,7 @@ internal static partial class HighPrecisionReference
     private const int Halvings = 10;
     private static readonly BigInteger FixedOne = BigInteger.One << Bits;
     private static readonly BigInteger FixedLog2 = ComputeLog2();
+    private static readonly Fixed384 FixedLog2Fast = Fixed384.FromBigInteger(FixedLog2);
     private static readonly BigInteger FixedLog10 = LogMantissaAndExponent(new HighPrecisionValue(10, 0));
     private static readonly double SeriesLimit = Math.ScaleB(1d, -30);
 
@@ -42,18 +43,19 @@ internal static partial class HighPrecisionReference
         if (Math.Abs(x) < SeriesLimit)
         {
             // x * sum x^j / (j + 1)!, the sum in fixed point (it is 1 plus tiny terms).
-            var fixedX = ToFixed(x);
-            var sum = FixedOne;
-            var term = FixedOne;
+            var fixedX = Fixed384.FromBigInteger(ToFixed(x));
+            var sum = Fixed384.One;
+            var term = Fixed384.One;
             for (var j = 1; j < 40; j++)
             {
-                term = Divide(Multiply(term, fixedX), j + 1);
+                var prod = Fixed384.Multiply(in term, in fixedX);
+                term = Fixed384.Divide(in prod, j + 1);
                 if (term.IsZero)
                     break;
-                sum += term;
+                sum = Fixed384.Add(in sum, in term);
             }
 
-            return Scale(HighPrecisionValue.FromDouble(x), sum);
+            return Scale(HighPrecisionValue.FromDouble(x), sum.ToBigInteger());
         }
 
         return Exp(x).Subtract(HighPrecisionValue.One);
@@ -74,19 +76,19 @@ internal static partial class HighPrecisionReference
         if (Math.Abs(x) < SeriesLimit)
         {
             // x * sum (-x)^j / (j + 1).
-            var fixedX = ToFixed(-x);
-            var sum = FixedOne;
-            var power = FixedOne;
+            var fixedX = Fixed384.FromBigInteger(ToFixed(-x));
+            var sum = Fixed384.One;
+            var power = Fixed384.One;
             for (var j = 1; j < 40; j++)
             {
-                power = Multiply(power, fixedX);
-                var term = Divide(power, j + 1);
+                power = Fixed384.Multiply(in power, in fixedX);
+                var term = Fixed384.Divide(in power, j + 1);
                 if (term.IsZero)
                     break;
-                sum += term;
+                sum = Fixed384.Add(in sum, in term);
             }
 
-            return Scale(HighPrecisionValue.FromDouble(x), sum);
+            return Scale(HighPrecisionValue.FromDouble(x), sum.ToBigInteger());
         }
 
         var value = HighPrecisionValue.One.Add(HighPrecisionValue.FromDouble(x));
@@ -133,19 +135,20 @@ internal static partial class HighPrecisionReference
             exponent--;
         }
 
-        var z = DivideFixed(f - FixedOne, f + FixedOne);
-        var z2 = Multiply(z, z);
+        var z = Fixed384.FromBigInteger(DivideFixed(f - FixedOne, f + FixedOne));
+        var z2 = Fixed384.Multiply(in z, in z);
         var term = z;
         var sum = z;
         for (var k = 3; k < 4000; k += 2)
         {
-            term = Multiply(term, z2);
+            term = Fixed384.Multiply(in term, in z2);
             if (term.IsZero)
                 break;
-            sum += BigInteger.Divide(term, k);
+            var step = Fixed384.Divide(in term, k);
+            sum = Fixed384.Add(in sum, in step);
         }
 
-        return (exponent * FixedLog2) + (sum << 1);
+        return (exponent * FixedLog2) + (sum.ToBigInteger() << 1);
     }
 
     private static HighPrecisionValue ExpFixed(BigInteger x)
@@ -155,19 +158,20 @@ internal static partial class HighPrecisionReference
         if (x + half < 0 && (x + half) % FixedLog2 != 0)
             n -= 1;
         var reduced = x - (n * FixedLog2);
-        var small = reduced >> Halvings;
-        var term = FixedOne;
-        var sum = FixedOne;
+        var small = Fixed384.FromBigInteger(reduced >> Halvings);
+        var term = Fixed384.One;
+        var sum = Fixed384.One;
         for (var k = 1; k < 200; k++)
         {
-            term = Divide(Multiply(term, small), k);
+            var prod = Fixed384.Multiply(in term, in small);
+            term = Fixed384.Divide(in prod, k);
             if (term.IsZero)
                 break;
-            sum += term;
+            sum = Fixed384.Add(in sum, in term);
         }
 
         for (var i = 0; i < Halvings; i++)
-            sum = Multiply(sum, sum);
-        return new HighPrecisionValue(sum, (int)n - Bits);
+            sum = Fixed384.Multiply(in sum, in sum);
+        return new HighPrecisionValue(sum.ToBigInteger(), (int)n - Bits);
     }
 }

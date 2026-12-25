@@ -7,6 +7,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Contains regression tests for Math Block Cuda Operation Contract Tests.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockCudaOperationContractTests
 {
     /// <summary>Verifies cudaoperation contract covers the complete catalog and slot abi.</summary>

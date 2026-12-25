@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// spoof market columns at 262,144 rows and at the short series (one row, the rows before a window is full, a full window), for every window width and scale factor of the proof. Each
 /// dispatch of the route (the whole-vector contract, or the elementwise twin and its validity sibling, or the window form and its validity sibling) is compared with its CoreCLR evaluation.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class VectorBlockDeviceParityTests
 {
     private const int MaximumFailures = 20;

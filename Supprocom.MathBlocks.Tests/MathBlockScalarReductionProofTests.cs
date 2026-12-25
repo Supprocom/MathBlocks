@@ -36,14 +36,14 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
     [Trait("Category", "Exhaustive")]
     [MemberData(nameof(LaneNumbers))]
     public void ExponentialMatchesTheFrozenImplementationOverEveryBitPattern(int lane) =>
-        ProveLane("exponential", lane, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
+        ProveLane("exponential", lane, exponential: true);
 
     /// <summary>Compares the natural logarithm with the frozen one over one sixteenth of the 2^32 single bit patterns.</summary>
     [Theory]
     [Trait("Category", "Exhaustive")]
     [MemberData(nameof(LaneNumbers))]
     public void NaturalLogarithmMatchesTheFrozenImplementationOverEveryBitPattern(int lane) =>
-        ProveLane("natural logarithm", lane, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        ProveLane("natural logarithm", lane, exponential: false);
 
     /// <summary>Compares the power with the frozen one over the class matrix of operands.</summary>
     [Fact]
@@ -228,7 +228,7 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         CultureInfo.InvariantCulture,
         $"({value:R} [{MathBlockBits32.ToBits(value):x8}], {exponent:R} [{MathBlockBits32.ToBits(exponent):x8}]): frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}");
 
-    private void ProveLane(string name, int lane, Func<float, float> current, Func<float, float> frozen)
+    private void ProveLane(string name, int lane, bool exponential)
     {
         var slice = ExhaustiveSlice.FromEnvironment();
         var (sliceFirst, sliceEnd) = slice.Chunks(Lanes * ChunksPerLane);
@@ -247,16 +247,33 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         {
             var chunk = globalChunk - laneFirst;
             var start = (uint)globalChunk * ChunkSize;
-            for (uint offset = 0; offset < ChunkSize; offset++)
+            if (exponential)
             {
-                var value = MathBlockBits32.FromBits(start + offset);
-                var expected = frozen(value);
-                var actual = current(value);
-                if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
-                    continue;
-                Interlocked.Increment(ref mismatches);
-                firsts[chunk] ??=
-                    $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
+                for (uint offset = 0; offset < ChunkSize; offset++)
+                {
+                    var value = MathBlockBits32.FromBits(start + offset);
+                    var expected = MathBlockFrozenScalarReductions.Exponential(value);
+                    var actual = MathBlockScalar.Exponential(value);
+                    if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
+                        continue;
+                    Interlocked.Increment(ref mismatches);
+                    firsts[chunk] ??=
+                        $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
+                }
+            }
+            else
+            {
+                for (uint offset = 0; offset < ChunkSize; offset++)
+                {
+                    var value = MathBlockBits32.FromBits(start + offset);
+                    var expected = MathBlockFrozenScalarReductions.NaturalLogarithm(value);
+                    var actual = MathBlockScalar.NaturalLogarithm(value);
+                    if (MathBlockBits32.ToBits(expected) == MathBlockBits32.ToBits(actual))
+                        continue;
+                    Interlocked.Increment(ref mismatches);
+                    firsts[chunk] ??=
+                        $"{start + offset:x8}: frozen {MathBlockBits32.ToBits(expected):x8}, new {MathBlockBits32.ToBits(actual):x8}";
+                }
             }
         });
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {(endChunk - firstChunk) * (long)ChunkSize} inputs, {mismatches} mismatches"));

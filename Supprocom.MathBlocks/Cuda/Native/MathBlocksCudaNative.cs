@@ -436,6 +436,9 @@ internal static class MathBlocksCudaNative
     internal static extern int cuStreamSynchronize(IntPtr stream);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuCtxSynchronize();
+
+    [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuGraphCreate(out IntPtr graph, uint flags);
 
     [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]

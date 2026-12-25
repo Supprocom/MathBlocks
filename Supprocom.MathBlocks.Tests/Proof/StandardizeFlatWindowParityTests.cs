@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// ties) and slow-field staircase series (flat <c>w = 5</c> runs punctuated by single steps and single-ULP steps), both
 /// through the public <see cref="MathBlocksCUDAProgram"/> route and PatternResearcher's lane route.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class StandardizeFlatWindowParityTests
 {
     private const string FormIdentity = "window.vector.standardize@1";

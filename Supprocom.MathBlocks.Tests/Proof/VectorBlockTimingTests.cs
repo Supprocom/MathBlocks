@@ -7,6 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// on every input class and the spoof market columns at 262,144 and 1,048,576 rows, timed with CUDA events as the median of seven launches after a warm-up launch, in nanoseconds per row. The
 /// full table goes to the test output and to vector-blocks-070.tsv. Bars (i) and (ii) are asserted here and the single-lane growth is only reported; bar (iv), the 0.6.1 regression bar, is the baseline console's compare step.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class VectorBlockTimingTests
 {
     private const float WorstClassFactor = 2f;

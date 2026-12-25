@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// A loop that counts up to that parameter with <c>index &lt;= count</c> then never ends. Each operation at the float below 2^31, at 2^31 and at the float above gives on CUDA what CoreCLR gives
 /// (for the CDF forms, whose CoreCLR evaluation is too slow at 2^31, only that the launch ends), and the launch ends.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class PoissonIntegerLimitTests
 {
     private static readonly float[] Values = [2147483520f, 2147483648f, 2147483904f];

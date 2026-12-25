@@ -8,6 +8,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// cost (the elementwise form with the fill, then its validity sibling) is timed next to the same two dispatches with the operand supplied as a column, which is multiply with a constant
 /// column of the scale factor for scale and subtract of the second column for subtract. Both run on the same input class and the same row count, back to back, as the median of seven CUDA-event launches.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class VectorBlockTwinReferenceTimingTests
 {
     private const float GrowthFactor = 5f;

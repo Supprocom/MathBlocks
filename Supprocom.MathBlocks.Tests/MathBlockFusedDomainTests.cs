@@ -3,6 +3,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Contains the tests of the fused expression under domain options: CoreCLR without a device, and the CUDA kernel against it on the device.</summary>
+[Collection("CudaCard")]
 public sealed class MathBlockFusedDomainTests
 {
     private const string Form = "elementwise.special.regularized-incomplete-beta@1";

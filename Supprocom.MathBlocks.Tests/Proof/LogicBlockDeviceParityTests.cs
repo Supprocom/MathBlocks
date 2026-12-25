@@ -9,6 +9,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// are true, false and invalid, and vector operands where one operand, or all, are invalid. <c>boolean-vector.any@1</c> and <c>boolean-vector.all@1</c> are whole-vector reducers with no
 /// window form: their parity here is the whole-vector route's only.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class LogicBlockDeviceParityTests
 {
     private const int MaximumFailures = 20;

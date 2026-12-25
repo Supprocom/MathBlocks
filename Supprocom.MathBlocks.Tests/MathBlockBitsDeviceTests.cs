@@ -16,6 +16,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// in separate passes so the noise shows; it is in picoseconds per evaluation. Lines go to the file named by MATHBLOCKS_DEVICE_LOG (tab separated: device, function, precision,
 /// variant, against the reference, against the CoreCLR instruction, picoseconds of pass 1, picoseconds of pass 2, checksum of the timed launch). Variants: ref, hw (the instruction), hy (the hybrid). It needs a CUDA device: about 16 minutes.
 /// </summary>
+[Collection("CudaCard")]
 public sealed class MathBlockBitsDeviceTests
 {
     private const int Blocks = 1_024;

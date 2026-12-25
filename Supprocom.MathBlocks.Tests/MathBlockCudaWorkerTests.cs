@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Contains regression tests for Math Block Cuda Worker Tests.</summary>
+[Collection("CudaCard")]
 public sealed partial class MathBlockCudaWorkerTests(ITestOutputHelper testOutput)
 {
     /// <summary>Verifies the NVRTC P/Invoke path compiles UTF-8 options without a CUDA device.</summary>

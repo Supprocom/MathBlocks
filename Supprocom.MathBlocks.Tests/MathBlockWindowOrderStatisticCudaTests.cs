@@ -10,6 +10,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 [Trait("Category", "CudaDevice")]
 [Trait("Category", "WindowOrderCuda")]
+[Collection("CudaCard")]
 public sealed class MathBlockWindowOrderStatisticCudaTests
 {
     private static readonly string[] Sources =
