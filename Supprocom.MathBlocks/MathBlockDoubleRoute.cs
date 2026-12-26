@@ -2,7 +2,7 @@ namespace Supprocom.MathBlocks;
 
 /// <summary>Selects how CUDA computes <see cref="MathBlockPrecision.Double"/>.</summary>
 /// <remarks>It applies to CUDA only; CoreCLR always uses the hardware double. Both routes give the same bits as IEEE binary64.</remarks>
-public enum MathBlockDoubleRoute
+internal enum MathBlockDoubleRoute
 {
     /// <summary>The device's own fp64 arithmetic.</summary>
     Native = 0,

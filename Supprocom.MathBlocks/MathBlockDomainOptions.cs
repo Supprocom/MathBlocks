@@ -29,14 +29,14 @@ public sealed class MathBlockDomainOptions
     /// with an exception naming the operation and the precision; it never runs in another precision. Every value of one evaluation has this precision.
     /// The precision is part of the device source and its fingerprint when it is Double; for Single the source is the text of earlier versions.
     /// </remarks>
-    public MathBlockPrecision Precision { get; init; } = MathBlockPrecision.Single;
+    internal MathBlockPrecision Precision { get; init; } = MathBlockPrecision.Single;
 
     /// <summary>Gets how CUDA computes <see cref="MathBlockPrecision.Double"/>: <see cref="MathBlockDoubleRoute.Native"/> (the default) or <see cref="MathBlockDoubleRoute.Emulated"/>.</summary>
     /// <remarks>
     /// It applies to CUDA only. Native uses the device's fp64; Emulated computes the same bits from 32-bit integer operations, for hardware without usable fp64,
     /// and is slower. CoreCLR always uses the hardware double. The route is ignored, and not part of the source or its fingerprint, when the precision is Single.
     /// </remarks>
-    public MathBlockDoubleRoute DoubleRoute { get; init; } = MathBlockDoubleRoute.Native;
+    internal MathBlockDoubleRoute DoubleRoute { get; init; } = MathBlockDoubleRoute.Native;
 
     /// <summary>Gets the largest size of an explicit subset enumeration: the matrix rows of <c>matrix.principal-minors</c>, the values of <c>combinatorics.nonempty-subset-sums</c> and the matrix rows of <c>transport.minimum-assignment</c>. The range is 1 to 26: the scratch holds 2^n values addressed with int byte offsets.</summary>
     public int MaximumExplicitSubsetSize { get; init; } = 20;

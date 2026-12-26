@@ -1,7 +1,7 @@
 namespace Supprocom.MathBlocks;
 
 /// <summary>An immutable row-major matrix of finite IEEE binary64 values, the payload of a <see cref="MathBlockPrecision.Double"/> matrix value.</summary>
-public sealed class MathBlockDoubleMatrix
+internal sealed class MathBlockDoubleMatrix
 {
     private readonly double[] values;
 

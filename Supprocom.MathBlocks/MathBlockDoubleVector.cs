@@ -3,7 +3,7 @@ using System.Collections;
 namespace Supprocom.MathBlocks;
 
 /// <summary>An immutable vector of finite IEEE binary64 values, the payload of a <see cref="MathBlockPrecision.Double"/> vector value.</summary>
-public sealed class MathBlockDoubleVector : IReadOnlyList<double>
+internal sealed class MathBlockDoubleVector : IReadOnlyList<double>
 {
     private readonly double[] values;
 

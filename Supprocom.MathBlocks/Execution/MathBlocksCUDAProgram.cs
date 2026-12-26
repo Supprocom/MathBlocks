@@ -150,10 +150,10 @@ public sealed partial class MathBlocksCUDAProgram : IDisposable
     public MathBlockDomainOptions DomainOptions => domainOptions;
 
     /// <summary>Gets the precision the program was compiled for.</summary>
-    public MathBlockPrecision Precision => domainOptions.Precision;
+    internal MathBlockPrecision Precision => domainOptions.Precision;
 
     /// <summary>Gets the route of <see cref="MathBlockPrecision.Double"/> the program was compiled for, or null when <see cref="Precision"/> is Single.</summary>
-    public MathBlockDoubleRoute? DoubleRoute => domainOptions.Precision == MathBlockPrecision.Double ? domainOptions.DoubleRoute : null;
+    internal MathBlockDoubleRoute? DoubleRoute => domainOptions.Precision == MathBlockPrecision.Double ? domainOptions.DoubleRoute : null;
 
     /// <summary>Gets the launch geometry of each kernel launch, fixed when the program is compiled from its planned row counts.</summary>
     public IReadOnlyList<MathBlockCudaLaunch> Launches => launches;
