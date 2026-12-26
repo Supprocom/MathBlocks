@@ -413,9 +413,10 @@ public sealed class MathBlockFormulaInterchangeTests
                 format,
                 new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
                 "result"));
-        Assert.Equal(
-            "The formula expression exceeds the element limit.",
-            elementException.Message);
+        Assert.StartsWith(
+            "The formula expression exceeds the element limit. At line ",
+            elementException.Message,
+            StringComparison.Ordinal);
 
         var nestingException = Assert.Throws<FormatException>(() =>
             MathBlockFormulaInterchange.Import(
@@ -423,9 +424,10 @@ public sealed class MathBlockFormulaInterchangeTests
                 format,
                 new Dictionary<string, MathBlockType>(StringComparer.Ordinal),
                 "result"));
-        Assert.Equal(
-            "The formula expression exceeds the nesting limit.",
-            nestingException.Message);
+        Assert.StartsWith(
+            "The formula expression exceeds the nesting limit. At ",
+            nestingException.Message,
+            StringComparison.Ordinal);
     }
 
     /// <summary>Verifies official and extension symbols are visible in both vocabularies.</summary>

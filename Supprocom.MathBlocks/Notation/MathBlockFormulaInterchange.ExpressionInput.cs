@@ -92,11 +92,11 @@ public static partial class MathBlockFormulaInterchange
             InvalidDataException or
             ArithmeticException)
         {
-            throw new FormatException("The visible formula expression is invalid.", exception);
+            throw Located($"The visible formula expression is invalid: {exception.Message}", expression, exception);
         }
         catch (InsufficientExecutionStackException exception)
         {
-            throw new FormatException("The formula expression nests deeper than the stack allows.", exception);
+            throw Located("The formula expression nests deeper than the stack allows.", expression, exception);
         }
     }
 
@@ -187,20 +187,24 @@ public static partial class MathBlockFormulaInterchange
                     XmlNodeType.ProcessingInstruction or
                     XmlNodeType.DocumentType)
                 {
-                    throw new FormatException(
-                        "The formula document contains unsupported content.");
+                    throw Located("The formula document contains unsupported content.", reader);
                 }
                 if (reader.NodeType == XmlNodeType.Element)
                 {
                     if (root is not null)
-                        throw new FormatException("The formula source is not valid XML.");
-                    root = BufferCurrentElement(reader, options.MaximumExpressionElements);
+                        throw Located("The formula source is not valid XML: a second element follows the formula.", reader);
+                    // A formula without the <math> or <OMOBJ> element around it is often written without a namespace too.
+                    var implied = reader.NamespaceURI.Length != 0 ? string.Empty
+                        : format == MathBlockFormulaFormat.ContentMathMl && IsBareContentElement(reader.LocalName) ? MathMlNamespace
+                        : format == MathBlockFormulaFormat.OpenMath && IsBareOpenMathElement(reader.LocalName) ? OpenMathNamespace
+                        : string.Empty;
+                    root = BufferCurrentElement(reader, options.MaximumExpressionElements, implied);
                     continue;
                 }
                 if ((reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA) &&
                     !IsFormulaWhitespace(reader.Value))
                 {
-                    throw new FormatException("The formula source is not valid XML.");
+                    throw Located("The formula source is not valid XML: text stands outside the formula.", reader);
                 }
             }
             return root is null
@@ -209,7 +213,9 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (XmlException exception)
         {
-            throw new FormatException("The formula source is not valid XML.", exception);
+            throw exception.LineNumber > 0
+                ? Located($"The formula source is not valid XML. {exception.Message}", null, exception.LineNumber, exception.LinePosition, exception)
+                : new FormatException($"The formula source is not valid XML. {exception.Message}", exception);
         }
     }
 
@@ -221,16 +227,21 @@ public static partial class MathBlockFormulaInterchange
         var rootNamespace = format == MathBlockFormulaFormat.OpenMath
             ? OpenMathNamespace
             : MathMlNamespace;
+        if (string.Equals(root.NamespaceName, rootNamespace, StringComparison.Ordinal) &&
+            (format == MathBlockFormulaFormat.OpenMath ? IsBareOpenMathElement(root.LocalName) : IsBareContentElement(root.LocalName)))
+        {
+            return string.Equals(root.LocalName, "semantics", StringComparison.Ordinal) ? RequireMathMlSemanticBody(root) : root;
+        }
         if (!IsFormulaElement(root, rootName, rootNamespace))
         {
             var found = root.NamespaceName.Length == 0 ? $"<{root.LocalName}>" : $"<{root.LocalName}> in the namespace {root.NamespaceName}";
-            throw new FormatException(format == MathBlockFormulaFormat.OpenMath
+            throw Located(format == MathBlockFormulaFormat.OpenMath
                 ? $"The formula document root does not match its format: the formula has to be inside an <OMOBJ> element in the OpenMath namespace, <OMOBJ xmlns=\"{OpenMathNamespace}\" version=\"2.0\">...</OMOBJ>; the document starts with {found}."
-                : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.");
+                : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.", root);
         }
         RequireFormulaWhitespace(root);
         if (root.Children.Length != RootChildCount)
-            throw new FormatException("The formula visible expression is missing.");
+            throw Located("The formula visible expression is missing.", root);
 
         var child = root.Children[0];
 
@@ -245,7 +256,7 @@ public static partial class MathBlockFormulaInterchange
             if (child.Children.Length != AttributionChildCount ||
                 !IsFormulaElement(child.Children[0], "OMATP", OpenMathNamespace))
             {
-                throw new FormatException("The OpenMath formula attribution is invalid.");
+                throw Located("The OpenMath formula attribution is invalid.", child);
             }
             return child.Children[1];
         }
@@ -266,7 +277,7 @@ public static partial class MathBlockFormulaInterchange
         {
             var element = pending.Pop();
             if (!string.Equals(element.NamespaceName, expectedNamespace, StringComparison.Ordinal))
-                throw new FormatException("The formula expression mixes XML vocabularies.");
+                throw Located("The formula expression mixes XML vocabularies.", element);
             if (format == MathBlockFormulaFormat.ContentMathMl &&
                 IsFormulaElement(element, "semantics", MathMlNamespace))
             {
@@ -279,7 +290,7 @@ public static partial class MathBlockFormulaInterchange
                 if (element.Children.Length != AttributionChildCount ||
                     !IsFormulaElement(element.Children[0], "OMATP", OpenMathNamespace))
                 {
-                    throw new FormatException("An OpenMath attribution is invalid.");
+                    throw Located("An OpenMath attribution is invalid.", element);
                 }
                 pending.Push(element.Children[1]);
                 continue;
@@ -293,20 +304,20 @@ public static partial class MathBlockFormulaInterchange
     {
         RequireFormulaWhitespace(element);
         if (element.Children.Length == 0)
-            throw new FormatException("A Content MathML semantics element is empty.");
+            throw Located("A Content MathML semantics element is empty.", element);
         for (var index = 1; index < element.Children.Length; index++)
         {
             var annotation = element.Children[index];
             if (!string.Equals(annotation.NamespaceName, MathMlNamespace, StringComparison.Ordinal) ||
                 annotation.LocalName is not ("annotation" or "annotation-xml"))
             {
-                throw new FormatException("A Content MathML semantics element is invalid.");
+                throw Located("A Content MathML semantics element is invalid.", annotation);
             }
         }
         return element.Children[0];
     }
 
-    private static FormulaXmlElement BufferCurrentElement(XmlReader reader, int maximumElements)
+    private static FormulaXmlElement BufferCurrentElement(XmlReader reader, int maximumElements, string emptyNamespace)
     {
         using var subtree = reader.ReadSubtree();
         var frames = new Stack<FormulaXmlFrame>();
@@ -319,11 +330,12 @@ public static partial class MathBlockFormulaInterchange
                 case XmlNodeType.Element:
                     elementCount++;
                     if (elementCount > maximumElements)
-                        throw new FormatException("The formula expression exceeds the element limit.");
+                        throw Located("The formula expression exceeds the element limit.", subtree);
                     var frame = new FormulaXmlFrame(
                         subtree,
                         frames.Count == 0 ? null : frames.Peek().ContentDictionaryBase,
-                        frames.Count == 0 ? null : frames.Peek().ContentDictionaryGroup);
+                        frames.Count == 0 ? null : frames.Peek().ContentDictionaryGroup,
+                        emptyNamespace);
                     if (subtree.IsEmptyElement)
                     {
                         AddCompletedFormulaElement(frames, ref root, frame.Complete());
@@ -335,7 +347,7 @@ public static partial class MathBlockFormulaInterchange
                     break;
                 case XmlNodeType.EndElement:
                     if (frames.Count == 0)
-                        throw new FormatException("The formula source is not valid XML.");
+                        throw Located("The formula source is not valid XML.", subtree);
                     AddCompletedFormulaElement(frames, ref root, frames.Pop().Complete());
                     break;
                 case XmlNodeType.Text:
@@ -345,7 +357,7 @@ public static partial class MathBlockFormulaInterchange
                     if (frames.Count == 0)
                     {
                         if (!IsFormulaWhitespace(subtree.Value))
-                            throw new FormatException("The formula expression is invalid.");
+                            throw Located("The formula expression is invalid.", subtree);
                     }
                     else
                     {
@@ -356,12 +368,11 @@ public static partial class MathBlockFormulaInterchange
                 case XmlNodeType.ProcessingInstruction:
                 case XmlNodeType.DocumentType:
                 case XmlNodeType.EntityReference:
-                    throw new FormatException(
-                        "The formula document contains unsupported content.");
+                    throw Located("The formula document contains unsupported content.", subtree);
             }
         }
         if (frames.Count != 0 || root is null)
-            throw new FormatException("The formula source is not valid XML.");
+            throw Located("The formula source is not valid XML.", reader);
         return root;
     }
 
@@ -382,11 +393,46 @@ public static partial class MathBlockFormulaInterchange
             return;
         }
         if (root is not null)
-            throw new FormatException("The formula expression contains multiple roots.");
+            throw Located("The formula expression contains multiple roots.", element);
         root = element;
     }
 
+    // The innermost element that is refused gives its place; the elements around it pass the message on.
     private static int ParseExpression(
+        FormulaXmlElement element,
+        VisibleExpressionState state,
+        MathBlockFormulaFormat format,
+        int depth)
+    {
+        try
+        {
+            return ParseElement(element, state, format, depth);
+        }
+        catch (FormatException exception) when (!exception.Data.Contains(LocatedDataKey))
+        {
+            throw Located(exception.Message, element, exception);
+        }
+    }
+
+    // A refusal with its place. One that has a place is not given a second one by the elements around it.
+    private static FormatException Located(string message, string? element, int line, int column, Exception? cause = null)
+    {
+        var at = element is null ? "At" : $"At <{element}>,";
+        var located = new FormatException($"{message} {at} line {line}, column {column}.", cause);
+        located.Data[LocatedDataKey] = true;
+        return located;
+    }
+
+    private static FormatException Located(string message, FormulaXmlElement element, Exception? cause = null) =>
+        Located(message, element.LocalName, element.Line, element.Column, cause);
+
+    private static FormatException Located(string message, XmlReader reader)
+    {
+        var position = (IXmlLineInfo)reader;
+        return Located(message, null, position.LineNumber, position.LinePosition);
+    }
+
+    private static int ParseElement(
         FormulaXmlElement element,
         VisibleExpressionState state,
         MathBlockFormulaFormat format,
@@ -440,27 +486,45 @@ public static partial class MathBlockFormulaInterchange
         }
         if (IsFormulaNumber(element))
         {
-            var result = state.Builder.Constant(MathBlockValue.Scalar(ParseFormulaDouble(element)));
+            var result = state.Constant(MathBlockValue.Scalar(ParseFormulaDouble(element)));
             RegisterElementId(element, result, state);
             return result;
         }
         if (TryParseFormulaBoolean(element, out var boolean))
         {
-            var result = state.Builder.Constant(MathBlockValue.Boolean(boolean));
+            var result = state.Constant(MathBlockValue.Boolean(boolean));
             RegisterElementId(element, result, state);
             return result;
         }
         if (TryParseFormulaNumberConstant(element, out var numberConstant))
         {
-            var result = state.Builder.Constant(numberConstant);
+            var result = state.Constant(numberConstant);
             RegisterElementId(element, result, state);
             return result;
         }
         if (IsFormulaApplication(element))
             return ParseApplication(element, state, format, depth);
 
-        throw new FormatException("A formula expression element is not supported.");
+        if (IsFormulaElement(element, "piecewise", MathMlNamespace) || IsFormulaElement(element, "vector", MathMlNamespace) ||
+            IsFormulaElement(element, "matrix", MathMlNamespace))
+        {
+            var written = new MathBlockFormulaSymbol(
+                OfficialContentDictionaryBase,
+                string.Equals(element.LocalName, "piecewise", StringComparison.Ordinal) ? "piece1" : "linalg2",
+                element.LocalName);
+            RequireOwnDefinition(element, written);
+            RequireFormulaWhitespace(element);
+            if (TryParseArrayApplication(written, [.. element.Children], true, state, format, depth, out var built))
+            {
+                RegisterElementId(element, built, state);
+                return built;
+            }
+        }
+
+        throw new FormatException($"A formula expression element is not supported: <{element.LocalName}>. Accepted are <apply>, <ci>, <cn>, <piecewise>, <vector>, <matrix>, the constants, <semantics> and <share> (OpenMath: OMA, OMV, OMI, OMF, OMS, OMATTR, OMR).");
     }
+
+    private const string LocatedDataKey = "MathBlocks.Formula.Located";
 
     private static int ParseVariable(
         FormulaXmlElement element,
@@ -491,7 +555,7 @@ public static partial class MathBlockFormulaInterchange
         {
             name = XmlConvert.DecodeName(wireName);
             if (!state.Bindings.TryGetValue(name, out type))
-                throw new FormatException($"Formula input '{wireName}' has no type binding.");
+                throw new FormatException($"Formula input '{wireName}' has no type binding. Give its type in the input types, which name: {string.Join(", ", state.Bindings.Keys)}.");
         }
 
         if (!state.Variables.TryGetValue(name, out var result))
@@ -512,6 +576,12 @@ public static partial class MathBlockFormulaInterchange
         RequireFormulaWhitespace(element);
         if (element.Children.Length == 0)
             throw new FormatException("A formula application is empty.");
+        if (TryGetNamedOperation(element.Children[0], out var named))
+        {
+            var applied = ParseNamedApplication(element, named, state, format, depth);
+            RegisterElementId(element, applied, state);
+            return applied;
+        }
         var symbol = ParseFormulaSymbol(
             element.Children[0],
             element.Children.Length - 1,
@@ -519,7 +589,7 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaValueSymbol(symbol))
         {
             var value = ParseStructuredFormulaValue(element, symbol.Name);
-            var constant = state.Builder.Constant(value);
+            var constant = state.Constant(value);
             RegisterElementId(element, constant, state);
             return constant;
         }
@@ -531,7 +601,7 @@ public static partial class MathBlockFormulaInterchange
         if (!TryGetAnyProfileOperation(symbol, out var operation) || operation is null)
         {
             throw new FormatException(
-                $"Formula operation symbol '{symbol.Dictionary}:{symbol.Name}' is not supported.");
+                $"Formula operation symbol '{symbol.Dictionary}:{symbol.Name}' is not supported. Accepted are the standard's operators (such as plus, minus, times, divide, power, mean, scalarproduct, piecewise) and the catalog's operations by name, such as statistics.pearson-correlation.");
         }
         var argumentCount = element.Children.Length - 1;
         if (argumentCount > operation.Arity &&
@@ -555,7 +625,7 @@ public static partial class MathBlockFormulaInterchange
             return foldedResult;
         }
         if (argumentCount != operation.Arity)
-            throw new FormatException("A formula operation has the wrong arity.");
+            throw new FormatException($"The operator '{symbol.Dictionary}:{symbol.Name}' takes {operation.Arity} argument(s), not {argumentCount}.");
         var inputs = new int[argumentCount];
         for (var index = 0; index < inputs.Length; index++)
         {
@@ -589,6 +659,8 @@ public static partial class MathBlockFormulaInterchange
         var elementForm = !IsFormulaElement(head, "csymbol", MathMlNamespace) &&
             !IsFormulaElement(head, "OMS", OpenMathNamespace);
         var arguments = WithoutFirst(element.Children);
+        if (TryParseArrayApplication(symbol, arguments, elementForm, state, format, depth, out node))
+            return true;
         switch (symbol.Dictionary, symbol.Name)
         {
             case ("minmax1", "max"):
@@ -598,10 +670,10 @@ public static partial class MathBlockFormulaInterchange
                 node = ParseExtremum(symbol, arguments, elementForm, "scalar.minimum", state, format, depth);
                 return true;
             case ("arith1", "root"):
-                node = ParseRoot(arguments, elementForm, state, format, depth);
+                node = ParseRoot(symbol, arguments, elementForm, state, format, depth);
                 return true;
             case ("transc1", "log"):
-                node = ParseLogarithm(arguments, elementForm, state, format, depth);
+                node = ParseLogarithm(symbol, arguments, elementForm, state, format, depth);
                 return true;
             case ("integer1", "remainder"):
                 node = ParsePlainOperation(symbol, "scalar.modulo", BinaryArity, arguments, state, format, depth);
@@ -628,7 +700,7 @@ public static partial class MathBlockFormulaInterchange
         var inputs = new int[arity];
         for (var index = 0; index < arity; index++)
             inputs[index] = ParseExpression(arguments[index], state, format, depth + 1);
-        return state.Builder.Apply(operationIdentifier, 1, inputs);
+        return ApplyElement(state, symbol, operationIdentifier, 1, Guard(state, symbol, operationIdentifier, inputs));
     }
 
     private static int ParseExtremum(
@@ -667,15 +739,17 @@ public static partial class MathBlockFormulaInterchange
         if (members.Count == 0)
             throw new FormatException($"The operator '{symbol.Name}' of an empty set is not defined.");
         var result = ParseExpression(members[0], state, format, depth + 1);
-        if (state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
+        if (members.Count == 1 && state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
         {
             throw new FormatException(
-                $"The operator '{symbol.Name}' is imported for scalar values only; its argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
+                $"The operator '{symbol.Name}' is imported for two or more values, or one number; its single argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
         }
         for (var index = 1; index < members.Count; index++)
         {
-            var right = ParseExpression(members[index], state, format, depth + 1);
-            result = state.Builder.Apply(operationIdentifier, 1, result, right);
+            int[] inputs = [result, ParseExpression(members[index], state, format, depth + 1)];
+            result = TryApplyToArrays(state, symbol, operationIdentifier, inputs, out var array)
+                ? array
+                : ApplyElement(state, symbol, operationIdentifier, 1, Guard(state, symbol, operationIdentifier, inputs));
         }
         return result;
     }
@@ -730,6 +804,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     private static int ParseRoot(
+        MathBlockFormulaSymbol symbol,
         List<FormulaXmlElement> arguments,
         bool elementForm,
         VisibleExpressionState state,
@@ -763,7 +838,7 @@ public static partial class MathBlockFormulaInterchange
         if (degree is not null)
             RequireSquareRootDegree(degree);
         var input = ParseExpression(radicand, state, format, depth + 1);
-        return state.Builder.Apply("scalar.square-root", 1, input);
+        return ApplyFunction(state, symbol, "scalar.square-root", input);
     }
 
     private static void RequireSquareRootDegree(FormulaXmlElement degree)
@@ -782,6 +857,7 @@ public static partial class MathBlockFormulaInterchange
     }
 
     private static int ParseLogarithm(
+        MathBlockFormulaSymbol symbol,
         List<FormulaXmlElement> arguments,
         bool elementForm,
         VisibleExpressionState state,
@@ -833,7 +909,7 @@ public static partial class MathBlockFormulaInterchange
             }
         }
         var input = ParseExpression(value, state, format, depth + 1);
-        return state.Builder.Apply(operationIdentifier, 1, input);
+        return ApplyFunction(state, symbol, operationIdentifier, input);
     }
 
     private static bool IsEulerNumber(FormulaXmlElement element)
@@ -864,25 +940,20 @@ public static partial class MathBlockFormulaInterchange
         MathBlockOperation operation,
         params int[] inputs)
     {
-        try
-        {
-            return state.Builder.Apply(operation.Identifier, operation.Version, inputs);
-        }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-        {
-            var operands = new List<string>(inputs.Length);
-            foreach (var input in inputs)
-            {
-                var type = state.Builder.TypeOf(input).Kind;
-                var variable = VariableName(state, input);
-                operands.Add(variable is not null
-                    ? $"the variable '{variable}' of type {type}"
-                    : $"an expression of type {type}");
-            }
-            throw new FormatException(
-                $"The operator '{symbol.Dictionary}:{symbol.Name}' ({operation.Identifier}) cannot be applied to {string.Join(" and ", operands)}: {exception.Message} Declare the variables with the type that operator needs, or use an operation for that type.",
-                exception);
-        }
+        // A symbol of the catalog's own dictionaries names exactly that operation; a standard one follows the types of its operands.
+        if (!IsOfficialSymbol(symbol))
+            return ApplyElement(state, symbol, operation.Identifier, operation.Version, inputs);
+        return TryApplyToArrays(state, symbol, operation.Identifier, inputs, out var node)
+            ? node
+            : ApplyElement(state, symbol, operation.Identifier, operation.Version, Guard(state, symbol, operation.Identifier, inputs));
+    }
+
+    private static int ApplyFunction(VisibleExpressionState state, MathBlockFormulaSymbol symbol, string identifier, int input)
+    {
+        int[] inputs = [input];
+        return TryApplyToArrays(state, symbol, identifier, inputs, out var node)
+            ? node
+            : ApplyElement(state, symbol, identifier, 1, Guard(state, symbol, identifier, inputs));
     }
 
     private static bool IsAssociativeFormulaOperation(
@@ -903,8 +974,9 @@ public static partial class MathBlockFormulaInterchange
         if (IsFormulaElement(element, "OMS", OpenMathNamespace))
         {
             RequireNoFormulaChildrenOrText(element);
-            var dictionary = RequireFormulaAttribute(element, "cd");
             var name = RequireFormulaAttribute(element, "name");
+            var dictionary = GetFormulaAttribute(element, "cd") ?? throw new FormatException(
+                    $"'{name}' is not an operation of the catalog, and the symbol has no cd. Accepted are the catalog's operations by name, such as statistics.pearson-correlation, and symbols with their cd, such as arith1.");
             return new MathBlockFormulaSymbol(
                 FormulaDictionaryBase(element, dictionary),
                 dictionary,
@@ -928,7 +1000,8 @@ public static partial class MathBlockFormulaInterchange
                     urlDictionary,
                     urlName);
             }
-            var dictionary = RequireFormulaAttribute(element, "cd");
+            var dictionary = GetFormulaAttribute(element, "cd") ?? throw new FormatException(
+                    $"'{element.Text.Trim()}' is not an operation of the catalog, and the symbol has no cd. Accepted are the catalog's operations by name, such as statistics.pearson-correlation, and symbols with their cd, such as arith1.");
             var name = element.Text.Trim();
             if (name.Length == 0)
                 throw new FormatException("A Content MathML symbol name is empty.");
@@ -944,7 +1017,7 @@ public static partial class MathBlockFormulaInterchange
             RequireOwnDefinition(element, symbol);
             return symbol;
         }
-        throw new FormatException("A formula application head is not supported.");
+        throw new FormatException($"A formula application head is not supported: <{element.LocalName}>. It has to be an operator element or a csymbol (OpenMath: OMS).");
     }
 
     /// <summary>
@@ -1152,6 +1225,18 @@ public static partial class MathBlockFormulaInterchange
             "tanh" => ("transc1", "tanh"),
             "times" => ("arith1", "times"),
             "xor" => ("logic1", "xor"),
+            "real" => ("complex1", "real"),
+            "imaginary" => ("complex1", "imaginary"),
+            "mean" => ("s_data1", "mean"),
+            "median" => ("s_data1", "median"),
+            "sdev" => ("s_data1", "sdev"),
+            "variance" => ("s_data1", "variance"),
+            "moment" => ("s_data1", "moment"),
+            "determinant" => ("linalg1", "determinant"),
+            "transpose" => ("linalg1", "transpose"),
+            "scalarproduct" => ("linalg1", "scalarproduct"),
+            "outerproduct" => ("linalg1", "outerproduct"),
+            "selector" => ("linalg1", "selector"),
             _ => default
         };
         if (pair == default)
@@ -2258,7 +2343,7 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
     private static void RequireFormulaWhitespace(FormulaXmlElement element)
     {
         if (!IsFormulaWhitespace(element.Text))
-            throw new FormatException("A formula application contains text.");
+            throw Located("A formula application contains text.", element);
     }
 
     private static bool IsFormulaWhitespace(string value)
@@ -2284,6 +2369,29 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         public IReadOnlyDictionary<string, MathBlockType> Bindings { get; } = bindings;
         public Dictionary<string, int> Variables { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> Ids { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The node that says whether the branch of a piecewise being read is the chosen one.</summary>
+        public int? Active { get; set; }
+
+        private readonly Dictionary<int, MathBlockValue> constants = [];
+        private readonly Dictionary<int, (int Rows, int Columns)> shapes = [];
+
+        public int Constant(MathBlockValue value)
+        {
+            var node = Builder.Constant(value);
+            constants[node] = value;
+            return node;
+        }
+
+        public bool TryGetConstant(int node, out MathBlockValue value) => constants.TryGetValue(node, out value);
+
+        public int RowCount(int node) => shapes.TryGetValue(node, out var shape) ? shape.Rows : Builder.TypeOf(node).Rows;
+
+        public int ColumnCount(int node) => shapes.TryGetValue(node, out var shape) ? shape.Columns : Builder.TypeOf(node).Columns;
+
+        public void SetShape(int node, int rows, int columns) => shapes[node] = (rows, columns);
+
+        public void KeepShape(int from, int to) => SetShape(to, RowCount(from), ColumnCount(from));
     }
 
     private sealed class FormulaXmlFrame
@@ -2291,14 +2399,20 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         public FormulaXmlFrame(
             XmlReader reader,
             string? inheritedContentDictionaryBase,
-            string? inheritedContentDictionaryGroup)
+            string? inheritedContentDictionaryGroup,
+            string emptyNamespace)
         {
             LocalName = reader.LocalName;
-            NamespaceName = reader.NamespaceURI;
+            NamespaceName = reader.NamespaceURI.Length == 0 ? emptyNamespace : reader.NamespaceURI;
             ContentDictionaryBase =
                 reader.GetAttribute("cdbase") ?? inheritedContentDictionaryBase;
             ContentDictionaryGroup =
                 reader.GetAttribute("cdgroup") ?? inheritedContentDictionaryGroup;
+            if (reader is IXmlLineInfo position)
+            {
+                Line = position.LineNumber;
+                Column = position.LinePosition;
+            }
             var attributes = new FormulaXmlAttribute[reader.AttributeCount];
             var index = 0;
             if (reader.MoveToFirstAttribute())
@@ -2319,6 +2433,8 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
             Attributes = attributes;
         }
 
+        public int Line { get; }
+        public int Column { get; }
         public string LocalName { get; }
         public string NamespaceName { get; }
         public string? ContentDictionaryBase { get; }
@@ -2347,7 +2463,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
                 Attributes,
                 Children.ToArray(),
                 text,
-                parts);
+                parts)
+            {
+                Line = Line,
+                Column = Column
+            };
         }
     }
 
@@ -2359,7 +2479,11 @@ string.Equals(attribute.LocalName, name, StringComparison.Ordinal))
         FormulaXmlAttribute[] Attributes,
         FormulaXmlElement[] Children,
         string Text,
-        string[] TextParts);
+        string[] TextParts)
+    {
+        public int Line { get; init; }
+        public int Column { get; init; }
+    }
 
     private readonly record struct FormulaXmlAttribute(
         string LocalName,

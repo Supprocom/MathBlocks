@@ -137,7 +137,16 @@ public sealed class MathBlockInterchangeProfileTests
         Assert.Equal("application/vnd.supprocom.mathblocks.openmath-profile2+xml", formula.ExactAnnotationMediaType);
         Assert.Equal(MathBlockFormulaInterchange.ExactAnnotationMediaType, MathBlockFormulaInterchange.Profile.ExactAnnotationMediaType);
         Assert.Equal(standard.Count, formula.Operations.Count);
-        Assert.Equal([MathBlockFormulaInterchange.Profile, formula], MathBlockFormulaInterchange.Profiles);
+        Assert.Equal(
+            [MathBlockFormulaInterchange.Profile, formula, MathBlockFormulaInterchange.Profile3],
+            MathBlockFormulaInterchange.Profiles);
+        var third = FormulaProfileArtifacts.Mappings(3);
+        foreach (var artifact in FormulaProfileArtifacts.Create(3, third))
+            AssertLockedArtifact(MathBlockFormulaInterchange.Profile3.Artifacts, "formula", 3, artifact.Name, artifact.Content);
+        Assert.Equal(MathBlockFormulaInterchange.Profile3.Fingerprint, FormulaProfileArtifacts.Fingerprint(3, third));
+        Assert.Equal(
+            MathBlockFormulaInterchange.Profile3.Operations.Select(mapping => (mapping.Identity, mapping.Kind, mapping.Symbol)),
+            third.Select(mapping => (mapping.Operation.Identity, mapping.Kind, mapping.Symbol)));
         for (var index = 0; index < standard.Count; index++)
         {
             var mapping = formula.Operations[index];
@@ -401,7 +410,7 @@ public sealed class MathBlockInterchangeProfileTests
         var formulaAutomatic = Assert.Throws<InvalidOperationException>(
             () => MathBlockFormulaInterchange.Export(program, "result", MathBlockFormulaFormat.OpenMath));
         Assert.Equal(
-            "The formula contains operation 'test.profile2-identity@1', which is outside MathBlocks Formula Interchange Profile 2, the highest supported profile.",
+            "The formula contains operation 'test.profile2-identity@1', which is outside MathBlocks Formula Interchange Profile 3, the highest supported profile.",
             formulaAutomatic.Message);
         var formulaExplicit = Assert.Throws<InvalidOperationException>(
             () => MathBlockFormulaInterchange.Export(
