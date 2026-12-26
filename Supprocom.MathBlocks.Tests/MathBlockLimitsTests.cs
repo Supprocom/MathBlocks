@@ -127,18 +127,14 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // Spearman: a thread's share of its block's shared bit rows.
         Assert.Equal(2, byValue[14_861_342]);
         // The order statistics: a thread's share of its block's sorted group.
-        Assert.Equal(10, byValue[17_158_387]);
-        Assert.Equal(86, byValue[int.MaxValue]);
+        Assert.Equal(12, byValue[17_158_387]);
+        Assert.Equal(82, byValue[int.MaxValue]);
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-<<<<<<< HEAD
-        Assert.Equal(2_048, Width(widths, "window.statistics.theil-sen-slope@1"));
-        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@1"));
-=======
         Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@1"));
-        Assert.Equal(2_097_151, Width(widths, "window.statistics.pseudomedian@1"));
->>>>>>> work/0.7.6-sb-theilsen
+        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@1"));
+        Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
         Assert.Equal(int.MaxValue, Width(widths, "window-accurate.sum@1"));
@@ -169,7 +165,11 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
                 string.Equals(source, "vector.quantile", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.interquartile-range", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
+<<<<<<< HEAD
                 string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal);
+=======
+                string.Equals(source, "vector.rank", StringComparison.Ordinal);
+>>>>>>> work/0.7.6-sb-rank
             var expected = orderStatistic
                 ? 17_158_387L
                 : perRow == 0 ? int.MaxValue : limitValues / perRow;

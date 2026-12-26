@@ -7,10 +7,9 @@ namespace Supprocom.MathBlocks;
 // A row is invalid (fill, false) when slot t is absent, when more than maxMissing slots of the window are absent, or
 // when the source result is invalid. The single presence input is the mask of the row frame, shared by every series.
 // An index source (vector.arg-minimum, vector.arg-maximum) returns its index mapped back to the window offset of the
-// slot. All other sources give what they give on the present values as a shorter, contiguous series. No window is
-// gathered: on CoreCLR the four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) slide a
+// No window is gathered: on CoreCLR the four sources of the extreme kernel (vector.minimum, maximum, arg-minimum, arg-maximum) slide a
 // monotone deque over the present slots (MathBlockMaskedExtreme), and the device walks each window as the plain forms do;
-// median, quantile, interquartile range and median absolute deviation let the present values enter and leave the set of
+// median, quantile, interquartile range, median absolute deviation, pseudomedian and rank let the present values enter and leave the set of
 // ranks of the unmasked rows (MathBlockOrderRows); every other source has a kernel that takes the presence.
 internal sealed class MathBlockMaskedWindowForm
 {
@@ -47,6 +46,7 @@ internal sealed class MathBlockMaskedWindowForm
             "statistics.interquartile-range" => MathBlockOrderStatistic.InterquartileRange,
             "statistics.median-absolute-deviation" => MathBlockOrderStatistic.MedianAbsoluteDeviation,
             "statistics.pseudomedian" => MathBlockOrderStatistic.Pseudomedian,
+            "vector.rank" => MathBlockOrderStatistic.Rank,
             _ => -1
         };
         FormTypeResolver = ResolveFormType;

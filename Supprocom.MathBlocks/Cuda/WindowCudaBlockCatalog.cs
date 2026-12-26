@@ -53,6 +53,7 @@ internal static class WindowCudaBlockCatalog
     private const int GeometricMean = 44;
     private const int Median = 47;
     private const int Quantile = 48;
+    private const int Rank = 51;
     private const int AccurateSum = 53;
     private const int AccurateMean = 54;
     private const int AccuratePopulationVariance = 55;
@@ -230,7 +231,7 @@ internal static class WindowCudaBlockCatalog
     private static int UnmaskedSource(int source) => source >= FirstMaskedSource ? MaskedSources[source - FirstMaskedSource] : source;
 
     // The order-statistic sources sort a group of rows once per block and slide each thread's set of ranks over it.
-    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile;
+    private static bool IsOrderStatistic(int source) => source is InterquartileRange or MedianAbsoluteDeviation or Median or Pseudomedian or Quantile or Rank;
 
     internal static bool IsOrderStatisticSource(int source) => IsOrderStatistic(UnmaskedSource(source));
 
