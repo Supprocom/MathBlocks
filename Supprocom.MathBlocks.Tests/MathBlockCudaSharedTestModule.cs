@@ -87,7 +87,8 @@ internal static class MathBlockCudaSharedTestModule
                 group.SourceName,
                 MathBlockDomainOptions.Default,
                 fusedMultiplyAdd: false,
-                group.KeepGlobalKernels));
+                group.KeepGlobalKernels,
+                group.NoinlineElementwiseRow));
 
         var modules = new IntPtr[groups.Length];
         var loadedCount = 0;
@@ -146,8 +147,9 @@ internal static class MathBlockCudaSharedTestModule
             string source,
             string[] kernelNames,
             int? family = null,
-            IReadOnlySet<string>? keepGlobalKernels = null) =>
-            list.Add(new ModuleGroup(list.Count, id, sourceName, source, kernelNames, family, keepGlobalKernels));
+            IReadOnlySet<string>? keepGlobalKernels = null,
+            bool noinlineElementwiseRow = false) =>
+            list.Add(new ModuleGroup(list.Count, id, sourceName, source, kernelNames, family, keepGlobalKernels, noinlineElementwiseRow));
 
         void AddFamily(int family) =>
             Add(
@@ -162,7 +164,7 @@ internal static class MathBlockCudaSharedTestModule
         // Schedule the heaviest units first so NoBuffering starts Window and all fused shards immediately without a tail stall.
         AddFamily(FamiliesHeaviestFirst[0]);
         for (var shard = 0; shard < fusedShards.Length; shard++)
-            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames);
+            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames, noinlineElementwiseRow: true);
         for (var index = 1; index < FamiliesHeaviestFirst.Length; index++)
             AddFamily(FamiliesHeaviestFirst[index]);
 
@@ -356,7 +358,8 @@ internal static class MathBlockCudaSharedTestModule
         string Source,
         string[] KernelNames,
         int? Family,
-        IReadOnlySet<string>? KeepGlobalKernels);
+        IReadOnlySet<string>? KeepGlobalKernels,
+        bool NoinlineElementwiseRow);
 
     private sealed record LoadedState(
         IntPtr AbiModule,

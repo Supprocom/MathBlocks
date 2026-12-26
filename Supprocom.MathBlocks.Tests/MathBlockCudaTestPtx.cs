@@ -57,7 +57,8 @@ internal static class MathBlockCudaTestPtx
         string sourceName,
         MathBlockDomainOptions domainOptions,
         bool fusedMultiplyAdd = false,
-        IReadOnlySet<string>? keepGlobalKernels = null)
+        IReadOnlySet<string>? keepGlobalKernels = null,
+        bool noinlineElementwiseRow = false)
     {
         ArgumentNullException.ThrowIfNull(consumerSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
@@ -67,6 +68,14 @@ internal static class MathBlockCudaTestPtx
         var composedSource = DemoteRunnerEntryPoints(
             MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
             keepGlobalKernels);
+        if (noinlineElementwiseRow)
+        {
+            composedSource = composedSource.Replace(
+                "__device__ bool mathblocks_elementwise_row_value(",
+                "__device__ __noinline__ bool mathblocks_elementwise_row_value(",
+                StringComparison.Ordinal);
+        }
+
         var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
         string[] keyOptions =
         [
@@ -75,7 +84,8 @@ internal static class MathBlockCudaTestPtx
             $"extension={target.Extension}",
             fmadOption,
             "--prec-div=true",
-            "--prec-sqrt=true"
+            "--prec-sqrt=true",
+            noinlineElementwiseRow ? "noinline-ew=1" : "noinline-ew=0"
         ];
         var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
         var entry = Compiled.GetOrAdd(

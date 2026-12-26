@@ -456,6 +456,22 @@ internal static class MathBlockCollectionPrimitives
         for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
         {
             var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            var hasNaN = false;
+            for (var index = chunkStart; index < chunkEnd; index++)
+            {
+                if (float.IsNaN(values[index]))
+                {
+                    hasNaN = true;
+                    break;
+                }
+            }
+
+            if (hasNaN)
+            {
+                SortChunkWithNaN(values, scratch, chunkStart, chunkEnd);
+                continue;
+            }
+
             for (var index = chunkStart + 1; index < chunkEnd; index++)
             {
                 var current = values[index];
@@ -506,5 +522,36 @@ internal static class MathBlockCollectionPrimitives
 
         if (inScratch)
             scratch[..count].CopyTo(values);
+    }
+
+    // Preserve exact CompareDoubleAscending bottom-up merge order when a chunk holds NaN.
+    private static void SortChunkWithNaN(Span<float> values, Span<float> scratch, int chunkStart, int chunkEnd)
+    {
+        var chunkLength = chunkEnd - chunkStart;
+        var localWidth = 1;
+        while (localWidth < chunkLength)
+        {
+            var localStart = chunkStart;
+            while (localStart < chunkEnd)
+            {
+                var remaining = chunkEnd - localStart;
+                var middle = localWidth < remaining ? localStart + localWidth : chunkEnd;
+                var pair = localWidth + localWidth;
+                var end = pair < remaining ? localStart + pair : chunkEnd;
+                var left = localStart;
+                var right = middle;
+                var output = localStart;
+                while (left < middle && right < end)
+                    scratch[output++] = values[right] < values[left] ? values[right++] : values[left++];
+                while (left < middle)
+                    scratch[output++] = values[left++];
+                while (right < end)
+                    scratch[output++] = values[right++];
+                scratch.Slice(localStart, end - localStart).CopyTo(values.Slice(localStart, end - localStart));
+                localStart = end;
+            }
+
+            localWidth += localWidth;
+        }
     }
 }

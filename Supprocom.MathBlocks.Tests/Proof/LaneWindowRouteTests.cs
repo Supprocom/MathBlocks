@@ -870,8 +870,12 @@ public sealed class LaneWindowRouteTests
         var lanes = counts.Length;
         Say(string.Create(CultureInfo.InvariantCulture, $"cell {label}: lanes {lanes} scratch bytes {scratch}{ReductionNote(requestedLanes, lanes, fullScratch)}"));
         var columns = new MathBlockValue[lanes];
-        for (var lane = 0; lane < lanes; lane++)
-            columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell);
+        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.For(
+            0,
+            lanes,
+            parallelOptions,
+            lane => columns[lane] = Column(raw ? ProductRouteBlocks.Typical : className, counts[lane], lane, cell));
 
         // A perturbation that changes no row after the cut proves nothing: count the changed rows of every valid lane and cut.
         var changedRows = 0;
@@ -886,22 +890,27 @@ public sealed class LaneWindowRouteTests
                 var baseRows = new int[lanes];
                 var pertRows = new int[lanes];
                 var values = new float[lanes];
-                for (var lane = 0; lane < lanes; lane++)
-                {
-                    cuts[lane] = Math.Clamp((int)((counts[lane] - 1) * (CutFractions[cut] + (((lane % 5) - 2) * 0.01f))), 0, counts[lane] - 2);
-                    perturbed[lane] = Perturb(columns[lane], cuts[lane], (cell * 1009) + (cut * 31) + lane);
-                    values[lane] = BadValues[(lane + cut) % BadValues.Length];
-                    // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
-                    baseRows[lane] = raw && cut % 2 == 0 ? cuts[lane] / 2 : -1;
-                    pertRows[lane] = raw ? (cut % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
-                    if (columns[lane].IsValid)
+                var cutIndex = cut;
+                _ = Parallel.For(
+                    0,
+                    lanes,
+                    parallelOptions,
+                    lane =>
                     {
-                        var changedHere = ChangedAfter(columns[lane], perturbed[lane], cuts[lane]);
-                        changedRows += changedHere;
-                        if (changedHere == 0)
-                            unchangedLaneCuts++;
-                    }
-                }
+                        cuts[lane] = Math.Clamp((int)((counts[lane] - 1) * (CutFractions[cutIndex] + (((lane % 5) - 2) * 0.01f))), 0, counts[lane] - 2);
+                        perturbed[lane] = Perturb(columns[lane], cuts[lane], (cell * 1009) + (cutIndex * 31) + lane);
+                        values[lane] = BadValues[(lane + cutIndex) % BadValues.Length];
+                        // Raw: an even cut has the bad row in the prefix of both runs; an odd cut has it in the suffix of the perturbed run only.
+                        baseRows[lane] = raw && cutIndex % 2 == 0 ? cuts[lane] / 2 : -1;
+                        pertRows[lane] = raw ? (cutIndex % 2 == 0 ? cuts[lane] / 2 : cuts[lane] + 1 + ((counts[lane] - 2 - cuts[lane]) / 2)) : -1;
+                        if (columns[lane].IsValid)
+                        {
+                            var changedHere = ChangedAfter(columns[lane], perturbed[lane], cuts[lane]);
+                            _ = Interlocked.Add(ref changedRows, changedHere);
+                            if (changedHere == 0)
+                                _ = Interlocked.Increment(ref unchangedLaneCuts);
+                        }
+                    });
 
                 var baseline = raw ? ExecuteReused(runs, grid, columns, baseRows, values) : plain!;
                 var changed = ExecuteReused(runs, grid, perturbed, raw ? pertRows : null, raw ? values : null);

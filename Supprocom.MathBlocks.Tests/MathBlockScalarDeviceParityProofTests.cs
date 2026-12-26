@@ -38,10 +38,10 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var (firstChunk, endChunk) = slice.Chunks(2 * ChunksPerFunction);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{slice}: chunks {firstChunk}..{endChunk - 1} of {2 * ChunksPerFunction} (0..255 exponential, 256..511 natural logarithm), {ChunkRows} rows each"));
         var failures = new List<string>();
-        foreach (var (identity, name, cpu, offset) in new (string, string, Func<float, float>, int)[]
+        foreach (var (identity, name, isExponential, offset) in new (string, string, bool, int)[]
         {
-            (ExponentialIdentity, "exponential", MathBlockScalar.Exponential, 0),
-            (LogarithmIdentity, "natural logarithm", MathBlockScalar.NaturalLogarithm, ChunksPerFunction),
+            (ExponentialIdentity, "exponential", true, 0),
+            (LogarithmIdentity, "natural logarithm", false, ChunksPerFunction),
         })
         {
             var first = Math.Max(firstChunk, offset) - offset;
@@ -79,7 +79,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
                     Interlocked.Add(ref chunkSkipped, local);
                 });
                 skipped += chunkSkipped;
-                var (count, _, description) = RunAndCompare(compiled, inputs, cpu, calibration);
+                var (count, _, description) = RunAndCompare(compiled, inputs, isExponential, calibration);
                 rows += ChunkRows;
                 if (count != 0)
                 {
@@ -158,7 +158,6 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         {
             var exponential = string.Equals(name, "exponential", StringComparison.Ordinal);
             var identity = exponential ? ExponentialIdentity : LogarithmIdentity;
-            Func<float, float> cpu = exponential ? MathBlockScalar.Exponential : MathBlockScalar.NaturalLogarithm;
             var inputs = new float[TimedRows];
             var replaced = 0;
             for (var index = 0; index < TimedRows; index++)
@@ -174,7 +173,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             }
 
             using var compiled = Compile(identity, inputs);
-            var (count, _, description) = RunAndCompare(compiled, inputs, cpu, calibrations[identity]);
+            var (count, _, description) = RunAndCompare(compiled, inputs, exponential, calibrations[identity]);
             if (count != 0)
                 failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name} / {label}: {count} mismatches; first {description}"));
             for (var warm = 0; warm < 2; warm++)
@@ -783,7 +782,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     /// <summary>Uploads the inputs, runs the device and compares every row with the CPU routine; returns the count of differing rows and a description of the first.</summary>
-    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlocksCUDAProgram compiled, float[] inputs, Func<float, float> cpu, uint[] calibration)
+    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlocksCUDAProgram compiled, float[] inputs, bool isExponential, uint[] calibration)
     {
         var named = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
@@ -803,24 +802,62 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var deviceBits = new uint[Parts];
         Array.Fill(firsts, -1);
         var span = inputs.Length / Parts;
+        var cal0 = calibration[0];
+        var cal1 = calibration[1];
+        var cal2 = calibration[2];
         Parallel.For(0, Parts, part =>
         {
-            for (var index = part * span; index < (part + 1) * span; index++)
+            var start = part * span;
+            var end = start + span;
+            var localCount = 0L;
+            var localFirst = -1;
+            var localCpu = 0u;
+            var localDevice = 0u;
+            if (isExponential)
             {
-                var raw = cpu(inputs[index]);
-                var expected = MathBlockBits32.IsFinite(raw)
-                    ? MathBlockBits32.ToBits(raw)
-                    : calibration[MathBlockBits32.IsNaN(raw) ? 0 : (MathBlockBits32.IsNegative(raw) ? 2 : 1)];
-                var actual = MathBlockBits32.ToBits(device[index]);
-                if (expected == actual)
-                    continue;
-                if (counts[part]++ == 0)
+                for (var index = start; index < end; index++)
                 {
-                    firsts[part] = index;
-                    cpuBits[part] = expected;
-                    deviceBits[part] = actual;
+                    var raw = MathBlockScalar.Exponential(inputs[index]);
+                    var expected = MathBlockBits32.IsFinite(raw)
+                        ? MathBlockBits32.ToBits(raw)
+                        : (MathBlockBits32.IsNaN(raw) ? cal0 : (MathBlockBits32.IsNegative(raw) ? cal2 : cal1));
+                    var actual = MathBlockBits32.ToBits(device[index]);
+                    if (expected != actual)
+                    {
+                        if (localCount++ == 0)
+                        {
+                            localFirst = index;
+                            localCpu = expected;
+                            localDevice = actual;
+                        }
+                    }
                 }
             }
+            else
+            {
+                for (var index = start; index < end; index++)
+                {
+                    var raw = MathBlockScalar.NaturalLogarithm(inputs[index]);
+                    var expected = MathBlockBits32.IsFinite(raw)
+                        ? MathBlockBits32.ToBits(raw)
+                        : (MathBlockBits32.IsNaN(raw) ? cal0 : (MathBlockBits32.IsNegative(raw) ? cal2 : cal1));
+                    var actual = MathBlockBits32.ToBits(device[index]);
+                    if (expected != actual)
+                    {
+                        if (localCount++ == 0)
+                        {
+                            localFirst = index;
+                            localCpu = expected;
+                            localDevice = actual;
+                        }
+                    }
+                }
+            }
+
+            counts[part] = localCount;
+            firsts[part] = localFirst;
+            cpuBits[part] = localCpu;
+            deviceBits[part] = localDevice;
         });
         var total = counts.Sum();
         if (total == 0)

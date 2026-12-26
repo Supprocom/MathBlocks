@@ -21,48 +21,54 @@ public sealed class SymmetricEigenvalueSelectionTests
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var failures = new List<string>();
         var state = 12345u;
+        var worker = new MathBlocksCUDAWorker();
         foreach (var identity in new[] { "matrix.largest-symmetric-eigenvalue", "matrix.smallest-symmetric-eigenvalue", "matrix.symmetric-eigenvalues" })
         {
             for (var size = 2; size <= 8; size++)
             {
-                for (var variant = 0; variant < 12; variant++)
+                var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+                var node = builder.Input("m", MathBlockType.Matrix(default, size, size));
+                _ = builder.Output("result", builder.Apply(identifier: identity, 1, node));
+                var program = builder.Build();
+                MathBlocksCUDAProgram? compiled = null;
+                try
                 {
-                    var entries = new float[size * size];
-                    for (var row = 0; row < size; row++)
+                    for (var variant = 0; variant < 12; variant++)
                     {
-                        for (var column = row; column < size; column++)
+                        var entries = new float[size * size];
+                        for (var row = 0; row < size; row++)
                         {
-                            state = unchecked((state * 1664525u) + 1013904223u);
-                            var magnitude = variant < 4 ? float.MaxValue : Magnitudes[(int)(state >> 16) % Magnitudes.Length];
-                            var value = ((state >> 8) & 1) == 0 ? magnitude : -magnitude;
-                            entries[(row * size) + column] = value;
-                            entries[(column * size) + row] = value;
+                            for (var column = row; column < size; column++)
+                            {
+                                state = unchecked((state * 1664525u) + 1013904223u);
+                                var magnitude = variant < 4 ? float.MaxValue : Magnitudes[(int)(state >> 16) % Magnitudes.Length];
+                                var value = ((state >> 8) & 1) == 0 ? magnitude : -magnitude;
+                                entries[(row * size) + column] = value;
+                                entries[(column * size) + row] = value;
+                            }
                         }
-                    }
 
-                    Check(identity, MathBlockValue.Matrix(new MathBlockMatrix(size, size, entries)), failures);
+                        var matrix = MathBlockValue.Matrix(new MathBlockMatrix(size, size, entries));
+                        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["m"] = matrix };
+                        var expected = program.Evaluate(inputs)["result"];
+                        if (compiled is null)
+                            compiled = worker.Compile(program, inputs);
+                        compiled.UploadInputs(inputs);
+                        compiled.ExecuteResident();
+                        var actual = compiled.ReadOutputs()["result"];
+                        var label = string.Create(CultureInfo.InvariantCulture, $"{identity} {size}x{size} first entries {string.Join(',', matrix.AsMatrix().ToArray().Take(4).Select(item => item.ToString("R", CultureInfo.InvariantCulture)))}");
+                        if (expected.IsValid != actual.IsValid || (expected.IsValid && !Bits(expected).SequenceEqual(Bits(actual))))
+                            failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");
+                    }
+                }
+                finally
+                {
+                    compiled?.Dispose();
                 }
             }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(10)) + $"{Environment.NewLine}{failures.Count} cases differ");
-    }
-
-    private static void Check(string identifier, MathBlockValue matrix, List<string> failures)
-    {
-        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["m"] = matrix };
-        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-        var node = builder.Input("m", matrix.Type);
-        _ = builder.Output("result", builder.Apply(identifier, 1, node));
-        var program = builder.Build();
-        var expected = program.Evaluate(inputs)["result"];
-        using var compiled = new MathBlocksCUDAWorker().Compile(program, inputs);
-        compiled.UploadInputs(inputs);
-        compiled.ExecuteResident();
-        var actual = compiled.ReadOutputs()["result"];
-        var label = string.Create(CultureInfo.InvariantCulture, $"{identifier} {matrix.AsMatrix().Rows}x{matrix.AsMatrix().Columns} first entries {string.Join(',', matrix.AsMatrix().ToArray().Take(4).Select(item => item.ToString("R", CultureInfo.InvariantCulture)))}");
-        if (expected.IsValid != actual.IsValid || (expected.IsValid && !Bits(expected).SequenceEqual(Bits(actual))))
-            failures.Add($"{label}: CoreCLR {Describe(expected)}; CUDA {Describe(actual)}");
     }
 
     private static IEnumerable<int> Bits(MathBlockValue value) => value.Type.Kind == MathBlockValueKind.Scalar

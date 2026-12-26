@@ -158,7 +158,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
         Parallel.ForEach(
             Partitioner.Create(shards, EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) },
-            shard => binaries[shard.Index] = MathBlockCudaTestPtx.Compile(shard.Source, shard.Name, MathBlockDomainOptions.Default, fusedMultiplyAdd: true));
+            shard => binaries[shard.Index] = MathBlockCudaTestPtx.Compile(shard.Source, shard.Name, MathBlockDomainOptions.Default, fusedMultiplyAdd: true, noinlineElementwiseRow: true));
 
         var loaded = new List<IntPtr>(shardCount);
         try
