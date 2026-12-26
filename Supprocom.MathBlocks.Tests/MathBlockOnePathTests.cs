@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -47,14 +48,22 @@ public sealed class MathBlockOnePathTests
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var differences = new List<string>();
+        var output = new float[4096];
         foreach (var (name, inputs) in Cases(contract))
         {
-            var (value, rows) = ByValue(contract, inputs);
-            var span = BySpan(contract, inputs, rows);
-            // The span call reports no reason, so the texts are compared with the recorded file and not here.
-            var expected = value.StartsWith("invalid ", StringComparison.Ordinal) ? "invalid" : value;
-            if (!string.Equals(expected, span, StringComparison.Ordinal))
-                differences.Add($"{name} [{Describe(inputs)}]: value {value}; span {span}");
+            var value = EvaluateByValue(contract, inputs);
+            var requiredLength = Math.Max(value.Values?.Length ?? 0, 4096);
+            if (output.Length < requiredLength)
+                output = new float[requiredLength];
+            else
+                Array.Clear(output);
+            var span = EvaluateBySpan(contract, inputs, output);
+            if (!OutcomesMatch(value, span, output))
+            {
+                var valueText = value.IsValid ? Bits(value.Values) : value.Text;
+                var spanText = span.IsValid ? Bits(output.AsSpan(0, span.Rows)) : span.Text;
+                differences.Add($"{name} [{Describe(inputs)}]: value {valueText}; span {spanText}");
+            }
         }
 
         Assert.True(differences.Count == 0, identity + Environment.NewLine + string.Join(Environment.NewLine, differences));
@@ -71,7 +80,7 @@ public sealed class MathBlockOnePathTests
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         var actual = new StringBuilder();
         foreach (var (name, inputs) in Cases(contract))
-            actual.Append(name).Append(": ").Append(ByValue(contract, inputs).Text).Append('\n');
+            actual.Append(name).Append(": ").Append(ByValue(contract, inputs)).Append('\n');
 
         var path = Path.Combine(folder, identity + ".txt");
         if (!File.Exists(path))
@@ -83,40 +92,64 @@ public sealed class MathBlockOnePathTests
         Assert.Equal(File.ReadAllText(path), actual.ToString());
     }
 
-    private static (string Text, int Rows) ByValue(MathBlockCudaOperationContract contract, MathBlockValue[] inputs)
+    private static string ByValue(MathBlockCudaOperationContract contract, MathBlockValue[] inputs)
+    {
+        var outcome = EvaluateByValue(contract, inputs);
+        return outcome.IsValid ? Bits(outcome.Values) : outcome.Text!;
+    }
+
+    private static (bool IsValid, bool Threw, string? Text, float[]? Values) EvaluateByValue(MathBlockCudaOperationContract contract, MathBlockValue[] inputs)
     {
         try
         {
             var result = contract.EvaluateCoreCLR(inputs);
             if (!result.IsValid)
-                return ("invalid " + result.InvalidReason, 0);
+                return (false, false, "invalid " + result.InvalidReason, null);
             var values = result.Type.Kind == MathBlockValueKind.BooleanVector
                 ? result.AsBooleanVector().Select(static flag => flag ? 1f : 0f).ToArray()
                 : result.AsVector().ToArray();
-            return (Bits(values), values.Length);
+            return (true, false, null, values);
         }
 #pragma warning disable CA1031 // Both calls must produce the same exception type and message.
         catch (Exception exception)
         {
-            return ($"throws {exception.GetType().Name}: {exception.Message}", 0);
+            return (false, true, $"throws {exception.GetType().Name}: {exception.Message}", null);
         }
 #pragma warning restore CA1031
     }
 
-    private static string BySpan(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, int rows)
+    private static (bool IsValid, bool Threw, string? Text, int Rows) EvaluateBySpan(MathBlockCudaOperationContract contract, MathBlockValue[] inputs, float[] output)
     {
-        var output = new float[Math.Max(rows, 4096)];
         try
         {
             var result = contract.EvaluateCoreCLR(inputs, output, MathBlockDomainOptions.Default);
-            return result.IsValid ? Bits(output.AsSpan(0, result.Rows)) : "invalid";
+            return result.IsValid ? (true, false, null, result.Rows) : (false, false, "invalid", 0);
         }
 #pragma warning disable CA1031 // Both calls must produce the same exception type and message.
         catch (Exception exception)
         {
-            return $"throws {exception.GetType().Name}: {exception.Message}";
+            return (false, true, $"throws {exception.GetType().Name}: {exception.Message}", 0);
         }
 #pragma warning restore CA1031
+    }
+
+    private static bool OutcomesMatch(
+        (bool IsValid, bool Threw, string? Text, float[]? Values) value,
+        (bool IsValid, bool Threw, string? Text, int Rows) span,
+        float[] output)
+    {
+        if (value.IsValid && span.IsValid)
+        {
+            return MemoryMarshal.Cast<float, int>(value.Values.AsSpan())
+                .SequenceEqual(MemoryMarshal.Cast<float, int>(output.AsSpan(0, span.Rows)));
+        }
+
+        if (value.IsValid || span.IsValid)
+            return false;
+        // The span call reports no reason, so both invalid outcomes match without comparing text.
+        if (!value.Threw && !span.Threw)
+            return true;
+        return string.Equals(value.Text, span.Text, StringComparison.Ordinal);
     }
 
     private static string Bits(ReadOnlySpan<float> values)

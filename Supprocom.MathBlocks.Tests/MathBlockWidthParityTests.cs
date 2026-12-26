@@ -34,15 +34,53 @@ public sealed class MathBlockWidthParityTests
         var series = Series();
         var available = Enumerable.Range(0, Rows).Select(row => row % 1_777 != 900).ToArray();
         var maximum = identifier.Contains("maximum", StringComparison.Ordinal);
-        var expected = new float[Rows];
+        var unavailablePrefix = new int[Rows + 1];
         for (var row = 0; row < Rows; row++)
+            unavailablePrefix[row + 1] = unavailablePrefix[row] + (available[row] ? 0 : 1);
+
+        var expected = new float[Rows];
+        Array.Fill(expected, Fill);
+        if (maximum)
         {
-            expected[row] = Fill;
-            if (row + start < 0 || row + end >= Rows)
-                continue;
-            var window = Enumerable.Range(row + start, end - start + 1).ToArray();
-            if (window.All(index => available[index]))
-                expected[row] = window.Aggregate(0f, (total, index) => maximum ? Math.Max(total, series[index]) : total + series[index]);
+            var deque = new int[Rows];
+            var head = 0;
+            var tail = 0;
+            var pushedEnd = -1;
+            for (var row = 0; row < Rows; row++)
+            {
+                var windowStart = row + start;
+                var windowEnd = row + end;
+                if (windowStart < 0 || windowEnd >= Rows)
+                    continue;
+                while (pushedEnd < windowEnd)
+                {
+                    pushedEnd++;
+                    var candidate = series[pushedEnd];
+                    while (tail > head && series[deque[tail - 1]] <= candidate)
+                        tail--;
+                    deque[tail++] = pushedEnd;
+                }
+
+                while (head < tail && deque[head] < windowStart)
+                    head++;
+                if (unavailablePrefix[windowEnd + 1] == unavailablePrefix[windowStart])
+                    expected[row] = series[deque[head]];
+            }
+        }
+        else
+        {
+            var prefixSum = new float[Rows + 1];
+            for (var row = 0; row < Rows; row++)
+                prefixSum[row + 1] = prefixSum[row] + series[row];
+            for (var row = 0; row < Rows; row++)
+            {
+                var windowStart = row + start;
+                var windowEnd = row + end;
+                if (windowStart < 0 || windowEnd >= Rows)
+                    continue;
+                if (unavailablePrefix[windowEnd + 1] == unavailablePrefix[windowStart])
+                    expected[row] = prefixSum[windowEnd + 1] - prefixSum[windowStart];
+            }
         }
 
         var result = MathBlockCatalog.Standard.Get(identifier).Evaluate(
@@ -66,7 +104,34 @@ public sealed class MathBlockWidthParityTests
         series[4_000] = -0f;
         series[4_500] = 0f;
         var sorted = series.Order().ToArray();
-        var ranks = series.Select(value => (sorted.Count(other => other < value) + 1f + sorted.Count(other => other <= value)) / 2f);
+        var ranks = new float[series.Length];
+        for (var index = 0; index < series.Length; index++)
+        {
+            var value = series[index];
+            var lo = 0;
+            var hi = sorted.Length;
+            while (lo < hi)
+            {
+                var mid = lo + ((hi - lo) / 2);
+                if (sorted[mid] < value)
+                    lo = mid + 1;
+                else
+                    hi = mid;
+            }
+
+            var less = lo;
+            hi = sorted.Length;
+            while (lo < hi)
+            {
+                var mid = lo + ((hi - lo) / 2);
+                if (sorted[mid] <= value)
+                    lo = mid + 1;
+                else
+                    hi = mid;
+            }
+
+            ranks[index] = (less + 1f + lo) / 2f;
+        }
 
         var sort = MathBlockCatalog.Standard.Get("vector.sort").Evaluate(MathBlockValue.Vector(series));
         var rank = MathBlockCatalog.Standard.Get("vector.rank").Evaluate(MathBlockValue.Vector(series));
