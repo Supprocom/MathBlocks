@@ -88,7 +88,7 @@ XML elements and 256 expression levels.
 - `mathblocks_formula_operations2.ocd` defines exact extension operations.
 - `mathblocks_formula_values2.ocd` defines structured constants.
 - `mathblocks_formula_profile2.cdg` binds the profile and public dictionaries.
-- `mathblocks_formula_mappings2.xml` maps all 573 operations.
+- `mathblocks_formula_mappings2.xml` maps all 675 operations.
 - `mathblocks_formula_mappings2.rnc` defines the mapping-manifest grammar.
 - `mathblocks_formula_openmath2.rnc` restricts the OpenMath vocabulary.
 - `mathblocks_formula_mathml2.rnc` restricts the Content MathML vocabulary.

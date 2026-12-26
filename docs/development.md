@@ -1,7 +1,7 @@
 # MathBlocks Development Guide
 
 This guide covers prerequisites, the CUDA requirement, source builds, tests,
-package boundaries, and repository hygiene for MathBlocks 0.6.0.
+package boundaries, and repository hygiene.
 
 ## Source-only repository
 
@@ -78,8 +78,7 @@ OpenMath artifacts live under `openmath/v1/`, and formula-interchange
 artifacts live under `formula/v1/`.
 
 Profile artifacts have exact byte identities. Do not change their line endings
-or content without regenerating their embedded authority and rerunning schema,
-cross-platform checkout, and package gates.
+or content without regenerating their embedded authority and running the tests.
 
 ## Licensing
 

@@ -2,7 +2,7 @@
 
 This guide describes the public device module, consumer-owned kernel
 composition, managed resident programs, fingerprints, parity rules, and
-performance contracts in MathBlocks 0.7.5.
+performance contracts.
 
 ## Device module
 
@@ -10,7 +10,7 @@ performance contracts in MathBlocks 0.7.5.
 dispatch table, source fingerprint, and ABI fingerprint.
 
 `MathBlockCudaDeviceModule.Operations` contains one immutable public contract
-for each of the 537 standard operations. Each entry exposes its operation
+for each of the 675 standard operations. Each entry exposes its operation
 identity, family, opcode, arity, rules, execution behavior, regression cases,
 and fingerprint.
 
@@ -25,7 +25,6 @@ before you launch with others, and allocate at least the planned `ScratchBytes`.
 `MathBlockCudaSlotDescriptor` defines the 48-byte host and device slot. The `valid` flag is at offset 4, and offset 28 is
 reserved: a host writes 0 there and the dispatcher writes 0 there in every output. A kernel and a host from different
 MathBlocks versions therefore refuse each other: every result is invalid, and `ReadValue` says so in the reason text.
-In Double precision the scalar value fills offsets 0 to 7, and the `valid` flag stays at offset 28.
 `MathBlockCudaValueCodec` writes and reads every supported value kind without
 using internal types. Mark a slot as valid only if its data holds finite numbers: not every kernel checks the elements it reads.
 
