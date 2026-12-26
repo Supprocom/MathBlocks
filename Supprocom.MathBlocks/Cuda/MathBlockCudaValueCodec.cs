@@ -85,7 +85,10 @@ public static class MathBlockCudaValueCodec
 
     /// <summary>Computes the device payload size for a value kind and capacity in a precision.</summary>
     /// <exception cref="NotSupportedException">The kind has no payload in the precision: complex values, point sets, graphs and run sets exist in Single only.</exception>
-    public static unsafe int GetPayloadByteCount(MathBlockValueKind kind, int capacity, MathBlockPrecision precision)
+    public static int GetPayloadByteCount(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
+        checked((int)GetPayloadByteCountLong(kind, capacity, precision));
+
+    internal static unsafe long GetPayloadByteCountLong(MathBlockValueKind kind, int capacity, MathBlockPrecision precision)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
         var layout = MathBlockElementLayout.For(precision);
@@ -98,17 +101,17 @@ public static class MathBlockCudaValueCodec
 
         return kind switch
         {
-            MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0,
+            MathBlockValueKind.Scalar or MathBlockValueKind.Boolean => 0L,
             MathBlockValueKind.Vector or MathBlockValueKind.Matrix =>
-                checked(capacity * layout.ElementBytes),
-            MathBlockValueKind.BooleanVector => checked(capacity * layout.ValidityBytes),
+                checked((long)capacity * layout.ElementBytes),
+            MathBlockValueKind.BooleanVector => checked((long)capacity * layout.ValidityBytes),
             MathBlockValueKind.Complex or MathBlockValueKind.ComplexVector or
                 MathBlockValueKind.ComplexMatrix or MathBlockValueKind.PointSet =>
-                checked(capacity * layout.PairBytes),
+                checked((long)capacity * layout.PairBytes),
             MathBlockValueKind.Graph =>
-                checked(capacity * sizeof(MathBlockCudaGraphEdgeDescriptor)),
+                checked((long)capacity * sizeof(MathBlockCudaGraphEdgeDescriptor)),
             MathBlockValueKind.RunSet =>
-                checked(capacity * sizeof(MathBlockCudaRunDescriptor)),
+                checked((long)capacity * sizeof(MathBlockCudaRunDescriptor)),
             _ => throw new NotSupportedException($"The CUDA value ABI does not support '{kind}'.")
         };
     }

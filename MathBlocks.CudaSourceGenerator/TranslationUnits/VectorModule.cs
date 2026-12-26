@@ -127,6 +127,86 @@ internal static unsafe class VectorModule
         return BitConverter.Int32BitsToSingle((Bias + power) << ExponentShift);
     }
 
+    // MathBlockSquareScale.EvenOf.
+    [CudaDevice]
+    private static float mathblocks_even_scale(float largest, int high_exponent)
+    {
+        float scale = mathblocks_square_scale(largest, high_exponent);
+        return ((BitConverter.SingleToInt32Bits(scale) >> 23) & 1) == 0 ? scale * 0.5f : scale;
+    }
+
+    // MathBlockSquareScale.ScaleByPowerOfTwo.
+    [CudaDevice]
+    private static float mathblocks_scale_power(float value, int power)
+    {
+        if (power == 0 || value == 0.0f || !float.IsFinite(value))
+            return value;
+        int step = power > 0 ? 100 : -100;
+        float step_scale = BitConverter.Int32BitsToSingle((127 + step) << 23);
+        int remaining = power;
+        while (remaining > 100 || remaining < -100)
+        {
+            value *= step_scale;
+            if (value == 0.0f || !float.IsFinite(value))
+                return value;
+            remaining -= step;
+        }
+        return value * BitConverter.Int32BitsToSingle((127 + remaining) << 23);
+    }
+
+    // Unbiased binary exponent of a finite single (subnormals included).
+    [CudaDevice]
+    private static int mathblocks_binary_exponent(float value)
+    {
+        uint bits = (uint)BitConverter.SingleToInt32Bits(value) & 0x7fffffffu;
+        int field = (int)(bits >> 23);
+        if (field == 0xff)
+            return 2147483647;
+        if (field != 0)
+            return field - 127;
+        if (bits == 0u)
+            return -2147483647 - 1;
+        int shift = 0;
+        while ((bits & 0x00800000u) == 0u)
+        {
+            bits <<= 1;
+            shift++;
+        }
+        return 1 - 127 - shift;
+    }
+
+    // MathBlockSquareScale.PairProductShift.
+    [CudaDevice]
+    private static int mathblocks_pair_product_shift(int max_product_exponent)
+    {
+        return max_product_exponent >= 93 ? 93 - max_product_exponent
+            : max_product_exponent < -14 ? -max_product_exponent
+            : 0;
+    }
+
+    // MathBlockSquareScale.ScalePairProduct: 2^shift goes onto the larger operand first, then any remainder onto the smaller operand.
+    [CudaDevice]
+    private static float mathblocks_scale_pair_product(float first, float second, int shift)
+    {
+        if (shift == 0 || first == 0.0f || second == 0.0f)
+            return first * second;
+        if (MathF.Abs(first) < MathF.Abs(second))
+        {
+            float swap = first;
+            first = second;
+            second = swap;
+        }
+        if (shift > 0)
+        {
+            int headroom = 126 - mathblocks_binary_exponent(first);
+            int first_shift = shift < headroom ? shift : headroom;
+            first_shift = first_shift < 0 ? 0 : first_shift;
+            return mathblocks_scale_power(first, first_shift) * mathblocks_scale_power(second, shift - first_shift);
+        }
+        int down_first = shift > -126 ? shift : -126;
+        return mathblocks_scale_power(first, down_first) * mathblocks_scale_power(second, shift - down_first);
+    }
+
     // The scale for the largest magnitude of all values.
     [CudaDevice]
     private static float mathblocks_square_values_scale([CudaReadOnly] float* values, int count, int high_exponent)

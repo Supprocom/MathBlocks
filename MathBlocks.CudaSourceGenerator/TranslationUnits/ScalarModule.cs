@@ -258,13 +258,7 @@ internal static unsafe class ScalarModule
     }
 
     [CudaDevice]
-    private static float mathblocks_log_one_plus(float value)
-    {
-        float sum = 1.0f + value;
-        return sum == 1.0f
-            ? value
-            : mathblocks_natural_logarithm(sum) - ((sum - 1.0f) - value) / sum;
-    }
+    private static float mathblocks_log_one_plus(float value) => Supprocom.MathBlocks.MathBlockSingleElementary.LogOnePlus(value);
 
     [CudaDevice]
     private static float mathblocks_binary_logarithm(float value)
@@ -278,38 +272,7 @@ internal static unsafe class ScalarModule
     }
 
     [CudaDevice]
-    private static float mathblocks_integer_power(float value, long exponent)
-    {
-        if (exponent == 0)
-            return 1.0f;
-        bool negative = exponent < 0;
-        ulong remaining = negative
-            ? (ulong)(-(exponent + 1)) + 1UL
-            : (ulong)exponent;
-        float power_base = value;
-        float result = 1.0f;
-        while (remaining != 0UL)
-        {
-            if ((remaining & 1UL) != 0UL)
-                result *= power_base;
-            remaining >>= 1;
-            if (remaining != 0UL)
-                power_base *= power_base;
-        }
-        return negative ? 1.0f / result : result;
-    }
-
-    [CudaDevice]
-    private static float mathblocks_power(float value, float exponent)
-    {
-        if (exponent == MathF.Truncate(exponent) && MathF.Abs(exponent) <= 9223372036854775807.0f)
-            return mathblocks_integer_power(value, (long)exponent);
-        if (value < 0.0f)
-            return mathblocks_quiet_nan();
-        if (value == 0.0f)
-            return exponent > 0.0f ? 0.0f : mathblocks_positive_infinity();
-        return mathblocks_exponential(exponent * mathblocks_natural_logarithm(value));
-    }
+    private static float mathblocks_power(float value, float exponent) => Supprocom.MathBlocks.MathBlockSingleElementary.Power(value, exponent);
 
     // The cube root with the default three Newton steps, which the complex cube root of the probability family uses.
     [CudaDevice]
@@ -327,122 +290,11 @@ internal static unsafe class ScalarModule
         return MathF.CopySign(estimate, value);
     }
 
-    // The largest magnitude for which sine, cosine and tangent have a value (2^24); the same bound as MathBlockPrimitives.TrigonometricArgumentLimit.
     [CudaDevice]
-    private static float mathblocks_trigonometric_argument_limit()
-    {
-        return 16777216.0f;
-    }
-
-    // The quarter-turn count of x, the same operations in the same order as DeterministicQuarterTurns (ScalarMathBlocks.cs), where the
-    // reduction is described.
-    [CudaDevice]
-    private static int mathblocks_quarter_turns(float x)
-    {
-        int count = (int)(x * 0.63661975f + 0.5f);
-        float high = (float)((count >> 12) << 12);
-        float low = (float)(count & 4095);
-        float leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
-        int correction = (leading > 0.78539816339744830962f ? 1 : 0) - (leading < -0.78539816339744830962f ? 1 : 0);
-        return count + correction;
-    }
+    private static float mathblocks_sine(float value) => Supprocom.MathBlocks.MathBlockSingleElementary.Sine(value);
 
     [CudaDevice]
-    private static float mathblocks_reduce_by_quarter_turns(float x, int count)
-    {
-        float high = (float)((count >> 12) << 12);
-        float low = (float)(count & 4095);
-        float leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
-        float trailing = low * 1.6446172e-26f + high * 1.6446172e-26f;
-        trailing = trailing + low * 3.281839e-22f;
-        trailing = trailing + high * 3.281839e-22f;
-        trailing = trailing + low * 5.7208605e-18f;
-        trailing = trailing + high * 5.7208605e-18f;
-        trailing = trailing + low * 6.2228e-14f;
-        trailing = trailing + high * 6.2228e-14f;
-        trailing = trailing + low * -8.706138e-10f;
-        trailing = trailing + high * -8.706138e-10f;
-        trailing = trailing + low * -4.4535846e-06f;
-        return leading - trailing;
-    }
-
-    [CudaDevice]
-    private static float mathblocks_sine(float value)
-    {
-        // Odd function: f(-0) = -0 and f(+0) = +0, as IEEE 754 gives it.
-        if (value == 0.0f)
-            return value;
-        float sign = 1.0f;
-        float x = value;
-        if (x < 0.0f)
-        {
-            sign = -1.0f;
-            x = -x;
-        }
-        // Beyond the domain, and for NaN and the infinities, there is no value.
-        if (!(x <= mathblocks_trigonometric_argument_limit()))
-            return mathblocks_quiet_nan();
-        int count = mathblocks_quarter_turns(x);
-        float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-        int quadrant = count & 3;
-        if ((quadrant & 2) != 0)
-            sign = -sign;
-        float square = reduced * reduced;
-        if ((quadrant & 1) != 0)
-        {
-            float polynomial = (((((
-                -0.0000000000113585365213876817300f * square +
-                0.00000000208757008419747316778f) * square -
-                0.000000275573141792967388112f) * square +
-                0.0000248015872888517045348f) * square -
-                0.00138888888888730564116f) * square +
-                0.0416666666666665929218f);
-            return sign * (1.0f - 0.5f * square + square * square * polynomial);
-        }
-        float sine_polynomial = (((((
-            0.000000000158962301576546568060f * square -
-            0.0000000250507477628578072866f) * square +
-            0.00000275573136213857245213f) * square -
-            0.000198412698295895385996f) * square +
-            0.00833333333332211858878f) * square -
-            0.166666666666666307295f);
-        return sign * (reduced + reduced * square * sine_polynomial);
-    }
-
-    [CudaDevice]
-    private static float mathblocks_cosine(float value)
-    {
-        float x = MathF.Abs(value);
-        // Beyond the domain, and for NaN and the infinities, there is no value.
-        if (!(x <= mathblocks_trigonometric_argument_limit()))
-            return mathblocks_quiet_nan();
-        int count = mathblocks_quarter_turns(x);
-        float reduced = mathblocks_reduce_by_quarter_turns(x, count);
-        int quadrant = count & 3;
-        float sign = 1.0f;
-        if (((quadrant + 1) & 2) != 0)
-            sign = -sign;
-        float square = reduced * reduced;
-        if ((quadrant & 1) != 0)
-        {
-            float sine_polynomial = (((((
-                0.000000000158962301576546568060f * square -
-                0.0000000250507477628578072866f) * square +
-                0.00000275573136213857245213f) * square -
-                0.000198412698295895385996f) * square +
-                0.00833333333332211858878f) * square -
-                0.166666666666666307295f);
-            return sign * (reduced + reduced * square * sine_polynomial);
-        }
-        float polynomial = (((((
-            -0.0000000000113585365213876817300f * square +
-            0.00000000208757008419747316778f) * square -
-            0.000000275573141792967388112f) * square +
-            0.0000248015872888517045348f) * square -
-            0.00138888888888730564116f) * square +
-            0.0416666666666665929218f);
-        return sign * (1.0f - 0.5f * square + square * square * polynomial);
-    }
+    private static float mathblocks_cosine(float value) => Supprocom.MathBlocks.MathBlockSingleElementary.Cosine(value);
 
     [CudaDevice]
     private static float mathblocks_arc_tangent(float value)
@@ -501,17 +353,6 @@ internal static unsafe class ScalarModule
             return mathblocks_quiet_nan();
         return mathblocks_arc_tangent_2(
             mathblocks_square_root((1.0f - value) * (1.0f + value)),
-            value);
-    }
-
-    [CudaDevice]
-    private static float mathblocks_inverse_hyperbolic_sine(float value)
-    {
-        if (value == 0.0f)
-            return value;
-        float magnitude = MathF.Abs(value);
-        return MathF.CopySign(
-            mathblocks_natural_logarithm(magnitude + mathblocks_square_root(magnitude * magnitude + 1.0f)),
             value);
     }
 
@@ -578,79 +419,25 @@ internal static unsafe class ScalarModule
                 break;
             case 21: result = mathblocks_sine(a); break;
             case 22: result = mathblocks_cosine(a); break;
-            case 23: result = mathblocks_sine(a) / mathblocks_cosine(a); break;
+            case 23: result = Supprocom.MathBlocks.MathBlockSingleElementary.Tangent(a); break;
             case 24: result = mathblocks_arc_sine(a); break;
             case 25: result = mathblocks_arc_cosine(a); break;
             case 26: result = mathblocks_arc_tangent(a); break;
             case 27: result = mathblocks_arc_tangent_2(a, b); break;
-            case 28:
-            {
-                if (a == 0.0f)
-                {
-                    result = a;
-                    break;
-                }
-                float positive = mathblocks_exponential(a);
-                float negative = mathblocks_exponential(-a);
-                float quotient = (positive - negative) / 2.0f;
-                // See MathBlockScalar.HyperbolicSine: select (h / 2) * h where the formula overflowed.
-                float halfExponential = mathblocks_exponential(MathF.Abs(a) * 0.5f);
-                float alternative = (halfExponential * 0.5f) * halfExponential;
-                result = float.IsInfinity(quotient) ? MathF.CopySign(alternative, a) : quotient;
-                break;
-            }
-            case 29:
-            {
-                float positive = mathblocks_exponential(a);
-                float negative = mathblocks_exponential(-a);
-                float quotient = (positive + negative) / 2.0f;
-                // See MathBlockScalar.HyperbolicCosine: select (h / 2) * h where the formula overflowed.
-                float halfExponential = mathblocks_exponential(MathF.Abs(a) * 0.5f);
-                float alternative = (halfExponential * 0.5f) * halfExponential;
-                result = float.IsInfinity(quotient) ? alternative : quotient;
-                break;
-            }
-            case 30:
-            {
-                if (a == 0.0f)
-                {
-                    result = a;
-                    break;
-                }
-                // Beyond 20 the result is +-1; see MathBlockScalar.HyperbolicTangent.
-                if (MathF.Abs(a) > 20.0f)
-                {
-                    result = MathF.CopySign(1.0f, a);
-                    break;
-                }
-                float positive = mathblocks_exponential(a);
-                float negative = mathblocks_exponential(-a);
-                result = (positive - negative) / (positive + negative);
-                break;
-            }
-            case 31: result = mathblocks_inverse_hyperbolic_sine(a); break;
-            case 32:
-                result = mathblocks_natural_logarithm(
-                    a + mathblocks_square_root(a * a - 1.0f));
-                break;
-            case 33: result = 0.5f * mathblocks_log_one_plus(2.0f * a / (1.0f - a)); break;
+            case 28: result = Supprocom.MathBlocks.MathBlockSingleElementary.HyperbolicSine(a); break;
+            case 29: result = Supprocom.MathBlocks.MathBlockSingleElementary.HyperbolicCosine(a); break;
+            case 30: result = Supprocom.MathBlocks.MathBlockSingleElementary.HyperbolicTangent(a); break;
+            case 31: result = Supprocom.MathBlocks.MathBlockSingleElementary.InverseHyperbolicSine(a, mathblocks_row_value_square_root(Supprocom.MathBlocks.MathBlockSingleElementary.InverseHyperbolicSineRadicand(a))); break;
+            case 32: result = Supprocom.MathBlocks.MathBlockSingleElementary.InverseHyperbolicCosine(a, mathblocks_row_value_square_root(Supprocom.MathBlocks.MathBlockSingleElementary.InverseHyperbolicCosineRadicand(a))); break;
+            case 33: result = Supprocom.MathBlocks.MathBlockSingleElementary.InverseHyperbolicTangent(a); break;
             case 34: result = MathF.Floor(a); break;
             case 35: result = MathF.Ceiling(a); break;
             case 36: result = MathF.Round(a); break;
             case 37: result = MathF.Truncate(a); break;
             case 38: result = mathblocks_modulo(a, b); break;
-            case 39:
-                result = a >= 0.0f
-                    ? 1.0f / (1.0f + mathblocks_exponential(-a))
-                    : mathblocks_exponential(a) / (1.0f + mathblocks_exponential(a));
-                break;
-            case 40:
-                result = mathblocks_natural_logarithm(a / (1.0f - a));
-                break;
-            case 41:
-                result = MathF.Max(a, 0.0f) +
-                    mathblocks_log_one_plus(mathblocks_exponential(-MathF.Abs(a)));
-                break;
+            case 39: result = Supprocom.MathBlocks.MathBlockSingleElementary.Logistic(a); break;
+            case 40: result = Supprocom.MathBlocks.MathBlockSingleElementary.Logit(a); break;
+            case 41: result = Supprocom.MathBlocks.MathBlockSingleElementary.Softplus(a); break;
             case 42: result = mathblocks_log_one_plus(a); break;
             case 43: result = mathblocks_error_function(a); break;
             default: *value = 0.0f; return false;

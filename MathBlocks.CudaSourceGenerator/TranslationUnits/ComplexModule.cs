@@ -91,13 +91,15 @@ internal static unsafe class ComplexModule
         MathBlockComplexValue left,
         MathBlockComplexValue right)
     {
-        float denominator = right.real * right.real + right.imaginary * right.imaginary;
-        // A squared magnitude that overflowed would divide both parts by an infinity and give zeros; NaN (invalid) instead.
-        if (!float.IsFinite(denominator))
-            return mathblocks_complex_make(mathblocks_quiet_nan(), mathblocks_quiet_nan());
+        // MathBlockComplex.Divide: in doubles the squared magnitude of every single divisor is in range.
+        double a = left.real;
+        double b = left.imaginary;
+        double c = right.real;
+        double d = right.imaginary;
+        double reciprocal = 1.0 / (c * c + d * d);
         return mathblocks_complex_make(
-            (left.real * right.real + left.imaginary * right.imaginary) / denominator,
-            (left.imaginary * right.real - left.real * right.imaginary) / denominator);
+            (float)((a * c + b * d) * reciprocal),
+            (float)((b * c - a * d) * reciprocal));
     }
 
     [CudaDevice]

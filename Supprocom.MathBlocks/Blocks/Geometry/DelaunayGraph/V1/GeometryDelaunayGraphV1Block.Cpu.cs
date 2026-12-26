@@ -19,15 +19,15 @@ public static partial class MathBlockGeometry
             {
                 for (var third = second + 1; third < points.Count; third++)
                 {
-                    if (!TryCircumcircle(points[first], points[second], points[third], out var center, out var radiusSquare))
+                    if (!TryCircumcircle(points[first], points[second], points[third], out var center, out var radiusSquare, out var scale))
                         continue;
                     var empty = true;
                     for (var index = 0; index < points.Count; index++)
                     {
                         if (index == first || index == second || index == third)
                             continue;
-                        var x = points[index].X - center.X;
-                        var y = points[index].Y - center.Y;
+                        var x = points[index].X * scale - center.X;
+                        var y = points[index].Y * scale - center.Y;
                         if (x * x + y * y < radiusSquare)
                         {
                             empty = false;

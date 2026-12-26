@@ -1047,7 +1047,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The matrix shape is outside the operation domain.");
             var order = matrix.Rows;
             var cols = matrix.Columns;
-            var count = BinomialCount(cols, order);
+            var count = MathBlockProbability.BinomialCount(cols, order);
             var slice = context.Output(output, count);
             var comb = IntScratchA(order);
             for (var i = 0; i < order; i++)
@@ -1075,18 +1075,6 @@ internal static partial class MathBlockSpanKernels
 
             return Result(MathBlockSimd.AllFinite(slice), count, context);
         };
-
-    private static int BinomialCount(int n, int k)
-    {
-        if (k < 0 || k > n)
-            return 0;
-        if (k > n - k)
-            k = n - k;
-        var result = 1L;
-        for (var i = 1; i <= k; i++)
-            result = checked(result * (n - k + i) / i);
-        return checked((int)result);
-    }
 
     private static SpanEvaluator GraphDegree(bool weighted) =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>

@@ -334,7 +334,7 @@ public sealed partial class MathBlocksCUDAProgram
         return result;
     }
 
-    private static int AlignArenaOffset(int offset) => checked((offset + 7) & ~7);
+    private static long AlignArenaOffset(long offset) => checked((offset + 7L) & ~7L);
 
     private static bool InputsAreStaged(
         MathBlockProgram program,

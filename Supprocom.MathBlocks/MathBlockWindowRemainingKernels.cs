@@ -130,7 +130,7 @@ internal static class MathBlockWindowRemainingKernels
 
         protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) => form switch
         {
-            Form.WeightedMean => MathBlockVectorMath.DotSpan(left, right, MathBlockWindowScratch.Products(left.Length)) / MathBlockVectorMath.SumSpan(right),
+            Form.WeightedMean => MathBlockStatistics.WeightedMeanSpan(left, right),
             _ => MathBlockStatistics.WeightedPopulationVarianceSpan(left, right)
         };
     }

@@ -8,9 +8,10 @@ public static partial class MathBlockProbability
         ArgumentNullException.ThrowIfNull(probabilities);
         if (order == 1f)
             return ShannonEntropy(probabilities);
-        var sum = 0f;
-        for (var index = 0; index < probabilities.Count; index++)
-            sum += MathBlockScalar.Power(probabilities[index], order);
+        var bases = MathBlockWindowScratch.Products(probabilities.Count)[..probabilities.Count];
+        for (var index = 0; index < bases.Length; index++)
+            bases[index] = probabilities[index];
+        var sum = MathBlockSingleElementaryVector.PowerSum(bases, order);
         return MathBlockScalar.NaturalLogarithm(sum) / (1f - order);
     }
 }

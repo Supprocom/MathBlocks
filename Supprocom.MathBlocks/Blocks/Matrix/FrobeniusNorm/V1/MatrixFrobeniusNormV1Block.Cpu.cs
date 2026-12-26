@@ -7,7 +7,7 @@ public static partial class MathBlockLinearAlgebra
     public static float FrobeniusNorm(MathBlockMatrix matrix)
     {
         ArgumentNullException.ThrowIfNull(matrix);
-        var values = matrix.ToArray();
-        return MathBlockVectorMath.L2Norm(values);
+        var span = matrix.Span;
+        return MathBlockVectorMath.L2NormSpan(span, MathBlockWindowScratch.Products(span.Length));
     }
 }

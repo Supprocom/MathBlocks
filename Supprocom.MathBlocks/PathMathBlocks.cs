@@ -8,10 +8,11 @@ public static partial class MathBlockPath
     public static float PowerVariation(IReadOnlyList<float> values, float order)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var result = 0f;
-        for (var index = 1; index < values.Count; index++)
-            result += MathBlockScalar.Power(Math.Abs(values[index] - values[index - 1]), order);
-        return result;
+        var steps = Math.Max(values.Count - 1, 0);
+        var bases = MathBlockWindowScratch.Products(steps)[..steps];
+        for (var index = 0; index < bases.Length; index++)
+            bases[index] = Math.Abs(values[index + 1] - values[index]);
+        return MathBlockSingleElementaryVector.PowerSum(bases, order);
     }
 }
 
