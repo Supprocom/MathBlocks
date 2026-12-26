@@ -61,6 +61,8 @@ internal static class WindowCudaBlockCatalog
     private const int AccurateSampleStandardDeviation = 58;
 
     // Scratch values of one exact accumulator (59 words of 64 bits); the variances and deviations keep two.
+    // UGG override: UGG7001
+    // Why: the scratch values of one exact accumulator, 59 words of 64 bits.
     private const int ExactAccumulatorScratch = 118;
 
     public static string KernelEntryPoint => "mathblocks_window";

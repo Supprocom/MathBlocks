@@ -7,6 +7,8 @@ namespace Supprocom.MathBlocks.Cuda;
 // added and the kernel ignores.
 internal static class ElementwiseCudaBlockCatalog
 {
+    // UGG override: UGG7001
+    // Why: the grid size the launch plan stays within, 2^16 - 1.
     internal const int MaximumGridX = 65_535;
 
     public static string KernelEntryPoint => "mathblocks_elementwise";

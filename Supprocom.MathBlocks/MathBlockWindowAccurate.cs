@@ -67,7 +67,7 @@ internal static class MathBlockWindowAccurate
             sum.Add(x[row], false);
             if (row >= width)
                 sum.Add(x[row - width], true);
-            if (row < width - 1)
+            if (row < width - MathBlockSampleSizes.Single)
             {
                 MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 continue;
@@ -109,7 +109,7 @@ internal static class MathBlockWindowAccurate
                 if (row - width + 1 > 0 && x[row - width + 1] != x[row - width])
                     changes--;
             }
-            if (row < width - 1)
+            if (row < width - MathBlockSampleSizes.Single)
             {
                 MathBlockRowStore.Store(values, valid, row, fill, 0f, false);
                 continue;

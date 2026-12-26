@@ -14,7 +14,16 @@ namespace Supprocom.MathBlocks;
 // sequential binary32 sum only for rows inside the exact rounding band around (2 - 2^-24) * 2^127.
 public static partial class MathBlockVectorMath
 {
+    // UGG override: UGG7001
+    // Why: the chunk size of the parallel split; speed only, results do not depend on it.
     private const int TargetChunkRows = 512;
+    // UGG override: UGG7001
+    // Why: the lane widths of the sweeps: four doubles or four flags in one vector, eight flags in a wide one, and the word of four true flags.
+    private const int QuadWidth = 4, FlagsPerVector = 4, FlagsPerWideVector = 8;
+    private const uint FourTrueFlags = 0x0101_0101u;
+    // UGG override: UGG7001
+    // Why: which of the equivalent sweeps runs for a width; speed only, the rows are the same.
+    private const int ByteSweepWidth = 8, PackedSweepWidth = 16;
     private static readonly double HalfFloatMaxUlp = BitConverter.Int64BitsToDouble((1023L + 103L) << 52);
     private static readonly double FloatOverflowThreshold = (double)float.MaxValue + HalfFloatMaxUlp;
     private static readonly double DoubleUnitRoundoff = BitConverter.Int64BitsToDouble((1023L - 53L) << 52);
@@ -87,7 +96,7 @@ public static partial class MathBlockVectorMath
         var width = (int)((long)end - start + 1L);
         var maxBlocks = (last - first + width) / width;
         var rawBlocks = Math.Max(1, (2 * TargetChunkRows) / width);
-        var blocksPerChunk = Math.Min(maxBlocks, rawBlocks >= 4 ? (rawBlocks & ~3) : rawBlocks);
+        var blocksPerChunk = Math.Min(maxBlocks, rawBlocks >= QuadWidth ? (rawBlocks & ~(QuadWidth - 1)) : rawBlocks);
         var chunkMaxRows = blocksPerChunk * width;
         var unavailChunk = GrowIntScratch(ref offsetLastUnavailableScratch, (long)chunkMaxRows + width + 4);
         var prefix = GrowDoubleScratch(ref offsetChunkPrefixScratch, (long)chunkMaxRows + width + 1);
@@ -128,7 +137,7 @@ public static partial class MathBlockVectorMath
 
             if (hasNextChunk)
             {
-                prefix.AsSpan(chunkMaxRows, width + 1).CopyTo(prefix);
+                prefix.AsSpan(chunkMaxRows, width + MathBlockSampleSizes.Single).CopyTo(prefix);
                 Unsafe.Add(ref unavailRef, width - 1) = Unsafe.Add(ref unavailRef, chunkMaxRows + width - 1);
                 maxPrevAbs = MaxAbsPrefixSlice(ref prefRef, width + 1);
             }
@@ -244,12 +253,12 @@ public static partial class MathBlockVectorMath
             var expMask = Vector128.Create(0x7f80_0000);
             var carryVec = Vector128.Create(carry);
             var accVec = Vector128.Create(acc);
-            for (; offset + 4 <= count; offset += 4)
+            for (; offset + FlagsPerVector <= count; offset += FlagsPerVector)
             {
                 var idx = startIndex + offset;
                 var f4 = Vector128.LoadUnsafe(ref xRef, (nuint)idx);
                 var rawFlags = MathBlockFlagBytes.Read<uint>(ref Unsafe.Add(ref xValidBytes, idx));
-                if (rawFlags == 0x0101_0101u && !Vector128.EqualsAny(f4.AsInt32() & expMask, expMask))
+                if (rawFlags == FourTrueFlags && !Vector128.EqualsAny(f4.AsInt32() & expMask, expMask))
                 {
                     carryVec.StoreUnsafe(ref unavailDest, (nuint)offset);
                     var d01 = Vector128.WidenLower(f4);
@@ -380,7 +389,7 @@ public static partial class MathBlockVectorMath
         var relBlock = 0;
         if (Avx.IsSupported && chunkRows >= 4L * width)
         {
-            if (width <= 16)
+            if (width <= PackedSweepWidth)
             {
                 relBlock = SweepQuadBlocksPacked16Avx(
                     x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
@@ -389,7 +398,7 @@ public static partial class MathBlockVectorMath
                 bandRows += smallBand;
             }
 
-            if (relBlock + 4L * width <= chunkRows)
+            if (relBlock + (long)QuadWidth * width <= chunkRows)
             {
                 relBlock = SweepQuadBlocksAvx(
                     x[(chunkRow + start)..], ref prefRef, ref scratchRef, ref Unsafe.Add(ref flags, chunkRow),
@@ -427,7 +436,7 @@ public static partial class MathBlockVectorMath
         var widthMask = (1u << width) - 1u;
         var readSpan = Math.Max(32, 3 * width + 16);
         var relBlock = 0;
-        for (; relBlock + 4L * width <= chunkRows && relBlock + readSpan <= readableFlags; relBlock += 4 * width)
+        for (; relBlock + (long)QuadWidth * width <= chunkRows && relBlock + readSpan <= readableFlags; relBlock += QuadWidth * width)
         {
             var b0 = relBlock;
             var b1 = b0 + width;
@@ -439,7 +448,7 @@ public static partial class MathBlockVectorMath
 
             var cMax = Vector256<double>.Zero;
             var cMin = Vector256<double>.Zero;
-            for (var k = width - 1; k >= 1; k--)
+            for (var k = width - 1; k >= MathBlockSampleSizes.Single; k--)
             {
                 var p = LoadQuadPrefix(ref prefRef, b0 + k + 1, b1 + k + 1, b2 + k + 1, b3 + k + 1);
                 var slot = (nuint)(8 * k);
@@ -450,8 +459,8 @@ public static partial class MathBlockVectorMath
             }
 
             var p0 = LoadQuadPrefix(ref prefRef, b0 + 1, b1 + 1, b2 + 1, b3 + 1);
-            var wMax0 = width == 1 ? p0 : Avx.Max(cMax, p0);
-            var wMin0 = width == 1 ? p0 : Avx.Min(cMin, p0);
+            var wMax0 = width == MathBlockSampleSizes.Single ? p0 : Avx.Max(cMax, p0);
+            var wMin0 = width == MathBlockSampleSizes.Single ? p0 : Avx.Min(cMin, p0);
             var before0 = LoadQuadPrefix(ref prefRef, b0, b1, b2, b3);
             ClassifyQuadStep16(before0, wMax0, wMin0, marginVec, limitVec, 0, out var overBits, out var bandBits);
 
@@ -459,10 +468,10 @@ public static partial class MathBlockVectorMath
             var nMin = Vector256<double>.Zero;
             for (var j = 1; j < width; j++)
             {
-                var before = j == 1 ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
+                var before = j == MathBlockSampleSizes.Single ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
                 var inc = LoadQuadPrefix(ref prefRef, b1 + j, b2 + j, b3 + j, b3 + width + j);
-                nMax = j == 1 ? inc : Avx.Max(nMax, inc);
-                nMin = j == 1 ? inc : Avx.Min(nMin, inc);
+                nMax = j == MathBlockSampleSizes.Single ? inc : Avx.Max(nMax, inc);
+                nMin = j == MathBlockSampleSizes.Single ? inc : Avx.Min(nMin, inc);
                 var slot = (nuint)(8 * j);
                 var wMax = Avx.Max(Vector256.LoadUnsafe(ref scratchRef, slot), nMax);
                 var wMin = Avx.Min(Vector256.LoadUnsafe(ref scratchRef, slot + 4), nMin);
@@ -489,7 +498,7 @@ public static partial class MathBlockVectorMath
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong LoadQuadValidBits16(ref byte chunkFlags, int b0, int b1, int b2, int b3, int width, uint widthMask)
     {
-        if (Avx2.IsSupported && width <= 8)
+        if (Avx2.IsSupported && width <= ByteSweepWidth)
         {
             var m32 = (uint)~Avx2.MoveMask(Avx2.CompareEqual(Vector256.LoadUnsafe(ref chunkFlags, (nuint)b0), Vector256<byte>.Zero));
             return (m32 & widthMask)
@@ -573,9 +582,9 @@ public static partial class MathBlockVectorMath
         var limitVec = Vector256.Create(FloatOverflowThreshold);
         var marginVec = Vector256.Create(margin);
         var relBlock = startRelBlock;
-        for (; relBlock + 4L * width <= chunkRows; relBlock += 4 * width)
+        for (; relBlock + (long)QuadWidth * width <= chunkRows; relBlock += QuadWidth * width)
         {
-            if (width >= 16 && !AnyValidRow(ref chunkFlags, relBlock, 4 * width))
+            if (width >= PackedSweepWidth && !AnyValidRow(ref chunkFlags, relBlock, 4 * width))
                 continue;
 
             var b0 = relBlock;
@@ -584,7 +593,7 @@ public static partial class MathBlockVectorMath
             var b3 = b2 + width;
             var cMax = Vector256<double>.Zero;
             var cMin = Vector256<double>.Zero;
-            for (var k = width - 1; k >= 1; k--)
+            for (var k = width - 1; k >= MathBlockSampleSizes.Single; k--)
             {
                 var p = LoadQuadPrefix(ref prefRef, b0 + k + 1, b1 + k + 1, b2 + k + 1, b3 + k + 1);
                 var slot = (nuint)(8 * k);
@@ -595,8 +604,8 @@ public static partial class MathBlockVectorMath
             }
 
             var p0 = LoadQuadPrefix(ref prefRef, b0 + 1, b1 + 1, b2 + 1, b3 + 1);
-            var wMax0 = width == 1 ? p0 : Avx.Max(cMax, p0);
-            var wMin0 = width == 1 ? p0 : Avx.Min(cMin, p0);
+            var wMax0 = width == MathBlockSampleSizes.Single ? p0 : Avx.Max(cMax, p0);
+            var wMin0 = width == MathBlockSampleSizes.Single ? p0 : Avx.Min(cMin, p0);
             var before0 = LoadQuadPrefix(ref prefRef, b0, b1, b2, b3);
             DecideQuadAvx(chunkX, ref chunkFlags, b0, width, before0, wMax0, wMin0, marginVec, limitVec, ref localDecided, ref localBand);
 
@@ -604,10 +613,10 @@ public static partial class MathBlockVectorMath
             var nMin = Vector256<double>.Zero;
             for (var j = 1; j < width; j++)
             {
-                var before = j == 1 ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
+                var before = j == MathBlockSampleSizes.Single ? p0 : LoadQuadPrefix(ref prefRef, b0 + j, b1 + j, b2 + j, b3 + j);
                 var inc = LoadQuadPrefix(ref prefRef, b1 + j, b2 + j, b3 + j, b3 + width + j);
-                nMax = j == 1 ? inc : Avx.Max(nMax, inc);
-                nMin = j == 1 ? inc : Avx.Min(nMin, inc);
+                nMax = j == MathBlockSampleSizes.Single ? inc : Avx.Max(nMax, inc);
+                nMin = j == MathBlockSampleSizes.Single ? inc : Avx.Min(nMin, inc);
                 var slot = (nuint)(8 * j);
                 var wMax = Avx.Max(Vector256.LoadUnsafe(ref scratchRef, slot), nMax);
                 var wMin = Avx.Min(Vector256.LoadUnsafe(ref scratchRef, slot + 4), nMin);
@@ -736,12 +745,12 @@ public static partial class MathBlockVectorMath
         for (var relBlock = startBlock; relBlock < chunkRows; relBlock += width)
         {
             var blockRows = Math.Min(width, chunkRows - relBlock);
-            if (blockRows >= 16 && !AnyValidRow(ref flags, chunkRow + relBlock, blockRows))
+            if (!AnyValidRow(ref flags, chunkRow + relBlock, blockRows))
                 continue;
 
             var curMax = 0.0;
             var curMin = 0.0;
-            for (var k = width - 1; k >= 1; k--)
+            for (var k = width - 1; k >= MathBlockSampleSizes.Single; k--)
             {
                 var p = Unsafe.Add(ref prefRef, relBlock + k + 1);
                 curMax = k == width - 1 ? p : FastMax(curMax, p);
@@ -751,8 +760,8 @@ public static partial class MathBlockVectorMath
             }
 
             var p0 = Unsafe.Add(ref prefRef, relBlock + 1);
-            var wMax0 = width == 1 ? p0 : FastMax(curMax, p0);
-            var wMin0 = width == 1 ? p0 : FastMin(curMin, p0);
+            var wMax0 = width == MathBlockSampleSizes.Single ? p0 : FastMax(curMax, p0);
+            var wMin0 = width == MathBlockSampleSizes.Single ? p0 : FastMin(curMin, p0);
             DecideSingleExtrema(x, ref flags, chunkRow, start, relBlock, width, Unsafe.Add(ref prefRef, relBlock), wMax0, wMin0, margin, limit, ref decidedRows, ref bandRows);
 
             var nextMax = 0.0;
@@ -760,8 +769,8 @@ public static partial class MathBlockVectorMath
             for (var j = 1; j < blockRows; j++)
             {
                 var inc = Unsafe.Add(ref prefRef, relBlock + width + j);
-                nextMax = j == 1 ? inc : FastMax(nextMax, inc);
-                nextMin = j == 1 ? inc : FastMin(nextMin, inc);
+                nextMax = j == MathBlockSampleSizes.Single ? inc : FastMax(nextMax, inc);
+                nextMin = j == MathBlockSampleSizes.Single ? inc : FastMin(nextMin, inc);
                 var wMax = FastMax(Unsafe.Add(ref sufMaxRef, j), nextMax);
                 var wMin = FastMin(Unsafe.Add(ref sufMinRef, j), nextMin);
                 DecideSingleExtrema(x, ref flags, chunkRow, start, relBlock + j, width, Unsafe.Add(ref prefRef, relBlock + j), wMax, wMin, margin, limit, ref decidedRows, ref bandRows);
@@ -812,7 +821,7 @@ public static partial class MathBlockVectorMath
     private static bool AnyValidRow(ref byte flags, int startRow, int count)
     {
         var offset = 0;
-        for (; offset + 8 <= count; offset += 8)
+        for (; offset + FlagsPerWideVector <= count; offset += FlagsPerWideVector)
         {
             if (MathBlockFlagBytes.Read<ulong>(ref Unsafe.Add(ref flags, startRow + offset)) != 0UL)
                 return true;

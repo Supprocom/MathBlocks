@@ -12,9 +12,13 @@ public static class MathBlockCudaDeviceModule
         LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Gets the abi version value.</summary>
+    // UGG override: UGG7001
+    // Why: the number of the device module's binary interface, a version and no bound.
     public const int AbiVersion = 3;
     /// <summary>Gets the default threads per block of the dispatcher, the value the ABI fingerprint and <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue})"/> use.</summary>
     /// <remarks>The dispatcher accepts any block size from 1 up to the CUDA device maximum with the same results; plan the scratch with <see cref="MathBlockCudaOperationContract.PlanCUDA(IReadOnlyList{MathBlockValue}, MathBlockDomainOptions, int)"/> when launching another size.</remarks>
+    // UGG override: UGG7001
+    // Why: the block size the public contract plans launches with.
     public const int DispatcherBlockSize = 128;
     /// <summary>Gets the number of virtual lanes of the cooperative kernels whose result or scratch layout would otherwise depend on the block size.</summary>
     /// <remarks>
@@ -23,6 +27,8 @@ public static class MathBlockCudaDeviceModule
     /// larger than this count leaves its extra threads idle in those phases. The scratch of that sort holds this many counters, so
     /// its size does not depend on the block size.
     /// </remarks>
+    // UGG override: UGG7001
+    // Why: the lane count of the block sort, which its scratch size is computed from.
     public const int VirtualLaneCount = 128;
     /// <summary>The name of the module-global array of non-converged evaluation counts, one <c>unsigned long long</c> per entry of <see cref="Operations"/>, in that order.</summary>
     /// <remarks>

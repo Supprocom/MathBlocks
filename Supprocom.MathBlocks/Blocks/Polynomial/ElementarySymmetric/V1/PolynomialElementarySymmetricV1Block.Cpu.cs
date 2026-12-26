@@ -6,7 +6,7 @@ public static partial class MathBlockProbability
     public static float ElementarySymmetricPolynomial(IReadOnlyList<float> values, int order)
     {
         ArgumentNullException.ThrowIfNull(values);
-        var coefficients = new float[order + 1];
+        var coefficients = new float[order + MathBlockSampleSizes.Single];
         coefficients[0] = 1f;
         // UGG override: UGG7001
         // Why: the empty product of degree 0 never changes, so the update ends at degree 1.

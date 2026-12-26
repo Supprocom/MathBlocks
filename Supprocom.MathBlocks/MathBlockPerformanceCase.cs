@@ -3,12 +3,18 @@ namespace Supprocom.MathBlocks;
 /// <summary>Defines the Math Block Performance Case contract.</summary>
 public sealed class MathBlockPerformanceCase
 {
+    // UGG override: UGG7001
+    // Why: the upper limit a performance case accepts for its latency budget.
     private const float LargestWarmLatencyMicroseconds = 1_000f;
 
     /// <summary>Defines one measured input case and latency target.</summary>
     public MathBlockPerformanceCase(
         IEnumerable<MathBlockValue> inputs,
+        // UGG override: UGG7002
+        // Why: the value of a performance case that states none; every caller can pass its own.
         int iterations = 64,
+        // UGG override: UGG7002
+        // Why: the value of a performance case that states none; every caller can pass its own.
         float maximumWarmLatencyMicroseconds = LargestWarmLatencyMicroseconds)
     {
         ArgumentNullException.ThrowIfNull(inputs);

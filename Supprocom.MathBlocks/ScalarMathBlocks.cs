@@ -45,6 +45,14 @@ public static partial class MathBlockScalar
         return sign * (offset + x + x * z * numerator / denominator);
     }
 
+    // UGG override: UGG7001
+    // Why: the count of quarter turns is split at 2^12 into two halves that are each exact in single precision; this keeps the low one.
+    private const int LowQuarterTurnBits = 4095;
+
+    // UGG override: UGG7001
+    // Why: exponentiation by squaring consumes one bit of the exponent per step.
+    private const int SquaringStepBits = 1;
+
     // Sine and cosine reduce the argument by quarter turns. pi/2 is split into seven pieces of at most 12 significant bits each (84 bits;
     // the pieces are 3217/2^11, -2391/2^29, -3829/2^42, 1121/2^54, 3377/2^69, 1587/2^82 and 1303/2^96, the signed remainders of rounding each
     // step to 12 bits, so the last piece leaves 8.5e-32 of pi/2 out), and the quarter-turn count n < 2^24 is split into two 12-bit halves,
@@ -58,7 +66,7 @@ public static partial class MathBlockScalar
     {
         var count = (int)(x * 0.63661975f + 0.5f);
         var high = (float)((count >> 12) << 12);
-        var low = (float)(count & 4095);
+        var low = (float)(count & LowQuarterTurnBits);
         var leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
         var correction = (leading > QuarterPi ? 1 : 0) - (leading < -QuarterPi ? 1 : 0);
         return count + correction;
@@ -67,7 +75,7 @@ public static partial class MathBlockScalar
     private static float DeterministicReduceByQuarterTurns(float x, int count)
     {
         var high = (float)((count >> 12) << 12);
-        var low = (float)(count & 4095);
+        var low = (float)(count & LowQuarterTurnBits);
         var leading = ((x - high * 1.5708008f) - low * 1.5708008f) - high * -4.4535846e-06f;
         var trailing = low * 1.6446172e-26f + high * 1.6446172e-26f;
         trailing = trailing + low * 3.281839e-22f;
@@ -256,8 +264,6 @@ public static partial class MathBlockScalar
 
     private static float IntegerPower(float value, long exponent)
     {
-        if (exponent == 0)
-            return 1f;
         var negative = exponent < 0;
         var remaining = negative ? unchecked((ulong)(-(exponent + 1)) + 1ul) : (ulong)exponent;
         var powerBase = value;
@@ -266,7 +272,7 @@ public static partial class MathBlockScalar
         {
             if ((remaining & 1ul) != 0ul)
                 result *= powerBase;
-            remaining >>= 1;
+            remaining >>= SquaringStepBits;
             if (remaining != 0ul)
                 powerBase *= powerBase;
         }

@@ -130,6 +130,8 @@ public static partial class MathBlockFormulaInterchange
             new("README.md", 4288, "1D9815FDA4765250000526099F5F03C82448961C594FACBBBD76BCC2AB23DA20", false)
         ];
         var profile = CreateProfile(MathBlockOpenMath.Profile, CreateArtifacts(1, authority));
+        // UGG override: UGG7001
+        // Why: the published profile has this many operations; a different count is refused.
         if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile1OperationCount)
         {
             throw new InvalidOperationException(
@@ -153,6 +155,8 @@ public static partial class MathBlockFormulaInterchange
             new("README.md", 4670, "F5516B2E826E482CC4D4749DD86EB66E4430966FFCEA4F3550448BA349BB934B", false)
         ];
         var profile = CreateProfile(MathBlockOpenMath.Profile2, CreateArtifacts(2, authority));
+        // UGG override: UGG7001
+        // Why: the published profile has this many operations; a different count is refused.
         if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile2OperationCount)
         {
             throw new InvalidOperationException(string.Concat(

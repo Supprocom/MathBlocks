@@ -18,11 +18,15 @@ internal static class MathBlockBits32
         ExponentFieldMax = 0xff,
         SmallestNormalField = 1,
         ShiftedOut = ExponentShift + 2;
+    // UGG override: UGG7001
+    // Why: the exponent bias of IEEE single.
     public const int Bias = 127;
     // UGG override: UGG7001
     // Why: the bits of the single values 1/2 and 1.
     public const uint HalfBits = 0x3f00_0000u, OneBits = 0x3f80_0000u;
     // The binary exponent of the smallest subnormal value.
+    // UGG override: UGG7001
+    // Why: derived from the bias and the fraction width of IEEE single.
     public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
     // UGG override: UGG7001
     // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.
@@ -225,7 +229,7 @@ internal static class MathBlockBits32
         if (exponent < 0)
         {
             // Below 0.5 and exactly 0.5 the result is zero (0 is even); above 0.5 and below 1 it is 1.
-            return FromBits(exponent == -1 && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
+            return FromBits(exponent == -MathBlockSampleSizes.Single && (bits & MagnitudeMask) > HalfBits ? sign | OneBits : sign);
         }
 
         var unit = 1u << (23 - exponent);

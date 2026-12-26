@@ -28,7 +28,6 @@ internal static class MathBlocksCudaOptionsValidator
     // The checks that need nothing but the options.
     internal static void ValidateRanges(MathBlocksCudaOptions options)
     {
-        ArgumentNullException.ThrowIfNull(options);
         AtLeastOne(options.BlockSize, nameof(MathBlocksCudaOptions.BlockSize), "a launch needs at least one thread per block");
         AtLeastOne(options.MaximumGridX, nameof(MathBlocksCudaOptions.MaximumGridX), "a launch needs at least one block");
         AtLeastOne(options.FusedMaximumBlocks, nameof(MathBlocksCudaOptions.FusedMaximumBlocks), "a launch needs at least one block");
@@ -61,7 +60,6 @@ internal static class MathBlocksCudaOptionsValidator
     // The checks against the device limits.
     internal static void ValidateDevice(MathBlocksCudaOptions options, MathBlockCudaDeviceLimits device)
     {
-        ArgumentNullException.ThrowIfNull(options);
         AtMost(
             options.BlockSize,
             device.MaximumThreadsPerBlock,

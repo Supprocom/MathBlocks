@@ -107,7 +107,7 @@ internal static class MathBlockDoubleHyperbolic
         if (MathBlockBits64.IsNaN(value))
             return MathBlockDoubleWords.QuietNaN();
         var jx = MathBlockDoubleWords.High(value);
-        var ix = jx & 0x7fffffff;
+        var ix = jx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
             return value;
         if (ix < TwentyTwoHighWord)
@@ -138,7 +138,7 @@ internal static class MathBlockDoubleHyperbolic
     {
         if (MathBlockBits64.IsNaN(value))
             return MathBlockDoubleWords.QuietNaN();
-        var ix = MathBlockDoubleWords.High(value) & 0x7fffffff;
+        var ix = MathBlockDoubleWords.High(value) & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
             return MathBlockDoubleWords.PositiveInfinity();
         if (ix < TwoToMinus55HighWord)
@@ -158,7 +158,7 @@ internal static class MathBlockDoubleHyperbolic
         if (MathBlockBits64.IsNaN(value))
             return MathBlockDoubleWords.QuietNaN();
         var jx = MathBlockDoubleWords.High(value);
-        var ix = jx & 0x7fffffff;
+        var ix = jx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
             return jx >= 0 ? 1.0 : -1.0;
         double z;

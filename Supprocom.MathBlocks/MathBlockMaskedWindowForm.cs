@@ -1,3 +1,4 @@
+using System.Diagnostics;
 namespace Supprocom.MathBlocks;
 
 // The masked form of a window.* source: window-masked.<source> with inputs (series..., presence, params..., width,
@@ -92,10 +93,11 @@ internal sealed class MathBlockMaskedWindowForm
         return new MathBlockTypeSignature(identity, MathBlockTypeRuleKind.MaskedWindowForm, inner.Parameters, operands);
     }
 
+
     private int WidthIndex => lifted.SourceArity + 1;
 
     [ThreadStatic]
-    private static MathBlockType[][]? liftedTypeBuffers;
+    private static MathBlockType[]?[]? liftedTypeBuffers;
 
     [ThreadStatic]
     private static int[]? presenceScratch;
@@ -128,10 +130,10 @@ internal sealed class MathBlockMaskedWindowForm
     private static bool[]? gatherOutValidScratch;
 
     [ThreadStatic]
-    private static MathBlockValue[][]? windowInputLists;
+    private static MathBlockValue[]?[]? windowInputLists;
 
     [ThreadStatic]
-    private static MathBlockValue[][]? liftedInputLists;
+    private static MathBlockValue[]?[]? liftedInputLists;
 
     [ThreadStatic]
     private static float[]?[][]? gatheredFloatBuffers;
@@ -245,8 +247,8 @@ internal sealed class MathBlockMaskedWindowForm
         Span<float> output)
     {
         var deque = GrowInt(ref dequeScratch, width);
-        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, 1) : null;
-        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : 1);
+        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, MathBlockSampleSizes.Single) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : MathBlockSampleSizes.Single);
         fixed (float* x = series)
         fixed (int* mask = presenceInts)
         fixed (int* ring = deque)
@@ -283,7 +285,7 @@ internal sealed class MathBlockMaskedWindowForm
         var rowValues = GrowFloat(ref rowOutValuesScratch, width);
         var rowValid = GrowBool(ref gatherOutValidScratch, width);
 
-        var windowInputs = RentListBuffer(ref windowInputLists, sourceArity);
+        var windowInputs = MathBlockArityCache.Rent(ref windowInputLists, sourceArity);
 
         EnsureGatherTableCapacity(width);
         var firstIsVector = inputs[0].Type.Kind == MathBlockValueKind.Vector;
@@ -299,14 +301,14 @@ internal sealed class MathBlockMaskedWindowForm
             firstFlagTarget = GrowInt(ref flagTargetScratch, width);
         }
 
-        var secondFloats = seriesCount > 1 ? inputs[1].AsVector().Span : default;
+        var secondFloats = seriesCount > MathBlockSampleSizes.Single ? inputs[1].AsVector().Span : default;
 
         try
         {
             for (var index = seriesCount; index < sourceArity; index++)
                 windowInputs[index] = inputs[index + 1];
 
-            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+            MathBlockWindowSliceKernel.FillPrefix(width - MathBlockSampleSizes.Single, fill, values, valid);
 
             for (var end = width - 1; end < count; end++)
             {
@@ -337,7 +339,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            ReturnListBuffer(ref windowInputLists, windowInputs);
+            MathBlockArityCache.Return(windowInputLists, windowInputs);
         }
     }
 
@@ -361,13 +363,13 @@ internal sealed class MathBlockMaskedWindowForm
         else
         {
             var buf0 = GetOrCreateGatheredBool(gathered, out var val0);
-            GatherFlags(firstFlags!, start, offsets, gathered, firstFlagTarget!);
+            GatherFlags(Ready(firstFlags), start, offsets, gathered, Ready(firstFlagTarget));
             for (var slot = 0; slot < gathered; slot++)
-                buf0[slot] = firstFlagTarget![slot] != 0;
+                buf0[slot] = Ready(firstFlagTarget)[slot] != 0;
             windowInputs[0] = val0;
         }
 
-        if (seriesCount > 1)
+        if (seriesCount > MathBlockSampleSizes.Single)
         {
             var buf1 = GetOrCreateGatheredFloat(1, gathered, out var val1);
             GatherValuesSpan(secondFloats, start, offsets, gathered, buf1);
@@ -400,7 +402,9 @@ internal sealed class MathBlockMaskedWindowForm
             value = rowValues[gathered - 1];
             return true;
         }
-        catch (Exception ex) when (ex is ArithmeticException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        // UGG override: UGG3106
+        // Why: the answer false is the record: the row gets the fill value and no validity.
+        catch (ArithmeticException)
         {
             return false;
         }
@@ -408,10 +412,10 @@ internal sealed class MathBlockMaskedWindowForm
 
     private static void EnsureGatherTableCapacity(int width)
     {
-        var needed = width + 1;
-        gatheredFloatBuffers ??= new float[]?[2][];
-        gatheredFloatValues ??= new MathBlockValue[2][];
-        for (var seriesIndex = 0; seriesIndex < 2; seriesIndex++)
+        var needed = width + MathBlockSampleSizes.Single;
+        gatheredFloatBuffers ??= new float[]?[MathBlockSampleSizes.Pair][];
+        gatheredFloatValues ??= new MathBlockValue[MathBlockSampleSizes.Pair][];
+        for (var seriesIndex = 0; seriesIndex < MathBlockSampleSizes.Pair; seriesIndex++)
         {
             if (gatheredFloatBuffers[seriesIndex] is null || gatheredFloatBuffers[seriesIndex].Length < needed)
             {
@@ -434,17 +438,21 @@ internal sealed class MathBlockMaskedWindowForm
             if (gatheredBoolBuffers is { } oldBools)
             {
                 oldBools.CopyTo(nextBoolBuffers, 0);
-                gatheredBoolValues!.CopyTo(nextBoolValues, 0);
+                Ready(gatheredBoolValues).CopyTo(nextBoolValues, 0);
             }
             gatheredBoolBuffers = nextBoolBuffers;
             gatheredBoolValues = nextBoolValues;
         }
     }
 
+    // The gather tables and the flag buffers exist before a row that reads them is gathered.
+    private static T Ready<T>(T? buffer) where T : class =>
+        buffer ?? throw new UnreachableException("A gather buffer was not set up before its first row.");
+
     private static float[] GetOrCreateGatheredFloat(int seriesIndex, int gathered, out MathBlockValue wrapped)
     {
-        var buffers = gatheredFloatBuffers![seriesIndex];
-        var values = gatheredFloatValues![seriesIndex];
+        var buffers = Ready(gatheredFloatBuffers)[seriesIndex];
+        var values = Ready(gatheredFloatValues)[seriesIndex];
         var buffer = buffers[gathered];
         if (buffer is null)
         {
@@ -459,15 +467,15 @@ internal sealed class MathBlockMaskedWindowForm
 
     private static bool[] GetOrCreateGatheredBool(int gathered, out MathBlockValue wrapped)
     {
-        var buffer = gatheredBoolBuffers![gathered];
+        var buffer = Ready(gatheredBoolBuffers)[gathered];
         if (buffer is null)
         {
             buffer = new bool[gathered];
             gatheredBoolBuffers[gathered] = buffer;
-            gatheredBoolValues![gathered] = MathBlockValue.BooleanVector(buffer, true);
+            Ready(gatheredBoolValues)[gathered] = MathBlockValue.BooleanVector(buffer, true);
         }
 
-        wrapped = gatheredBoolValues![gathered];
+        wrapped = Ready(gatheredBoolValues)[gathered];
         return buffer;
     }
 
@@ -507,17 +515,7 @@ internal sealed class MathBlockMaskedWindowForm
         MathBlockTypeRules.RequireKind(types[WidthIndex + 1], MathBlockValueKind.Scalar);
         MathBlockTypeRules.RequireDimensionless(types[WidthIndex + 1]);
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffers = liftedTypeBuffers ??= new MathBlockType[8][];
-        MathBlockType[] buffer;
-        if (targetCount < buffers.Length && buffers[targetCount] is { } cached)
-        {
-            buffers[targetCount] = null!;
-            buffer = cached;
-        }
-        else
-        {
-            buffer = new MathBlockType[targetCount];
-        }
+        var buffer = MathBlockArityCache.Rent(ref liftedTypeBuffers, targetCount);
 
         try
         {
@@ -531,10 +529,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            for (var index = 0; index < buffer.Length; index++)
-                buffer[index] = default;
-            if (targetCount < buffers.Length)
-                buffers[targetCount] = buffer;
+            MathBlockArityCache.Return(liftedTypeBuffers, buffer);
         }
     }
 
@@ -652,7 +647,7 @@ internal sealed class MathBlockMaskedWindowForm
                 lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill, values, valid);
         else if (slide && lifted.Kernel is not null)
         {
-            var inputArray = RentListBuffer(ref liftedInputLists, inputs.Count);
+            var inputArray = MathBlockArityCache.Rent(ref liftedInputLists, inputs.Count);
             try
             {
                 for (var index = 0; index < inputs.Count; index++)
@@ -661,7 +656,7 @@ internal sealed class MathBlockMaskedWindowForm
             }
             finally
             {
-                ReturnListBuffer(ref liftedInputLists, inputArray);
+                MathBlockArityCache.Return(liftedInputLists, inputArray);
             }
         }
         else
@@ -679,7 +674,7 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var withFill = !validityForm;
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
         try
         {
             var write = 0;
@@ -696,7 +691,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            ReturnListBuffer(ref liftedInputLists, buffer);
+            MathBlockArityCache.Return(liftedInputLists, buffer);
         }
     }
 
@@ -711,7 +706,7 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var withFill = values is not null;
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
         try
         {
             var write = 0;
@@ -725,7 +720,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            ReturnListBuffer(ref liftedInputLists, buffer);
+            MathBlockArityCache.Return(liftedInputLists, buffer);
         }
     }
 
@@ -761,26 +756,6 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    private static MathBlockValue[] RentListBuffer(ref MathBlockValue[][]? pool, int length)
-    {
-        var lists = pool ??= new MathBlockValue[8][];
-        if (length < lists.Length && lists[length] is { } cached)
-        {
-            lists[length] = null!;
-            return cached;
-        }
-
-        return new MathBlockValue[length];
-    }
-
-    private static void ReturnListBuffer(ref MathBlockValue[][]? pool, MathBlockValue[] buffer)
-    {
-        for (var index = 0; index < buffer.Length; index++)
-            buffer[index] = default;
-        if (pool is not null && buffer.Length < pool.Length)
-            pool[buffer.Length] = buffer;
-    }
-
     private void RunGather(
         IReadOnlyList<MathBlockValue> inputs,
         int[] presenceInts,
@@ -808,22 +783,22 @@ internal sealed class MathBlockMaskedWindowForm
                 windowInputs[index] = inputs[index + 1];
                 continue;
             }
-            wrapped[index] = new MathBlockValue[width + 1];
+            wrapped[index] = new MathBlockValue[width + MathBlockSampleSizes.Single];
             if (inputs[index].Type.Kind == MathBlockValueKind.Vector)
             {
                 floatSeries[index] = inputs[index].AsVector().ToArray();
-                floatBuffers[index] = new float[width + 1][];
+                floatBuffers[index] = new float[width + MathBlockSampleSizes.Single][];
             }
             else
             {
                 flagSeries[index] = ToInts(inputs[index].AsBooleanVector().ToArray());
                 flagTargets[index] = new int[width];
-                flagBuffers[index] = new bool[width + 1][];
+                flagBuffers[index] = new bool[width + MathBlockSampleSizes.Single][];
             }
         }
 
         if (values is not null)
-            for (var row = 0; row < width - 1; row++)
+            for (var row = 0; row < width - MathBlockSampleSizes.Single; row++)
                 values[row] = fill;
         for (var end = width - 1; end < count; end++)
         {

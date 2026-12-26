@@ -47,14 +47,17 @@ internal static class MathBlockDoubleTranscendental
         MantissaHighBits = 20;
 
     // e_exp.c, shared by every double function that reduces by ln 2: the Remez coefficients of the exponential, the hi/lo split of ln 2 and 1/ln 2.
-    internal const double ExpP1 = 1.66666666666666019037e-01;
-    internal const double ExpP2 = -2.77777777770155933842e-03;
-    internal const double ExpP3 = 6.61375632143793436117e-05;
-    internal const double ExpP4 = -1.65339022054652515390e-06;
-    internal const double ExpP5 = 4.13813679705723846039e-08;
-    internal const double Ln2High = 6.93147180369123816490e-01;
-    internal const double Ln2Low = 1.90821492927058770002e-10;
-    internal const double InverseLn2 = 1.44269504088896338700;
+    // UGG override: UGG7001
+    // Why: the Remez coefficients of fdlibm e_exp.c and its split of ln 2; another value changes the promised result bits.
+    internal const double
+        ExpP1 = 1.66666666666666019037e-01,
+        ExpP2 = -2.77777777770155933842e-03,
+        ExpP3 = 6.61375632143793436117e-05,
+        ExpP4 = -1.65339022054652515390e-06,
+        ExpP5 = 4.13813679705723846039e-08,
+        Ln2High = 6.93147180369123816490e-01,
+        Ln2Low = 1.90821492927058770002e-10,
+        InverseLn2 = 1.44269504088896338700;
 
     // The high part of Dekker's split of a: 26 significant bits, so a product of two high parts is exact.
     internal static double SplitHigh(double a)

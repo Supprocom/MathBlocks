@@ -1,3 +1,4 @@
+using System.Diagnostics;
 
 namespace Supprocom.MathBlocks;
 
@@ -13,6 +14,8 @@ public readonly struct MathBlockValue
         MathBlockType type,
         bool isValid,
         string? invalidReason,
+        // UGG override: UGG7002
+        // Why: the value of the default argument is the payload of a value that has none, not a bound.
         float scalar = default,
         bool boolean = default,
         Complex complex = default,
@@ -239,6 +242,8 @@ public readonly struct MathBlockValue
     /// <summary>Gets the scalar payload, requiring a valid scalar type of <see cref="MathBlockPrecision.Single"/>.</summary>
     public float AsScalar()
     {
+        // UGG override: UGG4002
+        // Why: reference is read only to tell the inline scalar from a boxed one; a scalar with a reference goes on to the checked read below.
         if (IsValid && Type.Kind == MathBlockValueKind.Scalar && reference is null)
             return scalar;
         RequirePrecision(MathBlockPrecision.Single, nameof(AsDoubleScalar));
@@ -300,16 +305,17 @@ public readonly struct MathBlockValue
     public MathBlockRunSet AsRunSet() => RequireReference<MathBlockRunSet>(MathBlockValueKind.RunSet);
 
     /// <summary>Compares valid numeric payloads within a relative tolerance.</summary>
+    // UGG override: UGG7002
+    // Why: the tolerance a comparison uses when the caller states none; every caller can pass its own.
     public bool ApproximatelyEquals(MathBlockValue other, float tolerance = 2e-6f)
     {
-        if (Type != other.Type || IsValid != other.IsValid)
-            return false;
-        if (Precision != other.Precision)
-            return false;
-        if (!IsValid)
-            return true;
-        if (Precision == MathBlockPrecision.Double)
-            return DoubleNear(other, tolerance);
+        // Values of another type, validity or precision differ; two invalid values of one type are equal.
+        return Type == other.Type && IsValid == other.IsValid && Precision == other.Precision &&
+               (!IsValid || (Precision == MathBlockPrecision.Double ? DoubleNear(other, tolerance) : SingleNear(other, tolerance)));
+    }
+
+    private bool SingleNear(MathBlockValue other, float tolerance)
+    {
         return Type.Kind switch
         {
             MathBlockValueKind.Scalar => Near(scalar, other.scalar, tolerance),
@@ -324,7 +330,7 @@ public readonly struct MathBlockValue
             MathBlockValueKind.Graph => GraphNear(AsGraph(), other.AsGraph(), tolerance),
             MathBlockValueKind.RunSet => RunSetNear(AsRunSet(), other.AsRunSet(), tolerance),
             MathBlockValueKind.BooleanVector => BooleanSequenceEqual(AsBooleanVector(), other.AsBooleanVector()),
-            _ => false
+            _ => throw new UnreachableException($"A value of kind {Type.Kind} has no comparison.")
         };
     }
 
@@ -395,8 +401,6 @@ public readonly struct MathBlockValue
     private T RequireReference<T>(MathBlockValueKind kind) where T : class
     {
         RequireValid(kind);
-        // UGG override: UGG4002
-        // Why: a payload of another type throws on the next line.
         return reference as T
             ?? throw new InvalidOperationException("The MathBlock value has no compatible reference value.");
     }

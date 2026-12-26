@@ -130,5 +130,5 @@ internal static class MathBlockTypeRules
     }
 
     private static MathBlockType MergeShape(MathBlockType left, MathBlockType right) =>
-        new(left.Kind, left.Unit, left.Rows == 0 ? right.Rows : left.Rows, left.Columns == 0 ? right.Columns : left.Columns);
+        new(left.Kind, left.Unit, left.Rows == MathBlockType.NotFixed ? right.Rows : left.Rows, left.Columns == MathBlockType.NotFixed ? right.Columns : left.Columns);
 }

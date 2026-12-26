@@ -51,126 +51,132 @@ internal static class MathBlockDoubleSpecial
         FifthFactorPart = 7;
 
     // s_erf.c
-    private const double ErfErx = 8.45062911510467529297e-01;
-    private const double ErfEfx = 1.28379167095512586316e-01;
-    private const double ErfEfx8 = 1.02703333676410069053e+00;
-    private const double ErfPp0 = 1.28379167095512558561e-01;
-    private const double ErfPp1 = -3.25042107247001499370e-01;
-    private const double ErfPp2 = -2.84817495755985104766e-02;
-    private const double ErfPp3 = -5.77027029648944159157e-03;
-    private const double ErfPp4 = -2.37630166566501626084e-05;
-    private const double ErfQq1 = 3.97917223959155352819e-01;
-    private const double ErfQq2 = 6.50222499887672944485e-02;
-    private const double ErfQq3 = 5.08130628187576562776e-03;
-    private const double ErfQq4 = 1.32494738004321644526e-04;
-    private const double ErfQq5 = -3.96022827877536812320e-06;
-    private const double ErfPa0 = -2.36211856075265944077e-03;
-    private const double ErfPa1 = 4.14856118683748331666e-01;
-    private const double ErfPa2 = -3.72207876035701323847e-01;
-    private const double ErfPa3 = 3.18346619901161753674e-01;
-    private const double ErfPa4 = -1.10894694282396677476e-01;
-    private const double ErfPa5 = 3.54783043256182359371e-02;
-    private const double ErfPa6 = -2.16637559486879084300e-03;
-    private const double ErfQa1 = 1.06420880400844228286e-01;
-    private const double ErfQa2 = 5.40397917702171048937e-01;
-    private const double ErfQa3 = 7.18286544141962662868e-02;
-    private const double ErfQa4 = 1.26171219808761642112e-01;
-    private const double ErfQa5 = 1.36370839120290507362e-02;
-    private const double ErfQa6 = 1.19844998467991074170e-02;
-    private const double ErfRa0 = -9.86494403484714822705e-03;
-    private const double ErfRa1 = -6.93858572707181764372e-01;
-    private const double ErfRa2 = -1.05586262253232909814e+01;
-    private const double ErfRa3 = -6.23753324503260060396e+01;
-    private const double ErfRa4 = -1.62396669462573470355e+02;
-    private const double ErfRa5 = -1.84605092906711035994e+02;
-    private const double ErfRa6 = -8.12874355063065934246e+01;
-    private const double ErfRa7 = -9.81432934416914548592e+00;
-    private const double ErfSa1 = 1.96512716674392571292e+01;
-    private const double ErfSa2 = 1.37657754143519042600e+02;
-    private const double ErfSa3 = 4.34565877475229228821e+02;
-    private const double ErfSa4 = 6.45387271733267880336e+02;
-    private const double ErfSa5 = 4.29008140027567833386e+02;
-    private const double ErfSa6 = 1.08635005541779435134e+02;
-    private const double ErfSa7 = 6.57024977031928170135e+00;
-    private const double ErfSa8 = -6.04244152148580987438e-02;
-    private const double ErfRb0 = -9.86494292470009928597e-03;
-    private const double ErfRb1 = -7.99283237680523006574e-01;
-    private const double ErfRb2 = -1.77579549177547519889e+01;
-    private const double ErfRb3 = -1.60636384855821916062e+02;
-    private const double ErfRb4 = -6.37566443368389627722e+02;
-    private const double ErfRb5 = -1.02509513161107724954e+03;
-    private const double ErfRb6 = -4.83519191608651397019e+02;
-    private const double ErfSb1 = 3.03380607434824582924e+01;
-    private const double ErfSb2 = 3.25792512996573918826e+02;
-    private const double ErfSb3 = 1.53672958608443695994e+03;
-    private const double ErfSb4 = 3.19985821950859553908e+03;
-    private const double ErfSb5 = 2.55305040643316442583e+03;
-    private const double ErfSb6 = 4.74528541206955367215e+02;
-    private const double ErfSb7 = -2.24409524465858183362e+01;
+    // UGG override: UGG7001
+    // Why: the interval constant and rational approximation coefficients of fdlibm s_erf.c; another value changes the promised result bits.
+    private const double
+        ErfErx = 8.45062911510467529297e-01,
+        ErfEfx = 1.28379167095512586316e-01,
+        ErfEfx8 = 1.02703333676410069053e+00,
+        ErfPp0 = 1.28379167095512558561e-01,
+        ErfPp1 = -3.25042107247001499370e-01,
+        ErfPp2 = -2.84817495755985104766e-02,
+        ErfPp3 = -5.77027029648944159157e-03,
+        ErfPp4 = -2.37630166566501626084e-05,
+        ErfQq1 = 3.97917223959155352819e-01,
+        ErfQq2 = 6.50222499887672944485e-02,
+        ErfQq3 = 5.08130628187576562776e-03,
+        ErfQq4 = 1.32494738004321644526e-04,
+        ErfQq5 = -3.96022827877536812320e-06,
+        ErfPa0 = -2.36211856075265944077e-03,
+        ErfPa1 = 4.14856118683748331666e-01,
+        ErfPa2 = -3.72207876035701323847e-01,
+        ErfPa3 = 3.18346619901161753674e-01,
+        ErfPa4 = -1.10894694282396677476e-01,
+        ErfPa5 = 3.54783043256182359371e-02,
+        ErfPa6 = -2.16637559486879084300e-03,
+        ErfQa1 = 1.06420880400844228286e-01,
+        ErfQa2 = 5.40397917702171048937e-01,
+        ErfQa3 = 7.18286544141962662868e-02,
+        ErfQa4 = 1.26171219808761642112e-01,
+        ErfQa5 = 1.36370839120290507362e-02,
+        ErfQa6 = 1.19844998467991074170e-02,
+        ErfRa0 = -9.86494403484714822705e-03,
+        ErfRa1 = -6.93858572707181764372e-01,
+        ErfRa2 = -1.05586262253232909814e+01,
+        ErfRa3 = -6.23753324503260060396e+01,
+        ErfRa4 = -1.62396669462573470355e+02,
+        ErfRa5 = -1.84605092906711035994e+02,
+        ErfRa6 = -8.12874355063065934246e+01,
+        ErfRa7 = -9.81432934416914548592e+00,
+        ErfSa1 = 1.96512716674392571292e+01,
+        ErfSa2 = 1.37657754143519042600e+02,
+        ErfSa3 = 4.34565877475229228821e+02,
+        ErfSa4 = 6.45387271733267880336e+02,
+        ErfSa5 = 4.29008140027567833386e+02,
+        ErfSa6 = 1.08635005541779435134e+02,
+        ErfSa7 = 6.57024977031928170135e+00,
+        ErfSa8 = -6.04244152148580987438e-02,
+        ErfRb0 = -9.86494292470009928597e-03,
+        ErfRb1 = -7.99283237680523006574e-01,
+        ErfRb2 = -1.77579549177547519889e+01,
+        ErfRb3 = -1.60636384855821916062e+02,
+        ErfRb4 = -6.37566443368389627722e+02,
+        ErfRb5 = -1.02509513161107724954e+03,
+        ErfRb6 = -4.83519191608651397019e+02,
+        ErfSb1 = 3.03380607434824582924e+01,
+        ErfSb2 = 3.25792512996573918826e+02,
+        ErfSb3 = 1.53672958608443695994e+03,
+        ErfSb4 = 3.19985821950859553908e+03,
+        ErfSb5 = 2.55305040643316442583e+03,
+        ErfSb6 = 4.74528541206955367215e+02,
+        ErfSb7 = -2.24409524465858183362e+01;
 
     // e_lgamma_r.c
-    private const double GammaTwo52 = 4.50359962737049600000e+15;
-    private const double GammaA0 = 7.72156649015328655494e-02;
-    private const double GammaA1 = 3.22467033424113591611e-01;
-    private const double GammaA2 = 6.73523010531292681824e-02;
-    private const double GammaA3 = 2.05808084325167332806e-02;
-    private const double GammaA4 = 7.38555086081402883957e-03;
-    private const double GammaA5 = 2.89051383673415629091e-03;
-    private const double GammaA6 = 1.19270763183362067845e-03;
-    private const double GammaA7 = 5.10069792153511336608e-04;
-    private const double GammaA8 = 2.20862790713908385557e-04;
-    private const double GammaA9 = 1.08011567247583939954e-04;
-    private const double GammaA10 = 2.52144565451257326939e-05;
-    private const double GammaA11 = 4.48640949618915160150e-05;
-    private const double GammaTc = 1.46163214496836224576e+00;
-    private const double GammaTf = -1.21486290535849611461e-01;
-    private const double GammaTt = -3.63867699703950536541e-18;
-    private const double GammaT0 = 4.83836122723810047042e-01;
-    private const double GammaT1 = -1.47587722994593911752e-01;
-    private const double GammaT2 = 6.46249402391333854778e-02;
-    private const double GammaT3 = -3.27885410759859649565e-02;
-    private const double GammaT4 = 1.79706750811820387126e-02;
-    private const double GammaT5 = -1.03142241298341437450e-02;
-    private const double GammaT6 = 6.10053870246291332635e-03;
-    private const double GammaT7 = -3.68452016781138256760e-03;
-    private const double GammaT8 = 2.2596478090061247e-03;
-    private const double GammaT9 = -1.40346469989232843813e-03;
-    private const double GammaT10 = 8.81081882437654011382e-04;
-    private const double GammaT11 = -5.38595305356740546715e-04;
-    private const double GammaT12 = 3.15632070903625950361e-04;
-    private const double GammaT13 = -3.12754168375120860518e-04;
-    private const double GammaT14 = 3.35529192635519073543e-04;
-    private const double GammaU0 = -7.72156649015328655494e-02;
-    private const double GammaU1 = 6.32827064025093366517e-01;
-    private const double GammaU2 = 1.45492250137234768737e+00;
-    private const double GammaU3 = 9.77717527963372745603e-01;
-    private const double GammaU4 = 2.28963728064692451092e-01;
-    private const double GammaU5 = 1.33810918536787660377e-02;
-    private const double GammaV1 = 2.45597793713041134822e+00;
-    private const double GammaV2 = 2.12848976379893395361e+00;
-    private const double GammaV3 = 7.69285150456672783825e-01;
-    private const double GammaV4 = 1.0422264559336913e-01;
-    private const double GammaV5 = 3.21709242282423911810e-03;
-    private const double GammaS0 = -7.72156649015328655494e-02;
-    private const double GammaS1 = 2.14982415960608852501e-01;
-    private const double GammaS2 = 3.25778796408930981787e-01;
-    private const double GammaS3 = 1.46350472652464452805e-01;
-    private const double GammaS4 = 2.66422703033638609560e-02;
-    private const double GammaS5 = 1.84028451407337715652e-03;
-    private const double GammaS6 = 3.19475326584100867617e-05;
-    private const double GammaR1 = 1.39200533467621045958e+00;
-    private const double GammaR2 = 7.21935547567138069525e-01;
-    private const double GammaR3 = 1.71933865632803078993e-01;
-    private const double GammaR4 = 1.86459191715652901344e-02;
-    private const double GammaR5 = 7.77942496381893596434e-04;
-    private const double GammaR6 = 7.32668430744625636189e-06;
-    private const double GammaW0 = 4.18938533204672725052e-01;
-    private const double GammaW1 = 8.33333333333329678849e-02;
-    private const double GammaW2 = -2.77777777728775536470e-03;
-    private const double GammaW3 = 7.93650558643019558500e-04;
-    private const double GammaW4 = -5.95187557450339963135e-04;
-    private const double GammaW5 = 8.36339918996282139126e-04;
-    private const double GammaW6 = -1.63092934096575273989e-03;
+    // UGG override: UGG7001
+    // Why: the constants and coefficients of fdlibm e_lgamma_r.c; another value changes the promised result bits.
+    private const double
+        GammaTwo52 = 4.50359962737049600000e+15,
+        GammaA0 = 7.72156649015328655494e-02,
+        GammaA1 = 3.22467033424113591611e-01,
+        GammaA2 = 6.73523010531292681824e-02,
+        GammaA3 = 2.05808084325167332806e-02,
+        GammaA4 = 7.38555086081402883957e-03,
+        GammaA5 = 2.89051383673415629091e-03,
+        GammaA6 = 1.19270763183362067845e-03,
+        GammaA7 = 5.10069792153511336608e-04,
+        GammaA8 = 2.20862790713908385557e-04,
+        GammaA9 = 1.08011567247583939954e-04,
+        GammaA10 = 2.52144565451257326939e-05,
+        GammaA11 = 4.48640949618915160150e-05,
+        GammaTc = 1.46163214496836224576e+00,
+        GammaTf = -1.21486290535849611461e-01,
+        GammaTt = -3.63867699703950536541e-18,
+        GammaT0 = 4.83836122723810047042e-01,
+        GammaT1 = -1.47587722994593911752e-01,
+        GammaT2 = 6.46249402391333854778e-02,
+        GammaT3 = -3.27885410759859649565e-02,
+        GammaT4 = 1.79706750811820387126e-02,
+        GammaT5 = -1.03142241298341437450e-02,
+        GammaT6 = 6.10053870246291332635e-03,
+        GammaT7 = -3.68452016781138256760e-03,
+        GammaT8 = 2.2596478090061247e-03,
+        GammaT9 = -1.40346469989232843813e-03,
+        GammaT10 = 8.81081882437654011382e-04,
+        GammaT11 = -5.38595305356740546715e-04,
+        GammaT12 = 3.15632070903625950361e-04,
+        GammaT13 = -3.12754168375120860518e-04,
+        GammaT14 = 3.35529192635519073543e-04,
+        GammaU0 = -7.72156649015328655494e-02,
+        GammaU1 = 6.32827064025093366517e-01,
+        GammaU2 = 1.45492250137234768737e+00,
+        GammaU3 = 9.77717527963372745603e-01,
+        GammaU4 = 2.28963728064692451092e-01,
+        GammaU5 = 1.33810918536787660377e-02,
+        GammaV1 = 2.45597793713041134822e+00,
+        GammaV2 = 2.12848976379893395361e+00,
+        GammaV3 = 7.69285150456672783825e-01,
+        GammaV4 = 1.0422264559336913e-01,
+        GammaV5 = 3.21709242282423911810e-03,
+        GammaS0 = -7.72156649015328655494e-02,
+        GammaS1 = 2.14982415960608852501e-01,
+        GammaS2 = 3.25778796408930981787e-01,
+        GammaS3 = 1.46350472652464452805e-01,
+        GammaS4 = 2.66422703033638609560e-02,
+        GammaS5 = 1.84028451407337715652e-03,
+        GammaS6 = 3.19475326584100867617e-05,
+        GammaR1 = 1.39200533467621045958e+00,
+        GammaR2 = 7.21935547567138069525e-01,
+        GammaR3 = 1.71933865632803078993e-01,
+        GammaR4 = 1.86459191715652901344e-02,
+        GammaR5 = 7.77942496381893596434e-04,
+        GammaR6 = 7.32668430744625636189e-06,
+        GammaW0 = 4.18938533204672725052e-01,
+        GammaW1 = 8.33333333333329678849e-02,
+        GammaW2 = -2.77777777728775536470e-03,
+        GammaW3 = 7.93650558643019558500e-04,
+        GammaW4 = -5.95187557450339963135e-04,
+        GammaW5 = 8.36339918996282139126e-04,
+        GammaW6 = -1.63092934096575273989e-03;
 
     /// <summary>erf(value) (fdlibm s_erf.c): odd, exactly plus or minus one from 6 in magnitude, the canonical NaN for NaN.</summary>
     public static double ErrorFunction(double value)
@@ -178,7 +184,7 @@ internal static class MathBlockDoubleSpecial
         if (MathBlockBits64.IsNaN(value))
             return MathBlockDoubleWords.QuietNaN();
         var hx = MathBlockDoubleWords.High(value);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
             return hx >= 0 ? 1.0 : -1.0;
         var x = value;
@@ -240,7 +246,7 @@ internal static class MathBlockDoubleSpecial
     // e_lgamma_r.c sin_pi: sin(pi x) for a negative x, by the sine and cosine kernels on the reduced fraction (the kernels take pi y as a pair, which fdlibm's pi * y does not).
     private static double SinePi(double x)
     {
-        var ix = 0x7fffffff & MathBlockDoubleWords.High(x);
+        var ix = MathBlockDoubleHighWords.Magnitude & MathBlockDoubleWords.High(x);
         double tail;
         if (ix < SinePiSmall)
         {
@@ -400,7 +406,7 @@ internal static class MathBlockDoubleSpecial
         var x = value;
         var hx = MathBlockDoubleWords.High(x);
         var lx = (int)MathBlockDoubleWords.Low(x);
-        var ix = hx & 0x7fffffff;
+        var ix = hx & MathBlockDoubleHighWords.Magnitude;
         if (ix >= MathBlockDoubleHighWords.Infinity)
             return MathBlockDoubleWords.PositiveInfinity();
         if ((ix | lx) == 0)

@@ -190,7 +190,9 @@ internal static class MathBlocksNvrtcLoader
                 }
             }
         }
-        catch (IOException)
+        // UGG override: UGG3103
+        // Why: the map only names the file of the loaded library; where it cannot be read, as in a sandbox, the candidate name stands.
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
         return candidate;

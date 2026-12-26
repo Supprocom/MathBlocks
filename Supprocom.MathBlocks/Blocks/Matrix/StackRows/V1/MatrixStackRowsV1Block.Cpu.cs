@@ -16,6 +16,6 @@ public static partial class MathBlockStructure
             result[first.Count + index] = second[index];
         }
 
-        return new MathBlockMatrix(2, first.Count, result, true);
+        return new MathBlockMatrix(MathBlockSampleSizes.Pair, first.Count, result, true);
     }
 }
