@@ -135,7 +135,7 @@ public sealed partial class MathBlockIndependenceTests
 
         Assert.True(File.Exists(workflowPath), "The repository CI workflow is missing.");
         var workflow = File.ReadAllText(workflowPath);
-        // GitHub CI runs only on pushes to main (806d75d, owner 5 Dec): no pull_request or manual trigger, and no other branch.
+        // GitHub CI runs only on pushes to main: no pull_request or manual trigger, and no other branch.
         Assert.Contains("push:", workflow, StringComparison.Ordinal);
         Assert.Contains("branches: [main]", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("pull_request:", workflow, StringComparison.Ordinal);

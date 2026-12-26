@@ -9,7 +9,7 @@ using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDisp
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Device proof and timing of the soft-double, for the Supervisor's device slot. The soft route is compared bit for bit with the hardware double of the CoreCLR over 2^21 stratified rows, and the
+/// Device proof and timing of the soft-double implementation. The soft route is compared bit for bit with the hardware double of the CoreCLR over 2^21 stratified rows, and the
 /// native fp64 route likewise (NaN payloads aside, which the native route does not canonicalize); then every soft candidate and the native instruction are timed as a dependent chain.
 /// Set MATHBLOCKS_SOFTDOUBLE_DEVICE_TSV to a file to receive the timing table.
 /// </summary>

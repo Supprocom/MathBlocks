@@ -3,7 +3,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the M2 window forms at the full PatternResearcher series length.</summary>
+/// <summary>Verifies the M2 window forms at the full series length.</summary>
 public sealed class MathBlockWindowM2FullScaleTests(ITestOutputHelper output)
 {
     private const int FullLength = 302_893;

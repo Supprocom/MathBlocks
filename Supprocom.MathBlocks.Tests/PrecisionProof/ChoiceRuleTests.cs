@@ -1,6 +1,6 @@
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
-/// <summary>Contains tests of the owner's choice rule on synthetic timings: a candidate wins only if it is bit-identical and faster in both passes by more than the pass-to-pass spread.</summary>
+/// <summary>Contains tests of the choice rule on synthetic timings: a candidate wins only if it is bit-identical and faster in both passes by more than the pass-to-pass spread.</summary>
 public sealed class ChoiceRuleTests
 {
     private static readonly ChoiceKey Key = new("scalar.floor", "Single", "coreclr", "cpu");

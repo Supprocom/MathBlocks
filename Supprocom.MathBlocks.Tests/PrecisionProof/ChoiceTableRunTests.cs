@@ -9,7 +9,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// </summary>
 public sealed class ChoiceTableRunTests(ITestOutputHelper output)
 {
-    /// <summary>Applies the owner's rule to the two passes and writes the table.</summary>
+    /// <summary>Applies the choice rule to the two passes and writes the table.</summary>
     [Fact]
     [Trait("Category", "Performance")]
     public void ChoiceTableIsBuiltFromTwoPasses()

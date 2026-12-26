@@ -60,7 +60,7 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the form and sibling at the full PatternResearcher length of 302,893 rows for every broadcast mask
+    /// Verifies the form and sibling at the full length of 302,893 rows for every broadcast mask
     /// against the CoreCLR lift, row for row.
     /// </summary>
     [Theory]

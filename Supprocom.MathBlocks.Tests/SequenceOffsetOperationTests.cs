@@ -175,7 +175,7 @@ public sealed class SequenceOffsetOperationTests
             Run("sequence.sum-over-offsets", series, AllValid(8), Counts8, -2f, -1f),
             [Fill, Fill, 3f, 5f, 7f, 9f, 11f, 13f],
             [false, false, true, true, true, true, true, true]);
-        // 0.0 + -0.0 is +0.0, as in PatternResearcher's sum.
+        // 0.0 + -0.0 is +0.0, matching IEEE 754 round-to-nearest-even addition.
         var negativeZeros = Run("sequence.sum-over-offsets", [.. Enumerable.Repeat(-0f, 8)], AllValid(8), Counts8, 0f, 1f);
         Assert.Equal(0L, BitConverter.SingleToInt32Bits(negativeZeros.Values.AsVector()[0]));
         float[] large = [3.38e38f, 3.38e38f, 1f, 1f, 1f, 1f, 1f, 1f];

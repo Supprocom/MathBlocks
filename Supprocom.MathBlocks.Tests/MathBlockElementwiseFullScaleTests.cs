@@ -2,7 +2,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the CoreCLR elementwise forms at the full PatternResearcher series length.</summary>
+/// <summary>Verifies the CoreCLR elementwise forms at the full series length.</summary>
 public sealed class MathBlockElementwiseFullScaleTests
 {
     private const int FullLength = 302_893;

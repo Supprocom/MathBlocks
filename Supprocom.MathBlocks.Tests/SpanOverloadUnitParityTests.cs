@@ -11,9 +11,9 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// Pins that both CoreCLR span overloads of <see cref="MathBlockCudaOperationContract.EvaluateCoreCLR(ReadOnlySpan{MathBlockValue}, Span{float}, MathBlockDomainOptions)"/>
 /// and <see cref="MathBlockCudaOperationContract.EvaluateCoreCLR(ReadOnlySpan{MathBlockValue}, Span{float}, Span{bool}, MathBlockDomainOptions)"/>
-/// equal the allocating evaluation bit for bit for every operation with a span kernel across PatternResearcher's unit classes,
+/// equal the allocating evaluation bit for bit for every operation with a span kernel across the representative unit classes,
 /// binary unit pairs (including mismatches), invalid arguments in every argument position, unequal series lengths, BooleanVector
-/// outputs, and all eight PatternResearcher default window widths, and enumerates catalog span-evaluator coverage.
+/// outputs, and the default window widths, and enumerates catalog span-evaluator coverage.
 /// </summary>
 public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
 {
@@ -161,7 +161,7 @@ public sealed class SpanOverloadUnitParityTests(ITestOutputHelper output)
         Assert.Equal(0, rowFallback);
     }
 
-    /// <summary>Verifies both span overloads equal the allocating evaluation on units, unit mismatches, invalid positions, unequal lengths and PR widths.</summary>
+    /// <summary>Verifies both span overloads equal the allocating evaluation on units, unit mismatches, invalid positions, unequal lengths and default window widths.</summary>
     [Fact]
     public void SpanOverloadEqualsEvaluateForUnitsMismatchesAndInvalidInputs()
     {
