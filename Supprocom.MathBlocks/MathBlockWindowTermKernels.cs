@@ -31,15 +31,40 @@ internal static class MathBlockWindowTermKernels
         }
     }
 
-    private static bool SumsToOne(ReadOnlySpan<float> window) =>
-        Math.Abs(MathBlockVectorMath.SumSpan(window) - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
-
-    private static float Entropy(ReadOnlySpan<float> window)
+    private static bool SumsToOneWithEntropy(ReadOnlySpan<float> probabilities, ReadOnlySpan<float> terms, out float entropy)
     {
-        var entropy = 0f;
-        for (var index = 0; index < window.Length; index++)
-            entropy -= window[index];
-        return entropy;
+        var sum = 0f;
+        var correction = 0f;
+        var total = 0f;
+        for (var index = 0; index < probabilities.Length; index++)
+        {
+            var value = probabilities[index];
+            var next = sum + value;
+            correction += Math.Abs(sum) >= Math.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+            total -= terms[index];
+        }
+
+        entropy = total;
+        return Math.Abs(sum + correction - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
+    }
+
+    private static bool SumsToOneWithSum(ReadOnlySpan<float> probabilities, ReadOnlySpan<float> terms, out float termSum)
+    {
+        var sum = 0f;
+        var correction = 0f;
+        var total = 0f;
+        for (var index = 0; index < probabilities.Length; index++)
+        {
+            var value = probabilities[index];
+            var next = sum + value;
+            correction += Math.Abs(sum) >= Math.Abs(value) ? sum - next + value : value - next + sum;
+            sum = next;
+            total += terms[index];
+        }
+
+        termSum = total;
+        return Math.Abs(sum + correction - 1f) <= MathBlockPrimitives.DistributionSumTolerance;
     }
 
     private static float Sum(ReadOnlySpan<float> window)
@@ -73,12 +98,8 @@ internal static class MathBlockWindowTermKernels
             {
                 var start = end - width + 1;
                 var result = float.NaN;
-                if (slots.Next(end) != 0 && SumsToOne(filled.Slice(start, width)))
-                {
-                    result = Entropy(scratch.Slice(start, width));
-                    if (binary)
-                        result /= MathBlockProbability.NaturalLogTwo;
-                }
+                if (slots.Next(end) != 0 && SumsToOneWithEntropy(filled.Slice(start, width), scratch.Slice(start, width), out var entropy))
+                    result = binary ? entropy / MathBlockProbability.NaturalLogTwo : entropy;
 
                 MathBlockWindowSliceKernel.StoreRow(end, result, fill, values, valid);
             }
@@ -126,15 +147,15 @@ internal static class MathBlockWindowTermKernels
             {
                 var start = end - width + 1;
                 var result = float.NaN;
-                if (slots.Next(end) != 0 && SumsToOne(filled.Slice(start, width)))
+                if (slots.Next(end) != 0)
                 {
                     if (order == 1f)
                     {
-                        result = Entropy(scratch.Slice(start, width));
+                        if (SumsToOneWithEntropy(filled.Slice(start, width), scratch.Slice(start, width), out var entropy))
+                            result = entropy;
                     }
-                    else
+                    else if (SumsToOneWithSum(filled.Slice(start, width), scratch.Slice(start, width), out var sum))
                     {
-                        var sum = Sum(scratch.Slice(start, width));
                         result = tsallis ? (1f - sum) / (order - 1f) : MathBlockScalar.NaturalLogarithm(sum) / (1f - order);
                     }
                 }
