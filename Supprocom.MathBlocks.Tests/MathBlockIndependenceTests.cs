@@ -203,7 +203,11 @@ public sealed partial class MathBlockIndependenceTests
         Assert.Contains("## Documentation", readme, StringComparison.Ordinal);
         Assert.Contains("## Build from source", readme, StringComparison.Ordinal);
         Assert.Contains(
-            "dotnet add package Supprocom.MathBlocks --version 0.7.5",
+            "dotnet add package Supprocom.MathBlocks",
+            readme,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "dotnet add package Supprocom.MathBlocks --version",
             readme,
             StringComparison.Ordinal);
         AssertReadmeUsesOneParagraphAndOneSupplementPerSection(readme);
