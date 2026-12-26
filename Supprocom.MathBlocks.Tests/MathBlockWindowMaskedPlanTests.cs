@@ -157,8 +157,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
-    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
+    // The window sources of the interquartile range, the median absolute deviation, the median, the quantile and the pseudomedian.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 15 or 47 or 48;
 
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)
@@ -182,7 +182,7 @@ public sealed class MathBlockWindowMaskedPlanTests
     private static long EarlierScratch(int source, long width) => source switch
     {
         16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
-        2 or 3 or 8 or 15 or 21 => width * 2,
+        2 or 3 or 8 or 21 => width * 2,
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
@@ -199,9 +199,6 @@ public sealed class MathBlockWindowMaskedPlanTests
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
         if (source is 21)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        // The pseudomedian slides a sorted copy of the window over one short run of rows per thread.
-        if (source is 15)
-            return width is not { } sortedWidth ? 64 : Math.Min(64, Math.Max(32, 2 * sortedWidth));
         if (source < 53)
             return 1;
         if (width is not { } planned)
