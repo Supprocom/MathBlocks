@@ -38,24 +38,6 @@ internal static class MathBlockCudaTestPtx
         "mathblocks_window_head"
     ];
 
-    private static readonly string[] FamilyDispatchFunctions =
-    [
-        "mathblocks_advanced_dispatch",
-        "mathblocks_complex_dispatch",
-        "mathblocks_geometry_dispatch",
-        "mathblocks_graph_dispatch",
-        "mathblocks_matrix_dispatch",
-        "mathblocks_probability_dispatch",
-        "mathblocks_scalar_dispatch",
-        "mathblocks_sequence_path_dispatch",
-        "mathblocks_statistics_dispatch",
-        "mathblocks_transport_dispatch",
-        "mathblocks_window_dispatch",
-        "mathblocks_window_rolling_dispatch",
-        "mathblocks_vector_dispatch",
-        "mathblocks_elementwise_dispatch"
-    ];
-
     private static readonly ConcurrentDictionary<string, SourceEntry> Compiled = new(StringComparer.Ordinal);
     private static readonly Lazy<CompilerTarget> Target = new(ResolveTarget, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -72,8 +54,7 @@ internal static class MathBlockCudaTestPtx
         string sourceName,
         MathBlockDomainOptions domainOptions,
         bool fusedMultiplyAdd = false,
-        IReadOnlySet<string>? keepGlobalKernels = null,
-        bool noinlineFamilyDispatch = false)
+        IReadOnlySet<string>? keepGlobalKernels = null)
     {
         ArgumentNullException.ThrowIfNull(consumerSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
@@ -82,8 +63,7 @@ internal static class MathBlockCudaTestPtx
         var target = Target.Value;
         var composedSource = PreprocessSource(
             MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
-            keepGlobalKernels,
-            noinlineFamilyDispatch);
+            keepGlobalKernels);
         var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
         string[] keyOptions =
         [
@@ -223,8 +203,7 @@ internal static class MathBlockCudaTestPtx
 
     private static string PreprocessSource(
         string composedSource,
-        IReadOnlySet<string>? keepGlobalKernels,
-        bool noinlineFamilyDispatch)
+        IReadOnlySet<string>? keepGlobalKernels)
     {
         var text = composedSource;
         foreach (var entryPoint in RunnerEntryPoints)
@@ -235,19 +214,6 @@ internal static class MathBlockCudaTestPtx
                 $"extern \"C\" __global__ void {entryPoint}(",
                 $"static __device__ void {entryPoint}(",
                 StringComparison.Ordinal);
-        }
-
-        if (noinlineFamilyDispatch)
-        {
-            // Keep mathblocks_operation_dispatch inlineable so a literal family constant folds away the other 12 families,
-            // while marking each family dispatcher __noinline__ so multiple consumer kernels share one compiled body.
-            foreach (var dispatchName in FamilyDispatchFunctions)
-            {
-                text = text.Replace(
-                    $"__device__ void {dispatchName}(",
-                    $"__device__ __noinline__ void {dispatchName}(",
-                    StringComparison.Ordinal);
-            }
         }
 
         return text;

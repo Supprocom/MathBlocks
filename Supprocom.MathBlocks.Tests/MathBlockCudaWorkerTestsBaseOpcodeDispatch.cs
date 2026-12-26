@@ -169,7 +169,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
     {
         ArgumentNullException.ThrowIfNull(modules);
         CudaDriver.Initialize();
-        var functions = MathBlockCudaSharedTestModule.AllFamilyFunctions("base_opcode_dispatch");
+        var functions = MathBlockCudaSharedTestModule.AllFamilyDispatchFunctions();
         var minimum = int.MaxValue;
         foreach (var function in functions)
         {
@@ -244,9 +244,12 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
                 valid: false);
             CudaDriver.Require(CudaDriver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
 
-            var function = MathBlockCudaSharedTestModule.GetFamilyFunction((int)contract.Family, "base_opcode_dispatch");
+            var function = MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)contract.Family);
             CudaDriver.Require(CudaDriver.cuStreamCreate(out stream, 1), "cuStreamCreate");
+            parameters.Add(AllocateInt32(1));
             parameters.Add(AllocateUInt64(device));
+            parameters.Add(AllocateUInt64(0ul));
+            parameters.Add(AllocateInt32(0));
             parameters.Add(AllocateInt32((int)contract.Family));
             parameters.Add(AllocateInt32(contract.Opcode));
             parameters.Add(AllocateInt32(inputs.Length));

@@ -12,7 +12,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockFusedCudaModuleFixture : IDisposable
 {
-    private const int FmadShardCount = 4;
+    private const int FmadShardCount = 8;
     private const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
     private static readonly Assembly Product = typeof(MathBlocksCUDAWorker).Assembly;

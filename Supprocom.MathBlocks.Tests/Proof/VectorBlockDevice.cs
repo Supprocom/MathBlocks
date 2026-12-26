@@ -8,8 +8,6 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// </summary>
 internal sealed class VectorBlockDevice : IDisposable
 {
-    private const string KernelName = "proof_vector_dispatch";
-
     // NVRTC ignores source line endings; the kernel text is not a fingerprinted fixture. The kernel is the consumer shape of PatternResearcher's dispatch (a block dispatches one operation on the
     // slots, with the operation's family and opcode), one dispatch after another.
 #pragma warning disable MA0136
@@ -70,10 +68,10 @@ internal sealed class VectorBlockDevice : IDisposable
     private readonly IntPtr started;
 
     /// <summary>The one-block dispatch kernel (window family, the heaviest lane kernel).</summary>
-    internal static IntPtr DispatchFunction => MathBlockCudaSharedTestModule.GetFamilyFunction((int)MathBlockCudaOperationFamily.Window, KernelName);
+    internal static IntPtr DispatchFunction => MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)MathBlockCudaOperationFamily.Window);
 
     /// <summary>The lane kernel (window family, the heaviest lane kernel).</summary>
-    internal static IntPtr LaneFunction => MathBlockCudaSharedTestModule.GetFamilyFunction((int)MathBlockCudaOperationFamily.Window, "proof_vector_lanes");
+    internal static IntPtr LaneFunction => MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)MathBlockCudaOperationFamily.Window);
     private readonly IntPtr finished;
 
     /// <summary>Initializes the driver and creates the CUDA timing events.</summary>
@@ -111,7 +109,7 @@ internal sealed class VectorBlockDevice : IDisposable
     /// <summary>Launches the dispatch kernel specialized for <paramref name="family"/>: one block of the dispatcher block size.</summary>
     internal static void LaunchForFamily(int family, IntPtr arguments) => VectorBlockDriver.Require(
         VectorBlockDriver.cuLaunchKernel(
-            MathBlockCudaSharedTestModule.GetFamilyFunction(family, KernelName),
+            MathBlockCudaSharedTestModule.GetFamilyDispatchFunction(family),
             1, 1, 1, (uint)MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 
@@ -121,7 +119,7 @@ internal sealed class VectorBlockDevice : IDisposable
     /// </summary>
     internal static void LaunchLanesForFamily(int family, int lanes, int blockSize, IntPtr arguments) => VectorBlockDriver.Require(
         VectorBlockDriver.cuLaunchKernel(
-            MathBlockCudaSharedTestModule.GetFamilyFunction(family, "proof_vector_lanes"),
+            MathBlockCudaSharedTestModule.GetFamilyDispatchFunction(family),
             (uint)lanes, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 

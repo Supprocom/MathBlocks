@@ -134,10 +134,25 @@ internal sealed class VectorBlockRun : IDisposable
         }
 
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
-        argumentBoxes = [Marshal.AllocHGlobal(sizeof(long)), Marshal.AllocHGlobal(sizeof(int)), Marshal.AllocHGlobal(sizeof(long))];
-        Marshal.WriteInt64(argumentBoxes[0], unchecked((long)deviceArena));
-        Marshal.WriteInt32(argumentBoxes[1], steps);
+        argumentBoxes =
+        [
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(long)),
+            Marshal.AllocHGlobal(sizeof(long)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int))
+        ];
+        Marshal.WriteInt32(argumentBoxes[0], 2);
+        Marshal.WriteInt64(argumentBoxes[1], unchecked((long)deviceArena));
         Marshal.WriteInt64(argumentBoxes[2], unchecked((long)(deviceArena + (ulong)slotBase)));
+        Marshal.WriteInt32(argumentBoxes[3], steps);
+        Marshal.WriteInt32(argumentBoxes[4], 0);
+        Marshal.WriteInt32(argumentBoxes[5], 0);
+        Marshal.WriteInt32(argumentBoxes[6], 0);
+        Marshal.WriteInt32(argumentBoxes[7], 0);
         argumentBlock = Marshal.AllocHGlobal(argumentBoxes.Length * IntPtr.Size);
         for (var index = 0; index < argumentBoxes.Length; index++)
             Marshal.WriteIntPtr(argumentBlock, index * IntPtr.Size, argumentBoxes[index]);
@@ -147,7 +162,7 @@ internal sealed class VectorBlockRun : IDisposable
     /// <summary>Launches the first <paramref name="steps"/> dispatches without waiting.</summary>
     internal void Launch(int steps)
     {
-        Marshal.WriteInt32(argumentBoxes[1], steps);
+        Marshal.WriteInt32(argumentBoxes[3], steps);
         launch(argumentBlock);
     }
 

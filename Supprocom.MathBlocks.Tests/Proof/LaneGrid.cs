@@ -42,10 +42,25 @@ internal sealed class LaneGrid : IDisposable
 
         stepArray = Upload(stepPointers);
         slotArray = Upload(slotPointers);
-        argumentBoxes = [Marshal.AllocHGlobal(sizeof(long)), Marshal.AllocHGlobal(sizeof(int)), Marshal.AllocHGlobal(sizeof(long))];
-        Marshal.WriteInt64(argumentBoxes[0], unchecked((long)stepArray));
-        Marshal.WriteInt32(argumentBoxes[1], steps);
+        argumentBoxes =
+        [
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(long)),
+            Marshal.AllocHGlobal(sizeof(long)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int)),
+            Marshal.AllocHGlobal(sizeof(int))
+        ];
+        Marshal.WriteInt32(argumentBoxes[0], 3);
+        Marshal.WriteInt64(argumentBoxes[1], unchecked((long)stepArray));
         Marshal.WriteInt64(argumentBoxes[2], unchecked((long)slotArray));
+        Marshal.WriteInt32(argumentBoxes[3], steps);
+        Marshal.WriteInt32(argumentBoxes[4], 0);
+        Marshal.WriteInt32(argumentBoxes[5], 0);
+        Marshal.WriteInt32(argumentBoxes[6], 0);
+        Marshal.WriteInt32(argumentBoxes[7], 0);
         argumentBlock = Marshal.AllocHGlobal(argumentBoxes.Length * IntPtr.Size);
         for (var index = 0; index < argumentBoxes.Length; index++)
             Marshal.WriteIntPtr(argumentBlock, index * IntPtr.Size, argumentBoxes[index]);

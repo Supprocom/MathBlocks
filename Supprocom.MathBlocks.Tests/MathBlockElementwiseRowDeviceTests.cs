@@ -58,15 +58,28 @@ public sealed class MathBlockElementwiseRowDeviceTests
                 value_inputs[arity] = &slots[3];
             }
             __syncthreads();
-            mathblocks_operation_dispatch(12, values_opcode, value_inputs, arity + 1, &slots[4]);
-            mathblocks_operation_dispatch(12, valid_opcode, valid_inputs, arity, &slots[5]);
+            #pragma unroll 1
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                mathblocks_operation_dispatch(
+                    12,
+                    pass == 0 ? values_opcode : valid_opcode,
+                    pass == 0 ? value_inputs : valid_inputs,
+                    pass == 0 ? arity + 1 : arity,
+                    pass == 0 ? &slots[4] : &slots[5]);
+            }
             for (int row = threadIdx.x; row < rows; row += blockDim.x)
             {
-                float value = 0.0f;
-                float ignored = 0.0f;
-                (void)mathblocks_elementwise_row(values_opcode, a[row], b[row], c[row], fill, &value);
-                row_values[row] = value;
-                row_valid[row] = mathblocks_elementwise_row(valid_opcode, a[row], b[row], c[row], fill, &ignored) ? 1 : 0;
+                #pragma unroll 1
+                for (int pass = 0; pass < 2; ++pass)
+                {
+                    float out_value = 0.0f;
+                    bool ok = mathblocks_elementwise_row(pass == 0 ? values_opcode : valid_opcode, a[row], b[row], c[row], fill, &out_value);
+                    if (pass == 0)
+                        row_values[row] = out_value;
+                    else
+                        row_valid[row] = ok ? 1 : 0;
+                }
             }
         }
         """;
