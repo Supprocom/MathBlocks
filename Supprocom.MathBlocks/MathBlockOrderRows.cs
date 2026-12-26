@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Supprocom.MathBlocks;
 
 // The CPU rows of the order-statistic windows (window.vector.median and quantile, window.statistics.interquartile-range and
-// median-absolute-deviation, sequence.rolling-median and rolling-quantile). The window ends are taken in groups: a group's
+// median-absolute-deviation, window.vector.rank, sequence.rolling-median and rolling-quantile). The window ends are taken in groups: a group's
 // values (its rows and the width - 1 before them) are sorted once by (value, position), and the window slides over the group as
 // a set of ranks (MathBlockRankSet). The device does the same with the same core (MathBlockOrderStatistic). The masked forms
 // (window-masked.*) are the same rows with a presence series: only present values enter the set, so the number of members
@@ -94,7 +94,7 @@ internal static unsafe class MathBlockOrderRows
         fixed (int* countsPointer = countBuffer)
         fixed (int* present = presence)
         {
-            int* activeCounts = kind == MathBlockOrderStatistic.MedianAbsoluteDeviation || firstMaximum ? countsPointer : null;
+            int* activeCounts = kind == MathBlockOrderStatistic.MedianAbsoluteDeviation || kind == MathBlockOrderStatistic.Rank || firstMaximum ? countsPointer : null;
             for (var first = 0; first < rows; first += groupRows)
             {
                 var size = Math.Min(groupRows, rows - first) + width - 1;
@@ -123,7 +123,11 @@ internal static unsafe class MathBlockOrderRows
                     }
                     var computed = MathBlockMaskedGather.IsAdmissible(here, width, members, maxMissing);
                     var result = fill;
-                    if (computed)
+                    if (computed && kind == MathBlockOrderStatistic.Rank)
+                    {
+                        result = MathBlockOrderStatistic.LastRank(word, activeCounts, size, sorted, rank[position]);
+                    }
+                    else if (computed)
                     {
                         if (!started)
                             MathBlockOrderStatistic.Start(kind, word, activeCounts, size, members, probability, cursor);

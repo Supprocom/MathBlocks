@@ -10,7 +10,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// <c>window.statistics.pseudomedian@1</c>, <c>window.statistics.kendall-tau-b@1</c>,
 /// <c>window.statistics.spearman-correlation@1</c>, <c>window.statistics.theil-sen-slope@1</c> and
 /// <c>window.statistics.distance-correlation@1</c>): bit-for-bit parity and validity parity between CoreCLR and PatternResearcher's
-/// CUDA lane route, zero-scratch pointer refusal for the four scratch-using forms, prefix causality across four cut fractions,
+/// CUDA lane route, zero-scratch pointer refusal for the six scratch-using forms, prefix causality across four cut fractions,
 /// and per-class cost profile gating <c>Spoof &lt;= 2.0x Typical</c> on both CoreCLR and CUDA.
 /// </summary>
 #pragma warning disable MA0051
@@ -27,7 +27,7 @@ public sealed class ExpensiveWindowCudaProofTests
 
     private static readonly (string Identity, int SeriesArity, bool UsesScratch)[] Forms =
     [
-        ("window.vector.rank@1", 1, false),
+        ("window.vector.rank@1", 1, true),
         ("window.statistics.pseudomedian@1", 1, true),
         ("window.statistics.kendall-tau-b@1", 2, true),
         ("window.statistics.spearman-correlation@1", 2, true),
@@ -103,7 +103,7 @@ public sealed class ExpensiveWindowCudaProofTests
 
     /// <summary>
     /// Verifies the scratch-pointer guard marks both the form and its <c>window-valid.*</c> sibling invalid without
-    /// device fault when <c>scratch_pointer == 0</c> on the four scratch-using forms, while matching CoreCLR with the
+    /// device fault when <c>scratch_pointer == 0</c> on the six scratch-using forms, while matching CoreCLR with the
     /// library's per-block scratch budget.
     /// </summary>
     [Fact]

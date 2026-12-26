@@ -117,9 +117,6 @@ internal static unsafe class WindowModule
     private static bool mathblocks_vector_arg_extreme_value([CudaReadOnly] float* values, int count, bool maximum, float* value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_vector_rank_at([CudaReadOnly] float* values, int count, int position) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_exponential(float value) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -590,9 +587,6 @@ internal static unsafe class WindowModule
             case 49:
             case 50:
                 return mathblocks_vector_arg_extreme_value(a, count, source == 49, value);
-            case 51:
-                *value = mathblocks_vector_rank_at(a, count, count - 1);
-                return true;
             case 52:
                 return mathblocks_window_standardize_last(a, count, value);
             default:
@@ -1081,7 +1075,7 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 47 median, 48 quantile). A block
+    // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 47 median, 48 quantile, 51 rank). A block
     // takes the window ends in groups: the group's values (its rows and the width - 1 before them) are sorted once by all its
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
     // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
@@ -1089,7 +1083,7 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
-        return source == 3 || source == 8 || source == 47 || source == 48;
+        return source == 3 || source == 8 || source == 47 || source == 48 || source == 51;
     }
 
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
@@ -1250,7 +1244,7 @@ internal static unsafe class WindowModule
         int missing,
         MathBlockSlot* output)
     {
-        int kind = source == 3 ? 1 : (source == 8 ? 2 : 0);
+        int kind = source == 3 ? 1 : (source == 8 ? 2 : (source == 51 ? 3 : 0));
         bool computable = source == 3 || source == 8 || !(probability < 0.0f || probability > 1.0f);
         bool first_maximum = rolling && probability == 1.0f;
         int offset = rolling ? 0 : width - 1;
@@ -1276,7 +1270,7 @@ internal static unsafe class WindowModule
             group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
         ulong* local_words = stackalloc ulong[18];
         int* cursor = stackalloc int[4];
-        bool need_counts = kind == 2 || first_maximum;
+        bool need_counts = kind == 2 || kind == 3 || first_maximum;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
@@ -1325,7 +1319,15 @@ internal static unsafe class WindowModule
                 bool computed = false;
                 float value = 0.0f;
                 // A probability outside [0, 1] places no member.
-                if (computable && Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing))
+                bool admissible = computable &&
+                    Supprocom.MathBlocks.MathBlockMaskedGather.IsAdmissible(here, width, members, missing);
+                if (admissible && kind == 3)
+                {
+                    value = Supprocom.MathBlocks.MathBlockOrderStatistic.LastRank(
+                        words, counts, size, sorted, rank[index + width - 1]);
+                    computed = float.IsFinite(value);
+                }
+                else if (admissible)
                 {
                     if (!started)
                         Supprocom.MathBlocks.MathBlockOrderStatistic.Start(
