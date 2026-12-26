@@ -165,8 +165,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         4 => 12,
         30 => 4,
         22 => width * (width - 1),
-        53 or 54 => 118,
-        55 or 56 or 57 or 58 => 236,
+        // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 11 words, or of 7 floats.
+        53 or 54 => 22 * (long)Math.Ceiling(Math.Sqrt(width)),
+        55 or 56 or 57 or 58 => 14 * (long)Math.Ceiling(Math.Sqrt(width)),
         _ => 0
     };
 
@@ -175,11 +176,10 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts take one run of rows per block.
         if (source is 4 or 30)
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        if (source < 53)
-            return 1;
-        if (width is not { } planned)
-            return 256;
-        return planned * 2 < 32 ? 32 : planned * 2;
+        // The accurate sources take one segment of the width per thread.
+        if (source >= 53)
+            return width ?? 256;
+        return 1;
     }
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")

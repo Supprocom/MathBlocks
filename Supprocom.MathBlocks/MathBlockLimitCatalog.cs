@@ -76,7 +76,6 @@ internal static class MathBlockLimitCatalog
             $"{CudaOptions}.{nameof(MathBlocksCudaOptions.DeviceOrdinal)}", NoDrivers,
             "the CUDA device that runs the programs; its compute capability sets the architecture string; the valid maximum is the device count"));
         AddSlotLayout(limits);
-        AddAccumulator(limits);
         AddElementwiseLayout(limits, precision);
     }
 
@@ -90,18 +89,6 @@ internal static class MathBlockLimitCatalog
             "one run descriptor is 12 bytes: start, length and value"));
         limits.Add(Fixed("cuda.graph-edge.size-bytes", MathBlockLimitDevice.Cuda, MathBlockCudaGraphEdgeLayout.Size, "bytes",
             "one graph edge descriptor is 12 bytes: from, to and weight"));
-    }
-
-    private static void AddAccumulator(List<MathBlockLimit> limits)
-    {
-        limits.Add(Fixed("cuda.window-accurate.accumulator-chunks", MathBlockLimitDevice.Cuda, 28, "words",
-            "28 chunks of 32 bits count units of 2^(-352 + 32 i), a range of 2^-352 to 2^544 that holds the exact sum of the squares of finite single-precision values (2^-298 to 2^256)"));
-        limits.Add(Fixed("cuda.window-accurate.accumulator-words", MathBlockLimitDevice.Cuda, 59, "words",
-            "59 = 28 chunks + 28 read-scratch chunks + 3 bookkeeping words (lowest and highest chunk touched, additions since the last carry)"));
-        limits.Add(Fixed("cuda.window-accurate.variance-accumulator-words", MathBlockLimitDevice.Cuda, 118, "words",
-            "the variance and deviation forms keep two accumulators of 59 words each, whatever the width"));
-        limits.Add(Fixed("cuda.window-accurate.carry-flush-additions", MathBlockLimitDevice.Cuda, 1L << 27, "additions",
-            "each addition puts a piece below 2^32 into a 64-bit chunk, so a carry flush every 2^27 additions keeps every chunk below 2^59 < 2^63"));
     }
 
     // The value stride follows the precision of the domain options (4 for Single, which is the text of every earlier version; 8 for Double); the

@@ -407,7 +407,7 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         {
             var windowSum = reference.WindowSumValue(row, width);
             CheckSumMeanRow(family, reference, windowSum, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
-            CheckVarianceRow(family, reference, windowSum, popDenom, sampleDenom, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+            CheckVarianceRow(family, reference, popDenom, sampleDenom, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
         }
 
         for (var f = 0; f < formCount; f++)
@@ -474,7 +474,6 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     private static void CheckVarianceRow(
         string family,
         MathBlockWindowExactReference reference,
-        System.Numerics.BigInteger windowSum,
         System.Numerics.BigInteger popDenom,
         System.Numerics.BigInteger sampleDenom,
         int row,
@@ -518,11 +517,10 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
             return;
         }
 
-        var meanSquare = reference.MeanSquareFromValue(windowSum, width);
         if ((active[2] && computedList[2]![row]) || (active[4] && computedList[4]![row]))
-            CheckVariancePair(family, reference, numerator, popDenom, meanSquare, width, row, sample: false, 2, 4, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+            CheckVariancePair(family, reference, numerator, popDenom, width, row, 2, 4, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
         if (width > 1 && ((active[3] && computedList[3]![row]) || (active[5] && computedList[5]![row])))
-            CheckVariancePair(family, reference, numerator, sampleDenom, meanSquare, width, row, sample: true, 3, 5, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+            CheckVariancePair(family, reference, numerator, sampleDenom, width, row, 3, 5, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
     }
 
     private static void CheckVariancePair(
@@ -530,10 +528,8 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         MathBlockWindowExactReference reference,
         System.Numerics.BigInteger numerator,
         System.Numerics.BigInteger denominator,
-        float meanSquare,
         int width,
         int row,
-        bool sample,
         int varianceIndex,
         int deviationIndex,
         MathBlockVector?[] valuesList,
@@ -546,9 +542,7 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
         int[] worstRelativeRow)
     {
         var variance = reference.VarianceFromValue(numerator, denominator);
-        var populationVariance = sample ? variance * (width - 1) / width : variance;
-        var kappa = 1f + meanSquare / populationVariance;
-        var varianceBound = 2f * Unit * variance + 18f * Unit * Unit * kappa * variance;
+        var varianceBound = VarianceBound(width, variance);
         if (active[varianceIndex] && computedList[varianceIndex]![row])
         {
             var value = valuesList[varianceIndex]![row];
@@ -597,18 +591,9 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     private static float Ratio(float error, float bound) =>
         bound > 0f ? error / bound : error == 0f ? 0f : float.PositiveInfinity;
 
-    // 2u v + 18 u^2 kappa v, kappa = 1 + m^2 / v_population.
-    internal static float VarianceBound(
-        MathBlockWindowExactReference reference,
-        int row,
-        int width,
-        bool sample,
-        float variance)
-    {
-        var populationVariance = sample ? variance * (width - 1) / width : variance;
-        var kappa = 1f + reference.MeanSquare(row, width) / populationVariance;
-        return 2f * Unit * variance + 18f * Unit * Unit * kappa * variance;
-    }
+    // u v + 32 u^2 kappa_d v with kappa_d at its largest, the width; the factor covers the rounding of this expression.
+    internal static float VarianceBound(int width, float variance) =>
+        (Unit * variance + 32f * width * Unit * Unit * variance) * (1f + 4f * Unit);
 
     // min(B / (sqrt(max(v - B, 0)) + sqrt(v)), sqrt(B)) + e sqrt(v + B), e the square-root error.
     internal static float DeviationBound(float variance, float varianceBound)
