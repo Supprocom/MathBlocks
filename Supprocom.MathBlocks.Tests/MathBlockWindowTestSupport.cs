@@ -148,10 +148,11 @@ internal static class MathBlockWindowTestSupport
         var values = new float[count];
         var rows = count - width + 1;
         var isDistanceCorrelation = string.Equals(source, "statistics.distance-correlation", StringComparison.Ordinal);
-        // window.statistics.pseudomedian is an approximation of its source, whose error MathBlockWindowPseudomedianTests bounds:
-        // its reference is the form on the window alone, so that no row may depend on anything outside its window.
+        // window.statistics.pseudomedian and window.statistics.theil-sen-slope are approximations of their sources, whose errors
+        // are bounded in their own test classes: their references are the forms on the window alone, so no row depends on values outside its window.
         var isPseudomedian = string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal);
-        var isWindowAlone = isDistanceCorrelation || isPseudomedian;
+        var isTheilSen = string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal);
+        var isWindowAlone = isDistanceCorrelation || isPseudomedian || isTheilSen;
         var vectors = new float[]?[sourceInputs.Length];
         var booleanVectors = new bool[]?[sourceInputs.Length];
         var windowTypes = new MathBlockType[sourceInputs.Length];
@@ -231,9 +232,12 @@ internal static class MathBlockWindowTestSupport
         var widthScalar = MathBlockValue.Scalar(width);
         var oracleFill = isDistanceCorrelation ? -1f : -98_765.25f;
         var oracleFillBits = BitConverter.SingleToInt32Bits(oracleFill);
+        var fillUnit = string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal)
+            ? sourceInputs[1].Type.Unit.Divide(sourceInputs[0].Type.Unit)
+            : sourceInputs[0].Type.Unit;
         var fillScalar = isDistanceCorrelation
             ? MathBlockValue.Scalar(oracleFill)
-            : MathBlockValue.Scalar(oracleFill, sourceInputs[0].Type.Unit);
+            : MathBlockValue.Scalar(oracleFill, fillUnit);
         MathBlockType outputType = default;
         MathBlockType validityOutputType = default;
         MathBlockType formOutputType = default;
@@ -376,13 +380,19 @@ internal static class MathBlockWindowTestSupport
                 (valid[end], values[end]) = WindowAlone(source, window);
                 return;
             }
-            if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
+            if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
+                string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal))
             {
                 MathBlockValue[] alone = [.. window, MathBlockValue.Scalar(width)];
                 isChecked[end] = true;
                 valid[end] = Validity(source).Evaluate(alone).AsBooleanVector()[width - 1];
                 if (valid[end])
-                    values[end] = Form(source).Evaluate([.. alone, MathBlockValue.Scalar(0f, window[0].Type.Unit)]).AsVector()[width - 1];
+                {
+                    var fillUnit = string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal)
+                        ? window[1].Type.Unit.Divide(window[0].Type.Unit)
+                        : window[0].Type.Unit;
+                    values[end] = Form(source).Evaluate([.. alone, MathBlockValue.Scalar(0f, fillUnit)]).AsVector()[width - 1];
+                }
                 return;
             }
             var result = operation.Evaluate(window);

@@ -211,8 +211,8 @@ internal static class WindowCudaBlockCatalog
     // median, quantile): a share of its block's sorted group (MathBlockOrderStatistic.ScratchValues). The sources over the block's terms (raw moment,
     // power variation, entropies): a value per thread and width, shared by the block (mathblocks_window_term_rows).
     // Otherwise for one window: the logarithms
-    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window and its merge buffer (pseudomedian), or the pair values
-    // and a merge buffer of equal size (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
+    // (geometric mean), two rows of means (distance correlation), two rank vectors (Spearman), the sorted window and its merge buffer (pseudomedian),
+    // or the sampled pair slopes (Theil-Sen). The window-accurate sources (53 .. 58) need one exact
     // accumulator of 59 64-bit words (118 values of scratch) for the sum and mean, two for the variances and deviations,
     // whatever the width.
     internal static long ScratchDoubles(int source, long width) => BlockScratchDoubles(source, width, (int)BlockSize);
@@ -257,7 +257,7 @@ internal static class WindowCudaBlockCatalog
         // Two buffers of 64-bit numbers for a block's scan over its threads' count changes, three counts and one, in 4-byte scratch values.
         KendallTauB => 12,
         RecurrenceRate => 4,
-        TheilSenSlope => width * (width - 1),
+        TheilSenSlope => MathBlockTheilSen.ScratchValues(width),
         AccurateSum or AccurateMean => ExactAccumulatorScratch,
         AccuratePopulationVariance or AccurateSampleVariance or AccuratePopulationStandardDeviation or AccurateSampleStandardDeviation
             => 2 * ExactAccumulatorScratch,
@@ -321,7 +321,7 @@ internal static class WindowCudaBlockCatalog
     {
         long limit = int.MaxValue / (MathBlockElementLayout.For(precision).ElementBytes * (long)blockSize);
         // A source has no limit only when even the widest width fits: the scratch at width 1 can be 0 while it grows with the width
-        // (theil-sen-slope needs width squared doubles per thread), so that is not the test.
+        // (a source's scratch can grow with the width from a value that fits at width 1), so that is not the test.
         if (BlockScratchDoubles(source, int.MaxValue, blockSize) <= limit)
             return int.MaxValue;
         long low = 1;
@@ -391,10 +391,6 @@ internal static class WindowCudaBlockCatalog
             return SharedRows(rows, Math.Min(planned, Math.Max(32L, planned / 4)), 2 * planned);
         return upper;
     }
-
-    // Theil-Sen needs w^2 scratch per thread, so its plan needs the width itself rather
-    // than the series length as a bound.
-    internal static bool RequiresPlanTimeWidth(int source) => source is TheilSenSlope;
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()
     {

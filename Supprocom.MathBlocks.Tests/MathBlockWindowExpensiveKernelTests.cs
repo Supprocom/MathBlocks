@@ -6,9 +6,9 @@ using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Verifies the CoreCLR window slice kernels of the five rank, pseudomedian and paired statistical window forms
-/// (<c>vector.rank</c>, <c>statistics.pseudomedian</c>, <c>statistics.kendall-tau-b</c>,
-/// <c>statistics.spearman-correlation</c> and <c>statistics.theil-sen-slope</c>) equal the direct lift bit for bit on values and validity, match all four
+/// Verifies the CoreCLR window slice kernels of the four rank, pseudomedian and paired statistical window forms
+/// (<c>vector.rank</c>, <c>statistics.pseudomedian</c>, <c>statistics.kendall-tau-b</c> and
+/// <c>statistics.spearman-correlation</c>) equal the direct lift bit for bit on values and validity, match all four
 /// <see cref="MathBlockCudaOperationContract"/> CoreCLR overloads, and allocate zero managed memory per row beyond
 /// their output buffer.
 /// </summary>
@@ -29,8 +29,7 @@ public sealed class MathBlockWindowExpensiveKernelTests
     private static readonly string[] PairSeriesSources =
     [
         "statistics.kendall-tau-b",
-        "statistics.spearman-correlation",
-        "statistics.theil-sen-slope"
+        "statistics.spearman-correlation"
     ];
 
     private static readonly int[] Widths = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 96];

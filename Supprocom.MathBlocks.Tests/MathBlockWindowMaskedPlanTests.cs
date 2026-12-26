@@ -186,7 +186,8 @@ public sealed class MathBlockWindowMaskedPlanTests
         // The pair counts of Kendall tau-b and the recurrence rate: a block's scan over 64-bit count changes, whatever the width.
         4 => 12,
         30 => 4,
-        22 => width * (width - 1),
+        // Theil-Sen keeps all pairs up to width 9 and samples eight lags (bounded by 5 * width) above that.
+        22 => width <= 1 ? 0 : width <= 9 ? width * (width - 1) / 2 : 5 * width,
         53 or 54 => 118,
         55 or 56 or 57 or 58 => 236,
         _ => 0

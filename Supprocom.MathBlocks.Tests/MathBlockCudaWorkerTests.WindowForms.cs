@@ -48,8 +48,7 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: Theil-Sen slopes
-    /// of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
+    /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: medians and quantiles of windows mixing -0.0 and +0.0.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -61,7 +60,7 @@ public sealed partial class MathBlockCudaWorkerTests
         var failures = new List<string>();
         foreach (var (source, width) in new[]
                  {
-                     ("statistics.theil-sen-slope", 7), ("vector.median", 7),
+                     ("vector.median", 7),
                      ("vector.quantile", 5), ("statistics.interquartile-range", 9),
                      ("statistics.median-absolute-deviation", 7)
                  })
@@ -184,22 +183,10 @@ public sealed partial class MathBlockCudaWorkerTests
         }
     }
 
-    // Series whose windows mix -0.0 and +0.0: Theil-Sen gets distinct x and signed-zero y, so every slope is a
-    // signed zero; the other sources get values from {-0.0, +0.0, -1, 1}, mostly zeros.
+    // Series whose windows mix -0.0 and +0.0: values from {-0.0, +0.0, -1, 1}, mostly zeros.
     private static MathBlockValue[] CreateSignedZeroSeries(string source, int count, Random random)
     {
         float SignedZero() => random.Next(2) == 0 ? -0f : 0f;
-        if (string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal))
-        {
-            var x = new float[count];
-            var y = new float[count];
-            for (var row = 0; row < count; row++)
-            {
-                x[row] = row + random.NextSingle() * 0.5f;
-                y[row] = SignedZero();
-            }
-            return [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
-        }
         var values = new float[count];
         for (var row = 0; row < count; row++)
             values[row] = random.Next(5) switch { 0 => -1f, 1 => 1f, _ => SignedZero() };
