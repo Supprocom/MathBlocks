@@ -8,7 +8,7 @@ third-party license.
 
 ## CUDA source build tool
 
-[`Supprocom.CSharp2CUDA` 0.3.1](https://www.nuget.org/packages/Supprocom.CSharp2CUDA/0.3.1)
+[`Supprocom.CSharp2CUDA` 0.3.9](https://www.nuget.org/packages/Supprocom.CSharp2CUDA/0.3.9)
 is the direct build-tool dependency. Its NuGet metadata uses the
 `AGPL-3.0-only` expression.
 
