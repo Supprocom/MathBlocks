@@ -1062,7 +1062,7 @@ public static partial class MathBlockFormulaInterchange
         var nodes = selection.Program.Nodes;
         var emitted = new bool[nodes.Length];
         var frames = new Stack<ExpressionFrame>();
-        frames.Push(new ExpressionFrame(selection.RootNode, false));
+        frames.Push(new ExpressionFrame(new FormulaPart(selection.RootNode), false));
         while (frames.Count != 0)
         {
             var frame = frames.Pop();
@@ -1072,28 +1072,46 @@ public static partial class MathBlockFormulaInterchange
                 continue;
             }
 
-            if (emitted[frame.NodeIndex])
+            var part = frame.Part;
+            if (part.Node == FormulaPart.NoNode)
             {
-                WriteReference(writer, frame.NodeIndex, format);
+                if (part.Number is { } number)
+                {
+                    WriteDouble(writer, number, null, format);
+                }
+                else if (part.Arguments is null)
+                {
+                    WriteOperationSymbol(writer, selection.Profile, part.Symbol!.Value, format);
+                }
+                else
+                {
+                    WriteApplicationStart(writer, null, format);
+                    WriteOperationSymbol(writer, selection.Profile, part.Symbol!.Value, format);
+                    PushArguments(frames, part.Arguments);
+                }
                 continue;
             }
-            emitted[frame.NodeIndex] = true;
-            var node = nodes[frame.NodeIndex];
+
+            if (emitted[part.Node])
+            {
+                WriteReference(writer, part.Node, format);
+                continue;
+            }
+            emitted[part.Node] = true;
+            var node = nodes[part.Node];
             switch (node.Kind)
             {
                 case MathBlockProgramBuilder.NodeKind.Input:
-                    WriteVariable(writer, frame.NodeIndex, node.InputName, format);
+                    WriteVariable(writer, part.Node, node.InputName, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Constant:
-                    WriteValue(writer, selection.Profile, frame.NodeIndex, node.Value, format);
+                    WriteValue(writer, selection.Profile, part.Node, node.Value, format);
                     break;
                 case MathBlockProgramBuilder.NodeKind.Operation:
-                    WriteApplicationStart(writer, frame.NodeIndex, format);
-                    var mapping = RequireMapping(selection.Profile, node.Operation, false);
-                    WriteOperationSymbol(writer, selection.Profile, mapping.Symbol, format);
-                    frames.Push(new ExpressionFrame(frame.NodeIndex, true));
-                    for (var index = node.Inputs.Length - 1; index >= 0; index--)
-                        frames.Push(new ExpressionFrame(node.Inputs[index], false));
+                    var (symbol, arguments) = WrittenApplication(selection, part.Node);
+                    WriteApplicationStart(writer, part.Node, format);
+                    WriteOperationSymbol(writer, selection.Profile, symbol, format);
+                    PushArguments(frames, arguments);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -1102,15 +1120,23 @@ public static partial class MathBlockFormulaInterchange
         }
     }
 
+    private static void PushArguments(Stack<ExpressionFrame> frames, FormulaPart[] arguments)
+    {
+        frames.Push(new ExpressionFrame(new FormulaPart(FormulaPart.NoNode), true));
+        for (var index = arguments.Length - 1; index >= 0; index--)
+            frames.Push(new ExpressionFrame(arguments[index], false));
+    }
+
     private static void WriteApplicationStart(
         XmlWriter writer,
-        int nodeIndex,
+        int? nodeIndex,
         MathBlockFormulaFormat format)
     {
         writer.WriteStartElement(
             format == MathBlockFormulaFormat.OpenMath ? "OMA" : "apply",
             format == MathBlockFormulaFormat.OpenMath ? OpenMathNamespace : MathMlNamespace);
-        writer.WriteAttributeString("id", NodeIdentifier(nodeIndex));
+        if (nodeIndex is { } identified)
+            writer.WriteAttributeString("id", NodeIdentifier(identified));
     }
 
     private static void WriteVariable(
@@ -1621,5 +1647,5 @@ string.Equals(reader.GetAttribute("encoding"), profile.ExactAnnotationMediaType,
         int RootNode,
         MathBlockFormulaProfileDescriptor Profile);
 
-    private readonly record struct ExpressionFrame(int NodeIndex, bool Close);
+    private readonly record struct ExpressionFrame(FormulaPart Part, bool Close);
 }

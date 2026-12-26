@@ -25,34 +25,50 @@ public sealed class MathBlockFormulaImportMessageTests
         })["result"].AsScalar();
     }
 
-    /// <summary>Verifies the message for a formula that is not inside the math element.</summary>
+    /// <summary>Verifies that bare applications import, and that a wrong root element is refused with the expected wrapper and location.</summary>
     [Fact]
-    public void BareApplyIsRefusedWithAMessageThatShowsTheMathElement()
+    public void BareApplyImportsAndWrongRootShowsTheExpectedWrapper()
     {
         var bindings = new Dictionary<string, MathBlockType>(StringComparer.Ordinal) { ["x"] = MathBlockType.Scalar(), ["y"] = MathBlockType.Scalar() };
-        var failure = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+        var values = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal) { ["x"] = MathBlockValue.Scalar(3f), ["y"] = MathBlockValue.Scalar(5f) };
+        var mathMl = MathBlockFormulaInterchange.Import(
             "<apply><plus/><ci>x</ci><ci>y</ci></apply>",
             MathBlockFormulaFormat.ContentMathMl,
             bindings,
-            "result"));
-        Assert.Contains("inside a <math> element", failure.Message, StringComparison.Ordinal);
-        Assert.Contains("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">", failure.Message, StringComparison.Ordinal);
-        Assert.Contains("<apply>", failure.Message, StringComparison.Ordinal);
-        var openMath = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            "result");
+        Assert.Equal(8f, mathMl.Program.Evaluate(values)["result"].AsScalar());
+        var openMath = MathBlockFormulaInterchange.Import(
             $"<OMA xmlns=\"{OpenMath}\"><OMS cd=\"arith1\" name=\"plus\"/><OMV name=\"x\"/><OMV name=\"y\"/></OMA>",
             MathBlockFormulaFormat.OpenMath,
             bindings,
+            "result");
+        Assert.Equal(8f, openMath.Program.Evaluate(values)["result"].AsScalar());
+
+        var wrongMathMl = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            "<mrow><ci>x</ci></mrow>",
+            MathBlockFormulaFormat.ContentMathMl,
+            bindings,
             "result"));
-        Assert.Contains("<OMOBJ", openMath.Message, StringComparison.Ordinal);
-        Assert.Contains("<OMA>", openMath.Message, StringComparison.Ordinal);
+        Assert.Contains("inside a <math> element", wrongMathMl.Message, StringComparison.Ordinal);
+        Assert.Contains("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">", wrongMathMl.Message, StringComparison.Ordinal);
+        Assert.Contains("<mrow>", wrongMathMl.Message, StringComparison.Ordinal);
+        Assert.Contains("At <mrow>, line 1, column 2.", wrongMathMl.Message, StringComparison.Ordinal);
+
+        var wrongOpenMath = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
+            $"<mrow xmlns=\"{OpenMath}\"/>",
+            MathBlockFormulaFormat.OpenMath,
+            bindings,
+            "result"));
+        Assert.Contains("<OMOBJ", wrongOpenMath.Message, StringComparison.Ordinal);
+        Assert.Contains("<mrow>", wrongOpenMath.Message, StringComparison.Ordinal);
+        Assert.Contains("At <mrow>, line 1, column 2.", wrongOpenMath.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies that a vector variable under a scalar operator is refused with the operator, the variable and both types.</summary>
     [Theory]
-    [InlineData("<plus/>", "arith1:plus", "scalar.add")]
-    [InlineData("<times/>", "arith1:times", "scalar.multiply")]
-    [InlineData("<divide/>", "arith1:divide", "scalar.divide")]
-    [InlineData("<csymbol cd=\"arith1\">power</csymbol>", "arith1:power", "scalar.power")]
+    [InlineData("<rem/>", "integer1:remainder", "scalar.modulo")]
+    [InlineData("<and/>", "logic1:and", "boolean.and")]
+    [InlineData("<csymbol cd=\"logic1\">or</csymbol>", "logic1:or", "boolean.or")]
     public void VectorVariableUnderAScalarOperatorNamesOperatorVariableAndTypes(string head, string operatorName, string operation)
     {
         var failure = Assert.Throws<FormatException>(() => Binary(head, MathBlockType.Vector()));
@@ -72,7 +88,7 @@ public sealed class MathBlockFormulaImportMessageTests
         {
             ["x"] = MathBlockType.Scalar(),
             ["y"] = MathBlockType.Scalar(),
-            ["v"] = MathBlockType.Vector()
+            ["v"] = MathBlockType.Matrix()
         };
         var folded = Assert.Throws<FormatException>(() => MathBlockFormulaInterchange.Import(
             $"<math xmlns=\"{MathMl}\"><apply><plus/><ci>x</ci><ci>y</ci><ci>v</ci></apply></math>",
