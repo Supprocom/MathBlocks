@@ -3,9 +3,9 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The device speed proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on PatternResearcher's device route: every call (each window width and scale factor, each route)
+/// The device speed proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on the device route: every call (each window width and scale factor, each route)
 /// on every input class and the spoof market columns at 262,144 and 1,048,576 rows, timed with CUDA events as the median of seven launches after a warm-up launch, in nanoseconds per row. The
-/// full table goes to the test output and to vector-blocks-070.tsv. Bars (i) and (ii) are asserted here and the single-lane growth is only reported; bar (iv), the 0.6.1 regression bar, is the baseline console's compare step.
+/// full table goes to the test output and to vector-blocks-070.tsv. Bars (i) and (ii) are asserted here and the single-lane growth is only reported; regression comparisons run in a separate baseline harness.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class VectorBlockTimingTests
@@ -14,7 +14,7 @@ public sealed class VectorBlockTimingTests
 
     private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (micro-probe 5 Dec 2026: div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at one block (grid 1), widths 2-256.";
 
-    // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (identity, class); a bound applies only to its identity and class.
+    // Documented per-(identity, class) bounds above 2.0 for measured CUDA IEEE-exact fp32 division and square-root slow paths; a bound applies only to its identity and class.
     private static readonly CostBound[] CostBounds =
     [
         new("window.vector.standardize@1", "Subnormal", 3.2, CudaExactReason),
@@ -28,7 +28,7 @@ public sealed class VectorBlockTimingTests
 
     /// <summary>
     /// Verifies bar (i): per identity, route, parameter and row count, every class (subnormal included) costs at most twice the Typical class; and bar (ii): the mixed warp costs at most twice the
-    /// Typical class. A group without a Typical cell fails. The growth with rows is reported for a single lane, not asserted. All failures are listed; no bar is loosened except by a documented per-class bound (Overwatch, 5 Dec 2026): the CUDA exact division and square root slow path gives window.vector.standardize@1 limits above 2.0 in five classes, and Spoof is never bounded.
+    /// Typical class. A group without a Typical cell fails. The growth with rows is reported for a single lane, not asserted. All failures are listed; no bar is loosened except by a documented per-class bound: the CUDA exact division and square root slow path gives window.vector.standardize@1 limits above 2.0 in five classes, and Spoof is never bounded.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

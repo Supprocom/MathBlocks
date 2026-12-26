@@ -41,7 +41,7 @@ internal sealed class CostHarness(CostSettings settings)
         return rows;
     }
 
-    private void RunCombination(string operation, MathBlockPrecision precision, CostRoute route, List<CostInputSet> classes)
+    private void RunCombination(string operation, string precision, CostRoute route, List<CostInputSet> classes)
     {
         var label = operation + "/" + precision + "/" + CostRoutes.Name(route);
         if (route != CostRoute.CoreClr && !MathBlocksCUDAWorker.IsAvailable)
@@ -72,7 +72,7 @@ internal sealed class CostHarness(CostSettings settings)
                 }
 
                 var target = route == CostRoute.CoreClr ? MathBlockImplementationChoices.DetectTarget() : settings.DeviceName;
-                rows.Add(new CostRow(operation, precision.ToString(), CostRoutes.Name(route), classes[index].Name, settings.Rows, times.Best, times.Median, target, settings.Candidate, times.Timer));
+                rows.Add(new CostRow(operation, precision, CostRoutes.Name(route), classes[index].Name, settings.Rows, times.Best, times.Median, target, settings.Candidate, times.Timer));
             }
         }
         catch (Exception exception) when (exception is NotSupportedException or NotImplementedException)
@@ -87,7 +87,7 @@ internal sealed class CostHarness(CostSettings settings)
     }
 
     // A value class the vector type refuses (for example a non-finite value in a double vector) is reported and left out; the other classes go on.
-    private bool TryInputs(string label, int arity, MathBlockPrecision precision, CostInputSet set, out MathBlockValue[] inputs)
+    private bool TryInputs(string label, int arity, string precision, CostInputSet set, out MathBlockValue[] inputs)
     {
         try
         {
@@ -102,7 +102,7 @@ internal sealed class CostHarness(CostSettings settings)
         }
     }
 
-    private (double Best, double Median, string Timer) TimeCoreClr(MathBlockProgram program, Dictionary<string, MathBlockValue> named, CostRoute route, MathBlockPrecision precision)
+    private (double Best, double Median, string Timer) TimeCoreClr(MathBlockProgram program, Dictionary<string, MathBlockValue> named, CostRoute route, string precision)
     {
         var worker = MathBlocksCoreCLRWorker.Create(CostRoutes.Options(route, precision));
         var samples = new double[settings.Repeats];

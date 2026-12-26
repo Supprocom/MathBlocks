@@ -4,10 +4,10 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The CoreCLR safety proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 as PatternResearcher's device route calls them (the whole-vector contracts, the
-/// elementwise twins of the scalar operations with their validity siblings, and the window form with its validity sibling), in the normal suite: every EvaluateCoreCLR overload the route can
-/// reach agrees bit for bit over the input-class matrix and the spoof market columns; the labels, the output length, the refusal of a length mismatch, the empty input; the zero-variance and
-/// variance-overflow windows and the warm-up rows; and causality at every window size of the proof.
+/// The CoreCLR safety proof of window.vector.standardize@1, vector.scale@1 and vector.subtract@1 across the whole-vector contracts, the elementwise twins of the scalar operations with their
+/// validity siblings, and the window form with its validity sibling, in the normal suite: every EvaluateCoreCLR overload agrees bit for bit over the input-class matrix and the spoof market
+/// columns; the labels, the output length, the refusal of a length mismatch, the empty input; the zero-variance and variance-overflow windows and the warm-up rows; and causality at every
+/// window size of the proof.
 /// </summary>
 public sealed class VectorBlockSafetyTests
 {
@@ -83,7 +83,7 @@ public sealed class VectorBlockSafetyTests
                     var inputs = VectorBlockCalls.Inputs(calls[callIndex], step, VectorBlockCalls.Clean(set.First), VectorBlockCalls.Clean(set.Second));
                     var result = MathBlockCudaDeviceModule.GetOperation(calls[callIndex].Contracts[step]).EvaluateCoreCLR(inputs);
                     var rows = !result.IsValid ? -1 : result.Type.Kind == MathBlockValueKind.BooleanVector ? result.AsBooleanVector().ToArray().Length : result.AsVector().ToArray().Length;
-                    // The window form refuses a width larger than the series with a wholly invalid result (MathBlockWindowForm, unchanged since 0.6.1).
+                    // The window form refuses a width larger than the series with a wholly invalid result.
                     var expected = calls[callIndex].IsWindow && calls[callIndex].Width > lengths[lengthIndex] ? -1 : lengths[lengthIndex];
                     if (rows != expected)
                         failures.Add(string.Create(CultureInfo.InvariantCulture, $"{calls[callIndex].Contracts[step]} {calls[callIndex].Parameter}: {rows} rows for {lengths[lengthIndex]} (-1 is invalid)"));
@@ -147,7 +147,7 @@ public sealed class VectorBlockSafetyTests
     }
 
     /// <summary>
-    /// Verifies a vector that holds NaN or an infinity is never a valid input of any contract of the proof (PatternResearcher reads such a row as zero and marks it invalid before the call).
+    /// Verifies a vector that holds NaN or an infinity is never a valid input of any contract of the proof.
     /// </summary>
     [Fact]
     public void ANonFiniteInputIsNeverValid()

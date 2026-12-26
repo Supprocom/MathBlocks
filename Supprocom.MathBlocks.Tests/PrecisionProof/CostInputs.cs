@@ -7,16 +7,16 @@ internal static class CostInputs
     internal const float Fill = Proof.RowFunctionHarness.Fill;
 
     /// <summary>
-    /// Builds the classes of a precision at a size: the Single proof matrix classes (seeded Spoof, the PR-like class, besides typical, counts, extreme, near overflow, subnormal, invalid, domain edge and mixed, the mixed one
+    /// Builds the classes of a precision at a size: the Single proof matrix classes (seeded Spoof, plus typical, counts, extreme, near overflow, subnormal, invalid, domain edge and mixed, the mixed one
     /// holding all seven base classes in every 32-row warp), for Double also the Double-only classes (binary64 subnormals, beyond float range, halfway cases and their mix). There is no Real class: every class is seeded and in memory.
     /// </summary>
-    internal static List<CostInputSet> Classes(MathBlockPrecision precision, int rows)
+    internal static List<CostInputSet> Classes(string precision, int rows)
     {
         var sets = new List<CostInputSet>();
         var floats = Proof.ProofSets.ForRows(rows, includeSpoof: true);
         for (var index = 0; index < floats.Length; index++)
             sets.Add(new CostInputSet(floats[index].Name, Widen(floats[index].First), Widen(floats[index].Second)));
-        if (precision == MathBlockPrecision.Double)
+        if (CostPrecisionReflection.IsDouble(precision))
         {
             var names = new List<string>(CostDoubleClasses.Names) { CostDoubleClasses.Mixed };
             for (var index = 0; index < names.Count; index++)
@@ -26,7 +26,7 @@ internal static class CostInputs
     }
 
     /// <summary>Builds the inputs of <c>elementwise.&lt;source&gt;</c> over a class: the operand vectors of the operation's arity, then the fill.</summary>
-    internal static MathBlockValue[] FormInputs(int arity, MathBlockPrecision precision, CostInputSet set)
+    internal static MathBlockValue[] FormInputs(int arity, string precision, CostInputSet set)
     {
         var inputs = new MathBlockValue[arity + 1];
         inputs[0] = Vector(precision, set.First);
@@ -34,14 +34,14 @@ internal static class CostInputs
             inputs[1] = Vector(precision, set.Second);
         for (var extra = 2; extra < arity; extra++)
             inputs[extra] = Vector(precision, set.First);
-        inputs[arity] = precision == MathBlockPrecision.Double ? MathBlockValue.Scalar((double)Fill) : MathBlockValue.Scalar(Fill);
+        inputs[arity] = CostPrecisionReflection.IsDouble(precision) ? CostPrecisionReflection.DoubleScalar(Fill) : MathBlockValue.Scalar(Fill);
         return inputs;
     }
 
-    private static MathBlockValue Vector(MathBlockPrecision precision, double[] values)
+    private static MathBlockValue Vector(string precision, double[] values)
     {
-        if (precision == MathBlockPrecision.Double)
-            return MathBlockValue.DoubleVector(values);
+        if (CostPrecisionReflection.IsDouble(precision))
+            return CostPrecisionReflection.DoubleVector(values);
         var narrowed = new float[values.Length];
         for (var index = 0; index < narrowed.Length; index++)
             narrowed[index] = (float)values[index];

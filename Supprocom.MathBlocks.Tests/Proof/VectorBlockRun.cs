@@ -52,7 +52,7 @@ internal sealed class VectorBlockRun : IDisposable
     }
 
     /// <summary>
-    /// Builds the run as above, and gives each dispatch exactly <paramref name="scratchBytes"/> of scratch when given (for a window form, one block's scratch, as PatternResearcher allocates a lane),
+    /// Builds the run as above, and gives each dispatch exactly <paramref name="scratchBytes"/> of scratch when given (for a window form, one block's scratch per lane),
     /// while the payloads and the output are planned from <paramref name="prototypes"/> as before.
     /// </summary>
     internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, long[]? scratchBytes)
@@ -220,7 +220,7 @@ internal sealed class VectorBlockRun : IDisposable
         VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
     }
 
-    /// <summary>Runs every dispatch once and returns each output as a MathBlocks value; an invalid slot is an invalid value. The kernel marks each output valid and empty before its dispatch, as InitializeOutput does.</summary>
+    /// <summary>Runs every dispatch once and returns each output as a MathBlocks value; an invalid slot is an invalid value. The kernel marks each output valid and empty before its dispatch.</summary>
     internal MathBlockValue[] Execute()
     {
         Launch(call.Contracts.Length);

@@ -3,13 +3,13 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// A CUDA session for the vector-block proof: the dispatch kernel of PatternResearcher's device route compiled after the device module, with the same dispatcher block size, and the CUDA events
-/// that time a launch. The file has no test-framework dependency; the 0.6.1 baseline console links it unchanged.
+/// A CUDA session for the vector-block proof: the dispatch kernel compiled after the device module, with the same dispatcher block size, and the CUDA events
+/// that time a launch. The file has no test-framework dependency.
 /// </summary>
 internal sealed class VectorBlockDevice : IDisposable
 {
-    // NVRTC ignores source line endings; the kernel text is not a fingerprinted fixture. The kernel is the consumer shape of PatternResearcher's dispatch (a block dispatches one operation on the
-    // slots, with the operation's family and opcode), one dispatch after another.
+    // NVRTC ignores source line endings; the kernel text is not a fingerprinted fixture. The kernel runs a block that dispatches one operation on the
+    // slots, with the operation's family and opcode, one dispatch after another.
 #pragma warning disable MA0136
     internal const string KernelSource = """
         struct VectorBlockStep
@@ -84,7 +84,7 @@ internal sealed class VectorBlockDevice : IDisposable
 
     /// <summary>
     /// Plans every dispatch of the call for the operand rows, builds the slot arena (the slots, their payloads and the scratch the plans ask for), uploads it once and returns the run.
-    /// The outputs start as valid empty slots, which is what PatternResearcher's InitializeOutput writes before the dispatch.
+    /// The outputs start as valid empty slots before the dispatch.
     /// </summary>
     internal VectorBlockRun Prepare(VectorBlockCall call, float[] first, float[] second)
     {
