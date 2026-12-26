@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Supprocom.MathBlocks.Cuda;
@@ -24,7 +25,7 @@ public sealed class MathBlockStableSortTests
     /// <summary>Gets the operations with their scratch in doubles for n rows: the data sorted, and the other array.</summary>
     public static TheoryData<string, int, long> ScratchDoubles => new()
     {
-        { "statistics.pseudomedian@1", 1031, 2L * 1031L },
+        { "statistics.pseudomedian@2", 1031, 2L * 1031L },
         { "statistics.theil-sen-slope@1", 1031, 1031L * 1030L },
         { "statistics.interquartile-range@1", 1031, 2L * 1031L },
         { "vector.sort@1", 1031, 2L * 1031L },
@@ -44,7 +45,10 @@ public sealed class MathBlockStableSortTests
     [MemberData(nameof(ScratchDoubles))]
     public void CUDAScratchHoldsTheMergeSortBuffer(string identity, int rows, long expected)
     {
-        var operation = MathBlockCatalog.Standard.Get(identity[..^2]);
+        var separator = identity.IndexOf('@', StringComparison.Ordinal);
+        var operation = MathBlockCatalog.Standard.Get(
+            identity[..separator],
+            int.Parse(identity[(separator + 1)..], CultureInfo.InvariantCulture));
         var inputs = operation.RegressionCases[0].Inputs.ToArray();
         var types = inputs.Select(input => input.Type.Kind switch
         {
@@ -63,20 +67,20 @@ public sealed class MathBlockStableSortTests
     /// operation and the limit, and plans the largest allowed count: 16,384 rows for Theil-Sen.
     /// </summary>
     [Theory]
-    [InlineData("statistics.pseudomedian", 134_217_727)]
-    [InlineData("statistics.theil-sen-slope", 16_384)]
-    [InlineData("vector.sort", 134_217_727)]
-    [InlineData("transport.uniform-wasserstein", 89_478_485)]
-    public void CUDAPlanRejectsRowCountsAboveTheScratchLimitWithAClearMessage(string identifier, int limit)
+    [InlineData("statistics.pseudomedian", 2, 134_217_727)]
+    [InlineData("statistics.theil-sen-slope", 1, 16_384)]
+    [InlineData("vector.sort", 1, 134_217_727)]
+    [InlineData("transport.uniform-wasserstein", 1, 89_478_485)]
+    public void CUDAPlanRejectsRowCountsAboveTheScratchLimitWithAClearMessage(string identifier, int version, int limit)
     {
-        var identity = $"{identifier}@1";
-        var operation = MathBlockCatalog.Standard.Get(identifier);
+        var identity = $"{identifier}@{version}";
+        var operation = MathBlockCatalog.Standard.Get(identifier, version);
         var sample = operation.RegressionCases[0].Inputs;
         MathBlockProgram Build(int rows)
         {
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var nodes = sample.Select((input, index) => builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, rows) : input.Type)).ToArray();
-            return builder.Output("result", builder.Apply(identifier, 1, nodes)).Build();
+            return builder.Output("result", builder.Apply(identifier, version, nodes)).Build();
         }
 
         int Plan(int rows)
@@ -113,7 +117,7 @@ public sealed class MathBlockStableSortTests
     public void CUDAWindowPlanRejectsWidthsAboveTheScratchLimitWithAClearMessage()
     {
         var program = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!;
-        var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.theil-sen-slope");
+        var operation = MathBlockWindowTestSupport.Windowed.Get("window.statistics.theil-sen-slope", 2);
         var sample = operation.RegressionCases[0].Inputs.ToArray();
         var catalog = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var maximum = (int)(long)catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!
@@ -124,7 +128,7 @@ public sealed class MathBlockStableSortTests
             var nodes = sample.Select((input, index) => index == 2
                 ? builder.Constant(MathBlockValue.Scalar(width, input.Type.Unit))
                 : builder.Input($"input-{index}", input.Type.Kind == MathBlockValueKind.Vector ? MathBlockType.Vector(input.Type.Unit, maximum + 2) : input.Type)).ToArray();
-            return builder.Output("result", builder.Apply("window.statistics.theil-sen-slope", 1, nodes)).Build();
+            return builder.Output("result", builder.Apply("window.statistics.theil-sen-slope", 2, nodes)).Build();
         }
 
         void Plan(int width)
@@ -147,7 +151,7 @@ public sealed class MathBlockStableSortTests
         Assert.Equal(
             string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"window.statistics.theil-sen-slope@1: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
+                $"window.statistics.theil-sen-slope@2: CUDA supports widths of at most {maximum:N0} for this operation (scratch byte count); got {maximum + 1:N0}."),
             rejected.Message);
     }
 

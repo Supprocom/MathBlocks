@@ -178,7 +178,7 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
     [Fact]
     public void ContractOverloadsMatchTheFormAndAllocateNothingPerRow()
     {
-        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@1");
+        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{Source}@2");
         var form = Form(Source);
         var (x, y) = Data(1, 256, 53);
         MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(24), MathBlockValue.Scalar(Sentinel)];

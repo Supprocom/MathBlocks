@@ -495,6 +495,7 @@ public sealed class MathBlockOpenMathTests
             ],
             ["mathblocks_operations1"] = MathBlockOpenMath.Profile.Operations
                 .Select(definition => OperationSymbolName(definition.Operation))
+                .Append("op.statistics.pseudomedian.v1")
                 .Order(StringComparer.Ordinal)
                 .ToArray()
         };
@@ -536,6 +537,9 @@ public sealed class MathBlockOpenMathTests
                 $"It requires {operation.Arity} ordered operand references.",
                 description);
         }
+        Assert.Equal(
+            "This application identifies MathBlocks operation statistics.pseudomedian@1. It requires 1 ordered operand references.",
+            operationDefinitions["op.statistics.pseudomedian.v1"].Element(dictionaryNamespace + "Description")?.Value);
     }
 
     /// <summary>Verifies profile group binds all content dictionaries.</summary>

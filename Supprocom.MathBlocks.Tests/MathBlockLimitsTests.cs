@@ -132,8 +132,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.All(widths, limit => Assert.Equal(limit.Maximum, limit.Value));
         Assert.All(widths.Where(limit => limit.Value != int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Derived, limit.Kind));
         Assert.All(widths.Where(limit => limit.Value == int.MaxValue), limit => Assert.Equal(MathBlockLimitKind.Fixed, limit.Kind));
-        Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@1"));
-        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@1"));
+        Assert.Equal(widestTheilSen, Width(widths, "window.statistics.theil-sen-slope@2"));
+        Assert.Equal(17_158_387, Width(widths, "window.statistics.pseudomedian@2"));
         Assert.Equal(17_158_387, Width(widths, "window.vector.rank@1"));
         Assert.Equal(2_097_151, Width(widths, "window.statistics.distance-correlation@1"));
         Assert.Equal(2_097_151, Width(widths, "window-valid.statistics.distance-correlation@1"));
@@ -192,7 +192,7 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Equal(["cuda.block-size"], derived.DrivenBy);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.block-size")).Value);
         Assert.Equal(256, wide.Single(limit => Named(limit, "cuda.device-module.dispatcher-block-size")).Value);
-        Assert.Equal(WidestTheilSen(256), Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@1"));
+        Assert.Equal(WidestTheilSen(256), Width(wide.Where(limit => Named(limit, "cuda.window.maximum-width")).ToList(), "window.statistics.theil-sen-slope@2"));
     }
 
     // The largest width the plan's own formula gives Theil-Sen (source 22) at a block size.
@@ -308,8 +308,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         Assert.Throws<ArgumentException>(() => MathBlockLimits.For("no.such-operation@1"));
         Assert.Throws<ArgumentNullException>(() => MathBlockLimits.For(null!));
         Assert.Equal(
-            MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Is(limit, "cuda.window.maximum-width", "window.statistics.theil-sen-slope@1")).Value,
-            MathBlockLimits.For("window.statistics.theil-sen-slope@1", new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Named(limit, "cuda.window.maximum-width")).Value);
+            MathBlockLimits.Resolve(new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Is(limit, "cuda.window.maximum-width", "window.statistics.theil-sen-slope@2")).Value,
+            MathBlockLimits.For("window.statistics.theil-sen-slope@2", new MathBlocksCudaOptions { BlockSize = 256 }).Single(limit => Named(limit, "cuda.window.maximum-width")).Value);
     }
 
     /// <summary>Verifies options outside their range are load errors naming the limit.</summary>

@@ -196,7 +196,7 @@ public sealed class MathBlockCudaOptionsTests
 
         var range = Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
         Assert.Equal(nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes), range.ParamName);
-        Assert.Contains($"window.{SlidingSource}@1 needs at least {minimum.ToString("N0", CultureInfo.InvariantCulture)} bytes", range.Message, StringComparison.Ordinal);
+        Assert.Contains($"window.{SlidingSource}@{WindowFormVersion(SlidingSource)} needs at least {minimum.ToString("N0", CultureInfo.InvariantCulture)} bytes", range.Message, StringComparison.Ordinal);
         Assert.Contains($"{blockSize.ToString("N0", CultureInfo.InvariantCulture)} threads", range.Message, StringComparison.Ordinal);
     }
 
@@ -345,7 +345,7 @@ public sealed class MathBlockCudaOptionsTests
     {
         MathBlockCudaLaunch[] launches =
         [
-            new("window.statistics.theil-sen-slope@1", 3, 2, 128, 9_535_488, 8, "WindowScratchBudgetBytes"),
+            new("window.statistics.theil-sen-slope@2", 3, 2, 128, 9_535_488, 8, "WindowScratchBudgetBytes"),
             new("vector.sum@1", 1, 1, 7, 0, 1, null),
             new("fused-expression", null, 4_096, 256, 0, 5_000, "FusedMaximumBlocks"),
         ];
@@ -356,7 +356,7 @@ public sealed class MathBlockCudaOptionsTests
         var json = Encoding.UTF8.GetString(stream.ToArray());
 
         Assert.Equal(
-            "[{\"operation\":\"window.statistics.theil-sen-slope@1\",\"nodeIndex\":3,\"blocks\":2,\"threadsPerBlock\":128,\"scratchBytesPerBlock\":9535488,\"wantedBlocks\":8,\"clampedBy\":\"WindowScratchBudgetBytes\"}," +
+            "[{\"operation\":\"window.statistics.theil-sen-slope@2\",\"nodeIndex\":3,\"blocks\":2,\"threadsPerBlock\":128,\"scratchBytesPerBlock\":9535488,\"wantedBlocks\":8,\"clampedBy\":\"WindowScratchBudgetBytes\"}," +
             "{\"operation\":\"vector.sum@1\",\"nodeIndex\":1,\"blocks\":1,\"threadsPerBlock\":7,\"scratchBytesPerBlock\":0,\"wantedBlocks\":1,\"clampedBy\":null}," +
             "{\"operation\":\"fused-expression\",\"nodeIndex\":null,\"blocks\":4096,\"threadsPerBlock\":256,\"scratchBytesPerBlock\":0,\"wantedBlocks\":5000,\"clampedBy\":\"FusedMaximumBlocks\"}]",
             json);
@@ -375,7 +375,7 @@ public sealed class MathBlockCudaOptionsTests
     {
         var series = CreateSourceInputs(SlidingSource, 1_000, 96, 11);
         var inputs = FormInputs(series, 96, FillFor(SlidingSource, series));
-        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{SlidingSource}@1");
+        var contract = MathBlockCudaDeviceModule.GetOperation($"window.{SlidingSource}@{WindowFormVersion(SlidingSource)}");
 
         var plan128 = contract.PlanCUDA(inputs);
         var explicit128 = contract.PlanCUDA(inputs, MathBlockDomainOptions.Default, 128);
@@ -524,7 +524,7 @@ public sealed class MathBlockCudaOptionsTests
     {
         var catalog = Library.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var resolve = catalog.GetMethod("Resolve", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var opcode = Opcode(resolve.Invoke(null, [$"window.{source}@1"])!);
+        var opcode = Opcode(resolve.Invoke(null, [$"window.{source}@{WindowFormVersion(source)}"])!);
         var maximum = catalog.GetMethod("MaximumWidth", BindingFlags.Static | BindingFlags.NonPublic, [typeof(int), typeof(int)])!;
         return (long)maximum.Invoke(null, [opcode / 2, blockSize])!;
     }
@@ -534,7 +534,7 @@ public sealed class MathBlockCudaOptionsTests
     {
         var catalog = Library.GetType("Supprocom.MathBlocks.Cuda.WindowCudaBlockCatalog", throwOnError: true)!;
         var resolve = catalog.GetMethod("Resolve", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var opcode = Opcode(resolve.Invoke(null, [$"window.{source}@1"])!);
+        var opcode = Opcode(resolve.Invoke(null, [$"window.{source}@{WindowFormVersion(source)}"])!);
         var doubles = (long)catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [opcode / 2, width])!;
         return doubles * sizeof(float);
     }

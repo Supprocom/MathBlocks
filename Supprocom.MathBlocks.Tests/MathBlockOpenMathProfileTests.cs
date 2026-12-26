@@ -17,7 +17,7 @@ public sealed class MathBlockOpenMathProfileTests
         Assert.Equal(MathBlockOpenMath.CanonicalizationAlgorithm, profile.CanonicalizationAlgorithm);
         Assert.Equal(MathBlockOpenMath.ContentDictionaryBase, profile.ContentDictionaryBase);
         Assert.Equal(MathBlockOpenMath.ContentDictionaryGroup, profile.ContentDictionaryGroup);
-        Assert.Equal(337, profile.Operations.Count);
+        Assert.Equal(336, profile.Operations.Count);
 
         var profile1Operations = MathBlockCatalog.Standard.Operations
             .Where(operation => profile.Contains(operation))
