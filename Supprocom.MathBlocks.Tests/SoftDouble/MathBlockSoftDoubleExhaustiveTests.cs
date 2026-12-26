@@ -13,6 +13,15 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     private const long Cases = 100_000_000;
     private const int Threads = 4;
 
+    private static readonly Lazy<Dictionary<SoftDoubleProof.Op, SoftDoubleProof.Outcome>> CachedUnary =
+        new(() => SoftDoubleProof.RunFusedUnary(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<(SoftDoubleProof.Outcome Add, SoftDoubleProof.Outcome Sub)> CachedAddSub =
+        new(() => SoftDoubleProof.RunFusedAddSub(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<(SoftDoubleProof.Outcome Fma, SoftDoubleProof.Outcome FmaWords)> CachedFma =
+        new(() => SoftDoubleProof.RunFusedFma(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+
     private void Record(string line)
     {
         output.WriteLine(line);
@@ -24,7 +33,17 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     private void Arithmetic(SoftDoubleProof.Op op)
     {
         var clock = Stopwatch.StartNew();
-        var outcome = SoftDoubleProof.RunArithmetic(op, Cases, 1, Threads);
+        var outcome = op switch
+        {
+            SoftDoubleProof.Op.Floor or SoftDoubleProof.Op.Ceiling or SoftDoubleProof.Op.Truncate or
+            SoftDoubleProof.Op.RoundHalfEven or SoftDoubleProof.Op.RoundHalfAway or SoftDoubleProof.Op.Neg or SoftDoubleProof.Op.Abs
+                => CachedUnary.Value[op],
+            SoftDoubleProof.Op.Add => CachedAddSub.Value.Add,
+            SoftDoubleProof.Op.Sub => CachedAddSub.Value.Sub,
+            SoftDoubleProof.Op.Fma => CachedFma.Value.Fma,
+            SoftDoubleProof.Op.FmaWords => CachedFma.Value.FmaWords,
+            _ => SoftDoubleProof.RunArithmetic(op, Cases, 1, Threads),
+        };
         Record(string.Create(CultureInfo.InvariantCulture, $"{outcome} minutes={clock.Elapsed.TotalMinutes:F2}"));
         Assert.True(outcome.Mismatches == 0, outcome.ToString());
     }

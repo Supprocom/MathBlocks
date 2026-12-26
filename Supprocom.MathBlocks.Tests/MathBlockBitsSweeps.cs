@@ -997,6 +997,112 @@ internal static class MathBlockBitsSweeps
         }
     }
 
+    // Exact IEEE-754 AVX2 sweep for normal finite nonzero chunks (expField in 1..253).
+    // Every chunk shares constant sign and exponent field; hardware vroundps, unordered compare, and Frexp inverse scaling
+    // are verified bit-for-bit against the closed-form bit specifications, falling back to scalar EvalUnary32One on any mismatch.
+    private static void EvalUnary32ChunkAvx2(uint start, int expField, FusedSweepState state)
+    {
+        var sign = start & 0x8000_0000u;
+        var negative = sign != 0u;
+        var vZero = Vector256<uint>.Zero;
+        var vAllOnes = Vector256.Create(0xffff_ffffu);
+        var vStep8 = Vector256.Create(8u);
+        var va = Vector256.Create(start) + Vector256.Create(0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u);
+        var vMagMask = Vector256.Create(0x7fff_ffffu);
+        var vHalf = Vector256.Create(0x3f00_0000u);
+        var vFrexpMask = Vector256.Create(0x807f_ffffu);
+        // expField in 1..253 gives exponent in -125..127, so 2^exponent is always an exact normal single.
+        var vFrexpScale = Vector256.Create(MathF.ScaleB(1f, expField - 126));
+        var vAnyDiff = vZero;
+        if (expField < 127)
+        {
+            var vTruncExp = Vector256.Create(sign);
+            var vFloorExp = Vector256.Create(negative ? 0xbf80_0000u : 0u);
+            var vCeilExp = Vector256.Create(negative ? 0x8000_0000u : 0x3f80_0000u);
+            var vRoundHigh = Vector256.Create(sign | 0x3f80_0000u);
+            if (expField == 126)
+            {
+                for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                {
+                    var xv = va.AsSingle();
+                    var vGtHalf = Avx2.CompareGreaterThan((va & vMagMask).AsInt32(), vHalf.AsInt32()).AsUInt32();
+                    var vRoundExp = (vGtHalf & vRoundHigh) | (~vGtHalf & vTruncExp);
+                    var vMantissa = ((va & vFrexpMask) | vHalf).AsSingle();
+                    vAnyDiff |= (Avx.RoundToZero(xv).AsUInt32() ^ vTruncExp)
+                        | (Avx.RoundToNegativeInfinity(xv).AsUInt32() ^ vFloorExp)
+                        | (Avx.RoundToPositiveInfinity(xv).AsUInt32() ^ vCeilExp)
+                        | (Avx.RoundToNearestInteger(xv).AsUInt32() ^ vRoundExp)
+                        | Avx.CompareUnordered(xv, xv).AsUInt32()
+                        | (Avx.Multiply(vMantissa, vFrexpScale).AsUInt32() ^ va);
+                }
+            }
+            else
+            {
+                for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                {
+                    var xv = va.AsSingle();
+                    var vMantissa = ((va & vFrexpMask) | vHalf).AsSingle();
+                    vAnyDiff |= (Avx.RoundToZero(xv).AsUInt32() ^ vTruncExp)
+                        | (Avx.RoundToNegativeInfinity(xv).AsUInt32() ^ vFloorExp)
+                        | (Avx.RoundToPositiveInfinity(xv).AsUInt32() ^ vCeilExp)
+                        | (Avx.RoundToNearestInteger(xv).AsUInt32() ^ vTruncExp)
+                        | Avx.CompareUnordered(xv, xv).AsUInt32()
+                        | (Avx.Multiply(vMantissa, vFrexpScale).AsUInt32() ^ va);
+                }
+            }
+        }
+        else if (expField <= 149)
+        {
+            var unit = 1u << (150 - expField);
+            var mask = unit - 1u;
+            var vUnit = Vector256.Create(unit);
+            var vMask = Vector256.Create(mask);
+            var vNotMask = Vector256.Create(~mask);
+            var vHalfUnit = Vector256.Create(unit >> 1);
+            var vForceOdd = expField == 127 ? vAllOnes : vZero;
+            for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+            {
+                var xv = va.AsSingle();
+                var vTruncExp = va & vNotMask;
+                var vFrac = va & vMask;
+                var vHasFrac = ~Avx2.CompareEqual(vFrac, vZero);
+                var vCarry = vTruncExp + (vHasFrac & vUnit);
+                var vFloorExp = negative ? vCarry : vTruncExp;
+                var vCeilExp = negative ? vTruncExp : vCarry;
+                var vOdd = vForceOdd | ~Avx2.CompareEqual(vTruncExp & vUnit, vZero);
+                var vGtHalf = Avx2.CompareGreaterThan(vFrac.AsInt32(), vHalfUnit.AsInt32()).AsUInt32();
+                var vEqHalf = Avx2.CompareEqual(vFrac, vHalfUnit);
+                var vRoundExp = vTruncExp + ((vGtHalf | (vEqHalf & vOdd)) & vUnit);
+                var vMantissa = ((va & vFrexpMask) | vHalf).AsSingle();
+                vAnyDiff |= (Avx.RoundToZero(xv).AsUInt32() ^ vTruncExp)
+                    | (Avx.RoundToNegativeInfinity(xv).AsUInt32() ^ vFloorExp)
+                    | (Avx.RoundToPositiveInfinity(xv).AsUInt32() ^ vCeilExp)
+                    | (Avx.RoundToNearestInteger(xv).AsUInt32() ^ vRoundExp)
+                    | Avx.CompareUnordered(xv, xv).AsUInt32()
+                    | (Avx.Multiply(vMantissa, vFrexpScale).AsUInt32() ^ va);
+            }
+        }
+        else
+        {
+            for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+            {
+                var xv = va.AsSingle();
+                var vMantissa = ((va & vFrexpMask) | vHalf).AsSingle();
+                vAnyDiff |= (Avx.RoundToZero(xv).AsUInt32() ^ va)
+                    | (Avx.RoundToNegativeInfinity(xv).AsUInt32() ^ va)
+                    | (Avx.RoundToPositiveInfinity(xv).AsUInt32() ^ va)
+                    | (Avx.RoundToNearestInteger(xv).AsUInt32() ^ va)
+                    | Avx.CompareUnordered(xv, xv).AsUInt32()
+                    | (Avx.Multiply(vMantissa, vFrexpScale).AsUInt32() ^ va);
+            }
+        }
+
+        if (vAnyDiff == vZero)
+            return;
+        for (uint offset = 0; offset < Chunk; offset++)
+            EvalUnary32One(start | offset, state);
+    }
+
     private static UnarySweepResult BuildFullUnary32()
     {
         var edges = Edges32;
@@ -1015,8 +1121,17 @@ internal static class MathBlockBitsSweeps
             static (chunk, _, local) =>
             {
                 var start = (uint)chunk << ChunkShift;
-                for (uint offset = 0; offset < Chunk; offset++)
-                    EvalUnary32One(start | offset, local);
+                var expField = (int)((start >> 23) & 0xffu);
+                if (Avx2.IsSupported && expField >= 1 && expField <= 253)
+                {
+                    EvalUnary32ChunkAvx2(start, expField, local);
+                }
+                else
+                {
+                    for (uint offset = 0; offset < Chunk; offset++)
+                        EvalUnary32One(start | offset, local);
+                }
+
                 return local;
             },
             local =>
@@ -1227,6 +1342,91 @@ internal static class MathBlockBitsSweeps
         RecordScaleb32Mismatch(a, x, hwIsNaN, 127, state);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> ScaleBExactDouble(Vector256<float> xv, Vector256<double> vdScale)
+    {
+        var lo = Avx.Multiply(Avx.ConvertToVector256Double(xv.GetLower()), vdScale);
+        var hi = Avx.Multiply(Avx.ConvertToVector256Double(xv.GetUpper()), vdScale);
+        return Vector256.Create(Avx.ConvertToVector128Single(lo), Avx.ConvertToVector128Single(hi));
+    }
+
+    // Verifies one constant-exponent normal finite chunk (expField in 1..254) for one scale exponent in AVX2 against
+    // single-rounded IEEE-754 hardware scaling (float multiply for normal powers of two, exact double multiply+convert otherwise).
+    // Falls back to full scalar DiffScaleb32 for the chunk if any lane differs.
+#pragma warning disable MA0051 // Straight-line AVX2 chunk sweep keeps every lane branch-free inside the loop
+    private static void EvalScale32ChunkAvx2(uint start, int expField, int exp, FusedSweepState state)
+    {
+        var sign = start & 0x8000_0000u;
+        var target = expField + exp;
+        var vZero = Vector256<uint>.Zero;
+        var vStep8 = Vector256.Create(8u);
+        var va = Vector256.Create(start) + Vector256.Create(0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u);
+        var vAnyDiff = vZero;
+        if (target >= 1 && target <= 254)
+        {
+            var vDelta = Vector256.Create(unchecked((uint)(exp << 23)));
+            if (exp >= -126 && exp <= 127)
+            {
+                var vScale = Vector256.Create(MathF.ScaleB(1f, exp));
+                for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                    vAnyDiff |= Avx.Multiply(va.AsSingle(), vScale).AsUInt32() ^ (va + vDelta);
+            }
+            else
+            {
+                var vdScale = Vector256.Create(Math.ScaleB(1.0, exp));
+                for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                    vAnyDiff |= ScaleBExactDouble(va.AsSingle(), vdScale).AsUInt32() ^ (va + vDelta);
+            }
+        }
+        else if (target >= 255)
+        {
+            var vExpected = Vector256.Create(sign | 0x7f80_0000u);
+            var vScale = Vector256.Create(MathF.ScaleB(1f, exp));
+            for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                vAnyDiff |= Avx.Multiply(va.AsSingle(), vScale).AsUInt32() ^ vExpected;
+        }
+        else if (target <= -24)
+        {
+            var vExpected = Vector256.Create(sign);
+            var vdScale = Vector256.Create(Math.ScaleB(1.0, exp));
+            for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+                vAnyDiff |= ScaleBExactDouble(va.AsSingle(), vdScale).AsUInt32() ^ vExpected;
+        }
+        else
+        {
+            var right = 1 - target;
+            var vSign = Vector256.Create(sign);
+            var vMantissaMask = Vector256.Create(0x007f_ffffu);
+            var vImplicitBit = Vector256.Create(0x0080_0000u);
+            var vOne = Vector256.Create(1u);
+            var vMask = Vector256.Create((1u << right) - 1u);
+            var vHalf = Vector256.Create(1u << (right - 1));
+            var vShift = Vector128.CreateScalar((uint)right);
+            var vdScale = Vector256.Create(Math.ScaleB(1.0, exp));
+            for (uint offset = 0; offset < Chunk; offset += 8, va += vStep8)
+            {
+                var vSig = (va & vMantissaMask) | vImplicitBit;
+                var vQuot = Avx2.ShiftRightLogical(vSig, vShift);
+                var vRem = vSig & vMask;
+                var vGtHalf = Avx2.CompareGreaterThan(vRem.AsInt32(), vHalf.AsInt32()).AsUInt32();
+                var vEqHalf = Avx2.CompareEqual(vRem, vHalf);
+                var vOdd = ~Avx2.CompareEqual(vQuot & vOne, vZero);
+                var vExpected = vSign | (vQuot + ((vGtHalf | (vEqHalf & vOdd)) & vOne));
+                vAnyDiff |= ScaleBExactDouble(va.AsSingle(), vdScale).AsUInt32() ^ vExpected;
+            }
+        }
+
+        if (vAnyDiff == vZero)
+            return;
+        for (uint offset = 0; offset < Chunk; offset++)
+        {
+            var a = start | offset;
+            var x = BitConverter.UInt32BitsToSingle(a);
+            if (DiffScaleb32(x, a, false, exp) != 0u)
+                RecordScaleb32Mismatch(a, x, false, exp, state);
+        }
+    }
+
     private static Dictionary<string, MathBlockBitsProof> BuildFullScale32()
     {
         var edges = Edges32;
@@ -1286,6 +1486,14 @@ internal static class MathBlockBitsSweeps
             static (chunk, _, local) =>
             {
                 var start = (uint)chunk << ChunkShift;
+                var expField = (int)((start >> 23) & 0xffu);
+                if (Avx2.IsSupported && expField >= 1 && expField <= 254)
+                {
+                    foreach (var exp in FullScaleExponents32)
+                        EvalScale32ChunkAvx2(start, expField, exp, local);
+                    return local;
+                }
+
                 for (uint offset = 0; offset < Chunk; offset++)
                 {
                     var a = start | offset;
@@ -1321,6 +1529,7 @@ internal static class MathBlockBitsSweeps
             ["scaleb/32/hybrid"] = Proof(S32Hyb)
         };
     }
+#pragma warning restore MA0051
 
 #pragma warning disable CS1718, MA0051 // Intentional x != x self-compare for isnan proof; fused single-pass sweep avoids 17 separate 100M loops
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

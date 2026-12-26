@@ -722,7 +722,8 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
             {
                 var (x, y) = sweep.Sample(random);
                 var actual = sweep.Function(x, y);
-                if (DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, y, actual, out var fastError) &&
+                if ((DoubleDoubleReference.TryFastErrorInUlps(sweep.Name, x, y, actual, out var fastError) ||
+                     ExtraDoubleDoubleFilter.TryFastErrorInUlps(sweep.Name, x, actual, out fastError)) &&
                     fastError < sweep.Bound - 1e-4 &&
                     fastError < max - 1e-4)
                 {
@@ -836,4 +837,339 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
     [InlineData("erf")]
     [InlineData("lgamma")]
     public void WithinTheCitedBoundOverTwoMillionPoints(string name) => Prove(name, ExhaustivePoints);
+
+    // Supplemental 106-bit double-double filter covering erf tail (3.2 < |x| < 6.5 via Laplace continued fraction)
+    // and lgamma domains outside [1, 1e15] ((0, 1), (1e15, 1e287], and negative arguments via Euler reflection).
+    // Any point near a pole, zero, cancellation, or bound falls through to the 384-bit HighPrecisionReference.
+    private static class ExtraDoubleDoubleFilter
+    {
+        [StructLayout(LayoutKind.Auto)]
+        private readonly struct DD(double hi, double lo)
+        {
+            public readonly double Hi = hi;
+            public readonly double Lo = lo;
+
+            public static readonly DD Zero = new(0.0, 0.0);
+            public static readonly DD One = new(1.0, 0.0);
+
+            public static DD FromDouble(double x) => new(x, 0.0);
+
+            public static DD QuickTwoSum(double a, double b)
+            {
+                var s = a + b;
+                return new DD(s, b - (s - a));
+            }
+
+            public static DD TwoSum(double a, double b)
+            {
+                var s = a + b;
+                var v = s - a;
+                return new DD(s, (a - (s - v)) + (b - v));
+            }
+
+            public static DD TwoProd(double a, double b)
+            {
+                var p = a * b;
+                return new DD(p, Math.FusedMultiplyAdd(a, b, -p));
+            }
+
+            public static DD operator -(DD a) => new(-a.Hi, -a.Lo);
+
+            public static DD operator +(DD a, DD b)
+            {
+                var s = TwoSum(a.Hi, b.Hi);
+                var t = TwoSum(a.Lo, b.Lo);
+                var v = QuickTwoSum(s.Hi, s.Lo + t.Hi);
+                return QuickTwoSum(v.Hi, v.Lo + t.Lo);
+            }
+
+            public static DD operator +(DD a, double b)
+            {
+                var s = TwoSum(a.Hi, b);
+                return QuickTwoSum(s.Hi, s.Lo + a.Lo);
+            }
+
+            public static DD operator -(DD a, DD b) => a + (-b);
+
+            public static DD operator -(DD a, double b) => a + (-b);
+
+            public static DD operator *(DD a, DD b)
+            {
+                var p = TwoProd(a.Hi, b.Hi);
+                return QuickTwoSum(p.Hi, Math.FusedMultiplyAdd(a.Hi, b.Lo, Math.FusedMultiplyAdd(a.Lo, b.Hi, p.Lo)));
+            }
+
+            public static DD operator *(DD a, double b)
+            {
+                var p = TwoProd(a.Hi, b);
+                return QuickTwoSum(p.Hi, Math.FusedMultiplyAdd(a.Lo, b, p.Lo));
+            }
+
+            public static DD operator /(DD a, DD b)
+            {
+                var q1 = a.Hi / b.Hi;
+                var r = a - (b * q1);
+                var q2 = r.Hi / b.Hi;
+                r -= b * q2;
+                var q3 = r.Hi / b.Hi;
+                return QuickTwoSum(q1, q2) + q3;
+            }
+
+            public static DD operator /(DD a, double b)
+            {
+                var q1 = a.Hi / b;
+                var p = TwoProd(q1, b);
+                var s = TwoSum(a.Hi, -p.Hi);
+                return QuickTwoSum(q1, (s.Hi + (s.Lo + a.Lo - p.Lo)) / b);
+            }
+
+            public static DD Sqrt(DD a)
+            {
+                var x = Math.Sqrt(a.Hi);
+                var diff = a - TwoProd(x, x);
+                return QuickTwoSum(x, diff.Hi / (2.0 * x));
+            }
+
+            public static DD ScaleB(DD a, int n) => new(Math.ScaleB(a.Hi, n), Math.ScaleB(a.Lo, n));
+        }
+
+        private static DD FromHighPrecision(HighPrecisionValue value)
+        {
+            var hi = value.Approximate();
+            var lo = value.Subtract(HighPrecisionValue.FromDouble(hi)).Approximate();
+            return DD.QuickTwoSum(hi, lo);
+        }
+
+        private static readonly DD Pi = FromHighPrecision(HighPrecisionReference.PiValue);
+        private static readonly DD Ln2 = FromHighPrecision(HighPrecisionReference.Ln(2.0));
+        private static readonly DD InvSqrtPi = DD.One / DD.Sqrt(Pi);
+        private static readonly DD[] ExpTable = BuildExpTable();
+        private static readonly DD[] LogTable = BuildLogTable();
+        private static readonly DD[] StirlingCoeffs = BuildStirlingCoeffs();
+        private static readonly DD LogPi = LogPositive(Pi);
+        private static readonly DD HalfLogTwoPi = DD.ScaleB(LogPositive(DD.ScaleB(Pi, 1)), -1);
+
+        private static DD[] BuildExpTable()
+        {
+            var table = new DD[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Exp((m - 32) / 64.0));
+            return table;
+        }
+
+        private static DD[] BuildLogTable()
+        {
+            var table = new DD[65];
+            for (var m = 0; m <= 64; m++)
+                table[m] = FromHighPrecision(HighPrecisionReference.Ln(1.0 + (m / 64.0)));
+            return table;
+        }
+
+        private static DD[] BuildStirlingCoeffs()
+        {
+            (double Num, double Den)[] b2k =
+            [
+                (1.0, 6.0), (-1.0, 30.0), (1.0, 42.0), (-1.0, 30.0), (5.0, 66.0),
+                (-691.0, 2730.0), (7.0, 6.0), (-3617.0, 510.0), (43867.0, 798.0), (-174611.0, 330.0),
+            ];
+            var coeffs = new DD[b2k.Length + 1];
+            for (var k = 1; k <= b2k.Length; k++)
+                coeffs[k] = DD.FromDouble(b2k[k - 1].Num) / (DD.FromDouble(b2k[k - 1].Den) * ((2 * k) * ((2 * k) - 1)));
+            return coeffs;
+        }
+
+        private static DD Exp(DD x, out int scale)
+        {
+            var n = (int)Math.Round(x.Hi * 1.4426950408889634, MidpointRounding.ToEven);
+            var r = x - (Ln2 * n);
+            var m = Math.Clamp((int)Math.Round(r.Hi * 64.0, MidpointRounding.ToEven) + 32, 0, 64);
+            var s = r - ((m - 32) / 64.0);
+            var sum = DD.One;
+            var term = DD.One;
+            for (var k = 1; k <= 16; k++)
+            {
+                term = (term * s) / k;
+                sum += term;
+                if (Math.Abs(term.Hi) < 1e-33)
+                    break;
+            }
+
+            scale = n;
+            return sum * ExpTable[m];
+        }
+
+        private static DD LogPositive(DD x)
+        {
+            var e = Math.ILogB(x.Hi);
+            var f = DD.ScaleB(x, -e);
+            var m = Math.Clamp((int)Math.Round((f.Hi - 1.0) * 64.0, MidpointRounding.ToEven), 0, 64);
+            var cm = 1.0 + (m / 64.0);
+            var z = (f - cm) / (f + cm);
+            var z2 = z * z;
+            var sum = z;
+            var term = z;
+            for (var k = 3; k <= 27; k += 2)
+            {
+                term *= z2;
+                sum += term / k;
+                if (Math.Abs(term.Hi) < 1e-33)
+                    break;
+            }
+
+            var ln = DD.ScaleB(sum, 1) + LogTable[m];
+            return e == 0 ? ln : ln + (Ln2 * e);
+        }
+
+        private static DD SinOrCosReduced(DD r, bool sine)
+        {
+            var r2 = r * r;
+            var sum = sine ? r : DD.One;
+            var term = sum;
+            for (var k = 1; k <= 16; k++)
+            {
+                var denom = sine ? -(double)((2 * k) * ((2 * k) + 1)) : -(double)(((2 * k) - 1) * (2 * k));
+                term = (term * r2) / denom;
+                sum += term;
+                if (Math.Abs(term.Hi) < 1e-33)
+                    break;
+            }
+
+            return sum;
+        }
+
+        private static DD LogGammaPositive(DD z, out double cancelScale)
+        {
+            var prod = DD.One;
+            var shift = 0;
+            while (z.Hi < 14.0)
+            {
+                prod *= z;
+                z += 1.0;
+                shift++;
+            }
+
+            var invZ = DD.One / z;
+            var invZ2 = invZ * invZ;
+            var power = invZ;
+            var series = DD.Zero;
+            for (var k = 1; k < StirlingCoeffs.Length; k++)
+            {
+                series += StirlingCoeffs[k] * power;
+                power *= invZ2;
+            }
+
+            var main = ((z - 0.5) * LogPositive(z)) - z + HalfLogTwoPi + series;
+            var shiftLn = shift > 0 ? LogPositive(prod) : DD.Zero;
+            cancelScale = Math.Abs(main.Hi) + Math.Abs(shiftLn.Hi) + 1.0;
+            return main - shiftLn;
+        }
+
+        private static bool TryEvalErfTail(double x, out DD result)
+        {
+            result = DD.Zero;
+            var ax = Math.Abs(x);
+            if (ax is <= 3.2 or >= 6.5)
+                return false;
+            var t = DD.FromDouble(ax);
+            var expNegT2 = Exp(-DD.TwoProd(ax, ax), out var sc);
+            var numer = DD.ScaleB(expNegT2, sc) * InvSqrtPi;
+            DD erfc;
+            if (ax >= 4.2)
+            {
+                var d = ax;
+                for (var k = 48; k >= 1; k--)
+                    d = ax + ((0.5 * k) / d);
+                erfc = numer / d;
+            }
+            else
+            {
+                var d = t;
+                for (var k = 80; k >= 1; k--)
+                    d = t + (DD.FromDouble(0.5 * k) / d);
+                erfc = numer / d;
+            }
+
+            var erf = DD.One - erfc;
+            result = x < 0.0 ? -erf : erf;
+            return true;
+        }
+
+        private static bool TryEvalLogGammaExtra(double x, out DD result)
+        {
+            result = DD.Zero;
+            if (x is >= 1e-290 and < 1.0)
+            {
+                if (Math.Abs(x - 1.0) < 0.05)
+                    return false;
+                var st = LogGammaPositive(DD.FromDouble(x), out var scale);
+                if (Math.Abs(st.Hi) < 1e-4 || Math.Abs(st.Hi) < 1e-4 * scale)
+                    return false;
+                result = st;
+                return true;
+            }
+
+            if (x is > 1e15 and <= 1e287)
+            {
+                var z = DD.FromDouble(x);
+                var st = ((z - 0.5) * LogPositive(z)) - z + HalfLogTwoPi + (StirlingCoeffs[1] / z);
+                if (Math.Abs(st.Hi) < 1e-4)
+                    return false;
+                result = st;
+                return true;
+            }
+
+            if (x is <= -1e-290 and >= -1e-16)
+            {
+                var st = -LogPositive(DD.FromDouble(-x)) - (DD.FromDouble(0.5772156649015329) * x);
+                if (Math.Abs(st.Hi) < 1e-4)
+                    return false;
+                result = st;
+                return true;
+            }
+
+            if (x is < -1e-16 and >= -300.0 && !(x is >= LogGammaExceptionLow and <= LogGammaExceptionHigh))
+            {
+                var nearest = Math.Round(x, MidpointRounding.ToEven);
+                var af = Math.Abs(x - nearest);
+                if (af < 1e-8)
+                    return false;
+                var sinVal = af <= 0.25 ? SinOrCosReduced(Pi * af, sine: true) : SinOrCosReduced(Pi * (0.5 - af), sine: false);
+                var reflected = LogPi - LogPositive(sinVal);
+                var pos = LogGammaPositive(DD.One - DD.FromDouble(x), out _);
+                var st = reflected - pos;
+                if (Math.Abs(st.Hi) < 1e-4 || Math.Abs(st.Hi) < 1e-4 * (Math.Abs(reflected.Hi) + Math.Abs(pos.Hi) + 1.0))
+                    return false;
+                result = st;
+                return true;
+            }
+
+            return false;
+        }
+
+        public static bool TryFastErrorInUlps(string name, double x, double actual, out double ulpError)
+        {
+            ulpError = 0.0;
+            if (!double.IsFinite(actual) || Math.Abs(actual) < 1e-290 || Math.Abs(actual) > 1e290)
+                return false;
+            var ok = name switch
+            {
+                "erf" => TryEvalErfTail(x, out var erfRef) && TryFinishUlp(actual, erfRef, out ulpError),
+                "lgamma" => TryEvalLogGammaExtra(x, out var lgRef) && TryFinishUlp(actual, lgRef, out ulpError),
+                _ => false,
+            };
+            return ok;
+        }
+
+        private static bool TryFinishUlp(double actual, DD reference, out double ulpError)
+        {
+            ulpError = 0.0;
+            var mag = Math.Abs(reference.Hi);
+            if (!double.IsFinite(mag) || mag < 1e-290 || mag > 1e290)
+                return false;
+            var ulp = Math.ScaleB(1.0, Math.ILogB(mag) - 52);
+            var diff = DD.FromDouble(actual) - reference;
+            ulpError = Math.Abs(diff.Hi + diff.Lo) / ulp;
+            return double.IsFinite(ulpError);
+        }
+    }
 }

@@ -112,25 +112,135 @@ public sealed class MathBlockImplementationTableTests
 
         _ = Parallel.For(0, (int)(count >> 20), chunk =>
         {
-            var start = (long)chunk << 20;
-            for (var offset = 0L; offset < (1L << 20); offset++)
+            var start = (uint)chunk << 20;
+            if (!full)
             {
-                var index = start | offset;
-                var pattern = full ? (uint)index : (uint)((ulong)index * 0x9e37_79b1ul);
-                var x = BitConverter.UInt32BitsToSingle(pattern);
-                var diff =
-                    (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x))) |
-                    (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x))) |
-                    (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x))) |
-                    (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x))) |
-                    (BitConverter.SingleToUInt32Bits(pRound(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x))) |
-                    (uint)(pIlogb(x) ^ MathBlockLegacySinglePrimitives.ILogB(x)) |
-                    (uint)(pSign(x) ^ MathBlockLegacySinglePrimitives.Sign(x));
-                if (diff != 0u ||
-                    pIsFinite(x) != MathBlockLegacySinglePrimitives.IsFinite(x) ||
-                    pIsNaN(x) != MathBlockLegacySinglePrimitives.IsNaN(x))
+                var baseIndex = (long)chunk << 20;
+                for (var offset = 0L; offset < (1L << 20); offset++)
                 {
-                    CheckSlow(pattern);
+                    var pattern = (uint)((ulong)(baseIndex | offset) * 0x9e37_79b1ul);
+                    var x = BitConverter.UInt32BitsToSingle(pattern);
+                    var diff =
+                        (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x))) |
+                        (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x))) |
+                        (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x))) |
+                        (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x))) |
+                        (BitConverter.SingleToUInt32Bits(pRound(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x))) |
+                        (uint)(pIlogb(x) ^ MathBlockLegacySinglePrimitives.ILogB(x)) |
+                        (uint)(pSign(x) ^ MathBlockLegacySinglePrimitives.Sign(x)) |
+                        (uint)((pIsFinite(x) ? 1 : 0) ^ (MathBlockLegacySinglePrimitives.IsFinite(x) ? 1 : 0)) |
+                        (uint)((pIsNaN(x) ? 1 : 0) ^ (MathBlockLegacySinglePrimitives.IsNaN(x) ? 1 : 0));
+                    if (diff != 0u)
+                        CheckSlow(pattern);
+                }
+
+                return;
+            }
+
+            var expField = (int)((start >> 23) & 0xffu);
+            if (expField == 0 || expField == 0xff)
+            {
+                for (uint offset = 0; offset < (1u << 20); offset++)
+                {
+                    var pattern = start | offset;
+                    var x = BitConverter.UInt32BitsToSingle(pattern);
+                    var diff =
+                        (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x))) |
+                        (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x))) |
+                        (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x))) |
+                        (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x))) |
+                        (BitConverter.SingleToUInt32Bits(pRound(x)) ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x))) |
+                        (uint)(pIlogb(x) ^ MathBlockLegacySinglePrimitives.ILogB(x)) |
+                        (uint)(pSign(x) ^ MathBlockLegacySinglePrimitives.Sign(x)) |
+                        (uint)((pIsFinite(x) ? 1 : 0) ^ (MathBlockLegacySinglePrimitives.IsFinite(x) ? 1 : 0)) |
+                        (uint)((pIsNaN(x) ? 1 : 0) ^ (MathBlockLegacySinglePrimitives.IsNaN(x) ? 1 : 0));
+                    if (diff != 0u)
+                        CheckSlow(pattern);
+                }
+
+                return;
+            }
+
+            // Normal finite nonzero chunk (expField in 1..254 is constant across all 2^20 patterns): compute the legacy oracle from chunk constants and masks.
+            var sign = start & 0x8000_0000u;
+            var negative = sign != 0u;
+            var legIlogb = expField - 127;
+            var legSign = negative ? -1 : 1;
+            if (expField < 127)
+            {
+                var legTrunc = sign;
+                var legFloor = negative ? 0xbf80_0000u : 0u;
+                var legCeil = negative ? 0x8000_0000u : 0x3f80_0000u;
+                var legRoundHigh = sign | 0x3f80_0000u;
+                var checkHalf = expField == 126;
+                for (uint offset = 0; offset < (1u << 20); offset++)
+                {
+                    var pattern = start | offset;
+                    var mag = pattern & 0x7fff_ffffu;
+                    var x = BitConverter.UInt32BitsToSingle(pattern);
+                    var legRound = checkHalf && mag > 0x3f00_0000u ? legRoundHigh : legTrunc;
+                    var diff =
+                        (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ mag) |
+                        (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ legTrunc) |
+                        (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ legFloor) |
+                        (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ legCeil) |
+                        (BitConverter.SingleToUInt32Bits(pRound(x)) ^ legRound) |
+                        (uint)(pIlogb(x) ^ legIlogb) |
+                        (uint)(pSign(x) ^ legSign) |
+                        (pIsFinite(x) ? 0u : 1u) |
+                        (pIsNaN(x) ? 1u : 0u);
+                    if (diff != 0u)
+                        CheckSlow(pattern);
+                }
+            }
+            else if (expField >= 150)
+            {
+                for (uint offset = 0; offset < (1u << 20); offset++)
+                {
+                    var pattern = start | offset;
+                    var x = BitConverter.UInt32BitsToSingle(pattern);
+                    var diff =
+                        (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ (pattern & 0x7fff_ffffu)) |
+                        (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ pattern) |
+                        (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ pattern) |
+                        (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ pattern) |
+                        (BitConverter.SingleToUInt32Bits(pRound(x)) ^ pattern) |
+                        (uint)(pIlogb(x) ^ legIlogb) |
+                        (uint)(pSign(x) ^ legSign) |
+                        (pIsFinite(x) ? 0u : 1u) |
+                        (pIsNaN(x) ? 1u : 0u);
+                    if (diff != 0u)
+                        CheckSlow(pattern);
+                }
+            }
+            else
+            {
+                var unit = 1u << (150 - expField);
+                var mask = unit - 1u;
+                var half = unit >> 1;
+                var forceOdd = expField == 127;
+                for (uint offset = 0; offset < (1u << 20); offset++)
+                {
+                    var pattern = start | offset;
+                    var x = BitConverter.UInt32BitsToSingle(pattern);
+                    var trunc = pattern & ~mask;
+                    var frac = pattern & mask;
+                    var legFloor = negative && frac != 0u ? trunc + unit : trunc;
+                    var legCeil = !negative && frac != 0u ? trunc + unit : trunc;
+                    var odd = forceOdd || (trunc & unit) != 0u;
+                    var legRound = frac > half || (frac == half && odd) ? trunc + unit : trunc;
+                    var diff =
+                        (BitConverter.SingleToUInt32Bits(pAbs(x)) ^ (pattern & 0x7fff_ffffu)) |
+                        (BitConverter.SingleToUInt32Bits(pTrunc(x)) ^ trunc) |
+                        (BitConverter.SingleToUInt32Bits(pFloor(x)) ^ legFloor) |
+                        (BitConverter.SingleToUInt32Bits(pCeil(x)) ^ legCeil) |
+                        (BitConverter.SingleToUInt32Bits(pRound(x)) ^ legRound) |
+                        (uint)(pIlogb(x) ^ legIlogb) |
+                        (uint)(pSign(x) ^ legSign) |
+                        (pIsFinite(x) ? 0u : 1u) |
+                        (pIsNaN(x) ? 1u : 0u);
+                    if (diff != 0u)
+                        CheckSlow(pattern);
                 }
             }
         });

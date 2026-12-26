@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Soft = MathBlockSoftDouble;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -181,8 +182,10 @@ internal static class SoftDoubleProof
             return z ^ (z >> 31);
         }
 
-        public int NextInt(int exclusiveMax) => (int)((NextU64() >> 32) % (ulong)(uint)exclusiveMax);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int NextInt(int exclusiveMax) => (int)(((NextU64() >> 32) * (ulong)(uint)exclusiveMax) >> 32);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int NextRange(int inclusiveMin, int exclusiveMax) => inclusiveMin + NextInt(exclusiveMax - inclusiveMin);
     }
 
@@ -311,19 +314,25 @@ internal static class SoftDoubleProof
 
         c = PatternFast(ref r, r.NextInt(ClassCount));
         var fmaMode = r.NextInt(10);
-        var product = Dbl(a) * Dbl(b);
-        if (fmaMode == 0)
-            c = Bits(-product);
-        else if (fmaMode == 1)
-            c = Bits(-product) + (ulong)r.NextRange(-3, 4);
-        else if (fmaMode == 2)
-            c = (Bits(product) & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) - r.NextRange(50, 130), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
-        else if (fmaMode == 3)
-            c = (c & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.NextRange(-2, 3), 0, 0x7FE) << 52);
-        else if (fmaMode == 4)
-            c = (c & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.NextRange(0, 110), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
+        if (fmaMode <= 4)
+        {
+            var product = Dbl(a) * Dbl(b);
+            var productBits = Bits(product);
+            if (fmaMode == 0)
+                c = Bits(-product);
+            else if (fmaMode == 1)
+                c = Bits(-product) + (ulong)r.NextRange(-3, 4);
+            else if (fmaMode == 2)
+                c = (productBits & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((productBits >> 52) & 0x7FF) - r.NextRange(50, 130), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
+            else if (fmaMode == 3)
+                c = (c & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((productBits >> 52) & 0x7FF) + r.NextRange(-2, 3), 0, 0x7FE) << 52);
+            else
+                c = (c & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((productBits >> 52) & 0x7FF) + r.NextRange(0, 110), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
+        }
         else if (fmaMode == 5)
+        {
             c = Bits(-Math.FusedMultiplyAdd(Dbl(a), Dbl(b), 0.0)) ^ (r.NextU64() & 1UL);
+        }
     }
 
     private static void CheckOne(Op op, ulong a, ulong b, ulong c, ref long localBad, ref long localNan, ref string? localFirst)
@@ -406,6 +415,206 @@ internal static class SoftDoubleProof
         });
 
         return new Outcome(op.ToString(), total, bad, nanPayload, first);
+    }
+
+    private sealed class GroupSlot
+    {
+        public long Bad;
+        public long NanPayload;
+        public string First = string.Empty;
+
+        public void Merge(long localBad, long localNan, string? localFirst)
+        {
+            Bad += localBad;
+            NanPayload += localNan;
+            if (localFirst is not null && First.Length == 0)
+                First = localFirst;
+        }
+
+        public Outcome Done(string name, long total) => new(name, total, Bad, NanPayload, First);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void CheckVal(ulong want, ulong got, ulong a, ulong b, ulong c, ref long localBad, ref long localNan, ref string? localFirst)
+    {
+        if (Same(want, got, ref localNan) || localBad++ != 0)
+            return;
+        localFirst = $"a=0x{a:X16} b=0x{b:X16} c=0x{c:X16} want=0x{want:X16} got=0x{got:X16}";
+    }
+
+    internal static Dictionary<Op, Outcome> RunFusedUnary(long count, int seed, int parallelism)
+    {
+        Op[] ops = [Op.Floor, Op.Ceiling, Op.Truncate, Op.RoundHalfEven, Op.RoundHalfAway, Op.Neg, Op.Abs];
+        var slots = new GroupSlot[ops.Length];
+        for (var i = 0; i < ops.Length; i++)
+            slots[i] = new GroupSlot();
+        var gate = new Lock();
+        long edgeCount = Edge.Length;
+        for (var i = 0; i < Edge.Length; i++)
+        {
+            var a = Edge[i];
+            var x = Dbl(a);
+            long b0 = 0, n0 = 0, b1 = 0, n1 = 0, b2 = 0, n2 = 0, b3 = 0, n3 = 0, b4 = 0, n4 = 0, b5 = 0, n5 = 0, b6 = 0, n6 = 0;
+            string? f0 = null, f1 = null, f2 = null, f3 = null, f4 = null, f5 = null, f6 = null;
+            CheckVal(Bits(Math.Floor(x)), Soft.Floor(a), a, 0, 0, ref b0, ref n0, ref f0);
+            CheckVal(Bits(Math.Ceiling(x)), Soft.Ceiling(a), a, 0, 0, ref b1, ref n1, ref f1);
+            CheckVal(Bits(Math.Truncate(x)), Soft.Truncate(a), a, 0, 0, ref b2, ref n2, ref f2);
+            CheckVal(Bits(Math.Round(x, MidpointRounding.ToEven)), Soft.RoundHalfEven(a), a, 0, 0, ref b3, ref n3, ref f3);
+            CheckVal(Bits(Math.Round(x, MidpointRounding.AwayFromZero)), Soft.RoundHalfAway(a), a, 0, 0, ref b4, ref n4, ref f4);
+            CheckVal(Bits(-x), Soft.Neg(a), a, 0, 0, ref b5, ref n5, ref f5);
+            CheckVal(Bits(Math.Abs(x)), Soft.Abs(a), a, 0, 0, ref b6, ref n6, ref f6);
+            slots[0].Merge(b0, n0, f0);
+            slots[1].Merge(b1, n1, f1);
+            slots[2].Merge(b2, n2, f2);
+            slots[3].Merge(b3, n3, f3);
+            slots[4].Merge(b4, n4, f4);
+            slots[5].Merge(b5, n5, f5);
+            slots[6].Merge(b6, n6, f6);
+        }
+
+        var chunks = (int)((count + ChunkSize - 1) / ChunkSize);
+        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
+        {
+            var r = new SplitMix64(unchecked(((ulong)(uint)seed * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(uint)chunk * 0xBF58_476D_1CE4_E5B9UL) ^ 0xA1B2_C3D4_E5F6_0718UL));
+            var n = Math.Min(ChunkSize, count - ((long)chunk * ChunkSize));
+            long b0 = 0, n0 = 0, b1 = 0, n1 = 0, b2 = 0, n2 = 0, b3 = 0, n3 = 0, b4 = 0, n4 = 0, b5 = 0, n5 = 0, b6 = 0, n6 = 0;
+            string? f0 = null, f1 = null, f2 = null, f3 = null, f4 = null, f5 = null, f6 = null;
+            for (long i = 0; i < n; i++)
+            {
+                var a = PatternFast(ref r, r.NextInt(ClassCount));
+                var x = Dbl(a);
+                CheckVal(Bits(Math.Floor(x)), Soft.Floor(a), a, 0, 0, ref b0, ref n0, ref f0);
+                CheckVal(Bits(Math.Ceiling(x)), Soft.Ceiling(a), a, 0, 0, ref b1, ref n1, ref f1);
+                CheckVal(Bits(Math.Truncate(x)), Soft.Truncate(a), a, 0, 0, ref b2, ref n2, ref f2);
+                CheckVal(Bits(Math.Round(x, MidpointRounding.ToEven)), Soft.RoundHalfEven(a), a, 0, 0, ref b3, ref n3, ref f3);
+                CheckVal(Bits(Math.Round(x, MidpointRounding.AwayFromZero)), Soft.RoundHalfAway(a), a, 0, 0, ref b4, ref n4, ref f4);
+                CheckVal(Bits(-x), Soft.Neg(a), a, 0, 0, ref b5, ref n5, ref f5);
+                CheckVal(Bits(Math.Abs(x)), Soft.Abs(a), a, 0, 0, ref b6, ref n6, ref f6);
+            }
+
+            lock (gate)
+            {
+                slots[0].Merge(b0, n0, f0);
+                slots[1].Merge(b1, n1, f1);
+                slots[2].Merge(b2, n2, f2);
+                slots[3].Merge(b3, n3, f3);
+                slots[4].Merge(b4, n4, f4);
+                slots[5].Merge(b5, n5, f5);
+                slots[6].Merge(b6, n6, f6);
+            }
+        });
+
+        var total = edgeCount + count;
+        var map = new Dictionary<Op, Outcome>(ops.Length);
+        for (var i = 0; i < ops.Length; i++)
+            map[ops[i]] = slots[i].Done(ops[i].ToString(), total);
+        return map;
+    }
+
+    internal static (Outcome Add, Outcome Sub) RunFusedAddSub(long count, int seed, int parallelism)
+    {
+        var addSlot = new GroupSlot();
+        var subSlot = new GroupSlot();
+        var gate = new Lock();
+        long edgeCount = (long)Edge.Length * Edge.Length;
+        for (var i = 0; i < Edge.Length; i++)
+        {
+            var a = Edge[i];
+            var x = Dbl(a);
+            for (var j = 0; j < Edge.Length; j++)
+            {
+                var b = Edge[j];
+                var y = Dbl(b);
+                long ba = 0, na = 0, bs = 0, ns = 0;
+                string? fa = null, fs = null;
+                CheckVal(Bits(x + y), Soft.Add(a, b), a, b, 0, ref ba, ref na, ref fa);
+                CheckVal(Bits(x - y), Soft.Sub(a, b), a, b, 0, ref bs, ref ns, ref fs);
+                addSlot.Merge(ba, na, fa);
+                subSlot.Merge(bs, ns, fs);
+            }
+        }
+
+        var chunks = (int)((count + ChunkSize - 1) / ChunkSize);
+        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
+        {
+            var r = new SplitMix64(unchecked(((ulong)(uint)seed * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(uint)chunk * 0xBF58_476D_1CE4_E5B9UL) ^ 0x1357_9BDF_2468_ACE0UL));
+            var n = Math.Min(ChunkSize, count - ((long)chunk * ChunkSize));
+            long ba = 0, na = 0, bs = 0, ns = 0;
+            string? fa = null, fs = null;
+            for (long i = 0; i < n; i++)
+            {
+                OperandsFast(Op.Add, 2, ref r, out var a, out var b, out _);
+                var x = Dbl(a);
+                var y = Dbl(b);
+                CheckVal(Bits(x + y), Soft.Add(a, b), a, b, 0, ref ba, ref na, ref fa);
+                CheckVal(Bits(x - y), Soft.Sub(a, b), a, b, 0, ref bs, ref ns, ref fs);
+            }
+
+            lock (gate)
+            {
+                addSlot.Merge(ba, na, fa);
+                subSlot.Merge(bs, ns, fs);
+            }
+        });
+
+        var total = edgeCount + count;
+        return (addSlot.Done(nameof(Op.Add), total), subSlot.Done(nameof(Op.Sub), total));
+    }
+
+    internal static (Outcome Fma, Outcome FmaWords) RunFusedFma(long count, int seed, int parallelism)
+    {
+        var fmaSlot = new GroupSlot();
+        var wordsSlot = new GroupSlot();
+        var gate = new Lock();
+        var thin = Edge.Where((_, i) => i % 3 == 0).ToArray();
+        long edgeCount = (long)thin.Length * thin.Length * Edge.Length;
+        for (var i = 0; i < thin.Length; i++)
+        {
+            var a = thin[i];
+            var x = Dbl(a);
+            for (var j = 0; j < thin.Length; j++)
+            {
+                var b = thin[j];
+                var y = Dbl(b);
+                long bf = 0, nf = 0, bw = 0, nw = 0;
+                string? ff = null, fw = null;
+                for (var k = 0; k < Edge.Length; k++)
+                {
+                    var c = Edge[k];
+                    var want = Bits(Math.FusedMultiplyAdd(x, y, Dbl(c)));
+                    CheckVal(want, Soft.Fma(a, b, c), a, b, c, ref bf, ref nf, ref ff);
+                    CheckVal(want, Soft.FmaWords(a, b, c), a, b, c, ref bw, ref nw, ref fw);
+                }
+
+                fmaSlot.Merge(bf, nf, ff);
+                wordsSlot.Merge(bw, nw, fw);
+            }
+        }
+
+        var chunks = (int)((count + ChunkSize - 1) / ChunkSize);
+        Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
+        {
+            var r = new SplitMix64(unchecked(((ulong)(uint)seed * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(uint)chunk * 0xBF58_476D_1CE4_E5B9UL) ^ 0x51ED_270B_7A3B_91C5UL));
+            var n = Math.Min(ChunkSize, count - ((long)chunk * ChunkSize));
+            long bf = 0, nf = 0, bw = 0, nw = 0;
+            string? ff = null, fw = null;
+            for (long i = 0; i < n; i++)
+            {
+                OperandsFast(Op.Fma, 3, ref r, out var a, out var b, out var c);
+                var want = Bits(Math.FusedMultiplyAdd(Dbl(a), Dbl(b), Dbl(c)));
+                CheckVal(want, Soft.Fma(a, b, c), a, b, c, ref bf, ref nf, ref ff);
+                CheckVal(want, Soft.FmaWords(a, b, c), a, b, c, ref bw, ref nw, ref fw);
+            }
+
+            lock (gate)
+            {
+                fmaSlot.Merge(bf, nf, ff);
+                wordsSlot.Merge(bw, nw, fw);
+            }
+        });
+
+        var total = edgeCount + count;
+        return (fmaSlot.Done(nameof(Op.Fma), total), wordsSlot.Done(nameof(Op.FmaWords), total));
     }
 #pragma warning restore MA0051
 }
