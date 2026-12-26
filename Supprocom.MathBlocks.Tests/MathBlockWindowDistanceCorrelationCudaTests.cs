@@ -24,7 +24,7 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
         var formOp = Form(Source);
         var validOp = Validity(Source);
         var kinds = MathBlockWindowDistanceCorrelationTests.Kinds;
-        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
         foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 1024 })
         {
             foreach (var count in new[] { width, width + 1, width < 256 ? 20_000 : 4_000 })
@@ -33,59 +33,64 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
                 var validInputsList = new MathBlockValue[kinds][];
                 var expectedForms = new MathBlockValue[kinds];
                 var expectedValids = new MathBlockValue[kinds];
-                _ = Parallel.For(
-                    0,
-                    kinds * 2,
-                    parallelOptions,
-                    task =>
+                var actualForms = new MathBlockValue[kinds];
+                var actualValids = new MathBlockValue[kinds];
+                var fillValue = MathBlockValue.Scalar(-7f);
+                for (var kind = 0; kind < kinds; kind++)
+                {
+                    var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, count, 91 + width + kind);
+                    MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
+                    validInputsList[kind] = ValidityInputs(series, width);
+                    formInputsList[kind] = FormInputs(series, width, fillValue);
+                }
+
+                Parallel.Invoke(
+                    () => _ = Parallel.For(
+                        0,
+                        kinds * 2,
+                        parallelOptions,
+                        task =>
+                        {
+                            var kind = task / 2;
+                            if ((task & 1) != 0)
+                                expectedValids[kind] = validOp.Evaluate(validInputsList[kind]);
+                            else
+                                expectedForms[kind] = formOp.Evaluate(formInputsList[kind]);
+                        }),
+                    () =>
                     {
-                        var kind = task / 2;
-                        var isValidOp = (task & 1) != 0;
-                        var (x, y) = MathBlockWindowDistanceCorrelationTests.Data(kind, count, 91 + width + kind);
-                        MathBlockValue[] series = [MathBlockValue.Vector(x), MathBlockValue.Vector(y)];
-                        if (isValidOp)
-                        {
-                            var inputs = ValidityInputs(series, width);
-                            validInputsList[kind] = inputs;
-                            expectedValids[kind] = validOp.Evaluate(inputs);
-                        }
-                        else
-                        {
-                            var inputs = FormInputs(series, width, MathBlockValue.Scalar(-7f));
-                            formInputsList[kind] = inputs;
-                            expectedForms[kind] = formOp.Evaluate(inputs);
-                        }
+                        actualForms = ExecuteGroup(worker, formOp, formInputsList);
+                        actualValids = ExecuteGroup(worker, validOp, validInputsList);
                     });
 
-                CompareGroup(worker, formOp, formInputsList, expectedForms, width, count, "w=", failures);
-                CompareGroup(worker, validOp, validInputsList, expectedValids, width, count, "valid w=", failures);
+                for (var kind = 0; kind < kinds; kind++)
+                {
+                    CheckResult(expectedForms[kind], actualForms[kind], $"w={width} n={count} data {kind}", failures);
+                    CheckResult(expectedValids[kind], actualValids[kind], $"valid w={width} n={count} data {kind}", failures);
+                }
             }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
-    private static void CompareGroup(
+    private static MathBlockValue[] ExecuteGroup(
         MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
-        MathBlockValue[][] inputsList,
-        MathBlockValue[] expectedList,
-        int width,
-        int count,
-        string prefix,
-        List<string> failures)
+        MathBlockValue[][] inputsList)
     {
+        var results = new MathBlockValue[inputsList.Length];
         var firstNamed = Named(inputsList[0]);
         using var compiled = Compile(worker, operation, firstNamed, inputsList[0]);
         for (var kind = 0; kind < inputsList.Length; kind++)
         {
-            var named = kind == 0 ? firstNamed : Named(inputsList[kind]);
             if (kind > 0)
-                compiled.UploadInputs(named);
+                compiled.UploadInputs(Named(inputsList[kind]));
             compiled.ExecuteResident();
-            var actual = compiled.ReadOutputs()["result"];
-            CheckResult(expectedList[kind], actual, $"{prefix}{width} n={count} data {kind}", failures);
+            results[kind] = compiled.ReadOutputs()["result"];
         }
+
+        return results;
     }
 
     private static void CheckResult(MathBlockValue expected, MathBlockValue actual, string name, List<string> failures)

@@ -22,7 +22,7 @@ public sealed class MathBlockWindowPseudomedianCudaTests
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
-        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
         foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2500 })
         {
             foreach (var count in new[] { width, width + 1, 40_000 })
@@ -32,57 +32,64 @@ public sealed class MathBlockWindowPseudomedianCudaTests
                 var validInputsList = new MathBlockValue[kinds][];
                 var expectedForms = new MathBlockValue[kinds];
                 var expectedValids = new MathBlockValue[kinds];
-                _ = Parallel.For(
-                    0,
-                    kinds * 2,
-                    parallelOptions,
-                    task =>
+                var actualForms = new MathBlockValue[kinds];
+                var actualValids = new MathBlockValue[kinds];
+                var widthValue = MathBlockValue.Scalar(width);
+                var fillValue = MathBlockValue.Scalar(-7f);
+                for (var kind = 0; kind < kinds; kind++)
+                {
+                    var series = MathBlockValue.Vector(Data(kind, count, 91 + width + kind));
+                    validInputsList[kind] = [series, widthValue];
+                    formInputsList[kind] = [series, widthValue, fillValue];
+                }
+
+                Parallel.Invoke(
+                    () => _ = Parallel.For(
+                        0,
+                        kinds * 2,
+                        parallelOptions,
+                        task =>
+                        {
+                            var kind = task / 2;
+                            if ((task & 1) != 0)
+                                expectedValids[kind] = validOp.Evaluate(validInputsList[kind]);
+                            else
+                                expectedForms[kind] = formOp.Evaluate(formInputsList[kind]);
+                        }),
+                    () =>
                     {
-                        var kind = task / 2;
-                        var isValidOp = (task & 1) != 0;
-                        MathBlockValue[] inputs = [MathBlockValue.Vector(Data(kind, count, 91 + width + kind)), MathBlockValue.Scalar(width)];
-                        if (isValidOp)
-                        {
-                            validInputsList[kind] = inputs;
-                            expectedValids[kind] = validOp.Evaluate(inputs);
-                        }
-                        else
-                        {
-                            var withFill = (MathBlockValue[])[.. inputs, MathBlockValue.Scalar(-7f)];
-                            formInputsList[kind] = withFill;
-                            expectedForms[kind] = formOp.Evaluate(withFill);
-                        }
+                        actualForms = ExecuteGroup(worker, formOp, formInputsList);
+                        actualValids = ExecuteGroup(worker, validOp, validInputsList);
                     });
 
-                CompareGroup(worker, formOp, formInputsList, expectedForms, width, count, "w=", failures);
-                CompareGroup(worker, validOp, validInputsList, expectedValids, width, count, "valid w=", failures);
+                for (var kind = 0; kind < kinds; kind++)
+                {
+                    CheckResult(expectedForms[kind], actualForms[kind], $"w={width} n={count} data {kind}", failures);
+                    CheckResult(expectedValids[kind], actualValids[kind], $"valid w={width} n={count} data {kind}", failures);
+                }
             }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
-    private static void CompareGroup(
+    private static MathBlockValue[] ExecuteGroup(
         MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
-        MathBlockValue[][] inputsList,
-        MathBlockValue[] expectedList,
-        int width,
-        int count,
-        string prefix,
-        List<string> failures)
+        MathBlockValue[][] inputsList)
     {
+        var results = new MathBlockValue[inputsList.Length];
         var firstNamed = Named(inputsList[0]);
         using var compiled = Compile(worker, operation, firstNamed, inputsList[0]);
         for (var kind = 0; kind < inputsList.Length; kind++)
         {
-            var named = kind == 0 ? firstNamed : Named(inputsList[kind]);
             if (kind > 0)
-                compiled.UploadInputs(named);
+                compiled.UploadInputs(Named(inputsList[kind]));
             compiled.ExecuteResident();
-            var actual = compiled.ReadOutputs()["result"];
-            CheckResult(expectedList[kind], actual, $"{prefix}{width} n={count} data {kind}", failures);
+            results[kind] = compiled.ReadOutputs()["result"];
         }
+
+        return results;
     }
 
     private static void CheckResult(MathBlockValue expected, MathBlockValue actual, string name, List<string> failures)

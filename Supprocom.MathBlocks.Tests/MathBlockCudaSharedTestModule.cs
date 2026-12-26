@@ -13,7 +13,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 internal static class MathBlockCudaSharedTestModule
 {
-    private const int FusedShardCount = 4;
+    private const int FusedShardCount = 6;
     private const string FamilyDispatchKernelName = "family_dispatch";
 
     // Ordered heaviest-first by measured compile cost so NoBuffering scheduling starts the longest units immediately on all cores.
@@ -191,9 +191,23 @@ internal static class MathBlockCudaSharedTestModule
 
         var fusedShards = BuildFusedShards();
 
-        // Schedule the heaviest units first so NoBuffering starts Window, packed family groups, and fused shards immediately.
-        foreach (var group in FamilyGroups)
-            AddFamilyGroup(group.Id, group.Families);
+        // Schedule the heaviest units first so NoBuffering starts Window, fused shards, packed family groups, and elementwise-row immediately.
+        AddFamilyGroup(FamilyGroups[0].Id, FamilyGroups[0].Families);
+
+        for (var shard = 0; shard < fusedShards.Length; shard++)
+            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames, pruneToElementwiseFused: true);
+
+        AddFamilyGroup(FamilyGroups[1].Id, FamilyGroups[1].Families);
+
+        // elementwise_row_vs_dispatch calls mathblocks_operation_dispatch (in the Dispatch unit), so it must keep all units.
+        Add(
+            "elementwise-row",
+            "mathblocks-shared-elementwise-row.cu",
+            WrapScoped(0, MathBlockElementwiseRowDeviceTests.Kernel),
+            ["elementwise_row_vs_dispatch"]);
+
+        AddFamilyGroup(FamilyGroups[2].Id, FamilyGroups[2].Families);
+        AddFamilyGroup(FamilyGroups[3].Id, FamilyGroups[3].Families);
 
         var lightweightSource = new StringBuilder(65_536)
             .Append(WrapScoped(1, MathBlockAbiVersionSymbolTests.Kernel))
@@ -208,16 +222,6 @@ internal static class MathBlockCudaSharedTestModule
             lightweightSource,
             ["unrelated_kernel", "binomial_loop_end", "mathblocks_vector_split", "row_vs_dispatch", "scratchless_probe"],
             keepGlobalKernels: VectorSplitEntryPoint);
-
-        for (var shard = 0; shard < fusedShards.Length; shard++)
-            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames, pruneToElementwiseFused: true);
-
-        Add(
-            "elementwise-row",
-            "mathblocks-shared-elementwise-row.cu",
-            WrapScoped(0, MathBlockElementwiseRowDeviceTests.Kernel),
-            ["elementwise_row_vs_dispatch"],
-            pruneToElementwiseFused: true);
 
         var typeRulesSource = MathBlockCudaTypeRuleModule.Source + "\n" + MathBlockCudaWorkerTests.TypeRuleGridKernel + "\n";
         Add("type-rules", "mathblocks-shared-type-rules.cu", typeRulesSource, ["mathblocks_type_resolve_grid"]);
