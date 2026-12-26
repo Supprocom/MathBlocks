@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -136,7 +137,10 @@ public sealed class MathBlockBitsProofTests
         {
             var (fullBad, fullFirst) = MathBlockBitsSweeps.GetFullFrexpSingleOutcome();
             foreach (var bits in MathBlockBitsSweeps.SingleEdges)
-                Assert.True(CheckSingle(bits), $"{bits:x8}");
+            {
+                if (!CheckSingle(bits))
+                    Assert.Fail($"{bits:x8}");
+            }
             Assert.True(fullBad == 0, $"{fullBad} patterns differ, the first {fullFirst}");
             return;
         }
@@ -158,7 +162,10 @@ public sealed class MathBlockBitsProofTests
             }
         });
         foreach (var bits in MathBlockBitsSweeps.SingleEdges)
-            Assert.True(CheckSingle(bits), $"{bits:x8}");
+        {
+            if (!CheckSingle(bits))
+                Assert.Fail($"{bits:x8}");
+        }
         Assert.True(bad == 0, $"{bad} patterns differ, the first {first}");
     }
 
@@ -203,7 +210,10 @@ public sealed class MathBlockBitsProofTests
         {
             var (fullBad, fullFirst) = MathBlockBitsSweeps.GetFullFrexpDoubleOutcome();
             foreach (var bits in MathBlockBitsSweeps.DoubleEdges)
-                Assert.True(CheckDouble(bits), $"{bits:x16}");
+            {
+                if (!CheckDouble(bits))
+                    Assert.Fail($"{bits:x16}");
+            }
             Assert.True(fullBad == 0, $"{fullBad} patterns differ, the first {fullFirst}");
             return;
         }
@@ -222,7 +232,10 @@ public sealed class MathBlockBitsProofTests
             }
         });
         foreach (var bits in MathBlockBitsSweeps.DoubleEdges)
-            Assert.True(CheckDouble(bits), $"{bits:x16}");
+        {
+            if (!CheckDouble(bits))
+                Assert.Fail($"{bits:x16}");
+        }
         Assert.True(bad == 0, $"{bad} patterns differ, the first {first}");
     }
 
@@ -326,49 +339,74 @@ public sealed class MathBlockBitsProofTests
     [Fact]
     public void TheTotalOrderMatchesItsDefinition()
     {
-        var edges = MathBlockBitsSweeps.SingleEdges;
-        foreach (var a in edges)
-        {
-            foreach (var b in edges)
-                CheckTotal32(a, b);
-        }
+        var edges = MathBlockBitsSweeps.SingleEdges.ToArray();
+        _ = Parallel.For(0, edges.Length, i => CheckTotal32Row(edges, edges[i]));
 
         var wide = MathBlockBitsSweeps.DoubleEdges.Where((_, position) => position % 17 == 0).ToArray();
-        foreach (var a in wide)
-        {
-            foreach (var b in wide)
-                CheckTotal64(a, b);
-        }
+        _ = Parallel.For(0, wide.Length, i => CheckTotal64Row(wide, wide[i]));
 
-        for (ulong index = 0; index < 2_000_000; index++)
+        const int count = 2_000_000;
+        const int step = 65_536;
+        _ = Parallel.For(0, (count + step - 1) / step, static chunk => CheckTotalRandomChunk(chunk, count, step));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void CheckTotal32Row(uint[] edges, uint a)
+    {
+        for (var j = 0; j < edges.Length; j++)
+            CheckTotal32(a, edges[j]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void CheckTotal64Row(ulong[] wide, ulong a)
+    {
+        for (var j = 0; j < wide.Length; j++)
+            CheckTotal64(a, wide[j]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void CheckTotalRandomChunk(int chunk, int count, int step)
+    {
+        var from = chunk * step;
+        var to = Math.Min(count, from + step);
+        for (var index = from; index < to; index++)
         {
-            var random = MathBlockBitsSweep.Split(index);
+            var u = (ulong)index;
+            var random = MathBlockBitsSweep.Split(u);
             CheckTotal32((uint)random, (uint)(random >> 32));
-            var a = MathBlockBitsSweep.Pattern64(index);
-            CheckTotal64(a, MathBlockBitsSweep.Pattern64(index * 7 + 3));
+            var a = MathBlockBitsSweep.Pattern64(u);
+            CheckTotal64(a, MathBlockBitsSweep.Pattern64((u * 7ul) + 3ul));
             CheckTotal64(a, a ^ (1ul << (int)(random & 63ul)));
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void CheckTotal32(uint a, uint b)
     {
         var x = BitConverter.UInt32BitsToSingle(a);
         var y = BitConverter.UInt32BitsToSingle(b);
         var expected = OracleTotal32(a, b);
-        Assert.True(expected == MathBlockBits32.CompareTotal(x, y), $"total {a:x8} {b:x8}");
-        Assert.True(expected == -OracleTotal32(b, a), $"antisymmetry {a:x8} {b:x8}");
-        Assert.True((MathBlockBits32.TotalOrderKey(x) < MathBlockBits32.TotalOrderKey(y)) == (expected < 0), $"key {a:x8} {b:x8}");
-        if (a == b)
-            Assert.Equal(0, expected);
+        if (expected != MathBlockBits32.CompareTotal(x, y))
+            Assert.Fail($"total {a:x8} {b:x8}");
+        if (expected != -OracleTotal32(b, a))
+            Assert.Fail($"antisymmetry {a:x8} {b:x8}");
+        if ((MathBlockBits32.TotalOrderKey(x) < MathBlockBits32.TotalOrderKey(y)) != (expected < 0))
+            Assert.Fail($"key {a:x8} {b:x8}");
+        if (a == b && expected != 0)
+            Assert.Fail($"self {a:x8} {expected}");
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void CheckTotal64(ulong a, ulong b)
     {
         var x = BitConverter.UInt64BitsToDouble(a);
         var y = BitConverter.UInt64BitsToDouble(b);
         var expected = OracleTotal64(a, b);
-        Assert.True(expected == MathBlockBits64.CompareTotal(x, y), $"total {a:x16} {b:x16}");
-        Assert.True(expected == -OracleTotal64(b, a), $"antisymmetry {a:x16} {b:x16}");
-        Assert.True((MathBlockBits64.TotalOrderKey(x) < MathBlockBits64.TotalOrderKey(y)) == (expected < 0), $"key {a:x16} {b:x16}");
+        if (expected != MathBlockBits64.CompareTotal(x, y))
+            Assert.Fail($"total {a:x16} {b:x16}");
+        if (expected != -OracleTotal64(b, a))
+            Assert.Fail($"antisymmetry {a:x16} {b:x16}");
+        if ((MathBlockBits64.TotalOrderKey(x) < MathBlockBits64.TotalOrderKey(y)) != (expected < 0))
+            Assert.Fail($"key {a:x16} {b:x16}");
     }
 }

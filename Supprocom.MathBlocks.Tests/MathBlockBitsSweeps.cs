@@ -14,7 +14,9 @@ internal static class MathBlockBitsSweeps
 {
     private const int Chunk = 1 << 20;
     private const int ChunkShift = 20;
+    private const long RandomFullCount = 100_000_000L;
 
+    private static readonly ParallelOptions SweepParallelOptions = new() { MaxDegreeOfParallelism = Environment.ProcessorCount };
     private static readonly uint[] Edges32 = BuildEdges32();
     private static readonly ulong[] Edges64 = BuildEdges64();
     private static readonly int[] ScaleEdges = BuildScaleEdges();
@@ -430,7 +432,6 @@ internal static class MathBlockBitsSweeps
         var full = mode == MathBlockBitsMode.Full;
         var floatResult = result == MathBlockBitsResult.Float;
         var edges = Edges32;
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
 
         void Flush(
             long count,
@@ -460,7 +461,7 @@ internal static class MathBlockBitsSweeps
 
                     var count = full ? 1L << 32 : 1L << 20;
                     var chunks = (int)((count + Chunk - 1) / Chunk);
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -494,7 +495,7 @@ internal static class MathBlockBitsSweeps
 
                     var count = full ? 100_000_000L : 1_000_000L;
                     var chunks = (int)((count + Chunk - 1) / Chunk);
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -525,7 +526,7 @@ internal static class MathBlockBitsSweeps
 
                     var count = full ? 100_000_000L : 1_000_000L;
                     var chunks = (int)((count + Chunk - 1) / Chunk);
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -545,7 +546,7 @@ internal static class MathBlockBitsSweeps
                         const long fullCount = 1L << 32;
                         const int fullChunks = (int)(fullCount / Chunk);
                         var exps = FullScaleExponents32;
-                        _ = Parallel.For(0, fullChunks, options, chunk =>
+                        _ = Parallel.For(0, fullChunks, SweepParallelOptions, chunk =>
                         {
                             long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                             string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -589,7 +590,6 @@ internal static class MathBlockBitsSweeps
         var edges = Edges64;
         var count = full ? 100_000_000L : 1_000_000L;
         var chunks = (int)((count + Chunk - 1) / Chunk);
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
 
         void Flush(
             long batch,
@@ -617,7 +617,7 @@ internal static class MathBlockBitsSweeps
                         EvalOne64<TReference, TC1, TC2, TC3, TC4>(edges[i], 0ul, candidateCount, floatResult, ref m1, ref n1, ref f1, ref m2, ref n2, ref f2, ref m3, ref n3, ref f3, ref m4, ref n4, ref f4);
                     Flush(edges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
 
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -642,7 +642,7 @@ internal static class MathBlockBitsSweeps
                     }
                     Flush((long)matrix.Length * matrix.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
 
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -671,7 +671,7 @@ internal static class MathBlockBitsSweeps
                     }
                     Flush((long)scaleMatrix.Length * ScaleEdges.Length, m1, n1, f1, m2, n2, f2, m3, n3, f3, m4, n4, f4);
 
-                    _ = Parallel.For(0, chunks, options, chunk =>
+                    _ = Parallel.For(0, chunks, SweepParallelOptions, chunk =>
                     {
                         long cm1 = 0, cn1 = 0, cm2 = 0, cn2 = 0, cm3 = 0, cn3 = 0, cm4 = 0, cn4 = 0;
                         string? cf1 = null, cf2 = null, cf3 = null, cf4 = null;
@@ -996,6 +996,327 @@ internal static class MathBlockBitsSweeps
             state.FrexpFirst ??= a.ToString("x8", CultureInfo.InvariantCulture);
         }
     }
+#pragma warning restore CS1718, MA0051
+
+#pragma warning disable CS1718 // Intentional x != x self-compare for isnan proof
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Pure(uint start, bool expectedNeg, int expField)
+    {
+        var diff = 0u;
+        var bDiff = false;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var hwIsNaN = float.IsNaN(x);
+            var hwIsFinite = float.IsFinite(x);
+            var hwIsNeg = float.IsNegative(x);
+            var hwIsZero = x == 0f;
+
+            var absRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Abs(x));
+            diff |= (absRef ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x)))
+                | (absRef ^ BitConverter.SingleToUInt32Bits(MathF.Abs(x)));
+            diff |= BitConverter.SingleToUInt32Bits(MathBlockBits32.Negate(x)) ^ BitConverter.SingleToUInt32Bits(-x);
+            diff |= (uint)MathBlockBits32.Sign(x) ^ (uint)MathBlockLegacySinglePrimitives.Sign(x);
+
+            var finRef = MathBlockBits32.IsFinite(x);
+            var nanRef = MathBlockBits32.IsNaN(x);
+            bDiff |= (finRef ^ MathBlockLegacySinglePrimitives.IsFinite(x)) | (finRef ^ hwIsFinite) | !hwIsFinite
+                | (nanRef ^ MathBlockLegacySinglePrimitives.IsNaN(x)) | (nanRef ^ hwIsNaN) | (nanRef ^ (x != x)) | hwIsNaN
+                | (MathBlockBits32.IsInfinity(x) ^ float.IsInfinity(x))
+                | (MathBlockBits32.IsSubnormal(x) ^ float.IsSubnormal(x))
+                | (MathBlockBits32.IsZero(x) ^ hwIsZero) | hwIsZero
+                | (MathBlockBits32.IsNegative(x) ^ hwIsNeg) | (hwIsNeg ^ expectedNeg);
+
+            var ef = MathBlockBits32.ExponentField(x);
+            var mf = MathBlockBits32.MantissaField(x);
+            diff |= (uint)(ef ^ expField)
+                | (mf ^ (a & 0x007f_ffffu))
+                | (BitConverter.SingleToUInt32Bits(MathBlockBits32.Compose(hwIsNeg, ef, mf)) ^ a);
+        }
+
+        return (diff | (bDiff ? 1u : 0u)) != 0u;
+    }
+#pragma warning restore CS1718
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Trunc(uint start)
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var refBits = BitConverter.SingleToUInt32Bits(MathBlockBits32.Truncate(x));
+            diff |= (refBits ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x)))
+                | (refBits ^ BitConverter.SingleToUInt32Bits(MathF.Truncate(x)));
+            if (Sse41.IsSupported)
+                diff |= refBits ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToZeroScalar(Vector128.CreateScalarUnsafe(x)).ToScalar());
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Floor(uint start)
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var refBits = BitConverter.SingleToUInt32Bits(MathBlockBits32.Floor(x));
+            diff |= (refBits ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x)))
+                | (refBits ^ BitConverter.SingleToUInt32Bits(MathF.Floor(x)));
+            if (Sse41.IsSupported)
+                diff |= refBits ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToNegativeInfinityScalar(Vector128.CreateScalarUnsafe(x)).ToScalar());
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Ceil(uint start)
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var refBits = BitConverter.SingleToUInt32Bits(MathBlockBits32.Ceiling(x));
+            diff |= (refBits ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x)))
+                | (refBits ^ BitConverter.SingleToUInt32Bits(MathF.Ceiling(x)));
+            if (Sse41.IsSupported)
+                diff |= refBits ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToPositiveInfinityScalar(Vector128.CreateScalarUnsafe(x)).ToScalar());
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Round(uint start)
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var refBits = BitConverter.SingleToUInt32Bits(MathBlockBits32.Round(x));
+            diff |= (refBits ^ BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x)))
+                | (refBits ^ BitConverter.SingleToUInt32Bits(MathF.Round(x, MidpointRounding.ToEven)));
+            if (Sse41.IsSupported)
+                diff |= refBits ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToNearestIntegerScalar(Vector128.CreateScalarUnsafe(x)).ToScalar());
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32ILogB(uint start, int expectedILogB)
+    {
+        var diff = 0u;
+        var expectedBits = unchecked((uint)expectedILogB);
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var refVal = (uint)MathBlockBits32.ILogB(x);
+            var legVal = (uint)MathBlockLegacySinglePrimitives.ILogB(x);
+            var hwVal = (uint)MathF.ILogB(x);
+            diff |= (refVal ^ legVal) | (refVal ^ hwVal) | (hwVal ^ expectedBits);
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Next(uint start)
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            diff |= BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x)) ^ BitConverter.SingleToUInt32Bits(MathF.BitIncrement(x));
+            diff |= BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x)) ^ BitConverter.SingleToUInt32Bits(MathF.BitDecrement(x));
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepUnary32Frexp(uint start, bool expectedNeg, int expectedExp)
+    {
+        var diff = 0u;
+        var expectedExpBits = unchecked((uint)expectedExp);
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var mantissa = MathBlockBits32.Frexp(x, out var exponent);
+            var magBits = BitConverter.SingleToUInt32Bits(MathF.Abs(mantissa));
+            diff |= (magBits & 0xff80_0000u) ^ 0x3f00_0000u;
+            diff |= (float.IsNegative(mantissa) ^ expectedNeg) ? 1u : 0u;
+            diff |= BitConverter.SingleToUInt32Bits(MathF.ScaleB(mantissa, exponent)) ^ a;
+            diff |= (uint)exponent ^ expectedExpBits;
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalUnary32SpecialRound(uint a, float x, bool hwIsNaN, FusedSweepState state)
+    {
+        var truncRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Truncate(x));
+        var truncHw = BitConverter.SingleToUInt32Bits(MathF.Truncate(x));
+        CheckSlot32(state, U32TruncLeg, a, 0u, truncRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x)), true);
+        CheckSlot32(state, U32TruncHw, a, 0u, truncRef, truncHw, true);
+        CheckSlot32(state, U32TruncHyb, a, 0u, truncRef, hwIsNaN ? a : truncHw, true);
+
+        var floorRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Floor(x));
+        var floorHw = BitConverter.SingleToUInt32Bits(MathF.Floor(x));
+        CheckSlot32(state, U32FloorLeg, a, 0u, floorRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x)), true);
+        CheckSlot32(state, U32FloorHw, a, 0u, floorRef, floorHw, true);
+        CheckSlot32(state, U32FloorHyb, a, 0u, floorRef, hwIsNaN ? a : floorHw, true);
+
+        var ceilRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Ceiling(x));
+        var ceilHw = BitConverter.SingleToUInt32Bits(MathF.Ceiling(x));
+        CheckSlot32(state, U32CeilLeg, a, 0u, ceilRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x)), true);
+        CheckSlot32(state, U32CeilHw, a, 0u, ceilRef, ceilHw, true);
+        CheckSlot32(state, U32CeilHyb, a, 0u, ceilRef, hwIsNaN ? a : ceilHw, true);
+
+        var roundRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Round(x));
+        var roundHw = BitConverter.SingleToUInt32Bits(MathF.Round(x, MidpointRounding.ToEven));
+        CheckSlot32(state, U32RoundLeg, a, 0u, roundRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x)), true);
+        CheckSlot32(state, U32RoundHw, a, 0u, roundRef, roundHw, true);
+        CheckSlot32(state, U32RoundHyb, a, 0u, roundRef, hwIsNaN ? a : roundHw, true);
+
+        if (Sse41.IsSupported)
+        {
+            var xv = Vector128.CreateScalarUnsafe(x);
+            CheckSlot32(state, U32TruncIntr, a, 0u, truncRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToZeroScalar(xv).ToScalar()), true);
+            CheckSlot32(state, U32FloorIntr, a, 0u, floorRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToNegativeInfinityScalar(xv).ToScalar()), true);
+            CheckSlot32(state, U32CeilIntr, a, 0u, ceilRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToPositiveInfinityScalar(xv).ToScalar()), true);
+            CheckSlot32(state, U32RoundIntr, a, 0u, roundRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToNearestIntegerScalar(xv).ToScalar()), true);
+        }
+    }
+
+#pragma warning disable CS1718 // Intentional x != x self-compare for isnan proof
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalUnary32SpecialOther(uint a, float x, bool hwIsNaN, FusedSweepState state)
+    {
+        var absRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Abs(x));
+        CheckSlot32(state, U32AbsLeg, a, 0u, absRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x)), true);
+        CheckSlot32(state, U32AbsHw, a, 0u, absRef, BitConverter.SingleToUInt32Bits(MathF.Abs(x)), true);
+        CheckSlot32(state, U32NegHw, a, 0u, BitConverter.SingleToUInt32Bits(MathBlockBits32.Negate(x)), BitConverter.SingleToUInt32Bits(-x), true);
+        CheckSlot32(state, U32SignLeg, a, 0u, (uint)MathBlockBits32.Sign(x), (uint)MathBlockLegacySinglePrimitives.Sign(x), false);
+
+        var ilogbRef = (uint)MathBlockBits32.ILogB(x);
+        var hwILogB = MathF.ILogB(x);
+        CheckSlot32(state, U32IlogbLeg, a, 0u, ilogbRef, (uint)MathBlockLegacySinglePrimitives.ILogB(x), false);
+        CheckSlot32(state, U32IlogbHw, a, 0u, ilogbRef, (uint)hwILogB, false);
+
+        var hwIsFinite = float.IsFinite(x);
+        var finRef = MathBlockBits32.IsFinite(x) ? 1u : 0u;
+        CheckSlot32(state, U32IsFinLeg, a, 0u, finRef, MathBlockLegacySinglePrimitives.IsFinite(x) ? 1u : 0u, false);
+        CheckSlot32(state, U32IsFinHw, a, 0u, finRef, hwIsFinite ? 1u : 0u, false);
+
+        var nanRef = MathBlockBits32.IsNaN(x) ? 1u : 0u;
+        CheckSlot32(state, U32IsNaNLeg, a, 0u, nanRef, MathBlockLegacySinglePrimitives.IsNaN(x) ? 1u : 0u, false);
+        CheckSlot32(state, U32IsNaNHw, a, 0u, nanRef, hwIsNaN ? 1u : 0u, false);
+        CheckSlot32(state, U32IsNaNSelf, a, 0u, nanRef, (x != x) ? 1u : 0u, false);
+
+        var nextUpRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x));
+        var hwBitInc = BitConverter.SingleToUInt32Bits(MathF.BitIncrement(x));
+        CheckSlot32(state, U32NextUpHw, a, 0u, nextUpRef, hwBitInc, true);
+
+        var nextDownRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x));
+        var hwBitDec = BitConverter.SingleToUInt32Bits(MathF.BitDecrement(x));
+        CheckSlot32(state, U32NextDownHw, a, 0u, nextDownRef, hwBitDec, true);
+
+        CheckSlot32(state, U32IsInfHw, a, 0u, MathBlockBits32.IsInfinity(x) ? 1u : 0u, float.IsInfinity(x) ? 1u : 0u, false);
+        CheckSlot32(state, U32IsSubHw, a, 0u, MathBlockBits32.IsSubnormal(x) ? 1u : 0u, float.IsSubnormal(x) ? 1u : 0u, false);
+        var hwIsZero = x == 0f;
+        CheckSlot32(state, U32IsZeroHw, a, 0u, MathBlockBits32.IsZero(x) ? 1u : 0u, hwIsZero ? 1u : 0u, false);
+        var hwIsNeg = float.IsNegative(x);
+        CheckSlot32(state, U32IsNegHw, a, 0u, MathBlockBits32.IsNegative(x) ? 1u : 0u, hwIsNeg ? 1u : 0u, false);
+
+        var mantissa = MathBlockBits32.Frexp(x, out var exponent);
+        bool frexpOk;
+        if (!hwIsFinite || hwIsZero)
+        {
+            frexpOk = BitConverter.SingleToUInt32Bits(mantissa) == a && exponent == 0;
+        }
+        else
+        {
+            var magBits = BitConverter.SingleToUInt32Bits(MathF.Abs(mantissa));
+            frexpOk = ((magBits & 0xff80_0000u) ^ 0x3f00_0000u) == 0u && float.IsNegative(mantissa) == hwIsNeg
+                && BitConverter.SingleToUInt32Bits(MathF.ScaleB(mantissa, exponent)) == a
+                && exponent == hwILogB + 1;
+        }
+
+        var expField = MathBlockBits32.ExponentField(x);
+        var manField = MathBlockBits32.MantissaField(x);
+        frexpOk &= expField == (int)((a >> 23) & 0xffu) && manField == (a & 0x007f_ffffu)
+            && BitConverter.SingleToUInt32Bits(MathBlockBits32.Compose(hwIsNeg, expField, manField)) == a
+            && (hwIsNaN ? nextUpRef == a : nextUpRef == hwBitInc && nextDownRef == hwBitDec);
+        if (!frexpOk)
+        {
+            state.FrexpBad++;
+            state.FrexpFirst ??= a.ToString("x8", CultureInfo.InvariantCulture);
+        }
+    }
+#pragma warning restore CS1718
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepUnary32SpecialChunk(uint start, FusedSweepState state)
+    {
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var hwIsNaN = float.IsNaN(x);
+            EvalUnary32SpecialRound(a, x, hwIsNaN, state);
+            EvalUnary32SpecialOther(a, x, hwIsNaN, state);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepUnary32Chunk(int chunk, FusedSweepState local)
+    {
+        var start = (uint)chunk << ChunkShift;
+        var expField = (int)((start >> 23) & 0xffu);
+        if (expField >= 1 && expField <= 254)
+        {
+            var expectedNeg = (start & 0x8000_0000u) != 0u;
+            var expectedILogB = expField - 127;
+            if (SweepUnary32Pure(start, expectedNeg, expField)
+                || SweepUnary32Trunc(start)
+                || SweepUnary32Floor(start)
+                || SweepUnary32Ceil(start)
+                || SweepUnary32Round(start)
+                || SweepUnary32ILogB(start, expectedILogB)
+                || SweepUnary32Next(start)
+                || SweepUnary32Frexp(start, expectedNeg, expectedILogB + 1))
+            {
+                var a = start;
+                for (uint i = Chunk; i != 0u; i--, a++)
+                    EvalUnary32One(a, local);
+            }
+
+            return;
+        }
+
+        if (expField == 0)
+        {
+            var a = start;
+            for (uint i = Chunk; i != 0u; i--, a++)
+                EvalUnary32One(a, local);
+            return;
+        }
+
+        SweepUnary32SpecialChunk(start, local);
+    }
 
     private static UnarySweepResult BuildFullUnary32()
     {
@@ -1005,18 +1326,15 @@ internal static class MathBlockBitsSweeps
             EvalUnary32One(edges[i], merged);
 
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
         const int chunks = 1 << (32 - ChunkShift);
         _ = Parallel.For(
             0,
             chunks,
-            options,
+            SweepParallelOptions,
             static () => new FusedSweepState(U32Count),
             static (chunk, _, local) =>
             {
-                var start = (uint)chunk << ChunkShift;
-                for (uint offset = 0; offset < Chunk; offset++)
-                    EvalUnary32One(start | offset, local);
+                SweepUnary32Chunk(chunk, local);
                 return local;
             },
             local =>
@@ -1070,7 +1388,6 @@ internal static class MathBlockBitsSweeps
 
         return new UnarySweepResult(map, merged.FrexpBad, merged.FrexpFirst ?? string.Empty);
     }
-#pragma warning restore CS1718, MA0051
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void EvalBinary32One(uint a, uint b, FusedSweepState state)
@@ -1132,38 +1449,35 @@ internal static class MathBlockBitsSweeps
         CheckSlot32(state, B32LeHw, a, b, MathBlockBits32.LessOrEqual(x, y) ? 1u : 0u, (x <= y) ? 1u : 0u, false);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepBinary32RandomChunk(int chunk, FusedSweepState local)
+    {
+        var from = (long)chunk * Chunk;
+        var to = Math.Min(RandomFullCount, from + Chunk);
+        for (var index = from; index < to; index++)
+        {
+            var random = MathBlockBitsSweep.Split((ulong)index + 0x51ed_270bul);
+            var a = (uint)(random >> 20) ^ (uint)(random << 3);
+            var b = Partner32(a, MathBlockBitsSweep.Split(random));
+            EvalBinary32One(a, b, local);
+        }
+    }
+
     private static Dictionary<string, MathBlockBitsProof> BuildFullBinary32()
     {
         var edges = Edges32;
         var merged = new FusedSweepState(B32Count);
-        for (var i = 0; i < edges.Length; i++)
-        {
-            var a = edges[i];
-            for (var j = 0; j < edges.Length; j++)
-                EvalBinary32One(a, edges[j], merged);
-        }
-
-        const long count = 100_000_000L;
-        var chunks = (int)((count + Chunk - 1) / Chunk);
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
         _ = Parallel.For(
             0,
-            chunks,
-            options,
+            edges.Length,
+            SweepParallelOptions,
             static () => new FusedSweepState(B32Count),
-            static (chunk, _, local) =>
+            (i, _, local) =>
             {
-                var from = (long)chunk * Chunk;
-                var to = Math.Min(count, from + Chunk);
-                for (var index = from; index < to; index++)
-                {
-                    var random = MathBlockBitsSweep.Split((ulong)index + 0x51ed_270bul);
-                    var a = (uint)(random >> 20) ^ (uint)(random << 3);
-                    var b = Partner32(a, MathBlockBitsSweep.Split(random));
-                    EvalBinary32One(a, b, local);
-                }
-
+                var a = edges[i];
+                for (var j = 0; j < edges.Length; j++)
+                    EvalBinary32One(a, edges[j], local);
                 return local;
             },
             local =>
@@ -1172,7 +1486,24 @@ internal static class MathBlockBitsSweeps
                     local.MergeInto(merged);
             });
 
-        var inputs = ((long)edges.Length * edges.Length) + count;
+        var chunks = (int)((RandomFullCount + Chunk - 1) / Chunk);
+        _ = Parallel.For(
+            0,
+            chunks,
+            SweepParallelOptions,
+            static () => new FusedSweepState(B32Count),
+            static (chunk, _, local) =>
+            {
+                SweepBinary32RandomChunk(chunk, local);
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)edges.Length * edges.Length) + RandomFullCount;
         MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
 
         return new Dictionary<string, MathBlockBitsProof>(B32Count, StringComparer.Ordinal)
@@ -1191,40 +1522,159 @@ internal static class MathBlockBitsSweeps
         };
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint DiffScaleb32(float x, uint a, bool hwIsNaN, int exp)
+    private interface IScaleExp
     {
-        var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, exp));
-        var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, exp));
-        var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, exp));
-        var hyb = hwIsNaN ? a : hw;
-        return (r ^ leg) | (r ^ hw) | (r ^ hyb);
+        static abstract int Value { get; }
+    }
+
+    private readonly struct ExpM1 : IScaleExp
+    {
+        public static int Value => -1;
+    }
+
+    private readonly struct ExpP1 : IScaleExp
+    {
+        public static int Value => 1;
+    }
+
+    private readonly struct ExpM23 : IScaleExp
+    {
+        public static int Value => -23;
+    }
+
+    private readonly struct ExpM24 : IScaleExp
+    {
+        public static int Value => -24;
+    }
+
+    private readonly struct ExpM126 : IScaleExp
+    {
+        public static int Value => -126;
+    }
+
+    private readonly struct ExpM127 : IScaleExp
+    {
+        public static int Value => -127;
+    }
+
+    private readonly struct ExpM149 : IScaleExp
+    {
+        public static int Value => -149;
+    }
+
+    private readonly struct ExpP127 : IScaleExp
+    {
+        public static int Value => 127;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void RecordScaleb32Mismatch(uint a, float x, bool hwIsNaN, int exp, FusedSweepState state)
+    private static void RecordScale32Slots(uint a, int exp, uint r, uint leg, uint hw, uint hyb, FusedSweepState state)
     {
-        var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, exp));
-        var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, exp));
-        var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, exp));
-        var hyb = hwIsNaN ? a : hw;
-        var b = (uint)exp;
+        var b = unchecked((uint)exp);
         CheckSlot32(state, S32Leg, a, b, r, leg, true);
         CheckSlot32(state, S32Hw, a, b, r, hw, true);
         CheckSlot32(state, S32Hyb, a, b, r, hyb, true);
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void RecordScaleb32Mismatch8(uint a, float x, bool hwIsNaN, FusedSweepState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalScale32One(uint a, float x, bool hwIsNaN, int exp, FusedSweepState state)
     {
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -1, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, 1, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -23, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -24, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -126, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -127, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, -149, state);
-        RecordScaleb32Mismatch(a, x, hwIsNaN, 127, state);
+        var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, exp));
+        var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, exp));
+        var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, exp));
+        var hyb = hwIsNaN ? a : hw;
+        if (((r ^ leg) | (r ^ hw) | (r ^ hyb)) != 0u)
+            RecordScale32Slots(a, exp, r, leg, hw, hyb, state);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static bool SweepScale32NonNaNExp<TExp>(uint start)
+        where TExp : IScaleExp
+    {
+        var diff = 0u;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, TExp.Value));
+            var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, TExp.Value));
+            var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, TExp.Value));
+            diff |= (r ^ leg) | (r ^ hw);
+        }
+
+        return diff != 0u;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepScale32SpecialExp<TExp>(uint start, FusedSweepState state)
+        where TExp : IScaleExp
+    {
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            EvalScale32One(a, x, float.IsNaN(x), TExp.Value, state);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ReplayScale32Chunk(uint start, FusedSweepState state)
+    {
+        var exps = FullScaleExponents32;
+        var a = start;
+        for (uint i = Chunk; i != 0u; i--, a++)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var hwIsNaN = float.IsNaN(x);
+            for (var e = 0; e < exps.Length; e++)
+                EvalScale32One(a, x, hwIsNaN, exps[e], state);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepScale32RandomChunk(int chunk, FusedSweepState local)
+    {
+        var from = (long)chunk * Chunk;
+        var to = Math.Min(RandomFullCount, from + Chunk);
+        for (var index = from; index < to; index++)
+        {
+            var random = MathBlockBitsSweep.Split((ulong)index + 0x7a3b_91c5ul);
+            var a = (uint)random;
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var n = (random >> 60) == 0ul ? (int)(random >> 8) : (int)((random >> 8) % 701ul) - 350;
+            EvalScale32One(a, x, float.IsNaN(x), n, local);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepScale32FullChunk(int chunk, FusedSweepState local)
+    {
+        var start = (uint)chunk << ChunkShift;
+        if (((start >> 23) & 0xffu) != 0xffu)
+        {
+            if (SweepScale32NonNaNExp<ExpM1>(start)
+                || SweepScale32NonNaNExp<ExpP1>(start)
+                || SweepScale32NonNaNExp<ExpM23>(start)
+                || SweepScale32NonNaNExp<ExpM24>(start)
+                || SweepScale32NonNaNExp<ExpM126>(start)
+                || SweepScale32NonNaNExp<ExpM127>(start)
+                || SweepScale32NonNaNExp<ExpM149>(start)
+                || SweepScale32NonNaNExp<ExpP127>(start))
+            {
+                ReplayScale32Chunk(start, local);
+            }
+
+            return;
+        }
+
+        SweepScale32SpecialExp<ExpM1>(start, local);
+        SweepScale32SpecialExp<ExpP1>(start, local);
+        SweepScale32SpecialExp<ExpM23>(start, local);
+        SweepScale32SpecialExp<ExpM24>(start, local);
+        SweepScale32SpecialExp<ExpM126>(start, local);
+        SweepScale32SpecialExp<ExpM127>(start, local);
+        SweepScale32SpecialExp<ExpM149>(start, local);
+        SweepScale32SpecialExp<ExpP127>(start, local);
     }
 
     private static Dictionary<string, MathBlockBitsProof> BuildFullScale32()
@@ -1232,43 +1682,44 @@ internal static class MathBlockBitsSweeps
         var edges = Edges32;
         var scaleEdges = ScaleEdges;
         var merged = new FusedSweepState(S32Count);
-        for (var i = 0; i < edges.Length; i++)
-        {
-            var a = edges[i];
-            var x = BitConverter.UInt32BitsToSingle(a);
-            var hwIsNaN = float.IsNaN(x);
-            for (var j = 0; j < scaleEdges.Length; j++)
-            {
-                var exp = scaleEdges[j];
-                if (DiffScaleb32(x, a, hwIsNaN, exp) != 0u)
-                    RecordScaleb32Mismatch(a, x, hwIsNaN, exp, merged);
-            }
-        }
-
-        const long count = 100_000_000L;
-        var randomChunks = (int)((count + Chunk - 1) / Chunk);
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            edges.Length,
+            SweepParallelOptions,
+            static () => new FusedSweepState(S32Count),
+            (i, _, local) =>
+            {
+                var a = edges[i];
+                var x = BitConverter.UInt32BitsToSingle(a);
+                if (float.IsNaN(x))
+                {
+                    for (var j = 0; j < scaleEdges.Length; j++)
+                        EvalScale32One(a, x, true, scaleEdges[j], local);
+                }
+                else
+                {
+                    for (var j = 0; j < scaleEdges.Length; j++)
+                        EvalScale32One(a, x, false, scaleEdges[j], local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var randomChunks = (int)((RandomFullCount + Chunk - 1) / Chunk);
         _ = Parallel.For(
             0,
             randomChunks,
-            options,
+            SweepParallelOptions,
             static () => new FusedSweepState(S32Count),
             static (chunk, _, local) =>
             {
-                var from = (long)chunk * Chunk;
-                var to = Math.Min(count, from + Chunk);
-                for (var index = from; index < to; index++)
-                {
-                    var random = MathBlockBitsSweep.Split((ulong)index + 0x7a3b_91c5ul);
-                    var a = (uint)random;
-                    var x = BitConverter.UInt32BitsToSingle(a);
-                    var n = (random >> 60) == 0ul ? (int)(random >> 8) : (int)((random >> 8) % 701ul) - 350;
-                    var hwIsNaN = float.IsNaN(x);
-                    if (DiffScaleb32(x, a, hwIsNaN, n) != 0u)
-                        RecordScaleb32Mismatch(a, x, hwIsNaN, n, local);
-                }
-
+                SweepScale32RandomChunk(chunk, local);
                 return local;
             },
             local =>
@@ -1281,28 +1732,11 @@ internal static class MathBlockBitsSweeps
         _ = Parallel.For(
             0,
             fullChunks,
-            options,
+            SweepParallelOptions,
             static () => new FusedSweepState(S32Count),
             static (chunk, _, local) =>
             {
-                var start = (uint)chunk << ChunkShift;
-                for (uint offset = 0; offset < Chunk; offset++)
-                {
-                    var a = start | offset;
-                    var x = BitConverter.UInt32BitsToSingle(a);
-                    var hwIsNaN = float.IsNaN(x);
-                    var diff = DiffScaleb32(x, a, hwIsNaN, -1)
-                        | DiffScaleb32(x, a, hwIsNaN, 1)
-                        | DiffScaleb32(x, a, hwIsNaN, -23)
-                        | DiffScaleb32(x, a, hwIsNaN, -24)
-                        | DiffScaleb32(x, a, hwIsNaN, -126)
-                        | DiffScaleb32(x, a, hwIsNaN, -127)
-                        | DiffScaleb32(x, a, hwIsNaN, -149)
-                        | DiffScaleb32(x, a, hwIsNaN, 127);
-                    if (diff != 0u)
-                        RecordScaleb32Mismatch8(a, x, hwIsNaN, local);
-                }
-
+                SweepScale32FullChunk(chunk, local);
                 return local;
             },
             local =>
@@ -1311,7 +1745,7 @@ internal static class MathBlockBitsSweeps
                     local.MergeInto(merged);
             });
 
-        var inputs = ((long)edges.Length * scaleEdges.Length) + count + ((1L << 32) * FullScaleExponents32.Length);
+        var inputs = ((long)edges.Length * scaleEdges.Length) + RandomFullCount + ((1L << 32) * FullScaleExponents32.Length);
         MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
 
         return new Dictionary<string, MathBlockBitsProof>(S32Count, StringComparer.Ordinal)
@@ -1388,8 +1822,8 @@ internal static class MathBlockBitsSweeps
         }
         else
         {
-            var magnitude = Math.Abs(mantissa);
-            frexpOk = magnitude >= 0.5 && magnitude < 1.0 && double.IsNegative(mantissa) == hwIsNeg
+            var magBits = BitConverter.DoubleToUInt64Bits(Math.Abs(mantissa));
+            frexpOk = ((magBits & 0xfff0_0000_0000_0000ul) ^ 0x3fe0_0000_0000_0000ul) == 0ul && double.IsNegative(mantissa) == hwIsNeg
                 && BitConverter.DoubleToUInt64Bits(Math.ScaleB(mantissa, exponent)) == a
                 && exponent == hwILogB + 1;
         }
@@ -1467,6 +1901,15 @@ internal static class MathBlockBitsSweeps
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepUnary64Chunk(int chunk, FusedSweepState local)
+    {
+        var from = (long)chunk * Chunk;
+        var to = Math.Min(RandomFullCount, from + Chunk);
+        for (var index = from; index < to; index++)
+            EvalUnary64One(MathBlockBitsSweep.Pattern64((ulong)index), local);
+    }
+
     private static UnarySweepResult BuildFullUnary64()
     {
         var edges = Edges64;
@@ -1474,21 +1917,16 @@ internal static class MathBlockBitsSweeps
         for (var i = 0; i < edges.Length; i++)
             EvalUnary64One(edges[i], merged);
 
-        const long count = 100_000_000L;
-        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var chunks = (int)((RandomFullCount + Chunk - 1) / Chunk);
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
         _ = Parallel.For(
             0,
             chunks,
-            options,
+            SweepParallelOptions,
             static () => new FusedSweepState(U64Count),
             static (chunk, _, local) =>
             {
-                var from = (long)chunk * Chunk;
-                var to = Math.Min(count, from + Chunk);
-                for (var index = from; index < to; index++)
-                    EvalUnary64One(MathBlockBitsSweep.Pattern64((ulong)index), local);
+                SweepUnary64Chunk(chunk, local);
                 return local;
             },
             local =>
@@ -1497,7 +1935,7 @@ internal static class MathBlockBitsSweeps
                     local.MergeInto(merged);
             });
 
-        var inputs = (long)edges.Length + count;
+        var inputs = (long)edges.Length + RandomFullCount;
         MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
 
         var map = new Dictionary<string, MathBlockBitsProof>(U64Count, StringComparer.Ordinal)
@@ -1585,6 +2023,19 @@ internal static class MathBlockBitsSweeps
         CheckSlot64(state, B64LeHw, a, b, MathBlockBits64.LessOrEqual(x, y) ? 1ul : 0ul, (x <= y) ? 1ul : 0ul, false);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepBinary64RandomChunk(int chunk, FusedSweepState local)
+    {
+        var from = (long)chunk * Chunk;
+        var to = Math.Min(RandomFullCount, from + Chunk);
+        for (var index = from; index < to; index++)
+        {
+            var a = MathBlockBitsSweep.Pattern64((ulong)index);
+            var b = Partner64(a, MathBlockBitsSweep.Split((ulong)index + 0x1357_9bdful));
+            EvalBinary64One(a, b, local);
+        }
+    }
+
     private static Dictionary<string, MathBlockBitsProof> BuildFullBinary64()
     {
         var matrix = Edges64.Where((_, position) => position % 29 == 0).ToArray();
@@ -1596,26 +2047,16 @@ internal static class MathBlockBitsSweeps
                 EvalBinary64One(a, matrix[j], merged);
         }
 
-        const long count = 100_000_000L;
-        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var chunks = (int)((RandomFullCount + Chunk - 1) / Chunk);
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
         _ = Parallel.For(
             0,
             chunks,
-            options,
+            SweepParallelOptions,
             static () => new FusedSweepState(B64Count),
             static (chunk, _, local) =>
             {
-                var from = (long)chunk * Chunk;
-                var to = Math.Min(count, from + Chunk);
-                for (var index = from; index < to; index++)
-                {
-                    var a = MathBlockBitsSweep.Pattern64((ulong)index);
-                    var b = Partner64(a, MathBlockBitsSweep.Split((ulong)index + 0x1357_9bdful));
-                    EvalBinary64One(a, b, local);
-                }
-
+                SweepBinary64RandomChunk(chunk, local);
                 return local;
             },
             local =>
@@ -1624,7 +2065,7 @@ internal static class MathBlockBitsSweeps
                     local.MergeInto(merged);
             });
 
-        var inputs = ((long)matrix.Length * matrix.Length) + count;
+        var inputs = ((long)matrix.Length * matrix.Length) + RandomFullCount;
         MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
 
         return new Dictionary<string, MathBlockBitsProof>(B64Count, StringComparer.Ordinal)
@@ -1656,39 +2097,36 @@ internal static class MathBlockBitsSweeps
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
+    private static void SweepScale64RandomChunk(int chunk, FusedSweepState local)
+    {
+        var from = (long)chunk * Chunk;
+        var to = Math.Min(RandomFullCount, from + Chunk);
+        for (var index = from; index < to; index++)
+        {
+            var a = MathBlockBitsSweep.Pattern64((ulong)index);
+            var random = MathBlockBitsSweep.Split((ulong)index + 0x2468_ace0ul);
+            var n = (random >> 60) == 0ul ? (int)(random >> 8) : MathBlockBitsSweep.ScaleExponent64(random);
+            EvalScale64One(a, n, local);
+        }
+    }
+
     private static Dictionary<string, MathBlockBitsProof> BuildFullScale64()
     {
         var scaleMatrix = Edges64.Where((_, position) => position % 13 == 0).ToArray();
         var scaleEdges = ScaleEdges;
         var merged = new FusedSweepState(S64Count);
-        for (var i = 0; i < scaleMatrix.Length; i++)
-        {
-            var a = scaleMatrix[i];
-            for (var j = 0; j < scaleEdges.Length; j++)
-                EvalScale64One(a, scaleEdges[j], merged);
-        }
-
-        const long count = 100_000_000L;
-        var chunks = (int)((count + Chunk - 1) / Chunk);
         var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
         _ = Parallel.For(
             0,
-            chunks,
-            options,
+            scaleMatrix.Length,
+            SweepParallelOptions,
             static () => new FusedSweepState(S64Count),
-            static (chunk, _, local) =>
+            (i, _, local) =>
             {
-                var from = (long)chunk * Chunk;
-                var to = Math.Min(count, from + Chunk);
-                for (var index = from; index < to; index++)
-                {
-                    var a = MathBlockBitsSweep.Pattern64((ulong)index);
-                    var random = MathBlockBitsSweep.Split((ulong)index + 0x2468_ace0ul);
-                    var n = (random >> 60) == 0ul ? (int)(random >> 8) : MathBlockBitsSweep.ScaleExponent64(random);
-                    EvalScale64One(a, n, local);
-                }
-
+                var a = scaleMatrix[i];
+                for (var j = 0; j < scaleEdges.Length; j++)
+                    EvalScale64One(a, scaleEdges[j], local);
                 return local;
             },
             local =>
@@ -1697,7 +2135,24 @@ internal static class MathBlockBitsSweeps
                     local.MergeInto(merged);
             });
 
-        var inputs = ((long)scaleMatrix.Length * scaleEdges.Length) + count;
+        var chunks = (int)((RandomFullCount + Chunk - 1) / Chunk);
+        _ = Parallel.For(
+            0,
+            chunks,
+            SweepParallelOptions,
+            static () => new FusedSweepState(S64Count),
+            static (chunk, _, local) =>
+            {
+                SweepScale64RandomChunk(chunk, local);
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)scaleMatrix.Length * scaleEdges.Length) + RandomFullCount;
         MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
 
         return new Dictionary<string, MathBlockBitsProof>(S64Count, StringComparer.Ordinal)
