@@ -52,21 +52,19 @@ internal static partial class StructuralMathBlocks
     private static readonly MathBlockValue vector = MathBlockValue.Vector([1f, 2f, 3f, 4f]);
     private static readonly MathBlockValue matrix = MathBlockValue.Matrix(new MathBlockMatrix(2, 2, [1f, 2f, 3f, 4f]));
 
+    private static MathBlockType AppendType(IReadOnlyList<MathBlockType> types)
+    {
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
+        MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
+        if (types[0].Unit != types[1].Unit)
+            throw new InvalidOperationException("The input units must be equal.");
+        return MathBlockType.Vector(types[0].Unit, types[0].Rows == 0 ? 0 : types[0].Rows + 1);
+    }
+
     private static MathBlockOperation CreateAppend(string identifier, bool prepend) => MathBlockOperationFactory.Create(
         identifier, 2,
-        types =>
-        {
-            MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
-            MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.Scalar);
-            if (types[0].Unit != types[1].Unit)
-                throw new InvalidOperationException("The input units must be equal.");
-            return MathBlockType.Vector(types[0].Unit, types[0].Rows == 0 ? 0 : types[0].Rows + 1);
-        },
-        inputs => MathBlockValue.Vector(
-            prepend
-                ? MathBlockStructure.Prepend(inputs[1].AsScalar(), inputs[0].AsVector())
-                : MathBlockStructure.Append(inputs[0].AsVector(), inputs[1].AsScalar()),
-            inputs[0].Type.Unit, true),
+        AppendType,
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", AppendType, inputs, MathBlockDomainOptions.Default),
         [MathBlockValue.Vector([1f, 2f]), MathBlockValue.Scalar(3f)],
         MathBlockValue.Vector(prepend ? [3f, 1f, 2f] : [1f, 2f, 3f]), performanceIterations: 32);
 
@@ -81,33 +79,26 @@ internal static partial class StructuralMathBlocks
         return MathBlockOperationFactory.Create(
             identifier, 2,
             resolver,
-            inputs =>
-            {
-                var selected = inputs[1].AsScalar();
-                var source = inputs[0].AsMatrix();
-                var limit = row ? source.Rows : source.Columns;
-                if (!TryNonnegativeInteger(selected, out var index) || index >= limit)
-                    return MathBlockOperationFactory.Invalid(resolver, inputs, "The index is outside the matrix domain.");
-                return MathBlockValue.Vector(row ? MathBlockStructure.Row(source, index) : MathBlockStructure.Column(source, index),
-                    inputs[0].Type.Unit, true);
-            },
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
             [matrix, MathBlockValue.Scalar(1f)], MathBlockValue.Vector(row ? [3f, 4f] : [2f, 4f]),
             performanceIterations: 32);
     }
 
     private static MathBlockOperation CreateMatrixReduction(
         string identifier,
-        Func<MathBlockMatrix, float[]> function,
         float[] expected,
-        bool rows) => MathBlockOperationFactory.Create(
-        identifier, 1,
-        types =>
+        bool rows)
+    {
+        MathBlockTypeResolver resolver = types =>
         {
             MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
             return MathBlockType.Vector(types[0].Unit, rows ? types[0].Rows : types[0].Columns);
-        },
-        inputs => MathBlockValue.Vector(function(inputs[0].AsMatrix()), inputs[0].Type.Unit, true),
-        [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
+        };
+        return MathBlockOperationFactory.Create(
+            identifier, 1, resolver,
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
+            [matrix], MathBlockValue.Vector(expected), performanceIterations: 16);
+    }
 
     private static MathBlockOperation CreateBooleanReduction(
         string identifier,

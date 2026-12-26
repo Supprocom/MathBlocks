@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.reverse@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Forward;
-        internal static MathBlockOperation Create() => CreateVectorUnary("vector.reverse", MathBlockVectorMath.Reverse, [1f, 2f, 3f], [3f, 2f, 1f], SameVectorUnary);
+        internal static MathBlockOperation Create() => CreateFromKernel("vector.reverse", [MathBlockValue.Vector([1f, 2f, 3f])], [3f, 2f, 1f], SameVectorUnary);
     }
 }

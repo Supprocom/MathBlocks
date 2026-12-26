@@ -9,6 +9,7 @@ internal sealed class MathBlockDomainContext
 
     private readonly bool counting;
     private long nonConverged;
+    private bool ownsOutput;
 
     internal MathBlockDomainContext(MathBlockDomainOptions options, bool counting = true)
     {
@@ -20,10 +21,53 @@ internal sealed class MathBlockDomainContext
 
     internal long NonConverged => Interlocked.Read(ref nonConverged);
 
+    // The array a span kernel wrote into when the context owns the output; null before the kernel asked for it.
+    internal float[]? OwnedOutput { get; private set; }
+
+    // The same for a Boolean result: the kernel writes the flags themselves, and nothing is converted.
+    internal bool[]? OwnedFlags { get; private set; }
+
+    // Why a span kernel refused the inputs: a constant text, read by the value evaluation.
+    internal string? InvalidReason { get; set; }
+
     internal void Reset(MathBlockDomainOptions options)
     {
         Options = options;
         nonConverged = 0;
+        ownsOutput = false;
+        OwnedOutput = null;
+        OwnedFlags = null;
+        InvalidReason = null;
+    }
+
+    // The next output is an array of the result's own length, not a caller's span.
+    internal void OwnOutput() => ownsOutput = true;
+
+    // A kernel asks for its output here, once it knows the number of rows.
+    internal Span<float> Output(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+        {
+            var output = new float[rows];
+            OwnedOutput = output;
+            return output;
+        }
+
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return caller[..rows];
+    }
+
+    internal MathBlockFlagOutput Flags(Span<float> caller, int rows)
+    {
+        if (ownsOutput)
+        {
+            var flags = new bool[rows];
+            OwnedFlags = flags;
+            return new MathBlockFlagOutput(default, flags);
+        }
+
+        MathBlockSpanKernels.RequireLength(caller, rows);
+        return new MathBlockFlagOutput(caller[..rows], default);
     }
 
     internal void RecordNonConvergence()
