@@ -44,7 +44,7 @@ public sealed class LogicBlockCostTests
     }
 
     /// <summary>
-    /// Verifies bar (iii) for the vector blocks at PatternResearcher's lane occupancy (MATHBLOCKS_LANE_GRID, default 114 = 38 SMs x 3 blocks): the time at 1,048,576 rows is at most five times
+    /// Verifies bar (iii) for the vector blocks at multi-lane occupancy (MATHBLOCKS_LANE_GRID, default 114 = 38 SMs x 3 blocks): the time at 1,048,576 rows is at most five times
     /// the time at 262,144 rows across Typical and Spoof. The growth of vector.subtract@1 is measured in the same run and is reported only (console and logic-blocks-growth.tsv).
     /// </summary>
     [Fact]

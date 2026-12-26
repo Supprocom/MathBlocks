@@ -3,9 +3,9 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The cost matrix of the lane route, the route PatternResearcher runs: one 128-thread block calls the device dispatch on whole columns. It is the one-block harness (VectorBlockDevice and
+/// The cost matrix of the lane route: one 128-thread block calls the device dispatch on whole columns. It is the one-block harness (VectorBlockDevice and
 /// VectorBlockRun, CUDA events, the median of seven launches after a warm-up launch), for every block of ProductRouteBlocks.All (arithmetic, logic and shape) on six classes: typical, mixed
-/// (finite kinds interleaved), invalid operands, signed zeros, ties and the spoof market class. vector.rank compares every row with every other row on the device (VectorModule.cs:350-363), so
+/// (finite kinds interleaved), invalid operands, signed zeros, ties and the spoof market class. vector.rank compares every row with every other row on the device, so
 /// it is timed at 65,536 and 262,144 rows instead of 262,144 and 1,048,576; the growth bar still applies to it. The table (block, class, rows, ns per row) goes to the file named by
 /// <c>MATHBLOCKS_LANE_COST_TSV</c>, by default lane-route-cost.tsv in the test output folder; the growth test writes the same form to the same name with a .growth.tsv ending.
 /// </summary>
@@ -22,7 +22,7 @@ public sealed class LaneRouteCostTests
     // The classes of the growth bar, each reported on its own line: ordinary values and the in-memory spoof market columns.
     private static readonly string[] GrowthClasses = [ProductRouteBlocks.Typical, ProductRouteBlocks.Spoof];
 
-    // Named out of the growth bar (their numbers are still printed): rank is O(n^2) on the device and not reachable by PR; linspace and repeat take their length from a scalar.
+    // Excluded from the growth bar (their numbers are still printed): rank is O(n^2) on the device as a whole-series operation; linspace and repeat take their length from a scalar.
     private static readonly string[] NotBarred = [ProductRouteBlocks.Rank, "vector.linspace@1", "vector.repeat@1"];
 
     /// <summary>Verifies bars (i) and (ii) on the lane route: per block, the worst class costs at most twice the median class at 262,144 rows.</summary>
@@ -43,11 +43,10 @@ public sealed class LaneRouteCostTests
     }
 
     /// <summary>
-    /// Verifies bar (iii) on the lane route at PatternResearcher's lane occupancy: a grid of MATHBLOCKS_LANE_GRID lanes (default 114, which is 38 SMs x 3 resident blocks; PR
-    /// GenericExecutionDeviceDefinition.cs:17 and PatternResearcher's device derivations file, line 34), each lane a block of 128 threads on its own slots and data, the same harness as
-    /// LaneRouteGrowthProfileTests.MultiLaneGrowthProfile. Four times the rows (262,144 to 1,048,576, Typical class) costs at most five times the launch time, for every block. The growth of
-    /// one lane alone stays reported by SingleLaneGrowthProfile and is not the bar. Three blocks are named out of the failure logic and still print their numbers: vector.rank (O(n^2) on the device,
-    /// VectorModule.cs:350-363, a whole-series block PR cannot reach; timed at 65,536 and 262,144 rows), and vector.linspace and vector.repeat (their output length comes from a scalar, not from the rows).
+    /// Verifies bar (iii) on the lane route at multi-lane occupancy: a grid of MATHBLOCKS_LANE_GRID lanes (default 114, which is 38 SMs x 3 resident blocks), each lane a block of 128 threads
+    /// on its own slots and data, using the same harness as LaneRouteGrowthProfileTests.MultiLaneGrowthProfile. Four times the rows (262,144 to 1,048,576, Typical and Spoof classes) costs at most
+    /// five times the launch time, for every block. The growth of one lane alone stays reported by SingleLaneGrowthProfile and is not the bar. Three blocks are excluded from the failure logic and
+    /// still print their numbers: vector.rank (O(n^2) whole-series operation on the device; timed at 65,536 and 262,144 rows), and vector.linspace and vector.repeat (their output length comes from a scalar, not from the rows).
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

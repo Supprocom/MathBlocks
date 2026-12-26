@@ -3,9 +3,9 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The speed proof of the six new sequence operations on CoreCLR over 100,000 rows: every input class (the spoof market columns) against three counts classes (all
-/// contiguous, a gap every 10 rows, series starts every 1000 rows) across PatternResearcher's parameter range, as the median of five evaluations after a warm-up, in nanoseconds
-/// per row. A -valid sibling is timed on the Typical, Mixed, Invalid and AllFalse classes only. The numbers go to l3-timing-&lt;group&gt;.tsv. Each cell is the median of 15 timed evaluations
+/// The speed proof of the six sequence operations on CoreCLR over 100,000 rows: every input class (including the spoof market columns) against three counts classes (all
+/// contiguous, a gap every 10 rows, series starts every 1000 rows) across the configured parameter range, in nanoseconds per row.
+/// A -valid sibling is timed on the Typical, Mixed, Invalid and AllFalse classes only. The numbers go to l3-timing-&lt;group&gt;.tsv. Each cell is the median of 15 timed evaluations
 /// (see <see cref="ProofTiming"/> for the evaluations that count).
 /// </summary>
 public sealed class SequenceTimingTests
@@ -14,7 +14,7 @@ public sealed class SequenceTimingTests
     private const int GapPeriod = 10;
     private const int SeriesPeriod = 1000;
 
-    // The number of timed evaluations behind every cell of the L3 tables (after one warm-up).
+    // The number of timed evaluations behind every cell (after one warm-up).
     private const int Samples = 15;
     private const string SumOverOffsets = "sum-over-offsets";
     private const string MixedClass = nameof(ProofClass.Mixed);
@@ -77,7 +77,7 @@ public sealed class SequenceTimingTests
         ProofBar.FailAll(bars);
     }
 
-    // Every cell is the median of Samples timed evaluations, timed back to back with its comparison cells: first its reference (the main-era operation), then, for first-true-offset,
+    // Every cell is the median of Samples timed evaluations, timed back to back with its comparison cells: first its reference (the baseline operation), then, for first-true-offset,
     // the all-false full scan at the same counts class and parameter, then the cell itself, so that the three see the same load. One measurement per cell is the result.
     private static void MeasureOperation(
         string name,
@@ -125,7 +125,7 @@ public sealed class SequenceTimingTests
     }
 
     // sum-over-offsets-valid on the Mixed class (values near the largest double, whose running sums can overflow) is judged against the rolling sum timed on the same data, and is not
-    // part of bar (i); this is the one class and form that Overwatch ruled so (16 and 18 Nov).
+    // part of bar (i).
     private static bool IsMixedSumValid(ProofCell cell) =>
         string.Equals(cell.ClassName, MixedClass, StringComparison.Ordinal) && cell.Operation.EndsWith(string.Concat(SumOverOffsets, "-valid"), StringComparison.Ordinal);
 

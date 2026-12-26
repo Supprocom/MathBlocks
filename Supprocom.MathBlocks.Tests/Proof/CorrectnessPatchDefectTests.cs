@@ -123,8 +123,8 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
 
     /// <summary>
     /// Verifies vector.power of a non-finite row to the power zero is invalid on CoreCLR (the operand is invalid there) and on the device. IEEE gives
-    /// pow(x, 0) = 1 for every x, NaN and the infinities included, so the result check alone keeps such a row valid: this case is why power keeps
-    /// its operand check (owner rule, 6 Dec 2026: a new validity check needs a test that is red without it).
+    /// pow(x, 0) = 1 for every x, NaN and the infinities included, so the result check alone keeps such a row valid: this case ensures power keeps
+    /// its operand check.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -142,7 +142,7 @@ public sealed class CorrectnessPatchDefectTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Verifies every validity check of the 0.8.0 window port (<c>WindowModule.cs</c>):
+    /// Verifies every validity check of the window module (<c>WindowModule.cs</c>):
     /// (a) <c>window.vector.standardize@1</c> on values whose squares overflow (<c>[1e25f, -1e25f]</c>, which the window scales before it takes
     /// the variance) gives the CoreCLR row;
     /// (b) <c>window.vector.sum@1</c> overflowing window sum (<c>[3e38f, 3e38f]</c>) writes the fill with <c>row_valid = false</c>;

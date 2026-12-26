@@ -3,9 +3,9 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The safety proof of the six new sequence operations and their -valid siblings on CoreCLR, in the normal suite: every row's value bits and validity against an independent
+/// The safety proof of the six sequence operations and their -valid siblings on CoreCLR, in the normal suite: every row's value bits and validity against an independent
 /// evaluation of the design over the input-class matrix (the seven base classes, Mixed, the all-false predicate and the spoof market columns), four counts classes
-/// and PatternResearcher's parameter range; the output length; the causality label; and the whole-call-invalid inputs.
+/// and the configured parameter range; the output length; the causality label; and the whole-call-invalid inputs.
 /// </summary>
 public sealed class SequenceSafetyTests
 {

@@ -116,12 +116,12 @@ public sealed class CoreCLRWindowClassCostTests
     }
 
     /// <summary>
-    /// Gates the 15 Nov bar on the CoreCLR window-kernel route for every window form (Overwatch, 5 Dec): for each of the 27 window parity form ids (quantile at q = 0.25 and 0.75 as two forms) and each width,
+    /// Checks the per-class cost bar on the CoreCLR window-kernel route for every window form: for each of the 27 window parity form ids (quantile at q = 0.25 and 0.75 as two forms) and each width,
     /// every one of the 11 lane cost classes costs at most twice Typical per row. Forms, classes and columns are the lane cost Fact's (LaneWindowRouteTests.AllForms, the BarClasses, ClassColumn); the route is the
     /// span overload by default and <c>MATHBLOCKS_CPU_CLASS_COST_ROUTE=value</c> switches to the value overload. One untimed warm-up pass runs over every form and width before any timing; then per form and width
     /// five rounds time every class once in a rotated order, and a class's time is the median of its five. The matrix comes from <c>MATHBLOCKS_WINDOW_FORMS</c>, <c>MATHBLOCKS_WINDOW_WIDTHS</c> (default 3,21,89) and
     /// <c>MATHBLOCKS_CPU_WINDOW_COST_ROWS</c> (default 262,144); the TSV is also written to the file in <c>MATHBLOCKS_CPU_WINDOW_COST_TSV</c>. A class may exceed 2.0 only through an entry of
-    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026). Nine of those forms (the O(w) window sums, deviations and moments) are admitted to w &lt;= 256 on Subnormal only, because their Subnormal per-element cost still rises with width and no proof exists beyond w256; a wider measured cell fails.
+    /// <see cref="Bounds"/> for its form and class, and every entry needs a reason; Spoof can never have one. Documented per-class bounds exist for the Subnormal class of 14 forms, where x86 subnormal assist causes a slowdown with no bit-exact faster path. Nine of those forms (the O(w) window sums, deviations and moments) are bounded only for w &lt;= 256 on Subnormal, because their Subnormal per-element cost still rises with width; a wider measured cell fails.
     /// </summary>
     [Fact]
     [Trait("Category", "Performance")]
@@ -183,11 +183,11 @@ public sealed class CoreCLRWindowClassCostTests
         Assert.True(failures.Count == 0, string.Create(CultureInfo.InvariantCulture, $"{failures.Count} cells cost more than their limit times Typical on the {route} route"));
     }
 
-    private const string SubnormalReason = "x86 subnormal assist: float adds, multiplies and divides with subnormal results take a microcode assist (about 20x per element for the compensated sum, 46x for division; CPU micro-benchmark 5 Dec 2026). The kernels re-sum each window, so the ratio grows with width toward the per-element penalty. No bit-exact faster path: pre-scaling changes the bits, and a branch-free select doesn't help. Measured max x 1.15 at widths 3/21/89.";
+    private const string SubnormalReason = "x86 subnormal assist: float adds, multiplies and divides with subnormal results take a microcode assist (about 20x per element for the compensated sum, 46x for division; measured by CPU micro-benchmark). The kernels re-sum each window, so the ratio grows with width toward the per-element penalty. No bit-exact faster path: pre-scaling changes the bits, and a branch-free select doesn't help. Measured max x 1.15 at widths 3/21/89.";
 
-    private const string SubnormalWidthReason = "x86 subnormal assist on the compensated per-window sums (re-summed per window, O(w)). Bound = 1.15 x the largest measured ratio over w3/21/89/256 (two to three quiet runs, 5-6 Dec 2026). Admitted for w <= 256 only: the Subnormal per-element cost still rises with width (sum: 18.5 / 25.8 / 30.6 ns per element at w21 / 89 / 256; linear-fit residuals over w21-256 up to 29%), so it isn't saturated at w256. Typical is linear in w within 20%. No bit-exact faster path (pre-scaling changes the bits; a branch-free select doesn't help). Widening the range needs a new proof (0.9.0 item).";
+    private const string SubnormalWidthReason = "x86 subnormal assist on the compensated per-window sums (re-summed per window, O(w)). Bound = 1.15 x the largest measured ratio over w3/21/89/256. Bounded for w <= 256 only: the Subnormal per-element cost still rises with width (sum: 18.5 / 25.8 / 30.6 ns per element at w21 / 89 / 256; linear-fit residuals over w21-256 up to 29%), so it isn't saturated at w256. Typical is linear in w within 20%. No bit-exact faster path (pre-scaling changes the bits; a branch-free select doesn't help). Widening the range requires re-measuring at wider widths.";
 
-    // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (form label, class). A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
+    // Documented per-class bounds above 2.0, one per (form label, class). A form label is the identity, with ":q=0.25" or ":q=0.75" for quantile.
     private static readonly BoundEntry[] Bounds =
     [
         new("window.vector.l1-norm@1", "Subnormal", 33.0, SubnormalWidthReason, 256),
@@ -250,7 +250,7 @@ public sealed class CoreCLRWindowClassCostTests
             if (width > MaxWidthOf(form, Classes[classIndex]))
             {
                 table.Append(string.Create(CultureInfo.InvariantCulture, $"{form}\t{width}\t{rows}\t{Classes[classIndex]}\t{perRow[classIndex]:F3}\tn/a\t{limit:F2}\tFAIL\n"));
-                failures.Add(string.Create(CultureInfo.InvariantCulture, $"FAIL {form} {Classes[classIndex]}: no cost proof beyond w{MaxWidthOf(form, Classes[classIndex])} (admitted range w <= {MaxWidthOf(form, Classes[classIndex])}, Overwatch 5 Dec 2026), measured width {width}"));
+                failures.Add(string.Create(CultureInfo.InvariantCulture, $"FAIL {form} {Classes[classIndex]}: no cost bound beyond w{MaxWidthOf(form, Classes[classIndex])} (bounded range w <= {MaxWidthOf(form, Classes[classIndex])}), measured width {width}"));
                 continue;
             }
 
