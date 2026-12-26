@@ -318,7 +318,11 @@ public static partial class MathBlockFormulaInterchange
         }
         catch (FormatException exception)
         {
-            throw new FormatException("The formula exact annotation is invalid.", exception);
+            var message = exception.Message.StartsWith("OpenMath operation '", StringComparison.Ordinal) &&
+                exception.Message.Contains("is not registered", StringComparison.Ordinal)
+                ? string.Concat("The formula exact annotation is invalid: ", exception.Message)
+                : "The formula exact annotation is invalid.";
+            throw new FormatException(message, exception);
         }
         if (imported.Program.OutputCount != MathBlockInterchangeShapes.AnnotationOutputCount)
             throw new FormatException("A formula annotation must contain exactly one output.");
@@ -838,6 +842,8 @@ public static partial class MathBlockFormulaInterchange
                 MathBlockFormulaDiagnosticCode.DuplicateExactAnnotation,
             "The formula exact annotation is invalid." or
             "A formula annotation must contain exactly one output." =>
+                MathBlockFormulaDiagnosticCode.InvalidExactAnnotation,
+            _ when exception.Message.StartsWith("The formula exact annotation is invalid: ", StringComparison.Ordinal) =>
                 MathBlockFormulaDiagnosticCode.InvalidExactAnnotation,
             "The formula expression does not match its exact annotation or canonical form." =>
                 MathBlockFormulaDiagnosticCode.VisibleExpressionMismatch,

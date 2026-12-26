@@ -928,6 +928,9 @@ public static partial class MathBlockOpenMath
             _ when message.StartsWith("An OpenMath ", StringComparison.Ordinal) &&
                    message.EndsWith(" name is invalid.", StringComparison.Ordinal) =>
                 MathBlockOpenMathDiagnosticCode.InvalidValue,
+            _ when message.StartsWith("OpenMath operation '", StringComparison.Ordinal) &&
+                   message.Contains("is not registered", StringComparison.Ordinal) =>
+                MathBlockOpenMathDiagnosticCode.UnsupportedOperationSymbol,
             // UGG override: UGG3103
             // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
             _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
@@ -1022,7 +1025,7 @@ public static partial class MathBlockOpenMath
             if (!string.Equals(head.Dictionary, profile.OperationDictionary, StringComparison.Ordinal) ||
                 !profile.OperationSymbols.TryGetValue(head.Name, out var operation))
             {
-                throw InvalidFormat("An OpenMath operation symbol is not supported.");
+                throw CreateUnsupportedOperationException(profile, head);
             }
 
             var inputCount = children.Length - 1;
@@ -1066,6 +1069,25 @@ public static partial class MathBlockOpenMath
             // The result has no such unit.
             throw InvalidFormat("An OpenMath node has incompatible types.", exception);
         }
+    }
+
+    private static FormatException CreateUnsupportedOperationException(
+        MathBlockOpenMathProfileDescriptor profile,
+        OpenMathSymbol head)
+    {
+        if (string.Equals(head.Dictionary, profile.OperationDictionary, StringComparison.Ordinal) &&
+            MathBlockInterchangeProfiles.TryParseOperationSymbolName(head.Name, out var identifier, out var version))
+        {
+            var versions = MathBlockInterchangeProfiles.GetRegisteredVersions(profile.Registry, identifier);
+            if (versions.Length > 0 && Array.IndexOf(versions, version) < 0)
+            {
+                var requestedVersion = version.ToString(CultureInfo.InvariantCulture);
+                var versionsText = MathBlockInterchangeProfiles.FormatVersions(versions);
+                return InvalidFormat(
+                    $"OpenMath operation '{identifier}@{requestedVersion}' is not registered; available version(s): {versionsText}.");
+            }
+        }
+        return InvalidFormat("An OpenMath operation symbol is not supported.");
     }
 
     private static void ParseOutput(

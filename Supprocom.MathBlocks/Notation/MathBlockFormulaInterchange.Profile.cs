@@ -141,10 +141,10 @@ public static partial class MathBlockFormulaInterchange
         var profile = CreateProfile(MathBlockOpenMath.Profile, CreateArtifacts(1, authority));
         // UGG override: UGG7001
         // Why: the published profile has this many operations; a different count is refused.
-        if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile1OperationCount)
+        if (profile.Operations.Count != MathBlockInterchangeProfiles.Profile1ActiveOperationCount)
         {
             throw new InvalidOperationException(
-                "Formula Interchange Profile 1 requires exactly 337 operations.");
+                "Formula Interchange Profile 1 requires exactly 336 active operations.");
         }
         return profile;
     }

@@ -6,8 +6,6 @@ namespace Supprocom.MathBlocks;
 // An operation written by its own name: <csymbol>statistics.pearson-correlation</csymbol> or <OMS name="..."/>.
 public static partial class MathBlockFormulaInterchange
 {
-    private const string OperationNamePrefix = "op.";
-
     private static readonly HashSet<string> BareContentElements = new(StringComparer.Ordinal)
     {
         "apply", "ci", "cn", "csymbol", "semantics", "piecewise", "vector", "matrix",
@@ -42,19 +40,24 @@ public static partial class MathBlockFormulaInterchange
         if (string.IsNullOrEmpty(name) || head.Children.Length != 0)
             return false;
         var version = 0;
-        var at = name.LastIndexOf('@');
-        if (name.StartsWith(OperationNamePrefix, StringComparison.Ordinal))
+        if (MathBlockInterchangeProfiles.TryParseOperationSymbolName(name, out var parsedIdentifier, out var parsedVersion))
         {
-            var mark = name.LastIndexOf(".v", StringComparison.Ordinal);
-            if (mark <= OperationNamePrefix.Length || !TryReadVersion(name[(mark + 2)..], out version))
-                return false;
-            name = name[OperationNamePrefix.Length..mark];
+            name = parsedIdentifier;
+            version = parsedVersion;
         }
-        else if (at >= 0)
+        else if (name.StartsWith(MathBlockInterchangeProfiles.OperationNamePrefix, StringComparison.Ordinal))
         {
-            if (!TryReadVersion(name[(at + 1)..], out version))
-                return false;
-            name = name[..at];
+            return false;
+        }
+        else
+        {
+            var at = name.LastIndexOf('@');
+            if (at >= 0)
+            {
+                if (!MathBlockInterchangeProfiles.TryReadVersion(name[(at + 1)..], out version))
+                    return false;
+                name = name[..at];
+            }
         }
         foreach (var candidate in MathBlockCatalog.Standard.Operations)
         {
@@ -62,6 +65,19 @@ public static partial class MathBlockFormulaInterchange
                 (version == 0 ? operation is null || candidate.Version > operation.Version : candidate.Version == version))
             {
                 operation = candidate;
+            }
+        }
+        if (operation is null && version > 0)
+        {
+            var versions = MathBlockInterchangeProfiles.GetRegisteredVersions(MathBlockCatalog.Standard, name);
+            if (versions.Length > 0)
+            {
+                var versionsText = MathBlockInterchangeProfiles.FormatVersions(versions);
+                var firstVersion = versions[0].ToString(CultureInfo.InvariantCulture);
+                var requestedVersion = version.ToString(CultureInfo.InvariantCulture);
+                throw Located(
+                    $"The operation '{name}@{requestedVersion}' is not registered. Accepted version(s) for '{name}': {versionsText} (use '{name}@{firstVersion}').",
+                    head);
             }
         }
         return operation is not null;
@@ -76,9 +92,6 @@ public static partial class MathBlockFormulaInterchange
         }
         return false;
     }
-
-    private static bool TryReadVersion(string text, out int version) =>
-        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version > 0;
 
     private static int ParseNamedApplication(
         FormulaXmlElement element,
