@@ -131,18 +131,18 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         }
 
         var table = new StringBuilder("function\tclass\trows\trounds\tnew_median_ns\tfrozen_median_ns\tnew_min_ns\tfrozen_min_ns\tratio_median\n");
-        TimeUnary(table, "exponential", "typical [-105, 89]", typicalExponent, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-        TimeUnary(table, "exponential", "all bit patterns", anyBits, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-        TimeUnary(table, "natural logarithm", "typical (0, 1e4]", positiveTypical, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
-        TimeUnary(table, "natural logarithm", "all positive bit patterns", positiveBits, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        TimeExponential(table, "typical [-105, 89]", typicalExponent);
+        TimeExponential(table, "all bit patterns", anyBits);
+        TimeLogarithm(table, "typical (0, 1e4]", positiveTypical);
+        TimeLogarithm(table, "all positive bit patterns", positiveBits);
         var spoof = MathBlockSpoofFrameColumns.Get();
         var logRatios = TileToTimedRows(spoof.Ratios.Select(MathBlockScalar.NaturalLogarithm).ToArray());
         var ratios = TileToTimedRows(spoof.Ratios);
         var prices = TileToTimedRows(spoof.Prices);
-        TimeUnary(table, "exponential", "spoof-exp-logratio", logRatios, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-        TimeUnary(table, "exponential", "spoof-price-level", prices, MathBlockScalar.Exponential, MathBlockFrozenScalarReductions.Exponential);
-        TimeUnary(table, "natural logarithm", "spoof-logratio", ratios, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
-        TimeUnary(table, "natural logarithm", "spoof-price-level", prices, MathBlockScalar.NaturalLogarithm, MathBlockFrozenScalarReductions.NaturalLogarithm);
+        TimeExponential(table, "spoof-exp-logratio", logRatios);
+        TimeExponential(table, "spoof-price-level", prices);
+        TimeLogarithm(table, "spoof-logratio", ratios);
+        TimeLogarithm(table, "spoof-price-level", prices);
 
         TimeBinary(table, "positive (0, 1e4] to non-integer exponents in [-10, 10]", positiveTypical, exponents);
 
@@ -249,6 +249,25 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         return Avx2.Add(mant.AsInt32(), Avx2.ShiftLeftLogical(expInt, 23)).AsUInt32();
     }
 
+    // Shared rational core of the frozen natural logarithm for a reduced argument in [sqrt(1/2) - 1, sqrt(2) - 1).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> FrozenLogPolyAvx2(Vector256<float> reduced, out Vector256<float> halfSquare)
+    {
+        var square = Avx.Multiply(reduced, reduced);
+        var num = Avx.Add(Avx.Multiply(Vector256.Create(0.000101875663804580931796f), reduced), Vector256.Create(0.497494994976747001425f));
+        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(4.70579119878881725854f));
+        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(14.4989225341610930846f));
+        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(17.9368678507819816313f));
+        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(7.70838733755885391666f));
+        var den = Avx.Add(reduced, Vector256.Create(11.2873587189167450590f));
+        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(45.2279145837532221105f));
+        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(82.9875266912776603211f));
+        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(71.1544750618563894466f));
+        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(23.1251620126765340583f));
+        halfSquare = Avx.Multiply(Vector256.Create(0.5f), square);
+        return Avx.Multiply(reduced, Avx.Divide(Avx.Multiply(square, num), den));
+    }
+
     // Exact IEEE-754 AVX2 evaluation of the frozen natural logarithm for strictly positive normal finite chunks.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector256<uint> FrozenLogNormalAvx2(Vector256<uint> va)
@@ -262,21 +281,10 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         var doubledMinusOne = Avx.Subtract(Avx.Multiply(Vector256.Create(2f), reduced), vOne);
         var plainMinusOne = Avx.Subtract(reduced, vOne);
         reduced = Avx.BlendVariable(plainMinusOne, doubledMinusOne, ltHalfRoot);
-        var square = Avx.Multiply(reduced, reduced);
-        var num = Avx.Add(Avx.Multiply(Vector256.Create(0.000101875663804580931796f), reduced), Vector256.Create(0.497494994976747001425f));
-        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(4.70579119878881725854f));
-        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(14.4989225341610930846f));
-        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(17.9368678507819816313f));
-        num = Avx.Add(Avx.Multiply(num, reduced), Vector256.Create(7.70838733755885391666f));
-        var den = Avx.Add(reduced, Vector256.Create(11.2873587189167450590f));
-        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(45.2279145837532221105f));
-        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(82.9875266912776603211f));
-        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(71.1544750618563894466f));
-        den = Avx.Add(Avx.Multiply(den, reduced), Vector256.Create(23.1251620126765340583f));
         var expF = Avx.ConvertToVector256Single(exponent);
-        var correction = Avx.Multiply(reduced, Avx.Divide(Avx.Multiply(square, num), den));
+        var correction = FrozenLogPolyAvx2(reduced, out var halfSquare);
         correction = Avx.Subtract(correction, Avx.Multiply(expF, Vector256.Create(0.000212194440054690582768f)));
-        correction = Avx.Subtract(correction, Avx.Multiply(Vector256.Create(0.5f), square));
+        correction = Avx.Subtract(correction, halfSquare);
         return Avx.Add(Avx.Add(reduced, correction), Avx.Multiply(expF, Vector256.Create(0.693359375f))).AsUInt32();
     }
 
@@ -310,7 +318,265 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         }
     }
 
-#pragma warning disable MA0051 // Dispatches each chunk across AVX2 frozen evaluation and exact scalar fallback
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint CheckExpLane8(uint x, Vector256<uint> expected) =>
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint CheckLogLane8(uint x, Vector256<uint> expected) =>
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expected.GetElement(0)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expected.GetElement(1)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expected.GetElement(2)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expected.GetElement(3)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expected.GetElement(4)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expected.GetElement(5)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expected.GetElement(6)) |
+        (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expected.GetElement(7));
+
+    private static void CheckExpConstantChunk(uint start, int chunk, uint expectedBits, ref long mismatches, string[] firsts)
+    {
+        for (uint offset = 0; offset < ChunkSize; offset += 8)
+        {
+            var x = start + offset;
+            var diff =
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.Exponential(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
+            if (diff != 0u)
+            {
+                CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
+                return;
+            }
+        }
+    }
+
+    private static void CheckLogConstantChunk(uint start, int chunk, ref long mismatches, string[] firsts)
+    {
+        const uint expectedBits = 0x7fc0_0000u;
+        for (uint offset = 0; offset < ChunkSize; offset += 8)
+        {
+            var x = start + offset;
+            var diff =
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 1u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 2u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 3u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 4u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 5u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 6u))) ^ expectedBits) |
+                (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(x + 7u))) ^ expectedBits);
+            if (diff != 0u)
+            {
+                CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
+                return;
+            }
+        }
+    }
+
+    // Collects the positive normal half-chunks in a lane so the rational polynomial of the frozen logarithm runs once per eight mantissas across all exponents.
+    private sealed class LogHalfBatch
+    {
+        private const uint MantissaCount = 1u << 23;
+        private const uint BlockSize = 1u << 16;
+        private const int BlockCount = (int)(MantissaCount / BlockSize);
+        // 0x3f35_04f3 is sqrt(1/2) rounded to single; split on 8-lane boundaries and evaluate the boundary vector with the full formula.
+        private const uint SplitLow = 0x0035_04f0u;
+        private const uint SplitHigh = 0x0035_04f8u;
+
+        private readonly uint[] halfBases = new uint[ChunksPerLane * 2];
+        private readonly int[] chunkIndices = new int[ChunksPerLane * 2];
+        private readonly float[] expLowLt = new float[ChunksPerLane * 2];
+        private readonly float[] expHighLt = new float[ChunksPerLane * 2];
+        private readonly float[] expLowGe = new float[ChunksPerLane * 2];
+        private readonly float[] expHighGe = new float[ChunksPerLane * 2];
+        private int count;
+        private int failedChunkMask;
+
+        internal bool HasEntries => count > 0;
+
+        internal void AddChunk(uint start, int chunk)
+        {
+            AddHalf(start, chunk);
+            AddHalf(start | 0x0080_0000u, chunk);
+        }
+
+        private void AddHalf(uint halfBase, int chunk)
+        {
+            var expField = (int)(halfBase >> 23);
+            var exponentLt = expField - 127;
+            var exponentGe = expField - 126;
+            var slot = count++;
+            halfBases[slot] = halfBase;
+            chunkIndices[slot] = chunk;
+            expLowLt[slot] = exponentLt * 0.000212194440054690582768f;
+            expHighLt[slot] = exponentLt * 0.693359375f;
+            expLowGe[slot] = exponentGe * 0.000212194440054690582768f;
+            expHighGe[slot] = exponentGe * 0.693359375f;
+        }
+
+        internal void Prove(int laneFirst, ref long mismatches, string[] firsts)
+        {
+            var vStep8 = Vector256.Create(8u);
+            var vBase = Vector256.Create(0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u);
+            var vMantissaBase = Vector256.Create(0x3f00_0000u);
+            var vOne = Vector256.Create(1f);
+            var vTwo = Vector256.Create(2f);
+            Parallel.For(0, BlockCount, block =>
+            {
+                var blockStart = (uint)block * BlockSize;
+                var blockEnd = blockStart + BlockSize;
+                var ltEnd = Math.Min(blockEnd, SplitLow);
+                if (blockStart < ltEnd)
+                {
+                    var vm = Vector256.Create(blockStart) + vBase;
+                    for (var mantissa = blockStart; mantissa < ltEnd; mantissa += 8, vm += vStep8)
+                    {
+                        var mant = Avx2.Or(vm, vMantissaBase).AsSingle();
+                        var reduced = Avx.Subtract(Avx.Multiply(vTwo, mant), vOne);
+                        CheckMantissaVector(reduced, mantissa, expLowLt, expHighLt);
+                    }
+                }
+
+                if (blockStart <= SplitLow && SplitLow < blockEnd)
+                {
+                    for (var slot = 0; slot < count; slot++)
+                    {
+                        var x = halfBases[slot] + SplitLow;
+                        var expected = FrozenLogNormalAvx2(Vector256.Create(x) + vBase);
+                        if (CheckLogLane8(x, expected) != 0u)
+                            _ = Interlocked.Or(ref failedChunkMask, 1 << chunkIndices[slot]);
+                    }
+                }
+
+                var geStart = Math.Max(blockStart, SplitHigh);
+                if (geStart < blockEnd)
+                {
+                    var vm = Vector256.Create(geStart) + vBase;
+                    for (var mantissa = geStart; mantissa < blockEnd; mantissa += 8, vm += vStep8)
+                    {
+                        var mant = Avx2.Or(vm, vMantissaBase).AsSingle();
+                        var reduced = Avx.Subtract(mant, vOne);
+                        CheckMantissaVector(reduced, mantissa, expLowGe, expHighGe);
+                    }
+                }
+            });
+            for (var chunk = 0; chunk < ChunksPerLane; chunk++)
+            {
+                if ((failedChunkMask & (1 << chunk)) != 0)
+                    CheckLogChunkScalar((uint)(laneFirst + chunk) * ChunkSize, chunk, ref mismatches, firsts);
+            }
+        }
+
+        private void CheckMantissaVector(Vector256<float> reduced, uint mantissa, float[] expLows, float[] expHighs)
+        {
+            var poly = FrozenLogPolyAvx2(reduced, out var halfSquare);
+            for (var slot = 0; slot < count; slot++)
+            {
+                var correction = Avx.Subtract(poly, Vector256.Create(expLows[slot]));
+                correction = Avx.Subtract(correction, halfSquare);
+                var expected = Avx.Add(Avx.Add(reduced, correction), Vector256.Create(expHighs[slot])).AsUInt32();
+                if (CheckLogLane8(halfBases[slot] + mantissa, expected) != 0u)
+                    _ = Interlocked.Or(ref failedChunkMask, 1 << chunkIndices[slot]);
+            }
+        }
+    }
+
+    private static long ProveExponentialLane(int laneFirst, int firstChunk, int endChunk, string[] firsts)
+    {
+        var mismatches = 0L;
+        Parallel.For(firstChunk, endChunk, globalChunk =>
+        {
+            var chunk = globalChunk - laneFirst;
+            var start = (uint)globalChunk * ChunkSize;
+            // For |value| <= (2 - 2^-23) * 2^-26 < 2^-25 (including +-0 and subnormals), the frozen reduction yields 1f exactly.
+            if (start <= 0x3200_0000u || (start >= 0x8000_0000u && start <= 0xB200_0000u))
+            {
+                CheckExpConstantChunk(start, chunk, 0x3f80_0000u, ref mismatches, firsts);
+                return;
+            }
+
+            if (Avx2.IsSupported &&
+                ((start >= 0x3300_0000u && start <= 0x4100_0000u) ||
+                 (start >= 0xB300_0000u && start <= 0xC100_0000u)))
+            {
+                var vStep8 = Vector256.Create(8u);
+                var vBase = Vector256.Create(0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u);
+                var va = Vector256.Create(start) + vBase;
+                for (uint offset = 0; offset < ChunkSize; offset += 8, va += vStep8)
+                {
+                    var expected = FrozenExpNormalAvx2(va.AsSingle());
+                    if (CheckExpLane8(start + offset, expected) != 0u)
+                    {
+                        CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
+                        return;
+                    }
+                }
+
+                return;
+            }
+
+            if ((start >= 0x4300_0000u && start <= 0x7E00_0000u) ||
+                (start >= 0xC300_0000u && start <= 0xFE00_0000u))
+            {
+                var expectedBits = start < 0x8000_0000u ? 0x7f80_0000u : 0u;
+                CheckExpConstantChunk(start, chunk, expectedBits, ref mismatches, firsts);
+                return;
+            }
+
+            CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
+        });
+        return mismatches;
+    }
+
+    private static long ProveNaturalLogarithmLane(int laneFirst, int firstChunk, int endChunk, string[] firsts)
+    {
+        var mismatches = 0L;
+        var batch = new LogHalfBatch();
+        var hasOther = false;
+        for (var globalChunk = firstChunk; globalChunk < endChunk; globalChunk++)
+        {
+            if (Avx2.IsSupported && globalChunk >= 0x01 && globalChunk <= 0x7E)
+                batch.AddChunk((uint)globalChunk * ChunkSize, globalChunk - laneFirst);
+            else
+                hasOther = true;
+        }
+
+        if (batch.HasEntries)
+            batch.Prove(laneFirst, ref mismatches, firsts);
+
+        if (hasOther)
+        {
+            Parallel.For(firstChunk, endChunk, globalChunk =>
+            {
+                if (Avx2.IsSupported && globalChunk >= 0x01 && globalChunk <= 0x7E)
+                    return;
+                var chunk = globalChunk - laneFirst;
+                var start = (uint)globalChunk * ChunkSize;
+                if (start >= 0x8100_0000u)
+                {
+                    CheckLogConstantChunk(start, chunk, ref mismatches, firsts);
+                    return;
+                }
+
+                CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
+            });
+        }
+
+        return mismatches;
+    }
+
     private void ProveLane(string name, int lane, bool exponential)
     {
         var slice = ExhaustiveSlice.FromEnvironment();
@@ -324,119 +590,22 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
                 : string.Create(
                     CultureInfo.InvariantCulture,
                     $"{slice}: {name} lane {lane}: chunks {firstChunk}..{endChunk - 1} of {Lanes * ChunksPerLane}, inputs 0x{(uint)firstChunk * ChunkSize:X8}..0x{((uint)endChunk * ChunkSize) - 1:X8}"));
-        var mismatches = 0L;
         var firsts = new string[ChunksPerLane];
-        Parallel.For(firstChunk, endChunk, globalChunk =>
-        {
-            var chunk = globalChunk - laneFirst;
-            var start = (uint)globalChunk * ChunkSize;
-            var vStep8 = Vector256.Create(8u);
-            var vBase = Vector256.Create(0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u);
-            if (exponential)
-            {
-                if (Avx2.IsSupported &&
-                    ((start >= 0x0100_0000u && start <= 0x4100_0000u) ||
-                     (start >= 0x8100_0000u && start <= 0xC100_0000u)))
-                {
-                    var va = Vector256.Create(start) + vBase;
-                    for (uint offset = 0; offset < ChunkSize; offset += 8, va += vStep8)
-                    {
-                        var xv = va.AsSingle();
-                        var expected = FrozenExpNormalAvx2(xv);
-                        var diff =
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(0))) ^ expected.GetElement(0)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(1))) ^ expected.GetElement(1)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(2))) ^ expected.GetElement(2)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(3))) ^ expected.GetElement(3)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(4))) ^ expected.GetElement(4)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(5))) ^ expected.GetElement(5)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(6))) ^ expected.GetElement(6)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.Exponential(xv.GetElement(7))) ^ expected.GetElement(7));
-                        if (diff != 0u)
-                        {
-                            CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
-                            return;
-                        }
-                    }
-
-                    return;
-                }
-
-                if ((start >= 0x4300_0000u && start <= 0x7E00_0000u) ||
-                    (start >= 0xC300_0000u && start <= 0xFE00_0000u))
-                {
-                    var expectedBits = start < 0x8000_0000u ? 0x7f80_0000u : 0u;
-                    for (uint offset = 0; offset < ChunkSize; offset++)
-                    {
-                        var actual = MathBlockScalar.Exponential(MathBlockBits32.FromBits(start + offset));
-                        if (MathBlockBits32.ToBits(actual) != expectedBits)
-                        {
-                            CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
-                            return;
-                        }
-                    }
-
-                    return;
-                }
-
-                CheckExpChunkScalar(start, chunk, ref mismatches, firsts);
-            }
-            else
-            {
-                if (Avx2.IsSupported && start >= 0x0100_0000u && start <= 0x7E00_0000u)
-                {
-                    var va = Vector256.Create(start) + vBase;
-                    for (uint offset = 0; offset < ChunkSize; offset += 8, va += vStep8)
-                    {
-                        var xv = va.AsSingle();
-                        var expected = FrozenLogNormalAvx2(va);
-                        var diff =
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(0))) ^ expected.GetElement(0)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(1))) ^ expected.GetElement(1)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(2))) ^ expected.GetElement(2)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(3))) ^ expected.GetElement(3)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(4))) ^ expected.GetElement(4)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(5))) ^ expected.GetElement(5)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(6))) ^ expected.GetElement(6)) |
-                            (MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(xv.GetElement(7))) ^ expected.GetElement(7));
-                        if (diff != 0u)
-                        {
-                            CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
-                            return;
-                        }
-                    }
-
-                    return;
-                }
-
-                if (start >= 0x8100_0000u)
-                {
-                    for (uint offset = 0; offset < ChunkSize; offset++)
-                    {
-                        var actual = MathBlockScalar.NaturalLogarithm(MathBlockBits32.FromBits(start + offset));
-                        if (MathBlockBits32.ToBits(actual) != 0x7fc0_0000u)
-                        {
-                            CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
-                            return;
-                        }
-                    }
-
-                    return;
-                }
-
-                CheckLogChunkScalar(start, chunk, ref mismatches, firsts);
-            }
-        });
+        var mismatches = exponential
+            ? ProveExponentialLane(laneFirst, firstChunk, endChunk, firsts)
+            : ProveNaturalLogarithmLane(laneFirst, firstChunk, endChunk, firsts);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{name} lane {lane}: {(endChunk - firstChunk) * (long)ChunkSize} inputs, {mismatches} mismatches"));
         Assert.True(mismatches == 0L, $"{name} lane {lane}: {mismatches} mismatches; first {Array.Find(firsts, text => text is not null)}");
     }
-#pragma warning restore MA0051
 
-    private void TimeUnary(StringBuilder table, string function, string className, float[] values, Func<float, float> current, Func<float, float> frozen) =>
-        Report(table, function, className, values.Length, () => MeasureBlock(values, current), () => MeasureBlock(values, frozen));
+    private void TimeExponential(StringBuilder table, string className, float[] values) =>
+        Report(table, "exponential", className, values.Length, () => MeasureExpCurrent(values), () => MeasureExpFrozen(values));
+
+    private void TimeLogarithm(StringBuilder table, string className, float[] values) =>
+        Report(table, "natural logarithm", className, values.Length, () => MeasureLogCurrent(values), () => MeasureLogFrozen(values));
 
     private void TimeBinary(StringBuilder table, string className, float[] values, float[] exponents) =>
-        Report(table, "power", className, values.Length, () => MeasureBlock(values, exponents, MathBlockScalar.Power), () => MeasureBlock(values, exponents, MathBlockFrozenScalarReductions.Power));
+        Report(table, "power", className, values.Length, () => MeasurePowerCurrent(values, exponents), () => MeasurePowerFrozen(values, exponents));
 
     private void Report(StringBuilder table, string function, string className, int rows, Func<double> currentBlock, Func<double> frozenBlock)
     {
@@ -473,23 +642,67 @@ public sealed class MathBlockScalarReductionProofTests(ITestOutputHelper output)
         output.WriteLine(line.TrimEnd());
     }
 
-    private double MeasureBlock(float[] values, Func<float, float> function)
+    private double MeasureExpCurrent(float[] values)
     {
         var accumulated = 0u;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(function(values[index]));
+            accumulated += MathBlockBits32.ToBits(MathBlockScalar.Exponential(values[index]));
         var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
         sink += accumulated;
         return elapsed;
     }
 
-    private double MeasureBlock(float[] values, float[] exponents, Func<float, float, float> function)
+    private double MeasureExpFrozen(float[] values)
     {
         var accumulated = 0u;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         for (var index = 0; index < values.Length; index++)
-            accumulated += MathBlockBits32.ToBits(function(values[index], exponents[index]));
+            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.Exponential(values[index]));
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
+        sink += accumulated;
+        return elapsed;
+    }
+
+    private double MeasureLogCurrent(float[] values)
+    {
+        var accumulated = 0u;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (var index = 0; index < values.Length; index++)
+            accumulated += MathBlockBits32.ToBits(MathBlockScalar.NaturalLogarithm(values[index]));
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
+        sink += accumulated;
+        return elapsed;
+    }
+
+    private double MeasureLogFrozen(float[] values)
+    {
+        var accumulated = 0u;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (var index = 0; index < values.Length; index++)
+            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.NaturalLogarithm(values[index]));
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
+        sink += accumulated;
+        return elapsed;
+    }
+
+    private double MeasurePowerCurrent(float[] values, float[] exponents)
+    {
+        var accumulated = 0u;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (var index = 0; index < values.Length; index++)
+            accumulated += MathBlockBits32.ToBits(MathBlockScalar.Power(values[index], exponents[index]));
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
+        sink += accumulated;
+        return elapsed;
+    }
+
+    private double MeasurePowerFrozen(float[] values, float[] exponents)
+    {
+        var accumulated = 0u;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (var index = 0; index < values.Length; index++)
+            accumulated += MathBlockBits32.ToBits(MathBlockFrozenScalarReductions.Power(values[index], exponents[index]));
         var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds * 1_000_000.0 / values.Length;
         sink += accumulated;
         return elapsed;

@@ -28,20 +28,23 @@ public sealed class MathBlockWindowFullScaleTests
     {
         var widths = new[] { 2, 17, 96 };
         var perWidth = new List<string>[widths.Length];
+        var formOp = Form(source);
+        var validityOp = Validity(source);
+        var isQuadratic = QuadraticSources.Contains(source, StringComparer.Ordinal);
         // Run widths sequentially so Reference's chunked Parallel.For uses all cores without nested oversubscription.
         for (var index = 0; index < widths.Length; index++)
         {
             var width = widths[index];
             var sourceInputs = CreateSourceInputs(source, FullLength, width, 31_000 + width);
-            var unit = Form(source).ResolveOutputType(
+            var unit = formOp.ResolveOutputType(
                 [.. sourceInputs.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
             MathBlockValue form = default;
             MathBlockValue validity = default;
             Parallel.Invoke(
-                () => form = Form(source).Evaluate(
+                () => form = formOp.Evaluate(
                     FormInputs(sourceInputs, width, MathBlockValue.Scalar(Sentinel, unit))),
-                () => validity = Validity(source).Evaluate(ValidityInputs(sourceInputs, width)));
-            var stride = width == 96 && QuadraticSources.Contains(source, StringComparer.Ordinal) ? 97 : 1;
+                () => validity = validityOp.Evaluate(ValidityInputs(sourceInputs, width)));
+            var stride = width == 96 && isQuadratic ? 97 : 1;
             var reference = Reference(source, sourceInputs, FullLength, width, stride);
             perWidth[index] = Compare(source, width, Sentinel, form, validity, reference);
         }

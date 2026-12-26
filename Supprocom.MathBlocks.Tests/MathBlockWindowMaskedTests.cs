@@ -11,6 +11,28 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
 {
     private const float Fill = -777.25f;
 
+    private static readonly int[] MillionWidths = [2, 3, 5, 9];
+
+    private sealed record AllPresentContext(
+        string Source,
+        int SeriesCount,
+        MathBlockUnit FillUnit,
+        MathBlockOperation WindowForm,
+        MathBlockOperation WindowValidity,
+        MathBlockOperation MaskedFormOp,
+        MathBlockOperation MaskedValidityOp)
+    {
+        public static AllPresentContext Create(string source) =>
+            new(
+                source,
+                SeriesCount(source),
+                FillUnit(source),
+                Windowed.Get($"window.{source}"),
+                Windowed.Get($"window-valid.{source}"),
+                MaskedForm(source),
+                MaskedValidity(source));
+    }
+
     /// <summary>Gets the admitted sources in usage order.</summary>
     public static TheoryData<string> AdmittedSources => [.. Sources];
 
@@ -55,10 +77,11 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
     [MemberData(nameof(AdmittedSources))]
     public void AllPresentWithNoMissingEqualsTheUnmaskedFormBitForBit(string source)
     {
+        var context = AllPresentContext.Create(source);
         foreach (var width in new[] { 2, 3, 5 })
         {
             for (var seed = 1; seed <= 3; seed++)
-                AssertAllPresentEquality(source, 40, width, seed);
+                AssertAllPresentEquality(context, 40, width, seed);
         }
     }
 
@@ -70,21 +93,34 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         const int count = 28;
         const int width = 5;
         var inputs = CreateSourceInputs(source, count, width, 11);
+        var seriesCount = SeriesCount(source);
+        var fillUnit = FillUnit(source);
+        var maskedOp = MaskedForm(source);
+        var maskedValidOp = MaskedValidity(source);
+        var maxMissingValues = new[] { 0, 1, 2, width - 1 };
+        var widthScalar = MathBlockValue.Scalar(width);
+        var fillScalar = MathBlockValue.Scalar(Fill, fillUnit);
         var checkedRows = 0;
         foreach (var presence in MaskClasses(count, width))
         {
-            foreach (var maxMissing in new[] { 0, 1, 2, width - 1 })
+            var presenceValue = CreateOwnedBooleanVector(presence, true);
+            foreach (var maxMissing in maxMissingValues)
             {
                 var (valid, values) = Reference(source, inputs, presence, width, maxMissing, Fill);
-                var form = MaskedForm(source).Evaluate(MaskedInputs(source, inputs, presence, width, maxMissing, Fill, true));
-                var sibling = MaskedValidity(source).Evaluate(MaskedInputs(source, inputs, presence, width, maxMissing, Fill, false));
+                var missingScalar = MathBlockValue.Scalar(maxMissing);
+                var form = maskedOp.Evaluate(BuildMaskedInputs(seriesCount, inputs, presenceValue, widthScalar, missingScalar, fillScalar, true));
+                var sibling = maskedValidOp.Evaluate(BuildMaskedInputs(seriesCount, inputs, presenceValue, widthScalar, missingScalar, fillScalar, false));
                 Assert.True(form.IsValid && sibling.IsValid);
+                var formVector = form.AsVector();
+                var siblingVector = sibling.AsBooleanVector();
                 for (var row = 0; row < count; row++)
                 {
-                    Assert.Equal(valid[row], sibling.AsBooleanVector()[row]);
-                    Assert.True(
-                        BitsEqual(values[row], form.AsVector()[row]),
-                        $"{source} row {row} K={maxMissing}: {form.AsVector()[row]} != {values[row]}");
+                    if (valid[row] != siblingVector[row])
+                        Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{source} row {row} K={maxMissing}: valid {siblingVector[row]} != {valid[row]}"));
+                    var expectedValue = values[row];
+                    var actualValue = formVector[row];
+                    if (!BitsEqual(expectedValue, actualValue))
+                        Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{source} row {row} K={maxMissing}: {actualValue} != {expectedValue}"));
                     if (valid[row])
                         checkedRows++;
                 }
@@ -248,12 +284,18 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
     public void AllPresentEqualsTheUnmaskedFormOnAMillionWindows(string source)
     {
         var stopwatch = Stopwatch.StartNew();
-        long windows = 0;
-        foreach (var width in new[] { 2, 3, 5, 9 })
+        var context = AllPresentContext.Create(source);
+        var counts = new long[MillionWidths.Length];
+        const int rows = 250_000;
+        var degree = Math.Clamp(Environment.ProcessorCount, 1, MillionWidths.Length);
+        _ = Parallel.For(0, MillionWidths.Length, new ParallelOptions { MaxDegreeOfParallelism = degree }, index =>
         {
-            const int rows = 250_000;
-            windows += AssertAllPresentEquality(source, rows + width - 1, width, 1000 + width);
-        }
+            var width = MillionWidths[index];
+            counts[index] = AssertAllPresentEquality(context, rows + width - 1, width, 1000 + width);
+        });
+        long windows = 0;
+        for (var index = 0; index < counts.Length; index++)
+            windows += counts[index];
         output.WriteLine(string.Create(
             CultureInfo.InvariantCulture, $"{source}: {windows} windows bit-identical in {stopwatch.Elapsed.TotalSeconds:F1} s"));
         Assert.Equal(1_000_000, windows);
@@ -293,19 +335,64 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         return best;
     }
 
-    private static long AssertAllPresentEquality(string source, int count, int width, int seed)
+    private static MathBlockValue[] BuildMaskedInputs(
+        int seriesCount,
+        MathBlockValue[] sourceInputs,
+        MathBlockValue presence,
+        MathBlockValue widthScalar,
+        MathBlockValue maxMissingScalar,
+        MathBlockValue fillScalar,
+        bool withFill)
     {
-        var inputs = CreateSourceInputs(source, count, width, seed);
-        var present = Enumerable.Repeat(true, count).ToArray();
-        var expected = Windowed.Get($"window.{source}").Evaluate(UnmaskedInputs(source, inputs, width, Fill)).AsVector();
-        var expectedValid = Windowed.Get($"window-valid.{source}").Evaluate(
-            [.. inputs, MathBlockValue.Scalar(width)]).AsBooleanVector();
-        var form = MaskedForm(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, true)).AsVector();
-        var valid = MaskedValidity(source).Evaluate(MaskedInputs(source, inputs, present, width, 0, Fill, false)).AsBooleanVector();
+        var result = new MathBlockValue[sourceInputs.Length + (withFill ? 4 : 3)];
+        var write = 0;
+        for (var index = 0; index < seriesCount; index++)
+            result[write++] = sourceInputs[index];
+        result[write++] = presence;
+        for (var index = seriesCount; index < sourceInputs.Length; index++)
+            result[write++] = sourceInputs[index];
+        result[write++] = widthScalar;
+        result[write++] = maxMissingScalar;
+        if (withFill)
+            result[write] = fillScalar;
+        return result;
+    }
+
+    private static long AssertAllPresentEquality(AllPresentContext context, int count, int width, int seed)
+    {
+        var inputs = CreateSourceInputs(context.Source, count, width, seed);
+        var present = new bool[count];
+        Array.Fill(present, true);
+        var presentValue = CreateOwnedBooleanVector(present, true);
+        var widthScalar = MathBlockValue.Scalar(width);
+        var zeroScalar = MathBlockValue.Scalar(0f);
+        var fillScalar = MathBlockValue.Scalar(Fill, context.FillUnit);
+
+        var unmaskedFormInputs = new MathBlockValue[inputs.Length + 2];
+        Array.Copy(inputs, unmaskedFormInputs, inputs.Length);
+        unmaskedFormInputs[inputs.Length] = widthScalar;
+        unmaskedFormInputs[inputs.Length + 1] = fillScalar;
+
+        var unmaskedValidInputs = new MathBlockValue[inputs.Length + 1];
+        Array.Copy(inputs, unmaskedValidInputs, inputs.Length);
+        unmaskedValidInputs[inputs.Length] = widthScalar;
+
+        var expected = context.WindowForm.Evaluate(unmaskedFormInputs).AsVector();
+        var expectedValid = context.WindowValidity.Evaluate(unmaskedValidInputs).AsBooleanVector();
+        var form = context.MaskedFormOp.Evaluate(
+            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, zeroScalar, fillScalar, true)).AsVector();
+        var valid = context.MaskedValidityOp.Evaluate(
+            BuildMaskedInputs(context.SeriesCount, inputs, presentValue, widthScalar, zeroScalar, fillScalar, false)).AsBooleanVector();
         for (var row = 0; row < count; row++)
         {
-            Assert.True(BitsEqual(expected[row], form[row]), $"{source} W={width} row {row}: {form[row]} != {expected[row]}");
-            Assert.Equal(expectedValid[row], valid[row]);
+            var expectedValue = expected[row];
+            var actualValue = form[row];
+            if (!BitsEqual(expectedValue, actualValue))
+                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{context.Source} W={width} row {row}: {actualValue} != {expectedValue}"));
+            var expectedFlag = expectedValid[row];
+            var actualFlag = valid[row];
+            if (expectedFlag != actualFlag)
+                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"{context.Source} W={width} row {row}: valid {actualFlag} != {expectedFlag}"));
         }
         return count - width + 1;
     }
@@ -314,13 +401,16 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
     // start (so across both window edges), and random masks.
     private static IEnumerable<bool[]> MaskClasses(int count, int width)
     {
-        yield return Enumerable.Repeat(true, count).ToArray();
-        yield return Enumerable.Repeat(false, count).ToArray();
+        var allPresent = new bool[count];
+        Array.Fill(allPresent, true);
+        yield return allPresent;
+        yield return new bool[count];
         for (var length = 1; length < width; length++)
         {
             for (var start = 0; start + length <= count; start += length == 1 ? 1 : 3)
             {
-                var presence = Enumerable.Repeat(true, count).ToArray();
+                var presence = new bool[count];
+                Array.Fill(presence, true);
                 for (var slot = start; slot < start + length; slot++)
                     presence[slot] = false;
                 yield return presence;
@@ -329,7 +419,10 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         foreach (var (seed, absent) in new[] { (1, 10), (2, 4), (3, 2) })
         {
             var random = new Random(seed);
-            yield return Enumerable.Range(0, count).Select(_ => random.Next(absent) != 0).ToArray();
+            var presence = new bool[count];
+            for (var slot = 0; slot < count; slot++)
+                presence[slot] = random.Next(absent) != 0;
+            yield return presence;
         }
     }
 }

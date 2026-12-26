@@ -82,21 +82,45 @@ public sealed partial class MathBlockPtxAllowListTests
         var findings = new List<string>();
         var seen = new HashSet<(string, string)>();
         var current = "(outside any function)";
-        foreach (var raw in ptx.Split('\n'))
+        var remaining = ptx.AsSpan();
+        while (true)
         {
+            var newline = remaining.IndexOf('\n');
+            var raw = newline >= 0 ? remaining[..newline] : remaining;
             var line = raw.TrimEnd('\r');
             var comment = line.IndexOf("//", StringComparison.Ordinal);
             var code = comment >= 0 ? line[..comment] : line;
-            var header = EntryOrFunction().Match(code);
-            if (header.Success)
-                current = header.Groups["name"].Value;
-            foreach (var (name, pattern) in Forbidden)
+            if (code.Contains(".entry", StringComparison.Ordinal) || code.Contains(".func", StringComparison.Ordinal))
             {
-                if (pattern.IsMatch(code) && seen.Add((name, current)))
-                    findings.Add($"{name} in {current}: {code.Trim()}");
+                var header = EntryOrFunction().Match(code.ToString());
+                if (header.Success)
+                    current = header.Groups["name"].Value;
             }
+
+            if (MayMatchForbidden(code))
+            {
+                var codeText = code.ToString();
+                foreach (var (name, pattern) in Forbidden)
+                {
+                    if (pattern.IsMatch(codeText) && seen.Add((name, current)))
+                        findings.Add($"{name} in {current}: {codeText.Trim()}");
+                }
+            }
+
+            if (newline < 0)
+                break;
+            remaining = remaining[(newline + 1)..];
         }
 
         return findings;
     }
+
+    private static bool MayMatchForbidden(ReadOnlySpan<char> code) =>
+        code.Contains(".approx", StringComparison.Ordinal) ||
+        code.Contains(".ftz", StringComparison.Ordinal) ||
+        code.Contains("atom", StringComparison.Ordinal) ||
+        code.Contains("red", StringComparison.Ordinal) ||
+        code.Contains("mma.", StringComparison.Ordinal) ||
+        code.Contains("__nv_", StringComparison.Ordinal) ||
+        code.Contains("__internal_", StringComparison.Ordinal);
 }

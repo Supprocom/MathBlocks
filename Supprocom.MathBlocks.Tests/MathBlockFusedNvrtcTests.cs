@@ -13,7 +13,11 @@ public sealed class MathBlockFusedNvrtcTests
 {
     private const string Architecture = "compute_86";
 
-    private const int DefaultShardCount = 4;
+    private const string UnitSeparator = "#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1";
+
+    private static readonly Lazy<(string Ptx, string? Error)[]> DefaultResults = new(
+        CompileDefaults,
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
         .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
@@ -136,6 +140,76 @@ public sealed class MathBlockFusedNvrtcTests
         }
     }
 
+    internal static string PruneToElementwiseFusedUnits(string baseSource) =>
+        PruneToUnits(baseSource, includeVectorComplexProbability: true, includeElementwise: true);
+
+    internal static string PruneToProbabilityUnits(string baseSource) =>
+        PruneToUnits(baseSource, includeVectorComplexProbability: true, includeElementwise: false);
+
+    internal static string PruneToScalarUnit(string baseSource) =>
+        PruneToUnits(baseSource, includeVectorComplexProbability: false, includeElementwise: false);
+
+    private static string PruneToUnits(string baseSource, bool includeVectorComplexProbability, bool includeElementwise)
+    {
+        var parts = baseSource.Split(UnitSeparator, StringSplitOptions.None);
+        if (parts.Length != 15)
+            return baseSource;
+        if (!parts[1].Contains("mathblocks_scalar_dispatch", StringComparison.Ordinal) ||
+            (includeVectorComplexProbability &&
+             (!parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
+              !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
+              !parts[5].Contains("mathblocks_probability_dispatch", StringComparison.Ordinal))) ||
+            (includeElementwise &&
+             !parts[13].Contains("mathblocks_elementwise_dispatch", StringComparison.Ordinal)))
+        {
+            return baseSource;
+        }
+
+        var capacity = parts[0].Length + parts[1].Length + UnitSeparator.Length;
+        if (includeVectorComplexProbability)
+            capacity += parts[2].Length + parts[3].Length + parts[5].Length + (3 * UnitSeparator.Length);
+        if (includeElementwise)
+            capacity += parts[13].Length + UnitSeparator.Length;
+        var builder = new StringBuilder(capacity);
+        builder.Append(parts[0])
+            .Append(UnitSeparator).Append(parts[1]);
+        if (includeVectorComplexProbability)
+        {
+            builder.Append(UnitSeparator).Append(parts[2])
+                .Append(UnitSeparator).Append(parts[3])
+                .Append(UnitSeparator).Append(parts[5]);
+        }
+
+        if (includeElementwise)
+            builder.Append(UnitSeparator).Append(parts[13]);
+        return builder.ToString();
+    }
+
+    private static (string Ptx, string? Error)[] CompileDefaults()
+    {
+        var source = FusedSource(Expressions());
+        var baseSource = PruneToElementwiseFusedUnits(MathBlockCudaDeviceModule.Source);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + source);
+        var results = new (string Ptx, string? Error)[2];
+        Parallel.For(
+            0,
+            2,
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 2) },
+            index =>
+            {
+                var fusedMultiplyAdd = index == 1;
+                try
+                {
+                    results[index] = (CompileRaw(composed, fusedMultiplyAdd, $"defaults fmad={fusedMultiplyAdd}"), null);
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or Xunit.Sdk.XunitException)
+                {
+                    results[index] = (string.Empty, exception.Message);
+                }
+            });
+        return results;
+    }
+
     /// <summary>Verifies the fused source of every program the fused device tests build compiles with NVRTC under the defaults, with and without contraction.</summary>
     [Theory]
     [Trait("Category", "NvrtcInteropContract")]
@@ -143,48 +217,9 @@ public sealed class MathBlockFusedNvrtcTests
     [InlineData(true)]
     public void EveryFusedExpressionSourceCompilesWithNVRTCUnderTheDefaults(bool fusedMultiplyAdd)
     {
-        var distinct = Expressions()
-            .DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal)
-            .OrderByDescending(expression => expression.CudaSource.Length)
-            .ThenBy(expression => expression.Fingerprint, StringComparer.Ordinal)
-            .ToArray();
-        var shardCount = Math.Min(DefaultShardCount, distinct.Length);
-        var builders = new StringBuilder[shardCount];
-        var lengths = new int[shardCount];
-        for (var shard = 0; shard < shardCount; shard++)
-            builders[shard] = new StringBuilder(32_768);
-        foreach (var expression in distinct)
-        {
-            var target = 0;
-            for (var shard = 1; shard < shardCount; shard++)
-            {
-                if (lengths[shard] < lengths[target])
-                    target = shard;
-            }
-
-            builders[target].Append(expression.CudaSource).Append('\n');
-            lengths[target] += expression.CudaSource.Length;
-        }
-
-        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
-        Parallel.For(
-            0,
-            shardCount,
-            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) },
-            shard =>
-            {
-                try
-                {
-                    var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(
-                        MathBlockCudaDeviceModule.ComposeSource(builders[shard].ToString(), MathBlockDomainOptions.Default));
-                    _ = CompileRaw(composed, fusedMultiplyAdd, $"defaults shard {shard}/{shardCount} fmad={fusedMultiplyAdd}");
-                }
-                catch (Exception exception) when (exception is InvalidOperationException or Xunit.Sdk.XunitException)
-                {
-                    failures.Add(exception.Message);
-                }
-            });
-        Assert.True(failures.IsEmpty, $"{failures.Count} shard(s) failed:\n" + string.Join('\n', failures));
+        var result = DefaultResults.Value[fusedMultiplyAdd ? 1 : 0];
+        Assert.True(result.Error is null, result.Error);
+        Assert.Contains(".entry", result.Ptx, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -197,17 +232,18 @@ public sealed class MathBlockFusedNvrtcTests
     {
         var expressions = Expressions();
         var source = FusedSource(expressions.Where((_, index) => index < 2 || index % 11 == 0));
+        var sharedTail = ExtractSharedTail(MathBlockCudaDeviceModule.Source);
         var distinct = new Dictionary<string, (string Names, MathBlockDomainOptions Options)>(StringComparer.Ordinal);
         foreach (var (name, options) in OptionSets())
         {
-            var key = MathBlockCudaDeviceModule.ComposeSource("// option set key", options);
-            distinct[key] = distinct.TryGetValue(key, out var existing) ? (existing.Names + ", " + name, options) : (name, options);
+            var prelude = ExtractPrelude(options, sharedTail);
+            distinct[prelude] = distinct.TryGetValue(prelude, out var existing) ? (existing.Names + ", " + name, options) : (name, options);
         }
 
         Assert.True(distinct.Count > 1, "The option sets give one device source.");
 
-        var groups = distinct.Values
-            .GroupBy(item => (item.Options.Precision, Route: item.Options.Precision == MathBlockPrecision.Double ? (int)item.Options.DoubleRoute : 0))
+        var groups = distinct
+            .GroupBy(item => (item.Value.Options.Precision, Route: item.Value.Options.Precision == MathBlockPrecision.Double ? (int)item.Value.Options.DoubleRoute : 0))
             .ToArray();
         var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
         Parallel.ForEach(
@@ -218,8 +254,8 @@ public sealed class MathBlockFusedNvrtcTests
                 var members = group.ToArray();
                 try
                 {
-                    var firstComposed = MathBlockCudaDeviceModule.ComposeSource(source, members[0].Options);
-                    var firstPrelude = ExtractPrelude(members[0].Options);
+                    var firstPrelude = members[0].Key;
+                    var firstComposed = MathBlockCudaDeviceModule.ComposeSource(source, members[0].Value.Options);
                     Assert.StartsWith(firstPrelude, firstComposed, StringComparison.Ordinal);
                     var sharedBody = firstComposed[firstPrelude.Length..];
 
@@ -227,12 +263,12 @@ public sealed class MathBlockFusedNvrtcTests
                     combined.Append(firstPrelude);
                     for (var index = 1; index < members.Length; index++)
                     {
-                        var prelude = ExtractPrelude(members[index].Options);
-                        Assert.Equal(prelude + sharedBody, MathBlockCudaDeviceModule.ComposeSource(source, members[index].Options));
+                        var prelude = members[index].Key;
+                        Assert.Equal(prelude + sharedBody, MathBlockCudaDeviceModule.ComposeSource(source, members[index].Value.Options));
                         AppendNamespacedPrelude(combined, prelude, index);
                     }
                     combined.Append(sharedBody);
-                    var ptx = CompileRaw(MathBlockCudaTestPtx.DemoteRunnerEntryPoints(combined.ToString()), fusedMultiplyAdd: false, string.Join("; ", members.Select(item => item.Names)));
+                    var ptx = CompileRaw(MathBlockCudaTestPtx.DemoteRunnerEntryPoints(combined.ToString()), fusedMultiplyAdd: false, string.Join("; ", members.Select(item => item.Value.Names)));
                     for (var index = 1; index < members.Length; index++)
                         Assert.Contains($"mathblocks_verify_option_set_{index}", ptx, StringComparison.Ordinal);
                 }
@@ -245,20 +281,22 @@ public sealed class MathBlockFusedNvrtcTests
         Assert.True(failures.IsEmpty, $"{failures.Count} option-set group(s) failed:\n" + string.Join('\n', failures));
     }
 
-    private static string ExtractPrelude(MathBlockDomainOptions options)
+    private static string ExtractSharedTail(string defaultSource)
     {
-        const string marker = "// option-set-prelude-end";
-        var withMarker = MathBlockCudaDeviceModule.ComposeSource(marker, options);
-        var bodyWithMarker = MathBlockCudaDeviceModule.ComposeSource(marker, MathBlockDomainOptions.Default);
-        var defaultPreludeEnd = bodyWithMarker.IndexOf("\n#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_", StringComparison.Ordinal);
+        var defaultPreludeEnd = defaultSource.IndexOf("\n#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_", StringComparison.Ordinal);
         if (defaultPreludeEnd < 0)
-            defaultPreludeEnd = bodyWithMarker.IndexOf("\n// Generated CUDA device module", StringComparison.Ordinal);
+            defaultPreludeEnd = defaultSource.IndexOf("\n// Generated CUDA device module", StringComparison.Ordinal);
         if (defaultPreludeEnd < 0)
-            defaultPreludeEnd = bodyWithMarker.IndexOf("\n#ifndef MATHBLOCKS_DOMAIN_PRELUDE", StringComparison.Ordinal);
+            defaultPreludeEnd = defaultSource.IndexOf("\n#ifndef MATHBLOCKS_DOMAIN_PRELUDE", StringComparison.Ordinal);
         Assert.True(defaultPreludeEnd > 0, "Could not locate the end of the domain prelude.");
-        var sharedTail = bodyWithMarker[defaultPreludeEnd..];
-        Assert.EndsWith(sharedTail, withMarker, StringComparison.Ordinal);
-        return withMarker[..^sharedTail.Length];
+        return defaultSource[defaultPreludeEnd..];
+    }
+
+    private static string ExtractPrelude(MathBlockDomainOptions options, string sharedTail)
+    {
+        var source = MathBlockCudaDeviceModule.GetSource(options);
+        Assert.EndsWith(sharedTail, source, StringComparison.Ordinal);
+        return source[..^sharedTail.Length];
     }
 
     private static void AppendNamespacedPrelude(StringBuilder combined, string prelude, int index)

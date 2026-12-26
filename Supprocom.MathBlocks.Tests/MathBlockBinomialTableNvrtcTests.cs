@@ -32,13 +32,10 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
         matchTimeoutMilliseconds: 10_000)]
     private static partial Regex TableDeclaration();
 
-    private static readonly Lazy<string> DefaultConsumerPtx = new(
-        () => CompileConsumer(MathBlockDomainOptions.Default),
-        LazyThreadSafetyMode.ExecutionAndPublication);
-
     private static string CompileConsumer(MathBlockDomainOptions options)
     {
-        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(Consumer, options));
+        var baseSource = MathBlockFusedNvrtcTests.PruneToProbabilityUnits(MathBlockCudaDeviceModule.GetSource(options));
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + Consumer);
         try
         {
             var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-binomial-consumer.cu", Architecture, false])!;
@@ -55,20 +52,45 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
     [Trait("Category", "NvrtcInteropContract")]
     public void AConsumerKernelThatUsesTheTableCompilesWithNVRTC()
     {
-        var defaults = DefaultConsumerPtx.Value;
-        var configured = CompileConsumer(new MathBlockDomainOptions { MaximumStateCount = 8192, IncompleteBetaMaximumIterations = 1024 });
+        Assert.DoesNotContain("consumer_binomial", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
+        MathBlockDomainOptions[] optionSets =
+        [
+            MathBlockDomainOptions.Default,
+            new MathBlockDomainOptions { MaximumStateCount = 8192, IncompleteBetaMaximumIterations = 1024 }
+        ];
+        var results = new (string Ptx, string? Error)[optionSets.Length];
+        Parallel.For(
+            0,
+            optionSets.Length,
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 2) },
+            index =>
+            {
+                try
+                {
+                    results[index] = (CompileConsumer(optionSets[index]), null);
+                }
+                catch (InvalidOperationException exception)
+                {
+                    results[index] = (string.Empty, exception.Message);
+                }
+            });
+
+        Assert.True(results[0].Error is null, results[0].Error);
+        Assert.True(results[1].Error is null, results[1].Error);
+        var defaults = results[0].Ptx;
+        var configured = results[1].Ptx;
 
         Assert.Contains(".entry consumer_binomial", defaults, StringComparison.Ordinal);
         Assert.Contains(".entry consumer_binomial", configured, StringComparison.Ordinal);
         Assert.Contains(MathBlockCudaDeviceModule.BinomialTableSymbol, defaults, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies the table symbol in the PTX has the size of 262,656 doubles, declared as 2,101,248 bytes or as 262,656 elements, once.</summary>
+    /// <summary>Verifies the table symbol in the unmodified full-module PTX has the size of 262,656 floats, declared as 1,050,624 bytes or as 262,656 elements, once.</summary>
     [Fact]
     [Trait("Category", "NvrtcInteropContract")]
     public void TheTableSymbolHasTheSizeOfTheTable()
     {
-        var ptx = DefaultConsumerPtx.Value;
+        var ptx = MathBlockCudaTestPtx.DefaultUnmodifiedCompute86Ptx.Value;
         var declarations = TableDeclaration().Matches(ptx);
 
         Assert.Single(declarations);

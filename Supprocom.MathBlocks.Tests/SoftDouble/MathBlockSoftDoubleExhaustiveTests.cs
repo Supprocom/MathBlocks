@@ -22,6 +22,9 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     private static readonly Lazy<(SoftDoubleProof.Outcome Fma, SoftDoubleProof.Outcome FmaWords)> CachedFma =
         new(() => SoftDoubleProof.RunFusedFma(Cases, 1, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
 
+    private static readonly Lazy<(SoftDoubleBitProof.Outcome Classification, SoftDoubleBitProof.Outcome Comparisons, SoftDoubleBitProof.Outcome ExponentExtraction)> CachedBitOps =
+        new(() => SoftDoubleProof.RunFusedClassCmpExpFast(Cases, 15, Threads), LazyThreadSafetyMode.ExecutionAndPublication);
+
     private void Record(string line)
     {
         output.WriteLine(line);
@@ -42,6 +45,10 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
             SoftDoubleProof.Op.Sub => CachedAddSub.Value.Sub,
             SoftDoubleProof.Op.Fma => CachedFma.Value.Fma,
             SoftDoubleProof.Op.FmaWords => CachedFma.Value.FmaWords,
+            SoftDoubleProof.Op.Mul => SoftDoubleProof.RunMul(Cases, 1, Threads),
+            SoftDoubleProof.Op.Div => SoftDoubleProof.RunDiv(Cases, 1, Threads),
+            SoftDoubleProof.Op.Sqrt => SoftDoubleProof.RunSqrt(Cases, 1, Threads),
+            SoftDoubleProof.Op.CopySign => SoftDoubleProof.RunCopySign(Cases, 1, Threads),
             _ => SoftDoubleProof.RunArithmetic(op, Cases, 1, Threads),
         };
         Record(string.Create(CultureInfo.InvariantCulture, $"{outcome} minutes={clock.Elapsed.TotalMinutes:F2}"));
@@ -129,45 +136,45 @@ public sealed class MathBlockSoftDoubleExhaustiveTests(ITestOutputHelper output)
     /// <summary>Verifies float to double and back over all 2^32 floats.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void FloatToDoubleAndBackOverAllFloats() => Bits(() => SoftDoubleBitProof.SingleRoundTripExhaustive(Threads));
+    public void FloatToDoubleAndBackOverAllFloats() => Bits(() => SoftDoubleProof.RunSingleRoundTripExhaustiveFast(Threads));
 
     /// <summary>Verifies int32 to double over all 2^32 ints.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void Int32ToDoubleOverAllInts() => Bits(() => SoftDoubleBitProof.FromInt32Exhaustive(Threads));
+    public void Int32ToDoubleOverAllInts() => Bits(() => SoftDoubleProof.RunFromInt32ExhaustiveFast(Threads));
 
     /// <summary>Verifies double to float against the hardware cast over 10^8 doubles, many at the float rounding boundaries.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void DoubleToFloatOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.ToSingleAgainstHardware(Cases, 11, Threads));
+    public void DoubleToFloatOverOneHundredMillionCases() => Bits(() => SoftDoubleProof.RunToSingleFast(Cases, 11, Threads));
 
     /// <summary>Verifies int64 to double over 10^8 values.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void Int64ToDoubleOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.FromInt64AgainstHardware(Cases, 12, Threads));
+    public void Int64ToDoubleOverOneHundredMillionCases() => Bits(() => SoftDoubleProof.RunFromInt64Fast(Cases, 12, Threads));
 
     /// <summary>Verifies double to int32 and int64 over 10^8 values.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void DoubleToIntegersOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.ToIntegersAgainstHardware(Cases, 13, Threads));
+    public void DoubleToIntegersOverOneHundredMillionCases() => Bits(() => SoftDoubleProof.RunToIntegersFast(Cases, 13, Threads));
 
     /// <summary>Verifies the comparisons and the total order key over 10^8 pairs.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void ComparisonsOverOneHundredMillionPairs() => Bits(() => SoftDoubleBitProof.ComparisonsAgainstHardware(Cases, 14, Threads));
+    public void ComparisonsOverOneHundredMillionPairs() => Bits(() => CachedBitOps.Value.Comparisons);
 
     /// <summary>Verifies classification, neg, abs and copysign over 10^8 values.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void ClassificationOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.ClassificationAgainstHardware(Cases, 15, Threads));
+    public void ClassificationOverOneHundredMillionCases() => Bits(() => CachedBitOps.Value.Classification);
 
     /// <summary>Verifies ScaleB over 10^8 value and exponent pairs.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void ScaleBOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.ScaleBAgainstHardware(Cases, 16, Threads));
+    public void ScaleBOverOneHundredMillionCases() => Bits(() => SoftDoubleProof.RunScaleBFast(Cases, 16, Threads));
 
     /// <summary>Verifies ILogB and FrExp over 10^8 values.</summary>
     [Fact]
     [Trait("Category", "Exhaustive")]
-    public void ExponentExtractionOverOneHundredMillionCases() => Bits(() => SoftDoubleBitProof.ExponentExtractionAgainstHardware(Cases, 17, Threads));
+    public void ExponentExtractionOverOneHundredMillionCases() => Bits(() => CachedBitOps.Value.ExponentExtraction);
 }

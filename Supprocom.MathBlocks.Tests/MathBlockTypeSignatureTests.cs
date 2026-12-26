@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -89,7 +90,7 @@ public sealed class MathBlockTypeSignatureTests
     public void SignatureResolverEqualsTheLegacyDelegateOnTheGrid()
     {
         var signedOperations = MathBlockCatalog.Standard.Operations.Where(operation => operation.TypeSignature is not null).ToArray();
-        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var failures = new ConcurrentBag<string>();
         var cases = 0L;
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
         _ = Parallel.ForEach(signedOperations, options, operation =>
@@ -252,27 +253,52 @@ public sealed class MathBlockTypeSignatureTests
         foreach (var types in MathBlockTypeSignatureGrid.Cases(operation))
         {
             cases++;
-            var expected = Run(() => legacy(types));
-            var actual = Run(() => MathBlockTypeSignatures.Resolve(signature, types));
-            var described = string.Join(" ; ", types.Select(type => type.ToString()));
-            if ((expected.Type is null) != (actual.Type is null))
-                return $"legacy {(expected.Type is null ? expected.Failure : "accepts")}, signature {(actual.Type is null ? actual.Failure : "accepts")} for {described}";
-            if (expected.Type is { } expectedType && actual.Type is { } actualType && expectedType != actualType)
-                return $"legacy {expectedType}, signature {actualType} for {described}";
+            var expectedOk = TryLegacy(legacy, types, out var expectedType, out var expectedFailure);
+            var actualOk = MathBlockTypeSignatures.TryResolve(signature, types, out var actualType);
+            if (expectedOk != actualOk)
+            {
+                var described = DescribeTypes(types);
+                return expectedOk
+                    ? $"legacy accepts, signature {DescribeResolveFailure(signature, types)} for {described}"
+                    : $"legacy {expectedFailure}, signature accepts for {described}";
+            }
+
+            if (expectedOk && expectedType != actualType)
+                return $"legacy {expectedType}, signature {actualType} for {DescribeTypes(types)}";
         }
 
         return null;
     }
 
-    private static (MathBlockType? Type, string Failure) Run(Func<MathBlockType> resolve)
+    private static string DescribeTypes(MathBlockType[] types) =>
+        string.Join(" ; ", types.Select(type => type.ToString()));
+
+    private static bool TryLegacy(MathBlockTypeResolver legacy, MathBlockType[] types, out MathBlockType result, out string failure)
     {
         try
         {
-            return (resolve(), string.Empty);
+            result = legacy(types);
+            failure = string.Empty;
+            return true;
         }
         catch (Exception exception) when (exception is InvalidOperationException or OverflowException or ArgumentException or ArithmeticException)
         {
-            return (null, exception.GetType().Name);
+            result = default;
+            failure = exception.GetType().Name;
+            return false;
+        }
+    }
+
+    private static string DescribeResolveFailure(MathBlockTypeSignature signature, MathBlockType[] types)
+    {
+        try
+        {
+            _ = MathBlockTypeSignatures.Resolve(signature, types);
+            return "accepts";
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or OverflowException or ArgumentException or ArithmeticException)
+        {
+            return exception.GetType().Name;
         }
     }
 
@@ -281,22 +307,23 @@ public sealed class MathBlockTypeSignatureTests
     [Trait("Category", "TypeSignature")]
     public void ResolveOutputTypeKeepsTheLegacyExceptionTypeAndMessage()
     {
-        var failures = new List<string>();
+        var signedOperations = MathBlockCatalog.Standard.Operations.Where(operation => operation.TypeSignature is not null).ToArray();
+        var failures = new ConcurrentBag<string>();
         var rejected = 0;
-        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.ForEach(signedOperations, options, operation =>
         {
-            if (operation.TypeSignature is null)
-                continue;
             var legacy = Legacy(operation);
             var taken = 0;
+            var localRejected = 0;
             foreach (var types in MathBlockTypeSignatureGrid.Cases(operation))
             {
                 if (taken++ > 600)
                     break;
-                var expected = Capture(() => legacy(types));
-                var actual = Capture(() => operation.ResolveOutputType(types));
+                var expected = CaptureLegacy(legacy, types);
+                var actual = CaptureResolveOutputType(operation, types);
                 if (expected.Exception is not null)
-                    rejected++;
+                    localRejected++;
                 if (expected.Type != actual.Type || expected.Exception?.GetType() != actual.Exception?.GetType() ||
                     !string.Equals(expected.Exception?.Message, actual.Exception?.Message, StringComparison.Ordinal))
                 {
@@ -304,17 +331,31 @@ public sealed class MathBlockTypeSignatureTests
                     break;
                 }
             }
-        }
 
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(30)));
+            _ = Interlocked.Add(ref rejected, localRejected);
+        });
+
+        Assert.True(failures.IsEmpty, string.Join(Environment.NewLine, failures.Take(30)));
         Assert.True(rejected > 1_000, $"Only {rejected} rejected cases ran.");
     }
 
-    private static (MathBlockType? Type, Exception? Exception) Capture(Func<MathBlockType> resolve)
+    private static (MathBlockType? Type, Exception? Exception) CaptureLegacy(MathBlockTypeResolver legacy, MathBlockType[] types)
     {
         try
         {
-            return (resolve(), null);
+            return (legacy(types), null);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or OverflowException or ArgumentException or ArithmeticException)
+        {
+            return (null, exception);
+        }
+    }
+
+    private static (MathBlockType? Type, Exception? Exception) CaptureResolveOutputType(MathBlockOperation operation, MathBlockType[] types)
+    {
+        try
+        {
+            return (operation.ResolveOutputType(types), null);
         }
         catch (Exception exception) when (exception is InvalidOperationException or OverflowException or ArgumentException or ArithmeticException)
         {
