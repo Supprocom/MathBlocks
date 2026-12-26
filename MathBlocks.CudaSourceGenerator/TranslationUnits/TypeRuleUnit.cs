@@ -78,6 +78,9 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int InputElement = 1;
     private const int InputSeries = 2;
 
+    // Indicates no presence slot is skipped when indexing inputs.
+    private const int NoSkippedInput = -1;
+
     // shapeMode of a composed rule.
     private const int ShapeCopy = 1;
     private const int ShapeMerge = 2;
@@ -250,15 +253,24 @@ internal static unsafe class MathBlockTypeRuleModule
         return 1;
     }
 
+    // Maps a logical operand index to its position in inputs, skipping the presence slot of a masked window form.
+    private static int InputIndex(int index, int skipIndex)
+    {
+        if (skipIndex >= 0 && index >= skipIndex)
+            return index + 1;
+        return index;
+    }
+
     // The input i as the operation under resolution sees it: unchanged (mode 0), a vector as the scalar of its unit
     // (mode 1, the elementwise lift), or a series input as the unit-carrying type without a length (mode 2).
     private static MathBlockDeviceType Input(
         MathBlockDeviceType* inputs,
         int index,
         int mode,
-        int seriesMask)
+        int seriesMask,
+        int skipIndex)
     {
-        MathBlockDeviceType value = inputs[index];
+        MathBlockDeviceType value = inputs[InputIndex(index, skipIndex)];
         if (mode == InputElement && value.kind == KindVector)
         {
             value.kind = KindScalar;
@@ -280,14 +292,15 @@ internal static unsafe class MathBlockTypeRuleModule
         MathBlockDeviceType* inputs,
         int count,
         int mode,
-        int seriesMask)
+        int seriesMask,
+        int skipIndex)
     {
         int operandStart = start + 2 + row[start + 1];
         if (row[operandStart] != count)
             return StatusArity;
         for (int index = 0; index < count; index++)
         {
-            MathBlockDeviceType input = Input(inputs, index, mode, seriesMask);
+            MathBlockDeviceType input = Input(inputs, index, mode, seriesMask, skipIndex);
             int kind = input.kind;
             int mask = row[operandStart + 1 + index * 3];
             int constraint = row[operandStart + 2 + index * 3];
@@ -300,7 +313,7 @@ internal static unsafe class MathBlockTypeRuleModule
             }
             else if (constraint >= 0)
             {
-                MathBlockDeviceType other = Input(inputs, constraint, mode, seriesMask);
+                MathBlockDeviceType other = Input(inputs, constraint, mode, seriesMask, skipIndex);
                 if (!UnitsEqual(&input, &other))
                     return StatusUnit;
             }
@@ -318,6 +331,7 @@ internal static unsafe class MathBlockTypeRuleModule
         int mode,
         int seriesMask,
         int count,
+        int skipIndex,
         MathBlockDeviceType* output)
     {
         if (outputMask == 0)
@@ -330,7 +344,7 @@ internal static unsafe class MathBlockTypeRuleModule
         {
             if (((checkMask >> index) & 1) == 0)
                 continue;
-            MathBlockDeviceType input = Input(inputs, index, mode, seriesMask);
+            MathBlockDeviceType input = Input(inputs, index, mode, seriesMask, skipIndex);
             if (input.rows != 0)
             {
                 if (rows != 0 && rows != input.rows)
@@ -364,18 +378,19 @@ internal static unsafe class MathBlockTypeRuleModule
         int count,
         MathBlockDeviceType* output,
         int mode,
-        int seriesMask)
+        int seriesMask,
+        int skipIndex)
     {
         int p = start + 2;
         int outputKind = row[p + 0];
         if (outputKind <= 0)
-            outputKind = Input(inputs, -outputKind, mode, seriesMask).kind;
+            outputKind = Input(inputs, -outputKind, mode, seriesMask, skipIndex).kind;
         Clear(output, outputKind);
 
         int shapeMode = row[p + 1];
         if (shapeMode == ShapeMerge || shapeMode == ShapeMergeRows || shapeMode == ShapeMergeCheck)
         {
-            int merged = MergeShape(inputs, row[p + 2], row[p + 3], mode, seriesMask, count, output);
+            int merged = MergeShape(inputs, row[p + 2], row[p + 3], mode, seriesMask, count, skipIndex, output);
             if (merged != StatusOk)
                 return merged;
             if (shapeMode == ShapeMergeRows)
@@ -387,7 +402,7 @@ internal static unsafe class MathBlockTypeRuleModule
         }
         else if (shapeMode >= ShapeCopy)
         {
-            MathBlockDeviceType shapeA = Input(inputs, row[p + 2], mode, seriesMask);
+            MathBlockDeviceType shapeA = Input(inputs, row[p + 2], mode, seriesMask, skipIndex);
             if (shapeMode == ShapeCopy)
             {
                 output->rows = shapeA.rows;
@@ -399,7 +414,7 @@ internal static unsafe class MathBlockTypeRuleModule
             }
             else if (shapeMode == ShapeRowsSum)
             {
-                MathBlockDeviceType shapeB = Input(inputs, row[p + 3], mode, seriesMask);
+                MathBlockDeviceType shapeB = Input(inputs, row[p + 3], mode, seriesMask, skipIndex);
                 if (shapeA.rows > 0 && shapeB.rows > 0)
                 {
                     long total = (long)shapeA.rows + shapeB.rows;
@@ -434,11 +449,11 @@ internal static unsafe class MathBlockTypeRuleModule
         int unitMode = row[p + 4];
         if (unitMode == UnitNone)
             return StatusOk;
-        MathBlockDeviceType unitA = Input(inputs, row[p + 5], mode, seriesMask);
+        MathBlockDeviceType unitA = Input(inputs, row[p + 5], mode, seriesMask, skipIndex);
         MathBlockDeviceType unitB;
         Clear(&unitB, 0);
         if (unitMode >= UnitProduct)
-            unitB = Input(inputs, row[p + 6], mode, seriesMask);
+            unitB = Input(inputs, row[p + 6], mode, seriesMask, skipIndex);
         int combined = 1;
         if (unitMode == UnitCopyOf)
             CopyUnit(&unitA, output);
@@ -461,13 +476,14 @@ internal static unsafe class MathBlockTypeRuleModule
         int count,
         MathBlockDeviceType* output,
         int mode,
-        int seriesMask)
+        int seriesMask,
+        int skipIndex)
     {
-        int checkedOperands = CheckOperands(row, start, inputs, count, mode, seriesMask);
+        int checkedOperands = CheckOperands(row, start, inputs, count, mode, seriesMask, skipIndex);
         if (checkedOperands != StatusOk)
             return checkedOperands;
         if (row[start] == RuleComposed)
-            return Composed(row, start, inputs, count, output, mode, seriesMask);
+            return Composed(row, start, inputs, count, output, mode, seriesMask, skipIndex);
         return StatusRule;
     }
 
@@ -533,7 +549,7 @@ internal static unsafe class MathBlockTypeRuleModule
             rows = 0;
         MathBlockDeviceType result;
         Clear(&result, 0);
-        int status = Core(row, source, inputs, sourceArity, &result, InputElement, 0);
+        int status = Core(row, source, inputs, sourceArity, &result, InputElement, 0, NoSkippedInput);
         if (status != StatusOk)
             return status;
         if (result.kind != KindScalar)
@@ -548,6 +564,18 @@ internal static unsafe class MathBlockTypeRuleModule
         int count,
         MathBlockDeviceType* output)
     {
+        return WindowFormCore(row, inputs, count, output, NoSkippedInput);
+    }
+
+    // Resolves a window form without mutating inputs; when skipIndex is non-negative, inputs carries a presence slot at
+    // skipIndex and a maximum-missing slot at sourceArity + 2, with width at sourceArity + 1 and fill at sourceArity + 3.
+    private static int WindowFormCore(
+        int* row,
+        MathBlockDeviceType* inputs,
+        int count,
+        MathBlockDeviceType* output,
+        int skipIndex)
+    {
         int validity = row[2];
         int lastRow = row[3];
         int seriesMask = row[4];
@@ -561,10 +589,11 @@ internal static unsafe class MathBlockTypeRuleModule
         {
             if (((seriesMask >> index) & 1) == 0)
                 continue;
-            int kind = inputs[index].kind;
+            int physicalIndex = InputIndex(index, skipIndex);
+            int kind = inputs[physicalIndex].kind;
             if (kind != KindVector && kind != KindBooleanVector)
                 return StatusKind;
-            int length = inputs[index].rows;
+            int length = inputs[physicalIndex].rows;
             if (length > 0)
             {
                 if (rows == 0)
@@ -577,7 +606,7 @@ internal static unsafe class MathBlockTypeRuleModule
             rows = 0;
         MathBlockDeviceType result;
         Clear(&result, 0);
-        int status = Core(row, source, inputs, sourceArity, &result, InputSeries, seriesMask);
+        int status = Core(row, source, inputs, sourceArity, &result, InputSeries, seriesMask, skipIndex);
         if (status != StatusOk)
             return status;
         int expectedKind = KindScalar;
@@ -585,17 +614,23 @@ internal static unsafe class MathBlockTypeRuleModule
             expectedKind = KindVector;
         if (result.kind != expectedKind)
             return StatusKind;
-        MathBlockDeviceType width = inputs[sourceArity];
+        int widthIndex = sourceArity;
+        int fillIndex = sourceArity + 1;
+        if (skipIndex >= 0)
+        {
+            widthIndex = sourceArity + 1;
+            fillIndex = sourceArity + 3;
+        }
+        MathBlockDeviceType width = inputs[widthIndex];
         if (width.kind != KindScalar)
             return StatusKind;
         if (!IsDimensionless(&width))
             return StatusDimensionless;
-        return LiftResult(inputs, &result, validity, sourceArity + 1, rows, output);
+        return LiftResult(inputs, &result, validity, fillIndex, rows, output);
     }
 
     // Resolves a rule-4 row: the masked trailing-window form of a series operation, or its validity sibling. It checks the presence and the
-    // maximum missing, moves the source parameters over the presence and the width and fill over the maximum missing, resolves the result as rule 3
-    // does, and moves every input back.
+    // maximum missing, then resolves the result through WindowFormCore without modifying inputs.
     private static int MaskedWindowForm(
         int* row,
         MathBlockDeviceType* inputs,
@@ -619,25 +654,7 @@ internal static unsafe class MathBlockTypeRuleModule
             return StatusKind;
         if (!IsDimensionless(&missing))
             return StatusDimensionless;
-        MathBlockDeviceType width = inputs[sourceArity + 1];
-        MathBlockDeviceType fill;
-        Clear(&fill, 0);
-        if (validity == 0)
-            fill = inputs[sourceArity + 3];
-        for (int index = seriesCount; index < sourceArity; index++)
-            inputs[index] = inputs[index + 1];
-        inputs[sourceArity] = width;
-        if (validity == 0)
-            inputs[sourceArity + 1] = fill;
-        int status = WindowForm(row, inputs, count - 2, output);
-        if (validity == 0)
-            inputs[sourceArity + 3] = fill;
-        inputs[sourceArity + 2] = missing;
-        inputs[sourceArity + 1] = width;
-        for (int index = sourceArity; index > seriesCount; index--)
-            inputs[index] = inputs[index - 1];
-        inputs[seriesCount] = presence;
-        return status;
+        return WindowFormCore(row, inputs, count - 2, output, seriesCount);
     }
 
     // Resolves a signature row and returns the status: 0 for a valid type, otherwise the first failing check.
@@ -656,7 +673,7 @@ internal static unsafe class MathBlockTypeRuleModule
         else if (rule == RuleMaskedWindowForm)
             status = MaskedWindowForm(signature_row, inputs, count, output);
         else
-            status = Core(signature_row, 0, inputs, count, output, InputUnchanged, 0);
+            status = Core(signature_row, 0, inputs, count, output, InputUnchanged, 0, NoSkippedInput);
         if (status != StatusOk)
             Clear(output, KindInvalid);
         return status;
