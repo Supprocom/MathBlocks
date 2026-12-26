@@ -4,6 +4,6 @@ internal static partial class PathMathBlocks
 {
     internal static class ComplexVectorRealV1BlockCpu
     {
-        internal static MathBlockOperation Create() => CreateComplexProjection("complex-vector.real", value => value.Real, [1f, 3f]);
+        internal static MathBlockOperation Create() => CreateComplexProjection("complex-vector.real", [1f, 3f]);
     }
 }

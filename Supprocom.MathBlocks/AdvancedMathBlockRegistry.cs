@@ -4,21 +4,14 @@ namespace Supprocom.MathBlocks;
 internal static partial class AdvancedMathBlocks
 {
 
+    // An operation whose one implementation is its span kernel.
     private static MathBlockOperation CreateVectorUnary(
         string identifier,
-        Func<IReadOnlyList<float>, float[]> function,
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            var values = inputs[0].AsVector();
-            return values.Count > 0
-                ? MathBlockValue.Vector(function(values), type.Unit, true)
-                : MathBlockValue.Invalid(type, "The vector is empty.");
-        },
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 1e-4f, 8);
 
     private static MathBlockOperation CreateVectorScalar(
@@ -85,16 +78,10 @@ internal static partial class AdvancedMathBlocks
         [sample], MathBlockValue.Boolean(expected), performanceIterations: 8);
 
     private static MathBlockOperation CreateLipschitzExtension(
-        string identifier,
-        Func<IReadOnlyList<float>, IReadOnlyList<float>, IReadOnlyList<float>, float, float[]> function) =>
+        string identifier) =>
         MathBlockOperationFactory.Create(
             identifier, 4, LipschitzType,
-            inputs => inputs[0].AsVector().Count > 0 &&
-                      inputs[1].AsVector().Count == inputs[0].AsVector().Count &&
-                      inputs[3].AsScalar() >= 0f
-                ? MathBlockValue.Vector(function(inputs[0].AsVector(), inputs[1].AsVector(), inputs[2].AsVector(),
-                    inputs[3].AsScalar()), inputs[1].Type.Unit, true)
-                : MathBlockOperationFactory.Invalid(LipschitzType, inputs, "The inputs are outside the operation domain."),
+            inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", LipschitzType, inputs, MathBlockDomainOptions.Default),
             [MathBlockValue.Vector([0f, 2f]), MathBlockValue.Vector([0f, 2f]),
              MathBlockValue.Vector([1f]), MathBlockValue.Scalar(1f)],
             MathBlockValue.Vector([1f]), performanceIterations: 8);

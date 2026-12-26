@@ -74,16 +74,11 @@ internal static partial class GraphMathBlocks
 
     private static MathBlockOperation CreateVector(
         string identifier,
-        Func<MathBlockGraph, float[]> function,
         MathBlockValue sample,
         float[] expected,
         MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
         identifier, 1, resolver,
-        inputs =>
-        {
-            var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));
-            return MathBlockValue.Vector(function(inputs[0].AsGraph()), type.Unit, true);
-        },
+        inputs => MathBlockSpanKernels.EvaluateValue($"{identifier}@1", resolver, inputs, MathBlockDomainOptions.Default),
         [sample], MathBlockValue.Vector(expected), 1e-4f, 4);
 
     private static MathBlockOperation CreateMatrix(

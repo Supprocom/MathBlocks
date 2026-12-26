@@ -6,6 +6,6 @@ internal static partial class VectorMathBlocks
     {
         internal const string Identity = "vector.natural-logarithm@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Pointwise;
-        internal static MathBlockOperation Create() => CreateVectorUnary("vector.natural-logarithm", MathBlockVectorMath.NaturalLogarithm, [1f, Math.E], [0f, 1f], DimensionlessVector);
+        internal static MathBlockOperation Create() => CreateFromKernel("vector.natural-logarithm", [MathBlockValue.Vector([1f, Math.E])], [0f, 1f], DimensionlessVector);
     }
 }

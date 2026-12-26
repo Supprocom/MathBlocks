@@ -6,6 +6,6 @@ internal static partial class AdvancedMathBlocks
     {
         internal const string Identity = "extension.whitney@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
-        internal static MathBlockOperation Create() => CreateLipschitzExtension("extension.whitney", MathBlockAdvanced.WhitneyExtension);
+        internal static MathBlockOperation Create() => CreateLipschitzExtension("extension.whitney");
     }
 }

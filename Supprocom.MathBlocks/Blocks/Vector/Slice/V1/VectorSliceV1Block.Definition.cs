@@ -7,12 +7,8 @@ internal static partial class VectorMathBlocks
         internal const string Identity = "vector.slice@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.WholeSeries;
         internal static MathBlockOperation Create() => CreateSlice();
-        private static MathBlockOperation CreateSlice() => MathBlockOperationFactory.Create("vector.slice", 3, VectorTwoScalarVectorType, inputs =>
-        {
-            var start = RequireNonnegativeInteger(inputs[1].AsScalar());
-            var length = RequireNonnegativeInteger(inputs[2].AsScalar());
-            var values = inputs[0].AsVector();
-            return start <= values.Count && length <= values.Count - start ? MathBlockValue.Vector(MathBlockVectorMath.Slice(values, start, length), inputs[0].Type.Unit, true) : MathBlockValue.Invalid(MathBlockType.Vector(inputs[0].Type.Unit), "The slice is outside the vector domain.");
-        }, [sampleVector, MathBlockValue.Scalar(1f), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([2f, 3f]), performanceIterations: 64);
+        private static MathBlockOperation CreateSlice() => MathBlockOperationFactory.Create("vector.slice", 3, VectorTwoScalarVectorType,
+            inputs => MathBlockSpanKernels.EvaluateValue("vector.slice@1", VectorTwoScalarVectorType, inputs, MathBlockDomainOptions.Default),
+            [sampleVector, MathBlockValue.Scalar(1f), MathBlockValue.Scalar(2f)], MathBlockValue.Vector([2f, 3f]), performanceIterations: 64);
     }
 }
