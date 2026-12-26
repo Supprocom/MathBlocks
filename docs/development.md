@@ -61,10 +61,6 @@ deserialization. `PublicAPI.Shipped.txt` freezes the previously published API;
 new public members belong in `PublicAPI.Unshipped.txt` until a release baseline
 is accepted. New warnings must be resolved before a candidate is packed.
 
-To retain machine-readable diagnostic evidence, set
-`-p:MathBlocksAnalyzerEvidence=/absolute/output/directory` on the solution
-build. It writes one SARIF file per project.
-
 ## Generated CUDA source
 
 The production build runs the checked source generator over the direct CUDA
@@ -74,25 +70,6 @@ golden contract.
 Generated source, binaries, restored packages, native libraries, test results,
 and package evidence belong in ignored output or temporary directories. Do not
 commit them.
-
-## Package validation
-
-The production package is built from
-`Supprocom.MathBlocks/Supprocom.MathBlocks.csproj`. Package creation requires
-an exact 40-character repository commit and a repository branch.
-
-CI checks the nupkg and snupkg contents, repository metadata, assembly
-provenance, Source Link, symbols, embedded profile artifacts, and SHA-256
-evidence. It then restores
-`Supprocom.MathBlocks.ExternalConsumer` from the packed package rather than a
-project reference.
-
-CI installs the CUDA Toolkit 12.8 NVRTC from NVIDIA's package repository and compiles the generated CUDA source and a consumer kernel with it, without a CUDA device. This catches CUDA compiler errors that a byte-for-byte
-golden comparison cannot detect.
-
-The external consumer validates public package use, formula mappings, embedded
-artifacts, OpenMath and Content MathML round trips, and consumer-owned CUDA
-composition.
 
 ## Documentation and profile artifacts
 
@@ -106,7 +83,6 @@ cross-platform checkout, and package gates.
 
 ## Licensing
 
-MathBlocks uses the GNU Affero General Public License version 3 only. The SPDX
-expression is `AGPL-3.0-only`.
+MathBlocks is available under your choice of the Supprocom Commercial License or the AGPL-3.0-only.
 
 The project license does not replace or modify the licenses of the NVIDIA driver, the CUDA Toolkit, source-generation, test, or other third-party packages.

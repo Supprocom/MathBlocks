@@ -630,12 +630,13 @@ jobs:
             formula/v3/mathblocks_formula_openmath3.rnc \
             formula/v3/mathblocks_formula_operations3.ocd \
             formula/v3/mathblocks_formula_profile3.cdg \
-            formula/v3/mathblocks_formula_values3.ocd; do
+            formula/v3/mathblocks_formula_values3.ocd \
+            formula/v3/README.md; do
             grep -Fx "$required" "$PACKAGE_EVIDENCE/nupkg-contents.txt"
           done
           test "$(grep -c '^openmath/v2/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 7
           test "$(grep -c '^formula/v2/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 9
-          test "$(grep -c '^formula/v3/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 8
+          test "$(grep -c '^formula/v3/' "$PACKAGE_EVIDENCE/nupkg-contents.txt")" -eq 9
           unzip -p "$nupkg" README.md > "$PACKAGE_EVIDENCE/README.md"
           cmp README.md "$PACKAGE_EVIDENCE/README.md"
 
@@ -752,7 +753,7 @@ jobs:
           }
           foreach ($profile in @(@{ Root = 'formula/v1'; Count = 9; Source = $authoritySource.Substring(0, $profile2Start) },
                                  @{ Root = 'formula/v2'; Count = 9; Source = $authoritySource.Substring($profile2Start, $profile3Start - $profile2Start) },
-                                 @{ Root = 'formula/v3'; Count = 8; Source = $authoritySource.Substring($profile3Start) })) {
+                                 @{ Root = 'formula/v3'; Count = 9; Source = $authoritySource.Substring($profile3Start) })) {
           $matches = [regex]::Matches(
             $profile.Source,
             'new\("(?<name>[^\"]+)", (?<length>[0-9]+), "(?<sha>[0-9A-F]{64})", (?:true|false)\)')

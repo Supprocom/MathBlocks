@@ -187,7 +187,8 @@ public static partial class MathBlockFormulaInterchange
             new("mathblocks_formula_openmath3.rnc", 1325, "4B8265C7C81EF0A8E02B553DC24AFAE1B3DE974D467815750AA7C4EC610AC7A9", true),
             new("mathblocks_formula_operations3.ocd", 181249, "DF928BED1D425A4E47518E995FA27F4C9374FC7731927D440A5FE7B655AE7942", true),
             new("mathblocks_formula_profile3.cdg", 2750, "58DDCF32457C183B234191AD5304446EA6B059523EFE11EB2C2F102C7571CF76", true),
-            new("mathblocks_formula_values3.ocd", 2891, "0CCE8B07C4EB4DA3FA10DA20DC3D230CA2C274047DD0317FAD0CDC5BB055214D", true)
+            new("mathblocks_formula_values3.ocd", 2891, "0CCE8B07C4EB4DA3FA10DA20DC3D230CA2C274047DD0317FAD0CDC5BB055214D", true),
+            new("README.md", 1975, "6F0827082D8C773C3068DBE9A92EF4691445972765FEE46206C784E96F4D6B82", false)
         ];
         return CreateProfile(MathBlockOpenMath.Profile2, CreateArtifacts(3, authority), 3);
     }

@@ -1,6 +1,6 @@
 # MathBlocks Formula Interchange API
 
-This guide applies to MathBlocks 0.7.5 and Formula Interchange Profiles 1 and 2.
+This guide applies to MathBlocks 0.7.6 and Formula Interchange Profiles 1, 2, and 3.
 
 The formula API projects one named `MathBlockProgram` output. It includes only
 nodes reachable from that output and preserves operand order and shared nodes.
@@ -197,9 +197,63 @@ own meaning; one that names another meaning is refused.
 
 ### Refused documents
 
-The import throws `FormatException`. The message names what is wrong, for
-example the root element that was found, or the operator, the variable and its
-type when they do not fit. It can quote text from the document.
+A refused document throws a `FormatException` that names the element, its line and column, and what is accepted instead.
+
+### Bare content elements
+
+XML fragments may appear inside `<math>` (Content MathML) or `<OMOBJ>`
+(OpenMath), or as a single bare content element with or without a namespace.
+SymPy's `mathml(expression, printer='content')` writes such an element.
+
+### Operations by name
+
+A formula may reference any catalog operation by identifier, with input types
+declared once alongside the formula and numeric parameters (lags, window widths,
+thresholds) written inline:
+
+```xml
+<apply><csymbol>statistics.pearson-correlation</csymbol><ci>prediction</ci><ci>target</ci></apply>
+```
+
+```xml
+<OMA><OMS name="statistics.pearson-correlation"/><OMV name="prediction"/><OMV name="target"/></OMA>
+```
+
+Use `name@version` or `op.name.vversion` to select an explicit version; omit
+the suffix for the current version. `cd` may be omitted or set to a profile's
+operation dictionary. OpenMath symbols without `cd` are accepted on input only.
+
+### Vectors and matrices
+
+The types of the variables decide what a standard operator does. Vectors operate element by
+element with no broadcasting between mismatched vector lengths; a scalar with a
+vector applies to every element. One element outside a function's domain
+invalidates the whole result. Use `scalarproduct` for the inner product of two
+vectors. Matrix-by-vector-on-left and division by a matrix are refused.
+
+### Statistics, linear algebra, selector, and piecewise
+
+- `mean`, `median`, `sdev`, `variance`, and `moment` accept one vector or scalar arguments (`sdev`/`variance` use population denominator N; `moment` accepts `degree` and optional `momentabout`, defaulting to `0`).
+- `real` and `imaginary` accept a scalar or complex vector; a single complex value is refused.
+- `determinant`, `transpose` (vector transpose yields a single-row matrix), `scalarproduct`, and `outerproduct`.
+- `selector` is 1-based; out-of-range indices produce an invalid result.
+- `vector`, `matrix`, and `matrixrow` construct values from constants and variables.
+- `piecewise` selects the first matching branch; without `otherwise`, no match is invalid. Standard operators in untaken branches are guarded against domain errors; mismatched vector lengths and explicitly named operations are still evaluated as written.
+
+### Vector and set extrema
+
+`max` and `min` accept scalars or two or more vectors (`minmax1` symbol form
+takes a `set1:set`). `max`/`min` of no values, an empty set, or a single vector
+are refused.
+
+### Profile 3
+
+`MathBlockFormulaInterchange.Profile3` covers the same operations as Profile 2
+and emits exact standard operators (`plus`, `minus`, `times`, `divide`,
+`power`, `abs`, `root`, `ln`, `exp`, `log`, `max`, `min`, `scalarproduct`,
+`outerproduct`, `determinant`, `transpose`, `mean`, `median`, `sdev`,
+`variance`, `moment`) wherever semantics match exactly. Pass `Profile3`
+explicitly to export overloads; import reads Profiles 1, 2, and 3 automatically.
 
 ## Total operation mapping
 

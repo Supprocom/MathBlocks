@@ -85,13 +85,7 @@ values in production code.
 
 ## Consumer transaction ownership
 
-The external package gate compiles a consumer-owned CUDA kernel and executes
-all 537 operation identities plus one nested directed acyclic graph in one
-launch.
-
-That gate performs one immutable arena upload, one kernel launch, one
-synchronization, and one download. MathBlocks supplies operation contracts and
-device code but does not control the consumer's transaction.
+MathBlocks supplies operation contracts and device code. Your program controls uploads, launches and downloads.
 
 ## Managed CUDA programs
 
@@ -121,19 +115,9 @@ The source fingerprint binds the exact CUDA definitions and dispatch
 implementation. A package version check does not replace source or ABI
 fingerprint validation.
 
-MathBlocks 0.6.0 changes the generated CUDA source and the dispatch table. Their source, operation-table, and ABI
-fingerprints differ from 0.5.2, so consumers with cached PTX or device state from 0.5.2 must rebuild them against the
-loaded package.
-
 ## Performance contract
 
-Every standard operation has a sub-millisecond target on its contract shape.
-The CoreCLR gate measures warm p95 latency, while the CUDA gate measures warm
-median latency.
-
-These are test contracts rather than universal hardware claims. Results depend
-on hardware, input shape, operating-system scheduling, percentile, and
-measurement method.
+Every standard operation has a sub-millisecond target on its contract shape, measured warm: the 95th percentile on CoreCLR, the median on CUDA. Your times depend on hardware, input shape and operating system.
 
 Rolling median and rolling quantile use exact order statistics without a
 semantic window limit. General probabilities use linear radix preparation and
