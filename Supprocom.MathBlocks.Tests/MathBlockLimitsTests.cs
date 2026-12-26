@@ -165,11 +165,8 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
                 string.Equals(source, "vector.quantile", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.interquartile-range", StringComparison.Ordinal) ||
                 string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
-<<<<<<< HEAD
-                string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal);
-=======
+                string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
                 string.Equals(source, "vector.rank", StringComparison.Ordinal);
->>>>>>> work/0.7.6-sb-rank
             var expected = orderStatistic
                 ? 17_158_387L
                 : perRow == 0 ? int.MaxValue : limitValues / perRow;
