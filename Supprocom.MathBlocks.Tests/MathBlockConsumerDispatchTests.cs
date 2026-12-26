@@ -166,13 +166,17 @@ public sealed class MathBlockConsumerDispatchTests
             FillArena(cases, host, device, slotBase, oldHostLayout, staleOutputValid);
             alter?.Invoke(host, slotBase);
             Driver.Require(Driver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
-            var function = MathBlockCudaSharedTestModule.GetFunction("consumer_operation");
+            var families = cases.Select(item => (int)item.Contract.Family).Distinct().Order().ToArray();
             IntPtr[] arguments = [Box(device, small), Box(cases.Count, small), Box(device + (ulong)slotBase, small)];
             var parameterArray = Marshal.AllocHGlobal(arguments.Length * IntPtr.Size);
             small.Add(parameterArray);
             for (var index = 0; index < arguments.Length; index++)
                 Marshal.WriteIntPtr(parameterArray, index * IntPtr.Size, arguments[index]);
-            Driver.Require(Driver.cuLaunchKernel(function, (uint)cases.Count, 1, 1, MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, parameterArray, IntPtr.Zero), "cuLaunchKernel");
+            foreach (var family in families)
+            {
+                var function = MathBlockCudaSharedTestModule.GetFamilyFunction(family, "consumer_operation");
+                Driver.Require(Driver.cuLaunchKernel(function, (uint)cases.Count, 1, 1, MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, parameterArray, IntPtr.Zero), "cuLaunchKernel");
+            }
             Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             Driver.Require(Driver.cuMemcpyDtoH(host, device, new UIntPtr((uint)arenaBytes)), "cuMemcpyDtoH");
             return ReadOutcomes(cases, host, slotBase);

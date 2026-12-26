@@ -25,8 +25,8 @@ public sealed class LaneKernelResourceTests(ITestOutputHelper output)
         VectorBlockDriver.Require(VectorBlockDriver.cuDeviceGet(out var ordinal, 0), "cuDeviceGet");
         VectorBlockDriver.Require(VectorBlockDriver.cuDeviceGetAttribute(out var smCount, MultiprocessorCount, ordinal), "cuDeviceGetAttribute");
         var table = new StringBuilder("function\tnum_regs\tlocal_bytes\tshared_bytes\tmax_threads_per_block\tmax_blocks_per_sm_at_128\tsm_count\n");
-        Append(table, "proof_vector_dispatch", device.DispatchFunction, smCount);
-        Append(table, "proof_vector_lanes", device.LaneFunction, smCount);
+        Append(table, "proof_vector_dispatch", VectorBlockDevice.DispatchFunction, smCount);
+        Append(table, "proof_vector_lanes", VectorBlockDevice.LaneFunction, smCount);
         var text = table.ToString();
         output.WriteLine(text);
         _ = ProofReport.WriteText("lane-kernel-resources.tsv", text);

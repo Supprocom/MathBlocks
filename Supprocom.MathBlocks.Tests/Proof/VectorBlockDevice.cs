@@ -67,32 +67,19 @@ internal sealed class VectorBlockDevice : IDisposable
         """;
 #pragma warning restore MA0136
 
-    private readonly IntPtr function;
-    private readonly IntPtr lanesFunction;
     private readonly IntPtr started;
 
-    /// <summary>The one-block dispatch kernel.</summary>
-    internal IntPtr DispatchFunction => function;
+    /// <summary>The one-block dispatch kernel (window family, the heaviest lane kernel).</summary>
+    internal static IntPtr DispatchFunction => MathBlockCudaSharedTestModule.GetFamilyFunction((int)MathBlockCudaOperationFamily.Window, KernelName);
 
-    /// <summary>The lane kernel.</summary>
-    internal IntPtr LaneFunction => lanesFunction;
+    /// <summary>The lane kernel (window family, the heaviest lane kernel).</summary>
+    internal static IntPtr LaneFunction => MathBlockCudaSharedTestModule.GetFamilyFunction((int)MathBlockCudaOperationFamily.Window, "proof_vector_lanes");
     private readonly IntPtr finished;
 
-    private static readonly Lazy<(IntPtr Function, IntPtr LanesFunction)> LoadedModule =
-        new(() =>
-        {
-            VectorBlockDriver.Initialize();
-            var loadedModule = MathBlockCudaSharedTestModule.VectorBlockModule;
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");
-            return (dispatchFunction, laneFunction);
-        });
-
-    /// <summary>Initializes the driver, compiles the dispatch kernel after the device module and loads it.</summary>
+    /// <summary>Initializes the driver and creates the CUDA timing events.</summary>
     internal VectorBlockDevice()
     {
         VectorBlockDriver.Initialize();
-        (function, lanesFunction) = LoadedModule.Value;
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out started, 0), "cuEventCreate");
         VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out finished, 0), "cuEventCreate");
     }
@@ -121,17 +108,21 @@ internal sealed class VectorBlockDevice : IDisposable
     /// <summary>Records the start event on the default stream.</summary>
     internal void Begin() => VectorBlockDriver.Require(VectorBlockDriver.cuEventRecord(started, IntPtr.Zero), "cuEventRecord");
 
-    /// <summary>Launches the dispatch kernel for one run: one block of the dispatcher block size.</summary>
-    internal void Launch(IntPtr arguments) => VectorBlockDriver.Require(
-        VectorBlockDriver.cuLaunchKernel(function, 1, 1, 1, (uint)MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+    /// <summary>Launches the dispatch kernel specialized for <paramref name="family"/>: one block of the dispatcher block size.</summary>
+    internal static void LaunchForFamily(int family, IntPtr arguments) => VectorBlockDriver.Require(
+        VectorBlockDriver.cuLaunchKernel(
+            MathBlockCudaSharedTestModule.GetFamilyFunction(family, KernelName),
+            1, 1, 1, (uint)MathBlockCudaDeviceModule.DispatcherBlockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 
     /// <summary>
-    /// Launches the lane kernel: a grid of <paramref name="lanes"/> blocks of <paramref name="blockSize"/> threads, block b running the dispatches and slots of lane b (the argument block holds the
-    /// device array of each lane's steps, the step count and the device array of each lane's slots).
+    /// Launches the lane kernel specialized for <paramref name="family"/>: a grid of <paramref name="lanes"/> blocks of <paramref name="blockSize"/> threads,
+    /// block b running the dispatches and slots of lane b.
     /// </summary>
-    internal void LaunchLanes(int lanes, int blockSize, IntPtr arguments) => VectorBlockDriver.Require(
-        VectorBlockDriver.cuLaunchKernel(lanesFunction, (uint)lanes, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
+    internal static void LaunchLanesForFamily(int family, int lanes, int blockSize, IntPtr arguments) => VectorBlockDriver.Require(
+        VectorBlockDriver.cuLaunchKernel(
+            MathBlockCudaSharedTestModule.GetFamilyFunction(family, "proof_vector_lanes"),
+            (uint)lanes, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, arguments, IntPtr.Zero),
         "cuLaunchKernel");
 
     /// <summary>Waits for every launched kernel.</summary>

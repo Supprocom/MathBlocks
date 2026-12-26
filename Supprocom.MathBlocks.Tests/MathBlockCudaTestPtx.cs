@@ -19,6 +19,43 @@ internal static class MathBlockCudaTestPtx
     private const int ComputeCapabilityMajorAttribute = 75;
     private const int ComputeCapabilityMinorAttribute = 76;
 
+    private static readonly string[] RunnerEntryPoints =
+    [
+        "mathblocks_advanced",
+        "mathblocks_complex",
+        "mathblocks_elementwise",
+        "mathblocks_geometry",
+        "mathblocks_graph",
+        "mathblocks_matrix",
+        "mathblocks_probability",
+        "mathblocks_scalar",
+        "mathblocks_sequence_path",
+        "mathblocks_statistics",
+        "mathblocks_transport",
+        "mathblocks_vector",
+        "mathblocks_vector_split",
+        "mathblocks_window",
+        "mathblocks_window_head"
+    ];
+
+    private static readonly string[] FamilyDispatchFunctions =
+    [
+        "mathblocks_advanced_dispatch",
+        "mathblocks_complex_dispatch",
+        "mathblocks_geometry_dispatch",
+        "mathblocks_graph_dispatch",
+        "mathblocks_matrix_dispatch",
+        "mathblocks_probability_dispatch",
+        "mathblocks_scalar_dispatch",
+        "mathblocks_sequence_path_dispatch",
+        "mathblocks_statistics_dispatch",
+        "mathblocks_transport_dispatch",
+        "mathblocks_window_dispatch",
+        "mathblocks_window_rolling_dispatch",
+        "mathblocks_vector_dispatch",
+        "mathblocks_elementwise_dispatch"
+    ];
+
     private static readonly ConcurrentDictionary<string, SourceEntry> Compiled = new(StringComparer.Ordinal);
     private static readonly Lazy<CompilerTarget> Target = new(ResolveTarget, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -30,14 +67,23 @@ internal static class MathBlockCudaTestPtx
         Compile(consumerSource, sourceName, MathBlockDomainOptions.Default, fusedMultiplyAdd: false);
 
     /// <summary>Gets the compiled device binary (CUBIN when supported, otherwise PTX) for the given domain options and contraction setting. Needs a device.</summary>
-    internal static byte[] Compile(string consumerSource, string sourceName, MathBlockDomainOptions domainOptions, bool fusedMultiplyAdd = false)
+    internal static byte[] Compile(
+        string consumerSource,
+        string sourceName,
+        MathBlockDomainOptions domainOptions,
+        bool fusedMultiplyAdd = false,
+        IReadOnlySet<string>? keepGlobalKernels = null,
+        bool noinlineFamilyDispatch = false)
     {
         ArgumentNullException.ThrowIfNull(consumerSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(domainOptions);
 
         var target = Target.Value;
-        var composedSource = MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions);
+        var composedSource = PreprocessSource(
+            MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
+            keepGlobalKernels,
+            noinlineFamilyDispatch);
         var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
         string[] keyOptions =
         [
@@ -173,6 +219,38 @@ internal static class MathBlockCudaTestPtx
         {
             throw exception.InnerException;
         }
+    }
+
+    private static string PreprocessSource(
+        string composedSource,
+        IReadOnlySet<string>? keepGlobalKernels,
+        bool noinlineFamilyDispatch)
+    {
+        var text = composedSource;
+        foreach (var entryPoint in RunnerEntryPoints)
+        {
+            if (keepGlobalKernels is not null && keepGlobalKernels.Contains(entryPoint))
+                continue;
+            text = text.Replace(
+                $"extern \"C\" __global__ void {entryPoint}(",
+                $"static __device__ void {entryPoint}(",
+                StringComparison.Ordinal);
+        }
+
+        if (noinlineFamilyDispatch)
+        {
+            // Keep mathblocks_operation_dispatch inlineable so a literal family constant folds away the other 12 families,
+            // while marking each family dispatcher __noinline__ so multiple consumer kernels share one compiled body.
+            foreach (var dispatchName in FamilyDispatchFunctions)
+            {
+                text = text.Replace(
+                    $"__device__ void {dispatchName}(",
+                    $"__device__ __noinline__ void {dispatchName}(",
+                    StringComparison.Ordinal);
+            }
+        }
+
+        return text;
     }
 
     private static byte[] ToNullTerminatedUtf8(string value)

@@ -26,6 +26,9 @@ internal sealed class VectorBlockRun : IDisposable
     private readonly IntPtr argumentBlock;
     private readonly IntPtr[] argumentBoxes;
 
+    /// <summary>Gets the CUDA operation family shared by every step of the run.</summary>
+    internal int Family { get; }
+
     /// <summary>Gets the scratch bytes each dispatch was planned with.</summary>
     internal int[] ScratchBytes { get; }
 
@@ -50,7 +53,6 @@ internal sealed class VectorBlockRun : IDisposable
     /// </summary>
     internal VectorBlockRun(VectorBlockDevice device, VectorBlockCall call, MathBlockValue[][] inputs, MathBlockValue[][]? prototypes, long[]? scratchBytes)
     {
-        launch = device.Launch;
         begin = device.Begin;
         end = device.End;
         this.call = call;
@@ -66,6 +68,16 @@ internal sealed class VectorBlockRun : IDisposable
             ScratchBytes[step] = scratchBytes is null ? plans[step].ScratchBytes : checked((int)scratchBytes[step]);
             slotCount += inputs[step].Length + 1;
         }
+
+        var family = (int)contracts[0].Family;
+        for (var step = 1; step < steps; step++)
+        {
+            if ((int)contracts[step].Family != family)
+                throw new NotSupportedException($"VectorBlockRun expects a single operation family per call, found {contracts[0].Family} and {contracts[step].Family}.");
+        }
+
+        Family = family;
+        launch = arguments => VectorBlockDevice.LaunchForFamily(family, arguments);
 
         var slotBase = Align(steps * StepBytes);
         slotBaseOffset = slotBase;

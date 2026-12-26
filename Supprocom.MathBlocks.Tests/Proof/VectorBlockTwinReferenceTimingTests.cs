@@ -86,7 +86,9 @@ public sealed class VectorBlockTwinReferenceTimingTests
                 {
                     var first = VectorBlockCalls.Clean(sets[setIndex].First);
                     var second = VectorBlockCalls.Clean(sets[setIndex].Second);
+#pragma warning disable CA2000 // Disposed by the using declaration on all paths; CA2000 false-positive on factory return before second using var
                     using var twin = device.Prepare(call, first, second);
+#pragma warning restore CA2000
                     using var reference = new VectorBlockRun(device, call, ReferenceInputs(first, string.Equals(call.Identity, VectorBlockCalls.Scale, StringComparison.Ordinal) ? constant : second));
                     var twinNanoseconds = twin.NanosecondsPerRow(rows);
                     var referenceNanoseconds = reference.NanosecondsPerRow(rows);

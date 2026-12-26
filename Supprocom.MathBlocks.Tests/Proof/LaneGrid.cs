@@ -11,6 +11,7 @@ internal sealed class LaneGrid : IDisposable
     private const int LaunchesPerCell = 7;
 
     private readonly VectorBlockDevice device;
+    private readonly int family;
     private readonly int lanes;
     private readonly int blockSize;
     private readonly ulong stepArray;
@@ -22,6 +23,13 @@ internal sealed class LaneGrid : IDisposable
     internal LaneGrid(VectorBlockDevice device, VectorBlockRun[] runs, int steps, int blockSize)
     {
         this.device = device;
+        family = runs[0].Family;
+        for (var lane = 1; lane < runs.Length; lane++)
+        {
+            if (runs[lane].Family != family)
+                throw new NotSupportedException($"LaneGrid expects a single operation family across lanes, found {family} and {runs[lane].Family}.");
+        }
+
         lanes = runs.Length;
         this.blockSize = blockSize;
         var stepPointers = new long[lanes];
@@ -46,7 +54,7 @@ internal sealed class LaneGrid : IDisposable
     /// <summary>Launches the grid once and waits for it.</summary>
     internal void Execute()
     {
-        device.LaunchLanes(lanes, blockSize, argumentBlock);
+        VectorBlockDevice.LaunchLanesForFamily(family, lanes, blockSize, argumentBlock);
         VectorBlockDevice.Synchronize();
     }
 
@@ -58,7 +66,7 @@ internal sealed class LaneGrid : IDisposable
         for (var index = 0; index < samples.Length; index++)
         {
             device.Begin();
-            device.LaunchLanes(lanes, blockSize, argumentBlock);
+            VectorBlockDevice.LaunchLanesForFamily(family, lanes, blockSize, argumentBlock);
             samples[index] = device.End();
         }
 
