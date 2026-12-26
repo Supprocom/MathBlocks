@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
@@ -13,6 +14,8 @@ internal sealed class ProductRouteRun : IDisposable
 {
     private const string Result = "result";
     private const string Divisor = "divisor";
+
+    private static readonly ConcurrentDictionary<int, MathBlockValue> OnesCache = new();
 
     private readonly int divisorOperand;
     private readonly bool chained;
@@ -78,10 +81,10 @@ internal sealed class ProductRouteRun : IDisposable
         return named;
     }
 
-    private static MathBlockValue Ones(int rows)
+    private static MathBlockValue Ones(int rows) => OnesCache.GetOrAdd(rows, static count =>
     {
-        var ones = new float[rows];
+        var ones = new float[count];
         Array.Fill(ones, 1f);
         return MathBlockValue.Vector(ones, MathBlockUnit.Dimensionless);
-    }
+    });
 }

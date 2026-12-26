@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
@@ -46,15 +48,17 @@ internal static class VectorBlockReference
             return null;
         if (expected.Type.Kind == MathBlockValueKind.BooleanVector)
         {
-            var left = expected.AsBooleanVector().ToArray();
-            var right = actual.AsBooleanVector().ToArray();
-            return left.AsSpan().SequenceEqual(right) ? null : string.Create(CultureInfo.InvariantCulture, $"the row validity differs ({left.Length} and {right.Length} rows)");
+            ReadOnlySpan<bool> left = BooleanVectorValues(expected.AsBooleanVector());
+            ReadOnlySpan<bool> right = BooleanVectorValues(actual.AsBooleanVector());
+            return left.SequenceEqual(right) ? null : string.Create(CultureInfo.InvariantCulture, $"the row validity differs ({left.Length} and {right.Length} rows)");
         }
 
-        var expectedRows = expected.AsVector().ToArray();
-        var actualRows = actual.AsVector().ToArray();
+        ReadOnlySpan<float> expectedRows = VectorValues(expected.AsVector());
+        ReadOnlySpan<float> actualRows = VectorValues(actual.AsVector());
         if (expectedRows.Length != actualRows.Length)
             return string.Create(CultureInfo.InvariantCulture, $"{expectedRows.Length} rows against {actualRows.Length}");
+        if (MemoryMarshal.Cast<float, int>(expectedRows).SequenceEqual(MemoryMarshal.Cast<float, int>(actualRows)))
+            return null;
         for (var row = 0; row < expectedRows.Length; row++)
         {
             if (BitConverter.SingleToInt32Bits(expectedRows[row]) != BitConverter.SingleToInt32Bits(actualRows[row]))
@@ -63,6 +67,12 @@ internal static class VectorBlockReference
 
         return null;
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "values")]
+    private static extern ref float[] VectorValues(MathBlockVector vector);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "values")]
+    private static extern ref bool[] BooleanVectorValues(MathBlockBooleanVector vector);
 
     /// <summary>Describes the outcome of an evaluation that may throw: invalid, valid with its row count, or the exception type.</summary>
 #pragma warning disable CA1031

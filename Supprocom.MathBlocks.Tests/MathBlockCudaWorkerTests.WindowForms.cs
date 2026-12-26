@@ -111,11 +111,16 @@ public sealed partial class MathBlockCudaWorkerTests
             var validityInputs = ValidityInputs(series, width);
             MathBlockValue coreclrForm = default;
             MathBlockValue coreclrValidity = default;
+            MathBlockValue cudaForm = default;
+            MathBlockValue cudaValidity = default;
             Parallel.Invoke(
                 () => coreclrForm = Form(source).Evaluate(formInputs),
-                () => coreclrValidity = Validity(source).Evaluate(validityInputs));
-            var cudaForm = ExecuteWindowCase(worker, Form(source), formInputs, formInputs);
-            var cudaValidity = ExecuteWindowCase(worker, Validity(source), validityInputs, validityInputs);
+                () => coreclrValidity = Validity(source).Evaluate(validityInputs),
+                () =>
+                {
+                    cudaForm = ExecuteWindowCase(worker, Form(source), formInputs, formInputs);
+                    cudaValidity = ExecuteWindowCase(worker, Validity(source), validityInputs, validityInputs);
+                });
             if (DescribeWindowDifference(coreclrForm, cudaForm) is { } formDifference)
                 failures.Add($"window.{source} w={width}: {formDifference}");
             if (DescribeWindowDifference(coreclrValidity, cudaValidity) is { } validityDifference)
@@ -219,6 +224,12 @@ public sealed partial class MathBlockCudaWorkerTests
         var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
         using var compiled = worker.Compile(program, NameWindowInputs(prototype));
+        if (ReferenceEquals(prototype, inputs))
+        {
+            compiled.ExecuteResident();
+            return compiled.ReadOutputs()["result"];
+        }
+
         return compiled.Execute(NameWindowInputs(inputs))["result"];
     }
 

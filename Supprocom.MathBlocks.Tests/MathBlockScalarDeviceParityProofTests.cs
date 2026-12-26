@@ -49,45 +49,42 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             if (first >= end)
                 continue;
             var calibration = Calibrate(identity);
-            var inputs = new float[ChunkRows];
-            using var compiled = Compile(identity, inputs);
+            var buffers = new float[][] { new float[ChunkRows], new float[ChunkRows] };
+            using var compiled = Compile(identity, buffers[0]);
             long rows = 0;
             long mismatches = 0;
             long skipped = 0;
             string firstMismatch = string.Empty;
+            var hasPrevious = false;
+            MathBlockValue prevResult = default;
             var watch = Stopwatch.StartNew();
             for (var chunk = first; chunk < end; chunk++)
             {
-                var baseBits = (uint)chunk << 24;
-                var chunkSkipped = 0L;
-                Parallel.For(0, 64, part =>
+                var currInputs = buffers[chunk & 1];
+                skipped += FillChunkInputs(currInputs, chunk);
+                MathBlockValue currResult = default;
+                if (hasPrevious)
                 {
-                    var local = 0L;
-                    var from = part * (ChunkRows / 64);
-                    for (var index = from; index < from + (ChunkRows / 64); index++)
-                    {
-                        var value = MathBlockBits32.FromBits(baseBits + (uint)index);
-                        if (!MathBlockBits32.IsFinite(value))
-                        {
-                            value = 0f;
-                            local++;
-                        }
-
-                        inputs[index] = value;
-                    }
-
-                    Interlocked.Add(ref chunkSkipped, local);
-                });
-                skipped += chunkSkipped;
-                var (count, _, description) = RunAndCompare(compiled, inputs, isExponential, calibration);
-                rows += ChunkRows;
-                if (count != 0)
-                {
-                    if (mismatches == 0)
-                        firstMismatch = description;
-                    mismatches += count;
+                    (long Count, int FirstIndex, string Description) prevComparison = default;
+                    var prevInputs = buffers[(chunk - 1) & 1];
+                    var capturedPrevResult = prevResult;
+                    Parallel.Invoke(
+                        () => currResult = RunDevice(compiled, currInputs),
+                        () => prevComparison = Compare(prevInputs, capturedPrevResult, isExponential, calibration));
+                    RecordComparison(prevComparison, ref mismatches, ref firstMismatch);
                 }
+                else
+                {
+                    currResult = RunDevice(compiled, currInputs);
+                }
+
+                rows += ChunkRows;
+                prevResult = currResult;
+                hasPrevious = true;
             }
+
+            if (hasPrevious)
+                RecordComparison(Compare(buffers[(end - 1) & 1], prevResult, isExponential, calibration), ref mismatches, ref firstMismatch);
 
             output.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -781,8 +778,53 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
     }
 
-    /// <summary>Uploads the inputs, runs the device and compares every row with the CPU routine; returns the count of differing rows and a description of the first.</summary>
-    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlocksCUDAProgram compiled, float[] inputs, bool isExponential, uint[] calibration)
+    private static long FillChunkInputs(float[] buffer, int chunk)
+    {
+        var baseBits = (uint)chunk << 24;
+        // Exponent 0xFF sits in bits 23..30, so only chunks whose low 7 bits are 0x7F can contain non-finite bit patterns.
+        if ((chunk & 0x7F) != 0x7F)
+        {
+            Parallel.For(0, 64, part =>
+            {
+                var from = part * (ChunkRows / 64);
+                for (var index = from; index < from + (ChunkRows / 64); index++)
+                    buffer[index] = MathBlockBits32.FromBits(baseBits + (uint)index);
+            });
+            return 0L;
+        }
+
+        var chunkSkipped = 0L;
+        Parallel.For(0, 64, part =>
+        {
+            var local = 0L;
+            var from = part * (ChunkRows / 64);
+            for (var index = from; index < from + (ChunkRows / 64); index++)
+            {
+                var value = MathBlockBits32.FromBits(baseBits + (uint)index);
+                if (!MathBlockBits32.IsFinite(value))
+                {
+                    value = 0f;
+                    local++;
+                }
+
+                buffer[index] = value;
+            }
+
+            Interlocked.Add(ref chunkSkipped, local);
+        });
+        return chunkSkipped;
+    }
+
+    private static void RecordComparison((long Count, int FirstIndex, string Description) comparison, ref long mismatches, ref string firstMismatch)
+    {
+        if (comparison.Count == 0)
+            return;
+        if (mismatches == 0)
+            firstMismatch = comparison.Description;
+        mismatches += comparison.Count;
+    }
+
+    private static MathBlockValue RunDevice(MathBlocksCUDAProgram compiled, float[] inputs)
     {
         var named = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
@@ -791,7 +833,15 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         };
         compiled.UploadInputs(named);
         compiled.ExecuteResident();
-        var result = compiled.ReadOutputs()["result"];
+        return compiled.ReadOutputs()["result"];
+    }
+
+    /// <summary>Uploads the inputs, runs the device and compares every row with the CPU routine; returns the count of differing rows and a description of the first.</summary>
+    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlocksCUDAProgram compiled, float[] inputs, bool isExponential, uint[] calibration) =>
+        Compare(inputs, RunDevice(compiled, inputs), isExponential, calibration);
+
+    private static (long Count, int FirstIndex, string Description) Compare(float[] inputs, MathBlockValue result, bool isExponential, uint[] calibration)
+    {
         if (!result.IsValid)
             return (inputs.Length, 0, "the device result is invalid");
         var device = result.AsVector();
