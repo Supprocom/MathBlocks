@@ -446,6 +446,116 @@ internal static class MathBlockCollectionPrimitives
         return inversions;
     }
 
+    internal static bool NeedsStableFloatSort(ReadOnlySpan<float> values, out bool hasNonFinite)
+    {
+        var hasPositiveZero = false;
+        var hasNegativeZero = false;
+        hasNonFinite = false;
+        for (var index = 0; index < values.Length; index++)
+        {
+            var value = values[index];
+            if (value == 0f)
+            {
+                if (BitConverter.SingleToInt32Bits(value) < 0)
+                    hasNegativeZero = true;
+                else
+                    hasPositiveZero = true;
+            }
+            else if (!Math.IsFinite(value))
+            {
+                hasNonFinite = true;
+                if (float.IsNaN(value))
+                    return true;
+            }
+        }
+
+        return hasPositiveZero && hasNegativeZero;
+    }
+
+    // Places the target-th smallest element of values[left..right] at index target, partitioning smaller elements before
+    // it and larger elements after it. Precondition: values[left..right] contains no NaN.
+    internal static void SelectFloatRange(Span<float> values, int left, int right, int target, Span<float> scratch)
+    {
+        var remainingDepth = 8;
+        for (var size = right - left + 1; size > 1; size >>= 1)
+            remainingDepth += 2;
+
+        while (left < right)
+        {
+            var length = right - left + 1;
+            if (length <= 16)
+            {
+                InsertionSortFloats(values, left, right);
+                return;
+            }
+
+            if (remainingDepth == 0)
+            {
+                SortFloatsAscending(values.Slice(left, length), scratch);
+                return;
+            }
+
+            remainingDepth--;
+            var middle = left + ((right - left) >> 1);
+            var a = values[left];
+            var b = values[middle];
+            var c = values[right];
+            var pivot = a < b
+                ? (b < c ? b : (a < c ? c : a))
+                : (a < c ? a : (b < c ? c : b));
+            var i = left;
+            var j = right;
+            while (i <= j)
+            {
+                while (values[i] < pivot)
+                    i++;
+                while (values[j] > pivot)
+                    j--;
+                if (i <= j)
+                {
+                    (values[i], values[j]) = (values[j], values[i]);
+                    i++;
+                    j--;
+                }
+            }
+
+            if (target <= j)
+                right = j;
+            else if (target >= i)
+                left = i;
+            else
+                return;
+        }
+    }
+
+    internal static float MinimumFloat(ReadOnlySpan<float> values)
+    {
+        var minimum = values[0];
+        for (var index = 1; index < values.Length; index++)
+        {
+            if (values[index] < minimum)
+                minimum = values[index];
+        }
+
+        return minimum;
+    }
+
+    private static void InsertionSortFloats(Span<float> values, int left, int right)
+    {
+        for (var index = left + 1; index <= right; index++)
+        {
+            var current = values[index];
+            var position = index;
+            while (position > left && current < values[position - 1])
+            {
+                values[position] = values[position - 1];
+                position--;
+            }
+
+            values[position] = current;
+        }
+    }
+
     internal static void SortFloatsAscending(Span<float> values, Span<float> scratch)
     {
         var count = values.Length;

@@ -24,20 +24,18 @@ internal sealed class MathBlockWindowExactReference
             Decompose(value, out _, out var exponent);
             Scale = Math.Max(Scale, -exponent);
         }
-        var scaled = new BigInteger[x.Length];
-        for (var index = 0; index < x.Length; index++)
-            scaled[index] = ToScaledInteger(x[index], Scale);
         sum = new BigInteger[x.Length + 1];
         absoluteSum = new BigInteger[x.Length + 1];
         shiftedSum = new BigInteger[x.Length + 1];
         shiftedAbsoluteSum = new BigInteger[x.Length + 1];
         shiftedSquareSum = new BigInteger[x.Length + 1];
-        var shift = x.Length > 0 ? scaled[0] : BigInteger.Zero;
+        var shift = x.Length > 0 ? ToScaledInteger(x[0], Scale) : BigInteger.Zero;
         for (var index = 0; index < x.Length; index++)
         {
-            var d = scaled[index] - shift;
-            sum[index + 1] = sum[index] + scaled[index];
-            absoluteSum[index + 1] = absoluteSum[index] + BigInteger.Abs(scaled[index]);
+            var value = ToScaledInteger(x[index], Scale);
+            var d = value - shift;
+            sum[index + 1] = sum[index] + value;
+            absoluteSum[index + 1] = absoluteSum[index] + BigInteger.Abs(value);
             shiftedSum[index + 1] = shiftedSum[index] + d;
             shiftedAbsoluteSum[index + 1] = shiftedAbsoluteSum[index] + BigInteger.Abs(d);
             shiftedSquareSum[index + 1] = shiftedSquareSum[index] + d * d;
@@ -231,6 +229,57 @@ internal sealed class MathBlockWindowExactReference
             scale = -exponent;
         }
         return ToDouble(BigInteger.Abs(difference), denominator, scale);
+    }
+
+    internal BigInteger WindowSumValue(int row, int width) => WindowSum(sum, row, width);
+
+    internal BigInteger VarianceNumeratorValue(int row, int width) => VarianceNumerator(row, width);
+
+    internal float SumFromValue(BigInteger windowSum) => ToDouble(windowSum, BigInteger.One, Scale);
+
+    internal float RoundedSumFromValue(BigInteger windowSum) => Round(windowSum, BigInteger.One, Scale);
+
+    internal float RoundedMeanFromValue(BigInteger windowSum, int width) => Round(windowSum, width, Scale);
+
+    internal float MeanSquareFromValue(BigInteger windowSum, int width) =>
+        ToDouble(windowSum * windowSum, (BigInteger)width * width, 2 * Scale);
+
+    internal float SumErrorFromValue(float computed, BigInteger windowSum) =>
+        AbsoluteError(computed, windowSum, BigInteger.One, Scale);
+
+    internal float MeanErrorFromValue(float computed, BigInteger windowSum, int width) =>
+        AbsoluteError(computed, windowSum, width, Scale);
+
+    internal float VarianceFromValue(BigInteger numerator, BigInteger denominator) =>
+        ToDouble(numerator, denominator, 2 * Scale);
+
+    internal float VarianceErrorFromValue(float computed, BigInteger numerator, BigInteger denominator) =>
+        AbsoluteError(computed, numerator, denominator, 2 * Scale);
+
+    internal float StandardDeviationErrorFromValue(
+        float computed,
+        BigInteger numerator,
+        BigInteger denominator,
+        float root)
+    {
+        Decompose(computed, out var mantissa, out var exponent);
+        var squareExponent = 2 * exponent + 2 * Scale;
+        BigInteger difference;
+        int binaryScale;
+        if (squareExponent >= 0)
+        {
+            difference = (mantissa * mantissa << squareExponent) * denominator - numerator;
+            binaryScale = 2 * Scale;
+        }
+        else
+        {
+            difference = mantissa * mantissa * denominator - (numerator << -squareExponent);
+            binaryScale = -2 * exponent;
+        }
+
+        var squareError = ToDouble(BigInteger.Abs(difference), denominator, binaryScale);
+        var rootSum = computed + root;
+        return rootSum == 0f ? 0f : squareError / rootSum;
     }
 
     private static BigInteger WindowSum(BigInteger[] prefix, int row, int width) => prefix[row + 1] - prefix[row + 1 - width];

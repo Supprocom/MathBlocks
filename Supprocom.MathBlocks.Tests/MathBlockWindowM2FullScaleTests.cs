@@ -51,10 +51,11 @@ public sealed class MathBlockWindowM2FullScaleTests(ITestOutputHelper output)
     public void AccurateErrorsStayWithinTheStatedBounds(string family)
     {
         var x = MathBlockWindowAccurateTests.CreateFamily(family, FullLength, 302_893);
+        var reference = new MathBlockWindowExactReference(x);
         var report = new List<string>();
         var failures = new List<string>();
         foreach (var width in Widths)
-            failures.AddRange(MathBlockWindowAccurateTests.CheckBounds(family, x, width, report));
+            failures.AddRange(MathBlockWindowAccurateTests.CheckBounds(family, x, reference, width, report));
         output.WriteLine(string.Join(Environment.NewLine, report));
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));

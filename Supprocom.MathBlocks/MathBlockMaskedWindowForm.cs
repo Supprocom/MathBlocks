@@ -128,6 +128,9 @@ internal sealed class MathBlockMaskedWindowForm
     private static MathBlockValue[][]? windowInputLists;
 
     [ThreadStatic]
+    private static MathBlockValue[][]? liftedInputLists;
+
+    [ThreadStatic]
     private static float[]?[][]? gatheredFloatBuffers;
 
     [ThreadStatic]
@@ -167,6 +170,12 @@ internal sealed class MathBlockMaskedWindowForm
         MathBlockSpanKernels.RequireLength(output, count);
 
         var presenceSpan = inputs[seriesCount].AsBooleanVector().Span;
+        if (presenceSpan.IndexOf(false) < 0 && lifted.Kernel is { } directKernel)
+        {
+            RunLiftedInto(directKernel, inputs, count, width, fill, validityForm, output);
+            return new MathBlockEvaluation(true, count, context.NonConverged);
+        }
+
         var presenceInts = GrowInt(ref presenceScratch, count);
         for (var index = 0; index < count; index++)
             presenceInts[index] = presenceSpan[index] ? 1 : 0;
@@ -186,7 +195,12 @@ internal sealed class MathBlockMaskedWindowForm
                 output[row] = rowValid[row] ? 1f : 0f;
         }
         else
-            RunGatherInto(inputs, presenceInts, count, width, maxMissing, fill, validityForm, output);
+        {
+            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
+            RunGatherInto(inputs, presenceInts, count, width, maxMissing, fill, validityForm ? default : output[..count], rowValid, validityForm);
+            for (var row = 0; row < rowValid.Length; row++)
+                output[row] = rowValid[row] ? 1f : 0f;
+        }
 
         return new MathBlockEvaluation(true, count, context.NonConverged);
     }
@@ -256,8 +270,9 @@ internal sealed class MathBlockMaskedWindowForm
         int width,
         int maxMissing,
         float fill,
-        bool validityForm,
-        Span<float> output)
+        Span<float> values,
+        Span<bool> valid,
+        bool validityForm)
     {
         var activeKernel = lifted.Kernel ?? throw new InvalidOperationException($"Window source '{lifted.Source.Identity}' has no span kernel.");
         var sourceArity = lifted.SourceArity;
@@ -265,17 +280,7 @@ internal sealed class MathBlockMaskedWindowForm
         var rowValues = GrowFloat(ref rowOutValuesScratch, width);
         var rowValid = GrowBool(ref rowOutValidScratch, width);
 
-        var lists = windowInputLists ??= new MathBlockValue[8][];
-        MathBlockValue[] windowInputs;
-        if (sourceArity < lists.Length && lists[sourceArity] is { } cachedInputs)
-        {
-            lists[sourceArity] = null!;
-            windowInputs = cachedInputs;
-        }
-        else
-        {
-            windowInputs = new MathBlockValue[sourceArity];
-        }
+        var windowInputs = RentListBuffer(ref windowInputLists, sourceArity);
 
         EnsureGatherTableCapacity(width);
         var firstIsVector = inputs[0].Type.Kind == MathBlockValueKind.Vector;
@@ -298,9 +303,7 @@ internal sealed class MathBlockMaskedWindowForm
             for (var index = seriesCount; index < sourceArity; index++)
                 windowInputs[index] = inputs[index + 1];
 
-            var warmupValue = validityForm ? 0f : fill;
-            if (width > 1)
-                output[..(width - 1)].Fill(warmupValue);
+            MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
 
             for (var end = width - 1; end < count; end++)
             {
@@ -323,17 +326,15 @@ internal sealed class MathBlockMaskedWindowForm
                     computed = EvaluateGatheredKernel(activeKernel, windowInputs, gathered, rowValues, rowValid, fill, out value);
                 }
 
-                output[end] = validityForm
-                    ? (computed ? 1f : 0f)
-                    : (computed ? value : fill);
+                if (validityForm)
+                    valid[end] = computed;
+                else
+                    values[end] = computed ? value : fill;
             }
         }
         finally
         {
-            for (var index = 0; index < windowInputs.Length; index++)
-                windowInputs[index] = default;
-            if (sourceArity < lists.Length)
-                lists[sourceArity] = windowInputs;
+            ReturnListBuffer(ref windowInputLists, windowInputs);
         }
     }
 
@@ -615,21 +616,166 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid,
         bool slide)
     {
-        var presenceInts = ToInts(inputs[seriesCount].AsBooleanVector().Span);
+        var presenceSpan = inputs[seriesCount].AsBooleanVector().Span;
+        if (slide && presenceSpan.IndexOf(false) < 0 && lifted.Kernel is { } directKernel)
+        {
+            RunLiftedFromList(directKernel, inputs, count, width, fill, values, valid);
+            return;
+        }
+
+        int[] presenceInts;
+        if (slide)
+        {
+            presenceInts = GrowInt(ref presenceScratch, count);
+            for (var index = 0; index < count; index++)
+                presenceInts[index] = presenceSpan[index] ? 1 : 0;
+        }
+        else
+        {
+            presenceInts = ToInts(presenceSpan);
+        }
+
         // slide false is the gather reference: the source's own operation on the present values of each window.
         if (slide && lifted.Kernel is MathBlockWindowPresentKernel kernel)
         {
             var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
-            kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts, width, maxMissing, fill, values, valid);
+            kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts.AsSpan(0, count), width, maxMissing, fill, values, valid);
         }
         else if (slide && slides)
-            RunSliding(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
+            RunSlidingFast(inputs[0].AsVector().Span, presenceInts, count, width, maxMissing, fill, values, valid);
         else if (slide && orderKind >= 0)
             RunOrder(
-                inputs[0].AsVector().Span, presenceInts,
+                inputs[0].AsVector().Span, presenceInts.AsSpan(0, count),
                 lifted.SourceArity > seriesCount ? inputs[seriesCount + 1].AsScalar() : 0.5f, width, maxMissing, fill, values, valid);
+        else if (slide && lifted.Kernel is not null)
+        {
+            var inputArray = RentListBuffer(ref liftedInputLists, inputs.Count);
+            try
+            {
+                for (var index = 0; index < inputs.Count; index++)
+                    inputArray[index] = inputs[index];
+                RunGatherInto(inputArray.AsSpan(0, inputs.Count), presenceInts, count, width, maxMissing, fill, values, valid, valid is not null);
+            }
+            finally
+            {
+                ReturnListBuffer(ref liftedInputLists, inputArray);
+            }
+        }
         else
             RunGather(inputs, presenceInts, count, width, maxMissing, fill, values, valid);
+    }
+
+    private void RunLiftedInto(
+        MathBlockWindowKernel directKernel,
+        ReadOnlySpan<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        bool validityForm,
+        Span<float> output)
+    {
+        var withFill = !validityForm;
+        var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
+        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        try
+        {
+            var write = 0;
+            for (var index = 0; index < lifted.SourceArity; index++)
+                buffer[write++] = inputs[index < seriesCount ? index : index + 1];
+            buffer[write++] = inputs[WidthIndex];
+            if (withFill)
+                buffer[write] = inputs[WidthIndex + 2];
+            var prepared = directKernel.Prepare(buffer);
+            var rowValid = validityForm ? GrowBool(ref rowOutValidScratch, count).AsSpan(0, count) : default;
+            directKernel.Run(prepared, buffer, count, width, fill, validityForm ? default : output[..count], rowValid);
+            for (var row = 0; row < rowValid.Length; row++)
+                output[row] = rowValid[row] ? 1f : 0f;
+        }
+        finally
+        {
+            ReturnListBuffer(ref liftedInputLists, buffer);
+        }
+    }
+
+    private void RunLiftedFromList(
+        MathBlockWindowKernel directKernel,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        float[]? values,
+        bool[]? valid)
+    {
+        var withFill = values is not null;
+        var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
+        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        try
+        {
+            var write = 0;
+            for (var index = 0; index < lifted.SourceArity; index++)
+                buffer[write++] = inputs[index < seriesCount ? index : index + 1];
+            buffer[write++] = inputs[WidthIndex];
+            if (withFill)
+                buffer[write] = inputs[WidthIndex + 2];
+            var prepared = directKernel.Prepare(buffer);
+            directKernel.Run(prepared, buffer, count, width, fill, values, valid);
+        }
+        finally
+        {
+            ReturnListBuffer(ref liftedInputLists, buffer);
+        }
+    }
+
+    private unsafe void RunSlidingFast(
+        ReadOnlySpan<float> series,
+        int[] presenceInts,
+        int count,
+        int width,
+        int maxMissing,
+        float fill,
+        float[]? values,
+        bool[]? valid)
+    {
+        var deque = GrowInt(ref dequeScratch, width);
+        var dummyValues = values is null ? GrowFloat(ref dummyFloatScratch, 1) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, valid is null ? 1 : count);
+        fixed (float* x = series)
+        fixed (int* mask = presenceInts)
+        fixed (int* ring = deque)
+        fixed (float* directTarget = values)
+        fixed (float* dummyTarget = dummyValues)
+        fixed (int* flags = rowFlags)
+        {
+            var target = values is null ? dummyTarget : directTarget;
+            MathBlockMaskedExtreme.Rows(
+                x, mask, width, maxMissing, slidesMaximum, mapsIndex, 0, count, ring, fill, valid is not null, target, flags);
+        }
+
+        if (valid is not null)
+        {
+            for (var row = 0; row < count; row++)
+                valid[row] = rowFlags[row] != 0;
+        }
+    }
+
+    private static MathBlockValue[] RentListBuffer(ref MathBlockValue[][]? pool, int length)
+    {
+        var lists = pool ??= new MathBlockValue[8][];
+        if (length < lists.Length && lists[length] is { } cached)
+        {
+            lists[length] = null!;
+            return cached;
+        }
+
+        return new MathBlockValue[length];
+    }
+
+    private static void ReturnListBuffer(ref MathBlockValue[][]? pool, MathBlockValue[] buffer)
+    {
+        for (var index = 0; index < buffer.Length; index++)
+            buffer[index] = default;
+        if (pool is not null && buffer.Length < pool.Length)
+            pool[buffer.Length] = buffer;
     }
 
     private void RunGather(

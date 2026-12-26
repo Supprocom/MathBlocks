@@ -23,6 +23,15 @@ internal static class MathBlockWindowScratch
     [ThreadStatic]
     private static int[]? selectionDeque;
 
+    [ThreadStatic]
+    private static float[]? orderValues;
+
+    [ThreadStatic]
+    private static float[]? orderWork;
+
+    [ThreadStatic]
+    private static float[]? orderDeviations;
+
     // The products buffer of Dot(p, p): at least length elements; contents are unspecified.
     internal static Span<float> Products(int length) => Grow(ref products, length);
 
@@ -40,6 +49,15 @@ internal static class MathBlockWindowScratch
 
     // Monotone deque index ring of capacity at least length.
     internal static int[] SelectionDeque(int length) => GrowIntArray(ref selectionDeque, length);
+
+    // Scratch copy of values for order-statistic selection and sorting: sliced to exactly length elements.
+    internal static Span<float> OrderValues(int length) => Grow(ref orderValues, length)[..length];
+
+    // Fallback merge-sort scratch for order-statistic routines: sliced to exactly length elements.
+    internal static Span<float> OrderWork(int length) => Grow(ref orderWork, length)[..length];
+
+    // Separate deviations buffer for non-finite median absolute deviation fallback: sliced to exactly length elements.
+    internal static Span<float> OrderDeviations(int length) => Grow(ref orderDeviations, length)[..length];
 
     private static Span<float> Grow(ref float[]? slot, int length) => GrowArray(ref slot, length);
 

@@ -27,12 +27,10 @@ public sealed class MathBlockWindowKernelAllocationTests
     private const int LiftBytesPerRow = 16;
 
     // The forms whose lift allocates per row by the plan: Dot's products (root-mean-square, l2-norm), the logarithm
-    // array (geometric-mean), the result vector (standardize) and the sorted copies (interquartile-range, median
-    // absolute deviation).
+    // array (geometric-mean) and the result vector (standardize).
     private static readonly string[] AllocatingLiftForms =
     [
-        "statistics.root-mean-square", "vector.l2-norm", "vector.geometric-mean", "vector.standardize",
-        "statistics.interquartile-range", "statistics.median-absolute-deviation"
+        "statistics.root-mean-square", "vector.l2-norm", "vector.geometric-mean", "vector.standardize"
     ];
 
     /// <summary>Gets the kernel forms, and path.total-variation, whose rows come from a row path of their own.</summary>
