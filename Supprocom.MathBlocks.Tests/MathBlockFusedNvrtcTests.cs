@@ -243,7 +243,14 @@ public sealed class MathBlockFusedNvrtcTests
         Assert.True(distinct.Count > 1, "The option sets give one device source.");
 
         var groups = distinct
-            .GroupBy(item => (item.Value.Options.Precision, Route: item.Value.Options.Precision == MathBlockPrecision.Double ? (int)item.Value.Options.DoubleRoute : 0))
+            .GroupBy(item =>
+            {
+                var precision = InternalPrecisionReflection.GetPrecision(item.Value.Options);
+                var route = Equals(precision, InternalPrecisionReflection.DoublePrecision)
+                    ? InternalPrecisionReflection.ToInt32(InternalPrecisionReflection.GetDoubleRoute(item.Value.Options))
+                    : 0;
+                return (Precision: InternalPrecisionReflection.ToInt32(precision), Route: route);
+            })
             .ToArray();
         var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
         Parallel.ForEach(

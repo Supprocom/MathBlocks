@@ -5,7 +5,8 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>Contains tests that Double is rejected at plan or creation time for an operation without Double support, and that mixing precisions is rejected.</summary>
 public sealed class MathBlockDoubleRejectionTests
 {
-    private static readonly MathBlockDomainOptions DoubleOptions = new() { Precision = MathBlockPrecision.Double };
+    private static readonly MathBlockDomainOptions DoubleOptions =
+        InternalPrecisionReflection.CreateDomainOptions(precision: InternalPrecisionReflection.DoublePrecision);
 
     private static MathBlockProgram AddProgram()
     {
@@ -23,8 +24,8 @@ public sealed class MathBlockDoubleRejectionTests
 
     private static Dictionary<string, MathBlockValue> DoubleInputs() => new(StringComparer.Ordinal)
     {
-        ["x"] = MathBlockValue.DoubleVector([1d, 2d]),
-        ["y"] = MathBlockValue.DoubleVector([3d, 4d])
+        ["x"] = InternalPrecisionReflection.DoubleVector([1d, 2d]),
+        ["y"] = InternalPrecisionReflection.DoubleVector([3d, 4d])
     };
 
     /// <summary>Verifies the CoreCLR worker rejects a Double program, naming the operation and the precision, and never runs it in Single.</summary>
@@ -49,7 +50,7 @@ public sealed class MathBlockDoubleRejectionTests
         var mixed = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["x"] = MathBlockValue.Vector([1f, 2f]),
-            ["y"] = MathBlockValue.DoubleVector([3d, 4d])
+            ["y"] = InternalPrecisionReflection.DoubleVector([3d, 4d])
         };
 
         var single = Assert.Throws<ArgumentException>(() => MathBlocksCoreCLRWorker.Shared.Execute(program, DoubleInputs()));
@@ -69,9 +70,9 @@ public sealed class MathBlockDoubleRejectionTests
         var vector = result.Outputs["sum"].AsVector();
 
         Assert.Equal([4f, 6f], vector.ToArray());
-        Assert.Equal(MathBlockPrecision.Single, result.Precision);
-        Assert.Null(result.DoubleRoute);
-        Assert.Equal(MathBlockPrecision.Single, result.Outputs["sum"].Precision);
+        Assert.Equal(InternalPrecisionReflection.SinglePrecision, InternalPrecisionReflection.GetPrecision(result));
+        Assert.Null(InternalPrecisionReflection.GetDoubleRoute(result));
+        Assert.Equal(InternalPrecisionReflection.SinglePrecision, InternalPrecisionReflection.GetPrecision(result.Outputs["sum"]));
     }
 
     /// <summary>Verifies the CUDA program planning rejects Double before any device is touched.</summary>
@@ -88,7 +89,9 @@ public sealed class MathBlockDoubleRejectionTests
                 program,
                 MathBlocksCudaOptions.Default,
                 null,
-                new MathBlockDomainOptions { Precision = MathBlockPrecision.Double, DoubleRoute = MathBlockDoubleRoute.Emulated }));
+                InternalPrecisionReflection.CreateDomainOptions(
+                    precision: InternalPrecisionReflection.DoublePrecision,
+                    doubleRoute: InternalPrecisionReflection.EmulatedRoute)));
         var mixed = Assert.Throws<ArgumentException>(
             () => worker.CompileWithOptions(program, MathBlocksCudaOptions.Default, DoubleInputs(), MathBlockDomainOptions.Default));
 
@@ -125,8 +128,8 @@ public sealed class MathBlockDoubleRejectionTests
         Assert.Contains("vector.add@1", error.Message, StringComparison.Ordinal);
         Assert.Contains("Double", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => expression.EvaluateCoreCLR(DoubleInputs()));
-        Assert.Equal(MathBlockPrecision.Single, result.Precision);
-        Assert.Null(result.DoubleRoute);
+        Assert.Equal(InternalPrecisionReflection.SinglePrecision, InternalPrecisionReflection.GetPrecision(result));
+        Assert.Null(InternalPrecisionReflection.GetDoubleRoute(result));
     }
 
     /// <summary>Verifies the fused CUDA runner rejects Double before it compiles anything.</summary>
@@ -156,8 +159,8 @@ public sealed class MathBlockDoubleRejectionTests
 
         foreach (var operation in MathBlockCatalog.Standard.Operations)
         {
-            Assert.True((bool)supports.Invoke(null, [operation.Identity, MathBlockPrecision.Single])!, operation.Identity);
-            Assert.False((bool)supports.Invoke(null, [operation.Identity, MathBlockPrecision.Double])!, operation.Identity);
+            Assert.True((bool)supports.Invoke(null, [operation.Identity, InternalPrecisionReflection.SinglePrecision])!, operation.Identity);
+            Assert.False((bool)supports.Invoke(null, [operation.Identity, InternalPrecisionReflection.DoublePrecision])!, operation.Identity);
         }
     }
 }
