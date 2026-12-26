@@ -1,12 +1,41 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.theil-sen-slope, shared with MathBlockStatistics.TheilSenSlope:
-// pairwise slopes (y[j] - y[i]) / (x[j] - x[i]) for x[j] != x[i] into reused thread-static scratch,
-// selecting directly unless mixed +0.0/-0.0 slopes require the stable merge sort.
-internal sealed class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowPairSliceKernel
+// The kernel of window.statistics.theil-sen-slope runs the shared MathBlockTheilSen core over eight fixed distances per
+// window (all pairs up to width nine). The exact full-pair helpers below remain for MathBlockStatistics.TheilSenSlope.
+internal sealed unsafe class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) =>
-        EvaluateSlopes(left, right);
+    internal override void Run(
+        object? prepared,
+        IReadOnlyList<MathBlockValue> inputs,
+        int count,
+        int width,
+        float fill,
+        Span<float> values,
+        Span<bool> valid)
+    {
+        var first = inputs[0].AsVector().Span;
+        var second = inputs[1].AsVector().Span;
+        MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        if (width < 2)
+        {
+            for (var end = width - 1; end < count; end++)
+                MathBlockWindowSliceKernel.StoreRow(end, float.NaN, fill, values, valid);
+            return;
+        }
+
+        var scratch = MathBlockWindowScratch.Pairs((int)MathBlockTheilSen.ScratchValues(width));
+        fixed (float* x = first)
+        fixed (float* y = second)
+        fixed (float* slopes = scratch)
+        {
+            for (var end = width - 1; end < count; end++)
+            {
+                var result = 0.0f;
+                var computed = MathBlockTheilSen.Row(x, y, end, width, slopes, &result);
+                MathBlockWindowSliceKernel.StoreRow(end, computed ? result : float.NaN, fill, values, valid);
+            }
+        }
+    }
 
     internal static float EvaluateSlopes(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {

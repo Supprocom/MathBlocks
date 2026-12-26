@@ -101,9 +101,6 @@ internal static unsafe class WindowModule
     [CudaExternal]
     private static bool mathblocks_statistics_weighted_value([CudaReadOnly] float* values, [CudaReadOnly] float* weights, int count, int weight_count, bool variance, float* value) => throw new NotSupportedException();
 
-    [CudaExternal]
-    private static int mathblocks_statistics_pair_slopes([CudaReadOnly] float* x, [CudaReadOnly] float* y, int count, float* slopes) => throw new NotSupportedException();
-
     [CudaExternal(IsPure = true)]
     private static float mathblocks_sequence_first_passage_value([CudaReadOnly] float* values, int count, float threshold, bool at_or_above) => throw new NotSupportedException();
 
@@ -210,7 +207,7 @@ internal static unsafe class WindowModule
             case 30:
                 return 4;
             case 22:
-                return count * (count - 1);
+                return Supprocom.MathBlocks.MathBlockTheilSen.ScratchValues(count);
             case 53:
             case 54:
                 return Supprocom.MathBlocks.MathBlockWindowAccurateSegment.ScratchValues(
@@ -289,14 +286,6 @@ internal static unsafe class WindowModule
                 result[end] = row_valid ? value : fill;
             end++;
         }
-    }
-
-    // The source's median of the first count scratch values, sorted with the merge sort into the buffer after them.
-    [CudaDevice]
-    private static float mathblocks_window_scratch_median(float* scratch, int count)
-    {
-        float* sorted = mathblocks_stable_merge_sort(scratch, scratch + count, count, false);
-        return mathblocks_statistics_sorted_quantile(sorted, count, 0.5f);
     }
 
     // vector.standardize on the window, taken at its last position. The window is invalid when any standardized
@@ -1314,11 +1303,9 @@ internal static unsafe class WindowModule
                 break;
             case 22:
             {
-                int slope_count = mathblocks_statistics_pair_slopes(a, b, count, scratch);
-                if (slope_count <= 0)
+                if (count <= 1 || scratch == null)
                     return false;
-                *value = mathblocks_window_scratch_median(scratch, slope_count);
-                break;
+                return Supprocom.MathBlocks.MathBlockTheilSen.Row(a, b, count - 1, count, scratch, value);
             }
             case 23:
             case 24:

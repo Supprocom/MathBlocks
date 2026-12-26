@@ -204,8 +204,8 @@ public sealed class MathBlockCudaOptionsTests
     [Fact]
     public void CompileKeepsAWindowFormOverTheDefaultBudgetOnOneBlock()
     {
-        // The Theil-Sen slope at width 2,048 needs about 2.1 GB for one block of 128 threads: over the default budget, under int.MaxValue.
-        var (program, inputs) = WindowProgram("statistics.theil-sen-slope", 2_100, 2_048);
+        // The Theil-Sen slope at width 200,000 needs 512,000,000 bytes for one block of 128 threads: over the default budget, under int.MaxValue.
+        var (program, inputs) = WindowProgram("statistics.theil-sen-slope", 200_100, 200_000);
 
         var plan = Plan(program, inputs, MathBlocksCudaOptions.Default, enforce: false);
         var launch = Assert.Single(plan.Launches);
@@ -325,8 +325,9 @@ public sealed class MathBlockCudaOptionsTests
     {
         var maximumWidth = ReflectMaximumWidth("statistics.theil-sen-slope", blockSize);
         var options = new MathBlocksCudaOptions { BlockSize = blockSize, WindowScratchBudgetBytes = int.MaxValue };
-        if (blockSize == 128)
-            Assert.Equal(2_048L, maximumWidth);
+        // The largest width is where one block's scratch, by the plan's own formula, still fits int byte offsets.
+        Assert.True(ReflectScratchPerThreadBytes("statistics.theil-sen-slope", maximumWidth) * blockSize <= int.MaxValue);
+        Assert.True(ReflectScratchPerThreadBytes("statistics.theil-sen-slope", maximumWidth + 1) * blockSize > int.MaxValue);
         Assert.True(maximumWidth < ReflectMaximumWidth("statistics.theil-sen-slope", blockSize / 2));
 
         var (accepted, acceptedInputs) = WindowProgram("statistics.theil-sen-slope", (int)maximumWidth + 2, (int)maximumWidth);
