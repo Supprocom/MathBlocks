@@ -1,7 +1,7 @@
 # MathBlocks Programming Model
 
 This guide describes the standard operation catalog, typed program model, CoreCLR
-execution path, and ownership boundary of MathBlocks 0.7.5.
+execution path, and ownership boundary.
 
 ## Operation contracts
 
@@ -9,9 +9,7 @@ Each operation has a stable identifier and a positive version. The version
 binds operand rules, output rules, units, shapes, capacity, scratch
 requirements, validity behavior, and execution semantics.
 
-The standard catalog contains 537 operations. Every standard operation carries
-CoreCLR regression evidence, CUDA regression evidence, and a contract-shape
-performance target.
+The standard catalog contains 675 operations. Every standard operation is tested on CoreCLR and on CUDA.
 
 Unknown versions, unknown operation identifiers, incompatible input types, and
 invalid shapes fail before execution. A caller may combine compatible

@@ -1,6 +1,6 @@
 # MathBlocks Formula Interchange API
 
-This guide applies to MathBlocks 0.7.5 and Formula Interchange Profiles 1, 2, and 3.
+This guide applies to Formula Interchange Profiles 1, 2, and 3.
 
 The formula API projects one named `MathBlockProgram` output. It includes only
 nodes reachable from that output and preserves operand order and shared nodes.
@@ -258,7 +258,7 @@ explicitly to export overloads; import reads Profiles 1, 2, and 3 automatically.
 ## Total operation mapping
 
 Profile 1 holds the 337 operations of MathBlocks 0.5.2. Profile 2
-(`MathBlockFormulaInterchange.Profile2`) holds all 573 operations of the
+(`MathBlockFormulaInterchange.Profile2`) holds all 675 operations of the
 standard catalog. Export writes the lowest profile that holds every operation
 of the formula, and `SelectProfile` returns it. A Profile 2 document uses the
 names ending in 2 where this guide shows names ending in 1. The rest of this
