@@ -132,7 +132,16 @@ public sealed class MathBlockBitsProofTests
 
     private static void FrexpAndTheSplitSingle(MathBlockBitsMode mode)
     {
-        var count = mode == MathBlockBitsMode.Full ? 1L << 32 : 1L << 20;
+        if (mode == MathBlockBitsMode.Full)
+        {
+            var (fullBad, fullFirst) = MathBlockBitsSweeps.GetFullFrexpSingleOutcome();
+            foreach (var bits in MathBlockBitsSweeps.SingleEdges)
+                Assert.True(CheckSingle(bits), $"{bits:x8}");
+            Assert.True(fullBad == 0, $"{fullBad} patterns differ, the first {fullFirst}");
+            return;
+        }
+
+        const long count = 1L << 20;
         long bad = 0;
         string first = string.Empty;
         _ = Parallel.For(0, (int)(count >> 16), chunk =>
@@ -140,7 +149,7 @@ public sealed class MathBlockBitsProofTests
             for (var offset = 0L; offset < 65_536; offset++)
             {
                 var index = ((long)chunk << 16) | (uint)offset;
-                var bits = mode == MathBlockBitsMode.Full ? (uint)index : (uint)((ulong)index * 0x9e37_79b1ul);
+                var bits = (uint)((ulong)index * 0x9e37_79b1ul);
                 if (!CheckSingle(bits))
                 {
                     if (Interlocked.Increment(ref bad) == 1)
@@ -190,7 +199,16 @@ public sealed class MathBlockBitsProofTests
 
     private static void FrexpAndTheSplitDouble(MathBlockBitsMode mode)
     {
-        var count = mode == MathBlockBitsMode.Full ? 100_000_000L : 1_000_000L;
+        if (mode == MathBlockBitsMode.Full)
+        {
+            var (fullBad, fullFirst) = MathBlockBitsSweeps.GetFullFrexpDoubleOutcome();
+            foreach (var bits in MathBlockBitsSweeps.DoubleEdges)
+                Assert.True(CheckDouble(bits), $"{bits:x16}");
+            Assert.True(fullBad == 0, $"{fullBad} patterns differ, the first {fullFirst}");
+            return;
+        }
+
+        const long count = 1_000_000L;
         long bad = 0;
         string first = string.Empty;
         _ = Parallel.For(0, (int)((count + 65_535) >> 16), chunk =>
