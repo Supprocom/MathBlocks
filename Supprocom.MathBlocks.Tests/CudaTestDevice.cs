@@ -1,4 +1,4 @@
-using Supprocom.MathBlocks.Cuda;
+using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
@@ -15,5 +15,17 @@ internal static class CudaTestDevice
 
     /// <summary>Gets whether the test may go on to the device.</summary>
     internal static bool Available =>
-        MathBlocksCUDAWorker.IsAvailable || string.Equals(Environment.GetEnvironmentVariable(PretendVariable), "1", StringComparison.Ordinal);
+        DriverHasDevice.Value || string.Equals(Environment.GetEnvironmentVariable(PretendVariable), "1", StringComparison.Ordinal);
+
+    private static readonly Lazy<bool> DriverHasDevice = new(() =>
+    {
+        try
+        {
+            return Driver.cuInit(0) == 0 && Driver.cuDeviceGet(out _, 0) == 0;
+        }
+        catch (DllNotFoundException)
+        {
+            return false;
+        }
+    });
 }

@@ -7,10 +7,12 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>Hashes the PTX of each device function of the module, to show which functions two commits compile to identical text.</summary>
-[Collection("CudaCard")]
 public sealed partial class DevicePtxFingerprintTests
 {
-    // Shares the unmodified compute_86 --fmad=false --prec-div=true --prec-sqrt=true PTX compile with MathBlockPtxAllowListTests.
+    // Same architecture as MathBlockPtxAllowListTests. MathBlockCudaTestPtx.CompileSource needs only NVRTC, no context and no device, and compiles with
+    // the public compile options (MathBlockCudaDeviceModule.CompileOptions).
+    private const string Architecture = "compute_86";
+
     [GeneratedRegex(@"^\s*(?:\.visible\s+|\.weak\s+)?\.(?<kind>entry|func)\s+(?:\([^)]*\)\s*)?(?<name>[\w$.]+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 5000)]
     private static partial Regex FunctionStart();
 
@@ -20,7 +22,8 @@ public sealed partial class DevicePtxFingerprintTests
     public void DevicePtxPerFunctionHashes()
     {
         var source = MathBlockCudaDeviceModule.Source;
-        var raw = MathBlockCudaTestPtx.DefaultUnmodifiedCompute86Ptx.Value;
+        var bytes = MathBlockCudaTestPtx.CompileSource(source, "mathblocks.cu", Architecture);
+        var raw = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 
         // Lines starting with "//" are the compiler's own header comments (generator, build identifiers); they are dropped before hashing
         // so that only instructions and declarations decide a hash.

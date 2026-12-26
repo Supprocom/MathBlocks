@@ -1,24 +1,22 @@
 using System.Text.Json;
-using Supprocom.MathBlocks.Cuda;
-
 namespace Supprocom.MathBlocks;
 
 /// <summary>Lists the limits of the library and of each operation.</summary>
 public static class MathBlockLimits
 {
-    /// <summary>Returns every limit, resolved against the given CUDA options and domain options (<see cref="MathBlocksCudaOptions.Default"/> and <see cref="MathBlockDomainOptions.Default"/> when null).</summary>
+    /// <summary>Returns every limit, resolved against the given domain options (<see cref="MathBlockDomainOptions.Default"/> when null).</summary>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range the limit it sets allows.</exception>
-    public static IReadOnlyList<MathBlockLimit> Resolve(MathBlocksCudaOptions? cuda = null, MathBlockDomainOptions? domain = null)
-        => MathBlockLimitCatalog.Resolve(cuda ?? MathBlocksCudaOptions.Default, domain ?? MathBlockDomainOptions.Default);
+    public static IReadOnlyList<MathBlockLimit> Resolve(MathBlockDomainOptions? domain = null)
+        => MathBlockLimitCatalog.Resolve(domain ?? MathBlockDomainOptions.Default);
 
     /// <summary>Returns the global limits that apply to an operation and the limits of the operation itself.</summary>
     /// <exception cref="ArgumentException">No operation has the identity.</exception>
     /// <exception cref="ArgumentOutOfRangeException">An option is outside the range the limit it sets allows.</exception>
-    public static IReadOnlyList<MathBlockLimit> For(string operationIdentity, MathBlocksCudaOptions? cuda = null, MathBlockDomainOptions? domain = null)
+    public static IReadOnlyList<MathBlockLimit> For(string operationIdentity, MathBlockDomainOptions? domain = null)
     {
         ArgumentNullException.ThrowIfNull(operationIdentity);
         RequireOperation(operationIdentity);
-        return MathBlockLimitCatalog.For(operationIdentity, cuda ?? MathBlocksCudaOptions.Default, domain ?? MathBlockDomainOptions.Default);
+        return MathBlockLimitCatalog.For(operationIdentity, domain ?? MathBlockDomainOptions.Default);
     }
 
     /// <summary>Writes the limits as a JSON array with stable field names and order.</summary>

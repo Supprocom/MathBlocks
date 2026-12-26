@@ -3,12 +3,10 @@ using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks;
 
-// Builds the limit records of MathBlockLimits. Every record resolves against the given CUDA and domain options; a
+// Builds the limit records of MathBlockLimits. Every record resolves against the given domain options; a
 // limit without an option reports today's constant.
 internal static class MathBlockLimitCatalog
 {
-    private const string SpeedOnly = "speed-only; results unchanged";
-    private const string CudaOptions = nameof(MathBlocksCudaOptions);
     private const string DomainOptions = nameof(MathBlockDomainOptions);
     private static readonly string[] NoDrivers = [];
 
@@ -22,18 +20,19 @@ internal static class MathBlockLimitCatalog
         string[] Operations,
         string Rule);
 
-    internal static List<MathBlockLimit> Resolve(MathBlocksCudaOptions cuda, MathBlockDomainOptions domain)
+    internal static List<MathBlockLimit> Resolve(MathBlockDomainOptions domain)
     {
-        MathBlockLimitSeam.ValidateCuda(cuda);
         domain.Validate();
         var limits = new List<MathBlockLimit>();
-        AddCuda(limits, cuda, domain.Precision);
-        AddWindowWidths(limits, cuda);
-        AddFused(limits, cuda);
+        AddSlotLayout(limits);
+        AddAccumulator(limits);
+        AddElementwiseLayout(limits, domain.Precision);
+        AddWindowWidths(limits);
+        AddFused(limits);
         AddElementwiseSources(limits);
         AddDomain(limits, domain);
         AddWindowAndSequenceRules(limits);
-        AddDeviceModule(limits, cuda, domain);
+        AddDeviceModule(limits, domain);
         AddNotation(limits);
         AddFixed(limits);
         return limits;
@@ -41,10 +40,9 @@ internal static class MathBlockLimitCatalog
 
     internal static List<MathBlockLimit> For(
         string operationIdentity,
-        MathBlocksCudaOptions cuda,
         MathBlockDomainOptions domain)
     {
-        var all = Resolve(cuda, domain);
+        var all = Resolve(domain);
         var result = new List<MathBlockLimit>();
         foreach (ref readonly var limit in CollectionsMarshal.AsSpan(all))
         {
@@ -53,31 +51,6 @@ internal static class MathBlockLimitCatalog
         }
 
         return result;
-    }
-
-    private static void AddCuda(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda, MathBlockPrecision precision)
-    {
-        limits.Add(new MathBlockLimit(
-            "cuda.block-size", null, MathBlockLimitKind.Option, MathBlockLimitDevice.Cuda,
-            1, MathBlockLimitSeam.MaximumThreadsPerBlock, cuda.BlockSize, "threads",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.BlockSize)}", NoDrivers,
-            "threads per block of every kernel launch except the fused-expression kernel and the scalar family; the CUDA limit is 1,024 threads per block"));
-        limits.Add(new MathBlockLimit(
-            "cuda.grid-x", null, MathBlockLimitKind.Launch, MathBlockLimitDevice.Cuda,
-            1, int.MaxValue, cuda.MaximumGridX, "blocks",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.MaximumGridX)}", NoDrivers, SpeedOnly));
-        limits.Add(new MathBlockLimit(
-            "cuda.window.scratch-budget-bytes", null, MathBlockLimitKind.Launch, MathBlockLimitDevice.Cuda,
-            1, null, cuda.WindowScratchBudgetBytes, "bytes",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.WindowScratchBudgetBytes)}", NoDrivers, SpeedOnly));
-        limits.Add(new MathBlockLimit(
-            "cuda.device-ordinal", null, MathBlockLimitKind.Option, MathBlockLimitDevice.Cuda,
-            0, null, MathBlockLimitSeam.DeviceOrdinal(cuda), "device",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.DeviceOrdinal)}", NoDrivers,
-            "the CUDA device that runs the programs; its compute capability sets the architecture string; the valid maximum is the device count"));
-        AddSlotLayout(limits);
-        AddAccumulator(limits);
-        AddElementwiseLayout(limits, precision);
     }
 
     private static void AddSlotLayout(List<MathBlockLimit> limits)
@@ -125,14 +98,13 @@ internal static class MathBlockLimitCatalog
             "the fill of the values form is the last input, inputs[arity], a Scalar slot with the source result unit of which CUDA reads only scalar_value; the validity form has no fill input"));
     }
 
-    // One record per window form: the largest width whose scratch for one block fits int byte offsets, which follows
-    // from the block size.
-    private static void AddWindowWidths(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda)
+    // One record per window form: the largest width whose scratch for one block of the default block size fits int byte offsets.
+    private static void AddWindowWidths(List<MathBlockLimit> limits)
     {
         foreach (var feature in WindowCudaBlockCatalog.Features)
         {
             var source = feature.Opcode / 2;
-            var maximum = MaximumWindowWidth(source, cuda.BlockSize);
+            var maximum = MaximumWindowWidth(source, MathBlockCudaDeviceModule.DispatcherBlockSize);
             if (maximum == int.MaxValue)
             {
                 limits.Add(new MathBlockLimit(
@@ -144,7 +116,7 @@ internal static class MathBlockLimitCatalog
 
             limits.Add(new MathBlockLimit(
                 "cuda.window.maximum-width", feature.Identity, MathBlockLimitKind.Derived, MathBlockLimitDevice.Cuda,
-                1, maximum, maximum, "rows", null, ["cuda.block-size"],
+                1, maximum, maximum, "rows", null, ["cuda.device-module.dispatcher-block-size"],
                 "the largest width whose scratch values x 4 bytes x block size fit int byte offsets, floor((2^31 - 1) / (4 x block size)) values per thread; the plan throws above it"));
         }
     }
@@ -153,21 +125,8 @@ internal static class MathBlockLimitCatalog
     // exceed int.MaxValue.
     internal static long MaximumWindowWidth(int source, int blockSize) => WindowCudaBlockCatalog.MaximumWidth(source, blockSize);
 
-    private static void AddFused(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda)
+    private static void AddFused(List<MathBlockLimit> limits)
     {
-        limits.Add(new MathBlockLimit(
-            "cuda.fused.maximum-blocks", null, MathBlockLimitKind.Launch, MathBlockLimitDevice.Cuda,
-            1, int.MaxValue, cuda.FusedMaximumBlocks, "blocks",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.FusedMaximumBlocks)}", NoDrivers, SpeedOnly));
-        limits.Add(new MathBlockLimit(
-            "cuda.fused.block-size", null, MathBlockLimitKind.Launch, MathBlockLimitDevice.Cuda,
-            1, MathBlockLimitSeam.MaximumThreadsPerBlock, cuda.FusedBlockSize, "threads",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.FusedBlockSize)}", NoDrivers, SpeedOnly));
-        limits.Add(new MathBlockLimit(
-            "fused.row-block", null, MathBlockLimitKind.Launch, MathBlockLimitDevice.CoreCLR,
-            1, int.MaxValue, MathBlockLimitSeam.FusedRowBlock(cuda), "rows",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.FusedRowBlock)}", NoDrivers,
-            "rows one CoreCLR task evaluates; every row is independent and the invalid masks combine by bitwise or, so " + SpeedOnly));
         limits.Add(Fixed("fused.maximum-operation-nodes", MathBlockLimitDevice.All, MathBlockFusedExpression.MaximumOperationNodes, "nodes",
             "one invalid-mask bit per operation node, and the mask is 64 bits wide"));
         limits.Add(Fixed("fused.maximum-vector-inputs", MathBlockLimitDevice.All, MathBlockFusedExpression.MaximumVectorInputs, "inputs",
@@ -217,12 +176,12 @@ internal static class MathBlockLimitCatalog
         }
     }
 
-    private static void AddDeviceModule(List<MathBlockLimit> limits, MathBlocksCudaOptions cuda, MathBlockDomainOptions domain)
+    private static void AddDeviceModule(List<MathBlockLimit> limits, MathBlockDomainOptions domain)
     {
         limits.Add(new MathBlockLimit(
             "cuda.device-module.dispatcher-block-size", null, MathBlockLimitKind.Option, MathBlockLimitDevice.Cuda,
-            1, null, cuda.BlockSize, "threads",
-            $"{CudaOptions}.{nameof(MathBlocksCudaOptions.BlockSize)}", NoDrivers,
+            1, null, MathBlockCudaDeviceModule.DispatcherBlockSize, "threads",
+            "MathBlockCudaOperationContract.PlanCUDA blockSize", NoDrivers,
             "caller-launched; the caller checks against its own kernel's maximum threads per block"));
         foreach (var entry in DomainEntries())
         {
@@ -273,8 +232,6 @@ internal static class MathBlockLimitCatalog
             "the complex cube root inside the cubic solver on CUDA uses the default 3 Newton steps whatever CubeRootNewtonSteps is"));
         limits.Add(Fixed("cube-root.internal-system-cbrt", "polynomial.cubic-roots@1", MathBlockLimitDevice.CoreCLR, 0, "steps",
             "the complex cube root inside the cubic solver on CoreCLR is Math.Cbrt, with no Newton step count; CubeRootNewtonSteps does not reach it"));
-        limits.Add(Fixed("packaging.cuda-toolkit-minimum-major", MathBlockLimitDevice.Cuda, 12, "version",
-            "the NVRTC loader accepts CUDA Toolkit 12.0 or later"));
         limits.Add(Fixed("packaging.profile-1-operation-count", MathBlockLimitDevice.All, MathBlockFeatureIndex.Count, "operations",
             "Profile 1 requires exactly this many operations, so a new operation needs a new profile"));
         limits.Add(new MathBlockLimit(

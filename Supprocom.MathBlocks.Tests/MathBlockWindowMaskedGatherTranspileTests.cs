@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Supprocom.CSharp2CUDA;
@@ -56,13 +55,7 @@ public sealed class MathBlockWindowMaskedGatherTranspileTests
                 string.Join(Environment.NewLine, result.Diagnostics.Select(diagnostic => diagnostic.ToString())));
             Assert.Contains("masked_gather_probe", result.Source, StringComparison.Ordinal);
 
-            var compile = typeof(MathBlockCatalog).Assembly
-                .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-                .GetMethod(
-                    "CompilePtxWithoutDevice",
-                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                    [typeof(string), typeof(string), typeof(string)])!;
-            var bytes = (byte[])compile.Invoke(null, [result.Source, "masked-gather.cu", Architecture])!;
+            var bytes = MathBlockCudaTestPtx.CompileSource(result.Source, "masked-gather.cu", Architecture);
             var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
             Assert.Contains(".entry masked_gather_probe", ptx, StringComparison.Ordinal);
         }

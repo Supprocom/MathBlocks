@@ -11,7 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// result bit for bit with CoreCLR. The elementwise dispatcher derives the argument kinds from the input slots.
 /// </summary>
 [Trait("Category", "CudaDevice")]
-[Collection("CudaCard")]
 public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<MathBlockCudaDispatchModuleFixture>
 {
     private readonly MathBlockCudaTestModuleCache modules;
@@ -66,7 +65,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         ArgumentException.ThrowIfNullOrEmpty(name);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var (identity, create) = Cases[name];
-        RunDispatch(identity, create(), MathBlockCudaDeviceModule.DispatcherBlockSize);
+        RunDispatch(modules, identity, create(), MathBlockCudaDeviceModule.DispatcherBlockSize);
     }
 
     /// <summary>
@@ -80,7 +79,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         ArgumentException.ThrowIfNullOrEmpty(name);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var (identity, create) = BlockSizedCases[name];
-        RunDispatch(identity, create(), blockSize == 0 ? DispatchKernelMaximumThreadsPerBlock(modules) : blockSize);
+        RunDispatch(modules, identity, create(), blockSize == 0 ? DispatchKernelMaximumThreadsPerBlock(modules) : blockSize);
     }
 
     // Argument rows a MathBlockValue cannot hold: (input index, row) is the patched vector row, and row -1 patches a scalar slot.
@@ -129,7 +128,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         ArgumentException.ThrowIfNullOrEmpty(name);
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var (identity, create, patches) = NonFiniteCases[name];
-        RunDispatch(identity, create(), MathBlockCudaDeviceModule.DispatcherBlockSize, patches);
+        RunDispatch(modules, identity, create(), MathBlockCudaDeviceModule.DispatcherBlockSize, patches);
     }
 
     /// <summary>Gets each block-sized case with each block size; 0 stands for the device maximum.</summary>
@@ -167,23 +166,30 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
     // kernel's registers limit it (CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK), and the largest block size the dispatcher can be launched with.
     private static int DispatchKernelMaximumThreadsPerBlock(MathBlockCudaTestModuleCache modules)
     {
-        ArgumentNullException.ThrowIfNull(modules);
         CudaDriver.Initialize();
-        var functions = MathBlockCudaSharedTestModule.AllFamilyDispatchFunctions();
-        var minimum = int.MaxValue;
-        foreach (var function in functions)
-        {
-            CudaDriver.Require(CudaDriver.cuFuncGetAttribute(out var threads, 0, function), "cuFuncGetAttribute");
-            if (threads < minimum)
-                minimum = threads;
-        }
+        var (_, function) = LoadDispatchModule(modules);
+        CudaDriver.Require(CudaDriver.cuFuncGetAttribute(out var threads, 0, function), "cuFuncGetAttribute");
+        return threads;
+    }
 
-        return minimum;
+    // The consumer module is compiled and loaded once per distinct compile input and reused by every case of the class. The block size is a launch
+    // argument, not part of the source or the options.
+    private static (IntPtr Module, IntPtr Function) LoadDispatchModule(MathBlockCudaTestModuleCache modules)
+    {
+        const string name = "base-opcode-dispatch.cu";
+        var key = MathBlockCudaTestModuleCache.Key(KernelSource, name, MathBlockDomainOptions.Default, MathBlockCudaTestModuleCache.DeviceCompileOptions());
+        return modules.GetOrLoad(key, () =>
+        {
+            var ptx = MathBlockCudaTestPtx.Compile(KernelSource, name, MathBlockDomainOptions.Default);
+            CudaDriver.Require(CudaDriver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+            CudaDriver.Require(CudaDriver.cuModuleGetFunction(out var function, module, "base_opcode_dispatch"), "cuModuleGetFunction");
+            return (module, function);
+        });
     }
 
     // The launch and the resource lifetime stay in one visible path, as in the package-only consumer.
 #pragma warning disable MA0051
-    private static void RunDispatch(string identity, MathBlockValue[] inputs, int blockSize, (int Input, int Row, float Value)[]? patches = null)
+    private static void RunDispatch(MathBlockCudaTestModuleCache modules, string identity, MathBlockValue[] inputs, int blockSize, (int Input, int Row, float Value)[]? patches = null)
     {
         var contract = MathBlockCudaDeviceModule.GetOperation(identity);
         Assert.True(contract.Opcode < 128, "The public opcode carries no mask.");
@@ -239,17 +245,15 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
                 inputs.Length * MathBlockCudaSlotLayout.Size,
                 outputOffset < 0 ? 0ul : device + (ulong)outputOffset,
                 scratchOffset < 0 ? 0ul : device + (ulong)scratchOffset,
+                plan.ScratchBytes,
                 plan.OutputCapacity,
                 new MathBlockType(plan.OutputType.Kind, plan.OutputType.Unit, plan.OutputRows, plan.OutputColumns),
                 valid: false);
             CudaDriver.Require(CudaDriver.cuMemcpyHtoD(device, host, new UIntPtr((uint)arenaBytes)), "cuMemcpyHtoD");
 
-            var function = MathBlockCudaSharedTestModule.GetFamilyDispatchFunction((int)contract.Family);
+            var (_, function) = LoadDispatchModule(modules);
             CudaDriver.Require(CudaDriver.cuStreamCreate(out stream, 1), "cuStreamCreate");
-            parameters.Add(AllocateInt32(1));
             parameters.Add(AllocateUInt64(device));
-            parameters.Add(AllocateUInt64(0ul));
-            parameters.Add(AllocateInt32(0));
             parameters.Add(AllocateInt32((int)contract.Family));
             parameters.Add(AllocateInt32(contract.Opcode));
             parameters.Add(AllocateInt32(inputs.Length));
@@ -299,7 +303,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
-    internal const string KernelSource = """
+    private const string KernelSource = """
         extern "C" __global__ void base_opcode_dispatch(MathBlockSlot* slots, int family, int opcode, int input_count, int output_slot)
         {
             const MathBlockSlot* inputs[8];
@@ -397,6 +401,15 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDeviceGet(out int device, int ordinal);
+
+        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuDeviceGetAttribute(out int value, int attribute, int device);
+
+        [DllImport("nvcuda.dll", EntryPoint = "cuMemsetD8_v2", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuMemsetD8(ulong destination, byte value, UIntPtr count);
+
+        [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int cuFuncGetAttribute(out int value, int attribute, IntPtr function);
 
         [DllImport("nvcuda.dll", CallingConvention = CallingConvention.Cdecl)]
         public static extern int cuDevicePrimaryCtxRetain(out IntPtr context, int device);

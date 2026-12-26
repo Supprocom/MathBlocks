@@ -8,7 +8,7 @@ public static partial class MathBlockStructure
     {
         ArgumentNullException.ThrowIfNull(imaginary);
         ArgumentNullException.ThrowIfNull(real);
-        MathBlockGuard.RequireAtLeast(imaginary.Count, real.Count, nameof(imaginary));
+        MathBlockGuard.RequireCount(imaginary.Count, real.Count, nameof(imaginary));
         var result = new Complex[real.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = new Complex(real[index], imaginary[index]);

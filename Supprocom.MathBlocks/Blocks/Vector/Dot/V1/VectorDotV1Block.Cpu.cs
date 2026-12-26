@@ -7,7 +7,7 @@ public static partial class MathBlockVectorMath
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        MathBlockGuard.RequireAtLeast(right.Count, left.Count, nameof(right));
+        MathBlockGuard.RequireCount(right.Count, left.Count, nameof(right));
         var leftSpan = MathBlockSpans.AsSpan(left);
         var rightSpan = MathBlockSpans.AsSpanSecond(right);
         return DotSpan(leftSpan, rightSpan, MathBlockWindowScratch.Products(leftSpan.Length));

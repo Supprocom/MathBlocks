@@ -109,34 +109,17 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    /// <summary>
-    /// Verifies one row per thread for every masked form other than the order statistics, which run as their unmasked forms do, and the rows per
-    /// thread and scratch of the sources 0 to 58 other than the order statistics.
-    /// </summary>
+    /// <summary>Verifies the scratch rules of the sources 0 to 58 other than the order statistics are the earlier rules.</summary>
     [Fact]
-    public void LaunchRulesOfTheUnmaskedFormsAreUnchanged()
+    public void ScratchRulesOfTheUnmaskedFormsAreUnchanged()
     {
-        var rows = Catalog.GetMethod("RowsPerThread", BindingFlags.Static | BindingFlags.NonPublic)!;
         var scratch = Catalog.GetMethod("ScratchDoubles", BindingFlags.Static | BindingFlags.NonPublic)!;
         for (var source = 0; source < 59; source++)
         {
-            // The order-statistic sources share a block's group of rows (MathBlockWindowOrderStatisticCudaTests).
-            if (source == 2 || IsOrderStatistic(source))
+            if (IsOrderStatistic(source))
                 continue;
-            Assert.Equal(EarlierRowsPerThread(source, null), (long)rows.Invoke(null, [source, null])!);
-            Assert.Equal(EarlierRowsPerThread(source, 13L), (long)rows.Invoke(null, [source, 13L])!);
-            Assert.Equal(EarlierRowsPerThread(source, 40L), (long)rows.Invoke(null, [source, 40L])!);
             foreach (var width in new long[] { 1, 5, 34, 89 })
                 Assert.Equal(EarlierScratch(source, width), (long)scratch.Invoke(null, [source, width])!);
-        }
-
-        for (var index = 0; index < Sources.Length; index++)
-        {
-            foreach (var width in new long?[] { null, 13L, 10_000L })
-            {
-                var expected = IsOrderStatistic(FrozenSourceMap[index]) ? (long)rows.Invoke(null, [FrozenSourceMap[index], width])! : 1L;
-                Assert.Equal(expected, (long)rows.Invoke(null, [59 + index, width])!);
-            }
         }
     }
 
@@ -157,9 +140,6 @@ public sealed class MathBlockWindowMaskedPlanTests
         }
     }
 
-    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
-    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
-
     // The (case, return) pairs of the switch in text, ordered by case.
     private static (int Index, int Source)[] ParseTable(string text)
     {
@@ -178,7 +158,10 @@ public sealed class MathBlockWindowMaskedPlanTests
         return [.. pairs.OrderBy(pair => pair.Index)];
     }
 
-    // The scratch and rows per thread rules of the sources 0 to 58 as they were before the masked forms.
+    // The window sources of the interquartile range, the median absolute deviation, the median and the quantile.
+    private static bool IsOrderStatistic(int source) => source is 3 or 8 or 47 or 48;
+
+    // The scratch rules of the sources 0 to 58 as they were before the masked forms.
     private static long EarlierScratch(int source, long width) => source switch
     {
         16 or 28 or 35 or 36 or 37 or 38 or 39 or 44 or 47 or 48 => width,
@@ -191,23 +174,6 @@ public sealed class MathBlockWindowMaskedPlanTests
         55 or 56 or 57 or 58 => 236,
         _ => 0
     };
-
-    private static long EarlierRowsPerThread(int source, long? width)
-    {
-        // The pair counts take one run of rows per block; Spearman one run per thread.
-        if (source is 4 or 30)
-            return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
-        if (source is 21)
-            return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
-        // The pseudomedian slides a sorted copy of the window over one short run of rows per thread.
-        if (source is 15)
-            return width is not { } sortedWidth ? 64 : Math.Min(64, Math.Max(32, 2 * sortedWidth));
-        if (source < 53)
-            return 1;
-        if (width is not { } planned)
-            return 256;
-        return planned * 2 < 32 ? 32 : planned * 2;
-    }
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
     {

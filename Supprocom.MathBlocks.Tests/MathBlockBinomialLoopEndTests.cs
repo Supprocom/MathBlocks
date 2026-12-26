@@ -1,23 +1,21 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Verifies the robustness of the binomial loop.</summary>
-[Collection("CudaCard")]
 public sealed class MathBlockBinomialLoopEndTests
 {
-#pragma warning disable MA0136 // NVRTC reads either line ending
-    internal const string Kernel = """
+    private const string Kernel = """
         extern "C" __global__ void binomial_loop_end(float* result)
         {
             if (threadIdx.x == 0)
                 *result = mathblocks_probability_binomial_ordered(1LL << 40, 2147483647);
         }
         """;
-#pragma warning restore MA0136
 
     /// <summary>
     /// Verifies the loop with the largest choice count.
@@ -42,7 +40,9 @@ public sealed class MathBlockBinomialLoopEndTests
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var function = MathBlockCudaSharedTestModule.GetFunction("binomial_loop_end");
+        var ptx = MathBlockCudaTestPtx.Compile(Kernel, "binomial-loop-end.cu", MathBlockDomainOptions.Default);
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleGetFunction(out var function, module, "binomial_loop_end"), "cuModuleGetFunction");
         Driver.Require(Driver.cuMemAlloc(out var device, new UIntPtr(sizeof(float))), "cuMemAlloc");
         Driver.Require(cuStreamCreate(out var stream, 0), "cuStreamCreate");
         var argument = Marshal.AllocHGlobal(sizeof(ulong));
@@ -67,6 +67,7 @@ public sealed class MathBlockBinomialLoopEndTests
             Driver.Require(cuMemcpyDtoH(host, device, new UIntPtr(sizeof(float))), "cuMemcpyDtoH");
             Assert.Equal(float.PositiveInfinity, BitConverter.Int32BitsToSingle(Marshal.ReadInt32(host)));
             Driver.Require(Driver.cuMemFree(device), "cuMemFree");
+            Driver.Require(Driver.cuModuleUnload(module), "cuModuleUnload");
         }
         finally
         {

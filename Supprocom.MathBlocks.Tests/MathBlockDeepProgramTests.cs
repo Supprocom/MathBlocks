@@ -117,16 +117,12 @@ public sealed class MathBlockDeepProgramTests
         RequireEveryInputIsRecorded(imported.Program);
     }
 
-    // The planner's walk from a size back to the scalar inputs it comes from, which needs no device.
+    // The planner's validation walk over the imported program, which needs no device.
     private static void RequireEveryInputIsRecorded(MathBlockProgram program)
     {
-        var walk = typeof(MathBlockProgram).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", true)!
-            .GetMethod("RecordSizeRead", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var nodes = program.PlanNodes;
-        var reads = new byte[nodes.Count];
-        walk.Invoke(null, [nodes, nodes.Count - 1, reads, (byte)1]);
-        for (var index = 0; index < nodes.Count; index++)
-            Assert.Equal(1, reads[index]);
+        var validate = typeof(MathBlockProgram).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaPlanner", true)!
+            .GetMethod("ValidateProgram", BindingFlags.Static | BindingFlags.NonPublic, [typeof(MathBlockProgram)])!;
+        validate.Invoke(null, [program]);
     }
 
     private static string Name(int index) =>

@@ -8,6 +8,8 @@ public static partial class MathBlockVectorMath
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(whenFalse);
         ArgumentNullException.ThrowIfNull(whenTrue);
+        MathBlockGuard.RequireCount(whenTrue.Count, condition.Count, nameof(whenTrue));
+        MathBlockGuard.RequireCount(whenFalse.Count, condition.Count, nameof(whenFalse));
         var result = new float[condition.Count];
         for (var index = 0; index < result.Length; index++)
             result[index] = condition[index] ? whenTrue[index] : whenFalse[index];

@@ -1,17 +1,12 @@
 namespace Supprocom.MathBlocks.Cuda;
 
-// The elementwise.* forms and elementwise-valid.* siblings run in one kernel that stripes rows across the grid.
+// The elementwise.* forms and elementwise-valid.* siblings share one body, one thread per row.
 // Contract opcode 2 * source + sibling, with source the index in the elementwise source list
 // (ElementwiseMathBlocks). The kernel takes the kinds of its arguments from the input slots (columns == 1 is a vector), so the
 // dispatched opcode is the contract opcode; MathBlockCudaElementwiseOpcode has the encoding, whose mask bits earlier versions
 // added and the kernel ignores.
 internal static class ElementwiseCudaBlockCatalog
 {
-    internal const int MaximumGridX = 65_535;
-
-    public static string KernelEntryPoint => "mathblocks_elementwise";
-    public static uint BlockSize => 128;
-
     internal static readonly MathBlockCudaFeature[] Features =
     [
         new("elementwise.combinatorics.ballot-count@1", MathBlockCudaFamily.Elementwise, 0),
@@ -148,19 +143,6 @@ internal static class ElementwiseCudaBlockCatalog
                 return true;
         }
         return false;
-    }
-
-    // One thread per row, in blocks of 128, at least one block and at most MaximumGridX; the rows stripe over the
-    // grid when there are more.
-    internal static int GridX(int rows) => GridXFor(rows, (int)BlockSize, MaximumGridX);
-
-    // The blocks of a launch of blockSize threads per block, clamped to maximumGridX; wanted is the count before the clamp.
-    internal static int GridXFor(int rows, int blockSize, int maximumGridX) => GridXFor(rows, blockSize, maximumGridX, out _);
-
-    internal static int GridXFor(int rows, int blockSize, int maximumGridX, out long wanted)
-    {
-        wanted = rows <= blockSize ? 1L : ((long)rows + blockSize - 1L) / blockSize;
-        return wanted > maximumGridX ? maximumGridX : (int)wanted;
     }
 
     private static Dictionary<string, MathBlockCudaFeature> CreateIndex()

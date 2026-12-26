@@ -33,13 +33,11 @@ public sealed partial class MathBlockCudaWorkerTests
         MathBlockValue[] arguments = [MathBlockValue.Vector(leading), MathBlockValue.Vector(trailing)];
         var formInputs = ElementwiseFormInputs(source, arguments, ElementwiseSentinel);
         var coreclr = Form(source).Evaluate(formInputs);
-        var worker = new MathBlocksCUDAWorker();
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = formInputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(Form(source).Identifier, Form(source).Version, nodes)).Build();
-        using var compiled = worker.Compile(program, NameWindowInputs(formInputs));
         var watch = Stopwatch.StartNew();
-        var cuda = compiled.Execute(NameWindowInputs(formInputs))["result"];
+        var cuda = MathBlockCudaHarness.Execute(program, NameWindowInputs(formInputs))["result"];
         watch.Stop();
 
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"The ballot count over {CostGuardRows} rows took {watch.Elapsed.TotalMilliseconds} ms.");

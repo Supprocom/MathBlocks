@@ -8,7 +8,7 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(atRisk);
         ArgumentNullException.ThrowIfNull(occurrences);
-        MathBlockGuard.RequireAtLeast(atRisk.Count, occurrences.Count, nameof(atRisk));
+        MathBlockGuard.RequireCount(atRisk.Count, occurrences.Count, nameof(atRisk));
         var result = new float[occurrences.Count];
         var survival = 1f;
         for (var index = 0; index < result.Length; index++)

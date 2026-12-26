@@ -7,7 +7,7 @@ internal static partial class AdvancedMathBlocks
         internal const string Identity = "survival.product-limit@1";
         internal static readonly MathBlockCausalityInfo Causality = MathBlockCausalityInfo.Expanding;
         internal static MathBlockOperation Create() => CreateProductLimit();
-        private static MathBlockOperation CreateProductLimit() => MathBlockOperationFactory.Create("survival.product-limit", 2, ProductLimitType, inputs => inputs[0].AsVector().Count == inputs[1].AsVector().Count && AreProductLimitInputsValid(inputs[0].AsVector(), inputs[1].AsVector())
+        private static MathBlockOperation CreateProductLimit() => MathBlockOperationFactory.Create("survival.product-limit", 2, ProductLimitType, inputs => AreProductLimitInputsValid(inputs[0].AsVector(), inputs[1].AsVector())
             ? MathBlockValue.Vector(
                 MathBlockAdvanced.ProductLimitSurvival(inputs[0].AsVector(), inputs[1].AsVector()),
                 default,

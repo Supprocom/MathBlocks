@@ -1,0 +1,285 @@
+namespace Supprocom.MathBlocks.Cuda;
+
+// Scratch sizing: the device scratch every operation node needs.
+internal static partial class MathBlockCudaPlanner
+{
+    // The scratch an operation node needs, or 0 for an always-invalid node, which a scratch rule outside the
+    // operation domain also makes.
+    internal static int ResolveScratchBytesOrMarkInvalid(
+        MathBlockProgramNode node,
+        IReadOnlyList<MathBlockProgramNode> nodes,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize,
+        MathBlockDomainOptions domainOptions)
+    {
+        if (payloadLayout.AlwaysInvalid[node.Index])
+            return 0;
+        try
+        {
+            return ResolveScratchBytes(node, nodes, payloadLayout, blockSize, domainOptions);
+        }
+        catch (StaticDomainException)
+        {
+            payloadLayout.AlwaysInvalid[node.Index] = true;
+            return 0;
+        }
+    }
+
+    private static int ResolveScratchBytes(
+        MathBlockProgramNode node,
+        IReadOnlyList<MathBlockProgramNode> nodes,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize,
+        MathBlockDomainOptions domainOptions)
+    {
+        if (node.Kind != MathBlockProgramNodeKind.Operation)
+            return 0;
+        if (WindowCudaBlockCatalog.IsWindowIdentity(node.OperationIdentity))
+            return ResolveWindowScratchBytes(node, payloadLayout, blockSize, domainOptions.Precision);
+        var inputTypes = new MathBlockType[node.Inputs.Count];
+        var inputCapacities = new int[node.Inputs.Count];
+        var inputShapeRows = new int[node.Inputs.Count];
+        var inputShapeColumns = new int[node.Inputs.Count];
+        for (var index = 0; index < node.Inputs.Count; index++)
+        {
+            var input = node.Inputs[index];
+            inputTypes[index] = nodes[input].Type;
+            inputCapacities[index] = payloadLayout.Capacities[input];
+            inputShapeRows[index] = ViewRows(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeRows[input], payloadLayout.ShapeKnown[input]);
+            inputShapeColumns[index] = ViewColumns(payloadLayout.ResolvedTypes[input].Kind, payloadLayout.ShapeColumns[input], payloadLayout.ShapeKnown[input]);
+        }
+        if (((string.Equals(node.OperationIdentity, "sequence.rolling-median@1", StringComparison.Ordinal) || string.Equals(node.OperationIdentity, "sequence.rolling-quantile@1", StringComparison.Ordinal))) &&
+            node.Inputs.Count is >= MathBlockSampleSizes.Pair &&
+            payloadLayout.ExactValues[node.Inputs[1]] is { } widthValue &&
+            widthValue.Type.Kind == MathBlockValueKind.Scalar)
+        {
+            var width = widthValue.AsScalar();
+            if (width > 0f && width <= int.MaxValue && width == Math.Truncate(width))
+            {
+                var inputCount = payloadLayout.Capacities[node.Inputs[0]];
+                return ResolveRollingOrderStatisticScratchBytes(inputCount, (int)width);
+            }
+        }
+        return ResolveScratchBytes(
+            node.OperationIdentity!,
+            node.Type,
+            inputTypes,
+            inputCapacities,
+            inputShapeRows,
+            inputShapeColumns,
+            domainOptions);
+    }
+
+    private static int ResolveScratchBytes(
+        string identity,
+        MathBlockType outputType,
+        Supprocom.MathBlocks.MathBlockType[] inputTypes,
+        int[] inputCapacities,
+        int[] inputShapeRows,
+        int[] inputShapeColumns,
+        MathBlockDomainOptions domainOptions)
+    {
+        if (inputTypes.Length != inputCapacities.Length ||
+            inputTypes.Length != inputShapeRows.Length ||
+            inputTypes.Length != inputShapeColumns.Length)
+        {
+            throw new ArgumentException("CUDA scratch input metadata is inconsistent.");
+        }
+        if ((string.Equals(identity, "sequence.rolling-median@1", StringComparison.Ordinal) || string.Equals(identity, "sequence.rolling-quantile@1", StringComparison.Ordinal)))
+        {
+            return inputCapacities.Length == 0
+                ? 0
+                : ResolveRollingOrderStatisticScratchBytes(
+                    inputCapacities[0],
+                    inputCapacities[0]);
+        }
+        if (inputTypes.Length == 0)
+            return 0;
+        long firstCount = inputCapacities[0];
+        long rows = inputShapeRows[0];
+        long columns = inputShapeColumns[0];
+        if (RequiresScratchRows(identity) && rows < 0)
+            throw new InvalidOperationException($"CUDA scratch row authority is unavailable for '{identity}'.");
+        if (RequiresScratchColumns(identity) && columns < 0)
+            throw new InvalidOperationException($"CUDA scratch column authority is unavailable for '{identity}'.");
+        // The assignment's size is part of the operation domain.
+        if (string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) && rows > domainOptions.MaximumExplicitSubsetSize)
+            throw new StaticDomainException("CUDA assignment shape is outside the operation domain.");
+        var unitCount = OwnScratchUnits(identity, firstCount) ?? SharedScratchUnits(
+            identity,
+            firstCount,
+            inputCapacities.Length > 1 ? inputCapacities[1] : 0,
+            inputCapacities.Length > 2 ? inputCapacities[2] : 0,
+            Math.Max(rows, 0L),
+            Math.Max(columns, 0L));
+        return unitCount == 0 ? 0 : ToScratchBytes(identity, unitCount, firstCount);
+    }
+
+    private static long SharedScratchUnits(string identity, long firstCount, long secondCount, long thirdCount, long rows, long columns)
+    {
+        var operation = MathBlockCudaDeviceModule.GetOperation(identity);
+        return MathBlockScratchRequirement.Units((int)operation.Family, operation.Opcode, firstCount, secondCount, thirdCount, rows, columns);
+    }
+
+    // The operations whose kernels the speed work changes keep their rules here until that work is in; their kernels check the pointer themselves.
+    private static long? OwnScratchUnits(string identity, long n) => identity switch
+    {
+        "statistics.pseudomedian@1" => checked(n * (n + 1)),
+        "statistics.theil-sen-slope@1" => checked(n * (n - 1)),
+        "statistics.interquartile-range@1" or "statistics.median-absolute-deviation@1" or "vector.median@1" or
+            "vector.quantile@1" => checked(n * 2),
+        // Two rank vectors and the two index arrays of their sort, in units that hold a Double rank.
+        "statistics.spearman-correlation@1" => checked(n * 3),
+        "statistics.kendall-tau-b@1" or "sequence.rolling-maximum@1" or "sequence.rolling-minimum@1" => n,
+        "statistics.distance-correlation@1" => checked(n * n * 2 + n),
+        _ => null
+    };
+
+    // The largest row count whose scratch fits the int byte count of the plan, or null when the rule is not a function of the rows.
+    private static long? MaximumScratchRows(string identity)
+    {
+        if (identity is not ("statistics.pseudomedian@1" or "statistics.theil-sen-slope@1" or "statistics.interquartile-range@1" or
+            "statistics.median-absolute-deviation@1" or "vector.median@1" or "vector.quantile@1" or "vector.sort@1" or
+            "inequality.lorenz-curve@1" or "statistics.kendall-tau-b@1" or "order.majorizes@1" or "transport.uniform-wasserstein@1" or
+            "geometry.convex-hull@1" or "topology.zero-dimensional-persistence@1"))
+        {
+            return null;
+        }
+
+        long Units(long rows) => OwnScratchUnits(identity, rows) ?? SharedScratchUnits(identity, rows, 0L, 0L, 0L, 0L);
+        long low = 1;
+        long high = int.MaxValue;
+        while (low < high)
+        {
+            var middle = low + ((high - low + 1) / 2);
+            if (Units(middle) <= int.MaxValue / ScratchUnitBytes)
+                low = middle;
+            else
+                high = middle - 1;
+        }
+
+        return low;
+    }
+
+    // The scratch of a family kernel is counted in units of eight bytes, whatever the size of a value (MathBlockScratchRequirement).
+    private const int ScratchUnitBytes = 8;
+
+    private static int ToScratchBytes(string identity, long unitCount, long rows)
+    {
+        var bytes = checked(unitCount * ScratchUnitBytes);
+        if (bytes <= int.MaxValue)
+            return (int)bytes;
+        throw MaximumScratchRows(identity) is { } maximum
+            ? new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: CUDA supports at most {maximum:N0} rows (scratch byte count); got {rows:N0}."))
+            : new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
+    }
+
+    private static bool RequiresScratchRows(string identity) => (string.Equals(identity, "matrix.solve@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.inverse@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.symmetric-eigenvalues@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.smallest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.largest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-vector@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-value@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "graph.algebraic-connectivity@1", StringComparison.Ordinal) || string.Equals(identity, "graph.connected-component-count@1", StringComparison.Ordinal) || string.Equals(identity, "graph.is-connected@1", StringComparison.Ordinal) || string.Equals(identity, "graph.hodge-potential@1", StringComparison.Ordinal) || string.Equals(identity, "graph.minimum-spanning-forest@1", StringComparison.Ordinal) || string.Equals(identity, "graph.page-rank@1", StringComparison.Ordinal) || string.Equals(identity, "graph.undirected-shortest-paths@1", StringComparison.Ordinal) || string.Equals(identity, "markov.stationary-distribution@1", StringComparison.Ordinal) || string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
+
+    private static bool RequiresScratchColumns(string identity) => (string.Equals(identity, "matrix.spectral-norm@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-two@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-three@1", StringComparison.Ordinal) || string.Equals(identity, "statistics.covariance-matrix@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
+
+    private static int BinomialCoefficient(int count, int selected)
+    {
+        if (selected < 0 || count < 0 || selected > count)
+            return 0;
+        if (selected > count - selected)
+            selected = count - selected;
+        var result = 1L;
+        for (var index = 1; index <= selected; index++)
+            result = checked(result * (count - selected + index) / index);
+        return checked((int)result);
+    }
+
+    // The dispatcher runs a window operation in one block, so the plan is for one block. Each thread owns the scratch values of the
+    // planned width: those values x the bytes of one number of the precision x the block size. The width is the exact width input
+    // (a prototype); without one, the series length bounds the width of the O(w) sources.
+    private static int ResolveWindowScratchBytes(
+        MathBlockProgramNode node,
+        MathBlockCudaPayloadLayout payloadLayout,
+        int blockSize,
+        MathBlockPrecision precision)
+    {
+        var identity = node.OperationIdentity!;
+        // One window scratch element is one number of the precision.
+        var elementBytes = MathBlockElementLayout.For(precision).ElementBytes;
+        var source = WindowCudaBlockCatalog.Resolve(identity).Opcode / 2;
+        var rows = (long)payloadLayout.Capacities[node.Index];
+        long width;
+        if (payloadLayout.ExactValues[node.Inputs[ResolveWindowWidthInput(node)]] is { } widthValue &&
+            widthValue.Type.Kind == MathBlockValueKind.Scalar)
+        {
+            var exact = widthValue.AsScalar();
+            width = exact >= MathBlockBounds.UnitMinimum && exact <= int.MaxValue && exact == Math.Truncate(exact) ? (long)exact : 0L;
+        }
+        else if (WindowCudaBlockCatalog.RequiresPlanTimeWidth(source))
+        {
+            throw new InvalidOperationException($"CUDA window scratch for {identity} needs a plan-time width.");
+        }
+        else
+        {
+            width = rows;
+        }
+        var perThread = WindowCudaBlockCatalog.BlockScratchDoubles(source, width, blockSize, rows);
+        if (perThread == 0L)
+            return 0;
+        if (perThread > int.MaxValue / (elementBytes * (long)blockSize))
+        {
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: CUDA supports widths of at most {WindowCudaBlockCatalog.MaximumWidth(source, blockSize, precision):N0} for this operation (scratch byte count); got {width:N0}."));
+        }
+        return (int)(perThread * elementBytes * blockSize);
+    }
+
+    // The width follows the source inputs: second to last for a form (fill is last), last for a sibling. A masked form has the
+    // maximum missing between the width and the fill, so its width is third to last (a masked sibling: second to last).
+    private static int ResolveWindowWidthInput(MathBlockProgramNode node)
+    {
+        var opcode = WindowCudaBlockCatalog.Resolve(node.OperationIdentity!).Opcode;
+        var sibling = opcode % 2 != 0;
+        if (opcode >= WindowCudaBlockCatalog.MaskedFirstOpcode)
+            return node.Inputs.Count - (sibling ? 2 : 3);
+        return node.Inputs.Count - (sibling ? 1 : 2);
+    }
+
+    private static bool WindowSeriesLengthsDiffer(
+        MathBlockType[] inputTypes,
+        int[] inputShapeRows)
+    {
+        var rows = -1;
+        for (var index = 0; index < inputTypes.Length; index++)
+        {
+            if (inputTypes[index].Kind is not (MathBlockValueKind.Vector or MathBlockValueKind.BooleanVector))
+                continue;
+            if (rows < 0)
+                rows = inputShapeRows[index];
+            else if (rows != inputShapeRows[index])
+                return true;
+        }
+        return false;
+    }
+
+    // The scratch of sequence.rolling-median and rolling-quantile: that of one block of 128 threads of the order-statistic
+    // windows (MathBlockOrderStatistic.PoolBytes), whose groups are at most the input's rows.
+    private static int ResolveRollingOrderStatisticScratchBytes(int inputCount, int windowWidth)
+    {
+        if (inputCount <= 0 || windowWidth <= 0)
+            return 0;
+        if (windowWidth > inputCount)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling window shape exceeds its input.");
+        }
+        var bytes = MathBlockOrderStatistic.PoolBytes(inputCount, windowWidth, MathBlockCudaDeviceModule.VirtualLaneCount);
+        if (bytes > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                "CUDA rolling order-statistic scratch exceeds the supported resource range.");
+        }
+        return (int)bytes;
+    }
+}

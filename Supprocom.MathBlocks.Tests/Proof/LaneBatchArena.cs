@@ -125,7 +125,7 @@ internal sealed class LaneBatchArena : IDisposable
                     var scratchOffset = scratchOffsets[lane][step];
                     var outputPointer = outputOffset < 0 ? 0UL : deviceSlab + (ulong)outputOffset;
                     var scratchPointer = scratchOffset < 0 ? 0UL : deviceSlab + (ulong)scratchOffset;
-                    MathBlockCudaValueCodec.WriteHeader(hostSlab, outputSlotOffsets[lane][step], outputPointer, scratchPointer, plan.OutputCapacity, layoutType, valid: false);
+                    MathBlockCudaValueCodec.WriteHeader(hostSlab, outputSlotOffsets[lane][step], outputPointer, scratchPointer, plan.ScratchBytes, plan.OutputCapacity, layoutType, valid: false);
                     var outputBytes = outputPayloadByteCounts[lane][step];
                     if (outputOffset >= 0 && outputBytes > 0)
                         ClearMemory(hostSlab + outputOffset, outputBytes);
@@ -369,7 +369,7 @@ internal sealed class LaneBatchArena : IDisposable
                     var scratchOffset = scratchOffsets[lane][step];
                     var outputPointer = outputOffset < 0 ? 0UL : deviceSlab + (ulong)outputOffset;
                     var scratchPointer = scratchOffset < 0 ? 0UL : deviceSlab + (ulong)scratchOffset;
-                    MathBlockCudaValueCodec.WriteHeader(hostSlab, outputSlotOffset, outputPointer, scratchPointer, plan.OutputCapacity, layoutType, valid: false);
+                    MathBlockCudaValueCodec.WriteHeader(hostSlab, outputSlotOffset, outputPointer, scratchPointer, plan.ScratchBytes, plan.OutputCapacity, layoutType, valid: false);
 
                     var descriptor = hostSlab + stepsOffset + (step * StepBytes);
                     Marshal.WriteInt32(descriptor, 0, (int)contracts[step].Family);

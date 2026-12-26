@@ -13,7 +13,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// of that case are read from the CoreCLR worker on a few probe rows, so the comparison needs no assumption about them. An input that is not finite cannot enter a vector and is replaced by 0 (counted and reported).
 /// They need a CUDA device and are excluded from the device-free runs.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper output)
 {
     private const int ChunkRows = 1 << 24;
@@ -38,10 +37,10 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var (firstChunk, endChunk) = slice.Chunks(2 * ChunksPerFunction);
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{slice}: chunks {firstChunk}..{endChunk - 1} of {2 * ChunksPerFunction} (0..255 exponential, 256..511 natural logarithm), {ChunkRows} rows each"));
         var failures = new List<string>();
-        foreach (var (identity, name, isExponential, offset) in new (string, string, bool, int)[]
+        foreach (var (identity, name, cpu, offset) in new (string, string, Func<float, float>, int)[]
         {
-            (ExponentialIdentity, "exponential", true, 0),
-            (LogarithmIdentity, "natural logarithm", false, ChunksPerFunction),
+            (ExponentialIdentity, "exponential", MathBlockScalar.Exponential, 0),
+            (LogarithmIdentity, "natural logarithm", MathBlockScalar.NaturalLogarithm, ChunksPerFunction),
         })
         {
             var first = Math.Max(firstChunk, offset) - offset;
@@ -49,42 +48,45 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             if (first >= end)
                 continue;
             var calibration = Calibrate(identity);
-            var buffers = new float[][] { new float[ChunkRows], new float[ChunkRows] };
-            using var compiled = Compile(identity, buffers[0]);
+            var inputs = new float[ChunkRows];
+            var compiled = Compile(identity, inputs);
             long rows = 0;
             long mismatches = 0;
             long skipped = 0;
             string firstMismatch = string.Empty;
-            var hasPrevious = false;
-            MathBlockValue prevResult = default;
             var watch = Stopwatch.StartNew();
             for (var chunk = first; chunk < end; chunk++)
             {
-                var currInputs = buffers[chunk & 1];
-                skipped += FillChunkInputs(currInputs, chunk);
-                MathBlockValue currResult = default;
-                if (hasPrevious)
+                var baseBits = (uint)chunk << 24;
+                var chunkSkipped = 0L;
+                Parallel.For(0, 64, part =>
                 {
-                    (long Count, int FirstIndex, string Description) prevComparison = default;
-                    var prevInputs = buffers[(chunk - 1) & 1];
-                    var capturedPrevResult = prevResult;
-                    Parallel.Invoke(
-                        () => currResult = RunDevice(compiled, currInputs),
-                        () => prevComparison = Compare(prevInputs, capturedPrevResult, isExponential, calibration));
-                    RecordComparison(prevComparison, ref mismatches, ref firstMismatch);
-                }
-                else
-                {
-                    currResult = RunDevice(compiled, currInputs);
-                }
+                    var local = 0L;
+                    var from = part * (ChunkRows / 64);
+                    for (var index = from; index < from + (ChunkRows / 64); index++)
+                    {
+                        var value = MathBlockBits32.FromBits(baseBits + (uint)index);
+                        if (!MathBlockBits32.IsFinite(value))
+                        {
+                            value = 0f;
+                            local++;
+                        }
 
+                        inputs[index] = value;
+                    }
+
+                    Interlocked.Add(ref chunkSkipped, local);
+                });
+                skipped += chunkSkipped;
+                var (count, _, description) = RunAndCompare(compiled, inputs, cpu, calibration);
                 rows += ChunkRows;
-                prevResult = currResult;
-                hasPrevious = true;
+                if (count != 0)
+                {
+                    if (mismatches == 0)
+                        firstMismatch = description;
+                    mismatches += count;
+                }
             }
-
-            if (hasPrevious)
-                RecordComparison(Compare(buffers[(end - 1) & 1], prevResult, isExponential, calibration), ref mismatches, ref firstMismatch);
 
             output.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -97,13 +99,11 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     }
 
     /// <summary>
-    /// Compares the device with the CPU over the input classes of the CPU timing test (TimesTheBitLevelReductionsAgainstTheFrozenImplementation: exponential on [-105, 89] and on all bit patterns, natural logarithm on (0, 1e4] and on all positive
-    /// bit patterns, the same seed and draw order, 1,000,000 rows each) plus four classes that reach the branches of the new code (results that are subnormal, results near overflow, subnormal arguments of the logarithm, arguments near 1), and times the
-    /// launch of each: the median and minimum of 15 launches, after two warm-up launches, of the resident graph and its synchronization (no transfer), as ns per row. The table goes to device-scalar-timing.tsv beside the test assembly.
+    /// Verifies the device exponential and natural logarithm equal the CPU routine on every row of each input class, non-finite inputs replaced by zero.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
-    public void CUDATimesExponentialAndLogarithmPerClassAndMatchesTheCpu()
+    public void CUDAExponentialAndLogarithmPerClassMatchTheCpu()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var random = new Random(20_261_202);
@@ -133,7 +133,6 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             nearOne[index] = (float)(1.0 + ((extra.NextDouble() - 0.5) * 0.1));
         }
 
-        var table = new StringBuilder("function\tclass\trows\tlaunches\tmedian_ns_per_row\tmin_ns_per_row\tmedian_ms\tnon_finite_inputs_replaced\tmismatches\n");
         var failures = new List<string>();
         (string, string, float[])[] classes =
         [
@@ -155,41 +154,25 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         {
             var exponential = string.Equals(name, "exponential", StringComparison.Ordinal);
             var identity = exponential ? ExponentialIdentity : LogarithmIdentity;
+            Func<float, float> cpu = exponential ? MathBlockScalar.Exponential : MathBlockScalar.NaturalLogarithm;
             var inputs = new float[TimedRows];
-            var replaced = 0;
             for (var index = 0; index < TimedRows; index++)
             {
                 var value = source[index];
                 if (!MathBlockBits32.IsFinite(value))
                 {
                     value = 0f;
-                    replaced++;
                 }
 
                 inputs[index] = value;
             }
 
-            using var compiled = Compile(identity, inputs);
-            var (count, _, description) = RunAndCompare(compiled, inputs, exponential, calibrations[identity]);
+            var compiled = Compile(identity, inputs);
+            var (count, _, description) = RunAndCompare(compiled, inputs, cpu, calibrations[identity]);
             if (count != 0)
                 failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name} / {label}: {count} mismatches; first {description}"));
-            for (var warm = 0; warm < 2; warm++)
-                Launch(compiled);
-            var milliseconds = new double[TimedLaunches];
-            for (var launch = 0; launch < TimedLaunches; launch++)
-                milliseconds[launch] = Launch(compiled);
-            Array.Sort(milliseconds);
-            var median = milliseconds[TimedLaunches / 2];
-            var best = milliseconds[0];
-            table.Append(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{name}\t{label}\t{TimedRows}\t{TimedLaunches}\t{median * 1e6 / TimedRows:F4}\t{best * 1e6 / TimedRows:F4}\t{median:F4}\t{replaced}\t{count}\n"));
         }
 
-        var path = Path.Combine(AppContext.BaseDirectory, "device-scalar-timing.tsv");
-        File.WriteAllText(path, table.ToString());
-        output.WriteLine(path);
-        output.WriteLine(table.ToString());
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
     }
 
@@ -199,20 +182,6 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     /// The CPU side is the routine the fused CoreCLR evaluation applies to each row (MathBlockScalar.Exponential and NaturalLogarithm). The first mismatch gives the input bits, the CPU bits and the device bits; the counts split
     /// the mismatches into rows where both results are not finite (payload or sign only) and rows where finiteness differs.
     /// </summary>
-    internal static IEnumerable<MathBlockFusedExpression> SharedExpressions()
-    {
-        foreach (var identifier in new[] { "vector.exponential", "vector.natural-logarithm" })
-        {
-            var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
-            var input = builder.Input("x", MathBlockValue.Vector([0f]).Type);
-            yield return MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
-        }
-
-        foreach (var item in FusedNanCases())
-            yield return item.Expression;
-    }
-
-    /// <summary>Verifies raw NaN and infinity inputs of fused exponential and natural logarithm match CoreCLR bit for bit.</summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
     public void CUDARawNaNAndInfinityInputsOfTheFusedExponentialAndLogarithmMatchTheCpuBitForBit()
@@ -229,31 +198,39 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var input = builder.Input("x", MathBlockValue.Vector([0f]).Type);
             var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
-            var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
-            var inputBits = new uint[NanRows];
-            for (var row = 0; row < NanRows; row++)
-                inputBits[row] = ((uint)row >> 23 << 31) | MathBlockBits32.ExponentMask | ((uint)row & MathBlockBits32.MantissaMask);
-            var (deviceBits, mask) = LaunchRawFused(module, expression.CudaKernelName, inputBits);
-            long mismatches = 0;
-            long bothNonFinite = 0;
-            var first = string.Empty;
-            for (var row = 0; row < NanRows; row++)
+            var ptx = MathBlockCudaTestPtx.Compile(expression.CudaSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default);
+            Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
+            try
             {
-                var raw = cpu(MathBlockBits32.FromBits(inputBits[row]));
-                var expected = MathBlockBits32.IsFinite(raw) ? MathBlockBits32.ToBits(raw) : MathBlockBits32.CanonicalNaNBits;
-                if (expected == deviceBits[row])
-                    continue;
-                if (mismatches++ == 0)
-                    first = $"input bits 0x{inputBits[row]:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
-                if (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(expected)) && !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(deviceBits[row])))
-                    bothNonFinite++;
-            }
+                var inputBits = new uint[NanRows];
+                for (var row = 0; row < NanRows; row++)
+                    inputBits[row] = ((uint)row >> 23 << 31) | MathBlockBits32.ExponentMask | ((uint)row & MathBlockBits32.MantissaMask);
+                var (deviceBits, mask) = LaunchRawFused(module, expression.CudaKernelName, inputBits);
+                long mismatches = 0;
+                long bothNonFinite = 0;
+                var first = string.Empty;
+                for (var row = 0; row < NanRows; row++)
+                {
+                    var raw = cpu(MathBlockBits32.FromBits(inputBits[row]));
+                    var expected = MathBlockBits32.IsFinite(raw) ? MathBlockBits32.ToBits(raw) : MathBlockBits32.CanonicalNaNBits;
+                    if (expected == deviceBits[row])
+                        continue;
+                    if (mismatches++ == 0)
+                        first = $"input bits 0x{inputBits[row]:X8}, CPU bits 0x{expected:X8}, device bits 0x{deviceBits[row]:X8}";
+                    if (!MathBlockBits32.IsFinite(MathBlockBits32.FromBits(expected)) && !MathBlockBits32.IsFinite(MathBlockBits32.FromBits(deviceBits[row])))
+                        bothNonFinite++;
+                }
 
-            output.WriteLine(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{name}: {NanRows} raw NaN and infinity rows, {mismatches} mismatches ({bothNonFinite} with both results not finite), invalid mask 0x{mask:X}; first {first}"));
-            if (mismatches != 0)
-                failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {mismatches} mismatches ({bothNonFinite} both not finite); first {first}"));
+                output.WriteLine(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{name}: {NanRows} raw NaN and infinity rows, {mismatches} mismatches ({bothNonFinite} with both results not finite), invalid mask 0x{mask:X}; first {first}"));
+                if (mismatches != 0)
+                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {mismatches} mismatches ({bothNonFinite} both not finite); first {first}"));
+            }
+            finally
+            {
+                _ = Driver.cuModuleUnload(module);
+            }
         }
 
         Assert.True(failures.Count == 0, string.Join(" | ", failures));
@@ -303,10 +280,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             parameters[5] = (IntPtr)(&validityOutputTable);
             parameters[6] = (IntPtr)(&maskBuffer);
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, kernel), "cuModuleGetFunction " + kernel);
-            var options = MathBlocksCudaOptions.Default;
-            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, ((long)rows + options.FusedBlockSize - 1) / options.FusedBlockSize);
+            var blocks = (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, ((long)rows + MathBlockCudaFusedHarness.DefaultBlockSize - 1) / MathBlockCudaFusedHarness.DefaultBlockSize);
             Driver.Require(
-                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)options.FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)MathBlockCudaFusedHarness.DefaultBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel " + kernel);
             Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             var result = new uint[rows];
@@ -339,10 +315,19 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var cases = FusedNanCases();
 
         var rows = FusedNanRows();
+        var ptx = MathBlockCudaTestPtx.Compile(string.Join('\n', cases.Select(item => item.Expression.CudaSource)), "mathblocks-consumer.cu", MathBlockDomainOptions.Default);
+        Driver.Require(Driver.cuModuleLoadData(out var module, ptx), "cuModuleLoadData");
         var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
         var failures = new List<string>();
-        foreach (var (name, expression, kind, cpu) in cases)
-            RunNanCase(MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName), name, expression, kind, cpu, rows, table, failures);
+        try
+        {
+            foreach (var (name, expression, kind, cpu) in cases)
+                RunNanCase(module, name, expression, kind, cpu, rows, table, failures);
+        }
+        finally
+        {
+            _ = Driver.cuModuleUnload(module);
+        }
 
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-nan-propagation.tsv"), table.ToString());
         output.WriteLine(table.ToString());
@@ -534,10 +519,9 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
             Driver.Require(Driver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction " + expression.CudaKernelName);
-            var options = MathBlocksCudaOptions.Default;
-            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + options.FusedBlockSize - 1L) / options.FusedBlockSize);
+            var blocks = (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, (rows + MathBlockCudaFusedHarness.DefaultBlockSize - 1L) / MathBlockCudaFusedHarness.DefaultBlockSize);
             Driver.Require(
-                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)options.FusedBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
+                Driver.cuLaunchKernel(function, blocks, 1, 1, (uint)MathBlockCudaFusedHarness.DefaultBlockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),
                 "cuLaunchKernel " + expression.CudaKernelName);
             Driver.Require(Driver.cuStreamSynchronize(IntPtr.Zero), "cuStreamSynchronize");
             var result = new uint[rows];
@@ -629,8 +613,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         Dictionary<string, uint[]> vectors,
         int rounds)
     {
-        Driver.Require(Driver.cuModuleLoadData(out var withModule, MathBlockCudaTestPtx.Compile(withSource, "canonical-nan-with.cu")), "cuModuleLoadData");
-        Driver.Require(Driver.cuModuleLoadData(out var withoutModule, MathBlockCudaTestPtx.Compile(withoutSource, "canonical-nan-without.cu")), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleLoadData(out var withModule, MathBlockCudaTestPtx.Compile(withSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleLoadData(out var withoutModule, MathBlockCudaTestPtx.Compile(withoutSource, "mathblocks-consumer.cu", MathBlockDomainOptions.Default)), "cuModuleLoadData");
         var rows = vectors[expression.VectorInputNames[0]].Length;
         var allocations = new List<ulong>();
         try
@@ -656,9 +640,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             parameters[4] = (IntPtr)(&outputTable);
             parameters[5] = (IntPtr)(&validityTable);
             parameters[6] = (IntPtr)(&maskBuffer);
-            var options = MathBlocksCudaOptions.Default;
-            var blocks = (uint)Math.Min((long)options.FusedMaximumBlocks, (rows + options.FusedBlockSize - 1L) / options.FusedBlockSize);
-            var blockSize = (uint)options.FusedBlockSize;
+            var blocks = (uint)Math.Min((long)MathBlockCudaFusedHarness.DefaultMaximumBlocks, (rows + MathBlockCudaFusedHarness.DefaultBlockSize - 1L) / MathBlockCudaFusedHarness.DefaultBlockSize);
+            var blockSize = (uint)MathBlockCudaFusedHarness.DefaultBlockSize;
             var parameterBlock = (IntPtr)parameters;
             double Time(IntPtr function)
             {
@@ -764,84 +747,18 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         return (finite, nonFinite);
     }
 
-    private static MathBlocksCUDAProgram Compile(string identity, float[] inputs)
-    {
-        var (program, named) = MathBlockCudaDomainDeviceTests.Build(identity, [MathBlockValue.VectorOwned(inputs, default), MathBlockValue.Scalar(Fill)]);
-        return new MathBlocksCUDAWorker().CompileWithOptions(program, MathBlocksCudaOptions.Default, named);
-    }
+    private static MathBlockProgram Compile(string identity, float[] inputs) =>
+        MathBlockCudaDomainDeviceTests.Build(identity, [MathBlockValue.VectorOwned(inputs, default), MathBlockValue.Scalar(Fill)]).Program;
 
-    private static double Launch(MathBlocksCUDAProgram compiled)
-    {
-        var started = Stopwatch.GetTimestamp();
-        compiled.ExecuteResident();
-        compiled.Synchronize();
-        return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-    }
-
-    private static long FillChunkInputs(float[] buffer, int chunk)
-    {
-        var baseBits = (uint)chunk << 24;
-        // Exponent 0xFF sits in bits 23..30, so only chunks whose low 7 bits are 0x7F can contain non-finite bit patterns.
-        if ((chunk & 0x7F) != 0x7F)
-        {
-            Parallel.For(0, 64, part =>
-            {
-                var from = part * (ChunkRows / 64);
-                for (var index = from; index < from + (ChunkRows / 64); index++)
-                    buffer[index] = MathBlockBits32.FromBits(baseBits + (uint)index);
-            });
-            return 0L;
-        }
-
-        var chunkSkipped = 0L;
-        Parallel.For(0, 64, part =>
-        {
-            var local = 0L;
-            var from = part * (ChunkRows / 64);
-            for (var index = from; index < from + (ChunkRows / 64); index++)
-            {
-                var value = MathBlockBits32.FromBits(baseBits + (uint)index);
-                if (!MathBlockBits32.IsFinite(value))
-                {
-                    value = 0f;
-                    local++;
-                }
-
-                buffer[index] = value;
-            }
-
-            Interlocked.Add(ref chunkSkipped, local);
-        });
-        return chunkSkipped;
-    }
-
-    private static void RecordComparison((long Count, int FirstIndex, string Description) comparison, ref long mismatches, ref string firstMismatch)
-    {
-        if (comparison.Count == 0)
-            return;
-        if (mismatches == 0)
-            firstMismatch = comparison.Description;
-        mismatches += comparison.Count;
-    }
-
-    private static MathBlockValue RunDevice(MathBlocksCUDAProgram compiled, float[] inputs)
+    /// <summary>Runs the program on the inputs on the device and compares every row with the CPU routine; returns the count of differing rows and a description of the first.</summary>
+    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlockProgram compiled, float[] inputs, Func<float, float> cpu, uint[] calibration)
     {
         var named = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
         {
             ["input0"] = MathBlockValue.VectorOwned(inputs, default),
             ["input1"] = MathBlockValue.Scalar(Fill),
         };
-        compiled.UploadInputs(named);
-        compiled.ExecuteResident();
-        return compiled.ReadOutputs()["result"];
-    }
-
-    /// <summary>Uploads the inputs, runs the device and compares every row with the CPU routine; returns the count of differing rows and a description of the first.</summary>
-    private static (long Count, int FirstIndex, string Description) RunAndCompare(MathBlocksCUDAProgram compiled, float[] inputs, bool isExponential, uint[] calibration) =>
-        Compare(inputs, RunDevice(compiled, inputs), isExponential, calibration);
-
-    private static (long Count, int FirstIndex, string Description) Compare(float[] inputs, MathBlockValue result, bool isExponential, uint[] calibration)
-    {
+        var result = MathBlockCudaHarness.Execute(compiled, named)["result"];
         if (!result.IsValid)
             return (inputs.Length, 0, "the device result is invalid");
         var device = result.AsVector();
@@ -852,62 +769,24 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var deviceBits = new uint[Parts];
         Array.Fill(firsts, -1);
         var span = inputs.Length / Parts;
-        var cal0 = calibration[0];
-        var cal1 = calibration[1];
-        var cal2 = calibration[2];
         Parallel.For(0, Parts, part =>
         {
-            var start = part * span;
-            var end = start + span;
-            var localCount = 0L;
-            var localFirst = -1;
-            var localCpu = 0u;
-            var localDevice = 0u;
-            if (isExponential)
+            for (var index = part * span; index < (part + 1) * span; index++)
             {
-                for (var index = start; index < end; index++)
+                var raw = cpu(inputs[index]);
+                var expected = MathBlockBits32.IsFinite(raw)
+                    ? MathBlockBits32.ToBits(raw)
+                    : calibration[MathBlockBits32.IsNaN(raw) ? 0 : (MathBlockBits32.IsNegative(raw) ? 2 : 1)];
+                var actual = MathBlockBits32.ToBits(device[index]);
+                if (expected == actual)
+                    continue;
+                if (counts[part]++ == 0)
                 {
-                    var raw = MathBlockScalar.Exponential(inputs[index]);
-                    var expected = MathBlockBits32.IsFinite(raw)
-                        ? MathBlockBits32.ToBits(raw)
-                        : (MathBlockBits32.IsNaN(raw) ? cal0 : (MathBlockBits32.IsNegative(raw) ? cal2 : cal1));
-                    var actual = MathBlockBits32.ToBits(device[index]);
-                    if (expected != actual)
-                    {
-                        if (localCount++ == 0)
-                        {
-                            localFirst = index;
-                            localCpu = expected;
-                            localDevice = actual;
-                        }
-                    }
+                    firsts[part] = index;
+                    cpuBits[part] = expected;
+                    deviceBits[part] = actual;
                 }
             }
-            else
-            {
-                for (var index = start; index < end; index++)
-                {
-                    var raw = MathBlockScalar.NaturalLogarithm(inputs[index]);
-                    var expected = MathBlockBits32.IsFinite(raw)
-                        ? MathBlockBits32.ToBits(raw)
-                        : (MathBlockBits32.IsNaN(raw) ? cal0 : (MathBlockBits32.IsNegative(raw) ? cal2 : cal1));
-                    var actual = MathBlockBits32.ToBits(device[index]);
-                    if (expected != actual)
-                    {
-                        if (localCount++ == 0)
-                        {
-                            localFirst = index;
-                            localCpu = expected;
-                            localDevice = actual;
-                        }
-                    }
-                }
-            }
-
-            counts[part] = localCount;
-            firsts[part] = localFirst;
-            cpuBits[part] = localCpu;
-            deviceBits[part] = localDevice;
         });
         var total = counts.Sum();
         if (total == 0)

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
@@ -12,17 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 public sealed class MathBlockElementwiseRowTests
 {
     private const string Architecture = "compute_86";
-
-    private static readonly Lazy<(string Ptx, string? Error)[]> CompiledRows = new(
-        CompileBoth,
-        LazyThreadSafetyMode.ExecutionAndPublication);
-
-    private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-        .GetMethod(
-            "CompilePtxWithoutDevice",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-            [typeof(string), typeof(string), typeof(string)])!;
 
     // NVRTC ignores source line endings; this is not a fingerprinted fixture.
 #pragma warning disable MA0136
@@ -62,39 +50,12 @@ public sealed class MathBlockElementwiseRowTests
     [InlineData(true)]
     public void AConsumerKernelThatCallsTheElementwiseRowFunctionCompilesWithNVRTC(bool configured)
     {
-        var result = CompiledRows.Value[configured ? 1 : 0];
-        Assert.True(result.Error is null, result.Error);
-        Assert.Contains(".entry mathblocks_row_probe", result.Ptx, StringComparison.Ordinal);
-    }
+        var options = configured ? Configured() : MathBlockDomainOptions.Default;
+        var composed = MathBlockCudaDeviceModule.ComposeSource(RowKernel, options);
 
-    private static (string Ptx, string? Error)[] CompileBoth()
-    {
-        Assert.DoesNotContain("mathblocks_row_probe", MathBlockCudaDeviceModule.Source, StringComparison.Ordinal);
-        var results = new (string Ptx, string? Error)[2];
-        Parallel.For(
-            0,
-            2,
-            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 2) },
-            index =>
-            {
-                var options = index == 1 ? Configured() : MathBlockDomainOptions.Default;
-                var baseSource = MathBlockFusedNvrtcTests.PruneToElementwiseFusedUnits(MathBlockCudaDeviceModule.GetSource(options));
-                var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(baseSource + "\n" + RowKernel);
-                try
-                {
-                    var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-elementwise-row.cu", Architecture])!;
-                    results[index] = (Encoding.UTF8.GetString(bytes), null);
-                }
-                catch (TargetInvocationException exception) when (exception.InnerException is not null)
-                {
-                    results[index] = (string.Empty, exception.InnerException.Message);
-                }
-                catch (InvalidOperationException exception)
-                {
-                    results[index] = (string.Empty, exception.Message);
-                }
-            });
-        return results;
+        var bytes = MathBlockCudaTestPtx.CompileSource(composed, "mathblocks-elementwise-row.cu", Architecture);
+
+        Assert.Contains(".entry mathblocks_row_probe", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
     }
 
     private static MathBlockDomainOptions Configured() => new()

@@ -1,4 +1,3 @@
-using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -19,7 +18,6 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     public void DeviceRowsHaveTheCoreClrBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var formOp = Form(Source);
         var validOp = Validity(Source);
@@ -59,8 +57,8 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
                         }),
                     () =>
                     {
-                        actualForms = ExecuteGroup(worker, formOp, formInputsList);
-                        actualValids = ExecuteGroup(worker, validOp, validInputsList);
+                        actualForms = ExecuteGroup(formOp, formInputsList);
+                        actualValids = ExecuteGroup(validOp, validInputsList);
                     });
 
                 for (var kind = 0; kind < kinds; kind++)
@@ -75,20 +73,13 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
     }
 
     private static MathBlockValue[] ExecuteGroup(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[][] inputsList)
     {
         var results = new MathBlockValue[inputsList.Length];
-        var firstNamed = Named(inputsList[0]);
-        using var compiled = Compile(worker, operation, firstNamed, inputsList[0]);
+        var program = Build(operation, inputsList[0]);
         for (var kind = 0; kind < inputsList.Length; kind++)
-        {
-            if (kind > 0)
-                compiled.UploadInputs(Named(inputsList[kind]));
-            compiled.ExecuteResident();
-            results[kind] = compiled.ReadOutputs()["result"];
-        }
+            results[kind] = MathBlockCudaHarness.Execute(program, Named(inputsList[kind]))["result"];
 
         return results;
     }
@@ -110,12 +101,11 @@ public sealed class MathBlockWindowDistanceCorrelationCudaTests
             failures.Add($"{name}: different rows");
     }
 
-    private static MathBlocksCUDAProgram Compile(MathBlocksCUDAWorker worker, MathBlockOperation operation, Dictionary<string, MathBlockValue> named, MathBlockValue[] inputs)
+    private static MathBlockProgram Build(MathBlockOperation operation, MathBlockValue[] inputs)
     {
         var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
         var nodes = inputs.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
-        var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        return worker.Compile(program, named);
+        return builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
     }
 
     private static Dictionary<string, MathBlockValue> Named(MathBlockValue[] inputs) =>

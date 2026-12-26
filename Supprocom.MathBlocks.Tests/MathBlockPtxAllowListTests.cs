@@ -1,10 +1,14 @@
+using System.Text;
 using System.Text.RegularExpressions;
+using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Checks without a device that the module's PTX holds none of the instructions that could change a result's bits.</summary>
 public sealed partial class MathBlockPtxAllowListTests
 {
+    private const string Architecture = "compute_86";
+
     private static readonly (string Name, Regex Pattern)[] Forbidden =
     [
         (".approx", Approximate()),
@@ -37,7 +41,8 @@ public sealed partial class MathBlockPtxAllowListTests
     [Trait("Category", "PtxAllowList")]
     public void ModulePtxHasNoApproximateFlushingTensorOrLibdeviceInstruction()
     {
-        var ptx = MathBlockCudaTestPtx.DefaultUnmodifiedCompute86Ptx.Value;
+        var bytes = MathBlockCudaTestPtx.CompileSource(MathBlockCudaDeviceModule.Source, "mathblocks.cu", Architecture);
+        var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
         Assert.Contains(".entry", ptx, StringComparison.Ordinal);
 
         var findings = Scan(ptx);
@@ -82,45 +87,21 @@ public sealed partial class MathBlockPtxAllowListTests
         var findings = new List<string>();
         var seen = new HashSet<(string, string)>();
         var current = "(outside any function)";
-        var remaining = ptx.AsSpan();
-        while (true)
+        foreach (var raw in ptx.Split('\n'))
         {
-            var newline = remaining.IndexOf('\n');
-            var raw = newline >= 0 ? remaining[..newline] : remaining;
             var line = raw.TrimEnd('\r');
             var comment = line.IndexOf("//", StringComparison.Ordinal);
             var code = comment >= 0 ? line[..comment] : line;
-            if (code.Contains(".entry", StringComparison.Ordinal) || code.Contains(".func", StringComparison.Ordinal))
+            var header = EntryOrFunction().Match(code);
+            if (header.Success)
+                current = header.Groups["name"].Value;
+            foreach (var (name, pattern) in Forbidden)
             {
-                var header = EntryOrFunction().Match(code.ToString());
-                if (header.Success)
-                    current = header.Groups["name"].Value;
+                if (pattern.IsMatch(code) && seen.Add((name, current)))
+                    findings.Add($"{name} in {current}: {code.Trim()}");
             }
-
-            if (MayMatchForbidden(code))
-            {
-                var codeText = code.ToString();
-                foreach (var (name, pattern) in Forbidden)
-                {
-                    if (pattern.IsMatch(codeText) && seen.Add((name, current)))
-                        findings.Add($"{name} in {current}: {codeText.Trim()}");
-                }
-            }
-
-            if (newline < 0)
-                break;
-            remaining = remaining[(newline + 1)..];
         }
 
         return findings;
     }
-
-    private static bool MayMatchForbidden(ReadOnlySpan<char> code) =>
-        code.Contains(".approx", StringComparison.Ordinal) ||
-        code.Contains(".ftz", StringComparison.Ordinal) ||
-        code.Contains("atom", StringComparison.Ordinal) ||
-        code.Contains("red", StringComparison.Ordinal) ||
-        code.Contains("mma.", StringComparison.Ordinal) ||
-        code.Contains("__nv_", StringComparison.Ordinal) ||
-        code.Contains("__internal_", StringComparison.Ordinal);
 }

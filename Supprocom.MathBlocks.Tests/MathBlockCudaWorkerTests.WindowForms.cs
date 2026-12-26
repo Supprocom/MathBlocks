@@ -23,22 +23,21 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchTheCoreCLRLiftOnSamplesAndEdgeCases()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var caseCount = 0;
         var invalidCount = 0;
-        var cases = SourceIdentifiers.SelectMany(CreateWindowCases).ToArray();
-        var results = ExecuteWindowCases(worker, cases);
-        for (var index = 0; index < cases.Length; index++)
+        foreach (var source in SourceIdentifiers)
         {
-            var windowCase = cases[index];
-            caseCount++;
-            var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
-            if (!coreclr.IsValid)
-                invalidCount++;
-            var cuda = results[index];
-            if (DescribeWindowDifference(coreclr, cuda) is { } difference)
-                failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
+            foreach (var windowCase in CreateWindowCases(source))
+            {
+                caseCount++;
+                var coreclr = windowCase.Operation.Evaluate(windowCase.Inputs);
+                if (!coreclr.IsValid)
+                    invalidCount++;
+                var cuda = ExecuteWindowCase(windowCase.Operation, windowCase.Prototype, windowCase.Inputs);
+                if (DescribeWindowDifference(coreclr, cuda) is { } difference)
+                    failures.Add($"{windowCase.Operation.Identity}/{windowCase.Name}: {difference}");
+            }
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(60)));
@@ -49,7 +48,7 @@ public sealed partial class MathBlockCudaWorkerTests
 
     /// <summary>
     /// Verifies the order-statistic windows keep the zero bit the source's stable sort selects: Theil-Sen slopes
-    /// of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
+    /// and pseudomedian averages of signed zeros, and medians and quantiles of windows mixing -0.0 and +0.0.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
@@ -57,11 +56,10 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowOrderStatisticsPreserveSignedZeroBits()
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         foreach (var (source, width) in new[]
                  {
-                     ("statistics.theil-sen-slope", 7), ("vector.median", 7),
+                     ("statistics.theil-sen-slope", 7), ("statistics.pseudomedian", 6), ("vector.median", 7),
                      ("vector.quantile", 5), ("statistics.interquartile-range", 9),
                      ("statistics.median-absolute-deviation", 7)
                  })
@@ -72,7 +70,7 @@ public sealed partial class MathBlockCudaWorkerTests
                 [.. series.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
             var inputs = FormInputs(series, width, MathBlockValue.Scalar(WindowSentinel, unit));
             var coreclr = Form(source).Evaluate(inputs);
-            var cuda = ExecuteWindowCase(worker, Form(source), inputs, inputs);
+            var cuda = ExecuteWindowCase(Form(source), inputs, inputs);
             if (DescribeWindowDifference(coreclr, cuda) is { } difference)
                 failures.Add($"{source}: {difference}");
             if (string.Equals(source, "statistics.median-absolute-deviation", StringComparison.Ordinal) ||
@@ -99,7 +97,6 @@ public sealed partial class MathBlockCudaWorkerTests
     public void CUDAWindowFormsMatchTheCoreCLRLiftAtFullLength(string source)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
-        var worker = new MathBlocksCUDAWorker();
         var failures = new List<string>();
         var computedWidths = 0;
         foreach (var width in new[] { 2, 17, 96 })
@@ -111,16 +108,11 @@ public sealed partial class MathBlockCudaWorkerTests
             var validityInputs = ValidityInputs(series, width);
             MathBlockValue coreclrForm = default;
             MathBlockValue coreclrValidity = default;
-            MathBlockValue cudaForm = default;
-            MathBlockValue cudaValidity = default;
             Parallel.Invoke(
                 () => coreclrForm = Form(source).Evaluate(formInputs),
-                () => coreclrValidity = Validity(source).Evaluate(validityInputs),
-                () =>
-                {
-                    cudaForm = ExecuteWindowCase(worker, Form(source), formInputs, formInputs);
-                    cudaValidity = ExecuteWindowCase(worker, Validity(source), validityInputs, validityInputs);
-                });
+                () => coreclrValidity = Validity(source).Evaluate(validityInputs));
+            var cudaForm = ExecuteWindowCase(Form(source), formInputs, formInputs);
+            var cudaValidity = ExecuteWindowCase(Validity(source), validityInputs, validityInputs);
             if (DescribeWindowDifference(coreclrForm, cudaForm) is { } formDifference)
                 failures.Add($"window.{source} w={width}: {formDifference}");
             if (DescribeWindowDifference(coreclrValidity, cudaValidity) is { } validityDifference)
@@ -205,6 +197,11 @@ public sealed partial class MathBlockCudaWorkerTests
             values[row] = random.Next(5) switch { 0 => -1f, 1 => 1f, _ => SignedZero() };
         if (string.Equals(source, "vector.quantile", StringComparison.Ordinal))
             return [MathBlockValue.Vector(values), MathBlockValue.Scalar(0.25f)];
+        if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
+        {
+            for (var row = 0; row < count; row++)
+                values[row] = SignedZero();
+        }
         return [MathBlockValue.Vector(values)];
     }
 
@@ -215,7 +212,6 @@ public sealed partial class MathBlockCudaWorkerTests
     // Compiles the operation with the prototype inputs (which set the static width and scratch plan) and runs it
     // on the inputs.
     private static MathBlockValue ExecuteWindowCase(
-        MathBlocksCUDAWorker worker,
         MathBlockOperation operation,
         MathBlockValue[] prototype,
         MathBlockValue[] inputs)
@@ -223,23 +219,8 @@ public sealed partial class MathBlockCudaWorkerTests
         var builder = new MathBlockProgramBuilder(Windowed);
         var nodes = prototype.Select((input, index) => builder.Input($"input-{index}", input.Type)).ToArray();
         var program = builder.Output("result", builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
-        using var compiled = worker.Compile(program, NameWindowInputs(prototype));
-        if (ReferenceEquals(prototype, inputs))
-        {
-            compiled.ExecuteResident();
-            return compiled.ReadOutputs()["result"];
-        }
-
-        return compiled.Execute(NameWindowInputs(inputs))["result"];
+        return MathBlockCudaHarness.Execute(program, NameWindowInputs(inputs))["result"];
     }
-
-    // The CUDA result of each case; cases that plan alike share a program.
-    private static MathBlockValue[] ExecuteWindowCases(MathBlocksCUDAWorker worker, WindowCase[] cases) =>
-        ExecuteSharingPrograms(
-            cases.Select(item => (item.Operation, item.Prototype, item.Inputs)).ToArray(),
-            (operation, prototype) => worker.Compile(
-                BuildSingleOperationProgram(Windowed, operation, prototype),
-                NameWindowInputs(prototype)));
 
     private static Dictionary<string, MathBlockValue> NameWindowInputs(MathBlockValue[] inputs) =>
         inputs.Select((input, index) => new KeyValuePair<string, MathBlockValue>($"input-{index}", input))

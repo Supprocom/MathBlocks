@@ -70,32 +70,7 @@ public sealed class MathBlockDoubleRejectionTests
 
         Assert.Equal([4f, 6f], vector.ToArray());
         Assert.Equal(MathBlockPrecision.Single, result.Precision);
-        Assert.Null(result.DoubleRoute);
         Assert.Equal(MathBlockPrecision.Single, result.Outputs["sum"].Precision);
-    }
-
-    /// <summary>Verifies the CUDA program planning rejects Double before any device is touched.</summary>
-    [Fact]
-    public void TheCUDAProgramRejectsDoubleAtCreationWithoutADevice()
-    {
-        var worker = new MathBlocksCUDAWorker();
-        var program = AddProgram();
-
-        var error = Assert.Throws<NotSupportedException>(
-            () => worker.CompileWithOptions(program, MathBlocksCudaOptions.Default, DoubleInputs(), DoubleOptions));
-        var emulated = Assert.Throws<NotSupportedException>(
-            () => worker.CompileWithOptions(
-                program,
-                MathBlocksCudaOptions.Default,
-                null,
-                new MathBlockDomainOptions { Precision = MathBlockPrecision.Double, DoubleRoute = MathBlockDoubleRoute.Emulated }));
-        var mixed = Assert.Throws<ArgumentException>(
-            () => worker.CompileWithOptions(program, MathBlocksCudaOptions.Default, DoubleInputs(), MathBlockDomainOptions.Default));
-
-        Assert.Contains("vector.add@1", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Double", error.Message, StringComparison.Ordinal);
-        Assert.Contains("vector.add@1", emulated.Message, StringComparison.Ordinal);
-        Assert.Contains("one precision", mixed.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the operation contract rejects Double when it plans or evaluates.</summary>
@@ -119,32 +94,13 @@ public sealed class MathBlockDoubleRejectionTests
     {
         var expression = MathBlockFusedExpression.Create(AddProgram());
 
-        var error = Assert.Throws<NotSupportedException>(() => expression.EvaluateCoreCLR(DoubleInputs(), null, DoubleOptions, null));
+        var error = Assert.Throws<NotSupportedException>(() => expression.EvaluateCoreCLR(DoubleInputs(), null, DoubleOptions));
         var result = expression.EvaluateCoreCLR(SingleInputs());
 
         Assert.Contains("vector.add@1", error.Message, StringComparison.Ordinal);
         Assert.Contains("Double", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => expression.EvaluateCoreCLR(DoubleInputs()));
         Assert.Equal(MathBlockPrecision.Single, result.Precision);
-        Assert.Null(result.DoubleRoute);
-    }
-
-    /// <summary>Verifies the fused CUDA runner rejects Double before it compiles anything.</summary>
-    [Fact]
-    public void TheFusedCudaRunnerRejectsDoubleBeforeTheDevice()
-    {
-        var expression = MathBlockFusedExpression.Create(AddProgram());
-
-        var runner = typeof(MathBlocksCUDAWorker).Assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner", throwOnError: true)!;
-        var run = runner.GetMethod("RunWithDomain", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>> inputs = [DoubleInputs()];
-        IReadOnlyList<IReadOnlyDictionary<string, MathBlockValue>?> validity = [null];
-
-        var invocation = Assert.Throws<System.Reflection.TargetInvocationException>(
-            () => run.Invoke(null, ["// consumer", false, new[] { expression }, inputs, validity, MathBlocksCudaOptions.Default, DoubleOptions]));
-        var error = Assert.IsType<NotSupportedException>(invocation.InnerException);
-
-        Assert.Contains("vector.add@1", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies no operation supports Double yet, so the support table rejects every identity of the catalog.</summary>

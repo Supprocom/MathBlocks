@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using Supprocom.MathBlocks.Cuda;
 using Driver = Supprocom.MathBlocks.Tests.MathBlockCudaWorkerTestsBaseOpcodeDispatch.CudaDriver;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -10,7 +11,6 @@ namespace Supprocom.MathBlocks.Tests;
 /// the value, bit for bit, and the validity with the scalar dispatch's output for the same inputs, computed by the same kernel. An argument that is not finite gives the dispatch an
 /// invalid input slot, as a host's validity does; the values are compared where the row is valid.
 /// </summary>
-[Collection("CudaCard")]
 public sealed class MathBlockRowFunctionDeviceTests
 {
     private const float Fill = -98_765.25f;
@@ -132,12 +132,17 @@ public sealed class MathBlockRowFunctionDeviceTests
             c[row] = Grid[row / (Grid.Length * Grid.Length)];
         }
 
+        var module = IntPtr.Zero;
         var buffers = new List<ulong>();
         var host = new List<IntPtr>();
         try
         {
             Driver.Initialize();
-            var function = MathBlockCudaSharedTestModule.GetFunction("row_vs_dispatch");
+            var ptx = MathBlockCudaTestPtx.Compile(Kernel(), "row-functions-dispatch.cu", MathBlockDomainOptions.Default);
+            Driver.Require(Driver.cuModuleLoadData(out module, ptx), "cuModuleLoadData");
+            Driver.Require(
+                Driver.cuModuleGetFunction(out var function, module, "row_vs_dispatch"),
+                "cuModuleGetFunction");
 
             var aDevice = Upload(a, buffers);
             var bDevice = Upload(b, buffers);
@@ -190,6 +195,8 @@ public sealed class MathBlockRowFunctionDeviceTests
                 Marshal.FreeHGlobal(host[index]);
             for (var index = 0; index < buffers.Count; index++)
                 _ = Driver.cuMemFree(buffers[index]);
+            if (module != IntPtr.Zero)
+                _ = Driver.cuModuleUnload(module);
         }
     }
 

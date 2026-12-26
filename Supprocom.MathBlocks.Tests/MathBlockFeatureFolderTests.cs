@@ -60,7 +60,7 @@ public sealed class MathBlockFeatureFolderTests
             MathBlockCatalog.Standard.Operations
                 .Select(operation => operation.Identity)
                 .Order(StringComparer.Ordinal),
-            MathBlocksCUDAWorker.SupportedBlockIdentities.Order(StringComparer.Ordinal));
+            MathBlockCudaDeviceModule.Operations.Select(operation => operation.Identity).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Verifies grouped registries and cudaidentity tables are absent.</summary>
@@ -88,7 +88,7 @@ public sealed class MathBlockFeatureFolderTests
     {
         var root = FindRepositoryRoot();
 
-        Assert.Same(typeof(MathBlockCatalog).Assembly, typeof(MathBlocksCUDAWorker).Assembly);
+        Assert.Same(typeof(MathBlockCatalog).Assembly, typeof(MathBlockCudaDeviceModule).Assembly);
         Assert.False(Directory.Exists(Path.Combine(root, "Supprocom.MathBlocks.Cuda")));
     }
 
