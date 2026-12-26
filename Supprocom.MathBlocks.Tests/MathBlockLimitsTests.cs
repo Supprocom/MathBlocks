@@ -122,11 +122,13 @@ public sealed class MathBlockLimitsTests(ITestOutputHelper output)
         // 59 window sources, each with a window and a window-valid form.
         Assert.Equal(118, widths.Count);
         var byValue = widths.GroupBy(limit => limit.Value!.Value).ToDictionary(group => group.Key, group => group.Count());
-        Assert.Equal(5, byValue.Count);
+        Assert.Equal(6, byValue.Count);
         // A value per thread and width: geometric mean, raw moment, power variation, the four entropies and Gini impurity.
         Assert.Equal(16, byValue[4_194_303]);
-        Assert.Equal(6, byValue[2_097_151]);
+        Assert.Equal(4, byValue[2_097_151]);
         Assert.Equal(2, byValue[2_048]);
+        // Spearman: a thread's share of its block's shared bit rows.
+        Assert.Equal(2, byValue[14_861_342]);
         // The order statistics: a thread's share of its block's sorted group.
         Assert.Equal(8, byValue[17_158_387]);
         Assert.Equal(86, byValue[int.MaxValue]);

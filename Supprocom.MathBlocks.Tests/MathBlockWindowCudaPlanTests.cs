@@ -55,9 +55,10 @@ public sealed class MathBlockWindowCudaPlanTests
 
     /// <summary>
     /// Verifies the plan gives each thread the scratch of the planned width and fits all slices of the grid in the
-    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian, distance correlation and Spearman 2w, geometric mean w, Kendall
-    /// tau-b a constant 12, every other source none. Distance correlation, pseudomedian, the order statistics, Spearman and
-    /// Kendall threads take more than one row, so their grid is smaller.
+    /// 256 MiB budget: Theil-Sen w(w - 1), pseudomedian and distance correlation 2w, geometric mean w, Kendall
+    /// tau-b a constant 12, every other source none (except the order statistics and Spearman, which share a block's
+    /// group). Distance correlation, pseudomedian, the order statistics and Kendall threads take more than one row,
+    /// so their grid is smaller.
     /// <para>
     /// The order statistics (IQR, MAD, median, quantile), for n rows at width w and blocks of 128 threads. A block sorts a
     /// group of max(8 x 128, 4w) rows up to width 32 or max(16 x 128, 4w) above it, and the w - 1 before them, at most n:
@@ -83,6 +84,11 @@ public sealed class MathBlockWindowCudaPlanTests
     /// w 256: 64 rows, 1,024 threads, 8 blocks of 128 x 2,048 bytes = 2,097,152 bytes. For the order statistics, n 65,536,
     /// w 256: 16 rows, 32 blocks of 60,416 bytes = 1,933,312 bytes.
     /// </para>
+    /// <para>
+    /// Spearman: a block of 128 threads takes 128 window ends, a group of 144 values at w 17. 1,152 words for the sort and the
+    /// ranks, 50 for the stored sets and 4,320 for the tables of all 144 members are 44 4-byte values a thread, 22,528 bytes a
+    /// block; 1,000 rows take 8 blocks.
+    /// </para>
     /// </summary>
     [Theory]
     [InlineData("statistics.theil-sen-slope", 302_893, 96, 266_158_080)]
@@ -91,7 +97,7 @@ public sealed class MathBlockWindowCudaPlanTests
     [InlineData("statistics.distance-correlation", 65_536, 256, 2_097_152)]
     [InlineData("statistics.interquartile-range", 1_000, 17, 28_672)]
     [InlineData("statistics.median-absolute-deviation", 1_000, 17, 28_672)]
-    [InlineData("statistics.spearman-correlation", 1_000, 17, 17_408)]
+    [InlineData("statistics.spearman-correlation", 1_000, 17, 180_224)]
     [InlineData("vector.quantile", 1_000, 17, 28_672)]
     [InlineData("vector.median", 302_893, 96, 8_486_912)]
     [InlineData("vector.median", 65_536, 256, 1_933_312)]
@@ -174,6 +180,34 @@ public sealed class MathBlockWindowCudaPlanTests
 
         Assert.Equal(blocks * 128 * values * sizeof(float), plan.ScratchBytes);
         Assert.Contains("MathBlockOrderStatistic.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies the plan and the kernel give Spearman the same scratch per thread (MathBlockRankCounts.ScratchValues), and
+    /// that each block's pool covers its fixed arrays and at least one member table even at the 66-set peak (group size 2,111).
+    /// </summary>
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(1_000, 17, 8)]
+    [InlineData(5_000, 1_984, 40)]
+    [InlineData(5_000, 2_500, 40)]
+    public void TheSpearmanPlanAndKernelUseOneScratchFormula(int count, int width, int blocks)
+    {
+        var core = typeof(MathBlockCudaDeviceModule).Assembly.GetType("Supprocom.MathBlocks.MathBlockRankCounts", throwOnError: true)!;
+        var values = (long)core.GetMethod("ScratchValues", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [(long)count, (long)width, 128])!;
+        var size = Math.Min(count, 128 + width - 1);
+        var fixedWords = (long)core.GetMethod("FixedWords", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [size])!;
+        var memberWords = (long)core.GetMethod("MemberWords", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [size])!;
+        var series = CreateSourceInputs("statistics.spearman-correlation", count, width, 11);
+        var plan = MathBlockCudaDeviceModule.GetOperation("window.statistics.spearman-correlation@1")
+            .PlanCUDA(FormInputs(series, width, FillFor("statistics.spearman-correlation", series)));
+        var kernel = File.ReadAllText(Path.Combine(
+            Path.GetDirectoryName(ThisFile())!, "..", "MathBlocks.CudaSourceGenerator", "TranslationUnits", "WindowModule.cs"));
+
+        Assert.True(128L * values >= fixedWords + memberWords);
+        Assert.Equal(blocks * 128 * values * sizeof(float), plan.ScratchBytes);
+        Assert.Contains("MathBlockRankCounts.ScratchValues(count, width, (int)Cuda.BlockDim.X)", kernel, StringComparison.Ordinal);
     }
 
     private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
