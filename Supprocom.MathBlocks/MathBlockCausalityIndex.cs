@@ -119,7 +119,7 @@ internal static class MathBlockCausalityIndex
         AdvancedMathBlocks.PolynomialBernsteinEvaluateV1Block.Identity => AdvancedMathBlocks.PolynomialBernsteinEvaluateV1Block.Causality,
         AdvancedMathBlocks.StatisticsRawMomentV1Block.Identity => AdvancedMathBlocks.StatisticsRawMomentV1Block.Causality,
         AdvancedMathBlocks.StatisticsCentralMomentV1Block.Identity => AdvancedMathBlocks.StatisticsCentralMomentV1Block.Causality,
-        AdvancedMathBlocks.StatisticsPseudomedianV1Block.Identity => AdvancedMathBlocks.StatisticsPseudomedianV1Block.Causality,
+        AdvancedMathBlocks.StatisticsPseudomedianV2Block.Identity => AdvancedMathBlocks.StatisticsPseudomedianV2Block.Causality,
         AdvancedMathBlocks.CooperativeShapleyValuesV1Block.Identity => AdvancedMathBlocks.CooperativeShapleyValuesV1Block.Causality,
         AdvancedMathBlocks.CapacityChoquetIntegralV1Block.Identity => AdvancedMathBlocks.CapacityChoquetIntegralV1Block.Causality,
         AdvancedMathBlocks.CapacityMobiusTransformV1Block.Identity => AdvancedMathBlocks.CapacityMobiusTransformV1Block.Causality,

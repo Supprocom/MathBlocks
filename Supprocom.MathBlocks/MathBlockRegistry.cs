@@ -48,9 +48,53 @@ public sealed class MathBlockRegistry
     public MathBlockOperation Get(string identifier, int version = 1)
     {
         var identity = $"{identifier}@{version}";
-        return operations.TryGetValue(identity, out var operation)
-            ? operation
-            : throw new KeyNotFoundException($"MathBlock operation '{identity}' is not registered.");
+        if (operations.TryGetValue(identity, out var operation))
+            return operation;
+
+        var available = FindAvailableVersions(identifier);
+        if (available.Count == 0)
+            throw new KeyNotFoundException($"MathBlock operation '{identity}' is not registered.");
+
+        var builder = new StringBuilder();
+        for (var index = 0; index < available.Count; index++)
+        {
+            if (index > 0)
+                builder.Append(", ");
+            builder.Append(available[index].ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        var versions = builder.ToString();
+        throw new KeyNotFoundException(
+            $"MathBlock operation '{identity}' is not registered. Available version(s) of '{identifier}': {versions}.");
+    }
+
+    private List<int> FindAvailableVersions(string identifier)
+    {
+        var available = new List<int>();
+        for (var index = 0; index < Operations.Count; index++)
+        {
+            var candidate = Operations[index];
+            if (string.Equals(candidate.Identifier, identifier, StringComparison.Ordinal) &&
+                !available.Contains(candidate.Version))
+            {
+                available.Add(candidate.Version);
+            }
+        }
+
+        for (var index = 1; index < available.Count; index++)
+        {
+            var current = available[index];
+            var insert = index - 1;
+            while (insert >= 0 && available[insert] > current)
+            {
+                available[insert + 1] = available[insert];
+                insert--;
+            }
+
+            available[insert + 1] = current;
+        }
+
+        return available;
     }
 
     private string CreateCausalityFingerprint()
