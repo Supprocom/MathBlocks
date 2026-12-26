@@ -31,16 +31,20 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
     [InlineData(10)]
     public void RowsUpToWidthNineMatchTheExactSource(int kind)
     {
+        var form = Form(Source);
+        var validity = Validity(Source);
         for (var width = 1; width <= 9; width++)
         {
             var (x, y) = Data(kind, width + 300, 29 + width);
             MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width)];
-            var values = Form(Source).Evaluate([.. inputs, MathBlockValue.Scalar(Sentinel)]).AsVector();
-            var valid = Validity(Source).Evaluate(inputs).AsBooleanVector();
+            var values = form.Evaluate([.. inputs, MathBlockValue.Scalar(Sentinel)]).AsVector();
+            var valid = validity.Evaluate(inputs).AsBooleanVector();
+            var windowX = new float[width];
+            var windowY = new float[width];
             for (var row = width - 1; row < x.Length; row++)
             {
-                var windowX = x.AsSpan(row - width + 1, width).ToArray();
-                var windowY = y.AsSpan(row - width + 1, width).ToArray();
+                x.AsSpan(row - width + 1, width).CopyTo(windowX);
+                y.AsSpan(row - width + 1, width).CopyTo(windowY);
                 var exact = MathBlockStatistics.TheilSenSlope(windowX, windowY);
                 var isValid = float.IsFinite(exact);
                 var expected = isValid ? exact : Sentinel;
@@ -227,10 +231,11 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         const int Windows = 200;
         var worst = new List<string>();
         var within = true;
+        var form = Form(Source);
         foreach (var width in new[] { 13, 24, 48, 64, 89, 256 })
         {
             var (x, y) = ErrorData(kind, Windows + width - 1, 41 + width);
-            var values = Form(Source).Evaluate(
+            var values = form.Evaluate(
                 [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width), MathBlockValue.Scalar(0f)]).AsVector();
             var (largest, rms, spread) = MeasureWindowErrors(x, y, values, Windows, width);
             var ratio = spread != 0.0 ? string.Create(CultureInfo.InvariantCulture, $", max/spread {largest / spread:G3}, rms/spread {rms / spread:G3}") : string.Empty;
@@ -253,17 +258,27 @@ public sealed class MathBlockWindowTheilSenTests(ITestOutputHelper output)
         int width)
     {
         var exact = new double[windows];
+        var errors = new double[windows];
+        _ = Parallel.For(
+            0,
+            windows,
+            () => (X: new float[width], Y: new float[width]),
+            (start, _, buffers) =>
+            {
+                x.AsSpan(start, width).CopyTo(buffers.X);
+                y.AsSpan(start, width).CopyTo(buffers.Y);
+                var reference = MathBlockStatistics.TheilSenSlope(buffers.X, buffers.Y);
+                exact[start] = reference;
+                errors[start] = Math.Abs(values[start + width - 1] - reference);
+                return buffers;
+            },
+            static _ => { });
+
         var largest = 0.0;
         var square = 0.0;
-        var windowX = new float[width];
-        var windowY = new float[width];
         for (var start = 0; start < windows; start++)
         {
-            x.AsSpan(start, width).CopyTo(windowX);
-            y.AsSpan(start, width).CopyTo(windowY);
-            var reference = MathBlockStatistics.TheilSenSlope(windowX, windowY);
-            exact[start] = reference;
-            var error = Math.Abs(values[start + width - 1] - reference);
+            var error = errors[start];
             largest = Math.Max(largest, error);
             square += error * error;
         }

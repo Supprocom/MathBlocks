@@ -23,6 +23,8 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         var worker = new MathBlocksCUDAWorker();
+        var form = Form(Source);
+        var validity = Validity(Source);
         var failures = new List<string>();
         foreach (var width in new[] { 1, 2, 3, 9, 10, 12, 89, 256 })
         {
@@ -32,8 +34,8 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
                 {
                     var (x, y) = Data(kind, count, 91 + width + kind);
                     MathBlockValue[] inputs = [MathBlockValue.Vector(x), MathBlockValue.Vector(y), MathBlockValue.Scalar(width)];
-                    Compare(worker, Form(Source), [.. inputs, MathBlockValue.Scalar(-7f)], $"w={width} n={count} data {kind}", failures);
-                    Compare(worker, Validity(Source), inputs, $"valid w={width} n={count} data {kind}", failures);
+                    Compare(worker, form, [.. inputs, MathBlockValue.Scalar(-7f)], $"w={width} n={count} data {kind}", failures);
+                    Compare(worker, validity, inputs, $"valid w={width} n={count} data {kind}", failures);
                 }
             }
         }
@@ -109,10 +111,16 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
     private static void Compare(
         MathBlocksCUDAWorker worker, MathBlockOperation operation, MathBlockValue[] inputs, string name, List<string> failures)
     {
-        var expected = operation.Evaluate(inputs);
         var named = Named(inputs);
-        using var compiled = Compile(worker, operation, named, inputs);
-        var actual = compiled.Execute(named)["result"];
+        MathBlockValue expected = default;
+        MathBlockValue actual = default;
+        Parallel.Invoke(
+            () => expected = operation.Evaluate(inputs),
+            () =>
+            {
+                using var compiled = Compile(worker, operation, named, inputs);
+                actual = compiled.Execute(named)["result"];
+            });
         if (expected.IsValid != actual.IsValid)
         {
             failures.Add($"{name}: valid {actual.IsValid}, expected {expected.IsValid}");
@@ -122,10 +130,36 @@ public sealed class MathBlockWindowTheilSenCudaTests(ITestOutputHelper output)
         if (!expected.IsValid)
             return;
         var same = expected.Type.Kind == MathBlockValueKind.BooleanVector
-            ? expected.AsBooleanVector().SequenceEqual(actual.AsBooleanVector())
-            : expected.AsVector().Select(BitConverter.SingleToInt32Bits).SequenceEqual(actual.AsVector().Select(BitConverter.SingleToInt32Bits));
+            ? SameFlags(expected.AsBooleanVector(), actual.AsBooleanVector())
+            : SameBits(expected.AsVector(), actual.AsVector());
         if (!same)
             failures.Add($"{name}: different rows");
+    }
+
+    private static bool SameFlags(MathBlockBooleanVector expected, MathBlockBooleanVector actual)
+    {
+        if (expected.Count != actual.Count)
+            return false;
+        for (var row = 0; row < expected.Count; row++)
+        {
+            if (expected[row] != actual[row])
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool SameBits(MathBlockVector expected, MathBlockVector actual)
+    {
+        if (expected.Count != actual.Count)
+            return false;
+        for (var row = 0; row < expected.Count; row++)
+        {
+            if (BitConverter.SingleToInt32Bits(expected[row]) != BitConverter.SingleToInt32Bits(actual[row]))
+                return false;
+        }
+
+        return true;
     }
 
     // The median of seven runs of a compiled program, after two warm ones.

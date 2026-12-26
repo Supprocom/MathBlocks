@@ -52,12 +52,20 @@ public sealed partial class MathBlockCudaWorkerTests
             var unit = formOperation.ResolveOutputType(
                 [.. series.Select(input => input.Type), MathBlockType.Scalar(), MathBlockType.Scalar()]).Unit;
             var form = FormInputs(series, width, MathBlockValue.Scalar(WindowSentinel, unit));
-            if (DescribeWindowDifference(formOperation.Evaluate(form), ExecuteWindowCase(worker, formOperation, form, form)) is { } difference)
+            MathBlockValue expectedForm = default;
+            MathBlockValue actualForm = default;
+            Parallel.Invoke(
+                () => expectedForm = formOperation.Evaluate(form),
+                () => actualForm = ExecuteWindowCase(worker, formOperation, form, form));
+            if (DescribeWindowDifference(expectedForm, actualForm) is { } difference)
                 failures.Add($"{name}: {difference}");
             var validity = ValidityInputs(series, width);
-            if (DescribeWindowDifference(
-                    validityOperation.Evaluate(validity),
-                    ExecuteWindowCase(worker, validityOperation, validity, validity)) is { } sibling)
+            MathBlockValue expectedValidity = default;
+            MathBlockValue actualValidity = default;
+            Parallel.Invoke(
+                () => expectedValidity = validityOperation.Evaluate(validity),
+                () => actualValidity = ExecuteWindowCase(worker, validityOperation, validity, validity));
+            if (DescribeWindowDifference(expectedValidity, actualValidity) is { } sibling)
                 failures.Add($"{name}, valid: {sibling}");
         }
 
