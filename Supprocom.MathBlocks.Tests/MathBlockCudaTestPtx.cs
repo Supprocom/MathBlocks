@@ -149,7 +149,9 @@ internal static class MathBlockCudaTestPtx
         var getAttribute = native.GetMethod("cuDeviceGetAttribute", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!;
         var major = ReadDeviceAttribute(getAttribute, ComputeCapabilityMajorAttribute, device, "major");
         var minor = ReadDeviceAttribute(getAttribute, ComputeCapabilityMinorAttribute, device, "minor");
-        return new CompilerTarget(handle, library.Major, library.Minor, major, minor);
+        var architectureOption = native.GetMethod("ArchitectureOption", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var formatArchitectureOption = architectureOption.CreateDelegate<Func<string, string>>();
+        return new CompilerTarget(handle, library.Major, library.Minor, major, minor, formatArchitectureOption);
     }
 
     private static int ReadDeviceAttribute(MethodInfo getAttribute, int attribute, int device, string label)
@@ -193,6 +195,7 @@ internal static class MathBlockCudaTestPtx
         private readonly delegate* unmanaged[Cdecl]<IntPtr*, int> destroyProgram;
         private readonly delegate* unmanaged[Cdecl]<IntPtr, nuint*, int> getCubinSize;
         private readonly delegate* unmanaged[Cdecl]<IntPtr, byte*, int> getCubin;
+        private readonly Func<string, string> formatArchitectureOption;
         private readonly bool useCubin;
 
         internal int NvrtcMajor { get; }
@@ -203,10 +206,17 @@ internal static class MathBlockCudaTestPtx
 
         internal string Extension { get; }
 
-        internal CompilerTarget(IntPtr libraryHandle, int nvrtcMajor, int nvrtcMinor, int smMajor, int smMinor)
+        internal CompilerTarget(
+            IntPtr libraryHandle,
+            int nvrtcMajor,
+            int nvrtcMinor,
+            int smMajor,
+            int smMinor,
+            Func<string, string> formatArchitectureOption)
         {
             NvrtcMajor = nvrtcMajor;
             NvrtcMinor = nvrtcMinor;
+            this.formatArchitectureOption = formatArchitectureOption;
 
             createProgram = (delegate* unmanaged[Cdecl]<IntPtr*, byte*, byte*, int, IntPtr, IntPtr, int>)GetExport(libraryHandle, "nvrtcCreateProgram");
             compileProgram = (delegate* unmanaged[Cdecl]<IntPtr, int, IntPtr*, int>)GetExport(libraryHandle, "nvrtcCompileProgram");
@@ -243,7 +253,7 @@ internal static class MathBlockCudaTestPtx
 
             string[] options =
             [
-                $"--gpu-architecture={Architecture}",
+                formatArchitectureOption(Architecture),
                 fmadOption,
                 "--prec-div=true",
                 "--prec-sqrt=true"
