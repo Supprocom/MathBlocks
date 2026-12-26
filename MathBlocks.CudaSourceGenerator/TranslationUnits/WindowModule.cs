@@ -203,7 +203,6 @@ internal static unsafe class WindowModule
         switch (source)
         {
             case 2:
-            case 15:
             case 21:
                 return count * 2;
             case 4:
@@ -1864,7 +1863,7 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 47 median, 48 quantile). A block
+    // The order-statistic sources (3 interquartile range, 8 median absolute deviation, 15 pseudomedian, 47 median, 48 quantile). A block
     // takes the window ends in groups: the group's values (its rows and the width - 1 before them) are sorted once by all its
     // threads, and each thread slides the window over its run of the group's rows as a set of ranks (MathBlockRankSet,
     // MathBlockOrderStatistic, the core CoreCLR runs too). Their masked forms are the same rows: only present
@@ -1872,7 +1871,7 @@ internal static unsafe class WindowModule
     [CudaDevice]
     private static bool mathblocks_window_is_order(int source)
     {
-        return source == 3 || source == 8 || source == 47 || source == 48;
+        return source == 3 || source == 8 || source == 15 || source == 47 || source == 48;
     }
 
     // Sorts the keys of one chunk in place (heap sort; the keys differ, so the order is defined).
@@ -2033,8 +2032,8 @@ internal static unsafe class WindowModule
         int missing,
         MathBlockSlot* output)
     {
-        int kind = source == 3 ? 1 : (source == 8 ? 2 : 0);
-        bool computable = source == 3 || source == 8 || !(probability < 0.0f || probability > 1.0f);
+        int kind = source == 3 ? 1 : (source == 8 ? 2 : (source == 15 ? 3 : 0));
+        bool computable = source == 3 || source == 8 || source == 15 || !(probability < 0.0f || probability > 1.0f);
         bool first_maximum = rolling && probability == 1.0f;
         int offset = rolling ? 0 : width - 1;
         if (!rolling)
@@ -2059,7 +2058,7 @@ internal static unsafe class WindowModule
             group_rows = fair_rows > least_rows ? fair_rows : (least_rows < group_rows ? least_rows : group_rows);
         ulong* local_words = stackalloc ulong[18];
         int* cursor = stackalloc int[4];
-        bool need_counts = kind == 2 || first_maximum;
+        bool need_counts = kind == 2 || kind == 3 || first_maximum;
         for (long first = block * group_rows; first < ends; first += blocks * group_rows)
         {
             int rows = (int)(ends - first < group_rows ? ends - first : group_rows);
@@ -2694,46 +2693,16 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The rows first_row .. last_row - 1 of window.statistics.pseudomedian from a sorted copy of the window that slides
-    // with the rows.
+    // statistics.pseudomedian of count values in ascending order with zeros held as +0, called from the Statistics unit; the
+    // generator declares it ahead of the units.
     [CudaDevice]
-    private static void mathblocks_window_pseudomedian_rows(
-        [CudaReadOnly] float* x,
-        int width,
-        int first_row,
-        int last_row,
-        float fill,
-        bool sibling,
-        float* result,
-        CudaInt32* boolean_result,
-        float* sorted)
+    private static float mathblocks_pseudomedian_of_sorted(float* sorted, int count)
     {
-        int row = first_row;
-        for (; row < last_row && row < width - 1; row++)
-        {
-            if (sibling)
-                boolean_result[row] = false;
-            else
-                result[row] = fill;
-        }
-        if (row >= last_row)
-            return;
-        int start = row - width + 1;
-        // The first window of the run, with zeros held as +0: the merge sort, its buffer the second half of the scratch.
-        for (int index = 0; index < width; index++)
-            sorted[index] = x[start + index] + 0.0f;
-        float* window = mathblocks_stable_merge_sort(sorted, sorted + width, width, false);
-        for (; row < last_row; row++)
-        {
-            float value = Supprocom.MathBlocks.MathBlockPseudomedian.Value(window, width);
-            bool computed = float.IsFinite(value);
-            if (sibling)
-                boolean_result[row] = computed;
-            else
-                result[row] = computed ? value : fill;
-            if (row + 1 < last_row)
-                Supprocom.MathBlocks.MathBlockPseudomedian.Slide(window, width, x[row + 1 - width], x[row + 1]);
-        }
+        int sample_count = Supprocom.MathBlocks.MathBlockPseudomedian.Count(count);
+        float* samples = stackalloc float[Supprocom.MathBlocks.MathBlockPseudomedian.Samples];
+        for (int index = 0; index < sample_count; index++)
+            samples[index] = sorted[Supprocom.MathBlocks.MathBlockPseudomedian.Rank(index, sample_count, count)];
+        return Supprocom.MathBlocks.MathBlockPseudomedian.Value(samples, sample_count, count, sorted, null, 0, count - 1);
     }
 
     // Thread 0 writes the output header; the other threads only write rows.
@@ -3047,7 +3016,7 @@ internal static unsafe class WindowModule
             mathblocks_window_clear_owned(b, (int)begin, (int)stop, output);
             return;
         }
-        if (!masked && (source == 21 || source == 15 || source >= 53))
+        if (!masked && (source == 21 || source >= 53))
         {
             // These sources slide a state over consecutive rows, so each thread owns one block of rows.
             long rows_per_thread = ((long)count + threads - 1) / threads;
@@ -3070,19 +3039,6 @@ internal static unsafe class WindowModule
                     strided_scratch,
                     scratch_stride);
                 mathblocks_window_clear_owned(b, (int)first_row, (int)last_row, output);
-            }
-            else if (source == 15)
-            {
-                mathblocks_window_pseudomedian_rows(
-                    a,
-                    width,
-                    (int)first_row,
-                    (int)last_row,
-                    fill,
-                    sibling,
-                    result,
-                    boolean_result,
-                    scratch);
             }
             else
             {

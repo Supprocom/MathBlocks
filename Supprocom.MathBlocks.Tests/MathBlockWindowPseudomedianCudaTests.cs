@@ -23,7 +23,7 @@ public sealed class MathBlockWindowPseudomedianCudaTests
         var formOp = Form(Source);
         var validOp = Validity(Source);
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
-        foreach (var width in new[] { 1, 2, 3, 12, 89, 256, 2500 })
+        foreach (var width in new[] { 1, 2, 3, 12, 16, 17, 89, 256, 2500 })
         {
             foreach (var count in new[] { width, width + 1, 40_000 })
             {
