@@ -133,15 +133,21 @@ public sealed partial class MathBlocksCUDAProgram
         }
         if (outputType.Kind is not MathBlockValueKind.Scalar and not MathBlockValueKind.Boolean)
             return 0;
-        var bytes = 0;
+        var bytes = 0L;
         for (var index = 0; index < inputTypes.Length; index++)
         {
             // Twice the payload: a reduction's scratch holds one unit of ScratchUnitBytes per element (an order key of 64 bits, for one), not one value.
-            var inputBytes = checked(ResolvePayloadBytes(inputTypes[index].Kind, inputCapacities[index], domainOptions.Precision) * 2);
+            var inputBytes = checked(ResolvePayloadBytesLong(inputTypes[index].Kind, inputCapacities[index], domainOptions.Precision) * 2L);
             if (inputBytes > bytes)
                 bytes = inputBytes;
         }
-        return bytes;
+        if (bytes > int.MaxValue)
+        {
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"{identity}: the CUDA scratch of {bytes:N0} bytes for this shape exceeds the supported {int.MaxValue:N0} bytes."));
+        }
+        return (int)bytes;
     }
 
     // Scratch units that depend on the first input's row count alone: the merge sorts hold the data and the other array
@@ -264,18 +270,6 @@ public sealed partial class MathBlocksCUDAProgram
     private static bool RequiresScratchRows(string identity) => (string.Equals(identity, "matrix.solve@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.inverse@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.symmetric-eigenvalues@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.smallest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.largest-symmetric-eigenvalue@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-vector@1", StringComparison.Ordinal) || string.Equals(identity, "matrix.perron-value@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "graph.algebraic-connectivity@1", StringComparison.Ordinal) || string.Equals(identity, "graph.connected-component-count@1", StringComparison.Ordinal) || string.Equals(identity, "graph.is-connected@1", StringComparison.Ordinal) || string.Equals(identity, "graph.hodge-potential@1", StringComparison.Ordinal) || string.Equals(identity, "graph.minimum-spanning-forest@1", StringComparison.Ordinal) || string.Equals(identity, "graph.page-rank@1", StringComparison.Ordinal) || string.Equals(identity, "graph.undirected-shortest-paths@1", StringComparison.Ordinal) || string.Equals(identity, "markov.stationary-distribution@1", StringComparison.Ordinal) || string.Equals(identity, "transport.minimum-assignment@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
 
     private static bool RequiresScratchColumns(string identity) => (string.Equals(identity, "matrix.spectral-norm@1", StringComparison.Ordinal) || string.Equals(identity, "information.mutual-information@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-two@1", StringComparison.Ordinal) || string.Equals(identity, "path.signature-level-three@1", StringComparison.Ordinal) || string.Equals(identity, "statistics.covariance-matrix@1", StringComparison.Ordinal) || string.Equals(identity, "transport.sinkhorn-coupling@1", StringComparison.Ordinal));
-
-    private static int BinomialCoefficient(int count, int selected)
-    {
-        if (selected < 0 || count < 0 || selected > count)
-            return 0;
-        if (selected > count - selected)
-            selected = count - selected;
-        var result = 1L;
-        for (var index = 1; index <= selected; index++)
-            result = checked(result * (count - selected + index) / index);
-        return checked((int)result);
-    }
 
     private static int ResolveAssignmentScratch(int size, MathBlockDomainOptions domainOptions)
     {

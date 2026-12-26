@@ -116,8 +116,12 @@ internal static class MathBlockWindowTermKernels
             }
             else
             {
+                MathBlockSingleElementaryVector.Power(filled, order, scratch);
                 for (var index = 0; index < filled.Length; index++)
-                    scratch[index] = filled[index] >= 0f ? MathBlockScalar.Power(filled[index], order) : float.NaN;
+                {
+                    if (!(filled[index] >= 0f))
+                        scratch[index] = float.NaN;
+                }
             }
 
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
@@ -178,9 +182,11 @@ internal static class MathBlockWindowTermKernels
                     continue;
                 }
 
-                scratch[index] = previous < 0 ? 0f : MathBlockScalar.Power(Math.Abs(series[index] - series[previous]), order);
+                scratch[index] = previous < 0 ? 0f : Math.Abs(series[index] - series[previous]);
                 previous = index;
             }
+
+            MathBlockSingleElementaryVector.Power(scratch, order, scratch);
 
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
             var slots = new MathBlockPresentSlots(present, width, maxMissing);
@@ -225,8 +231,24 @@ internal static class MathBlockWindowTermKernels
 
             var order = (int)orderValue;
             var scratch = Terms(count);
-            for (var index = 0; index < count; index++)
-                scratch[index] = present.IsEmpty || present[index] != 0 ? MathBlockScalar.Power(series[index], order) : 0f;
+            if (present.IsEmpty)
+            {
+                MathBlockSingleElementaryVector.Power(series[..count], order, scratch);
+            }
+            else
+            {
+                for (var index = 0; index < count; index++)
+                    scratch[index] = present[index] != 0 ? series[index] : 0f;
+                MathBlockSingleElementaryVector.Power(scratch, order, scratch);
+                if (order == 0)
+                {
+                    for (var index = 0; index < count; index++)
+                    {
+                        if (present[index] == 0)
+                            scratch[index] = 0f;
+                    }
+                }
+            }
             MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
             var slots = new MathBlockPresentSlots(present, width, maxMissing);
             for (var end = width - 1; end < count; end++)

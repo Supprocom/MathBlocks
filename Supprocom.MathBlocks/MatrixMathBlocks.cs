@@ -352,6 +352,12 @@ internal static partial class MatrixMathBlocks
         return MathBlockType.Scalar(types[0].Unit);
     }
 
+    private static MathBlockType FrobeniusNormType(IReadOnlyList<MathBlockType> types)
+    {
+        MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Matrix);
+        return MathBlockType.Scalar(types[0].Unit);
+    }
+
     private static MathBlockType DeterminantType(IReadOnlyList<MathBlockType> types)
     {
         MathBlockGuard.RequireSquareMatrix(types[0]);

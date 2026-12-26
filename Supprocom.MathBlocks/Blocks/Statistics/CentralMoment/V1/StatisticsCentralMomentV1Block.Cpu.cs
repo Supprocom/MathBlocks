@@ -8,9 +8,9 @@ public static partial class MathBlockAdvanced
     {
         ArgumentNullException.ThrowIfNull(values);
         var mean = MathBlockVectorMath.Mean(values);
-        var sum = 0f;
-        for (var index = 0; index < values.Count; index++)
-            sum += MathBlockScalar.Power(values[index] - mean, order);
-        return sum / values.Count;
+        var bases = MathBlockWindowScratch.Products(values.Count)[..values.Count];
+        for (var index = 0; index < bases.Length; index++)
+            bases[index] = values[index] - mean;
+        return MathBlockSingleElementaryVector.PowerSum(bases, order) / values.Count;
     }
 }

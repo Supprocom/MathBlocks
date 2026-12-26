@@ -60,22 +60,26 @@ public sealed partial class MathBlocksCUDAProgram
         var outputNodeIndexes = new bool[program.PlanNodes.Count];
         foreach (var outputNodeIndex in program.OutputNodeIndexes.Values)
             outputNodeIndexes[outputNodeIndex] = true;
-        var plannedArenaSize = 0;
+        var plannedArenaSize = 0L;
         void AllocateHeader(MathBlockProgramNode node)
         {
-            plannedSlotOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
-            plannedArenaSize = checked(plannedSlotOffsets[node.Index] + SlotSize);
+            var offset = AlignArenaOffset(plannedArenaSize);
+            if (offset <= int.MaxValue)
+                plannedSlotOffsets[node.Index] = (int)offset;
+            plannedArenaSize = checked(offset + SlotSize);
         }
         void AllocatePayload(MathBlockProgramNode node)
         {
-            var payloadBytes = ResolvePayloadBytes(
+            var payloadBytes = ResolvePayloadBytesLong(
                 payloadLayout.ResolvedTypes[node.Index].Kind,
                 plannedPayloadCapacities[node.Index],
                 precision);
             if (payloadBytes == 0)
                 return;
-            plannedPayloadOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
-            plannedArenaSize = checked(plannedPayloadOffsets[node.Index] + payloadBytes);
+            var offset = AlignArenaOffset(plannedArenaSize);
+            if (offset <= int.MaxValue)
+                plannedPayloadOffsets[node.Index] = (int)offset;
+            plannedArenaSize = checked(offset + payloadBytes);
         }
 
         // The arena has three regions. The first is uploaded: what the host writes, which is every slot header, the input
@@ -95,9 +99,11 @@ public sealed partial class MathBlocksCUDAProgram
         {
             if (node.Kind != MathBlockProgramNodeKind.Operation)
                 continue;
-            plannedInputPointerOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
+            var offset = AlignArenaOffset(plannedArenaSize);
+            if (offset <= int.MaxValue)
+                plannedInputPointerOffsets[node.Index] = (int)offset;
             // The input table holds one 64-bit device pointer per input, whatever the precision.
-            plannedArenaSize = checked(plannedInputPointerOffsets[node.Index] + node.Inputs.Count * sizeof(ulong));
+            plannedArenaSize = checked(offset + (long)node.Inputs.Count * sizeof(ulong));
         }
         var plannedDownloadArenaOffset = AlignArenaOffset(plannedArenaSize);
         plannedArenaSize = plannedDownloadArenaOffset;
@@ -130,8 +136,16 @@ public sealed partial class MathBlocksCUDAProgram
             scratchSizes[node.Index] = scratchBytes;
             if (scratchBytes == 0)
                 continue;
-            scratchOffsets[node.Index] = AlignArenaOffset(plannedArenaSize);
-            plannedArenaSize = checked(scratchOffsets[node.Index] + scratchBytes);
+            var offset = AlignArenaOffset(plannedArenaSize);
+            if (offset <= int.MaxValue)
+                scratchOffsets[node.Index] = (int)offset;
+            plannedArenaSize = checked(offset + scratchBytes);
+        }
+        if (plannedArenaSize > int.MaxValue)
+        {
+            throw new InvalidOperationException(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"The planned CUDA arena of {plannedArenaSize:N0} bytes exceeds the supported {int.MaxValue:N0}-byte limit."));
         }
         var plannedLaunches = ResolveLaunches(program, payloadLayout, scratchSizes, options, enforceWindowBudget, precision, multiprocessorCount);
         return new ArenaPlan(
@@ -141,11 +155,11 @@ public sealed partial class MathBlocksCUDAProgram
             plannedInputPointerOffsets,
             scratchOffsets,
             scratchSizes,
-            plannedArenaSize,
-            plannedUploadSize,
-            plannedClearedSize,
-            plannedDownloadArenaOffset,
-            plannedDownloadArenaSize,
+            (int)plannedArenaSize,
+            (int)plannedUploadSize,
+            (int)plannedClearedSize,
+            (int)plannedDownloadArenaOffset,
+            (int)plannedDownloadArenaSize,
             plannedLaunches,
             reads);
     }
@@ -840,7 +854,7 @@ public sealed partial class MathBlocksCUDAProgram
             {
                 var rows = RequireInputShapeRows(node, 0, inputShapeRows);
                 var columns = RequireInputShapeColumns(node, 0, inputShapeColumns);
-                return BinomialCoefficient(columns, Math.Min(rows, columns / 2));
+                return MathBlockProbability.BinomialCount(columns, Math.Min(rows, columns / 2));
             }
             if (string.Equals(identity, "matrix.schur-complement@1", StringComparison.Ordinal))
             {
@@ -1325,6 +1339,6 @@ public sealed partial class MathBlocksCUDAProgram
         return (int)scalar;
     }
 
-    private static int ResolvePayloadBytes(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
-        MathBlockCudaValueCodec.GetPayloadByteCount(kind, capacity, precision);
+    private static long ResolvePayloadBytesLong(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
+        MathBlockCudaValueCodec.GetPayloadByteCountLong(kind, capacity, precision);
 }

@@ -38,16 +38,51 @@ public static partial class MathBlockAdvanced
             return new MathBlockMatrix(matrix.Rows, matrix.Columns, MathBlockCollectionPrimitives.Repeat(float.NaN, matrix.Rows * matrix.Columns), true);
         var scaling = norm > ScalingNorm ? Math.Max(0, (int)Math.Ceiling(MathBlockScalar.BinaryLogarithm(norm))) : 0;
         var scaled = MathBlockLinearAlgebra.Scale(matrix, MathBlockScalar.Power(2f, -scaling));
-        var result = MathBlockLinearAlgebra.Identity(matrix.Rows);
-        var term = MathBlockLinearAlgebra.Identity(matrix.Rows);
-        for (var order = 1; order <= taylorTerms; order++)
+        // exp of the scaled matrix without the identity, E, and its diagonal plus one. Adding the one to a diagonal entry far below it loses the entry,
+        // and with it the growth that the squarings would give it, so the diagonal of E is carried through them beside the matrix itself.
+        var size = matrix.Rows;
+        var excess = scaled.ToArray();
+        var term = scaled;
+        for (var order = 2; order <= taylorTerms; order++)
         {
             term = MathBlockLinearAlgebra.Scale(MathBlockLinearAlgebra.Multiply(term, scaled), 1f / order);
-            result = MathBlockLinearAlgebra.Add(result, term);
+            for (var index = 0; index < excess.Length; index++)
+                excess[index] += term.Span[index];
         }
 
+        var diagonal = new float[size];
+        for (var index = 0; index < size; index++)
+        {
+            diagonal[index] = excess[index * size + index];
+            excess[index * size + index] = 1f + diagonal[index];
+        }
+
+        var result = new MathBlockMatrix(size, size, excess, true);
         for (var iteration = 0; iteration < scaling; iteration++)
-            result = MathBlockLinearAlgebra.Multiply(result, result);
+            result = SquareExponential(result, diagonal);
         return result;
+    }
+
+    // result * result. diagonal holds the diagonal of result minus one: where the new diagonal entry is above one half it is that plus one,
+    // ((1 + e)^2 + rest - 1 = 2 e + e^2 + rest), and below one half the square of the entry itself, which keeps a small entry's digits.
+    private static MathBlockMatrix SquareExponential(MathBlockMatrix result, float[] diagonal)
+    {
+        var size = result.Rows;
+        var square = MathBlockLinearAlgebra.Multiply(result, result).ToArray();
+        for (var index = 0; index < size; index++)
+        {
+            var rest = 0f;
+            for (var inner = 0; inner < size; inner++)
+                rest += inner == index ? 0f : result[index, inner] * result[inner, index];
+            var excess = diagonal[index];
+            var entry = result[index, index];
+            var near = excess * (2f + excess) + rest;
+            var direct = entry * entry + rest;
+            var small = Math.Abs(1f + near) < 0.5f;
+            square[index * size + index] = small ? direct : 1f + near;
+            diagonal[index] = small ? direct - 1f : near;
+        }
+
+        return new MathBlockMatrix(size, size, square, true);
     }
 }

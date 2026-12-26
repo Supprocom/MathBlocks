@@ -12,19 +12,21 @@ public static partial class MathBlockStatistics
         var ySpan = MathBlockSpans.AsSpanSecond(y);
         if (ySpan.Length == xSpan.Length)
             return LinearSlopeSpan(xSpan, ySpan);
-        var xScale = MathBlockSquareScale.Of(xSpan, MathBlockSquareScale.SlopeHighExponent);
-        return LongerSecondCovariance(xSpan, ySpan, xScale, 1f) / ScaledPopulationVariance(xSpan, xScale) * xScale;
+        return PairwiseLinearSlope(xSpan, ySpan, MathBlockSquareScale.Mean(xSpan), MathBlockSquareScale.Mean(ySpan));
     }
 
-    // The span form of LinearSlope, shared with the window kernels. Only x, which enters squared, is scaled: the slope
-    // against the scaled x, times that scale.
+    // The span form of LinearSlope, shared with the window kernels: pairwise-scaled covariance over variance of the scaled x, with both scales taken out.
     internal static float LinearSlopeSpan(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
-        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
-        return ScaledLinearSlope(x, y, xScale) * xScale;
+        var ySlice = y[..x.Length];
+        return PairwiseLinearSlope(x, ySlice, MathBlockSquareScale.Mean(x), MathBlockSquareScale.Mean(ySlice));
     }
 
-    // The slope of y against x times xScale.
-    internal static float ScaledLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xScale) =>
-        ScaledPopulationCovariance(x, y, xScale, 1f) / ScaledPopulationVariance(x, xScale);
+    private static float PairwiseLinearSlope(ReadOnlySpan<float> x, ReadOnlySpan<float> y, float xMean, float yMean)
+    {
+        var xScale = MathBlockSquareScale.Of(x, MathBlockSquareScale.SlopeHighExponent);
+        var covariance = PairwiseCovariance(x, y, xMean, yMean, out var shift);
+        var variance = ScaledPopulationVariance(x, xScale);
+        return MathBlockSquareScale.ScaleByPowerOfTwo(covariance / variance, 2 * MathBlockSquareScale.ExponentOf(xScale) - shift);
+    }
 }

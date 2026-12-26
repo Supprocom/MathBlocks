@@ -65,7 +65,7 @@ internal static partial class MathBlockSpanKernels
         "vector.divide@1" => Arithmetic(MathBlockSimd.Divide),
         "vector.scale@1" => WithScalarBlock(MathBlockSimd.Scale),
         "vector.add-scalar@1" => WithScalarBlock(MathBlockSimd.AddScalar),
-        "vector.power@1" => WithScalar(MathBlockScalar.Power),
+        "vector.power@1" => WithScalarBlock(MathBlockSingleElementaryVector.Power),
         "vector.greater-than@1" => Comparison(static (a, b) => a > b),
         "vector.less-than@1" => Comparison(static (a, b) => a < b),
         "vector.equal@1" => Comparison(static (a, b) => a == b),
@@ -176,18 +176,6 @@ internal static partial class MathBlockSpanKernels
             var slice = output[..rows];
             block(values, scalar, slice);
             return Result(MathBlockSimd.AllFinite(slice), rows, context);
-        };
-
-    private static SpanEvaluator WithScalar(Func<float, float, float> function) =>
-        (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
-        {
-            var values = inputs[0].AsVector().Span;
-            var scalar = inputs[1].AsScalar();
-            var rows = values.Length;
-            RequireLength(output, rows);
-            for (var index = 0; index < rows; index++)
-                output[index] = function(values[index], scalar);
-            return Result(MathBlockSimd.AllFinite(output[..rows]), rows, context);
         };
 
     private static SpanEvaluator Comparison(Func<float, float, bool> function) =>
@@ -462,6 +450,17 @@ internal static partial class MathBlockSpanKernels
         {
             var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
             var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
+            if (firstIsVector && string.Equals(source.Identity, "scalar.power@1", StringComparison.Ordinal))
+            {
+                if (secondIsVector)
+                    MathBlockSingleElementaryVector.Power(first, second, output);
+                else
+                    MathBlockSingleElementaryVector.Power(first, constantSecond, output);
+                for (var row = 0; row < output.Length; row++)
+                    StoreRow(mode, output, rowValid, row, Math.IsFinite(output[row]), output[row], fill);
+                return;
+            }
+
             RunBinaryElementwiseRows(source.RowBinaryKernel, first, constantFirst, firstIsVector, second, constantSecond, secondIsVector, fill, mode, output, rowValid);
             return;
         }
@@ -482,8 +481,24 @@ internal static partial class MathBlockSpanKernels
             "scalar.exponential@1" => RunExponentialRows,
             _ => null
         };
+        if (kernel is null && MathBlockSingleElementaryVector.Find(sourceIdentity) is { } vector)
+            kernel = Rows(vector);
         return kernel is not null;
     }
+
+    // The rows of a function that CoreCLR evaluates on whole vectors.
+    private static Action<ReadOnlySpan<float>, float, bool, Span<float>, Span<bool>> Rows(Action<ReadOnlySpan<float>, Span<float>> function) =>
+        (values, fill, validityOnly, output, rowValid) =>
+        {
+            function(values, output);
+            for (var row = 0; row < output.Length; row++)
+            {
+                var finite = Math.IsFinite(output[row]);
+                output[row] = validityOnly ? finite ? 1f : 0f : finite ? output[row] : fill;
+                if (!rowValid.IsEmpty)
+                    rowValid[row] = finite;
+            }
+        };
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void RunNaturalLogarithmRows(ReadOnlySpan<float> values, float fill, bool validityOnly, Span<float> output, Span<bool> rowValid)

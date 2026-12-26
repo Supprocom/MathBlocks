@@ -22,9 +22,6 @@ internal static unsafe class StatisticsModule
     }
 
     [CudaExternal(IsPure = true)]
-    private static float mathblocks_compensated_product_sum([CudaReadOnly] float* first, [CudaReadOnly] float* second, int count) => throw new NotSupportedException();
-
-    [CudaExternal(IsPure = true)]
     private static float mathblocks_root_mean_square([CudaReadOnly] float* values, int count) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
@@ -56,6 +53,18 @@ internal static unsafe class StatisticsModule
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_square_root(float value) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scale_power(float value, int power) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_binary_exponent(float value) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static int mathblocks_pair_product_shift(int max_product_exponent) => throw new NotSupportedException();
+
+    [CudaExternal(IsPure = true)]
+    private static float mathblocks_scale_pair_product(float first, float second, int shift) => throw new NotSupportedException();
 
     [CudaExternal(IsPure = true)]
     private static float mathblocks_quiet_nan() => throw new NotSupportedException();
@@ -110,20 +119,60 @@ internal static unsafe class StatisticsModule
         return mathblocks_square_root(variance) / scale;
     }
 
-    // The population covariance of the left values times left_scale and the right values times right_scale.
+    // MathBlockSquareScale.Mean: scaled down only when values reach 2^96 so ordinary data keeps its bits and huge data does not overflow.
     [CudaDevice]
-    private static float mathblocks_statistics_scaled_covariance(
+    private static float mathblocks_statistics_mean_for_scaling([CudaReadOnly] float* values, int count)
+    {
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            largest = magnitude > largest ? magnitude : largest;
+        }
+        int exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+        if (exponent > 127 || exponent < 96)
+            return mathblocks_statistics_mean(values, count);
+        float scale = BitConverter.Int32BitsToSingle((127 + 95 - exponent) << 23);
+        return mathblocks_scaled_sum(values, count, scale) / count / scale;
+    }
+
+    // Pairwise-scaled covariance over strided vectors (stride 1 for vectors, columns for matrix columns).
+    [CudaDevice]
+    private static float mathblocks_statistics_pairwise_covariance(
         [CudaReadOnly] float* left,
         [CudaReadOnly] float* right,
         int count,
-        float left_scale,
-        float right_scale)
+        int stride,
+        float left_mean,
+        float right_mean,
+        int* shift)
     {
-        float left_mean = mathblocks_scaled_sum(left, count, left_scale) / count;
-        float right_mean = mathblocks_scaled_sum(right, count, right_scale) / count;
+        bool has_product = false;
+        int max_product_exponent = -2147483647 - 1;
+        bool all_finite = true;
+        for (int index = 0; index < count; index++)
+        {
+            float left_deviation = left[index * stride] - left_mean;
+            float right_deviation = right[index * stride] - right_mean;
+            if (!float.IsFinite(left_deviation) || !float.IsFinite(right_deviation))
+            {
+                all_finite = false;
+                break;
+            }
+            if (left_deviation == 0.0f || right_deviation == 0.0f)
+                continue;
+            int product_exponent = mathblocks_binary_exponent(left_deviation) + mathblocks_binary_exponent(right_deviation);
+            if (!has_product || product_exponent > max_product_exponent)
+            {
+                max_product_exponent = product_exponent;
+                has_product = true;
+            }
+        }
+        int selected_shift = all_finite && has_product ? mathblocks_pair_product_shift(max_product_exponent) : 0;
+        *shift = selected_shift;
         float sum = 0.0f;
         for (int index = 0; index < count; index++)
-            sum += (left[index] * left_scale - left_mean) * (right[index] * right_scale - right_mean);
+            sum += mathblocks_scale_pair_product(left[index * stride] - left_mean, right[index * stride] - right_mean, selected_shift);
         return sum / count;
     }
 
@@ -133,7 +182,11 @@ internal static unsafe class StatisticsModule
         [CudaReadOnly] float* right,
         int count)
     {
-        return mathblocks_statistics_scaled_covariance(left, right, count, 1.0f, 1.0f);
+        float left_mean = mathblocks_statistics_mean_for_scaling(left, count);
+        float right_mean = mathblocks_statistics_mean_for_scaling(right, count);
+        int shift;
+        float covariance = mathblocks_statistics_pairwise_covariance(left, right, count, 1, left_mean, right_mean, &shift);
+        return mathblocks_scale_power(covariance, -shift);
     }
 
     // mathblocks_square_values_scale and the compensated sum of the scaled values. Both are read in one pass; the values of
@@ -192,23 +245,24 @@ internal static unsafe class StatisticsModule
         return products;
     }
 
-    // MathBlockStatistics.LinearSlope: only x, which enters squared, is scaled.
+    // MathBlockStatistics.LinearSlope: pairwise-scaled covariance over variance of scaled x.
     [CudaDevice]
     private static float mathblocks_statistics_linear_slope(
         [CudaReadOnly] float* x,
         [CudaReadOnly] float* y,
         int count)
     {
-        float x_scale;
-        float x_mean = mathblocks_statistics_scale_and_sum(x, count, 47, &x_scale) / count;
-        float y_mean = mathblocks_statistics_mean(y, count);
-        float x_squares;
-        float y_squares;
-        float products = mathblocks_statistics_centred_products(x, y, count, x_scale, 1.0f, x_mean, y_mean, &x_squares, &y_squares);
-        return products / count / (x_squares / count) * x_scale;
+        float x_scale = mathblocks_square_values_scale(x, count, 47);
+        int var_exp = (BitConverter.SingleToInt32Bits(x_scale) >> 23) - 127;
+        float x_mean = mathblocks_statistics_mean_for_scaling(x, count);
+        float y_mean = mathblocks_statistics_mean_for_scaling(y, count);
+        int shift;
+        float covariance = mathblocks_statistics_pairwise_covariance(x, y, count, 1, x_mean, y_mean, &shift);
+        float variance = mathblocks_statistics_scaled_variance(x, count, x_scale);
+        return mathblocks_scale_power(covariance / variance, 2 * var_exp - shift);
     }
 
-    // MathBlockStatistics.LinearIntercept: the slope and the mean of the scaled x.
+    // MathBlockStatistics.LinearIntercept: pairwise-scaled slope times the mean of x, taken from the mean of y.
     [CudaDevice]
     private static float mathblocks_statistics_linear_intercept(
         [CudaReadOnly] float* x,
@@ -216,13 +270,14 @@ internal static unsafe class StatisticsModule
         int count)
     {
         float x_scale;
-        float x_mean = mathblocks_statistics_scale_and_sum(x, count, 47, &x_scale) / count;
-        float y_mean = mathblocks_statistics_mean(y, count);
-        float x_squares;
-        float y_squares;
-        float products = mathblocks_statistics_centred_products(x, y, count, x_scale, 1.0f, x_mean, y_mean, &x_squares, &y_squares);
-        float slope = products / count / (x_squares / count);
-        return y_mean - slope * x_mean;
+        float x_mean_scaled = mathblocks_statistics_scale_and_sum(x, count, 47, &x_scale) / count;
+        int var_exp = (BitConverter.SingleToInt32Bits(x_scale) >> 23) - 127;
+        float x_mean = mathblocks_statistics_mean_for_scaling(x, count);
+        float y_mean = mathblocks_statistics_mean_for_scaling(y, count);
+        int shift;
+        float covariance = mathblocks_statistics_pairwise_covariance(x, y, count, 1, x_mean, y_mean, &shift);
+        float variance = mathblocks_statistics_scaled_variance(x, count, x_scale);
+        return y_mean - mathblocks_scale_power((covariance / variance) * x_mean_scaled, var_exp - shift);
     }
 
     // covariance / (sd(left) * sd(right)).
@@ -582,21 +637,39 @@ internal static unsafe class StatisticsModule
         bool variance,
         float* value)
     {
-        float weight_sum = mathblocks_compensated_sum(weights, weight_count);
-        float mean = mathblocks_compensated_product_sum(values, weights, count) / weight_sum;
+        // MathBlockStatistics.WeightedMeanSpan and WeightedPopulationVarianceSpan: a value without a weight adds nothing and sets no scale.
+        float largest = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float magnitude = MathF.Abs(values[index]);
+            largest = weights[index] != 0.0f && magnitude > largest ? magnitude : largest;
+        }
+        float value_scale = mathblocks_square_scale(largest, 47);
+        float weight_scale = mathblocks_square_values_scale(weights, weight_count, 47);
+        float weight_sum = mathblocks_scaled_sum(weights, weight_count, weight_scale);
+        float sum = 0.0f;
+        float correction = 0.0f;
+        for (int index = 0; index < count; index++)
+        {
+            float product = weights[index] != 0.0f ? values[index] * value_scale * (weights[index] * weight_scale) : 0.0f;
+            float next = sum + product;
+            correction += MathF.Abs(sum) >= MathF.Abs(product) ? sum - next + product : product - next + sum;
+            sum = next;
+        }
+        float mean = (sum + correction) / weight_sum;
         if (!variance)
         {
-            *value = mean;
+            *value = mean / value_scale;
         }
         else
         {
             float numerator = 0.0f;
             for (int index = 0; index < count; index++)
             {
-                float difference = values[index] - mean;
-                numerator += weights[index] * difference * difference;
+                float difference = values[index] * value_scale - mean;
+                numerator += weights[index] != 0.0f ? weights[index] * weight_scale * difference * difference : 0.0f;
             }
-            *value = numerator / weight_sum;
+            *value = numerator / weight_sum / value_scale / value_scale;
         }
         return float.IsFinite(*value);
     }
@@ -807,21 +880,36 @@ internal static unsafe class StatisticsModule
                     }
                     for (int column = 0; column < columns; column++)
                     {
-                        scratch[column] = 0.0f;
+                        float largest = 0.0f;
                         for (int row = 0; row < rows; row++)
-                            scratch[column] += a[row * columns + column] / rows;
+                        {
+                            float magnitude = MathF.Abs(a[row * columns + column]);
+                            largest = magnitude > largest ? magnitude : largest;
+                        }
+                        int exponent = (BitConverter.SingleToInt32Bits(largest) >> 23) - 127;
+                        if (exponent > 127 || exponent >= -100)
+                        {
+                            scratch[column] = 0.0f;
+                            for (int row = 0; row < rows; row++)
+                                scratch[column] += a[row * columns + column] / rows;
+                        }
+                        else
+                        {
+                            float scale = BitConverter.Int32BitsToSingle((127 + 100) << 23);
+                            float scaled = 0.0f;
+                            for (int row = 0; row < rows; row++)
+                                scaled += a[row * columns + column] * scale;
+                            scratch[column] = scaled / rows / scale;
+                        }
                     }
                     for (int left = 0; left < columns; left++)
                     {
                         for (int right = left; right < columns; right++)
                         {
-                            float sum = 0.0f;
-                            for (int row = 0; row < rows; row++)
-                            {
-                                sum += (a[row * columns + left] - scratch[left]) *
-                                       (a[row * columns + right] - scratch[right]);
-                            }
-                            float covariance = sum / rows;
+                            int shift;
+                            float scaled = mathblocks_statistics_pairwise_covariance(
+                                a + left, a + right, rows, columns, scratch[left], scratch[right], &shift);
+                            float covariance = mathblocks_scale_power(scaled, -shift);
                             result[left * columns + right] = covariance;
                             result[right * columns + left] = covariance;
                             if (!float.IsFinite(covariance)) output->valid = 0;

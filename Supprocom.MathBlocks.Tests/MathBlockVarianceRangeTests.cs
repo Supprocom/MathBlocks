@@ -2,7 +2,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockNormRangeTests;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Variances whose sums of squares leave the float range, and covariances, which are not scaled.</summary>
+/// <summary>Variances and covariances whose sums or products leave the float range.</summary>
 [Collection("CudaCard")]
 public sealed class MathBlockVarianceRangeTests
 {

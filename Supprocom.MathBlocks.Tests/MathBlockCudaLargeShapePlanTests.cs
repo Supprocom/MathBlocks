@@ -64,4 +64,36 @@ public sealed class MathBlockCudaLargeShapePlanTests
             Marshal.FreeHGlobal(buffer);
         }
     }
+
+    /// <summary>Verifies a planned arena larger than 2 GB throws an InvalidOperationException naming both its size and the int.MaxValue limit.</summary>
+    [Fact]
+    [Trait("Category", "CudaSourceContract")]
+    public void ArenaPlanAboveTwoGigabytesReportsSizeAndLimit()
+    {
+        const int Size = MaximumSquareSize;
+        var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
+        var firstSize = builder.Input("firstSize", MathBlockType.Scalar());
+        var secondSize = builder.Input("secondSize", MathBlockType.Scalar());
+        var thirdSize = builder.Input("thirdSize", MathBlockType.Scalar());
+        var program = builder
+            .Output("first", builder.Apply("matrix.identity", 1, firstSize))
+            .Output("second", builder.Apply("matrix.identity", 1, secondSize))
+            .Output("third", builder.Apply("matrix.identity", 1, thirdSize))
+            .Build();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal)
+        {
+            ["firstSize"] = MathBlockValue.Scalar(Size),
+            ["secondSize"] = MathBlockValue.Scalar(Size),
+            ["thirdSize"] = MathBlockValue.Scalar(Size)
+        };
+        var domain = new MathBlockDomainOptions { MaximumMatrixSize = Size };
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+            ProgramType.GetMethod("PlanArenaFor", BindingFlags.Static | BindingFlags.NonPublic)!
+                .Invoke(null, [program, inputs, MathBlocksCudaOptions.Default, domain, false, null]));
+
+        var message = Assert.IsType<InvalidOperationException>(exception.InnerException).Message;
+        Assert.Contains("3,220,", message, StringComparison.Ordinal);
+        Assert.Contains("2,147,483,647", message, StringComparison.Ordinal);
+    }
 }
