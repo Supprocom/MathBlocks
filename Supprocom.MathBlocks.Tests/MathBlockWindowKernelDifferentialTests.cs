@@ -84,7 +84,7 @@ public sealed class MathBlockWindowKernelDifferentialTests
                 failures.Add($"{source} invalid-input w={width}: {difference}");
         }
 
-        foreach (var (name, series) in CreateSeries(300, 20_261_205))
+        foreach (var (name, series) in GetCachedSeries(300, 20_261_205))
         {
             var x = MathBlockValue.Vector(series);
             foreach (var width in new[] { 1, 3, 5, 8, 21, series.Length, series.Length + 1 })

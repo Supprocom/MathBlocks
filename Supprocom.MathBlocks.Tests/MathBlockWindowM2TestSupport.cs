@@ -84,7 +84,10 @@ internal static class MathBlockWindowM2TestSupport
             {
                 var full = series.ToArray();
                 var unit = inputs[0].Type.Unit;
-                var chunks = Math.Clamp(Environment.ProcessorCount, 1, 4);
+                var degree = Math.Clamp(Environment.ProcessorCount, 1, 4);
+                var chunks = full.Length >= 131_072 && width <= full.Length / 128
+                    ? degree * 4
+                    : degree;
                 var results = new (MathBlockValue Form, bool[]? Valid)[chunks];
                 var starts = new int[chunks];
                 var ends = new int[chunks];
@@ -96,12 +99,12 @@ internal static class MathBlockWindowM2TestSupport
                     prefixes[c] = c == 0 ? 0 : width - 1;
                 }
 
-                _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = chunks }, c =>
+                _ = Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = degree }, c =>
                 {
                     var sliceStart = starts[c] - prefixes[c];
                     var slice = full.AsSpan(sliceStart, ends[c] - sliceStart).ToArray();
                     var localInputs = (MathBlockValue[])inputs.Clone();
-                    localInputs[0] = MathBlockValue.Vector(slice, unit);
+                    localInputs[0] = MathBlockValue.VectorOwned(slice, unit);
                     results[c] = accessor.EvaluateCapturing(localInputs);
                 });
 

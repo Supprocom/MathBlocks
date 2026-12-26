@@ -28,7 +28,8 @@ public sealed class MathBlockWindowFullScaleTests
     {
         var widths = new[] { 2, 17, 96 };
         var perWidth = new List<string>[widths.Length];
-        _ = Parallel.For(0, widths.Length, new ParallelOptions { MaxDegreeOfParallelism = widths.Length }, index =>
+        // Run widths sequentially so Reference's chunked Parallel.For uses all cores without nested oversubscription.
+        for (var index = 0; index < widths.Length; index++)
         {
             var width = widths[index];
             var sourceInputs = CreateSourceInputs(source, FullLength, width, 31_000 + width);
@@ -43,7 +44,7 @@ public sealed class MathBlockWindowFullScaleTests
             var stride = width == 96 && QuadraticSources.Contains(source, StringComparer.Ordinal) ? 97 : 1;
             var reference = Reference(source, sourceInputs, FullLength, width, stride);
             perWidth[index] = Compare(source, width, Sentinel, form, validity, reference);
-        });
+        }
         var failures = perWidth.SelectMany(items => items).ToList();
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
