@@ -10,7 +10,7 @@ internal static class MathBlockWindowTestSupport
         .GetProperty("Windowed", BindingFlags.NonPublic | BindingFlags.Static)!
         .GetValue(null)!);
 
-    private static readonly Func<bool[], bool, MathBlockValue> CreateOwnedBooleanVector =
+    internal static readonly Func<bool[], bool, MathBlockValue> CreateOwnedBooleanVector =
         typeof(MathBlockValue)
             .GetMethod("BooleanVector", BindingFlags.NonPublic | BindingFlags.Static, [typeof(bool[]), typeof(bool)])!
             .CreateDelegate<Func<bool[], bool, MathBlockValue>>();
@@ -69,11 +69,11 @@ internal static class MathBlockWindowTestSupport
                 var flags = new bool[count];
                 for (var row = 0; row < count; row++)
                     flags[row] = random.Next(3) != 0;
-                inputs[index] = MathBlockValue.BooleanVector(flags);
+                inputs[index] = CreateOwnedBooleanVector(flags, true);
             }
             else if (kind == MathBlockValueKind.Vector)
             {
-                inputs[index] = MathBlockValue.Vector(
+                inputs[index] = MathBlockValue.VectorOwned(
                     CreateSeries(source, seriesIndex, count, width, random),
                     sample[index].Type.Unit);
                 seriesIndex++;
@@ -229,9 +229,11 @@ internal static class MathBlockWindowTestSupport
         var formOp = isWindowAlone ? Form(source) : null;
         var validityOp = isWindowAlone ? Validity(source) : null;
         var widthScalar = MathBlockValue.Scalar(width);
+        var oracleFill = isDistanceCorrelation ? -1f : -98_765.25f;
+        var oracleFillBits = BitConverter.SingleToInt32Bits(oracleFill);
         var fillScalar = isDistanceCorrelation
-            ? MathBlockValue.Scalar(0f)
-            : MathBlockValue.Scalar(0f, sourceInputs[0].Type.Unit);
+            ? MathBlockValue.Scalar(oracleFill)
+            : MathBlockValue.Scalar(oracleFill, sourceInputs[0].Type.Unit);
         MathBlockType outputType = default;
         MathBlockType validityOutputType = default;
         MathBlockType formOutputType = default;
@@ -283,14 +285,13 @@ internal static class MathBlockWindowTestSupport
                 isChecked[end] = true;
                 if (isWindowAlone)
                 {
-                    var validResult = EvaluateResolvedValid(validityOp!, validityInputs!, validityOutputType);
-                    var rowValid = validResult.AsBooleanVector()[width - 1];
+                    var formResult = EvaluateResolvedValid(formOp!, formInputs!, formOutputType);
+                    var rowValue = formResult.AsVector()[width - 1];
+                    var rowValid = BitConverter.SingleToInt32Bits(rowValue) != oracleFillBits ||
+                                   EvaluateResolvedValid(validityOp!, validityInputs!, validityOutputType).AsBooleanVector()[width - 1];
                     valid[end] = rowValid;
                     if (rowValid)
-                    {
-                        var formResult = EvaluateResolvedValid(formOp!, formInputs!, formOutputType);
-                        values[end] = formResult.AsVector()[width - 1];
-                    }
+                        values[end] = rowValue;
                     continue;
                 }
 

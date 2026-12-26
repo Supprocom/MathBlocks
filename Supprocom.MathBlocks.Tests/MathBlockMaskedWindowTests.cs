@@ -21,12 +21,13 @@ public sealed class MathBlockMaskedWindowTests
 
     private static readonly int[] Kinds = [ExponentialMovingAverageKind, CumulativeSumKind, CumulativeDeviationKind, HysteresisKind, ReflectedCumulativeSumKind];
 
+    private static readonly float[] BadValues = [float.NaN, float.PositiveInfinity, float.NegativeInfinity, float.MaxValue, -float.MaxValue];
+
     private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
 
-    private static float[] RandomSeries(Random random, int count)
+    private static void FillRandomSeries(Random random, Span<float> values)
     {
-        var values = new float[count];
-        for (var index = 0; index < count; index++)
+        for (var index = 0; index < values.Length; index++)
         {
             values[index] = random.Next(8) switch
             {
@@ -37,7 +38,12 @@ public sealed class MathBlockMaskedWindowTests
                 _ => (float)((random.NextDouble() - 0.5) * 20.0),
             };
         }
+    }
 
+    private static float[] RandomSeries(Random random, int count)
+    {
+        var values = new float[count];
+        FillRandomSeries(random, values);
         return values;
     }
 
@@ -120,50 +126,98 @@ public sealed class MathBlockMaskedWindowTests
 
     private static bool SameBits(float left, float right) => (float.IsNaN(left) && float.IsNaN(right)) || Bits(left) == Bits(right);
 
-    private static float[] SeriesWithBadValues(Random random, int count)
+    private static bool FillSeriesWithBadValues(Random random, Span<float> values)
     {
-        var x = RandomSeries(random, count);
+        FillRandomSeries(random, values);
         if (random.Next(8) == 0)
         {
-            float[] bad = [float.NaN, float.PositiveInfinity, float.NegativeInfinity, float.MaxValue, -float.MaxValue];
             var injected = random.Next(1, 3);
             for (var i = 0; i < injected; i++)
-                x[random.Next(count)] = bad[random.Next(bad.Length)];
+                values[random.Next(values.Length)] = BadValues[random.Next(BadValues.Length)];
         }
 
-        return x;
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (!float.IsFinite(values[index]))
+                return false;
+        }
+
+        return true;
     }
 
-    private static unsafe long ProveAllPresentEqualsToday(int series, int seed)
+    private static long ProveAllPresentEqualsToday(int series, int seed)
     {
-        var random = new Random(seed);
         const int maxCount = 25;
+        const int batchSize = 16_384;
+        var random = new Random(seed);
+        var currentBatchSize = Math.Min(series, batchSize);
+        var data = new float[currentBatchSize * maxCount];
+        var counts = new int[currentBatchSize];
+        var widths = new int[currentBatchSize];
+        var inputFinite = new bool[currentBatchSize];
+        var degree = series >= batchSize ? Math.Clamp(Environment.ProcessorCount, 1, 4) : 1;
+        var chunkRows = new long[degree];
+        long totalRows = 0;
+
+        for (var generated = 0; generated < series; generated += currentBatchSize)
+        {
+            var batchCount = Math.Min(currentBatchSize, series - generated);
+            for (var round = 0; round < batchCount; round++)
+            {
+                var count = random.Next(1, maxCount + 1);
+                counts[round] = count;
+                inputFinite[round] = FillSeriesWithBadValues(random, data.AsSpan(round * maxCount, count));
+                widths[round] = random.Next(1, count + 1);
+            }
+
+            if (degree == 1)
+            {
+                totalRows += VerifyRoundBatch(data, counts, widths, inputFinite, 0, batchCount, maxCount);
+                continue;
+            }
+
+            _ = Parallel.For(0, degree, new ParallelOptions { MaxDegreeOfParallelism = degree }, chunk =>
+            {
+                var start = (int)((long)batchCount * chunk / degree);
+                var end = (int)((long)batchCount * (chunk + 1) / degree);
+                chunkRows[chunk] = VerifyRoundBatch(data, counts, widths, inputFinite, start, end, maxCount);
+            });
+            for (var chunk = 0; chunk < degree; chunk++)
+                totalRows += chunkRows[chunk];
+        }
+
+        return totalRows;
+    }
+
+    private static unsafe long VerifyRoundBatch(
+        float[] data,
+        int[] counts,
+        int[] widths,
+        bool[] inputFinite,
+        int start,
+        int end,
+        int maxCount)
+    {
         var flags = new int[maxCount];
         Array.Fill(flags, 1);
         var values = new float[maxCount];
         var valid = new int[maxCount];
         var table = new float[2];
+        var inputBuffers = new float[]?[maxCount + 1];
         long rows = 0;
+
         fixed (int* flagsPointer = flags)
         fixed (float* tablePointer = table)
         fixed (float* valuesPointer = values)
         fixed (int* validPointer = valid)
         {
-            for (var round = 0; round < series; round++)
+            for (var round = start; round < end; round++)
             {
-                var count = random.Next(1, maxCount + 1);
-                var x = SeriesWithBadValues(random, count);
-                var width = random.Next(1, count + 1);
-                var inputFinite = true;
-                for (var index = 0; index < count; index++)
-                {
-                    if (!float.IsFinite(x[index]))
-                    {
-                        inputFinite = false;
-                        break;
-                    }
-                }
-
+                var count = counts[round];
+                var width = widths[round];
+                var x = inputBuffers[count] ??= new float[count];
+                Array.Copy(data, round * maxCount, x, 0, count);
+                var isFiniteInput = inputFinite[round];
                 fixed (float* seriesPointer = x)
                 {
                     foreach (var kind in Kinds)
@@ -172,29 +226,24 @@ public sealed class MathBlockMaskedWindowTests
                         var (first, second) = Parameters(kind);
                         var finite = CoreCall(kind, 0, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
                         var again = CoreCall(kind, 1, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
-                        Assert.Equal(finite, again);
+                        if (finite != again)
+                            Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} finite mismatch: {again} != {finite}"));
 
-                        var allFinite = inputFinite;
-                        if (allFinite)
-                        {
-                            for (var index = 0; index < count; index++)
-                            {
-                                if (!float.IsFinite(today[index]))
-                                {
-                                    allFinite = false;
-                                    break;
-                                }
-                            }
-                        }
-
+                        var allFinite = isFiniteInput && AllFinite(today);
+                        var expectedFinite = allFinite ? 1 : 0;
                         // The whole output is invalid exactly when today's input or result holds a non-finite value.
-                        Assert.Equal(allFinite ? 1 : 0, finite);
+                        if (finite != expectedFinite)
+                            Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} finite flag {finite} != {expectedFinite}"));
                         for (var row = 0; row < count; row++)
                         {
-                            Assert.Equal(row >= width - 1, valid[row] != 0);
-                            if (valid[row] == 0)
+                            var expectedValid = row >= width - 1;
+                            var actualValid = valid[row] != 0;
+                            if (actualValid != expectedValid)
+                                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} row {row} valid {actualValid} != {expectedValid}"));
+                            if (!actualValid)
                                 continue;
-                            Assert.True(SameBits(today[row], values[row]));
+                            if (!SameBits(today[row], values[row]))
+                                Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} row {row}: {values[row]:R} != {today[row]:R}"));
                             rows++;
                         }
                     }
@@ -203,6 +252,17 @@ public sealed class MathBlockMaskedWindowTests
         }
 
         return rows;
+    }
+
+    private static bool AllFinite(float[] values)
+    {
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (!float.IsFinite(values[index]))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Verifies an all-present mask with K = 0 gives today's bits from row W-1 on 10^4 random series per operation.</summary>
@@ -302,12 +362,12 @@ public sealed class MathBlockMaskedWindowTests
     {
         var random = new Random(5);
         const int count = 9;
+        var present = new bool[count];
         for (var round = 0; round < 3; round++)
         {
             var x = RandomSeries(random, count);
             for (var mask = 0; mask < 1 << count; mask++)
             {
-                var present = new bool[count];
                 for (var slot = 0; slot < count; slot++)
                     present[slot] = (mask >> slot & 1) == 1;
                 for (var width = 1; width <= 5; width++)
@@ -320,8 +380,10 @@ public sealed class MathBlockMaskedWindowTests
                             var (expected, expectedValid) = Expected(kind, x, present, width, missing);
                             for (var row = 0; row < count; row++)
                             {
-                                Assert.Equal(expectedValid[row], valid[row]);
-                                Assert.Equal(Bits(expected[row]), Bits(values[row]));
+                                if (expectedValid[row] != valid[row])
+                                    Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} mask {mask} w={width} k={missing} row {row}: valid {valid[row]} != {expectedValid[row]}"));
+                                if (Bits(expected[row]) != Bits(values[row]))
+                                    Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"kind {kind} mask {mask} w={width} k={missing} row {row}: {values[row]:R} != {expected[row]:R}"));
                             }
                         }
                     }

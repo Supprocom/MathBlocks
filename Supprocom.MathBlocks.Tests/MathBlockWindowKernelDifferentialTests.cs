@@ -57,7 +57,34 @@ public sealed class MathBlockWindowKernelDifferentialTests
         var selected = CachedFullScaleSeries.Value
             .Where(item => Array.IndexOf(targetNames, item.Name) >= 0)
             .ToArray();
-        var failures = DifferentialFailures(source, selected, FullScaleWidths, []);
+        var pairs = new (string Name, float[] Series, int Width)[selected.Length * FullScaleWidths.Length];
+        var write = 0;
+        for (var seriesIndex = 0; seriesIndex < selected.Length; seriesIndex++)
+        {
+            var item = selected[seriesIndex];
+            for (var widthIndex = 0; widthIndex < FullScaleWidths.Length; widthIndex++)
+                pairs[write++] = (item.Name, item.Series, FullScaleWidths[widthIndex]);
+        }
+
+        // Each full-scale pair runs EvaluateDirectTriple with up to 4 threads; bound outer concurrency so peak threads stay within ProcessorCount.
+        var outerDegree = Math.Clamp(Environment.ProcessorCount / 4, 1, pairs.Length);
+        List<string> failures;
+        if (outerDegree == 1)
+        {
+            failures = DifferentialFailures(source, selected, FullScaleWidths, []);
+        }
+        else
+        {
+            var perPair = new List<string>[pairs.Length];
+            _ = Parallel.For(0, pairs.Length, new ParallelOptions { MaxDegreeOfParallelism = outerDegree }, index =>
+            {
+                var pair = pairs[index];
+                perPair[index] = DifferentialFailures(source, [(pair.Name, pair.Series)], [pair.Width], []);
+            });
+            failures = [];
+            for (var index = 0; index < perPair.Length; index++)
+                failures.AddRange(perPair[index]);
+        }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
