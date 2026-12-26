@@ -42,8 +42,11 @@ internal sealed class RowFunctionHarness : IDisposable
     {
         ProofDeviceSession.Upload(first, a);
         ProofDeviceSession.Upload(second, b);
-        var kernel = session.Function("proof_parity_" + function.Name);
-        var arguments = session.Arguments(rows, Fill, function.Source, first, second, rowValues, rowValid, narrowValues, narrowValid, wideValues, wideValid);
+        var opIndex = Array.IndexOf(RowFunctionOp.All, function);
+        if (opIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(function), function.Name, "Unknown row function.");
+        var kernel = session.Function("proof_parity");
+        var arguments = session.Arguments(opIndex, rows, Fill, function.Source, first, second, rowValues, rowValid, narrowValues, narrowValid, wideValues, wideValid);
         ProofDeviceSession.Launch(kernel, arguments, rows);
         ProofDeviceSession.Synchronize();
         return new ParityResult(

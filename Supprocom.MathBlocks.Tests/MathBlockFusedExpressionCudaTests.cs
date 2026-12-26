@@ -459,8 +459,17 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
             $"min {sorted[0]:F4}, median {median:F4}, max {sorted[^1]:F4}");
     }
 
+    private static readonly Lazy<(string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+        Dictionary<string, MathBlockValue>? Validity)[]> CachedCases = new(BuildCases);
+
+    private static readonly Lazy<((string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+        Dictionary<string, MathBlockValue>? Validity)[] Cases, int Expected)> CachedElementwiseCases = new(BuildElementwiseCases);
+
     internal static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
-        Dictionary<string, MathBlockValue>? Validity)[] CreateCases()
+        Dictionary<string, MathBlockValue>? Validity)[] CreateCases() => CachedCases.Value;
+
+    private static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+        Dictionary<string, MathBlockValue>? Validity)[] BuildCases()
     {
         var cases = new List<(string, MathBlockFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
         var random = new Random(611);
@@ -518,8 +527,16 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
     internal static (string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[] CreateElementwiseCases(out int expected)
     {
+        var cached = CachedElementwiseCases.Value;
+        expected = cached.Expected;
+        return cached.Cases;
+    }
+
+    private static ((string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
+        Dictionary<string, MathBlockValue>? Validity)[] Cases, int Expected) BuildElementwiseCases()
+    {
         var cases = new List<(string, MathBlockFusedExpression, Dictionary<string, MathBlockValue>, Dictionary<string, MathBlockValue>?)>();
-        expected = 0;
+        var expected = 0;
         foreach (var source in MathBlockElementwiseTestSupport.SourceIdentifiers)
         {
             foreach (var mask in MathBlockElementwiseTestSupport.BroadcastMasks(source))
@@ -581,7 +598,7 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
         expected += MathBlockFusedExpressionElementwiseTests.CreateInvalidStateCases().Count();
         foreach (var (name, inputs) in MathBlockFusedExpressionElementwiseTests.CreateInvalidStateCases())
             cases.Add(($"invalid state {name}", invalidState, inputs, null));
-        return [.. cases];
+        return ([.. cases], expected);
     }
 
     // Each operation on every pair of adversarial values, once as one vector (usually invalid as a whole) and once
@@ -602,15 +619,44 @@ public sealed class MathBlockFusedExpressionCudaTests(ITestOutputHelper output, 
             var (program, all) = CreatePairProgram(identity, arguments, pairs, scalar);
             var fused = MathBlockFusedExpression.Create(program);
             cases.Add(($"{identity} all pairs, scalar {scalar:R}", fused, all, null));
-            var kept = pairs.Where(pair =>
-            {
-                var (_, single) = CreatePairProgram(identity, arguments, [pair], scalar);
-                return program.Evaluate(single).Values.All(value => value.IsValid);
-            }).ToList();
+            var kept = pairs.Where(pair => program.Evaluate(CreatePairInputs(arguments, [pair], scalar)).Values.All(value => value.IsValid)).ToList();
             if (kept.Count > 0)
-                cases.Add(($"{identity} valid pairs, scalar {scalar:R}", fused,
-                    CreatePairProgram(identity, arguments, kept, scalar).Inputs, null));
+                cases.Add(($"{identity} valid pairs, scalar {scalar:R}", fused, CreatePairInputs(arguments, kept, scalar), null));
         }
+    }
+
+    private static Dictionary<string, MathBlockValue> CreatePairInputs(string arguments, List<(float Left, float Right)> pairs, float scalar)
+    {
+        var left = pairs.Select(pair => pair.Left).ToArray();
+        var right = pairs.Select(pair => pair.Right).ToArray();
+        var inputs = new Dictionary<string, MathBlockValue>(StringComparer.Ordinal);
+        var nodeIndex = 0;
+        var numbers = 0;
+        foreach (var kind in arguments)
+        {
+            switch (kind)
+            {
+                case 'N':
+                    inputs[$"x{numbers}"] = MathBlockValue.Vector(numbers++ % 2 == 0 ? left : right);
+                    break;
+                case 'S':
+                    inputs["s"] = MathBlockValue.Scalar(scalar);
+                    break;
+                case 'B':
+                    var flagIndex = nodeIndex + 1;
+                    inputs[$"b{nodeIndex}"] = MathBlockValue.BooleanVector(
+                        Enumerable.Range(0, pairs.Count).Select(row => (row + flagIndex) % 3 == 0));
+                    break;
+                default:
+                    inputs["re"] = MathBlockValue.Vector(left);
+                    inputs["im"] = MathBlockValue.Vector(right);
+                    break;
+            }
+
+            nodeIndex++;
+        }
+
+        return inputs;
     }
 
     private static (MathBlockProgram Program, Dictionary<string, MathBlockValue> Inputs) CreatePairProgram(

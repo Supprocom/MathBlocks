@@ -21,39 +21,56 @@ internal static class RowFunctionKernels
         {
             var function = RowFunctionOp.All[index];
             var arguments = function.Arity == 1 ? "a[row], fill, &value" : "a[row], b[row], fill, &value";
-            AppendParity(text, function.Name, arguments);
             AppendTiming(text, function.Name, arguments, function.Baseline);
         }
 
+        AppendUnifiedParity(text);
         AppendSum(text);
         return text.ToString();
     }
 
     // NVRTC ignores source line endings; the kernel text is not a fingerprinted fixture.
 #pragma warning disable MA0136
-    // The parity kernel passes the source index at run time; the row function is the one the kernel is named after.
-    private static void AppendParity(StringBuilder text, string name, string arguments)
+    // One parity kernel dispatches the requested row function and compares both opcode encodings via a non-unrolled loop so NVRTC compiles mathblocks_elementwise_row once.
+    private static void AppendUnifiedParity(StringBuilder text)
     {
-        text.Append(CultureInfo.InvariantCulture, $$"""
-            extern "C" __global__ void proof_parity_{{name}}(
-                int rows, float fill, int source, const float* a, const float* b,
+        text.Append("""
+            extern "C" __global__ void proof_parity(
+                int op_index, int rows, float fill, int source, const float* a, const float* b,
                 float* row_values, int* row_valid, float* narrow_values, int* narrow_valid, float* wide_values, int* wide_valid)
             {
                 for (int row = blockIdx.x * blockDim.x + threadIdx.x; row < rows; row += gridDim.x * blockDim.x)
                 {
                     float value = 0.0f;
-                    float ignored = 0.0f;
-                    bool ok = mathblocks_row_{{name}}({{arguments}});
+                    bool ok = false;
+                    switch (op_index)
+                    {
+                        case 0: ok = mathblocks_row_absolute(a[row], fill, &value); break;
+                        case 1: ok = mathblocks_row_add(a[row], b[row], fill, &value); break;
+                        case 2: ok = mathblocks_row_subtract(a[row], b[row], fill, &value); break;
+                        case 3: ok = mathblocks_row_multiply(a[row], b[row], fill, &value); break;
+                        case 4: ok = mathblocks_row_divide(a[row], b[row], fill, &value); break;
+                        case 5: ok = mathblocks_row_square_root(a[row], fill, &value); break;
+                        default: break;
+                    }
                     row_values[row] = value;
                     row_valid[row] = ok ? 1 : 0;
-                    float narrow = 0.0f;
-                    (void)mathblocks_elementwise_row(2 * source, a[row], b[row], 0.0f, fill, &narrow);
-                    narrow_values[row] = narrow;
-                    narrow_valid[row] = mathblocks_elementwise_row(2 * source + 1, a[row], b[row], 0.0f, fill, &ignored) ? 1 : 0;
-                    float wide = 0.0f;
-                    (void)mathblocks_elementwise_row(1024 + 2 * source, a[row], b[row], 0.0f, fill, &wide);
-                    wide_values[row] = wide;
-                    wide_valid[row] = mathblocks_elementwise_row(1024 + 2 * source + 1, a[row], b[row], 0.0f, fill, &ignored) ? 1 : 0;
+
+                    #pragma unroll 1
+                    for (int pass = 0; pass < 4; ++pass)
+                    {
+                        int opcode = (pass < 2 ? 0 : 1024) + 2 * source + (pass & 1);
+                        float out_value = 0.0f;
+                        bool pass_ok = mathblocks_elementwise_row(opcode, a[row], b[row], 0.0f, fill, &out_value);
+                        if (pass == 0)
+                            narrow_values[row] = out_value;
+                        else if (pass == 1)
+                            narrow_valid[row] = pass_ok ? 1 : 0;
+                        else if (pass == 2)
+                            wide_values[row] = out_value;
+                        else
+                            wide_valid[row] = pass_ok ? 1 : 0;
+                    }
                 }
             }
 
