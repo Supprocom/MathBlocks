@@ -1,13 +1,30 @@
+using System.Globalization;
+using System.Text;
+
 namespace Supprocom.MathBlocks;
 
 /// <summary>Defines the operation sets of the published OpenMath and formula profiles.</summary>
 internal static class MathBlockInterchangeProfiles
 {
+    /// <summary>Gets the prefix used by exported operation symbol names.</summary>
+    internal const string OperationNamePrefix = "op.";
+
     /// <summary>Gets the number of standard operations that Profile 1 binds.</summary>
     internal const int Profile1OperationCount = 337;
 
+    /// <summary>Gets the number of active standard operations that Profile 1 resolves.</summary>
+    internal const int Profile1ActiveOperationCount = 336;
+
     /// <summary>Gets the number of standard operations that Profile 2 binds.</summary>
     internal const int Profile2OperationCount = 675;
+
+    private const string OperationVersionMarker = ".v";
+
+    // Operations from MathBlocks 0.5.2 whose version 1 was replaced by a newer contract version.
+    private static readonly HashSet<string> RetiredProfile1Identities = new(StringComparer.Ordinal)
+    {
+        "statistics.pseudomedian@1"
+    };
 
     // The 337 operation identities of MathBlocks 0.5.2, in ordinal order. OpenMath Profile 1 and
     // Formula Interchange Profile 1 bind exactly these identities, whatever else the standard
@@ -360,17 +377,87 @@ internal static class MathBlockInterchangeProfiles
         for (var index = 0; index < registry.Operations.Count; index++)
             byIdentity.Add(registry.Operations[index].Identity, registry.Operations[index]);
 
-        var result = new MathBlockOperation[Profile1Identities.Length];
-        for (var index = 0; index < result.Length; index++)
+        var result = new List<MathBlockOperation>(Profile1Identities.Length);
+        for (var index = 0; index < Profile1Identities.Length; index++)
         {
-            if (!byIdentity.TryGetValue(Profile1Identities[index], out var operation))
+            var identity = Profile1Identities[index];
+            if (byIdentity.TryGetValue(identity, out var operation))
+            {
+                result.Add(operation);
+            }
+            else if (!RetiredProfile1Identities.Contains(identity))
             {
                 throw new InvalidOperationException(
-                    $"Profile 1 operation '{Profile1Identities[index]}' is missing from the standard catalog.");
+                    $"Profile 1 operation '{identity}' is missing from the standard catalog.");
             }
-            result[index] = operation;
         }
-        return result;
+        return [.. result];
+    }
+
+    /// <summary>Parses an exported operation symbol name of the form <c>op.&lt;identifier&gt;.v&lt;version&gt;</c>.</summary>
+    internal static bool TryParseOperationSymbolName(
+        string name,
+        out string identifier,
+        out int version)
+    {
+        identifier = string.Empty;
+        version = 0;
+        if (!name.StartsWith(OperationNamePrefix, StringComparison.Ordinal))
+            return false;
+        var mark = name.LastIndexOf(OperationVersionMarker, StringComparison.Ordinal);
+        if (mark <= OperationNamePrefix.Length ||
+            !TryReadVersion(name[(mark + OperationVersionMarker.Length)..], out version))
+        {
+            return false;
+        }
+        identifier = name[OperationNamePrefix.Length..mark];
+        return true;
+    }
+
+    /// <summary>Parses a strictly positive invariant decimal operation version.</summary>
+    internal static bool TryReadVersion(string text, out int version) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version > 0;
+
+    /// <summary>Gets the distinct ascending versions registered for an operation identifier.</summary>
+    internal static int[] GetRegisteredVersions(MathBlockRegistry registry, string identifier)
+    {
+        var versions = new List<int>();
+        for (var index = 0; index < registry.Operations.Count; index++)
+        {
+            var candidate = registry.Operations[index];
+            if (string.Equals(candidate.Identifier, identifier, StringComparison.Ordinal) &&
+                !versions.Contains(candidate.Version))
+            {
+                versions.Add(candidate.Version);
+            }
+        }
+        for (var index = 1; index < versions.Count; index++)
+        {
+            var current = versions[index];
+            var position = index - 1;
+            while (position >= 0 && versions[position] > current)
+            {
+                versions[position + 1] = versions[position];
+                position--;
+            }
+            versions[position + 1] = current;
+        }
+        return [.. versions];
+    }
+
+    /// <summary>Formats registered operation versions as an invariant comma-separated list.</summary>
+    internal static string FormatVersions(int[] versions)
+    {
+        if (versions.Length == 1)
+            return versions[0].ToString(CultureInfo.InvariantCulture);
+        var builder = new StringBuilder();
+        for (var index = 0; index < versions.Length; index++)
+        {
+            if (index > 0)
+                builder.Append(", ");
+            builder.Append(versions[index].ToString(CultureInfo.InvariantCulture));
+        }
+        return builder.ToString();
     }
 
     /// <summary>Resolves every registry operation for Profile 2 in registry order.</summary>
