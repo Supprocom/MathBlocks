@@ -41,6 +41,9 @@ internal static class MathBlockCudaTestPtx
     private static readonly ConcurrentDictionary<string, SourceEntry> Compiled = new(StringComparer.Ordinal);
     private static readonly Lazy<CompilerTarget> Target = new(ResolveTarget, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    /// <summary>Gets the unmodified full device module PTX compiled for <c>compute_86</c> with <c>--fmad=false</c>, shared across tests in this process.</summary>
+    internal static readonly Lazy<string> DefaultUnmodifiedCompute86Ptx = new(CompileDefaultUnmodifiedCompute86Ptx, LazyThreadSafetyMode.ExecutionAndPublication);
+
     /// <summary>Resolves the NVRTC exports and device SM architecture on the calling thread before parallel compilation.</summary>
     internal static void PrepareTarget() => _ = Target.Value;
 
@@ -61,7 +64,7 @@ internal static class MathBlockCudaTestPtx
         ArgumentNullException.ThrowIfNull(domainOptions);
 
         var target = Target.Value;
-        var composedSource = PreprocessSource(
+        var composedSource = DemoteRunnerEntryPoints(
             MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
             keepGlobalKernels);
         var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
@@ -201,9 +204,10 @@ internal static class MathBlockCudaTestPtx
         }
     }
 
-    private static string PreprocessSource(
+    /// <summary>Demotes unused generated runner entry points to static device functions so NVRTC compiles only the kernels a test calls.</summary>
+    internal static string DemoteRunnerEntryPoints(
         string composedSource,
-        IReadOnlySet<string>? keepGlobalKernels)
+        IReadOnlySet<string>? keepGlobalKernels = null)
     {
         var text = composedSource;
         foreach (var entryPoint in RunnerEntryPoints)
@@ -217,6 +221,18 @@ internal static class MathBlockCudaTestPtx
         }
 
         return text;
+    }
+
+    private static string CompileDefaultUnmodifiedCompute86Ptx()
+    {
+        var compile = typeof(MathBlockCatalog).Assembly
+            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
+            .GetMethod(
+                "CompilePtxWithoutDevice",
+                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                [typeof(string), typeof(string), typeof(string)])!;
+        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaDeviceModule.Source, "mathblocks.cu", "compute_86"])!;
+        return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
     }
 
     private static byte[] ToNullTerminatedUtf8(string value)

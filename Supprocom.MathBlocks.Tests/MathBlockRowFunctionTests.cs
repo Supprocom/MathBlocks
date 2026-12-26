@@ -104,7 +104,7 @@ public sealed class MathBlockRowFunctionTests
     public void AConsumerKernelThatCallsEveryRowFunctionCompilesWithNVRTC(bool configured)
     {
         var options = configured ? Configured() : MathBlockDomainOptions.Default;
-        var composed = MathBlockCudaDeviceModule.ComposeSource(CallEveryFunctionKernel(), options);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(CallEveryFunctionKernel(), options));
 
         var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-row-functions.cu", Architecture])!;
 
@@ -116,7 +116,7 @@ public sealed class MathBlockRowFunctionTests
     [Trait("Category", "NvrtcInteropContract")]
     public void TheDispatchComparisonKernelCompilesWithNVRTC()
     {
-        var composed = MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel());
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(MathBlockRowFunctionDeviceTests.Kernel()));
 
         var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-row-dispatch.cu", Architecture])!;
 
@@ -128,7 +128,7 @@ public sealed class MathBlockRowFunctionTests
     [Trait("Category", "NvrtcInteropContract")]
     public void ARowFunctionCalledWithConstantsIsInlined()
     {
-        var composed = MathBlockCudaDeviceModule.ComposeSource(InlineKernel);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(InlineKernel));
 
         var ptx = Encoding.UTF8.GetString((byte[])Compile.Invoke(null, [composed, "mathblocks-row-inline.cu", Architecture])!);
 

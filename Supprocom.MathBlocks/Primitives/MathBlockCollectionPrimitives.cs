@@ -448,39 +448,63 @@ internal static class MathBlockCollectionPrimitives
 
     internal static void SortFloatsAscending(Span<float> values, Span<float> scratch)
     {
-        if (values.Length < MathBlockSampleSizes.Pair)
+        var count = values.Length;
+        if (count < MathBlockSampleSizes.Pair)
             return;
-        var width = 1;
+
+        const int runWidth = 8;
+        for (var chunkStart = 0; chunkStart < count; chunkStart += runWidth)
+        {
+            var chunkEnd = count - chunkStart < runWidth ? count : chunkStart + runWidth;
+            for (var index = chunkStart + 1; index < chunkEnd; index++)
+            {
+                var current = values[index];
+                var position = index;
+                while (position > chunkStart && current < values[position - 1])
+                {
+                    values[position] = values[position - 1];
+                    position--;
+                }
+
+                values[position] = current;
+            }
+        }
+
+        if (count <= runWidth)
+            return;
+
+        var inScratch = false;
+        var width = runWidth;
         while (true)
         {
+            var source = inScratch ? scratch : values;
+            var target = inScratch ? values : scratch;
             var start = 0;
-            while (start < values.Length)
+            while (start < count)
             {
-                var remaining = values.Length - start;
-                var middle = width < remaining ? start + width : values.Length;
+                var remaining = count - start;
+                var middle = width < remaining ? start + width : count;
                 var pairWidth = width > int.MaxValue - width ? int.MaxValue : width + width;
-                var end = pairWidth < remaining ? start + pairWidth : values.Length;
+                var end = pairWidth < remaining ? start + pairWidth : count;
                 var left = start;
                 var right = middle;
                 var output = start;
                 while (left < middle && right < end)
-                {
-                    var lv = values[left];
-                    var rv = values[right];
-                    var cmp = lv < rv ? -1 : lv > rv ? 1 : 0;
-                    scratch[output++] = cmp <= 0 ? values[left++] : values[right++];
-                }
+                    target[output++] = source[right] < source[left] ? source[right++] : source[left++];
                 while (left < middle)
-                    scratch[output++] = values[left++];
+                    target[output++] = source[left++];
                 while (right < end)
-                    scratch[output++] = values[right++];
-                scratch.Slice(start, end - start).CopyTo(values[start..]);
+                    target[output++] = source[right++];
                 start = end;
             }
 
-            if (width >= values.Length - width)
-                return;
+            inScratch = !inScratch;
+            if (width >= count - width)
+                break;
             width += width;
         }
+
+        if (inScratch)
+            scratch[..count].CopyTo(values);
     }
 }

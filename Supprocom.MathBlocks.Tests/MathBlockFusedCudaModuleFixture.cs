@@ -23,7 +23,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
 
     private static readonly Type Runner = Product.GetType("Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner", throwOnError: true)!;
 
-    private static readonly Type ElementLayout = Product.GetType("Supprocom.MathBlocks.Cuda.MathBlockElementLayout", throwOnError: true)!;
+    private static readonly Type ElementLayout = Product.GetType("Supprocom.MathBlocks.MathBlockElementLayout", throwOnError: true)!;
 
     private static readonly object DefaultLayout = Call(ElementLayout, "For", [MathBlockPrecision.Single])!;
 

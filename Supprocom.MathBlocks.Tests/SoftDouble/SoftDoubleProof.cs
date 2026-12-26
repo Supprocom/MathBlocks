@@ -166,74 +166,173 @@ internal static class SoftDoubleProof
         _ => 2
     };
 
-    // The operands of one random case: the second one is built from the first in the interesting ways (close, exact quotient, exact square, halfway).
-    private static void Operands(Op op, Random r, out ulong a, out ulong b, out ulong c)
-    {
-        int ca = r.Next(ClassCount), cb = r.Next(3) == 0 ? ca : r.Next(ClassCount), cc = r.Next(ClassCount);
-        a = Pattern(r, ca);
-        b = Pattern(r, cb);
-        c = Pattern(r, cc);
-        var mode = r.Next(10);
-        switch (op)
-        {
-            case Op.Add or Op.Sub:
-                if (mode == 0)
-                    b = (a & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) + r.Next(-3, 4), 0, 0x7FE) << 52) ^ (r.Next(2) == 0 ? 0UL : 1UL << 63);
-                else if (mode == 1)
-                    b = a ^ (ulong)(r.NextInt64() & 0xFFFL);
-                else if (mode == 2)
-                    b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) + r.Next(-56, -50), 0, 0x7FE) << 52);
-                else if (mode == 3)
-                    b = (b & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 53 + r.Next(-1, 3), 0, 0x7FE) << 52);
-                break;
-            case Op.Mul:
-                if (mode == 0)
-                    b = Bits(1.0 / Dbl(a)) ^ (ulong)(r.NextInt64() & 0x7L);
-                else if (mode == 1)
-                    b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)(0x3FF + r.Next(-2, 2)) << 52);
-                break;
-            case Op.Div:
-                if (mode == 0 || mode == 1)
-                    a = Bits(Dbl(b) * Dbl(Pattern(r, 6)));
-                else if (mode == 2)
-                    a = b ^ (ulong)(r.NextInt64() & 0x3L);
-                else if (mode == 3)
-                    b = Pattern(r, 6) & 0x800FFFFFFFFFFFFFUL | 0x3FF0000000000000UL;
-                break;
-            case Op.Sqrt:
-                if (mode == 0 || mode == 1)
-                {
-                    var q = Dbl(Pattern(r, 6));
-                    a = Bits(q * q);
-                }
-                else if (mode == 2)
-                {
-                    var q = Dbl(Pattern(r, 6));
-                    a = Bits(q * q) + (ulong)r.Next(-2, 3);
-                }
+    private const int ChunkSize = 1 << 20;
 
+    // Fast deterministic SplitMix64 generator used inside the 10^8 random loops (avoids System.Random's seeded Knuth compatibility path).
+    private struct SplitMix64(ulong seed)
+    {
+        private ulong state = seed;
+
+        public ulong NextU64()
+        {
+            var z = state += 0x9E37_79B9_7F4A_7C15UL;
+            z = (z ^ (z >> 30)) * 0xBF58_476D_1CE4_E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D0_49BB_1331_11EBUL;
+            return z ^ (z >> 31);
+        }
+
+        public int NextInt(int exclusiveMax) => (int)((NextU64() >> 32) % (ulong)(uint)exclusiveMax);
+
+        public int NextRange(int inclusiveMin, int exclusiveMax) => inclusiveMin + NextInt(exclusiveMax - inclusiveMin);
+    }
+
+    private static ulong PatternFast(ref SplitMix64 r, int cls)
+    {
+        var raw = r.NextU64();
+        var sign = raw & (1UL << 63);
+        var frac = raw & 0xFFFFFFFFFFFFFUL;
+        var flavor = (int)((raw >> 52) & 7UL);
+        switch (flavor)
+        {
+            case 1:
+                var kz = r.NextInt(53);
+                frac = (frac >> kz) << kz;
                 break;
-            case Op.Fma or Op.FmaWords:
-                var product = Dbl(a) * Dbl(b);
-                if (mode == 0)
-                    c = Bits(-product);
-                else if (mode == 1)
-                    c = Bits(-product) + (ulong)r.Next(-3, 4);
-                else if (mode == 2)
-                    c = (Bits(product) & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) - r.Next(50, 130), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
-                else if (mode == 3)
-                    c = (c & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.Next(-2, 3), 0, 0x7FE) << 52);
-                else if (mode == 4)
-                    c = (c & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.Next(0, 110), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
-                else if (mode == 5)
-                    c = Bits(-Math.FusedMultiplyAdd(Dbl(a), Dbl(b), 0.0)) ^ (r.Next(2) == 0 ? 0UL : 1UL);
+            case 2:
+                frac = (1UL << r.NextRange(1, 53)) - 1;
+                break;
+            case 3:
+                frac = 0;
+                for (var i = r.NextRange(1, 4); i > 0; i--)
+                    frac |= 1UL << r.NextInt(52);
+                break;
+            case 4:
+                frac = 0;
+                break;
+            case 5:
+                frac = 0xFFFFFFFFFFFFFUL;
+                break;
+            case 6:
+                var ones = r.NextRange(1, 52);
+                frac = ((1UL << ones) - 1) << (52 - ones);
                 break;
             default:
                 break;
         }
+
+        var e = cls switch
+        {
+            0 => (ulong)r.NextInt(0x800),
+            1 => (ulong)(0x3FF + r.NextRange(-60, 61)),
+            2 => 0UL,
+            3 => (ulong)r.NextRange(0x7F0, 0x800),
+            4 => (ulong)r.NextInt(6),
+            5 => (ulong)(0x3FF + r.NextRange(-3, 4)),
+            6 => (ulong)r.NextRange(0x380, 0x480),
+            7 => r.NextInt(4) switch { 0 => 0UL, 1 => 1UL, 2 => 0x7FEUL, _ => 0x7FFUL },
+            _ => (ulong)r.NextRange(0x400 - 130, 0x400 + 130)
+        };
+
+        return sign | (e << 52) | frac;
     }
 
-    private const int ChunkSize = 1 << 20;
+#pragma warning disable MA0051 // Operation-specialized loops keep the 10^8 proof branch- and closure-free
+    private static void OperandsFast(Op op, int arity, ref SplitMix64 r, out ulong a, out ulong b, out ulong c)
+    {
+        var ca = r.NextInt(ClassCount);
+        a = PatternFast(ref r, ca);
+        b = 0;
+        c = 0;
+        if (arity == 1)
+        {
+            if (op == Op.Sqrt)
+            {
+                var mode = r.NextInt(10);
+                if (mode <= 1)
+                {
+                    var q = Dbl(PatternFast(ref r, 6));
+                    a = Bits(q * q);
+                }
+                else if (mode == 2)
+                {
+                    var q = Dbl(PatternFast(ref r, 6));
+                    a = Bits(q * q) + (ulong)r.NextRange(-2, 3);
+                }
+            }
+
+            return;
+        }
+
+        var cb = r.NextInt(3) == 0 ? ca : r.NextInt(ClassCount);
+        b = PatternFast(ref r, cb);
+        if (arity == 2)
+        {
+            switch (op)
+            {
+                case Op.Add or Op.Sub:
+                    {
+                        var mode = r.NextInt(10);
+                        if (mode == 0)
+                            b = (a & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) + r.NextRange(-3, 4), 0, 0x7FE) << 52) ^ ((r.NextU64() & 1UL) << 63);
+                        else if (mode == 1)
+                            b = a ^ (r.NextU64() & 0xFFFL);
+                        else if (mode == 2)
+                            b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) + r.NextRange(-56, -50), 0, 0x7FE) << 52);
+                        else if (mode == 3)
+                            b = (b & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((a >> 52) & 0x7FF) - 53 + r.NextRange(-1, 3), 0, 0x7FE) << 52);
+                        break;
+                    }
+                case Op.Mul:
+                    {
+                        var mode = r.NextInt(10);
+                        if (mode == 0)
+                            b = Bits(1.0 / Dbl(a)) ^ (r.NextU64() & 0x7L);
+                        else if (mode == 1)
+                            b = (b & 0x800FFFFFFFFFFFFFUL) | ((ulong)(0x3FF + r.NextRange(-2, 2)) << 52);
+                        break;
+                    }
+                case Op.Div:
+                    {
+                        var mode = r.NextInt(10);
+                        if (mode <= 1)
+                            a = Bits(Dbl(b) * Dbl(PatternFast(ref r, 6)));
+                        else if (mode == 2)
+                            a = b ^ (r.NextU64() & 0x3L);
+                        else if (mode == 3)
+                            b = (PatternFast(ref r, 6) & 0x800FFFFFFFFFFFFFUL) | 0x3FF0000000000000UL;
+                        break;
+                    }
+                default:
+                    break;
+            }
+
+            return;
+        }
+
+        c = PatternFast(ref r, r.NextInt(ClassCount));
+        var fmaMode = r.NextInt(10);
+        var product = Dbl(a) * Dbl(b);
+        if (fmaMode == 0)
+            c = Bits(-product);
+        else if (fmaMode == 1)
+            c = Bits(-product) + (ulong)r.NextRange(-3, 4);
+        else if (fmaMode == 2)
+            c = (Bits(product) & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) - r.NextRange(50, 130), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
+        else if (fmaMode == 3)
+            c = (c & 0x800FFFFFFFFFFFFFUL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.NextRange(-2, 3), 0, 0x7FE) << 52);
+        else if (fmaMode == 4)
+            c = (c & 0x8000000000000000UL) | ((ulong)Math.Clamp((int)((Bits(product) >> 52) & 0x7FF) + r.NextRange(0, 110), 0, 0x7FE) << 52) | (c & 0xFFFFFFFFFFFFFUL);
+        else if (fmaMode == 5)
+            c = Bits(-Math.FusedMultiplyAdd(Dbl(a), Dbl(b), 0.0)) ^ (r.NextU64() & 1UL);
+    }
+
+    private static void CheckOne(Op op, ulong a, ulong b, ulong c, ref long localBad, ref long localNan, ref string? localFirst)
+    {
+        var want = HardValue(op, a, b, c);
+        var got = SoftValue(op, a, b, c);
+        if (!Same(want, got, ref localNan) && localBad++ == 0)
+            localFirst = $"a=0x{a:X16} b=0x{b:X16} c=0x{c:X16} want=0x{want:X16} got=0x{got:X16}";
+    }
 
     /// <summary>Compares one operation against the hardware over the edge list and <paramref name="count"/> stratified random cases.</summary>
     internal static Outcome RunArithmetic(Op op, long count, int seed, int parallelism)
@@ -242,14 +341,6 @@ internal static class SoftDoubleProof
         var first = string.Empty;
         var gate = new Lock();
         var arity = Arity(op);
-
-        void Check(ulong a, ulong b, ulong c, ref long localBad, ref long localNan, ref string? localFirst)
-        {
-            var want = HardValue(op, a, b, c);
-            var got = SoftValue(op, a, b, c);
-            if (!Same(want, got, ref localNan) && localBad++ == 0)
-                localFirst = $"a=0x{a:X16} b=0x{b:X16} c=0x{c:X16} want=0x{want:X16} got=0x{got:X16}";
-        }
 
         // The edge lists: every pair (and, for fma, every triple over a thinned list).
         {
@@ -260,7 +351,7 @@ internal static class SoftDoubleProof
             {
                 foreach (var a in Edge)
                 {
-                    Check(a, 0, 0, ref localBad, ref localNan, ref localFirst);
+                    CheckOne(op, a, 0, 0, ref localBad, ref localNan, ref localFirst);
                     edgeCount++;
                 }
             }
@@ -269,7 +360,7 @@ internal static class SoftDoubleProof
                 foreach (var a in Edge)
                     foreach (var b in Edge)
                     {
-                        Check(a, b, 0, ref localBad, ref localNan, ref localFirst);
+                        CheckOne(op, a, b, 0, ref localBad, ref localNan, ref localFirst);
                         edgeCount++;
                     }
             }
@@ -280,7 +371,7 @@ internal static class SoftDoubleProof
                     foreach (var b in thin)
                         foreach (var c in Edge)
                         {
-                            Check(a, b, c, ref localBad, ref localNan, ref localFirst);
+                            CheckOne(op, a, b, c, ref localBad, ref localNan, ref localFirst);
                             edgeCount++;
                         }
             }
@@ -294,14 +385,14 @@ internal static class SoftDoubleProof
         var chunks = (int)((count + ChunkSize - 1) / ChunkSize);
         Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = parallelism }, chunk =>
         {
-            var r = new Random(unchecked((seed * 7919) + (chunk * 104729) + (int)op));
+            var r = new SplitMix64(unchecked(((ulong)(uint)seed * 0x9E37_79B9_7F4A_7C15UL) ^ ((ulong)(uint)chunk * 0xBF58_476D_1CE4_E5B9UL) ^ ((ulong)(uint)op * 0x94D0_49BB_1331_11EBUL)));
             var n = Math.Min(ChunkSize, count - ((long)chunk * ChunkSize));
             long localBad = 0, localNan = 0;
             string? localFirst = null;
             for (long i = 0; i < n; i++)
             {
-                Operands(op, r, out var a, out var b, out var c);
-                Check(a, b, c, ref localBad, ref localNan, ref localFirst);
+                OperandsFast(op, arity, ref r, out var a, out var b, out var c);
+                CheckOne(op, a, b, c, ref localBad, ref localNan, ref localFirst);
             }
 
             lock (gate)
@@ -316,4 +407,5 @@ internal static class SoftDoubleProof
 
         return new Outcome(op.ToString(), total, bad, nanPayload, first);
     }
+#pragma warning restore MA0051
 }

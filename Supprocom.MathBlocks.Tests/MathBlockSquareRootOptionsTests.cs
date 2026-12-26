@@ -65,7 +65,7 @@ public sealed class MathBlockSquareRootOptionsTests
         }
 
         var expected = MathBlockCatalog.Standard.Get("vector.square-root", 1).Evaluate([MathBlockValue.Vector(x)]).AsVector().ToArray();
-        var compiled = MathBlockNvrtcWithOptions.Compile(MathBlockCudaDeviceModule.ComposeSource(Kernel), options);
+        var compiled = MathBlockNvrtcWithOptions.Compile(MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(Kernel)), options);
         Assert.True(compiled.Code == 0, compiled.Log);
         var actual = Run(compiled.Ptx, x, out var validRows);
         var differing = 0;

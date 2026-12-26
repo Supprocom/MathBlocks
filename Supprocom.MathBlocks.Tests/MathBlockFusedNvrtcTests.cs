@@ -13,6 +13,8 @@ public sealed class MathBlockFusedNvrtcTests
 {
     private const string Architecture = "compute_86";
 
+    private const int DefaultShardCount = 8;
+
     private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
         .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
         .GetMethod(
@@ -141,11 +143,48 @@ public sealed class MathBlockFusedNvrtcTests
     [InlineData(true)]
     public void EveryFusedExpressionSourceCompilesWithNVRTCUnderTheDefaults(bool fusedMultiplyAdd)
     {
-        var distinct = Expressions().DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal).ToArray();
-        _ = CompileRaw(
-            MathBlockCudaDeviceModule.ComposeSource(FusedSource(distinct), MathBlockDomainOptions.Default),
-            fusedMultiplyAdd,
-            $"defaults[0..{distinct.Length}) fmad={fusedMultiplyAdd}");
+        var distinct = Expressions()
+            .DistinctBy(expression => expression.Fingerprint, StringComparer.Ordinal)
+            .OrderByDescending(expression => expression.CudaSource.Length)
+            .ThenBy(expression => expression.Fingerprint, StringComparer.Ordinal)
+            .ToArray();
+        var shardCount = Math.Min(DefaultShardCount, distinct.Length);
+        var builders = new StringBuilder[shardCount];
+        var lengths = new int[shardCount];
+        for (var shard = 0; shard < shardCount; shard++)
+            builders[shard] = new StringBuilder(32_768);
+        foreach (var expression in distinct)
+        {
+            var target = 0;
+            for (var shard = 1; shard < shardCount; shard++)
+            {
+                if (lengths[shard] < lengths[target])
+                    target = shard;
+            }
+
+            builders[target].Append(expression.CudaSource).Append('\n');
+            lengths[target] += expression.CudaSource.Length;
+        }
+
+        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(
+            0,
+            shardCount,
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) },
+            shard =>
+            {
+                try
+                {
+                    var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(
+                        MathBlockCudaDeviceModule.ComposeSource(builders[shard].ToString(), MathBlockDomainOptions.Default));
+                    _ = CompileRaw(composed, fusedMultiplyAdd, $"defaults shard {shard}/{shardCount} fmad={fusedMultiplyAdd}");
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or Xunit.Sdk.XunitException)
+                {
+                    failures.Add(exception.Message);
+                }
+            });
+        Assert.True(failures.IsEmpty, $"{failures.Count} shard(s) failed:\n" + string.Join('\n', failures));
     }
 
     /// <summary>
@@ -193,7 +232,7 @@ public sealed class MathBlockFusedNvrtcTests
                         AppendNamespacedPrelude(combined, prelude, index);
                     }
                     combined.Append(sharedBody);
-                    var ptx = CompileRaw(combined.ToString(), fusedMultiplyAdd: false, string.Join("; ", members.Select(item => item.Names)));
+                    var ptx = CompileRaw(MathBlockCudaTestPtx.DemoteRunnerEntryPoints(combined.ToString()), fusedMultiplyAdd: false, string.Join("; ", members.Select(item => item.Names)));
                     for (var index = 1; index < members.Length; index++)
                         Assert.Contains($"mathblocks_verify_option_set_{index}", ptx, StringComparison.Ordinal);
                 }

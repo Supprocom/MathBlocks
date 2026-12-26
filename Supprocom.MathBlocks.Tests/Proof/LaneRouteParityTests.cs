@@ -5,7 +5,8 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// Bit parity, in value bits and validity, between CoreCLR and the lane route, the route PatternResearcher runs (one 128-thread block calls the device dispatch on whole columns: the one-block
-/// harness VectorBlockDevice and VectorBlockRun), for every block of ProductRouteBlocks.All at 0, 1, 31, 32, 33, 127, 128, 129, 4,095 and 262,144 rows. Each count runs the classes Typical,
+/// harness VectorBlockDevice and VectorBlockRun), for every block of ProductRouteBlocks.All at 0, 1, 31, 32, 33, 127, 128, 129, 4,095 and 262,144 rows (except vector.rank@1, which substitutes
+/// 65,537 rows for 262,144 to match ProductRouteParityTests while the device rank compares every row with every other in O(n^2) time). Each count runs the classes Typical,
 /// Mixed, SignedZeros, Ties, Invalid (the vector operands are invalid values) and NonFinite (the blocks that can overflow or leave their domain), then the raw rows: a NaN and an infinity
 /// written into a valid slot at the first, the middle and the last row of each float vector operand, which must give the invalid result CoreCLR gives for an invalid operand. Any, all and
 /// true-count also run flags that mix true and false inside one warp (a single true or false at each lane position, alternating, first only, last only). A chained program cannot be built in
@@ -15,6 +16,9 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 public sealed class LaneRouteParityTests
 {
     private const int MaximumFailures = 20;
+
+    // Matches ProductRouteParityTests: the device rank compares every row with every other (O(n^2)), so 262,144 rows is substituted with 65,537 to retain non-power-of-two multi-tile coverage above 65,536.
+    private const int RankRowLimit = 65_537;
 
     private static readonly int[] Counts = [0, 1, 31, 32, 33, 127, 128, 129, 4095, 262_144];
 
@@ -52,9 +56,12 @@ public sealed class LaneRouteParityTests
         {
             for (var countIndex = 0; countIndex < Counts.Length; countIndex++)
             {
-                if (SmallRun && Counts[countIndex] > 129)
+                var rows = Counts[countIndex];
+                if (SmallRun && rows > 129)
                     continue;
-                CompareCount(device, identities[identityIndex], Counts[countIndex], failures);
+                if (string.Equals(identities[identityIndex], ProductRouteBlocks.Rank, StringComparison.Ordinal) && rows > RankRowLimit)
+                    rows = RankRowLimit;
+                CompareCount(device, identities[identityIndex], rows, failures);
             }
         }
 

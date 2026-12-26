@@ -35,7 +35,7 @@ internal sealed class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowPairSl
             return float.NaN;
         var filled = slopes[..slopeCount];
         var work = MathBlockWindowScratch.PairWork(slopeCount)[..slopeCount];
-        MathBlockCollectionPrimitives.StableMergeSort(filled, work, MathBlockCollectionPrimitives.CompareDoubleAscending);
+        MathBlockCollectionPrimitives.SortFloatsAscending(filled, work);
         return MathBlockVectorMath.QuantileOfSorted(filled, 0.5f);
     }
 }

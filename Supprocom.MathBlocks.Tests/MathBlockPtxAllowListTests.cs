@@ -1,15 +1,10 @@
-using System.Reflection;
-using System.Text;
 using System.Text.RegularExpressions;
-using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>Checks without a device that the module's PTX holds none of the instructions that could change a result's bits.</summary>
 public sealed partial class MathBlockPtxAllowListTests
 {
-    private const string Architecture = "compute_86";
-
     private static readonly (string Name, Regex Pattern)[] Forbidden =
     [
         (".approx", Approximate()),
@@ -42,14 +37,7 @@ public sealed partial class MathBlockPtxAllowListTests
     [Trait("Category", "PtxAllowList")]
     public void ModulePtxHasNoApproximateFlushingTensorOrLibdeviceInstruction()
     {
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
-        var bytes = (byte[])compile.Invoke(null, [MathBlockCudaDeviceModule.Source, "mathblocks.cu", Architecture])!;
-        var ptx = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+        var ptx = MathBlockCudaTestPtx.DefaultUnmodifiedCompute86Ptx.Value;
         Assert.Contains(".entry", ptx, StringComparison.Ordinal);
 
         var findings = Scan(ptx);

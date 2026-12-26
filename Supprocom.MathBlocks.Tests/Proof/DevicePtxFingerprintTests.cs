@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,11 +10,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 [Collection("CudaCard")]
 public sealed partial class DevicePtxFingerprintTests
 {
-    // Same architecture as MathBlockPtxAllowListTests (Supprocom.MathBlocks.Tests/MathBlockPtxAllowListTests.cs:11). The library's own compile function
-    // CompilePtxWithoutDevice (Supprocom.MathBlocks/Cuda/Native/MathBlocksCudaNative.cs:118) needs only NVRTC, no context and no device. It passes
-    // the architecture option, --fmad=false, --prec-div=true and --prec-sqrt=true (same file, :150-155), the options of the runtime compile (:113, :99).
-    private const string Architecture = "compute_86";
-
+    // Shares the unmodified compute_86 --fmad=false --prec-div=true --prec-sqrt=true PTX compile with MathBlockPtxAllowListTests.
     [GeneratedRegex(@"^\s*(?:\.visible\s+|\.weak\s+)?\.(?<kind>entry|func)\s+(?:\([^)]*\)\s*)?(?<name>[\w$.]+)", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, 5000)]
     private static partial Regex FunctionStart();
 
@@ -25,14 +20,7 @@ public sealed partial class DevicePtxFingerprintTests
     public void DevicePtxPerFunctionHashes()
     {
         var source = MathBlockCudaDeviceModule.Source;
-        var compile = typeof(MathBlockCatalog).Assembly
-            .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
-            .GetMethod(
-                "CompilePtxWithoutDevice",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
-                [typeof(string), typeof(string), typeof(string)])!;
-        var bytes = (byte[])compile.Invoke(null, [source, "mathblocks.cu", Architecture])!;
-        var raw = Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+        var raw = MathBlockCudaTestPtx.DefaultUnmodifiedCompute86Ptx.Value;
 
         // Lines starting with "//" are the compiler's own header comments (generator, build identifiers); they are dropped before hashing
         // so that only instructions and declarations decide a hash.

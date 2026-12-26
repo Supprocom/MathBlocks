@@ -88,7 +88,7 @@ public sealed class LogicBlockContractTests
         }
 
         kernel.Append("}\n");
-        var composed = MathBlockCudaDeviceModule.ComposeSource(kernel.ToString(), MathBlockDomainOptions.Default);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(kernel.ToString(), MathBlockDomainOptions.Default));
         string ptx;
         try
         {

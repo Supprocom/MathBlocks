@@ -16,7 +16,10 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
     // is then asserted.
     private const int Chunks = 64;
 
-    private static readonly ParallelOptions Sweep = new() { MaxDegreeOfParallelism = 4 };
+    private static readonly ParallelOptions Sweep = new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+
+    // Fuses sinh and cosh bit-identity checks into one pass so Exponential(x) and Exponential(-x) are evaluated once per magnitude for both functions and both signs.
+    private static readonly Lazy<BitIdentityOutcome> CachedBitIdentity = new(RunFusedBitIdentity, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>
     /// Verifies the hyperbolic sine is bit-identical to the old formula where that was finite: every float of +-[70, 88.8], and every 7th float of
@@ -100,7 +103,27 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         return MathBlocksCoreCLRWorker.Shared.Execute(program, inputs)["result"];
     }
 
+    private sealed record SideOutcome(long Identical, long Rescued, long Skipped, float? Differing);
+
+    private sealed record BitIdentityOutcome(SideOutcome Sine, SideOutcome Cosine);
+
     private void VerifyBitIdentity(string name, bool cosine)
+    {
+        var outcome = CachedBitIdentity.Value;
+        var side = cosine ? outcome.Cosine : outcome.Sine;
+        if (side.Differing is { } value)
+        {
+            var expectedBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockTrigonometricOldOracle.HyperbolicCosine(value) : MathBlockTrigonometricOldOracle.HyperbolicSine(value));
+            var actualBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockScalar.HyperbolicCosine(value) : MathBlockScalar.HyperbolicSine(value));
+            Assert.Equal(expectedBits, actualBits);
+        }
+
+        Assert.True(side.Identical > 0);
+        output.WriteLine($"{name}: {side.Identical} floats bit-identical where the old result was finite (every float of +-[70, {Upper}], every {Stride}th of +-[0, 70]); {side.Rescued} newly finite; {side.Skipped} still infinite.");
+    }
+
+#pragma warning disable MA0051 // Fused pass shares Exponential(x) and Exponential(-x) across both signs and both hyperbolic functions
+    private static BitIdentityOutcome RunFusedBitIdentity()
     {
         var stop = BitConverter.SingleToInt32Bits(Upper);
         var full = BitConverter.SingleToInt32Bits(FullRangeFrom);
@@ -108,91 +131,125 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         var strided = (full + Stride - 1L) / Stride;
         var everyFrom = strided * Stride;
         var count = strided + (stop - everyFrom + 1);
-        var chunks = new (long Identical, long Rescued, long Skipped, float? Differing)[Chunks];
+        var sinhChunks = new SideOutcome[Chunks];
+        var coshChunks = new SideOutcome[Chunks];
         Parallel.For(0, Chunks, Sweep, chunk =>
         {
-            long sameHere = 0;
-            long rescuedHere = 0;
-            long skippedHere = 0;
-            float? differing = null;
+            long sinhSame = 0, sinhRescued = 0, sinhSkipped = 0;
+            long coshSame = 0, coshRescued = 0, coshSkipped = 0;
+            float? sinhDiff = null, coshDiff = null;
             var end = count * (chunk + 1) / Chunks;
-            if (cosine)
+            for (var index = count * chunk / Chunks; index < end; index++)
             {
-                for (var index = count * chunk / Chunks; index < end && differing is null; index++)
+                var bits = (int)(index < strided ? index * Stride : everyFrom + (index - strided));
+                var xPos = BitConverter.Int32BitsToSingle(bits);
+                var xNeg = BitConverter.Int32BitsToSingle(bits | int.MinValue);
+                var expPos = MathBlockScalar.Exponential(xPos);
+                var expNeg = MathBlockScalar.Exponential(xNeg);
+
+                if (coshDiff is null)
                 {
-                    var bits = (int)(index < strided ? index * Stride : everyFrom + (index - strided));
-                    for (var sign = 0; sign < 2 && differing is null; sign++)
+                    var oldPos = (expPos + expNeg) / 2f;
+                    var afterPos = MathBlockScalar.HyperbolicCosine(xPos);
+                    if (float.IsFinite(oldPos))
                     {
-                        var value = BitConverter.Int32BitsToSingle(sign == 0 ? bits : bits | int.MinValue);
-                        var before = MathBlockTrigonometricOldOracle.HyperbolicCosine(value);
-                        var after = MathBlockScalar.HyperbolicCosine(value);
-                        if (float.IsFinite(before))
+                        if (BitConverter.SingleToInt32Bits(oldPos) != BitConverter.SingleToInt32Bits(afterPos))
+                            coshDiff = xPos;
+                        coshSame++;
+                    }
+                    else if (float.IsFinite(afterPos))
+                    {
+                        coshRescued++;
+                    }
+                    else
+                    {
+                        coshSkipped++;
+                    }
+
+                    if (coshDiff is null)
+                    {
+                        var oldNeg = (expNeg + expPos) / 2f;
+                        var afterNeg = MathBlockScalar.HyperbolicCosine(xNeg);
+                        if (float.IsFinite(oldNeg))
                         {
-                            if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
-                                differing = value;
-                            sameHere++;
+                            if (BitConverter.SingleToInt32Bits(oldNeg) != BitConverter.SingleToInt32Bits(afterNeg))
+                                coshDiff = xNeg;
+                            coshSame++;
                         }
-                        else if (float.IsFinite(after))
+                        else if (float.IsFinite(afterNeg))
                         {
-                            rescuedHere++;
+                            coshRescued++;
                         }
                         else
                         {
-                            skippedHere++;
+                            coshSkipped++;
                         }
                     }
                 }
-            }
-            else
-            {
-                for (var index = count * chunk / Chunks; index < end && differing is null; index++)
+
+                if (sinhDiff is null)
                 {
-                    var bits = (int)(index < strided ? index * Stride : everyFrom + (index - strided));
-                    for (var sign = 0; sign < 2 && differing is null; sign++)
+                    var oldPos = xPos == 0f ? xPos : (expPos - expNeg) / 2f;
+                    var afterPos = MathBlockScalar.HyperbolicSine(xPos);
+                    if (float.IsFinite(oldPos))
                     {
-                        var value = BitConverter.Int32BitsToSingle(sign == 0 ? bits : bits | int.MinValue);
-                        var before = MathBlockTrigonometricOldOracle.HyperbolicSine(value);
-                        var after = MathBlockScalar.HyperbolicSine(value);
-                        if (float.IsFinite(before))
+                        if (BitConverter.SingleToInt32Bits(oldPos) != BitConverter.SingleToInt32Bits(afterPos))
+                            sinhDiff = xPos;
+                        sinhSame++;
+                    }
+                    else if (float.IsFinite(afterPos))
+                    {
+                        sinhRescued++;
+                    }
+                    else
+                    {
+                        sinhSkipped++;
+                    }
+
+                    if (sinhDiff is null)
+                    {
+                        var oldNeg = xNeg == 0f ? xNeg : (expNeg - expPos) / 2f;
+                        var afterNeg = MathBlockScalar.HyperbolicSine(xNeg);
+                        if (float.IsFinite(oldNeg))
                         {
-                            if (BitConverter.SingleToInt32Bits(before) != BitConverter.SingleToInt32Bits(after))
-                                differing = value;
-                            sameHere++;
+                            if (BitConverter.SingleToInt32Bits(oldNeg) != BitConverter.SingleToInt32Bits(afterNeg))
+                                sinhDiff = xNeg;
+                            sinhSame++;
                         }
-                        else if (float.IsFinite(after))
+                        else if (float.IsFinite(afterNeg))
                         {
-                            rescuedHere++;
+                            sinhRescued++;
                         }
                         else
                         {
-                            skippedHere++;
+                            sinhSkipped++;
                         }
                     }
                 }
             }
 
-            chunks[chunk] = (sameHere, rescuedHere, skippedHere, differing);
+            sinhChunks[chunk] = new SideOutcome(sinhSame, sinhRescued, sinhSkipped, sinhDiff);
+            coshChunks[chunk] = new SideOutcome(coshSame, coshRescued, coshSkipped, coshDiff);
         });
 
-        long identical = 0;
-        long rescued = 0;
-        long skipped = 0;
-        foreach (var chunk in chunks)
+        static SideOutcome Merge(SideOutcome[] items)
         {
-            if (chunk.Differing is { } value)
+            long identical = 0, rescued = 0, skipped = 0;
+            float? differing = null;
+            foreach (var item in items)
             {
-                var expectedBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockTrigonometricOldOracle.HyperbolicCosine(value) : MathBlockTrigonometricOldOracle.HyperbolicSine(value));
-                var actualBits = BitConverter.SingleToInt32Bits(cosine ? MathBlockScalar.HyperbolicCosine(value) : MathBlockScalar.HyperbolicSine(value));
-                Assert.Equal(expectedBits, actualBits);
+                differing ??= item.Differing;
+                identical += item.Identical;
+                rescued += item.Rescued;
+                skipped += item.Skipped;
             }
-            identical += chunk.Identical;
-            rescued += chunk.Rescued;
-            skipped += chunk.Skipped;
+
+            return new SideOutcome(identical, rescued, skipped, differing);
         }
 
-        Assert.True(identical > 0);
-        output.WriteLine($"{name}: {identical} floats bit-identical where the old result was finite (every float of +-[70, {Upper}], every {Stride}th of +-[0, 70]); {rescued} newly finite; {skipped} still infinite.");
+        return new BitIdentityOutcome(Merge(sinhChunks), Merge(coshChunks));
     }
+#pragma warning restore MA0051
 
     private void VerifyEdgeAccuracy(string name, bool cosine)
     {
