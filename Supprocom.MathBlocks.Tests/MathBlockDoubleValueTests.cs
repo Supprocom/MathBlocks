@@ -133,7 +133,7 @@ public sealed class MathBlockDoubleValueTests
         Assert.Equal(23_170, Read(MathBlockPrecision.Single, "MaximumSquareSizeInIntBytes"));
         var options = typeof(MathBlockDomainOptions);
         Assert.Equal(268_435_455, (int)options.GetField("MaximumVectorLengthInIntBytes", flags | System.Reflection.BindingFlags.Static)!.GetRawConstantValue()!);
-        Assert.Equal(16_383, (int)options.GetField("MaximumSquareMatrixSizeInIntBytes", flags)!.GetRawConstantValue()!);
+        Assert.Equal(16_383, (int)options.GetField("MaximumSquareMatrixSizeInIntBytes", flags)!.GetValue(null)!);
     }
 
     /// <summary>Verifies the codec payload sizes: the Single values are the old formulas, the Double values are twice them for the numbers.</summary>

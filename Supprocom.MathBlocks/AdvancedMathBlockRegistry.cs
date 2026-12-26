@@ -108,7 +108,7 @@ internal static partial class AdvancedMathBlocks
         string identifier,
         Func<float, int, float> function,
         float expected,
-        int count = 0)
+        int count)
     {
         var operation = MathBlockOperationFactory.Create(
             identifier, 2, MathBlockTypeRules.DimensionlessBinaryScalar,

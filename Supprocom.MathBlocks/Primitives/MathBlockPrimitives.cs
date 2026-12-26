@@ -4,6 +4,8 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockPrimitives
 {
+    // UGG override: UGG7001
+    // Why: the constant pi in single precision.
     public const float PI = 3.141592653589793238462643383279502884f;
     /// <summary>2^24: the largest range in which float holds every integer.</summary>
     // UGG override: UGG7001
@@ -13,9 +15,15 @@ internal static class MathBlockPrimitives
     // UGG override: UGG7001
     // Why: the single trigonometric domain is every argument that is still an exact integer range value, 2^24.
     public const float TrigonometricArgumentLimit = LargestExactIntegerRange;
+    // UGG override: UGG7001
+    // Why: one, the largest value of a probability, a damping factor or a smoothing factor.
+    public const float WholeShare = 1f;
     /// <summary>How far from 1 the sum of a probability distribution may be.</summary>
-    public const float DistributionSumTolerance = 1e-5f;
-    public const float E = 2.718281828459045235360287471352662498f;
+    // UGG override: UGG7001
+    // Why: the published tolerance of a distribution's sum, and the constant e in single precision.
+    public const float
+        DistributionSumTolerance = 1e-5f,
+        E = 2.718281828459045235360287471352662498f;
 
     public static float PositiveInfinity => FromBits(0x7f80_0000u);
     public static float NegativeInfinity => FromBits(0xff80_0000u);

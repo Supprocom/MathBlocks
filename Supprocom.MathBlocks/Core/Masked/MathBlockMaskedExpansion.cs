@@ -14,6 +14,8 @@ internal static unsafe class MathBlockMaskedExpansion
     internal const int Hysteresis = 3;
     internal const int ReflectedCumulativeSum = 4;
 
+    // UGG override: UGG7001
+    // Why: the fill value of the operation's own sample case, test data and no bound.
     private const float SampleFill = -1f;
 
     // UGG override: UGG7001
@@ -51,7 +53,7 @@ internal static unsafe class MathBlockMaskedExpansion
         if (count == 0)
             return new MathBlockEvaluation(true, 0, 0);
 
-        var width = widthValue < count + 1f ? (int)widthValue : count + 1;
+        var width = widthValue < (float)count + MathBlockSampleSizes.Single ? (int)widthValue : count + MathBlockSampleSizes.Single;
         var missing = missingValue < count ? (int)missingValue : count;
         var fill = validity ? 0f : inputs[4 + parameters].AsScalar();
         return ExecuteExpandingInto(kind, validity, x, present, count, first, second, width, missing, fill, output);
@@ -164,8 +166,8 @@ internal static unsafe class MathBlockMaskedExpansion
 
     private static int ParameterCount(int kind) => kind switch
     {
-        Hysteresis => 2,
-        ExponentialMovingAverage or CumulativeDeviation => 1,
+        Hysteresis => MathBlockSampleSizes.Pair,
+        ExponentialMovingAverage or CumulativeDeviation => MathBlockSampleSizes.Single,
         _ => 0,
     };
 
@@ -219,7 +221,7 @@ internal static unsafe class MathBlockMaskedExpansion
         MathBlockTypeRules.RequireKind(types[0], MathBlockValueKind.Vector);
         MathBlockTypeRules.RequireKind(types[1], MathBlockValueKind.BooleanVector);
         var parameters = ParameterCount(kind);
-        for (var index = 2; index < 2 + parameters; index++)
+        for (var index = MathBlockSampleSizes.Pair; index < MathBlockSampleSizes.Pair + parameters; index++)
         {
             MathBlockTypeRules.RequireKind(types[index], MathBlockValueKind.Scalar);
             if (kind == ExponentialMovingAverage)
@@ -228,7 +230,7 @@ internal static unsafe class MathBlockMaskedExpansion
                 throw new InvalidOperationException("The input units must be equal.");
         }
 
-        for (var index = 2 + parameters; index < 4 + parameters; index++)
+        for (var index = MathBlockSampleSizes.Pair + parameters; index < MathBlockSampleSizes.Pair + parameters + MathBlockSampleSizes.Pair; index++)
         {
             MathBlockTypeRules.RequireKind(types[index], MathBlockValueKind.Scalar);
             MathBlockTypeRules.RequireDimensionless(types[index]);
@@ -276,7 +278,7 @@ internal static unsafe class MathBlockMaskedExpansion
 
         // A width of more than count + 1 rows leaves every row invalid (the seed is at row 0 or later) and a maximum missing of
         // count or more never fires, so both are limited, which keeps the arithmetic in int and the work bounded.
-        var width = widthValue < count + 1f ? (int)widthValue : count + 1;
+        var width = widthValue < (float)count + MathBlockSampleSizes.Single ? (int)widthValue : count + MathBlockSampleSizes.Single;
         var missing = missingValue < count ? (int)missingValue : count;
         var fill = validity ? 0f : inputs[4 + parameters].AsScalar();
         var series = x.Span.ToArray();
@@ -286,7 +288,7 @@ internal static unsafe class MathBlockMaskedExpansion
             flags[index] = presence[index] ? 1 : 0;
         var values = new float[count];
         var valid = new int[count];
-        var decayTable = new float[missing + 2];
+        var decayTable = new float[missing + MathBlockSampleSizes.Pair];
         var finite = 1;
         fixed (float* seriesPointer = series)
         fixed (int* flagsPointer = flags)

@@ -9,15 +9,18 @@ namespace Supprocom.MathBlocks;
 // they lift. The tests compare every entry with the operation's resolver delegate.
 internal static class MathBlockTypeSignatureCatalog
 {
-    private const int Sc = 1 << (int)MathBlockValueKind.Scalar;
-    private const int Bo = 1 << (int)MathBlockValueKind.Boolean;
-    private const int Co = 1 << (int)MathBlockValueKind.Complex;
-    private const int Ve = 1 << (int)MathBlockValueKind.Vector;
-    private const int Ma = 1 << (int)MathBlockValueKind.Matrix;
-    private const int CV = 1 << (int)MathBlockValueKind.ComplexVector;
-    private const int PS = 1 << (int)MathBlockValueKind.PointSet;
-    private const int Gr = 1 << (int)MathBlockValueKind.Graph;
-    private const int BV = 1 << (int)MathBlockValueKind.BooleanVector;
+    // UGG override: UGG7001
+    // Why: one bit per MathBlockValueKind, the kind masks of the signature table.
+    private const int
+        Sc = 1 << (int)MathBlockValueKind.Scalar,
+        Bo = 1 << (int)MathBlockValueKind.Boolean,
+        Co = 1 << (int)MathBlockValueKind.Complex,
+        Ve = 1 << (int)MathBlockValueKind.Vector,
+        Ma = 1 << (int)MathBlockValueKind.Matrix,
+        CV = 1 << (int)MathBlockValueKind.ComplexVector,
+        PS = 1 << (int)MathBlockValueKind.PointSet,
+        Gr = 1 << (int)MathBlockValueKind.Graph,
+        BV = 1 << (int)MathBlockValueKind.BooleanVector;
 
     private static readonly Lazy<Dictionary<string, MathBlockTypeSignature>> signatures = new(
         CreateTable,

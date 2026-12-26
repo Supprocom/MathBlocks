@@ -231,6 +231,8 @@ internal static class MathBlockFusedCudaRunner
         parameters[4] = (IntPtr)(&outputTable);
         parameters[5] = (IntPtr)(&outputValidityTable);
         parameters[6] = (IntPtr)(&mask);
+        // UGG override: UGG7001
+        // Why: a one-dimensional launch: the other grid and block sizes are 1 and no shared memory is added.
         MathBlocksCudaNative.ThrowIfFailed(
             NativeMethods.cuLaunchKernel(
                 function, blocks, 1, 1, (uint)blockSize, 1, 1, 0, IntPtr.Zero, (IntPtr)parameters, IntPtr.Zero),

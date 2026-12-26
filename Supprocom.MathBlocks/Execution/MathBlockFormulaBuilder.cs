@@ -31,6 +31,8 @@ public sealed class MathBlockFormulaBuilder
     public MathBlockFormulaBuilder Block(
         string nodeName,
         string identifier,
+        // UGG override: UGG7002
+        // Why: version 1 is the first published version of an operation.
         int version = 1,
         params string[] inputs)
     {

@@ -8,6 +8,8 @@ public sealed class MathBlockRegressionCase
         string name,
         IEnumerable<MathBlockValue> inputs,
         MathBlockValue expected,
+        // UGG override: UGG7002
+        // Why: the tolerance of a case that states none; every caller can pass its own.
         float tolerance = 1e-5f)
     {
         Name = RequireText(name, nameof(name));

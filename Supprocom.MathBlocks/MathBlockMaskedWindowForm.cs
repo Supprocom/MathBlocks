@@ -1,3 +1,4 @@
+using System.Diagnostics;
 namespace Supprocom.MathBlocks;
 
 // The masked form of a window.* source: window-masked.<source> with inputs (series..., presence, params..., width,
@@ -92,10 +93,11 @@ internal sealed class MathBlockMaskedWindowForm
         return new MathBlockTypeSignature(identity, MathBlockTypeRuleKind.MaskedWindowForm, inner.Parameters, operands);
     }
 
+
     private int WidthIndex => lifted.SourceArity + 1;
 
     [ThreadStatic]
-    private static MathBlockType[][]? liftedTypeBuffers;
+    private static MathBlockType[]?[]? liftedTypeBuffers;
 
     [ThreadStatic]
     private static int[]? presenceScratch;
@@ -113,7 +115,7 @@ internal sealed class MathBlockMaskedWindowForm
     private static bool[]? rowOutValidScratch;
 
     [ThreadStatic]
-    private static MathBlockValue[][]? liftedInputLists;
+    private static MathBlockValue[]?[]? liftedInputLists;
 
     internal MathBlockEvaluation RunInto(
         ReadOnlySpan<MathBlockValue> inputs,
@@ -216,8 +218,8 @@ internal sealed class MathBlockMaskedWindowForm
         Span<float> output)
     {
         var deque = GrowInt(ref dequeScratch, width);
-        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, 1) : null;
-        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : 1);
+        var dummyValues = validityForm ? GrowFloat(ref dummyFloatScratch, MathBlockSampleSizes.Single) : null;
+        var rowFlags = GrowInt(ref rowFlagsScratch, validityForm ? count : MathBlockSampleSizes.Single);
         fixed (float* x = series)
         fixed (int* mask = presenceInts)
         fixed (int* ring = deque)
@@ -265,17 +267,7 @@ internal sealed class MathBlockMaskedWindowForm
         MathBlockTypeRules.RequireKind(types[WidthIndex + 1], MathBlockValueKind.Scalar);
         MathBlockTypeRules.RequireDimensionless(types[WidthIndex + 1]);
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffers = liftedTypeBuffers ??= new MathBlockType[8][];
-        MathBlockType[] buffer;
-        if (targetCount < buffers.Length && buffers[targetCount] is { } cached)
-        {
-            buffers[targetCount] = null!;
-            buffer = cached;
-        }
-        else
-        {
-            buffer = new MathBlockType[targetCount];
-        }
+        var buffer = MathBlockArityCache.Rent(ref liftedTypeBuffers, targetCount);
 
         try
         {
@@ -289,10 +281,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            for (var index = 0; index < buffer.Length; index++)
-                buffer[index] = default;
-            if (targetCount < buffers.Length)
-                buffers[targetCount] = buffer;
+            MathBlockArityCache.Return(liftedTypeBuffers, buffer);
         }
     }
 
@@ -389,7 +378,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         else if (lifted.Kernel is MathBlockWindowPresentSeriesKernel several)
         {
-            var series = RentListBuffer(ref liftedInputLists, seriesCount);
+            var series = MathBlockArityCache.Rent(ref liftedInputLists, seriesCount);
             try
             {
                 for (var index = 0; index < seriesCount; index++)
@@ -398,7 +387,7 @@ internal sealed class MathBlockMaskedWindowForm
             }
             finally
             {
-                ReturnListBuffer(ref liftedInputLists, series);
+                MathBlockArityCache.Return(liftedInputLists, series);
             }
         }
         else if (slides)
@@ -420,7 +409,7 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var withFill = !validityForm;
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
         try
         {
             var write = 0;
@@ -437,7 +426,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            ReturnListBuffer(ref liftedInputLists, buffer);
+            MathBlockArityCache.Return(liftedInputLists, buffer);
         }
     }
 
@@ -452,7 +441,7 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var withFill = values is not null;
         var targetCount = lifted.SourceArity + (withFill ? 2 : 1);
-        var buffer = RentListBuffer(ref liftedInputLists, targetCount);
+        var buffer = MathBlockArityCache.Rent(ref liftedInputLists, targetCount);
         try
         {
             var write = 0;
@@ -466,7 +455,7 @@ internal sealed class MathBlockMaskedWindowForm
         }
         finally
         {
-            ReturnListBuffer(ref liftedInputLists, buffer);
+            MathBlockArityCache.Return(liftedInputLists, buffer);
         }
     }
 
@@ -502,24 +491,6 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    private static MathBlockValue[] RentListBuffer(ref MathBlockValue[][]? pool, int length)
-    {
-        var lists = pool ??= new MathBlockValue[8][];
-        if (length < lists.Length && lists[length] is { } cached)
-        {
-            lists[length] = null!;
-            return cached;
-        }
-
-        return new MathBlockValue[length];
-    }
-
-    private static void ReturnListBuffer(ref MathBlockValue[][]? pool, MathBlockValue[] buffer)
-    {
-        for (var index = 0; index < buffer.Length; index++)
-            buffer[index] = default;
-        if (pool is not null && buffer.Length < pool.Length)
-            pool[buffer.Length] = buffer;
     }
 
     // The order statistics over the present slots (MathBlockOrderRows). Only vector.quantile has a parameter; a probability

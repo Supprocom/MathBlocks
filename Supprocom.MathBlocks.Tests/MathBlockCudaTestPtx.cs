@@ -192,7 +192,7 @@ internal static class MathBlockCudaTestPtx
 
     private static int ReadDeviceAttribute(MethodInfo getAttribute, int attribute, int device, string label)
     {
-        object?[] arguments = [0, attribute, device];
+        object?[] arguments = [0, Enum.ToObject(getAttribute.GetParameters()[1].ParameterType, attribute), device];
         var result = (int)getAttribute.Invoke(null, arguments)!;
         if (result != 0)
             throw new InvalidOperationException($"cuDeviceGetAttribute({label}) failed with CUDA result {result}.");

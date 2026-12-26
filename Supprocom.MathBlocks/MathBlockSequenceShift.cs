@@ -6,6 +6,8 @@ namespace Supprocom.MathBlocks;
 // non-negative integer. Otherwise every row is either available (the shifted value and true) or unavailable (the fill and false).
 internal static class MathBlockSequenceShift
 {
+    // UGG override: UGG7001
+    // Why: the fill value of the operation's own sample case, test data and no bound.
     private const float SampleFill = -1f;
 
     internal static MathBlockOperation Create(string identifier, bool lead, bool validity, MathBlockCausalityInfo causality)

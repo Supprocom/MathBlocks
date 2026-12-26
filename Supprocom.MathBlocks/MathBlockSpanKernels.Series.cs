@@ -62,6 +62,13 @@ internal static partial class MathBlockSpanKernels
         return seriesIntScratchB.AsSpan(0, length);
     }
 
+    // The kind tags that pick a variant of one evaluator.
+    private const int SumOverOffsetsKind = 1, RealPartKind = 1;
+
+    // UGG override: UGG7001
+    // Why: the radix-2 transforms combine two halves at every level.
+    private const int MergeFactor = 2;
+
     private static SpanEvaluator? CreateSeries(string identity) => identity switch
     {
         "boolean-vector.true-indices@1" => BooleanTrueIndices(),
@@ -292,7 +299,7 @@ internal static partial class MathBlockSpanKernels
             var slice = context.Output(output, count);
             var start = inputs[0].AsScalar();
             var end = inputs[1].AsScalar();
-            if (count == 1)
+            if (count == MathBlockSampleSizes.Single)
             {
                 slice[0] = start;
                 return Result(true, 1, context);
@@ -376,7 +383,7 @@ internal static partial class MathBlockSpanKernels
             var rows = values.Length;
             var slice = context.Output(output, rows);
             values.CopyTo(slice);
-            if (rows >= 2)
+            if (rows >= MathBlockSampleSizes.Pair)
                 MathBlockCollectionPrimitives.SortFloatsAscending(slice, FloatScratchA(rows));
             return Result(true, rows, context);
         };
@@ -445,7 +452,7 @@ internal static partial class MathBlockSpanKernels
         {
             var alpha = inputs[1].AsScalar();
             var values = inputs[0].AsVector().Span;
-            if (values.Length == 0 || alpha is <= 0f or > 1f)
+            if (values.Length == 0 || alpha is <= 0f or > MathBlockPrimitives.WholeShare)
                 return Invalid(context, "The smoothing input is outside the operation domain.");
             var rows = values.Length;
             var slice = context.Output(output, rows);
@@ -478,7 +485,7 @@ internal static partial class MathBlockSpanKernels
             {
                 if (kind == 0)
                     MathBlockVectorMath.FirstTrueOffsetValidity(x, flags, counts, start, end, rowValid);
-                else if (kind == 1)
+                else if (kind == SumOverOffsetsKind)
                     MathBlockVectorMath.SumOverOffsetsValidity(x, flags, counts, start, end, rowValid);
                 else
                     MathBlockVectorMath.MaximumOverOffsetsValidity(x, flags, counts, start, end, rowValid);
@@ -491,7 +498,7 @@ internal static partial class MathBlockSpanKernels
             var slice = output[..rows];
             if (kind == 0)
                 MathBlockVectorMath.FirstTrueOffsetValues(x, flags, counts, start, end, inputs[5].AsScalar(), fill, slice, rowValid);
-            else if (kind == 1)
+            else if (kind == SumOverOffsetsKind)
                 MathBlockVectorMath.SumOverOffsetsValues(x, flags, counts, start, end, fill, slice, rowValid);
             else
                 MathBlockVectorMath.MaximumOverOffsetsValues(x, flags, counts, start, end, fill, slice, rowValid);
@@ -508,7 +515,7 @@ internal static partial class MathBlockSpanKernels
             var count = x.Length;
             if (flags.Length != count || counts.Length != count)
                 return Invalid(context, "The series, its availability and its counts differ in length.");
-            if (!(offset >= 1f) || offset != Math.Truncate(offset))
+            if (!(offset >= MathBlockSampleSizes.Single) || offset != Math.Truncate(offset))
                 return Invalid(context, "The offset is not an integer of at least 1.");
             if (!MathBlockVectorMath.CountsAreValid(counts))
                 return Invalid(context, "A count is not a non-negative integer.");
@@ -895,7 +902,7 @@ internal static partial class MathBlockSpanKernels
             var eigs = FloatScratchB(size);
             for (var index = 0; index < size; index++)
                 eigs[index] = values[index * size + index];
-            if (size >= 2)
+            if (size >= MathBlockSampleSizes.Pair)
                 MathBlockCollectionPrimitives.SortFloatsAscending(eigs, FloatScratchC(size));
             if (scale != 1f)
             {
@@ -1127,9 +1134,9 @@ internal static partial class MathBlockSpanKernels
                     return Invalid(context, "The inputs are outside the operation domain.");
             }
 
-            if (damping is < 0f or > 1f ||
+            if (damping is < 0f or > MathBlockPrimitives.WholeShare ||
                 iterations != Math.Truncate(iterations) ||
-                iterations < 1f ||
+                iterations < MathBlockSampleSizes.Single ||
                 iterations > domainOptions.MaximumIterationCount)
             {
                 return Invalid(context, "The inputs are outside the operation domain.");
@@ -1387,7 +1394,7 @@ internal static partial class MathBlockSpanKernels
                 return Result(true, rows, context);
             }
 
-            if (kind == 1)
+            if (kind == RealPartKind)
             {
                 for (var index = 0; index < rows; index++)
                     slice[index] = values[index].Real;
@@ -1466,7 +1473,7 @@ internal static partial class MathBlockSpanKernels
         {
             var points = inputs[0].AsPointSet();
             var triangle = inputs[1].AsPointSet();
-            if (points.Count != 1 || triangle.Count != 3)
+            if (points.Count != MathBlockSampleSizes.Single || triangle.Count != MathBlockSampleSizes.Triangle)
                 return Invalid(context, "The operation requires one point and one triangle.");
             var point = points[0];
             var first = triangle[0];
@@ -1496,7 +1503,7 @@ internal static partial class MathBlockSpanKernels
             var rows = checked(values.Length + 1);
             var sorted = FloatScratchA(values.Length);
             values.CopyTo(sorted);
-            if (values.Length >= 2)
+            if (values.Length >= MathBlockSampleSizes.Pair)
                 MathBlockCollectionPrimitives.SortFloatsAscending(sorted, FloatScratchB(values.Length));
             var total = MathBlockVectorMath.SumSpan(sorted);
             var slice = context.Output(output, rows);
@@ -1580,7 +1587,7 @@ internal static partial class MathBlockSpanKernels
                 weights[blockCount] = 1;
                 starts[blockCount] = index;
                 blockCount++;
-                while (blockCount >= 2 && means[blockCount - 2] > means[blockCount - 1])
+                while (blockCount >= MathBlockSampleSizes.Pair && means[blockCount - MathBlockSampleSizes.Pair] > means[blockCount - 1])
                 {
                     var combinedWeight = weights[blockCount - 2] + weights[blockCount - 1];
                     means[blockCount - 2] = (means[blockCount - 2] * weights[blockCount - 2] + means[blockCount - 1] * weights[blockCount - 1]) / combinedWeight;
@@ -1592,7 +1599,7 @@ internal static partial class MathBlockSpanKernels
             var slice = context.Output(output, rows);
             for (var block = 0; block < blockCount; block++)
             {
-                var end = block + 1 < blockCount ? starts[block + 1] : rows;
+                var end = block < blockCount - 1 ? starts[block + 1] : rows;
                 slice.Slice(starts[block], end - starts[block]).Fill(means[block]);
             }
 
@@ -1603,7 +1610,7 @@ internal static partial class MathBlockSpanKernels
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var coefficients = inputs[0].AsVector().Span;
-            if (coefficients.Length <= 1)
+            if (coefficients.Length <= MathBlockSampleSizes.Single)
             {
                 var single = context.Output(output, 1);
                 single[0] = 0f;
@@ -1667,7 +1674,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, "The vector is empty.");
             var rows = values.Length;
             var slice = context.Output(output, rows);
-            if (rows == 1)
+            if (rows == MathBlockSampleSizes.Single)
             {
                 slice[0] = 0f;
                 return Result(true, 1, context);
@@ -1678,7 +1685,7 @@ internal static partial class MathBlockSpanKernels
             for (var index = 0; index < rows; index++)
             {
                 hull[hullCount++] = index;
-                while (hullCount >= 3)
+                while (hullCount >= MathBlockSampleSizes.Triangle)
                 {
                     var first = hull[hullCount - 3];
                     var middle = hull[hullCount - 2];
@@ -1832,9 +1839,9 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context, count == 0 ? "The vector is empty." : "The length is not a power of two.");
             var slice = context.Output(output, count);
             values.CopyTo(slice);
-            for (var width = 1; width < count; width *= 2)
+            for (var width = 1; width < count; width *= MergeFactor)
             {
-                for (var start = 0; start < count; start += 2 * width)
+                for (var start = 0; start < count; start += MergeFactor * width)
                 {
                     for (var offset = 0; offset < width; offset++)
                     {

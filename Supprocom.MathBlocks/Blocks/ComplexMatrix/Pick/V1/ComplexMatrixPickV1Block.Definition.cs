@@ -11,10 +11,10 @@ internal static partial class AdvancedMathBlocks
                      inputs[0].AsComplexVector().Count == inputs[1].AsComplexVector().Count &&
                      MathBlockCollectionPrimitives.All(
                          inputs[0].AsComplexVector(),
-                         value => MathBlockComplex.Magnitude(value) < 1f) &&
+                         value => MathBlockComplex.Magnitude(value) < MathBlockPrimitives.WholeShare) &&
                      MathBlockCollectionPrimitives.All(
                          inputs[1].AsComplexVector(),
-                         value => MathBlockComplex.Magnitude(value) <= 1f)
+                         value => MathBlockComplex.Magnitude(value) <= MathBlockPrimitives.WholeShare)
             ? MathBlockValue.ComplexMatrix(
                 MathBlockAdvanced.PickMatrix(inputs[0].AsComplexVector(), inputs[1].AsComplexVector()))
             : MathBlockOperationFactory.Invalid(

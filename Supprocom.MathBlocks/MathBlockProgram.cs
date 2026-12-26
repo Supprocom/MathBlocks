@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -22,7 +23,7 @@ public sealed class MathBlockProgram
         IReadOnlyList<MathBlockProgramBuilder.NodeDefinition> definitions,
         IReadOnlyList<(string Name, int Node)> outputDefinitions)
     {
-        nodes = MathBlockCollectionPrimitives.Map(definitions, definition => new Node(definition));
+        nodes = MathBlockCollectionPrimitives.Map(definitions, definition => definition.ToNode());
         outputs = MathBlockCollectionPrimitives.Map(
             outputDefinitions,
             output => new Output(output.Name, output.Node));
@@ -70,14 +71,12 @@ public sealed class MathBlockProgram
             var result = MathBlockCausality.NotSeries;
             for (var index = 0; index < nodes.Length; index++)
             {
-                var operation = nodes[index].Operation;
-                if (operation is null)
-                    continue;
-                var kind = operation.Causality.Kind;
-                if (kind == MathBlockCausality.NotSeries)
-                    continue;
-                if (result == MathBlockCausality.NotSeries || kind > result)
+                // An input or constant node has no operation and so no causality to add.
+                if (nodes[index].Operation is { Causality.Kind: var kind } && kind != MathBlockCausality.NotSeries &&
+                    (result == MathBlockCausality.NotSeries || kind > result))
+                {
                     result = kind;
+                }
             }
             return result;
         }
@@ -205,6 +204,8 @@ public sealed class MathBlockProgram
                     foreach (var input in node.Inputs)
                         builder.Append(input).Append(',');
                     break;
+                default:
+                    throw new UnreachableException($"There is no case for {node.Kind}.");
             }
             builder.Append('\n');
         }
@@ -295,13 +296,19 @@ public sealed class MathBlockProgram
                 foreach (var item in value.AsBooleanVector())
                     builder.Append(item ? '1' : '0');
                 break;
+            default:
+                throw new UnreachableException($"There is no case for {value.Type.Kind}.");
         }
     }
+
+    // UGG override: UGG7001
+    // Why: the eight hexadecimal digits of 32 bits: four bits each, the first at bit 28.
+    private const int HighNibbleShift = 28, NibbleBits = 4;
 
     private static void AppendDouble(StringBuilder builder, float value)
     {
         var bits = Math.ToBits(value);
-        for (var shift = 28; shift >= 0; shift -= 4)
+        for (var shift = HighNibbleShift; shift >= 0; shift -= NibbleBits)
             builder.Append(HexDigit((int)((bits >> shift) & 0x0fu)));
         builder.Append(',');
     }
@@ -309,7 +316,7 @@ public sealed class MathBlockProgram
     private static char HexDigit(int value) =>
         value < DecimalDigits ? (char)('0' + value) : (char)('a' + value - DecimalDigits);
 
-    internal sealed class Node
+    internal class Node
     {
         public Node(MathBlockProgramBuilder.NodeDefinition definition)
         {
@@ -328,13 +335,19 @@ public sealed class MathBlockProgram
         public MathBlockOperation? Operation { get; }
         public int[] Inputs { get; }
 
-        // UGG override: UGG4003
-        // Why: only an operation node is asked for its operation, and its definition carries a non-null one.
-        public MathBlockOperation AppliedOperation => Operation!;
+        public virtual MathBlockOperation AppliedOperation => throw new UnreachableException($"A node of kind {Kind} has no operation.");
 
-        // UGG override: UGG4003
-        // Why: only an input node is asked for its name, and its definition carries a non-null one.
-        public string InputName => Name!;
+        public virtual string InputName => throw new UnreachableException($"A node of kind {Kind} has no input name.");
+    }
+
+    internal sealed class InputNode(MathBlockProgramBuilder.NodeDefinition definition) : Node(definition)
+    {
+        public override string InputName { get; } = definition.InputName;
+    }
+
+    internal sealed class OperationNode(MathBlockProgramBuilder.NodeDefinition definition) : Node(definition)
+    {
+        public override MathBlockOperation AppliedOperation { get; } = definition.AppliedOperation;
     }
 
     private sealed record Output(string Name, int NodeIndex);

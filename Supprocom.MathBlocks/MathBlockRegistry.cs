@@ -43,6 +43,8 @@ public sealed class MathBlockRegistry
     public string CausalityFingerprint => causalityFingerprint.Value;
 
     /// <summary>Gets a registered operation by identifier and version.</summary>
+    // UGG override: UGG7002
+    // Why: version 1 is the first published version of an operation, the one a caller gets who names none.
     public MathBlockOperation Get(string identifier, int version = 1)
     {
         var identity = $"{identifier}@{version}";

@@ -2,7 +2,10 @@ namespace Supprocom.MathBlocks;
 
 internal static class MathBlockFeatureIndex
 {
-    internal const int Count = 337;
+    private static readonly Lazy<int> listed = new(() => CreateOperations().Length);
+
+    // The number of operations the list below creates.
+    internal static int Count => listed.Value;
 
     internal static MathBlockOperation[] CreateOperations() =>
         [

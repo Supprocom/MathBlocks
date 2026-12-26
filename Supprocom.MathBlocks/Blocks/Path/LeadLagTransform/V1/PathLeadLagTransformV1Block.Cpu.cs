@@ -23,6 +23,6 @@ public static partial class MathBlockPath
             result[row * 2 + 1] = values[index];
         }
 
-        return new MathBlockMatrix(2 * values.Count - 1, 2, result, true);
+        return new MathBlockMatrix(MathBlockSampleSizes.Pair * values.Count - MathBlockSampleSizes.Single, MathBlockSampleSizes.Pair, result, true);
     }
 }

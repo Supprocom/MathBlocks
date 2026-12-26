@@ -151,7 +151,11 @@ internal static class MathBlocksCudaKernelModule
         uint BlockX,
         bool RowStriped = false,
         bool ScratchCapacityArgument = false,
+        // UGG override: UGG7002
+        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr SplitFunction = default,
+        // UGG override: UGG7002
+        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr HeadFunction = default);
     [StructLayout(LayoutKind.Sequential)]
     internal readonly record struct RuntimeLimits(

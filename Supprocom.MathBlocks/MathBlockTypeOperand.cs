@@ -7,8 +7,12 @@ namespace Supprocom.MathBlocks;
 public sealed record MathBlockTypeOperand(int AcceptedKindMask, int UnitConstraint, bool IsConstant)
 {
     /// <summary>The unit constraint that accepts every unit.</summary>
+    // UGG override: UGG7001
+    // Why: a code for "any unit", outside the unit numbers.
     public const int AnyUnit = -1;
     /// <summary>The unit constraint that requires a dimensionless unit.</summary>
+    // UGG override: UGG7001
+    // Why: a code for "dimensionless only", outside the unit numbers.
     public const int DimensionlessUnit = -2;
 
     /// <summary>Gets the mask of a single kind.</summary>
