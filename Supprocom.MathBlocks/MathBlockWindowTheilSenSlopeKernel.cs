@@ -1,15 +1,22 @@
 namespace Supprocom.MathBlocks;
 
-// The kernel of window.statistics.theil-sen-slope: pairwise slopes (y[j] - y[i]) / (x[j] - x[i]) for x[j] != x[i]
-// into reused scratch, sorted with the same stable merge sort as MathBlockStatistics.TheilSenSlope.
+// The kernel of window.statistics.theil-sen-slope, shared with MathBlockStatistics.TheilSenSlope:
+// pairwise slopes (y[j] - y[i]) / (x[j] - x[i]) for x[j] != x[i] into reused thread-static scratch,
+// selecting directly unless mixed +0.0/-0.0 slopes require the stable merge sort.
 internal sealed class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowPairSliceKernel
 {
-    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
+    protected override float Evaluate(ReadOnlySpan<float> left, ReadOnlySpan<float> right) =>
+        EvaluateSlopes(left, right);
+
+    internal static float EvaluateSlopes(ReadOnlySpan<float> left, ReadOnlySpan<float> right)
     {
         var capacity = checked((int)((long)left.Length * (left.Length - 1L) / 2L));
         if (capacity == 0)
             return float.NaN;
         var slopes = MathBlockWindowScratch.Pairs(capacity);
+        if (right.Length < left.Length)
+            return EvaluateSlopesShortRight(left, right, slopes);
+
         var slopeCount = 0;
         var hasPositiveZero = false;
         var hasNegativeZero = false;
@@ -41,17 +48,58 @@ internal sealed class MathBlockWindowTheilSenSlopeKernel : MathBlockWindowPairSl
             }
         }
 
-        if (slopeCount == 0)
-            return float.NaN;
-        var filled = slopes[..slopeCount];
-        if (hasPositiveZero && hasNegativeZero)
+        return slopeCount == 0
+            ? float.NaN
+            : MedianFiniteSlopes(slopes[..slopeCount], hasPositiveZero && hasNegativeZero);
+    }
+
+    internal static float MedianFiniteSlopes(Span<float> filled, bool hasMixedZeros)
+    {
+        if (hasMixedZeros)
         {
-            var work = MathBlockWindowScratch.PairWork(slopeCount)[..slopeCount];
+            var work = MathBlockWindowScratch.PairWork(filled.Length)[..filled.Length];
             MathBlockCollectionPrimitives.SortFloatsAscending(filled, work);
             return MathBlockVectorMath.QuantileOfSorted(filled, 0.5f);
         }
 
         return MedianFiniteWithoutMixedZeros(filled);
+    }
+
+    private static float EvaluateSlopesShortRight(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> slopes)
+    {
+        var slopeCount = 0;
+        var hasPositiveZero = false;
+        var hasNegativeZero = false;
+        for (var first = 0; first < left.Length; first++)
+        {
+            var xFirst = left[first];
+            for (var second = first + 1; second < left.Length; second++)
+            {
+                var difference = left[second] - xFirst;
+                if (!Math.IsFinite(difference))
+                    return float.NaN;
+                if (difference != 0f)
+                {
+                    var rise = right[second] - right[first];
+                    var slope = rise / difference;
+                    if (!Math.IsFinite(rise) || !Math.IsFinite(slope))
+                        return float.NaN;
+                    if (slope == 0f)
+                    {
+                        if (BitConverter.SingleToInt32Bits(slope) < 0)
+                            hasNegativeZero = true;
+                        else
+                            hasPositiveZero = true;
+                    }
+
+                    slopes[slopeCount++] = slope;
+                }
+            }
+        }
+
+        return slopeCount == 0
+            ? float.NaN
+            : MedianFiniteSlopes(slopes[..slopeCount], hasPositiveZero && hasNegativeZero);
     }
 
     // Exact median of finite values without mixed +0.0/-0.0: every equal pair is bit-identical, so linear-time selection matches stable sorting bit for bit.

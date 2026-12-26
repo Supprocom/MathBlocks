@@ -7,26 +7,64 @@ public static partial class MathBlockStatistics
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
-        var slopes = new List<float>(x.Count * (x.Count - 1) / 2);
-        for (var first = 0; first < x.Count; first++)
+        if (TryGetSpan(x, out var xSpan) && TryGetSpan(y, out var ySpan))
+            return MathBlockWindowTheilSenSlopeKernel.EvaluateSlopes(xSpan, ySpan);
+
+        var count = x.Count;
+        if (count < 2)
+            return float.NaN;
+        var capacity = checked((int)((long)count * (count - 1L) / 2L));
+        var slopes = MathBlockWindowScratch.Pairs(capacity);
+        var slopeCount = 0;
+        var hasPositiveZero = false;
+        var hasNegativeZero = false;
+        for (var first = 0; first < count; first++)
         {
-            for (var second = first + 1; second < x.Count; second++)
+            for (var second = first + 1; second < count; second++)
             {
                 var difference = x[second] - x[first];
                 // An overflowing difference, rise or slope would divide by an infinity (a zero slope) or put an infinity in the median; the result is not finite.
                 if (!Math.IsFinite(difference))
-                    return Math.NaN;
+                    return float.NaN;
                 if (difference != 0f)
                 {
                     var rise = y[second] - y[first];
                     var slope = rise / difference;
                     if (!Math.IsFinite(rise) || !Math.IsFinite(slope))
-                        return Math.NaN;
-                    slopes.Add(slope);
+                        return float.NaN;
+                    if (slope == 0f)
+                    {
+                        if (BitConverter.SingleToInt32Bits(slope) < 0)
+                            hasNegativeZero = true;
+                        else
+                            hasPositiveZero = true;
+                    }
+
+                    slopes[slopeCount++] = slope;
                 }
             }
         }
 
-        return MathBlockVectorMath.Median(slopes);
+        return slopeCount == 0
+            ? float.NaN
+            : MathBlockWindowTheilSenSlopeKernel.MedianFiniteSlopes(slopes[..slopeCount], hasPositiveZero && hasNegativeZero);
+    }
+
+    private static bool TryGetSpan(IReadOnlyList<float> values, out ReadOnlySpan<float> span)
+    {
+        if (values is MathBlockVector vector)
+        {
+            span = vector.Span;
+            return true;
+        }
+
+        if (values is float[] array)
+        {
+            span = array;
+            return true;
+        }
+
+        span = default;
+        return false;
     }
 }
