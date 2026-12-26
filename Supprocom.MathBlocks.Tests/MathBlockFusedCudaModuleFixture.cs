@@ -12,7 +12,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 public sealed class MathBlockFusedCudaModuleFixture : IDisposable
 {
-    private const int FmadShardCount = 8;
+    private const int FmadShardCount = 4;
     private const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
     private static readonly Assembly Product = typeof(MathBlocksCUDAWorker).Assembly;
@@ -158,7 +158,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
         Parallel.ForEach(
             Partitioner.Create(shards, EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) },
-            shard => binaries[shard.Index] = MathBlockCudaTestPtx.Compile(shard.Source, shard.Name, MathBlockDomainOptions.Default, fusedMultiplyAdd: true));
+            shard => binaries[shard.Index] = MathBlockCudaTestPtx.Compile(shard.Source, shard.Name, MathBlockDomainOptions.Default, fusedMultiplyAdd: true, pruneToElementwiseFused: true));
 
         var loaded = new List<IntPtr>(shardCount);
         try

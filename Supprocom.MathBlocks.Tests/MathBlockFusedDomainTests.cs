@@ -103,7 +103,7 @@ public sealed class MathBlockFusedDomainTests
         _ = Parallel.ForEach(
             names,
             new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) },
-            name => compiled[name] = MathBlockCudaTestPtx.Compile(expression.CudaSource, $"mathblocks-fused-domain-{name}.cu", Options(name)));
+            name => compiled[name] = MathBlockCudaTestPtx.Compile(expression.CudaSource, $"mathblocks-fused-domain-{name}.cu", Options(name), pruneToElementwiseFused: true));
         return new Dictionary<string, byte[]>(compiled, StringComparer.Ordinal);
     }
 

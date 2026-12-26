@@ -13,10 +13,10 @@ namespace Supprocom.MathBlocks.Tests;
 /// </summary>
 internal static class MathBlockCudaSharedTestModule
 {
-    private const int FusedShardCount = 8;
+    private const int FusedShardCount = 4;
     private const string FamilyDispatchKernelName = "family_dispatch";
 
-    // Ordered heaviest-first by measured per-family compile time so NoBuffering scheduling starts the longest units immediately on all cores.
+    // Ordered heaviest-first by measured compile cost so NoBuffering scheduling starts the longest units immediately on all cores.
     private static readonly int[] FamiliesHeaviestFirst =
     [
         (int)MathBlockCudaOperationFamily.Window,
@@ -32,6 +32,35 @@ internal static class MathBlockCudaSharedTestModule
         (int)MathBlockCudaOperationFamily.Advanced,
         (int)MathBlockCudaOperationFamily.Scalar,
         (int)MathBlockCudaOperationFamily.Complex
+    ];
+
+    private static readonly (string Id, int[] Families)[] FamilyGroups =
+    [
+        ("family-window", [(int)MathBlockCudaOperationFamily.Window]),
+        (
+            "family-group-0",
+            [
+                (int)MathBlockCudaOperationFamily.Probability,
+                (int)MathBlockCudaOperationFamily.Matrix,
+                (int)MathBlockCudaOperationFamily.Elementwise,
+                (int)MathBlockCudaOperationFamily.Statistics
+            ]),
+        (
+            "family-group-1",
+            [
+                (int)MathBlockCudaOperationFamily.SequencePath,
+                (int)MathBlockCudaOperationFamily.Vector,
+                (int)MathBlockCudaOperationFamily.Graph,
+                (int)MathBlockCudaOperationFamily.Transport
+            ]),
+        (
+            "family-group-2",
+            [
+                (int)MathBlockCudaOperationFamily.Geometry,
+                (int)MathBlockCudaOperationFamily.Advanced,
+                (int)MathBlockCudaOperationFamily.Scalar,
+                (int)MathBlockCudaOperationFamily.Complex
+            ])
     ];
 
     private static readonly HashSet<string> VectorSplitEntryPoint = new(["mathblocks_vector_split"], StringComparer.Ordinal);
@@ -87,7 +116,8 @@ internal static class MathBlockCudaSharedTestModule
                 group.SourceName,
                 MathBlockDomainOptions.Default,
                 fusedMultiplyAdd: false,
-                group.KeepGlobalKernels));
+                group.KeepGlobalKernels,
+                group.PruneToElementwiseFused));
 
         var modules = new IntPtr[groups.Length];
         var loadedCount = 0;
@@ -114,10 +144,11 @@ internal static class MathBlockCudaSharedTestModule
             var group = groups[index];
             var module = modules[index];
             modulesById.Add(group.Id, module);
-            if (group.Family is { } family)
+            if (group.Families is { } families)
             {
                 Driver.Require(Driver.cuModuleGetFunction(out var function, module, FamilyDispatchKernelName), $"cuModuleGetFunction({group.Id}:{FamilyDispatchKernelName})");
-                familyDispatchFunctions.Add(family, function);
+                foreach (var family in families)
+                    familyDispatchFunctions.Add(family, function);
                 continue;
             }
 
@@ -145,44 +176,48 @@ internal static class MathBlockCudaSharedTestModule
             string sourceName,
             string source,
             string[] kernelNames,
-            int? family = null,
-            IReadOnlySet<string>? keepGlobalKernels = null) =>
-            list.Add(new ModuleGroup(list.Count, id, sourceName, source, kernelNames, family, keepGlobalKernels));
+            int[]? families = null,
+            IReadOnlySet<string>? keepGlobalKernels = null,
+            bool pruneToElementwiseFused = false) =>
+            list.Add(new ModuleGroup(list.Count, id, sourceName, source, kernelNames, families, keepGlobalKernels, pruneToElementwiseFused));
 
-        void AddFamily(int family) =>
+        void AddFamilyGroup(string id, int[] families) =>
             Add(
-                $"family-{family}",
-                $"mathblocks-shared-family-{family}.cu",
-                BuildFamilyDispatchSource(family),
+                id,
+                $"mathblocks-shared-{id}.cu",
+                BuildFamilyDispatchSource(id, families),
                 [FamilyDispatchKernelName],
-                family: family);
+                families: families);
 
         var fusedShards = BuildFusedShards();
 
-        // Schedule the heaviest units first so NoBuffering starts Window and all fused shards immediately without a tail stall.
-        AddFamily(FamiliesHeaviestFirst[0]);
-        for (var shard = 0; shard < fusedShards.Length; shard++)
-            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames);
-        for (var index = 1; index < FamiliesHeaviestFirst.Length; index++)
-            AddFamily(FamiliesHeaviestFirst[index]);
-
-        // Remaining lightweight standalone modules ordered roughly heaviest-first.
-        Add("elementwise-row", "mathblocks-shared-elementwise-row.cu", WrapScoped(0, MathBlockElementwiseRowDeviceTests.Kernel), ["elementwise_row_vs_dispatch"]);
+        // Schedule the heaviest units first so NoBuffering starts Window, packed family groups, and fused shards immediately.
+        foreach (var group in FamilyGroups)
+            AddFamilyGroup(group.Id, group.Families);
 
         var lightweightSource = new StringBuilder(65_536)
             .Append(WrapScoped(1, MathBlockAbiVersionSymbolTests.Kernel))
             .Append(WrapScoped(2, MathBlockBinomialLoopEndTests.Kernel))
             .Append(WrapScoped(3, Proof.RowFunctionKernels.Source()))
+            .Append(WrapScoped(4, MathBlockRowFunctionDeviceTests.Kernel()))
+            .Append(WrapScoped(5, MathBlockScratchlessKernelTests.Kernel))
             .ToString();
         Add(
             "lightweight-and-row-proof",
             "mathblocks-shared-lightweight-and-row-proof.cu",
             lightweightSource,
-            ["unrelated_kernel", "binomial_loop_end", "mathblocks_vector_split"],
+            ["unrelated_kernel", "binomial_loop_end", "mathblocks_vector_split", "row_vs_dispatch", "scratchless_probe"],
             keepGlobalKernels: VectorSplitEntryPoint);
 
-        Add("row-function", "mathblocks-shared-row-function.cu", WrapScoped(4, MathBlockRowFunctionDeviceTests.Kernel()), ["row_vs_dispatch"]);
-        Add("scratchless", "mathblocks-shared-scratchless.cu", WrapScoped(5, MathBlockScratchlessKernelTests.Kernel), ["scratchless_probe"]);
+        for (var shard = 0; shard < fusedShards.Length; shard++)
+            Add($"fused-{shard}", $"mathblocks-shared-fused-{shard}.cu", fusedShards[shard].Source, fusedShards[shard].KernelNames, pruneToElementwiseFused: true);
+
+        Add(
+            "elementwise-row",
+            "mathblocks-shared-elementwise-row.cu",
+            WrapScoped(0, MathBlockElementwiseRowDeviceTests.Kernel),
+            ["elementwise_row_vs_dispatch"],
+            pruneToElementwiseFused: true);
 
         var typeRulesSource = MathBlockCudaTypeRuleModule.Source + "\n" + MathBlockCudaWorkerTests.TypeRuleGridKernel + "\n";
         Add("type-rules", "mathblocks-shared-type-rules.cu", typeRulesSource, ["mathblocks_type_resolve_grid"]);
@@ -191,96 +226,115 @@ internal static class MathBlockCudaSharedTestModule
     }
 
 #pragma warning disable MA0136
-    private static string BuildFamilyDispatchSource(int family) => string.Create(
-        CultureInfo.InvariantCulture,
-        $$"""
-        namespace mathblocks_test_family_{{family}} {
-        struct FamilyDispatchStep
+    private static string BuildFamilyDispatchSource(string groupId, int[] families)
+    {
+        var ns = groupId.Replace('-', '_');
+        var familyCheck = string.Join(" || ", families.Select(family => string.Create(CultureInfo.InvariantCulture, $"family == {family}")));
+        var switchCases = new StringBuilder();
+        foreach (var family in families)
         {
-            int family;
-            int opcode;
-            int first_input_slot;
-            int input_count;
-            int output_slot;
-        };
+            _ = switchCases.Append(CultureInfo.InvariantCulture,
+                $"                case {family}: mathblocks_operation_dispatch({family}, current.opcode, inputs, current.input_count, &slots[current.output_slot]); break;\n");
+        }
 
-        extern "C" __global__ void family_dispatch(
-            int mode,
-            const void* first_ptr,
-            const void* second_ptr,
-            int count,
-            int family,
-            int opcode,
-            int input_count,
-            int output_slot)
-        {
-            const FamilyDispatchStep* steps = nullptr;
-            MathBlockSlot* slots = nullptr;
-            int step_count = 1;
-            bool reset_output = false;
-            FamilyDispatchStep single = {};
-            if (mode == 0)
+        return $$"""
+            namespace mathblocks_test_{{ns}} {
+            struct FamilyDispatchStep
             {
-                int ordinal = (int)blockIdx.x;
-                if (ordinal >= count)
-                    return;
-                single = ((const FamilyDispatchStep*)first_ptr)[ordinal];
-                if (single.family != {{family}})
-                    return;
-                slots = (MathBlockSlot*)second_ptr;
-            }
-            else if (mode == 1)
+                int family;
+                int opcode;
+                int first_input_slot;
+                int input_count;
+                int output_slot;
+            };
+
+            static __device__ __forceinline__ bool matches_group_family(int family)
             {
-                if (family != {{family}})
-                    return;
-                single.family = family;
-                single.opcode = opcode;
-                single.first_input_slot = 0;
-                single.input_count = input_count;
-                single.output_slot = output_slot;
-                slots = (MathBlockSlot*)first_ptr;
-            }
-            else if (mode == 2)
-            {
-                steps = (const FamilyDispatchStep*)first_ptr;
-                slots = (MathBlockSlot*)second_ptr;
-                step_count = count;
-                reset_output = true;
-            }
-            else
-            {
-                steps = ((const FamilyDispatchStep* const*)first_ptr)[blockIdx.x];
-                slots = ((MathBlockSlot* const*)second_ptr)[blockIdx.x];
-                step_count = count;
-                reset_output = true;
+                return {{familyCheck}};
             }
 
-            for (int step = 0; step < step_count; ++step)
+            extern "C" __global__ void family_dispatch(
+                int mode,
+                const void* first_ptr,
+                const void* second_ptr,
+                int count,
+                int family,
+                int opcode,
+                int input_count,
+                int output_slot)
             {
-                FamilyDispatchStep current = reset_output ? steps[step] : single;
-                if (reset_output)
+                const FamilyDispatchStep* steps = nullptr;
+                MathBlockSlot* slots = nullptr;
+                int step_count = 1;
+                bool reset_output = false;
+                FamilyDispatchStep single = {};
+                if (mode == 0)
                 {
-                    if (current.family != {{family}})
+                    int ordinal = (int)blockIdx.x;
+                    if (ordinal >= count)
                         return;
-                    if (threadIdx.x == 0)
-                    {
-                        slots[current.output_slot].valid = 1;
-                        slots[current.output_slot].count = 0;
-                    }
-
-                    __syncthreads();
+                    single = ((const FamilyDispatchStep*)first_ptr)[ordinal];
+                    if (!matches_group_family(single.family))
+                        return;
+                    slots = (MathBlockSlot*)second_ptr;
+                }
+                else if (mode == 1)
+                {
+                    if (!matches_group_family(family))
+                        return;
+                    single.family = family;
+                    single.opcode = opcode;
+                    single.first_input_slot = 0;
+                    single.input_count = input_count;
+                    single.output_slot = output_slot;
+                    slots = (MathBlockSlot*)first_ptr;
+                }
+                else if (mode == 2)
+                {
+                    steps = (const FamilyDispatchStep*)first_ptr;
+                    slots = (MathBlockSlot*)second_ptr;
+                    step_count = count;
+                    reset_output = true;
+                }
+                else
+                {
+                    steps = ((const FamilyDispatchStep* const*)first_ptr)[blockIdx.x];
+                    slots = ((MathBlockSlot* const*)second_ptr)[blockIdx.x];
+                    step_count = count;
+                    reset_output = true;
                 }
 
-                const MathBlockSlot* inputs[8];
-                for (int index = 0; index < current.input_count; ++index)
-                    inputs[index] = &slots[current.first_input_slot + index];
-                mathblocks_operation_dispatch({{family}}, current.opcode, inputs, current.input_count, &slots[current.output_slot]);
-                if (reset_output)
-                    __syncthreads();
+                for (int step = 0; step < step_count; ++step)
+                {
+                    FamilyDispatchStep current = reset_output ? steps[step] : single;
+                    if (reset_output)
+                    {
+                        if (!matches_group_family(current.family))
+                            return;
+                        if (threadIdx.x == 0)
+                        {
+                            slots[current.output_slot].valid = 1;
+                            slots[current.output_slot].count = 0;
+                        }
+
+                        __syncthreads();
+                    }
+
+                    const MathBlockSlot* inputs[8];
+                    for (int index = 0; index < current.input_count; ++index)
+                        inputs[index] = &slots[current.first_input_slot + index];
+                    switch (current.family)
+                    {
+            {{switchCases}}                default:
+                        break;
+                    }
+                    if (reset_output)
+                        __syncthreads();
+                }
             }
-        }
-        }
-        """);
+            }
+            """;
+    }
 #pragma warning restore MA0136
 
     private static (string Source, string[] KernelNames)[] BuildFusedShards()
@@ -355,8 +409,9 @@ internal static class MathBlockCudaSharedTestModule
         string SourceName,
         string Source,
         string[] KernelNames,
-        int? Family,
-        IReadOnlySet<string>? KeepGlobalKernels);
+        int[]? Families,
+        IReadOnlySet<string>? KeepGlobalKernels,
+        bool PruneToElementwiseFused);
 
     private sealed record LoadedState(
         IntPtr AbiModule,

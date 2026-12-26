@@ -52,20 +52,26 @@ internal static class MathBlockCudaTestPtx
         Compile(consumerSource, sourceName, MathBlockDomainOptions.Default, fusedMultiplyAdd: false);
 
     /// <summary>Gets the compiled device binary (CUBIN when supported, otherwise PTX) for the given domain options and contraction setting. Needs a device.</summary>
+    private const string UnitSeparator = "#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1";
+
     internal static byte[] Compile(
         string consumerSource,
         string sourceName,
         MathBlockDomainOptions domainOptions,
         bool fusedMultiplyAdd = false,
-        IReadOnlySet<string>? keepGlobalKernels = null)
+        IReadOnlySet<string>? keepGlobalKernels = null,
+        bool pruneToElementwiseFused = false)
     {
         ArgumentNullException.ThrowIfNull(consumerSource);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(domainOptions);
 
         var target = Target.Value;
+        var baseSource = MathBlockCudaDeviceModule.GetSource(domainOptions);
+        if (pruneToElementwiseFused)
+            baseSource = PruneToElementwiseFusedUnits(baseSource);
         var composedSource = DemoteRunnerEntryPoints(
-            MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions),
+            baseSource + "\n" + consumerSource,
             keepGlobalKernels);
         var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
         string[] keyOptions =
@@ -75,7 +81,8 @@ internal static class MathBlockCudaTestPtx
             $"extension={target.Extension}",
             fmadOption,
             "--prec-div=true",
-            "--prec-sqrt=true"
+            "--prec-sqrt=true",
+            pruneToElementwiseFused ? "units=ew-fused" : "units=all"
         ];
         var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
         var entry = Compiled.GetOrAdd(
@@ -233,6 +240,32 @@ internal static class MathBlockCudaTestPtx
                 [typeof(string), typeof(string), typeof(string)])!;
         var bytes = (byte[])compile.Invoke(null, [MathBlockCudaDeviceModule.Source, "mathblocks.cu", "compute_86"])!;
         return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+    }
+
+    // Keeps only the header and the closed 5-unit dependency set {Scalar, Vector, Complex, Probability, Elementwise} required by elementwise and fused kernels.
+    private static string PruneToElementwiseFusedUnits(string baseSource)
+    {
+        var parts = baseSource.Split(UnitSeparator, StringSplitOptions.None);
+        if (parts.Length != 15)
+            return baseSource;
+        if (!parts[1].Contains("mathblocks_scalar_dispatch", StringComparison.Ordinal) ||
+            !parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
+            !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
+            !parts[5].Contains("mathblocks_probability_dispatch", StringComparison.Ordinal) ||
+            !parts[13].Contains("mathblocks_elementwise_dispatch", StringComparison.Ordinal))
+        {
+            return baseSource;
+        }
+
+        return new StringBuilder(
+                parts[0].Length + parts[1].Length + parts[2].Length + parts[3].Length + parts[5].Length + parts[13].Length + (5 * UnitSeparator.Length))
+            .Append(parts[0])
+            .Append(UnitSeparator).Append(parts[1])
+            .Append(UnitSeparator).Append(parts[2])
+            .Append(UnitSeparator).Append(parts[3])
+            .Append(UnitSeparator).Append(parts[5])
+            .Append(UnitSeparator).Append(parts[13])
+            .ToString();
     }
 
     private static byte[] ToNullTerminatedUtf8(string value)
