@@ -125,6 +125,9 @@ internal sealed class MathBlockMaskedWindowForm
     private static bool[]? rowOutValidScratch;
 
     [ThreadStatic]
+    private static bool[]? gatherOutValidScratch;
+
+    [ThreadStatic]
     private static MathBlockValue[][]? windowInputLists;
 
     [ThreadStatic]
@@ -278,7 +281,7 @@ internal sealed class MathBlockMaskedWindowForm
         var sourceArity = lifted.SourceArity;
         var offsets = GrowInt(ref offsetsScratch, width);
         var rowValues = GrowFloat(ref rowOutValuesScratch, width);
-        var rowValid = GrowBool(ref rowOutValidScratch, width);
+        var rowValid = GrowBool(ref gatherOutValidScratch, width);
 
         var windowInputs = RentListBuffer(ref windowInputLists, sourceArity);
 
