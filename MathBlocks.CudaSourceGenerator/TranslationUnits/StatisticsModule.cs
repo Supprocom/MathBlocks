@@ -548,8 +548,9 @@ internal static unsafe class StatisticsModule
         int* first_half = (int*)scratch;
         int* second_half = first_half + (count * stride);
         int* ordered = mathblocks_stable_pair_index_sort(left_values, right_values, count, first_half, second_half, stride);
-        float* y_values = ordered == first_half ? (float*)second_half : (float*)first_half;
-        float* y_buffer = (float*)ordered;
+        bool ordered_in_first = ordered == first_half;
+        float* y_values = ordered_in_first ? (float*)second_half : (float*)first_half;
+        float* y_buffer = ordered_in_first ? (float*)first_half : (float*)second_half;
 
         long left_group_pairs = 0;
         long joint_ties = 0;
