@@ -361,110 +361,237 @@ public sealed class MathBlockWindowAccurateTests(ITestOutputHelper output)
     // equal the exact values correctly rounded, bit for bit; the variances and deviations are within their stated
     // bounds, and constant windows give +0. Appends one report line per form with the worst ratio of error to the
     // bound (for the sum and the mean, to u times the exact value) and the worst relative error.
-    internal static List<string> CheckBounds(string family, float[] x, int width, List<string> report)
+    internal static List<string> CheckBounds(string family, float[] x, int width, List<string> report) =>
+        CheckBounds(family, x, new MathBlockWindowExactReference(x), width, report);
+
+    internal static List<string> CheckBounds(
+        string family,
+        float[] x,
+        MathBlockWindowExactReference reference,
+        int width,
+        List<string> report)
     {
         var failures = new List<string>();
-        var reference = new MathBlockWindowExactReference(x);
         var series = MathBlockValue.Vector(x);
-        foreach (var name in AccurateNames)
+        var widthScalar = MathBlockValue.Scalar(width);
+        var fillScalar = MathBlockValue.Scalar(Sentinel);
+        var formCount = AccurateNames.Length;
+        var valuesList = new MathBlockVector?[formCount];
+        var computedList = new MathBlockBooleanVector?[formCount];
+        var active = new bool[formCount];
+        for (var f = 0; f < formCount; f++)
         {
-            var value = AccurateForm(name).Evaluate(series, MathBlockValue.Scalar(width), MathBlockValue.Scalar(Sentinel));
-            var validity = AccurateValidity(name).Evaluate(series, MathBlockValue.Scalar(width));
+            var name = AccurateNames[f];
+            var value = AccurateForm(name).Evaluate(series, widthScalar, fillScalar);
+            var validity = AccurateValidity(name).Evaluate(series, widthScalar);
             if (!value.IsValid || !validity.IsValid)
             {
                 failures.Add($"{family} {name} w={width}: invalid output ({value.InvalidReason ?? validity.InvalidReason})");
                 continue;
             }
-            var values = value.AsVector().ToArray();
-            var computed = validity.AsBooleanVector().ToArray();
-            var expectComputed = !(width == 1 && name.StartsWith("sample-", StringComparison.Ordinal));
-            var worst = 0f;
-            var worstRow = -1;
-            var worstRelative = 0f;
-            var worstRelativeRow = -1;
-            for (var row = width - 1; row < x.Length; row++)
-            {
-                var where = $"{family} {name} w={width} row {row}";
-                if (computed[row] != expectComputed)
-                {
-                    failures.Add($"{where}: computed {computed[row]}, expected {expectComputed}");
-                    continue;
-                }
-                if (!expectComputed || !Measure(reference, name, values[row], row, width, where, failures, out var error, out var bound, out var exact))
-                    continue;
-                var ratio = Ratio(error, bound);
-                if (!(ratio <= 1f))
-                {
-                    failures.Add(string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"{where}: error {error:E3} exceeds bound {bound:E3} (ratio {ratio:G4})"));
-                }
-                if (ratio > worst)
-                    (worst, worstRow) = (ratio, row);
-                var relative = Ratio(error, Math.Abs(exact));
-                if (relative > worstRelative)
-                    (worstRelative, worstRelativeRow) = (relative, row);
-            }
+
+            valuesList[f] = value.AsVector();
+            computedList[f] = validity.AsBooleanVector();
+            active[f] = true;
+        }
+
+        var worst = new float[formCount];
+        var worstRow = new int[formCount];
+        var worstRelative = new float[formCount];
+        var worstRelativeRow = new int[formCount];
+        Array.Fill(worstRow, -1);
+        Array.Fill(worstRelativeRow, -1);
+        var popDenom = (System.Numerics.BigInteger)width * width;
+        var sampleDenom = width > 1 ? (System.Numerics.BigInteger)width * (width - 1) : System.Numerics.BigInteger.Zero;
+        for (var row = width - 1; row < x.Length; row++)
+        {
+            var windowSum = reference.WindowSumValue(row, width);
+            CheckSumMeanRow(family, reference, windowSum, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+            CheckVarianceRow(family, reference, windowSum, popDenom, sampleDenom, row, width, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+        }
+
+        for (var f = 0; f < formCount; f++)
+        {
+            if (!active[f])
+                continue;
             report.Add(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{family}\tn={x.Length}\tw={width}\t{name}\tworst-ratio={worst:G6}\trow={worstRow}\tworst-relative-error={worstRelative:G6}\trow={worstRelativeRow}"));
+                $"{family}\tn={x.Length}\tw={width}\t{AccurateNames[f]}\tworst-ratio={worst[f]:G6}\trow={worstRow[f]}\tworst-relative-error={worstRelative[f]:G6}\trow={worstRelativeRow[f]}"));
         }
+
         return failures;
     }
 
-    // The exact error of one computed row, its bound and the exact value. The sum and the mean must equal the
-    // correctly rounded exact value (a failure is recorded otherwise) and report their error against u |exact|.
-    // Returns false for a constant window, whose variance must be +0 exactly.
-    private static bool Measure(
+    private static void CheckSumMeanRow(
+        string family,
         MathBlockWindowExactReference reference,
-        string name,
-        float value,
+        System.Numerics.BigInteger windowSum,
         int row,
         int width,
-        string where,
+        MathBlockVector?[] valuesList,
+        MathBlockBooleanVector?[] computedList,
+        bool[] active,
         List<string> failures,
-        out float error,
-        out float bound,
-        out float exact)
+        float[] worst,
+        int[] worstRow,
+        float[] worstRelative,
+        int[] worstRelativeRow)
     {
-        var sample = name.StartsWith("sample-", StringComparison.Ordinal);
-        switch (name)
+        var needSum = active[0] && computedList[0]![row];
+        var needMean = active[1] && computedList[1]![row];
+        for (var f = 0; f < 2; f++)
         {
-            case "sum":
-            case "mean":
-                {
-                    var mean = string.Equals(name, "mean", StringComparison.Ordinal);
-                    var rounded = mean ? reference.RoundedMean(row, width) : reference.RoundedSum(row, width);
-                    if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
-                        failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
-                    error = mean ? reference.MeanError(value, row, width) : reference.SumError(value, row, width);
-                    exact = mean ? reference.Sum(row, width) / width : reference.Sum(row, width);
-                    bound = Unit * Math.Abs(exact);
-                    return true;
-                }
+            if (active[f] && !computedList[f]![row])
+                failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: computed False, expected True");
         }
-        if (reference.VarianceIsZero(row, width))
+
+        if (!needSum && !needMean)
+            return;
+
+        var sumExact = reference.SumFromValue(windowSum);
+        if (needSum)
         {
-            if (BitConverter.SingleToInt32Bits(value) != 0L)
-                failures.Add($"{where}: {value:R} on a constant window, expected +0");
-            error = bound = exact = 0f;
-            return false;
+            var value = valuesList[0]![row];
+            var rounded = reference.RoundedSumFromValue(windowSum);
+            var where = $"{family} sum w={width} row {row}";
+            if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
+                failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
+            RecordMetric(0, where, reference.SumErrorFromValue(value, windowSum), Unit * Math.Abs(sumExact), sumExact, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
         }
-        var variance = reference.Variance(row, width, sample);
-        var varianceBound = VarianceBound(reference, row, width, sample, variance);
-        if (name.EndsWith("standard-deviation", StringComparison.Ordinal))
+
+        if (needMean)
         {
-            error = reference.StandardDeviationError(value, row, width, sample);
-            bound = DeviationBound(variance, varianceBound);
-            exact = MathF.Sqrt(variance);
+            var value = valuesList[1]![row];
+            var rounded = reference.RoundedMeanFromValue(windowSum, width);
+            var where = $"{family} mean w={width} row {row}";
+            if (BitConverter.SingleToInt32Bits(value) != BitConverter.SingleToInt32Bits(rounded))
+                failures.Add($"{where}: {value:R}, expected the correctly rounded {rounded:R}");
+            var meanExact = sumExact / width;
+            RecordMetric(1, where, reference.MeanErrorFromValue(value, windowSum, width), Unit * Math.Abs(meanExact), meanExact, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
         }
-        else
+    }
+
+    private static void CheckVarianceRow(
+        string family,
+        MathBlockWindowExactReference reference,
+        System.Numerics.BigInteger windowSum,
+        System.Numerics.BigInteger popDenom,
+        System.Numerics.BigInteger sampleDenom,
+        int row,
+        int width,
+        MathBlockVector?[] valuesList,
+        MathBlockBooleanVector?[] computedList,
+        bool[] active,
+        List<string> failures,
+        float[] worst,
+        int[] worstRow,
+        float[] worstRelative,
+        int[] worstRelativeRow)
+    {
+        var anyComputed = false;
+        for (var f = 2; f < 6; f++)
         {
-            error = reference.VarianceError(value, row, width, sample);
-            bound = varianceBound;
-            exact = variance;
+            if (!active[f])
+                continue;
+            var expectComputed = !(width == 1 && (f == 3 || f == 5));
+            if (computedList[f]![row] != expectComputed)
+                failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: computed {computedList[f]![row]}, expected {expectComputed}");
+            else if (expectComputed)
+                anyComputed = true;
         }
-        return true;
+
+        if (!anyComputed)
+            return;
+
+        var numerator = reference.VarianceNumeratorValue(row, width);
+        if (numerator.IsZero)
+        {
+            for (var f = 2; f < 6; f++)
+            {
+                if (!active[f] || (width == 1 && (f == 3 || f == 5)) || !computedList[f]![row])
+                    continue;
+                var value = valuesList[f]![row];
+                if (BitConverter.SingleToInt32Bits(value) != 0L)
+                    failures.Add($"{family} {AccurateNames[f]} w={width} row {row}: {value:R} on a constant window, expected +0");
+            }
+
+            return;
+        }
+
+        var meanSquare = reference.MeanSquareFromValue(windowSum, width);
+        if ((active[2] && computedList[2]![row]) || (active[4] && computedList[4]![row]))
+            CheckVariancePair(family, reference, numerator, popDenom, meanSquare, width, row, sample: false, 2, 4, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+        if (width > 1 && ((active[3] && computedList[3]![row]) || (active[5] && computedList[5]![row])))
+            CheckVariancePair(family, reference, numerator, sampleDenom, meanSquare, width, row, sample: true, 3, 5, valuesList, computedList, active, failures, worst, worstRow, worstRelative, worstRelativeRow);
+    }
+
+    private static void CheckVariancePair(
+        string family,
+        MathBlockWindowExactReference reference,
+        System.Numerics.BigInteger numerator,
+        System.Numerics.BigInteger denominator,
+        float meanSquare,
+        int width,
+        int row,
+        bool sample,
+        int varianceIndex,
+        int deviationIndex,
+        MathBlockVector?[] valuesList,
+        MathBlockBooleanVector?[] computedList,
+        bool[] active,
+        List<string> failures,
+        float[] worst,
+        int[] worstRow,
+        float[] worstRelative,
+        int[] worstRelativeRow)
+    {
+        var variance = reference.VarianceFromValue(numerator, denominator);
+        var populationVariance = sample ? variance * (width - 1) / width : variance;
+        var kappa = 1f + meanSquare / populationVariance;
+        var varianceBound = 2f * Unit * variance + 18f * Unit * Unit * kappa * variance;
+        if (active[varianceIndex] && computedList[varianceIndex]![row])
+        {
+            var value = valuesList[varianceIndex]![row];
+            var error = reference.VarianceErrorFromValue(value, numerator, denominator);
+            RecordMetric(varianceIndex, $"{family} {AccurateNames[varianceIndex]} w={width} row {row}", error, varianceBound, variance, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
+        }
+
+        if (active[deviationIndex] && computedList[deviationIndex]![row])
+        {
+            var value = valuesList[deviationIndex]![row];
+            var root = MathF.Sqrt(variance);
+            var error = reference.StandardDeviationErrorFromValue(value, numerator, denominator, root);
+            var bound = DeviationBound(variance, varianceBound);
+            RecordMetric(deviationIndex, $"{family} {AccurateNames[deviationIndex]} w={width} row {row}", error, bound, root, row, failures, worst, worstRow, worstRelative, worstRelativeRow);
+        }
+    }
+
+    private static void RecordMetric(
+        int formIndex,
+        string where,
+        float error,
+        float bound,
+        float exact,
+        int row,
+        List<string> failures,
+        float[] worst,
+        int[] worstRow,
+        float[] worstRelative,
+        int[] worstRelativeRow)
+    {
+        var ratio = Ratio(error, bound);
+        if (!(ratio <= 1f))
+        {
+            failures.Add(string.Create(
+                CultureInfo.InvariantCulture,
+                $"{where}: error {error:E3} exceeds bound {bound:E3} (ratio {ratio:G4})"));
+        }
+
+        if (ratio > worst[formIndex])
+            (worst[formIndex], worstRow[formIndex]) = (ratio, row);
+        var relative = Ratio(error, Math.Abs(exact));
+        if (relative > worstRelative[formIndex])
+            (worstRelative[formIndex], worstRelativeRow[formIndex]) = (relative, row);
     }
 
     private static float Ratio(float error, float bound) =>
