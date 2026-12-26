@@ -58,7 +58,7 @@ public sealed partial class MathBlockIndependenceTests
 
         Assert.Empty(document.Descendants("ProjectReference"));
         Assert.Equal("Supprocom.CSharp2CUDA", package.Attribute("Include")!.Value);
-        Assert.Equal("[0.3.1]", package.Attribute("Version")!.Value);
+        Assert.Equal("[0.3.9]", package.Attribute("Version")!.Value);
         Assert.Null(package.Attribute("Condition"));
         Assert.Null(package.Parent!.Attribute("Condition"));
 
