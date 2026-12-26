@@ -317,10 +317,12 @@ internal sealed class MathBlockWindowForm
         }
 
         var windowInputs = new MathBlockValue[source.Arity];
+        var windowTypes = new MathBlockType[source.Arity];
         var vectors = new MathBlockVector?[source.Arity];
         var booleanVectors = new MathBlockBooleanVector?[source.Arity];
         var vectorBuffers = new float[]?[source.Arity];
         var booleanBuffers = new bool[]?[source.Arity];
+        var allInputsValid = true;
         for (var index = 0; index < source.Arity; index++)
         {
             if (!series[index])
@@ -341,11 +343,26 @@ internal sealed class MathBlockWindowForm
                 booleanBuffers[index] = buffer;
                 windowInputs[index] = MathBlockValue.BooleanVector(buffer, true);
             }
+            windowTypes[index] = windowInputs[index].Type;
+            if (!windowInputs[index].IsValid)
+                allInputsValid = false;
         }
 
+        var outputType = source.ResolveOutputType(windowTypes);
         if (values is not null)
             for (var row = 0; row < width - 1; row++)
                 values[row] = fill;
+        if (!allInputsValid)
+        {
+            if (valid is not null)
+                for (var row = width - 1; row < count; row++)
+                    valid[row] = false;
+            if (values is not null)
+                for (var row = width - 1; row < count; row++)
+                    values[row] = fill;
+            return;
+        }
+
         for (var end = width - 1; end < count; end++)
         {
             var start = end - width + 1;
@@ -356,7 +373,7 @@ internal sealed class MathBlockWindowForm
                 else if (booleanVectors[index] is { } booleanVector)
                     booleanVector.Span.Slice(start, width).CopyTo(booleanBuffers[index]);
             }
-            var result = source.Evaluate(windowInputs);
+            var result = source.EvaluateResolvedValid(windowInputs, outputType);
             if (valid is not null)
                 valid[end] = result.IsValid;
             if (values is not null)

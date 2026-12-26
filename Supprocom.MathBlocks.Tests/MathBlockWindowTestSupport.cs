@@ -10,6 +10,16 @@ internal static class MathBlockWindowTestSupport
         .GetProperty("Windowed", BindingFlags.NonPublic | BindingFlags.Static)!
         .GetValue(null)!);
 
+    private static readonly Func<bool[], bool, MathBlockValue> CreateOwnedBooleanVector =
+        typeof(MathBlockValue)
+            .GetMethod("BooleanVector", BindingFlags.NonPublic | BindingFlags.Static, [typeof(bool[]), typeof(bool)])!
+            .CreateDelegate<Func<bool[], bool, MathBlockValue>>();
+
+    private static readonly Func<MathBlockOperation, IReadOnlyList<MathBlockValue>, MathBlockType, MathBlockValue> EvaluateResolvedValid =
+        typeof(MathBlockOperation)
+            .GetMethod("EvaluateResolvedValid", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(IReadOnlyList<MathBlockValue>), typeof(MathBlockType)])!
+            .CreateDelegate<Func<MathBlockOperation, IReadOnlyList<MathBlockValue>, MathBlockType, MathBlockValue>>();
+
     // The 53 sources of design section 2 (D5), in design order.
     public static readonly string[] SourceIdentifiers =
     [
@@ -137,19 +147,216 @@ internal static class MathBlockWindowTestSupport
         var valid = new bool[count];
         var values = new float[count];
         var rows = count - width + 1;
+        var isDistanceCorrelation = string.Equals(source, "statistics.distance-correlation", StringComparison.Ordinal);
+        // window.statistics.pseudomedian is an approximation of its source, whose error MathBlockWindowPseudomedianTests bounds:
+        // its reference is the form on the window alone, so that no row may depend on anything outside its window.
+        var isPseudomedian = string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal);
+        var isWindowAlone = isDistanceCorrelation || isPseudomedian;
         var vectors = new float[]?[sourceInputs.Length];
         var booleanVectors = new bool[]?[sourceInputs.Length];
+        var windowTypes = new MathBlockType[sourceInputs.Length];
+        var allInputsValid = true;
         for (var index = 0; index < sourceInputs.Length; index++)
         {
-            if (sourceInputs[index].Type.Kind == MathBlockValueKind.Vector)
-                vectors[index] = sourceInputs[index].AsVector().ToArray();
-            else if (sourceInputs[index].Type.Kind == MathBlockValueKind.BooleanVector)
-                booleanVectors[index] = sourceInputs[index].AsBooleanVector().ToArray();
+            var input = sourceInputs[index];
+            if (!input.IsValid)
+                allInputsValid = false;
+            if (input.Type.Kind == MathBlockValueKind.Vector)
+            {
+                if (input.IsValid)
+                    vectors[index] = input.AsVector().ToArray();
+                windowTypes[index] = MathBlockType.Vector(input.Type.Unit, width);
+            }
+            else if (input.Type.Kind == MathBlockValueKind.BooleanVector)
+            {
+                if (input.IsValid)
+                    booleanVectors[index] = input.AsBooleanVector().ToArray();
+                windowTypes[index] = MathBlockType.BooleanVector(width);
+            }
+            else
+            {
+                windowTypes[index] = input.Type;
+            }
         }
-        Parallel.For(0, rows, new ParallelOptions { MaxDegreeOfParallelism = 4 }, offset =>
+
+        if (rows > 0)
+        {
+            if (!allInputsValid)
+            {
+                ReferenceFallback(source, operation, sourceInputs, vectors, booleanVectors, count, width, stride, isChecked, valid, values);
+            }
+            else
+            {
+                RunChunkedReference(
+                    source,
+                    operation,
+                    sourceInputs,
+                    vectors,
+                    booleanVectors,
+                    windowTypes,
+                    isDistanceCorrelation,
+                    isWindowAlone,
+                    count,
+                    width,
+                    stride,
+                    isChecked,
+                    valid,
+                    values);
+            }
+        }
+        for (var row = 0; row < width - 1; row++)
+            isChecked[row] = true;
+        return (isChecked, valid, values);
+    }
+
+    private static void RunChunkedReference(
+        string source,
+        MathBlockOperation operation,
+        MathBlockValue[] sourceInputs,
+        float[]?[] vectors,
+        bool[]?[] booleanVectors,
+        MathBlockType[] windowTypes,
+        bool isDistanceCorrelation,
+        bool isWindowAlone,
+        int count,
+        int width,
+        int stride,
+        bool[] isChecked,
+        bool[] valid,
+        float[] values)
+    {
+        var rows = count - width + 1;
+        var formOp = isWindowAlone ? Form(source) : null;
+        var validityOp = isWindowAlone ? Validity(source) : null;
+        var widthScalar = MathBlockValue.Scalar(width);
+        var fillScalar = isDistanceCorrelation
+            ? MathBlockValue.Scalar(0f)
+            : MathBlockValue.Scalar(0f, sourceInputs[0].Type.Unit);
+        MathBlockType outputType = default;
+        MathBlockType validityOutputType = default;
+        MathBlockType formOutputType = default;
+        if (isWindowAlone)
+        {
+            validityOutputType = validityOp!.ResolveOutputType([.. windowTypes, MathBlockType.Scalar()]);
+            formOutputType = formOp!.ResolveOutputType([.. windowTypes, MathBlockType.Scalar(), fillScalar.Type]);
+        }
+        else
+        {
+            outputType = operation.ResolveOutputType(windowTypes);
+        }
+
+        var degree = Math.Max(1, Environment.ProcessorCount);
+        var chunkCount = Math.Min(rows, Math.Max(degree * 4, (rows + 8191) / 8192));
+        _ = Parallel.For(0, chunkCount, new ParallelOptions { MaxDegreeOfParallelism = degree }, chunk =>
+        {
+            var startOffset = (int)((long)rows * chunk / chunkCount);
+            var endOffset = (int)((long)rows * (chunk + 1) / chunkCount);
+            var arity = sourceInputs.Length;
+            var (window, vectorBuffers, booleanBuffers) = CreateChunkWindowBuffers(sourceInputs, vectors, booleanVectors, width);
+
+            MathBlockValue[]? validityInputs = null;
+            MathBlockValue[]? formInputs = null;
+            if (isWindowAlone)
+            {
+                validityInputs = new MathBlockValue[arity + 1];
+                formInputs = new MathBlockValue[arity + 2];
+                Array.Copy(window, validityInputs, arity);
+                Array.Copy(window, formInputs, arity);
+                validityInputs[arity] = widthScalar;
+                formInputs[arity] = widthScalar;
+                formInputs[arity + 1] = fillScalar;
+            }
+
+            for (var offset = startOffset; offset < endOffset; offset++)
+            {
+                var end = offset + width - 1;
+                if (stride != 1 && offset % stride != 0 && end != count - 1)
+                    continue;
+                for (var index = 0; index < arity; index++)
+                {
+                    if (vectors[index] is { } vector)
+                        vector.AsSpan(offset, width).CopyTo(vectorBuffers[index]);
+                    else if (booleanVectors[index] is { } booleanVector)
+                        booleanVector.AsSpan(offset, width).CopyTo(booleanBuffers[index]);
+                }
+
+                isChecked[end] = true;
+                if (isWindowAlone)
+                {
+                    var validResult = EvaluateResolvedValid(validityOp!, validityInputs!, validityOutputType);
+                    var rowValid = validResult.AsBooleanVector()[width - 1];
+                    valid[end] = rowValid;
+                    if (rowValid)
+                    {
+                        var formResult = EvaluateResolvedValid(formOp!, formInputs!, formOutputType);
+                        values[end] = formResult.AsVector()[width - 1];
+                    }
+                    continue;
+                }
+
+                var result = EvaluateResolvedValid(operation, window, outputType);
+                valid[end] = result.IsValid;
+                if (result.IsValid)
+                {
+                    values[end] = result.Type.Kind == MathBlockValueKind.Scalar
+                        ? result.AsScalar()
+                        : result.AsVector()[width - 1];
+                }
+            }
+        });
+    }
+
+    private static (MathBlockValue[] Window, float[]?[] VectorBuffers, bool[]?[] BooleanBuffers) CreateChunkWindowBuffers(
+        MathBlockValue[] sourceInputs,
+        float[]?[] vectors,
+        bool[]?[] booleanVectors,
+        int width)
+    {
+        var arity = sourceInputs.Length;
+        var window = new MathBlockValue[arity];
+        var vectorBuffers = new float[]?[arity];
+        var booleanBuffers = new bool[]?[arity];
+        for (var index = 0; index < arity; index++)
+        {
+            var input = sourceInputs[index];
+            if (vectors[index] is not null)
+            {
+                var buffer = new float[width];
+                vectorBuffers[index] = buffer;
+                window[index] = MathBlockValue.VectorOwned(buffer, input.Type.Unit);
+            }
+            else if (booleanVectors[index] is not null)
+            {
+                var buffer = new bool[width];
+                booleanBuffers[index] = buffer;
+                window[index] = CreateOwnedBooleanVector(buffer, true);
+            }
+            else
+            {
+                window[index] = input;
+            }
+        }
+        return (window, vectorBuffers, booleanBuffers);
+    }
+
+    private static void ReferenceFallback(
+        string source,
+        MathBlockOperation operation,
+        MathBlockValue[] sourceInputs,
+        float[]?[] vectors,
+        bool[]?[] booleanVectors,
+        int count,
+        int width,
+        int stride,
+        bool[] isChecked,
+        bool[] valid,
+        float[] values)
+    {
+        var rows = count - width + 1;
+        _ = Parallel.For(0, rows, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) }, offset =>
         {
             var end = offset + width - 1;
-            if (offset % stride != 0 && end != count - 1)
+            if (stride != 1 && offset % stride != 0 && end != count - 1)
                 return;
             var window = new MathBlockValue[sourceInputs.Length];
             for (var index = 0; index < window.Length; index++)
@@ -168,8 +375,6 @@ internal static class MathBlockWindowTestSupport
                 (valid[end], values[end]) = WindowAlone(source, window);
                 return;
             }
-            // window.statistics.pseudomedian is an approximation of its source, whose error MathBlockWindowPseudomedianTests bounds:
-            // its reference is the form on the window alone, so that no row may depend on anything outside its window.
             if (string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal))
             {
                 MathBlockValue[] alone = [.. window, MathBlockValue.Scalar(width)];
@@ -189,9 +394,6 @@ internal static class MathBlockWindowTestSupport
                     : result.AsVector()[width - 1];
             }
         });
-        for (var row = 0; row < width - 1; row++)
-            isChecked[row] = true;
-        return (isChecked, valid, values);
     }
 
     // The window form on the window's own values as the whole series: the reference of a form whose row is an

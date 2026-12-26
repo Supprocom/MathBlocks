@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Supprocom.MathBlocks.Cuda;
 using static Supprocom.MathBlocks.Tests.MathBlockWindowM2TestSupport;
@@ -46,6 +47,11 @@ internal static class MathBlockWindowKernelTestSupport
         NewKernelSources.Count == 0 ? [NoKernelPlaceholder] : NewKernelSources;
 
     internal static bool IsPlaceholder(string source) => string.Equals(source, NoKernelPlaceholder, StringComparison.Ordinal);
+
+    private static readonly ConcurrentDictionary<(int Count, int Seed), (string Name, float[] Series)[]> CachedSeries = new();
+
+    internal static (string Name, float[] Series)[] GetCachedSeries(int count, int seed) =>
+        CachedSeries.GetOrAdd((count, seed), static key => CreateSeries(key.Count, key.Seed).ToArray());
 
     // The proof matrix's series: the existing five (ties, signed zeros, constant, runs, random) plus overflow-scale
     // values, subnormals, negatives and zeros, constant and all-zero windows, zero and negative maxima, and
@@ -125,12 +131,18 @@ internal static class MathBlockWindowKernelTestSupport
                 pairs.Add((name, values, width));
         }
 
-        if (pairs.Count <= 1)
+        // EvaluateCapturingParallel already splits long series (>= 16,384) across cores; avoid nested oversubscription
+        // and run the three kernel evaluations (first fill, second fill, validity) concurrently inside each pair.
+        if (pairs.Count <= 1 || pairs.Exists(pair => pair.Values.Length >= 16_384))
         {
-            var single = new List<string>();
+            var sequential = new List<string>();
             foreach (var (name, values, width) in pairs)
-                single.AddRange(MathBlockWindowFastPathTests.Compare(source, name, values, width, parameters));
-            return single;
+            {
+                sequential.AddRange(CompareKernelParallel(source, name, values, width, parameters));
+                if (sequential.Count >= limit)
+                    return sequential.GetRange(0, limit);
+            }
+            return sequential;
         }
 
         var bag = new System.Collections.Concurrent.ConcurrentBag<string>();
@@ -160,6 +172,48 @@ internal static class MathBlockWindowKernelTestSupport
         var failures = bag.ToList();
         failures.Sort(StringComparer.Ordinal);
         return failures.Count > limit ? failures.GetRange(0, limit) : failures;
+    }
+
+    // Same bit-for-bit check as MathBlockWindowFastPathTests.Compare, except the three independent kernel evaluations
+    // (sentinel fill, series-value fill, validity sibling) run concurrently across cores after the parallel direct lift.
+    private static List<string> CompareKernelParallel(string source, string name, float[] series, int width, float[] parameters)
+    {
+        const float sentinel = 4_321.75f;
+        var failures = new List<string>();
+        var x = MathBlockValue.Vector(series);
+        MathBlockValue[] sourceInputs = [x, .. parameters.Select(parameter => MathBlockValue.Scalar(parameter))];
+        var secondFill = series[^1];
+        var firstInputs = MathBlockWindowTestSupport.FormInputs(sourceInputs, width, MathBlockValue.Scalar(sentinel));
+        var secondInputs = MathBlockWindowTestSupport.FormInputs(sourceInputs, width, MathBlockValue.Scalar(secondFill));
+        var validityInputs = MathBlockWindowTestSupport.ValidityInputs(sourceInputs, width);
+        var (expectedFirst, expectedSecond, expectedValidity) = EvaluateDirectTriple(
+            source,
+            firstInputs,
+            secondInputs,
+            validityInputs,
+            secondFill);
+
+        var formOp = MathBlockWindowTestSupport.Form(source);
+        var validityOp = MathBlockWindowTestSupport.Validity(source);
+        MathBlockValue actualFirst = default;
+        MathBlockValue actualSecond = default;
+        MathBlockValue actualValidity = default;
+        Parallel.Invoke(
+            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 3) },
+            () => actualFirst = formOp.Evaluate(firstInputs),
+            () => actualSecond = formOp.Evaluate(secondInputs),
+            () => actualValidity = validityOp.Evaluate(validityInputs));
+
+        var firstDiff = Difference(expectedFirst, actualFirst);
+        if (firstDiff is not null)
+            failures.Add($"{source} {name} w={width} p=[{string.Join(',', parameters)}] fill={sentinel}: form {firstDiff}");
+        var secondDiff = Difference(expectedSecond, actualSecond);
+        if (secondDiff is not null)
+            failures.Add($"{source} {name} w={width} p=[{string.Join(',', parameters)}] fill={secondFill}: form {secondDiff}");
+        var validity = Difference(expectedValidity, actualValidity);
+        if (validity is not null)
+            failures.Add($"{source} {name} w={width}: sibling {validity}");
+        return failures;
     }
 
     // Runs the contract's params, list, list-with-options and span overloads of source's form with the kernel and of the
@@ -269,7 +323,7 @@ internal static class MathBlockWindowKernelTestSupport
         var failures = new List<string>();
         foreach (var length in Lengths)
         {
-            failures.AddRange(DifferentialFailures(source, CreateSeries(length, seed + length), WidthsFor(length), parameters));
+            failures.AddRange(DifferentialFailures(source, GetCachedSeries(length, seed + length), WidthsFor(length), parameters));
             if (failures.Count >= 40)
                 break;
         }

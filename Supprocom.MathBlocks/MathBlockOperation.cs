@@ -218,6 +218,19 @@ public sealed class MathBlockOperation
             return MathBlockValue.Invalid(outputType, reason);
         }
 
+        return EvaluateResolvedValidWith(inputs, outputType, replacement);
+    }
+
+    // Evaluates inputs whose arity, resolved output type and validity have already been checked for a batch loop
+    // (such as the direct-lift window oracle), preserving the exact exception-to-invalid and declared-type checks.
+    internal MathBlockValue EvaluateResolvedValid(IReadOnlyList<MathBlockValue> inputs, MathBlockType outputType) =>
+        EvaluateResolvedValidWith(inputs, outputType, evaluator);
+
+    private MathBlockValue EvaluateResolvedValidWith(
+        IReadOnlyList<MathBlockValue> inputs,
+        MathBlockType outputType,
+        MathBlockEvaluator replacement)
+    {
         MathBlockValue result;
         try
         {
