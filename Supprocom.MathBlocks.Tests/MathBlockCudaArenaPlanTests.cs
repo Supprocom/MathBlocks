@@ -12,10 +12,6 @@ public sealed class MathBlockCudaArenaPlanTests
         .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCUDAProgram", throwOnError: true)!
         .GetMethod("PlanArena", BindingFlags.Static | BindingFlags.NonPublic)!;
 
-    private static readonly MethodInfo PayloadByteCount = Library
-        .GetType("Supprocom.MathBlocks.Cuda.MathBlockCudaValueCodec", throwOnError: true)!
-        .GetMethod("GetPayloadByteCount", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, [typeof(MathBlockValueKind), typeof(int), typeof(MathBlockPrecision)])!;
-
     /// <summary>
     /// Verifies for every operation that the upload is the headers, the input payloads and the input pointer table and
     /// nothing else: the payload of the operation lies in the cleared region and its scratch behind it.
@@ -111,9 +107,10 @@ public sealed class MathBlockCudaArenaPlanTests
     private static int Align(int offset) => (offset + 7) & ~7;
 
     private static int PayloadBytes(Plan plan, int node) =>
-        (int)PayloadByteCount.Invoke(
-            null,
-            [plan.ResolvedTypes[node].Kind, plan.Capacities[node], MathBlockPrecision.Single])!;
+        InternalPrecisionReflection.GetPayloadByteCount(
+            plan.ResolvedTypes[node].Kind,
+            plan.Capacities[node],
+            InternalPrecisionReflection.SinglePrecision);
 
     private sealed record Plan(
         int[] Capacities,

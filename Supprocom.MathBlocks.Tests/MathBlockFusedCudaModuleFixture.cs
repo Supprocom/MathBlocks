@@ -25,7 +25,7 @@ public sealed class MathBlockFusedCudaModuleFixture : IDisposable
 
     private static readonly Type ElementLayout = Product.GetType("Supprocom.MathBlocks.MathBlockElementLayout", throwOnError: true)!;
 
-    private static readonly object DefaultLayout = Call(ElementLayout, "For", [MathBlockPrecision.Single])!;
+    private static readonly object DefaultLayout = Call(ElementLayout, "For", [InternalPrecisionReflection.SinglePrecision])!;
 
     private readonly Lazy<(string Name, MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs,
         Dictionary<string, MathBlockValue>? Validity)[]> cases = new(MathBlockFusedExpressionCudaTests.CreateCases);

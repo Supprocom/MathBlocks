@@ -17,7 +17,7 @@ public sealed class MathBlockFusedDomainTests
     private static readonly Type Native = Product.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
     private static readonly Type Runner = Product.GetType("Supprocom.MathBlocks.Cuda.MathBlockFusedCudaRunner", throwOnError: true)!;
     private static readonly Type ElementLayout = Product.GetType("Supprocom.MathBlocks.MathBlockElementLayout", throwOnError: true)!;
-    private static readonly object DefaultLayout = ElementLayout.GetMethod("For", Statics)!.Invoke(null, [MathBlockPrecision.Single])!;
+    private static readonly object DefaultLayout = ElementLayout.GetMethod("For", Statics)!.Invoke(null, [InternalPrecisionReflection.SinglePrecision])!;
     private static readonly Lazy<Dictionary<string, byte[]>> CompiledOptionBinaries = new(CompileAllOptionBinaries, LazyThreadSafetyMode.ExecutionAndPublication);
 
     internal static (MathBlockFusedExpression Expression, Dictionary<string, MathBlockValue> Inputs) BetaExpression()

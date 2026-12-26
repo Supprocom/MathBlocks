@@ -37,32 +37,34 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
     // iteration budgets run out sooner, which exercises the non-converged count).
     // The precision stays Single here, because an operation that does not support Double is refused at the gate of both
     // routes; the Double option set below carries the same values with Double and is pinned by its own Fact.
-    private static readonly MathBlockDomainOptions NonDefault = CreateNonDefault(MathBlockPrecision.Single);
+    private static readonly MathBlockDomainOptions NonDefault = CreateNonDefault(InternalPrecisionReflection.SinglePrecision);
 
-    private static readonly MathBlockDomainOptions NonDefaultDouble = CreateNonDefault(MathBlockPrecision.Double);
+    private static readonly MathBlockDomainOptions NonDefaultDouble = CreateNonDefault(InternalPrecisionReflection.DoublePrecision);
 
-    private static MathBlockDomainOptions CreateNonDefault(MathBlockPrecision precision) => new()
-    {
-        Precision = precision,
-        DoubleRoute = MathBlockDoubleRoute.Emulated,
-        MaximumExplicitSubsetSize = 3,
-        MaximumStateCount = 7,
-        MaximumGeneratedVectorLength = 5,
-        MaximumSubmodularSetFunctionValues = 4,
-        MaximumShapleyCoalitionValues = 4,
-        MaximumChoquetPlayerCount = 3,
-        MaximumMaximalMinorColumns = 3,
-        MaximumTotallyNonnegativeSize = 3,
-        MaximumMatrixSize = 3,
-        MaximumIterationCount = 7,
-        IncompleteBetaMaximumIterations = 2,
-        IncompleteBetaTolerance = 0.25f,
-        IncompleteBetaNonConvergence = MathBlockNonConvergencePolicy.Invalid,
-        MatrixExponentialTaylorTerms = 2,
-        CubeRootNewtonSteps = 1,
-        JacobiRotationMultiplier = 1,
-        JacobiNonConvergence = MathBlockNonConvergencePolicy.Invalid
-    };
+    private static MathBlockDomainOptions CreateNonDefault(object precision) =>
+        InternalPrecisionReflection.SetPrecisionAndRoute(
+            new MathBlockDomainOptions
+            {
+                MaximumExplicitSubsetSize = 3,
+                MaximumStateCount = 7,
+                MaximumGeneratedVectorLength = 5,
+                MaximumSubmodularSetFunctionValues = 4,
+                MaximumShapleyCoalitionValues = 4,
+                MaximumChoquetPlayerCount = 3,
+                MaximumMaximalMinorColumns = 3,
+                MaximumTotallyNonnegativeSize = 3,
+                MaximumMatrixSize = 3,
+                MaximumIterationCount = 7,
+                IncompleteBetaMaximumIterations = 2,
+                IncompleteBetaTolerance = 0.25f,
+                IncompleteBetaNonConvergence = MathBlockNonConvergencePolicy.Invalid,
+                MatrixExponentialTaylorTerms = 2,
+                CubeRootNewtonSteps = 1,
+                JacobiRotationMultiplier = 1,
+                JacobiNonConvergence = MathBlockNonConvergencePolicy.Invalid
+            },
+            precision,
+            InternalPrecisionReflection.EmulatedRoute);
 
     /// <summary>
     /// Verifies the span overload equals Evaluate on every registered operation, under the default options and under
@@ -80,6 +82,15 @@ public sealed class MathBlockEvaluateIntoCatalogTests(ITestOutputHelper output)
                 property.Name + " has its default value in both non-default option sets.");
             output.WriteLine("non-default option field: " + property.Name);
         }
+
+        Assert.NotEqual(
+            InternalPrecisionReflection.GetPrecision(MathBlockDomainOptions.Default),
+            InternalPrecisionReflection.GetPrecision(NonDefaultDouble));
+        Assert.NotEqual(
+            InternalPrecisionReflection.GetDoubleRoute(MathBlockDomainOptions.Default),
+            InternalPrecisionReflection.GetDoubleRoute(NonDefaultDouble));
+        output.WriteLine("non-default option field: Precision");
+        output.WriteLine("non-default option field: DoubleRoute");
 
         (string Name, MathBlockDomainOptions Options)[] optionSets = [("default", MathBlockDomainOptions.Default), ("non-default", NonDefault)];
         var failures = new List<string>();
