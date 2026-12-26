@@ -304,18 +304,18 @@ internal static unsafe class MathBlockWindowAccurateSegment
 
         var start = leading > 2 ? leading - 2 : 0;
         uint* quotient = stackalloc uint[3];
-        var remainder = 0UL;
+        var leftover = 0UL;
         var top = -1;
         for (var index = 2; index >= 0; index--)
         {
-            var current = (remainder << 32) | magnitude[start + index];
+            var current = (leftover << 32) | magnitude[start + index];
             quotient[index] = (uint)(current / (ulong)divisor);
-            remainder = current % (ulong)divisor;
+            leftover = current % (ulong)divisor;
             if (quotient[index] != 0U && top < 0)
                 top = index;
         }
 
-        var sticky = remainder != 0UL;
+        var sticky = leftover != 0UL;
         for (var index = 0; index < start; index++)
             sticky = sticky || magnitude[index] != 0U;
         var most = -1;
@@ -338,7 +338,7 @@ internal static unsafe class MathBlockWindowAccurateSegment
         {
             // Below 2^24 units every whole number of units is a single, and its bits are that number.
             result = quotient[0];
-            var twice = remainder << 1;
+            var twice = leftover << 1;
             if (twice > (ulong)divisor || (twice == (ulong)divisor && (result & 1U) != 0U))
                 result += 1U;
         }
@@ -351,11 +351,11 @@ internal static unsafe class MathBlockWindowAccurateSegment
                 pair |= (ulong)quotient[part + 1] << 32;
             var significand = (uint)(pair >> (position & 31)) & 16777215U;
             var half = position - 1;
-            var round = (quotient[half >> 5] >> (half & 31)) & 1U;
+            var roundBit = (quotient[half >> 5] >> (half & 31)) & 1U;
             for (var index = 0; index < (half >> 5); index++)
                 sticky = sticky || quotient[index] != 0U;
             sticky = sticky || (quotient[half >> 5] & ((1U << (half & 31)) - 1U)) != 0U;
-            if (round != 0U && (sticky || (significand & 1U) != 0U))
+            if (roundBit != 0U && (sticky || (significand & 1U) != 0U))
                 significand += 1U;
             // The implicit bit of the significand raises the exponent field by one, a rounding carry by one more.
             result = ((uint)(most + 32 * start - 23) << 23) + significand;

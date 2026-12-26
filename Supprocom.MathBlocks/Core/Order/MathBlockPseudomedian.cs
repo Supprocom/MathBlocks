@@ -45,8 +45,8 @@ internal static unsafe class MathBlockPseudomedian
         var total = (long)width * (width + 1) / 2;
         var middle = (total - 1) / 2;
         var after = total / 2;
-        var tally = stackalloc long[2];
-        var nearest = stackalloc float[2];
+        long* tally = stackalloc long[2];
+        float* nearest = stackalloc float[2];
         Walk(sorted, words, first, last, width, estimate, tally, nearest);
         var below = tally[0];
         var notAbove = below + tally[1];
@@ -55,8 +55,8 @@ internal static unsafe class MathBlockPseudomedian
         // The two middle pairs are on the two sides of the estimate, or one at it: each is the estimate or its neighbour.
         if (notAbove > middle && after >= below)
             return Middle(middle < below ? nearest[0] : estimate, after >= notAbove ? nearest[1] : estimate);
-        var sampleTally = stackalloc long[2];
-        var sampleNearest = stackalloc float[2];
+        long* sampleTally = stackalloc long[2];
+        float* sampleNearest = stackalloc float[2];
         Walk(samples, null, 0, count - 1, count, estimate, sampleTally, sampleNearest);
         // The rank among the samples' pair averages at the moved share, in halves of 1 / total: whole numbers, and the mirror
         // of it for negated data.
@@ -64,8 +64,8 @@ internal static unsafe class MathBlockPseudomedian
         var position = total * (2L * sampleTally[0] + sampleTally[1] + pairs - 1L) - pairs * (2L * below + tally[1]);
         var end = (pairs - 1L) * unit;
         position = position < 0L ? 0L : (position > end ? end : position);
-        var floor = (int)(position / unit);
-        var value = Read(samples, count, floor, floor * unit == position ? floor : floor + 1);
+        var lowerIndex = (int)(position / unit);
+        var value = Read(samples, count, lowerIndex, lowerIndex * unit == position ? lowerIndex : lowerIndex + 1);
         if (notAbove <= middle)
             return value > nearest[1] ? value : nearest[1];
         return value < nearest[0] ? value : nearest[0];

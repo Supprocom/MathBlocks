@@ -1302,7 +1302,8 @@ internal static unsafe class WindowModule
             {
                 if (count <= 1 || scratch == null)
                     return false;
-                return Supprocom.MathBlocks.MathBlockTheilSen.Row(a, b, count - 1, count, scratch, value);
+                // MathBlockTheilSen.Row lives in the shared Core source without CSharp2CUDA attributes and only reads x and y.
+                return Supprocom.MathBlocks.MathBlockTheilSen.Row((float*)(ulong)a, (float*)(ulong)b, count - 1, count, scratch, value);
             }
             case 23:
             case 24:

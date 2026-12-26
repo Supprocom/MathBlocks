@@ -244,7 +244,7 @@ public static partial class MathBlockFormulaInterchange
                 : $"The formula document root does not match its format: the formula has to be inside a <math> element in the MathML namespace, <math xmlns=\"{MathMlNamespace}\">...</math>; the document starts with {found}.", root);
         }
         RequireFormulaWhitespace(root);
-        if (root.Children.Length != RootChildCount)
+        if (root.Children.Length != 1)
             throw Located("The formula visible expression is missing.", root);
 
         var child = root.Children[0];

@@ -206,7 +206,7 @@ public sealed class MathBlockCudaOperationContract
     }
 
     // One of the two evaluators is given. A failure of the arithmetic or of an argument is the operation's invalid result.
-    private static MathBlockEvaluation Run(
+    private MathBlockEvaluation Run(
         MathBlockSpanKernels.SpanEvaluator? values,
         MathBlockSpanKernels.RowEvaluator? rows,
         ReadOnlySpan<MathBlockValue> inputs,

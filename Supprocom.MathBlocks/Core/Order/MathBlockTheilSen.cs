@@ -216,9 +216,9 @@ internal static unsafe class MathBlockTheilSen
             SiftDown(slice, start, length);
         for (int end = length - 1; end > 0; end--)
         {
-            float max = slice[0];
+            float largest = slice[0];
             slice[0] = slice[end];
-            slice[end] = max;
+            slice[end] = largest;
             SiftDown(slice, 0, end);
         }
     }

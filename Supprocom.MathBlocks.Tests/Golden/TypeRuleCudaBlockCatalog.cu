@@ -92,18 +92,52 @@ static __device__ __forceinline__ unsigned short csharp2cuda_f64_to_u16(double v
 }
 
 template <typename T>
-static __device__ __forceinline__ T* csharp2cuda_pointer_add(T* pointer, int offset)
+static __device__ __forceinline__ T* csharp2cuda_pointer_add(T* pointer, unsigned long long offset)
 {
+    // int arrives sign-extended and uint zero-extended; the arithmetic wraps in 64 bits.
     unsigned long long address = (unsigned long long)pointer;
-    unsigned long long displacement =
-        (unsigned long long)(long long)offset * (unsigned long long)sizeof(T);
+    unsigned long long displacement = offset * (unsigned long long)sizeof(T);
     return (T*)(address + displacement);
 }
 
 template <typename T>
-static __device__ __forceinline__ T* csharp2cuda_pointer_add_reverse(int offset, T* pointer)
+static __device__ __forceinline__ T* csharp2cuda_pointer_add_reverse(unsigned long long offset, T* pointer)
 {
     return csharp2cuda_pointer_add(pointer, offset);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_sub(T* pointer, unsigned long long offset)
+{
+    return csharp2cuda_pointer_add(pointer, 0ULL - offset);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_pre_increment(T*& target)
+{
+    return target = csharp2cuda_pointer_add(target, 1ULL);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_post_increment(T*& target)
+{
+    T* result = target;
+    target = csharp2cuda_pointer_add(target, 1ULL);
+    return result;
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_pre_decrement(T*& target)
+{
+    return target = csharp2cuda_pointer_sub(target, 1ULL);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_post_decrement(T*& target)
+{
+    T* result = target;
+    target = csharp2cuda_pointer_sub(target, 1ULL);
+    return result;
 }
 
 static __device__ __forceinline__ double csharp2cuda_f64_maximum(double left, double right)
@@ -388,7 +422,10 @@ static __device__ __forceinline__ int csharp2cuda_i32_rem(int left, int right)
         return 0;
     }
     if (left == (-2147483647 - 1) && right == -1)
+    {
+        __trap();
         return 0;
+    }
     return left % right;
 }
 
@@ -504,7 +541,10 @@ static __device__ __forceinline__ long long csharp2cuda_i64_rem(long long left, 
         return 0LL;
     }
     if (left == (-9223372036854775807LL - 1LL) && right == -1LL)
+    {
+        __trap();
         return 0LL;
+    }
     return left % right;
 }
 
@@ -656,19 +696,20 @@ struct MathBlockDeviceType
     int unit_denominator3;
 };
 
-#line 277 "TypeRuleUnit.cs"
+#line 301 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CheckOperands_23fc675e4357bd71(
     int* row,
     int start,
     MathBlockDeviceType* inputs,
     int count,
     int mode,
-    int seriesMask);
+    int seriesMask,
+    int skipIndex);
 
-#line 185 "TypeRuleUnit.cs"
+#line 200 "TypeRuleUnit.cs"
 __device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(MathBlockDeviceType* value, int kind);
 
-#line 224 "TypeRuleUnit.cs"
+#line 239 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(
     MathBlockDeviceType* left,
     MathBlockDeviceType* right,
@@ -677,7 +718,7 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d
     int exponentDenominator,
     MathBlockDeviceType* target);
 
-#line 360 "TypeRuleUnit.cs"
+#line 386 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cbbb56e7775(
     int* row,
     int start,
@@ -685,12 +726,13 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cb
     int count,
     MathBlockDeviceType* output,
     int mode,
-    int seriesMask);
+    int seriesMask,
+    int skipIndex);
 
-#line 194 "TypeRuleUnit.cs"
+#line 209 "TypeRuleUnit.cs"
 __device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(MathBlockDeviceType* source, MathBlockDeviceType* target);
 
-#line 457 "TypeRuleUnit.cs"
+#line 484 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(
     int* row,
     int start,
@@ -698,29 +740,34 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1ae
     int count,
     MathBlockDeviceType* output,
     int mode,
-    int seriesMask);
+    int seriesMask,
+    int skipIndex);
 
-#line 502 "TypeRuleUnit.cs"
+#line 530 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_ElementwiseForm_ba1101e991286add(
     int* row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output);
 
-#line 99 "TypeRuleUnit.cs"
+#line 114 "TypeRuleUnit.cs"
 __device__ long long cs2cuda_global_namespace_MathBlockTypeRuleModule_GreatestCommonDivisor_8904907116a5352b(long long left, long long right);
 
-#line 255 "TypeRuleUnit.cs"
+#line 269 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_InputIndex_2158065b64139691(int index, int skipIndex);
+
+#line 278 "TypeRuleUnit.cs"
 __device__ MathBlockDeviceType cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(
     MathBlockDeviceType* inputs,
     int index,
     int mode,
-    int seriesMask);
+    int seriesMask,
+    int skipIndex);
 
-#line 211 "TypeRuleUnit.cs"
+#line 226 "TypeRuleUnit.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(MathBlockDeviceType* value);
 
-#line 475 "TypeRuleUnit.cs"
+#line 503 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd399c38824e4e5(
     MathBlockDeviceType* inputs,
     MathBlockDeviceType* sourceResult,
@@ -729,14 +776,14 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd39
     int rows,
     MathBlockDeviceType* output);
 
-#line 599 "TypeRuleUnit.cs"
+#line 648 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MaskedWindowForm_508f1a5052f8121a(
     int* row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output);
 
-#line 314 "TypeRuleUnit.cs"
+#line 339 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8917d10391b0(
     MathBlockDeviceType* inputs,
     int checkMask,
@@ -744,31 +791,40 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8
     int mode,
     int seriesMask,
     int count,
+    int skipIndex,
     MathBlockDeviceType* output);
 
-#line 644 "TypeRuleUnit.cs"
+#line 675 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_ResolveStatus_cee4bdaf27ba1fb5(
     int* signature_row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output);
 
-#line 167 "TypeRuleUnit.cs"
+#line 182 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(MathBlockDeviceType* value, int dimension, long long numerator, long long denominator);
 
-#line 142 "TypeRuleUnit.cs"
+#line 157 "TypeRuleUnit.cs"
 __device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(MathBlockDeviceType* value, int dimension, int numerator, int denominator);
 
-#line 131 "TypeRuleUnit.cs"
+#line 146 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(MathBlockDeviceType* value, int dimension);
 
-#line 120 "TypeRuleUnit.cs"
+#line 135 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(MathBlockDeviceType* value, int dimension);
 
-#line 200 "TypeRuleUnit.cs"
+#line 215 "TypeRuleUnit.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitsEqual_61fd1d4392d22a54(MathBlockDeviceType* left, MathBlockDeviceType* right);
 
-#line 545 "TypeRuleUnit.cs"
+#line 584 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowFormCore_a7b93bbb0f28ffc4(
+    int* row,
+    MathBlockDeviceType* inputs,
+    int count,
+    MathBlockDeviceType* output,
+    int skipIndex);
+
+#line 573 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowForm_697d38b0e4d94f7f(
     int* row,
     MathBlockDeviceType* inputs,
@@ -782,159 +838,178 @@ __device__ void mathblocks_type_resolve(
     int count,
     MathBlockDeviceType* output);
 
-#line 277 "TypeRuleUnit.cs"
+#line 301 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CheckOperands_23fc675e4357bd71(
     int* row,
     int start,
     MathBlockDeviceType* inputs,
     int count,
     int mode,
-    int seriesMask)
-#line 284 "TypeRuleUnit.cs"
+    int seriesMask,
+    int skipIndex)
+#line 309 "TypeRuleUnit.cs"
 {
-#line 285 "TypeRuleUnit.cs"
     int csharp2cuda_temp_0 = (row)[csharp2cuda_i32_add(start, 1)];
-#line 285 "TypeRuleUnit.cs"
+#line 310 "TypeRuleUnit.cs"
     int operandStart = csharp2cuda_i32_add(csharp2cuda_i32_add(start, 2), csharp2cuda_temp_0);
-#line 286 "TypeRuleUnit.cs"
-#line 286 "TypeRuleUnit.cs"
     int csharp2cuda_temp_1 = (row)[operandStart];
+#line 311 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_1) != (count)))
+#line 311 "TypeRuleUnit.cs"
     {
-#line 287 "TypeRuleUnit.cs"
         return 1;
+#line 311 "TypeRuleUnit.cs"
     }
-#line 288 "TypeRuleUnit.cs"
+#line 313 "TypeRuleUnit.cs"
     {
-#line 288 "TypeRuleUnit.cs"
+#line 313 "TypeRuleUnit.cs"
         int index = 0;
+#line 313 "TypeRuleUnit.cs"
         while (true)
+#line 313 "TypeRuleUnit.cs"
         {
+#line 313 "TypeRuleUnit.cs"
             if (!(((index) < (count))))
+#line 313 "TypeRuleUnit.cs"
                 break;
-#line 289 "TypeRuleUnit.cs"
             {
-#line 290 "TypeRuleUnit.cs"
-                MathBlockDeviceType input = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, index, mode, seriesMask);
-#line 291 "TypeRuleUnit.cs"
+                MathBlockDeviceType input = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, index, mode, seriesMask, skipIndex);
                 int kind = (input).kind;
-#line 292 "TypeRuleUnit.cs"
                 int mask = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(operandStart, 1), csharp2cuda_i32_mul(index, 3))];
-#line 293 "TypeRuleUnit.cs"
                 int constraint = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(operandStart, 2), csharp2cuda_i32_mul(index, 3))];
-#line 294 "TypeRuleUnit.cs"
-#line 294 "TypeRuleUnit.cs"
                 bool csharp2cuda_temp_3;
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                 if (!(((kind) < (1))))
+#line 319 "TypeRuleUnit.cs"
                 {
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                     csharp2cuda_temp_3 = ((kind) > (31));
+#line 319 "TypeRuleUnit.cs"
                 }
+#line 319 "TypeRuleUnit.cs"
                 else
+#line 319 "TypeRuleUnit.cs"
                 {
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                     csharp2cuda_temp_3 = true;
+#line 319 "TypeRuleUnit.cs"
                 }
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                 bool csharp2cuda_temp_4;
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                 if (!(csharp2cuda_temp_3))
+#line 319 "TypeRuleUnit.cs"
                 {
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                     csharp2cuda_temp_4 = ((csharp2cuda_i32_and(csharp2cuda_i32_shr(mask, kind), 1)) == (0));
+#line 319 "TypeRuleUnit.cs"
                 }
+#line 319 "TypeRuleUnit.cs"
                 else
+#line 319 "TypeRuleUnit.cs"
                 {
-#line 294 "TypeRuleUnit.cs"
+#line 319 "TypeRuleUnit.cs"
                     csharp2cuda_temp_4 = true;
+#line 319 "TypeRuleUnit.cs"
                 }
+#line 319 "TypeRuleUnit.cs"
                 if (csharp2cuda_temp_4)
+#line 319 "TypeRuleUnit.cs"
                 {
-#line 295 "TypeRuleUnit.cs"
                     return 2;
+#line 319 "TypeRuleUnit.cs"
                 }
-#line 296 "TypeRuleUnit.cs"
+#line 321 "TypeRuleUnit.cs"
                 if (((constraint) == (-2)))
-#line 297 "TypeRuleUnit.cs"
                 {
-#line 298 "TypeRuleUnit.cs"
-#line 298 "TypeRuleUnit.cs"
                     MathBlockDeviceType* csharp2cuda_temp_5 = &(input);
-#line 298 "TypeRuleUnit.cs"
+#line 323 "TypeRuleUnit.cs"
                     bool csharp2cuda_temp_6 = cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(csharp2cuda_temp_5);
+#line 323 "TypeRuleUnit.cs"
                     if ((!(csharp2cuda_temp_6)))
+#line 323 "TypeRuleUnit.cs"
                     {
-#line 299 "TypeRuleUnit.cs"
                         return 3;
+#line 323 "TypeRuleUnit.cs"
                     }
+#line 322 "TypeRuleUnit.cs"
                 }
+#line 321 "TypeRuleUnit.cs"
                 else
+#line 321 "TypeRuleUnit.cs"
                 {
-#line 301 "TypeRuleUnit.cs"
+#line 326 "TypeRuleUnit.cs"
                     if (((constraint) >= (0)))
-#line 302 "TypeRuleUnit.cs"
                     {
-#line 303 "TypeRuleUnit.cs"
-                        MathBlockDeviceType other = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, constraint, mode, seriesMask);
-#line 304 "TypeRuleUnit.cs"
-#line 304 "TypeRuleUnit.cs"
+                        MathBlockDeviceType other = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, constraint, mode, seriesMask, skipIndex);
                         MathBlockDeviceType* csharp2cuda_temp_7 = &(input);
-#line 304 "TypeRuleUnit.cs"
+#line 329 "TypeRuleUnit.cs"
                         MathBlockDeviceType* csharp2cuda_temp_8 = &(other);
-#line 304 "TypeRuleUnit.cs"
+#line 329 "TypeRuleUnit.cs"
                         bool csharp2cuda_temp_9 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitsEqual_61fd1d4392d22a54(csharp2cuda_temp_7, csharp2cuda_temp_8);
+#line 329 "TypeRuleUnit.cs"
                         if ((!(csharp2cuda_temp_9)))
+#line 329 "TypeRuleUnit.cs"
                         {
-#line 305 "TypeRuleUnit.cs"
                             return 4;
+#line 329 "TypeRuleUnit.cs"
                         }
+#line 327 "TypeRuleUnit.cs"
                     }
+#line 321 "TypeRuleUnit.cs"
                 }
+#line 314 "TypeRuleUnit.cs"
             }
-#line 288 "TypeRuleUnit.cs"
+#line 313 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_2 = &(index);
+#line 313 "TypeRuleUnit.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_2));
+#line 313 "TypeRuleUnit.cs"
         }
+#line 313 "TypeRuleUnit.cs"
     }
-#line 308 "TypeRuleUnit.cs"
+#line 333 "TypeRuleUnit.cs"
     return 0;
+#line 309 "TypeRuleUnit.cs"
 }
 
-#line 185 "TypeRuleUnit.cs"
+#line 200 "TypeRuleUnit.cs"
 __device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(MathBlockDeviceType* value, int kind)
-#line 186 "TypeRuleUnit.cs"
+#line 201 "TypeRuleUnit.cs"
 {
-#line 187 "TypeRuleUnit.cs"
-#line 187 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_0 = &((value)->kind);
+#line 202 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_0) = kind);
-#line 188 "TypeRuleUnit.cs"
-#line 188 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_1 = &((value)->rows);
+#line 203 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_1) = 0);
-#line 189 "TypeRuleUnit.cs"
-#line 189 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_2 = &((value)->columns);
+#line 204 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_2) = 0);
-#line 190 "TypeRuleUnit.cs"
     {
-#line 190 "TypeRuleUnit.cs"
+#line 205 "TypeRuleUnit.cs"
         int dimension = 0;
+#line 205 "TypeRuleUnit.cs"
         while (true)
+#line 205 "TypeRuleUnit.cs"
         {
+#line 205 "TypeRuleUnit.cs"
             if (!(((dimension) < (4))))
+#line 205 "TypeRuleUnit.cs"
                 break;
-#line 191 "TypeRuleUnit.cs"
             cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(value, dimension, 0, 1);
-#line 190 "TypeRuleUnit.cs"
+#line 205 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_3 = &(dimension);
+#line 205 "TypeRuleUnit.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
+#line 205 "TypeRuleUnit.cs"
         }
+#line 205 "TypeRuleUnit.cs"
     }
+#line 201 "TypeRuleUnit.cs"
 }
 
-#line 224 "TypeRuleUnit.cs"
+#line 239 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(
     MathBlockDeviceType* left,
     MathBlockDeviceType* right,
@@ -942,82 +1017,82 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d
     int exponentNumerator,
     int exponentDenominator,
     MathBlockDeviceType* target)
-#line 231 "TypeRuleUnit.cs"
+#line 246 "TypeRuleUnit.cs"
 {
-#line 232 "TypeRuleUnit.cs"
     {
-#line 232 "TypeRuleUnit.cs"
+#line 247 "TypeRuleUnit.cs"
         int dimension = 0;
+#line 247 "TypeRuleUnit.cs"
         while (true)
+#line 247 "TypeRuleUnit.cs"
         {
+#line 247 "TypeRuleUnit.cs"
             if (!(((dimension) < (4))))
+#line 247 "TypeRuleUnit.cs"
                 break;
-#line 233 "TypeRuleUnit.cs"
             {
-#line 234 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(left, dimension);
-#line 234 "TypeRuleUnit.cs"
+#line 249 "TypeRuleUnit.cs"
                 long long numerator = ((long long)(csharp2cuda_temp_1));
-#line 235 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(left, dimension);
-#line 235 "TypeRuleUnit.cs"
-                long long denominator = ((long long)(csharp2cuda_temp_2));
-#line 236 "TypeRuleUnit.cs"
-                if (((((void*)(right))) != (((void*)(nullptr)))))
-#line 237 "TypeRuleUnit.cs"
-                {
-#line 238 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(right, dimension);
-#line 238 "TypeRuleUnit.cs"
-                    long long rightNumerator = ((long long)(csharp2cuda_temp_3));
-#line 239 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_4 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(right, dimension);
-#line 239 "TypeRuleUnit.cs"
-                    long long rightDenominator = ((long long)(csharp2cuda_temp_4));
-#line 240 "TypeRuleUnit.cs"
-                    long long sum = csharp2cuda_i64_add(csharp2cuda_i64_mul(numerator, rightDenominator), csharp2cuda_i64_mul(csharp2cuda_i64_mul(((long long)(rightSign)), rightNumerator), denominator));
-#line 241 "TypeRuleUnit.cs"
-                    long long product = csharp2cuda_i64_mul(denominator, rightDenominator);
-#line 242 "TypeRuleUnit.cs"
-#line 242 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_5 = cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(target, dimension, sum, product);
-                    if (((csharp2cuda_temp_5) == (0)))
-                    {
-#line 243 "TypeRuleUnit.cs"
-                        return 0;
-                    }
-#line 244 "TypeRuleUnit.cs"
-#line 244 "TypeRuleUnit.cs"
-                    long long* csharp2cuda_temp_6 = &(numerator);
-#line 244 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_7 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(target, dimension);
-                    (*(csharp2cuda_temp_6) = ((long long)(csharp2cuda_temp_7)));
-#line 245 "TypeRuleUnit.cs"
-#line 245 "TypeRuleUnit.cs"
-                    long long* csharp2cuda_temp_8 = &(denominator);
-#line 245 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_9 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(target, dimension);
-                    (*(csharp2cuda_temp_8) = ((long long)(csharp2cuda_temp_9)));
-                }
-#line 247 "TypeRuleUnit.cs"
-#line 247 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_10 = cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(target, dimension, csharp2cuda_i64_mul(numerator, ((long long)(exponentNumerator))), csharp2cuda_i64_mul(denominator, ((long long)(exponentDenominator))));
-                if (((csharp2cuda_temp_10) == (0)))
-                {
-#line 248 "TypeRuleUnit.cs"
-                    return 0;
-                }
-            }
-#line 232 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_0 = &(dimension);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-        }
-    }
 #line 250 "TypeRuleUnit.cs"
+                long long denominator = ((long long)(csharp2cuda_temp_2));
+                if (((((void*)(right))) != (((void*)(nullptr)))))
+                {
+                    int csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(right, dimension);
+#line 253 "TypeRuleUnit.cs"
+                    long long rightNumerator = ((long long)(csharp2cuda_temp_3));
+                    int csharp2cuda_temp_4 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(right, dimension);
+#line 254 "TypeRuleUnit.cs"
+                    long long rightDenominator = ((long long)(csharp2cuda_temp_4));
+                    long long sum = csharp2cuda_i64_add(csharp2cuda_i64_mul(numerator, rightDenominator), csharp2cuda_i64_mul(csharp2cuda_i64_mul(((long long)(rightSign)), rightNumerator), denominator));
+                    long long product = csharp2cuda_i64_mul(denominator, rightDenominator);
+                    int csharp2cuda_temp_5 = cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(target, dimension, sum, product);
+#line 257 "TypeRuleUnit.cs"
+                    if (((csharp2cuda_temp_5) == (0)))
+#line 257 "TypeRuleUnit.cs"
+                    {
+                        return 0;
+#line 257 "TypeRuleUnit.cs"
+                    }
+#line 259 "TypeRuleUnit.cs"
+                    long long* csharp2cuda_temp_6 = &(numerator);
+#line 259 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_7 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(target, dimension);
+#line 259 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_6) = ((long long)(csharp2cuda_temp_7)));
+                    long long* csharp2cuda_temp_8 = &(denominator);
+#line 260 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_9 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(target, dimension);
+#line 260 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_8) = ((long long)(csharp2cuda_temp_9)));
+#line 252 "TypeRuleUnit.cs"
+                }
+#line 262 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_10 = cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(target, dimension, csharp2cuda_i64_mul(numerator, ((long long)(exponentNumerator))), csharp2cuda_i64_mul(denominator, ((long long)(exponentDenominator))));
+#line 262 "TypeRuleUnit.cs"
+                if (((csharp2cuda_temp_10) == (0)))
+#line 262 "TypeRuleUnit.cs"
+                {
+                    return 0;
+#line 262 "TypeRuleUnit.cs"
+                }
+#line 248 "TypeRuleUnit.cs"
+            }
+#line 247 "TypeRuleUnit.cs"
+            int* csharp2cuda_temp_0 = &(dimension);
+#line 247 "TypeRuleUnit.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+#line 247 "TypeRuleUnit.cs"
+        }
+#line 247 "TypeRuleUnit.cs"
+    }
+#line 265 "TypeRuleUnit.cs"
     return 1;
+#line 246 "TypeRuleUnit.cs"
 }
 
-#line 360 "TypeRuleUnit.cs"
+#line 386 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cbbb56e7775(
     int* row,
     int start,
@@ -1025,398 +1100,441 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cb
     int count,
     MathBlockDeviceType* output,
     int mode,
-    int seriesMask)
-#line 368 "TypeRuleUnit.cs"
+    int seriesMask,
+    int skipIndex)
+#line 395 "TypeRuleUnit.cs"
 {
-#line 369 "TypeRuleUnit.cs"
     int p = csharp2cuda_i32_add(start, 2);
-#line 370 "TypeRuleUnit.cs"
     int outputKind = (row)[csharp2cuda_i32_add(p, 0)];
-#line 371 "TypeRuleUnit.cs"
     if (((outputKind) <= (0)))
+#line 398 "TypeRuleUnit.cs"
     {
-#line 372 "TypeRuleUnit.cs"
-#line 372 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_0 = &(outputKind);
-#line 372 "TypeRuleUnit.cs"
-        MathBlockDeviceType csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_i32_neg(outputKind), mode, seriesMask);
-#line 372 "TypeRuleUnit.cs"
+#line 399 "TypeRuleUnit.cs"
+        MathBlockDeviceType csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_i32_neg(outputKind), mode, seriesMask, skipIndex);
+#line 399 "TypeRuleUnit.cs"
         int csharp2cuda_temp_2 = (csharp2cuda_temp_1).kind;
+#line 399 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_0) = csharp2cuda_temp_2);
-    }
-#line 373 "TypeRuleUnit.cs"
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(output, outputKind);
-#line 375 "TypeRuleUnit.cs"
-    int shapeMode = (row)[csharp2cuda_i32_add(p, 1)];
-#line 376 "TypeRuleUnit.cs"
-#line 376 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_3;
-#line 376 "TypeRuleUnit.cs"
-    if (!(((shapeMode) == (2))))
-    {
-#line 376 "TypeRuleUnit.cs"
-        csharp2cuda_temp_3 = ((shapeMode) == (4));
-    }
-    else
-    {
-#line 376 "TypeRuleUnit.cs"
-        csharp2cuda_temp_3 = true;
-    }
-#line 376 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_4;
-#line 376 "TypeRuleUnit.cs"
-    if (!(csharp2cuda_temp_3))
-    {
-#line 376 "TypeRuleUnit.cs"
-        csharp2cuda_temp_4 = ((shapeMode) == (7));
-    }
-    else
-    {
-#line 376 "TypeRuleUnit.cs"
-        csharp2cuda_temp_4 = true;
-    }
-    if (csharp2cuda_temp_4)
-#line 377 "TypeRuleUnit.cs"
-    {
-#line 378 "TypeRuleUnit.cs"
-        int csharp2cuda_temp_5 = (row)[csharp2cuda_i32_add(p, 2)];
-#line 378 "TypeRuleUnit.cs"
-        int csharp2cuda_temp_6 = (row)[csharp2cuda_i32_add(p, 3)];
-#line 378 "TypeRuleUnit.cs"
-        int merged = cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8917d10391b0(inputs, csharp2cuda_temp_5, csharp2cuda_temp_6, mode, seriesMask, count, output);
-#line 379 "TypeRuleUnit.cs"
-        if (((merged) != (0)))
-        {
-#line 380 "TypeRuleUnit.cs"
-            return merged;
-        }
-#line 381 "TypeRuleUnit.cs"
-        if (((shapeMode) == (4)))
-        {
-#line 382 "TypeRuleUnit.cs"
-#line 382 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_7 = &((output)->columns);
-            (*(csharp2cuda_temp_7) = 0);
-        }
-        else
-        {
-#line 383 "TypeRuleUnit.cs"
-            if (((shapeMode) == (7)))
-            {
-#line 384 "TypeRuleUnit.cs"
-#line 384 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_8 = &((output)->rows);
-                (*(csharp2cuda_temp_8) = 0);
-            }
-        }
-#line 385 "TypeRuleUnit.cs"
-        if (((shapeMode) == (7)))
-        {
-#line 386 "TypeRuleUnit.cs"
-#line 386 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_9 = &((output)->columns);
-            (*(csharp2cuda_temp_9) = 0);
-        }
-    }
-    else
-    {
-#line 388 "TypeRuleUnit.cs"
-        if (((shapeMode) >= (1)))
-#line 389 "TypeRuleUnit.cs"
-        {
-#line 390 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_10 = (row)[csharp2cuda_i32_add(p, 2)];
-#line 390 "TypeRuleUnit.cs"
-            MathBlockDeviceType shapeA = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_10, mode, seriesMask);
-#line 391 "TypeRuleUnit.cs"
-            if (((shapeMode) == (1)))
-#line 392 "TypeRuleUnit.cs"
-            {
-#line 393 "TypeRuleUnit.cs"
-#line 393 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_11 = &((output)->rows);
-#line 393 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_12 = (shapeA).rows;
-                (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
-#line 394 "TypeRuleUnit.cs"
-#line 394 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_13 = &((output)->columns);
-#line 394 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_14 = (shapeA).columns;
-                (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
-            }
-            else
-            {
-#line 396 "TypeRuleUnit.cs"
-                if (((shapeMode) == (3)))
-#line 397 "TypeRuleUnit.cs"
-                {
 #line 398 "TypeRuleUnit.cs"
-#line 398 "TypeRuleUnit.cs"
-                    int* csharp2cuda_temp_15 = &((output)->rows);
-#line 398 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_16 = (shapeA).rows;
-                    (*(csharp2cuda_temp_15) = csharp2cuda_temp_16);
-                }
-                else
-                {
+    }
 #line 400 "TypeRuleUnit.cs"
-                    if (((shapeMode) == (5)))
-#line 401 "TypeRuleUnit.cs"
-                    {
+    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(output, outputKind);
 #line 402 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_17 = (row)[csharp2cuda_i32_add(p, 3)];
-#line 402 "TypeRuleUnit.cs"
-                        MathBlockDeviceType shapeB = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_17, mode, seriesMask);
+    int shapeMode = (row)[csharp2cuda_i32_add(p, 1)];
+    bool csharp2cuda_temp_3;
 #line 403 "TypeRuleUnit.cs"
+    if (!(((shapeMode) == (2))))
 #line 403 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_18 = (shapeA).rows;
-#line 403 "TypeRuleUnit.cs"
-                        bool csharp2cuda_temp_19;
-#line 403 "TypeRuleUnit.cs"
-                        if (((csharp2cuda_temp_18) > (0)))
-                        {
-#line 403 "TypeRuleUnit.cs"
-                            int csharp2cuda_temp_20 = (shapeB).rows;
-#line 403 "TypeRuleUnit.cs"
-                            csharp2cuda_temp_19 = ((csharp2cuda_temp_20) > (0));
-                        }
-                        else
-                        {
-#line 403 "TypeRuleUnit.cs"
-                            csharp2cuda_temp_19 = false;
-                        }
-                        if (csharp2cuda_temp_19)
-#line 404 "TypeRuleUnit.cs"
-                        {
-#line 405 "TypeRuleUnit.cs"
-                            int csharp2cuda_temp_21 = (shapeA).rows;
-#line 405 "TypeRuleUnit.cs"
-                            int csharp2cuda_temp_22 = (shapeB).rows;
-#line 405 "TypeRuleUnit.cs"
-                            long long total = csharp2cuda_i64_add(((long long)(csharp2cuda_temp_21)), ((long long)(csharp2cuda_temp_22)));
-#line 406 "TypeRuleUnit.cs"
-                            if (((total) > (((long long)(2147483647)))))
-                            {
-#line 407 "TypeRuleUnit.cs"
-                                return 6;
-                            }
-#line 408 "TypeRuleUnit.cs"
-#line 408 "TypeRuleUnit.cs"
-                            int* csharp2cuda_temp_23 = &((output)->rows);
-                            (*(csharp2cuda_temp_23) = csharp2cuda_i32_from_bits(total));
-                        }
-                    }
-                    else
-                    {
-#line 411 "TypeRuleUnit.cs"
-                        if (((shapeMode) == (6)))
-#line 412 "TypeRuleUnit.cs"
-                        {
-#line 413 "TypeRuleUnit.cs"
-#line 413 "TypeRuleUnit.cs"
-                            int csharp2cuda_temp_24 = (shapeA).rows;
-                            if (((csharp2cuda_temp_24) > (0)))
-#line 414 "TypeRuleUnit.cs"
-                            {
-#line 415 "TypeRuleUnit.cs"
-                                int csharp2cuda_temp_25 = (shapeA).rows;
-#line 415 "TypeRuleUnit.cs"
-                                int csharp2cuda_temp_26 = (row)[csharp2cuda_i32_add(p, 3)];
-#line 415 "TypeRuleUnit.cs"
-                                long long total = csharp2cuda_i64_add(((long long)(csharp2cuda_temp_25)), ((long long)(csharp2cuda_temp_26)));
-#line 416 "TypeRuleUnit.cs"
-                                if (((total) > (((long long)(2147483647)))))
-                                {
-#line 417 "TypeRuleUnit.cs"
-                                    return 6;
-                                }
-#line 418 "TypeRuleUnit.cs"
-#line 418 "TypeRuleUnit.cs"
-                                int* csharp2cuda_temp_27 = &((output)->rows);
-                                (*(csharp2cuda_temp_27) = csharp2cuda_i32_from_bits(total));
-                            }
-                        }
-                        else
-                        {
-#line 421 "TypeRuleUnit.cs"
-                            if (((shapeMode) == (9)))
-#line 422 "TypeRuleUnit.cs"
-                            {
-#line 423 "TypeRuleUnit.cs"
-#line 423 "TypeRuleUnit.cs"
-                                int csharp2cuda_temp_28 = (shapeA).rows;
-                                if (((csharp2cuda_temp_28) > (0)))
-                                {
-#line 424 "TypeRuleUnit.cs"
-#line 424 "TypeRuleUnit.cs"
-                                    int* csharp2cuda_temp_29 = &((output)->rows);
-#line 424 "TypeRuleUnit.cs"
-                                    int csharp2cuda_temp_30 = (shapeA).rows;
-#line 424 "TypeRuleUnit.cs"
-                                    int csharp2cuda_temp_31 = (row)[csharp2cuda_i32_add(p, 3)];
-                                    (*(csharp2cuda_temp_29) = csharp2cuda_i32_from_bits(csharp2cuda_i64_add(((long long)(csharp2cuda_temp_30)), ((long long)(csharp2cuda_temp_31)))));
-                                }
-                            }
-                            else
-                            {
-#line 426 "TypeRuleUnit.cs"
-                                if (((shapeMode) == (8)))
-#line 427 "TypeRuleUnit.cs"
-                                {
-#line 428 "TypeRuleUnit.cs"
-#line 428 "TypeRuleUnit.cs"
-                                    int* csharp2cuda_temp_32 = &((output)->rows);
-                                    (*(csharp2cuda_temp_32) = 1);
-#line 429 "TypeRuleUnit.cs"
-#line 429 "TypeRuleUnit.cs"
-                                    int csharp2cuda_temp_33 = (shapeA).rows;
-                                    if (((csharp2cuda_temp_33) > (1)))
-                                    {
-#line 430 "TypeRuleUnit.cs"
-#line 430 "TypeRuleUnit.cs"
-                                        int* csharp2cuda_temp_34 = &((output)->rows);
-#line 430 "TypeRuleUnit.cs"
-                                        int csharp2cuda_temp_35 = (shapeA).rows;
-                                        (*(csharp2cuda_temp_34) = csharp2cuda_i32_sub(csharp2cuda_temp_35, 1));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-#line 434 "TypeRuleUnit.cs"
-    int unitMode = (row)[csharp2cuda_i32_add(p, 4)];
-#line 435 "TypeRuleUnit.cs"
-    if (((unitMode) == (0)))
     {
-#line 436 "TypeRuleUnit.cs"
-        return 0;
+#line 403 "TypeRuleUnit.cs"
+        csharp2cuda_temp_3 = ((shapeMode) == (4));
+#line 403 "TypeRuleUnit.cs"
     }
-#line 437 "TypeRuleUnit.cs"
-    int csharp2cuda_temp_36 = (row)[csharp2cuda_i32_add(p, 5)];
-#line 437 "TypeRuleUnit.cs"
-    MathBlockDeviceType unitA = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_36, mode, seriesMask);
-#line 438 "TypeRuleUnit.cs"
-    MathBlockDeviceType unitB;
-#line 439 "TypeRuleUnit.cs"
-#line 439 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_37 = &(unitB);
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_37, 0);
-#line 440 "TypeRuleUnit.cs"
-    if (((unitMode) >= (3)))
-    {
-#line 441 "TypeRuleUnit.cs"
-#line 441 "TypeRuleUnit.cs"
-        MathBlockDeviceType* csharp2cuda_temp_38 = &(unitB);
-#line 441 "TypeRuleUnit.cs"
-        int csharp2cuda_temp_39 = (row)[csharp2cuda_i32_add(p, 6)];
-#line 441 "TypeRuleUnit.cs"
-        MathBlockDeviceType csharp2cuda_temp_40 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_39, mode, seriesMask);
-        (*(csharp2cuda_temp_38) = csharp2cuda_temp_40);
-    }
-#line 442 "TypeRuleUnit.cs"
-    int combined = 1;
-#line 443 "TypeRuleUnit.cs"
-    if (((unitMode) == (1)))
-    {
-#line 444 "TypeRuleUnit.cs"
-#line 444 "TypeRuleUnit.cs"
-        MathBlockDeviceType* csharp2cuda_temp_41 = &(unitA);
-        cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(csharp2cuda_temp_41, output);
-    }
+#line 403 "TypeRuleUnit.cs"
     else
+#line 403 "TypeRuleUnit.cs"
     {
-#line 445 "TypeRuleUnit.cs"
-        if (((unitMode) == (2)))
+#line 403 "TypeRuleUnit.cs"
+        csharp2cuda_temp_3 = true;
+#line 403 "TypeRuleUnit.cs"
+    }
+#line 403 "TypeRuleUnit.cs"
+    bool csharp2cuda_temp_4;
+#line 403 "TypeRuleUnit.cs"
+    if (!(csharp2cuda_temp_3))
+#line 403 "TypeRuleUnit.cs"
+    {
+#line 403 "TypeRuleUnit.cs"
+        csharp2cuda_temp_4 = ((shapeMode) == (7));
+#line 403 "TypeRuleUnit.cs"
+    }
+#line 403 "TypeRuleUnit.cs"
+    else
+#line 403 "TypeRuleUnit.cs"
+    {
+#line 403 "TypeRuleUnit.cs"
+        csharp2cuda_temp_4 = true;
+#line 403 "TypeRuleUnit.cs"
+    }
+#line 403 "TypeRuleUnit.cs"
+    if (csharp2cuda_temp_4)
+    {
+        int csharp2cuda_temp_5 = (row)[csharp2cuda_i32_add(p, 2)];
+#line 405 "TypeRuleUnit.cs"
+        int csharp2cuda_temp_6 = (row)[csharp2cuda_i32_add(p, 3)];
+#line 405 "TypeRuleUnit.cs"
+        int merged = cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8917d10391b0(inputs, csharp2cuda_temp_5, csharp2cuda_temp_6, mode, seriesMask, count, skipIndex, output);
+        if (((merged) != (0)))
+#line 406 "TypeRuleUnit.cs"
         {
-#line 446 "TypeRuleUnit.cs"
-#line 446 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_42 = &(combined);
-#line 446 "TypeRuleUnit.cs"
-            MathBlockDeviceType* csharp2cuda_temp_43 = &(unitA);
-#line 446 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_44 = (row)[csharp2cuda_i32_add(p, 7)];
-#line 446 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_45 = (row)[csharp2cuda_i32_add(p, 8)];
-#line 446 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_46 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_43, ((MathBlockDeviceType*)(nullptr)), 1, csharp2cuda_temp_44, csharp2cuda_temp_45, output);
-            (*(csharp2cuda_temp_42) = csharp2cuda_temp_46);
+            return merged;
+#line 406 "TypeRuleUnit.cs"
         }
+#line 408 "TypeRuleUnit.cs"
+        if (((shapeMode) == (4)))
+#line 408 "TypeRuleUnit.cs"
+        {
+            int* csharp2cuda_temp_7 = &((output)->columns);
+#line 409 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_7) = 0);
+#line 408 "TypeRuleUnit.cs"
+        }
+#line 408 "TypeRuleUnit.cs"
         else
+#line 408 "TypeRuleUnit.cs"
         {
-#line 447 "TypeRuleUnit.cs"
-            if (((unitMode) == (3)))
+#line 410 "TypeRuleUnit.cs"
+            if (((shapeMode) == (7)))
+#line 410 "TypeRuleUnit.cs"
             {
-#line 448 "TypeRuleUnit.cs"
-#line 448 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_47 = &(combined);
-#line 448 "TypeRuleUnit.cs"
-                MathBlockDeviceType* csharp2cuda_temp_48 = &(unitA);
-#line 448 "TypeRuleUnit.cs"
-                MathBlockDeviceType* csharp2cuda_temp_49 = &(unitB);
-#line 448 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_50 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_48, csharp2cuda_temp_49, 1, 1, 1, output);
-                (*(csharp2cuda_temp_47) = csharp2cuda_temp_50);
+                int* csharp2cuda_temp_8 = &((output)->rows);
+#line 411 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_8) = 0);
+#line 410 "TypeRuleUnit.cs"
             }
+#line 408 "TypeRuleUnit.cs"
+        }
+#line 412 "TypeRuleUnit.cs"
+        if (((shapeMode) == (7)))
+#line 412 "TypeRuleUnit.cs"
+        {
+            int* csharp2cuda_temp_9 = &((output)->columns);
+#line 413 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_9) = 0);
+#line 412 "TypeRuleUnit.cs"
+        }
+#line 404 "TypeRuleUnit.cs"
+    }
+#line 403 "TypeRuleUnit.cs"
+    else
+#line 403 "TypeRuleUnit.cs"
+    {
+#line 415 "TypeRuleUnit.cs"
+        if (((shapeMode) >= (1)))
+        {
+            int csharp2cuda_temp_10 = (row)[csharp2cuda_i32_add(p, 2)];
+#line 417 "TypeRuleUnit.cs"
+            MathBlockDeviceType shapeA = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_10, mode, seriesMask, skipIndex);
+            if (((shapeMode) == (1)))
+            {
+                int* csharp2cuda_temp_11 = &((output)->rows);
+#line 420 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_12 = (shapeA).rows;
+#line 420 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_11) = csharp2cuda_temp_12);
+                int* csharp2cuda_temp_13 = &((output)->columns);
+#line 421 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_14 = (shapeA).columns;
+#line 421 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_13) = csharp2cuda_temp_14);
+#line 419 "TypeRuleUnit.cs"
+            }
+#line 418 "TypeRuleUnit.cs"
             else
+#line 418 "TypeRuleUnit.cs"
             {
-#line 449 "TypeRuleUnit.cs"
-                if (((unitMode) == (4)))
+#line 423 "TypeRuleUnit.cs"
+                if (((shapeMode) == (3)))
                 {
-#line 450 "TypeRuleUnit.cs"
-#line 450 "TypeRuleUnit.cs"
-                    int* csharp2cuda_temp_51 = &(combined);
-#line 450 "TypeRuleUnit.cs"
-                    MathBlockDeviceType* csharp2cuda_temp_52 = &(unitA);
-#line 450 "TypeRuleUnit.cs"
-                    MathBlockDeviceType* csharp2cuda_temp_53 = &(unitB);
-#line 450 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_54 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_52, csharp2cuda_temp_53, csharp2cuda_i32_neg(1), 1, 1, output);
-                    (*(csharp2cuda_temp_51) = csharp2cuda_temp_54);
+                    int* csharp2cuda_temp_15 = &((output)->rows);
+#line 425 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_16 = (shapeA).rows;
+#line 425 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_15) = csharp2cuda_temp_16);
+#line 424 "TypeRuleUnit.cs"
                 }
-            }
-        }
-    }
+#line 423 "TypeRuleUnit.cs"
+                else
+#line 423 "TypeRuleUnit.cs"
+                {
+#line 427 "TypeRuleUnit.cs"
+                    if (((shapeMode) == (5)))
+                    {
+                        int csharp2cuda_temp_17 = (row)[csharp2cuda_i32_add(p, 3)];
+#line 429 "TypeRuleUnit.cs"
+                        MathBlockDeviceType shapeB = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_17, mode, seriesMask, skipIndex);
+                        int csharp2cuda_temp_18 = (shapeA).rows;
+#line 430 "TypeRuleUnit.cs"
+                        bool csharp2cuda_temp_19;
+#line 430 "TypeRuleUnit.cs"
+                        if (((csharp2cuda_temp_18) > (0)))
+#line 430 "TypeRuleUnit.cs"
+                        {
+#line 430 "TypeRuleUnit.cs"
+                            int csharp2cuda_temp_20 = (shapeB).rows;
+#line 430 "TypeRuleUnit.cs"
+                            csharp2cuda_temp_19 = ((csharp2cuda_temp_20) > (0));
+#line 430 "TypeRuleUnit.cs"
+                        }
+#line 430 "TypeRuleUnit.cs"
+                        else
+#line 430 "TypeRuleUnit.cs"
+                        {
+#line 430 "TypeRuleUnit.cs"
+                            csharp2cuda_temp_19 = false;
+#line 430 "TypeRuleUnit.cs"
+                        }
+#line 430 "TypeRuleUnit.cs"
+                        if (csharp2cuda_temp_19)
+                        {
+                            int csharp2cuda_temp_21 = (shapeA).rows;
+#line 432 "TypeRuleUnit.cs"
+                            int csharp2cuda_temp_22 = (shapeB).rows;
+#line 432 "TypeRuleUnit.cs"
+                            long long total = csharp2cuda_i64_add(((long long)(csharp2cuda_temp_21)), ((long long)(csharp2cuda_temp_22)));
+                            if (((total) > (((long long)(2147483647)))))
+#line 433 "TypeRuleUnit.cs"
+                            {
+                                return 6;
+#line 433 "TypeRuleUnit.cs"
+                            }
+#line 435 "TypeRuleUnit.cs"
+                            int* csharp2cuda_temp_23 = &((output)->rows);
+#line 435 "TypeRuleUnit.cs"
+                            (*(csharp2cuda_temp_23) = csharp2cuda_i32_from_bits(total));
+#line 431 "TypeRuleUnit.cs"
+                        }
+#line 428 "TypeRuleUnit.cs"
+                    }
+#line 427 "TypeRuleUnit.cs"
+                    else
+#line 427 "TypeRuleUnit.cs"
+                    {
+#line 438 "TypeRuleUnit.cs"
+                        if (((shapeMode) == (6)))
+                        {
+                            int csharp2cuda_temp_24 = (shapeA).rows;
+#line 440 "TypeRuleUnit.cs"
+                            if (((csharp2cuda_temp_24) > (0)))
+                            {
+                                int csharp2cuda_temp_25 = (shapeA).rows;
+#line 442 "TypeRuleUnit.cs"
+                                int csharp2cuda_temp_26 = (row)[csharp2cuda_i32_add(p, 3)];
+#line 442 "TypeRuleUnit.cs"
+                                long long total = csharp2cuda_i64_add(((long long)(csharp2cuda_temp_25)), ((long long)(csharp2cuda_temp_26)));
+                                if (((total) > (((long long)(2147483647)))))
+#line 443 "TypeRuleUnit.cs"
+                                {
+                                    return 6;
+#line 443 "TypeRuleUnit.cs"
+                                }
+#line 445 "TypeRuleUnit.cs"
+                                int* csharp2cuda_temp_27 = &((output)->rows);
+#line 445 "TypeRuleUnit.cs"
+                                (*(csharp2cuda_temp_27) = csharp2cuda_i32_from_bits(total));
+#line 441 "TypeRuleUnit.cs"
+                            }
+#line 439 "TypeRuleUnit.cs"
+                        }
+#line 438 "TypeRuleUnit.cs"
+                        else
+#line 438 "TypeRuleUnit.cs"
+                        {
+#line 448 "TypeRuleUnit.cs"
+                            if (((shapeMode) == (9)))
+                            {
+                                int csharp2cuda_temp_28 = (shapeA).rows;
+#line 450 "TypeRuleUnit.cs"
+                                if (((csharp2cuda_temp_28) > (0)))
+#line 450 "TypeRuleUnit.cs"
+                                {
+                                    int* csharp2cuda_temp_29 = &((output)->rows);
 #line 451 "TypeRuleUnit.cs"
-    if (((combined) == (0)))
-    {
-#line 452 "TypeRuleUnit.cs"
-        return 6;
-    }
+                                    int csharp2cuda_temp_30 = (shapeA).rows;
+#line 451 "TypeRuleUnit.cs"
+                                    int csharp2cuda_temp_31 = (row)[csharp2cuda_i32_add(p, 3)];
+#line 451 "TypeRuleUnit.cs"
+                                    (*(csharp2cuda_temp_29) = csharp2cuda_i32_from_bits(csharp2cuda_i64_add(((long long)(csharp2cuda_temp_30)), ((long long)(csharp2cuda_temp_31)))));
+#line 450 "TypeRuleUnit.cs"
+                                }
+#line 449 "TypeRuleUnit.cs"
+                            }
+#line 448 "TypeRuleUnit.cs"
+                            else
+#line 448 "TypeRuleUnit.cs"
+                            {
 #line 453 "TypeRuleUnit.cs"
-    return 0;
-}
-
-#line 194 "TypeRuleUnit.cs"
-__device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(MathBlockDeviceType* source, MathBlockDeviceType* target)
-#line 195 "TypeRuleUnit.cs"
-{
-#line 196 "TypeRuleUnit.cs"
-    {
-#line 196 "TypeRuleUnit.cs"
-        int dimension = 0;
-        while (true)
-        {
-            if (!(((dimension) < (4))))
-                break;
-#line 197 "TypeRuleUnit.cs"
-#line 197 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(source, dimension);
-#line 197 "TypeRuleUnit.cs"
-            int csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(source, dimension);
-            cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(target, dimension, csharp2cuda_temp_1, csharp2cuda_temp_2);
-#line 196 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_0 = &(dimension);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
-        }
-    }
-}
-
+                                if (((shapeMode) == (8)))
+                                {
+                                    int* csharp2cuda_temp_32 = &((output)->rows);
+#line 455 "TypeRuleUnit.cs"
+                                    (*(csharp2cuda_temp_32) = 1);
+                                    int csharp2cuda_temp_33 = (shapeA).rows;
+#line 456 "TypeRuleUnit.cs"
+                                    if (((csharp2cuda_temp_33) > (1)))
+#line 456 "TypeRuleUnit.cs"
+                                    {
+                                        int* csharp2cuda_temp_34 = &((output)->rows);
 #line 457 "TypeRuleUnit.cs"
+                                        int csharp2cuda_temp_35 = (shapeA).rows;
+#line 457 "TypeRuleUnit.cs"
+                                        (*(csharp2cuda_temp_34) = csharp2cuda_i32_sub(csharp2cuda_temp_35, 1));
+#line 456 "TypeRuleUnit.cs"
+                                    }
+#line 454 "TypeRuleUnit.cs"
+                                }
+#line 448 "TypeRuleUnit.cs"
+                            }
+#line 438 "TypeRuleUnit.cs"
+                        }
+#line 427 "TypeRuleUnit.cs"
+                    }
+#line 423 "TypeRuleUnit.cs"
+                }
+#line 418 "TypeRuleUnit.cs"
+            }
+#line 416 "TypeRuleUnit.cs"
+        }
+#line 403 "TypeRuleUnit.cs"
+    }
+#line 461 "TypeRuleUnit.cs"
+    int unitMode = (row)[csharp2cuda_i32_add(p, 4)];
+    if (((unitMode) == (0)))
+#line 462 "TypeRuleUnit.cs"
+    {
+        return 0;
+#line 462 "TypeRuleUnit.cs"
+    }
+#line 464 "TypeRuleUnit.cs"
+    int csharp2cuda_temp_36 = (row)[csharp2cuda_i32_add(p, 5)];
+#line 464 "TypeRuleUnit.cs"
+    MathBlockDeviceType unitA = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_36, mode, seriesMask, skipIndex);
+    MathBlockDeviceType unitB = {};
+    MathBlockDeviceType* csharp2cuda_temp_37 = &(unitB);
+#line 466 "TypeRuleUnit.cs"
+    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_37, 0);
+    if (((unitMode) >= (3)))
+#line 467 "TypeRuleUnit.cs"
+    {
+        MathBlockDeviceType* csharp2cuda_temp_38 = &(unitB);
+#line 468 "TypeRuleUnit.cs"
+        int csharp2cuda_temp_39 = (row)[csharp2cuda_i32_add(p, 6)];
+#line 468 "TypeRuleUnit.cs"
+        MathBlockDeviceType csharp2cuda_temp_40 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, csharp2cuda_temp_39, mode, seriesMask, skipIndex);
+#line 468 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_38) = csharp2cuda_temp_40);
+#line 467 "TypeRuleUnit.cs"
+    }
+#line 469 "TypeRuleUnit.cs"
+    int combined = 1;
+    if (((unitMode) == (1)))
+#line 470 "TypeRuleUnit.cs"
+    {
+        MathBlockDeviceType* csharp2cuda_temp_41 = &(unitA);
+#line 471 "TypeRuleUnit.cs"
+        cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(csharp2cuda_temp_41, output);
+#line 470 "TypeRuleUnit.cs"
+    }
+#line 470 "TypeRuleUnit.cs"
+    else
+#line 470 "TypeRuleUnit.cs"
+    {
+#line 472 "TypeRuleUnit.cs"
+        if (((unitMode) == (2)))
+#line 472 "TypeRuleUnit.cs"
+        {
+            int* csharp2cuda_temp_42 = &(combined);
+#line 473 "TypeRuleUnit.cs"
+            MathBlockDeviceType* csharp2cuda_temp_43 = &(unitA);
+#line 473 "TypeRuleUnit.cs"
+            int csharp2cuda_temp_44 = (row)[csharp2cuda_i32_add(p, 7)];
+#line 473 "TypeRuleUnit.cs"
+            int csharp2cuda_temp_45 = (row)[csharp2cuda_i32_add(p, 8)];
+#line 473 "TypeRuleUnit.cs"
+            int csharp2cuda_temp_46 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_43, ((MathBlockDeviceType*)(nullptr)), 1, csharp2cuda_temp_44, csharp2cuda_temp_45, output);
+#line 473 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_42) = csharp2cuda_temp_46);
+#line 472 "TypeRuleUnit.cs"
+        }
+#line 472 "TypeRuleUnit.cs"
+        else
+#line 472 "TypeRuleUnit.cs"
+        {
+#line 474 "TypeRuleUnit.cs"
+            if (((unitMode) == (3)))
+#line 474 "TypeRuleUnit.cs"
+            {
+                int* csharp2cuda_temp_47 = &(combined);
+#line 475 "TypeRuleUnit.cs"
+                MathBlockDeviceType* csharp2cuda_temp_48 = &(unitA);
+#line 475 "TypeRuleUnit.cs"
+                MathBlockDeviceType* csharp2cuda_temp_49 = &(unitB);
+#line 475 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_50 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_48, csharp2cuda_temp_49, 1, 1, 1, output);
+#line 475 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_47) = csharp2cuda_temp_50);
+#line 474 "TypeRuleUnit.cs"
+            }
+#line 474 "TypeRuleUnit.cs"
+            else
+#line 474 "TypeRuleUnit.cs"
+            {
+#line 476 "TypeRuleUnit.cs"
+                if (((unitMode) == (4)))
+#line 476 "TypeRuleUnit.cs"
+                {
+                    int* csharp2cuda_temp_51 = &(combined);
+#line 477 "TypeRuleUnit.cs"
+                    MathBlockDeviceType* csharp2cuda_temp_52 = &(unitA);
+#line 477 "TypeRuleUnit.cs"
+                    MathBlockDeviceType* csharp2cuda_temp_53 = &(unitB);
+#line 477 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_54 = cs2cuda_global_namespace_MathBlockTypeRuleModule_CombineUnit_6e4d2fcd23f06e4c(csharp2cuda_temp_52, csharp2cuda_temp_53, csharp2cuda_i32_neg(1), 1, 1, output);
+#line 477 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_51) = csharp2cuda_temp_54);
+#line 476 "TypeRuleUnit.cs"
+                }
+#line 474 "TypeRuleUnit.cs"
+            }
+#line 472 "TypeRuleUnit.cs"
+        }
+#line 470 "TypeRuleUnit.cs"
+    }
+#line 478 "TypeRuleUnit.cs"
+    if (((combined) == (0)))
+#line 478 "TypeRuleUnit.cs"
+    {
+        return 6;
+#line 478 "TypeRuleUnit.cs"
+    }
+#line 480 "TypeRuleUnit.cs"
+    return 0;
+#line 395 "TypeRuleUnit.cs"
+}
+
+#line 209 "TypeRuleUnit.cs"
+__device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(MathBlockDeviceType* source, MathBlockDeviceType* target)
+#line 210 "TypeRuleUnit.cs"
+{
+    {
+#line 211 "TypeRuleUnit.cs"
+        int dimension = 0;
+#line 211 "TypeRuleUnit.cs"
+        while (true)
+#line 211 "TypeRuleUnit.cs"
+        {
+#line 211 "TypeRuleUnit.cs"
+            if (!(((dimension) < (4))))
+#line 211 "TypeRuleUnit.cs"
+                break;
+            int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(source, dimension);
+#line 212 "TypeRuleUnit.cs"
+            int csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(source, dimension);
+#line 212 "TypeRuleUnit.cs"
+            cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(target, dimension, csharp2cuda_temp_1, csharp2cuda_temp_2);
+#line 211 "TypeRuleUnit.cs"
+            int* csharp2cuda_temp_0 = &(dimension);
+#line 211 "TypeRuleUnit.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+#line 211 "TypeRuleUnit.cs"
+        }
+#line 211 "TypeRuleUnit.cs"
+    }
+#line 210 "TypeRuleUnit.cs"
+}
+
+#line 484 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(
     int* row,
     int start,
@@ -1424,320 +1542,379 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1ae
     int count,
     MathBlockDeviceType* output,
     int mode,
-    int seriesMask)
-#line 465 "TypeRuleUnit.cs"
+    int seriesMask,
+    int skipIndex)
+#line 493 "TypeRuleUnit.cs"
 {
-#line 466 "TypeRuleUnit.cs"
-    int checkedOperands = cs2cuda_global_namespace_MathBlockTypeRuleModule_CheckOperands_23fc675e4357bd71(row, start, inputs, count, mode, seriesMask);
-#line 467 "TypeRuleUnit.cs"
+    int checkedOperands = cs2cuda_global_namespace_MathBlockTypeRuleModule_CheckOperands_23fc675e4357bd71(row, start, inputs, count, mode, seriesMask, skipIndex);
     if (((checkedOperands) != (0)))
+#line 495 "TypeRuleUnit.cs"
     {
-#line 468 "TypeRuleUnit.cs"
         return checkedOperands;
+#line 495 "TypeRuleUnit.cs"
     }
-#line 469 "TypeRuleUnit.cs"
-#line 469 "TypeRuleUnit.cs"
+#line 497 "TypeRuleUnit.cs"
     int csharp2cuda_temp_0 = (row)[start];
+#line 497 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_0) == (1)))
+#line 497 "TypeRuleUnit.cs"
     {
-#line 470 "TypeRuleUnit.cs"
-        return cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cbbb56e7775(row, start, inputs, count, output, mode, seriesMask);
+        return cs2cuda_global_namespace_MathBlockTypeRuleModule_Composed_c47f5cbbb56e7775(row, start, inputs, count, output, mode, seriesMask, skipIndex);
+#line 497 "TypeRuleUnit.cs"
     }
-#line 471 "TypeRuleUnit.cs"
+#line 499 "TypeRuleUnit.cs"
     return 7;
+#line 493 "TypeRuleUnit.cs"
 }
 
-#line 502 "TypeRuleUnit.cs"
+#line 530 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_ElementwiseForm_ba1101e991286add(
     int* row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output)
-#line 507 "TypeRuleUnit.cs"
+#line 535 "TypeRuleUnit.cs"
 {
-#line 508 "TypeRuleUnit.cs"
     int validity = (row)[2];
-#line 509 "TypeRuleUnit.cs"
     int source = 3;
-#line 510 "TypeRuleUnit.cs"
     int csharp2cuda_temp_0 = (row)[csharp2cuda_i32_add(source, 1)];
-#line 510 "TypeRuleUnit.cs"
-    int sourceArity = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(source, 2), csharp2cuda_temp_0)];
-#line 511 "TypeRuleUnit.cs"
-    if (((count) != (csharp2cuda_i32_sub(csharp2cuda_i32_add(sourceArity, 1), validity))))
-    {
-#line 512 "TypeRuleUnit.cs"
-        return 1;
-    }
-#line 513 "TypeRuleUnit.cs"
-    int rows = 0;
-#line 514 "TypeRuleUnit.cs"
-    int vectors = 0;
-#line 515 "TypeRuleUnit.cs"
-    int consistent = 1;
-#line 516 "TypeRuleUnit.cs"
-    {
-#line 516 "TypeRuleUnit.cs"
-        int index = 0;
-        while (true)
-        {
-            if (!(((index) < (sourceArity))))
-                break;
-#line 517 "TypeRuleUnit.cs"
-            {
-#line 518 "TypeRuleUnit.cs"
-#line 518 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_2 = ((inputs)[index]).kind;
-                if (((csharp2cuda_temp_2) != (4)))
-                {
-#line 519 "TypeRuleUnit.cs"
-                    goto csharp2cuda_for_continue_0;
-                }
-#line 520 "TypeRuleUnit.cs"
-#line 520 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_3 = &(vectors);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
-#line 521 "TypeRuleUnit.cs"
-                int length = ((inputs)[index]).rows;
-#line 522 "TypeRuleUnit.cs"
-                if (((length) > (0)))
-#line 523 "TypeRuleUnit.cs"
-                {
-#line 524 "TypeRuleUnit.cs"
-                    if (((rows) == (0)))
-                    {
-#line 525 "TypeRuleUnit.cs"
-#line 525 "TypeRuleUnit.cs"
-                        int* csharp2cuda_temp_4 = &(rows);
-                        (*(csharp2cuda_temp_4) = length);
-                    }
-                    else
-                    {
-#line 526 "TypeRuleUnit.cs"
-                        if (((rows) != (length)))
-                        {
-#line 527 "TypeRuleUnit.cs"
-#line 527 "TypeRuleUnit.cs"
-                            int* csharp2cuda_temp_5 = &(consistent);
-                            (*(csharp2cuda_temp_5) = 0);
-                        }
-                    }
-                }
-            }
-            csharp2cuda_for_continue_0:
-#line 516 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_1 = &(index);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-        }
-    }
-#line 530 "TypeRuleUnit.cs"
-    if (((vectors) == (0)))
-    {
-#line 531 "TypeRuleUnit.cs"
-        return 7;
-    }
-#line 532 "TypeRuleUnit.cs"
-    if (((consistent) == (0)))
-    {
-#line 533 "TypeRuleUnit.cs"
-#line 533 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_6 = &(rows);
-        (*(csharp2cuda_temp_6) = 0);
-    }
-#line 534 "TypeRuleUnit.cs"
-    MathBlockDeviceType result;
-#line 535 "TypeRuleUnit.cs"
-#line 535 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_7 = &(result);
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_7, 0);
-#line 536 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_8 = &(result);
-#line 536 "TypeRuleUnit.cs"
-    int status = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(row, source, inputs, sourceArity, csharp2cuda_temp_8, 1, 0);
-#line 537 "TypeRuleUnit.cs"
-    if (((status) != (0)))
-    {
 #line 538 "TypeRuleUnit.cs"
+    int sourceArity = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(source, 2), csharp2cuda_temp_0)];
+    if (((count) != (csharp2cuda_i32_sub(csharp2cuda_i32_add(sourceArity, 1), validity))))
+#line 539 "TypeRuleUnit.cs"
+    {
+        return 1;
+#line 539 "TypeRuleUnit.cs"
+    }
+#line 541 "TypeRuleUnit.cs"
+    int rows = 0;
+    int vectors = 0;
+    int consistent = 1;
+    {
+#line 544 "TypeRuleUnit.cs"
+        int index = 0;
+#line 544 "TypeRuleUnit.cs"
+        while (true)
+#line 544 "TypeRuleUnit.cs"
+        {
+#line 544 "TypeRuleUnit.cs"
+            if (!(((index) < (sourceArity))))
+#line 544 "TypeRuleUnit.cs"
+                break;
+            {
+                int csharp2cuda_temp_2 = ((inputs)[index]).kind;
+#line 546 "TypeRuleUnit.cs"
+                if (((csharp2cuda_temp_2) != (4)))
+#line 546 "TypeRuleUnit.cs"
+                {
+                    goto csharp2cuda_for_continue_0;
+#line 546 "TypeRuleUnit.cs"
+                }
+#line 548 "TypeRuleUnit.cs"
+                int* csharp2cuda_temp_3 = &(vectors);
+#line 548 "TypeRuleUnit.cs"
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_3));
+                int length = ((inputs)[index]).rows;
+                if (((length) > (0)))
+                {
+                    if (((rows) == (0)))
+#line 552 "TypeRuleUnit.cs"
+                    {
+                        int* csharp2cuda_temp_4 = &(rows);
+#line 553 "TypeRuleUnit.cs"
+                        (*(csharp2cuda_temp_4) = length);
+#line 552 "TypeRuleUnit.cs"
+                    }
+#line 552 "TypeRuleUnit.cs"
+                    else
+#line 552 "TypeRuleUnit.cs"
+                    {
+#line 554 "TypeRuleUnit.cs"
+                        if (((rows) != (length)))
+#line 554 "TypeRuleUnit.cs"
+                        {
+                            int* csharp2cuda_temp_5 = &(consistent);
+#line 555 "TypeRuleUnit.cs"
+                            (*(csharp2cuda_temp_5) = 0);
+#line 554 "TypeRuleUnit.cs"
+                        }
+#line 552 "TypeRuleUnit.cs"
+                    }
+#line 551 "TypeRuleUnit.cs"
+                }
+#line 545 "TypeRuleUnit.cs"
+            }
+#line 544 "TypeRuleUnit.cs"
+            csharp2cuda_for_continue_0:
+#line 544 "TypeRuleUnit.cs"
+            int* csharp2cuda_temp_1 = &(index);
+#line 544 "TypeRuleUnit.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
+#line 544 "TypeRuleUnit.cs"
+        }
+#line 544 "TypeRuleUnit.cs"
+    }
+#line 558 "TypeRuleUnit.cs"
+    if (((vectors) == (0)))
+#line 558 "TypeRuleUnit.cs"
+    {
+        return 7;
+#line 558 "TypeRuleUnit.cs"
+    }
+#line 560 "TypeRuleUnit.cs"
+    if (((consistent) == (0)))
+#line 560 "TypeRuleUnit.cs"
+    {
+        int* csharp2cuda_temp_6 = &(rows);
+#line 561 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_6) = 0);
+#line 560 "TypeRuleUnit.cs"
+    }
+#line 562 "TypeRuleUnit.cs"
+    MathBlockDeviceType result = {};
+    MathBlockDeviceType* csharp2cuda_temp_7 = &(result);
+#line 563 "TypeRuleUnit.cs"
+    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_7, 0);
+    MathBlockDeviceType* csharp2cuda_temp_8 = &(result);
+#line 564 "TypeRuleUnit.cs"
+    int status = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(row, source, inputs, sourceArity, csharp2cuda_temp_8, 1, 0, -1);
+    if (((status) != (0)))
+#line 565 "TypeRuleUnit.cs"
+    {
         return status;
+#line 565 "TypeRuleUnit.cs"
     }
-#line 539 "TypeRuleUnit.cs"
-#line 539 "TypeRuleUnit.cs"
+#line 567 "TypeRuleUnit.cs"
     int csharp2cuda_temp_9 = (result).kind;
+#line 567 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_9) != (1)))
+#line 567 "TypeRuleUnit.cs"
     {
-#line 540 "TypeRuleUnit.cs"
         return 2;
+#line 567 "TypeRuleUnit.cs"
     }
-#line 541 "TypeRuleUnit.cs"
-#line 541 "TypeRuleUnit.cs"
+#line 569 "TypeRuleUnit.cs"
     MathBlockDeviceType* csharp2cuda_temp_10 = &(result);
+#line 569 "TypeRuleUnit.cs"
     return cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd399c38824e4e5(inputs, csharp2cuda_temp_10, validity, sourceArity, rows, output);
+#line 535 "TypeRuleUnit.cs"
 }
 
-#line 99 "TypeRuleUnit.cs"
+#line 114 "TypeRuleUnit.cs"
 __device__ long long cs2cuda_global_namespace_MathBlockTypeRuleModule_GreatestCommonDivisor_8904907116a5352b(long long left, long long right)
-#line 100 "TypeRuleUnit.cs"
+#line 115 "TypeRuleUnit.cs"
 {
-#line 101 "TypeRuleUnit.cs"
     if (((left) < (((long long)(0)))))
+#line 116 "TypeRuleUnit.cs"
     {
-#line 102 "TypeRuleUnit.cs"
-#line 102 "TypeRuleUnit.cs"
         long long* csharp2cuda_temp_0 = &(left);
-        (*(csharp2cuda_temp_0) = csharp2cuda_i64_neg(left));
-    }
-#line 103 "TypeRuleUnit.cs"
-    if (((right) < (((long long)(0)))))
-    {
-#line 104 "TypeRuleUnit.cs"
-#line 104 "TypeRuleUnit.cs"
-        long long* csharp2cuda_temp_1 = &(right);
-        (*(csharp2cuda_temp_1) = csharp2cuda_i64_neg(right));
-    }
-#line 105 "TypeRuleUnit.cs"
-    if (((left) == (((long long)(0)))))
-#line 106 "TypeRuleUnit.cs"
-    {
-#line 107 "TypeRuleUnit.cs"
-        if (((right) == (((long long)(0)))))
-        {
-#line 108 "TypeRuleUnit.cs"
-            return ((long long)(1));
-        }
-#line 109 "TypeRuleUnit.cs"
-        return right;
-    }
-#line 111 "TypeRuleUnit.cs"
-    while (true)
-    {
-        if (!(((right) != (((long long)(0))))))
-            break;
-#line 112 "TypeRuleUnit.cs"
-        {
-#line 113 "TypeRuleUnit.cs"
-            long long next = csharp2cuda_i64_rem(left, right);
-#line 114 "TypeRuleUnit.cs"
-#line 114 "TypeRuleUnit.cs"
-            long long* csharp2cuda_temp_2 = &(left);
-            (*(csharp2cuda_temp_2) = right);
-#line 115 "TypeRuleUnit.cs"
-#line 115 "TypeRuleUnit.cs"
-            long long* csharp2cuda_temp_3 = &(right);
-            (*(csharp2cuda_temp_3) = next);
-        }
-    }
 #line 117 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_0) = csharp2cuda_i64_neg(left));
+#line 116 "TypeRuleUnit.cs"
+    }
+#line 118 "TypeRuleUnit.cs"
+    if (((right) < (((long long)(0)))))
+#line 118 "TypeRuleUnit.cs"
+    {
+        long long* csharp2cuda_temp_1 = &(right);
+#line 119 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_1) = csharp2cuda_i64_neg(right));
+#line 118 "TypeRuleUnit.cs"
+    }
+#line 120 "TypeRuleUnit.cs"
+    if (((left) == (((long long)(0)))))
+    {
+        if (((right) == (((long long)(0)))))
+#line 122 "TypeRuleUnit.cs"
+        {
+            return ((long long)(1));
+#line 122 "TypeRuleUnit.cs"
+        }
+#line 124 "TypeRuleUnit.cs"
+        return right;
+#line 121 "TypeRuleUnit.cs"
+    }
+#line 126 "TypeRuleUnit.cs"
+    while (true)
+#line 126 "TypeRuleUnit.cs"
+    {
+#line 126 "TypeRuleUnit.cs"
+        if (!(((right) != (((long long)(0))))))
+#line 126 "TypeRuleUnit.cs"
+            break;
+        {
+            long long next = csharp2cuda_i64_rem(left, right);
+            long long* csharp2cuda_temp_2 = &(left);
+#line 129 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_2) = right);
+            long long* csharp2cuda_temp_3 = &(right);
+#line 130 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_3) = next);
+#line 127 "TypeRuleUnit.cs"
+        }
+#line 126 "TypeRuleUnit.cs"
+    }
+#line 132 "TypeRuleUnit.cs"
     return left;
+#line 115 "TypeRuleUnit.cs"
 }
 
-#line 255 "TypeRuleUnit.cs"
+#line 269 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_InputIndex_2158065b64139691(int index, int skipIndex)
+#line 270 "TypeRuleUnit.cs"
+{
+    bool csharp2cuda_temp_0;
+#line 271 "TypeRuleUnit.cs"
+    if (((skipIndex) >= (0)))
+#line 271 "TypeRuleUnit.cs"
+    {
+#line 271 "TypeRuleUnit.cs"
+        csharp2cuda_temp_0 = ((index) >= (skipIndex));
+#line 271 "TypeRuleUnit.cs"
+    }
+#line 271 "TypeRuleUnit.cs"
+    else
+#line 271 "TypeRuleUnit.cs"
+    {
+#line 271 "TypeRuleUnit.cs"
+        csharp2cuda_temp_0 = false;
+#line 271 "TypeRuleUnit.cs"
+    }
+#line 271 "TypeRuleUnit.cs"
+    if (csharp2cuda_temp_0)
+#line 271 "TypeRuleUnit.cs"
+    {
+        return csharp2cuda_i32_add(index, 1);
+#line 271 "TypeRuleUnit.cs"
+    }
+#line 273 "TypeRuleUnit.cs"
+    return index;
+#line 270 "TypeRuleUnit.cs"
+}
+
+#line 278 "TypeRuleUnit.cs"
 __device__ MathBlockDeviceType cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(
     MathBlockDeviceType* inputs,
     int index,
     int mode,
-    int seriesMask)
-#line 260 "TypeRuleUnit.cs"
+    int seriesMask,
+    int skipIndex)
+#line 284 "TypeRuleUnit.cs"
 {
-#line 261 "TypeRuleUnit.cs"
-    MathBlockDeviceType value = (inputs)[index];
-#line 262 "TypeRuleUnit.cs"
-#line 262 "TypeRuleUnit.cs"
+    MathBlockDeviceType value = (inputs)[cs2cuda_global_namespace_MathBlockTypeRuleModule_InputIndex_2158065b64139691(index, skipIndex)];
     bool csharp2cuda_temp_0;
-#line 262 "TypeRuleUnit.cs"
+#line 286 "TypeRuleUnit.cs"
     if (((mode) == (1)))
+#line 286 "TypeRuleUnit.cs"
     {
-#line 262 "TypeRuleUnit.cs"
+#line 286 "TypeRuleUnit.cs"
         int csharp2cuda_temp_1 = (value).kind;
-#line 262 "TypeRuleUnit.cs"
+#line 286 "TypeRuleUnit.cs"
         csharp2cuda_temp_0 = ((csharp2cuda_temp_1) == (4));
+#line 286 "TypeRuleUnit.cs"
     }
+#line 286 "TypeRuleUnit.cs"
     else
+#line 286 "TypeRuleUnit.cs"
     {
-#line 262 "TypeRuleUnit.cs"
+#line 286 "TypeRuleUnit.cs"
         csharp2cuda_temp_0 = false;
+#line 286 "TypeRuleUnit.cs"
     }
+#line 286 "TypeRuleUnit.cs"
     if (csharp2cuda_temp_0)
-#line 263 "TypeRuleUnit.cs"
     {
-#line 264 "TypeRuleUnit.cs"
-#line 264 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_2 = &((value).kind);
+#line 288 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_2) = 1);
-#line 265 "TypeRuleUnit.cs"
-#line 265 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_3 = &((value).rows);
+#line 289 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_3) = 0);
-#line 266 "TypeRuleUnit.cs"
-#line 266 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_4 = &((value).columns);
+#line 290 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_4) = 0);
+#line 287 "TypeRuleUnit.cs"
     }
+#line 286 "TypeRuleUnit.cs"
     else
+#line 286 "TypeRuleUnit.cs"
     {
-#line 268 "TypeRuleUnit.cs"
-#line 268 "TypeRuleUnit.cs"
+#line 292 "TypeRuleUnit.cs"
         bool csharp2cuda_temp_5;
-#line 268 "TypeRuleUnit.cs"
+#line 292 "TypeRuleUnit.cs"
         if (((mode) == (2)))
+#line 292 "TypeRuleUnit.cs"
         {
-#line 268 "TypeRuleUnit.cs"
+#line 292 "TypeRuleUnit.cs"
             csharp2cuda_temp_5 = ((csharp2cuda_i32_and(csharp2cuda_i32_shr(seriesMask, index), 1)) != (0));
+#line 292 "TypeRuleUnit.cs"
         }
+#line 292 "TypeRuleUnit.cs"
         else
+#line 292 "TypeRuleUnit.cs"
         {
-#line 268 "TypeRuleUnit.cs"
+#line 292 "TypeRuleUnit.cs"
             csharp2cuda_temp_5 = false;
+#line 292 "TypeRuleUnit.cs"
         }
+#line 292 "TypeRuleUnit.cs"
         if (csharp2cuda_temp_5)
-#line 269 "TypeRuleUnit.cs"
         {
-#line 270 "TypeRuleUnit.cs"
-#line 270 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_6 = &((value).rows);
+#line 294 "TypeRuleUnit.cs"
             (*(csharp2cuda_temp_6) = 0);
-#line 271 "TypeRuleUnit.cs"
-#line 271 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_7 = &((value).columns);
+#line 295 "TypeRuleUnit.cs"
             (*(csharp2cuda_temp_7) = 0);
+#line 293 "TypeRuleUnit.cs"
         }
+#line 286 "TypeRuleUnit.cs"
     }
-#line 273 "TypeRuleUnit.cs"
+#line 297 "TypeRuleUnit.cs"
     return value;
+#line 284 "TypeRuleUnit.cs"
 }
 
-#line 211 "TypeRuleUnit.cs"
+#line 226 "TypeRuleUnit.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(MathBlockDeviceType* value)
-#line 212 "TypeRuleUnit.cs"
+#line 227 "TypeRuleUnit.cs"
 {
-#line 213 "TypeRuleUnit.cs"
     {
-#line 213 "TypeRuleUnit.cs"
+#line 228 "TypeRuleUnit.cs"
         int dimension = 0;
+#line 228 "TypeRuleUnit.cs"
         while (true)
+#line 228 "TypeRuleUnit.cs"
         {
+#line 228 "TypeRuleUnit.cs"
             if (!(((dimension) < (4))))
+#line 228 "TypeRuleUnit.cs"
                 break;
-#line 214 "TypeRuleUnit.cs"
             {
-#line 215 "TypeRuleUnit.cs"
-#line 215 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(value, dimension);
+#line 230 "TypeRuleUnit.cs"
                 if (((csharp2cuda_temp_1) != (0)))
+#line 230 "TypeRuleUnit.cs"
                 {
-#line 216 "TypeRuleUnit.cs"
                     return false;
+#line 230 "TypeRuleUnit.cs"
                 }
+#line 229 "TypeRuleUnit.cs"
             }
-#line 213 "TypeRuleUnit.cs"
+#line 228 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_0 = &(dimension);
+#line 228 "TypeRuleUnit.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+#line 228 "TypeRuleUnit.cs"
         }
+#line 228 "TypeRuleUnit.cs"
     }
-#line 218 "TypeRuleUnit.cs"
+#line 233 "TypeRuleUnit.cs"
     return true;
+#line 227 "TypeRuleUnit.cs"
 }
 
-#line 475 "TypeRuleUnit.cs"
+#line 503 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd399c38824e4e5(
     MathBlockDeviceType* inputs,
     MathBlockDeviceType* sourceResult,
@@ -1745,229 +1922,136 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd39
     int fillIndex,
     int rows,
     MathBlockDeviceType* output)
-#line 482 "TypeRuleUnit.cs"
+#line 510 "TypeRuleUnit.cs"
 {
-#line 483 "TypeRuleUnit.cs"
     if (((validity) != (0)))
-#line 484 "TypeRuleUnit.cs"
     {
-#line 485 "TypeRuleUnit.cs"
         cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(output, 11);
-#line 486 "TypeRuleUnit.cs"
-#line 486 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_0 = &((output)->rows);
+#line 514 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_0) = rows);
-#line 487 "TypeRuleUnit.cs"
         return 0;
+#line 512 "TypeRuleUnit.cs"
     }
-#line 489 "TypeRuleUnit.cs"
+#line 517 "TypeRuleUnit.cs"
     MathBlockDeviceType fill = (inputs)[fillIndex];
-#line 490 "TypeRuleUnit.cs"
-#line 490 "TypeRuleUnit.cs"
     int csharp2cuda_temp_1 = (fill).kind;
+#line 518 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_1) != (1)))
+#line 518 "TypeRuleUnit.cs"
     {
-#line 491 "TypeRuleUnit.cs"
         return 2;
+#line 518 "TypeRuleUnit.cs"
     }
-#line 492 "TypeRuleUnit.cs"
-#line 492 "TypeRuleUnit.cs"
+#line 520 "TypeRuleUnit.cs"
     MathBlockDeviceType* csharp2cuda_temp_2 = &(fill);
-#line 492 "TypeRuleUnit.cs"
+#line 520 "TypeRuleUnit.cs"
     bool csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitsEqual_61fd1d4392d22a54(csharp2cuda_temp_2, sourceResult);
+#line 520 "TypeRuleUnit.cs"
     if ((!(csharp2cuda_temp_3)))
+#line 520 "TypeRuleUnit.cs"
     {
-#line 493 "TypeRuleUnit.cs"
         return 4;
+#line 520 "TypeRuleUnit.cs"
     }
-#line 494 "TypeRuleUnit.cs"
+#line 522 "TypeRuleUnit.cs"
     cs2cuda_global_namespace_MathBlockTypeRuleModule_CopyUnit_e45f8d38f29eb6ea(sourceResult, output);
-#line 495 "TypeRuleUnit.cs"
-#line 495 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_4 = &((output)->kind);
+#line 523 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_4) = 4);
-#line 496 "TypeRuleUnit.cs"
-#line 496 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_5 = &((output)->rows);
+#line 524 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_5) = rows);
-#line 497 "TypeRuleUnit.cs"
-#line 497 "TypeRuleUnit.cs"
     int* csharp2cuda_temp_6 = &((output)->columns);
+#line 525 "TypeRuleUnit.cs"
     (*(csharp2cuda_temp_6) = 0);
-#line 498 "TypeRuleUnit.cs"
     return 0;
+#line 510 "TypeRuleUnit.cs"
 }
 
-#line 599 "TypeRuleUnit.cs"
+#line 648 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MaskedWindowForm_508f1a5052f8121a(
     int* row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output)
-#line 604 "TypeRuleUnit.cs"
+#line 653 "TypeRuleUnit.cs"
 {
-#line 605 "TypeRuleUnit.cs"
     int validity = (row)[2];
-#line 606 "TypeRuleUnit.cs"
     int seriesMask = (row)[4];
-#line 607 "TypeRuleUnit.cs"
     int source = 5;
-#line 608 "TypeRuleUnit.cs"
     int csharp2cuda_temp_0 = (row)[csharp2cuda_i32_add(source, 1)];
-#line 608 "TypeRuleUnit.cs"
+#line 657 "TypeRuleUnit.cs"
     int sourceArity = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(source, 2), csharp2cuda_temp_0)];
-#line 609 "TypeRuleUnit.cs"
     if (((count) != (csharp2cuda_i32_sub(csharp2cuda_i32_add(sourceArity, 4), validity))))
+#line 658 "TypeRuleUnit.cs"
     {
-#line 610 "TypeRuleUnit.cs"
         return 1;
+#line 658 "TypeRuleUnit.cs"
     }
-#line 611 "TypeRuleUnit.cs"
+#line 660 "TypeRuleUnit.cs"
     int seriesCount = 0;
-#line 612 "TypeRuleUnit.cs"
     {
-#line 612 "TypeRuleUnit.cs"
+#line 661 "TypeRuleUnit.cs"
         int index = 0;
+#line 661 "TypeRuleUnit.cs"
         while (true)
+#line 661 "TypeRuleUnit.cs"
         {
+#line 661 "TypeRuleUnit.cs"
             if (!(((index) < (sourceArity))))
+#line 661 "TypeRuleUnit.cs"
                 break;
-#line 613 "TypeRuleUnit.cs"
-#line 613 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_2 = &(seriesCount);
-#line 613 "TypeRuleUnit.cs"
+#line 662 "TypeRuleUnit.cs"
             int csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
+#line 662 "TypeRuleUnit.cs"
             (*(csharp2cuda_temp_2) = csharp2cuda_i32_add(csharp2cuda_temp_3, csharp2cuda_i32_and(csharp2cuda_i32_shr(seriesMask, index), 1)));
-#line 612 "TypeRuleUnit.cs"
+#line 661 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_1 = &(index);
+#line 661 "TypeRuleUnit.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
+#line 661 "TypeRuleUnit.cs"
         }
+#line 661 "TypeRuleUnit.cs"
     }
-#line 614 "TypeRuleUnit.cs"
+#line 663 "TypeRuleUnit.cs"
     MathBlockDeviceType presence = (inputs)[seriesCount];
-#line 615 "TypeRuleUnit.cs"
-#line 615 "TypeRuleUnit.cs"
     int csharp2cuda_temp_4 = (presence).kind;
+#line 664 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_4) != (11)))
+#line 664 "TypeRuleUnit.cs"
     {
-#line 616 "TypeRuleUnit.cs"
         return 2;
+#line 664 "TypeRuleUnit.cs"
     }
-#line 617 "TypeRuleUnit.cs"
+#line 666 "TypeRuleUnit.cs"
     MathBlockDeviceType missing = (inputs)[csharp2cuda_i32_add(sourceArity, 2)];
-#line 618 "TypeRuleUnit.cs"
-#line 618 "TypeRuleUnit.cs"
     int csharp2cuda_temp_5 = (missing).kind;
+#line 667 "TypeRuleUnit.cs"
     if (((csharp2cuda_temp_5) != (1)))
+#line 667 "TypeRuleUnit.cs"
     {
-#line 619 "TypeRuleUnit.cs"
         return 2;
+#line 667 "TypeRuleUnit.cs"
     }
-#line 620 "TypeRuleUnit.cs"
-#line 620 "TypeRuleUnit.cs"
+#line 669 "TypeRuleUnit.cs"
     MathBlockDeviceType* csharp2cuda_temp_6 = &(missing);
-#line 620 "TypeRuleUnit.cs"
+#line 669 "TypeRuleUnit.cs"
     bool csharp2cuda_temp_7 = cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(csharp2cuda_temp_6);
+#line 669 "TypeRuleUnit.cs"
     if ((!(csharp2cuda_temp_7)))
+#line 669 "TypeRuleUnit.cs"
     {
-#line 621 "TypeRuleUnit.cs"
         return 3;
+#line 669 "TypeRuleUnit.cs"
     }
-#line 622 "TypeRuleUnit.cs"
-    MathBlockDeviceType width = (inputs)[csharp2cuda_i32_add(sourceArity, 1)];
-#line 623 "TypeRuleUnit.cs"
-    MathBlockDeviceType fill;
-#line 624 "TypeRuleUnit.cs"
-#line 624 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_8 = &(fill);
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_8, 0);
-#line 625 "TypeRuleUnit.cs"
-    if (((validity) == (0)))
-    {
-#line 626 "TypeRuleUnit.cs"
-#line 626 "TypeRuleUnit.cs"
-        MathBlockDeviceType* csharp2cuda_temp_9 = &(fill);
-#line 626 "TypeRuleUnit.cs"
-        MathBlockDeviceType csharp2cuda_temp_10 = (inputs)[csharp2cuda_i32_add(sourceArity, 3)];
-        (*(csharp2cuda_temp_9) = csharp2cuda_temp_10);
-    }
-#line 627 "TypeRuleUnit.cs"
-    {
-#line 627 "TypeRuleUnit.cs"
-        int index = seriesCount;
-        while (true)
-        {
-            if (!(((index) < (sourceArity))))
-                break;
-#line 628 "TypeRuleUnit.cs"
-#line 628 "TypeRuleUnit.cs"
-            MathBlockDeviceType* csharp2cuda_temp_12 = &((inputs)[index]);
-#line 628 "TypeRuleUnit.cs"
-            MathBlockDeviceType csharp2cuda_temp_13 = (inputs)[csharp2cuda_i32_add(index, 1)];
-            (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
-#line 627 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_11 = &(index);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_11));
-        }
-    }
-#line 629 "TypeRuleUnit.cs"
-#line 629 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_14 = &((inputs)[sourceArity]);
-    (*(csharp2cuda_temp_14) = width);
-#line 630 "TypeRuleUnit.cs"
-    if (((validity) == (0)))
-    {
-#line 631 "TypeRuleUnit.cs"
-#line 631 "TypeRuleUnit.cs"
-        MathBlockDeviceType* csharp2cuda_temp_15 = &((inputs)[csharp2cuda_i32_add(sourceArity, 1)]);
-        (*(csharp2cuda_temp_15) = fill);
-    }
-#line 632 "TypeRuleUnit.cs"
-    int status = cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowForm_697d38b0e4d94f7f(row, inputs, csharp2cuda_i32_sub(count, 2), output);
-#line 633 "TypeRuleUnit.cs"
-    if (((validity) == (0)))
-    {
-#line 634 "TypeRuleUnit.cs"
-#line 634 "TypeRuleUnit.cs"
-        MathBlockDeviceType* csharp2cuda_temp_16 = &((inputs)[csharp2cuda_i32_add(sourceArity, 3)]);
-        (*(csharp2cuda_temp_16) = fill);
-    }
-#line 635 "TypeRuleUnit.cs"
-#line 635 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_17 = &((inputs)[csharp2cuda_i32_add(sourceArity, 2)]);
-    (*(csharp2cuda_temp_17) = missing);
-#line 636 "TypeRuleUnit.cs"
-#line 636 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_18 = &((inputs)[csharp2cuda_i32_add(sourceArity, 1)]);
-    (*(csharp2cuda_temp_18) = width);
-#line 637 "TypeRuleUnit.cs"
-    {
-#line 637 "TypeRuleUnit.cs"
-        int index = sourceArity;
-        while (true)
-        {
-            if (!(((index) > (seriesCount))))
-                break;
-#line 638 "TypeRuleUnit.cs"
-#line 638 "TypeRuleUnit.cs"
-            MathBlockDeviceType* csharp2cuda_temp_20 = &((inputs)[index]);
-#line 638 "TypeRuleUnit.cs"
-            MathBlockDeviceType csharp2cuda_temp_21 = (inputs)[csharp2cuda_i32_sub(index, 1)];
-            (*(csharp2cuda_temp_20) = csharp2cuda_temp_21);
-#line 637 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_19 = &(index);
-            csharp2cuda_i32_post_decrement(*(csharp2cuda_temp_19));
-        }
-    }
-#line 639 "TypeRuleUnit.cs"
-#line 639 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_22 = &((inputs)[seriesCount]);
-    (*(csharp2cuda_temp_22) = presence);
-#line 640 "TypeRuleUnit.cs"
-    return status;
+#line 671 "TypeRuleUnit.cs"
+    return cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowFormCore_a7b93bbb0f28ffc4(row, inputs, csharp2cuda_i32_sub(count, 2), output, seriesCount);
+#line 653 "TypeRuleUnit.cs"
 }
 
-#line 314 "TypeRuleUnit.cs"
+#line 339 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8917d10391b0(
     MathBlockDeviceType* inputs,
     int checkMask,
@@ -1975,644 +2059,737 @@ __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_MergeShape_465b8
     int mode,
     int seriesMask,
     int count,
+    int skipIndex,
     MathBlockDeviceType* output)
-#line 322 "TypeRuleUnit.cs"
-{
-#line 323 "TypeRuleUnit.cs"
-    if (((outputMask) == (0)))
-    {
-#line 324 "TypeRuleUnit.cs"
-#line 324 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_0 = &(outputMask);
-        (*(csharp2cuda_temp_0) = checkMask);
-    }
-#line 325 "TypeRuleUnit.cs"
-    int rows = 0;
-#line 326 "TypeRuleUnit.cs"
-    int columns = 0;
-#line 327 "TypeRuleUnit.cs"
-    int outputRows = 0;
-#line 328 "TypeRuleUnit.cs"
-    int outputColumns = 0;
-#line 329 "TypeRuleUnit.cs"
-    {
-#line 329 "TypeRuleUnit.cs"
-        int index = 0;
-        while (true)
-        {
-            if (!(((index) < (count))))
-                break;
-#line 330 "TypeRuleUnit.cs"
-            {
-#line 331 "TypeRuleUnit.cs"
-                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(checkMask, index), 1)) == (0)))
-                {
-#line 332 "TypeRuleUnit.cs"
-                    goto csharp2cuda_for_continue_0;
-                }
-#line 333 "TypeRuleUnit.cs"
-                MathBlockDeviceType input = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, index, mode, seriesMask);
-#line 334 "TypeRuleUnit.cs"
-#line 334 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_2 = (input).rows;
-                if (((csharp2cuda_temp_2) != (0)))
-#line 335 "TypeRuleUnit.cs"
-                {
-#line 336 "TypeRuleUnit.cs"
-#line 336 "TypeRuleUnit.cs"
-                    bool csharp2cuda_temp_3;
-#line 336 "TypeRuleUnit.cs"
-                    if (((rows) != (0)))
-                    {
-#line 336 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_4 = (input).rows;
-#line 336 "TypeRuleUnit.cs"
-                        csharp2cuda_temp_3 = ((rows) != (csharp2cuda_temp_4));
-                    }
-                    else
-                    {
-#line 336 "TypeRuleUnit.cs"
-                        csharp2cuda_temp_3 = false;
-                    }
-                    if (csharp2cuda_temp_3)
-                    {
-#line 337 "TypeRuleUnit.cs"
-                        return 5;
-                    }
-#line 338 "TypeRuleUnit.cs"
-#line 338 "TypeRuleUnit.cs"
-                    int* csharp2cuda_temp_5 = &(rows);
-#line 338 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_6 = (input).rows;
-                    (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
-                }
-#line 340 "TypeRuleUnit.cs"
-#line 340 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_7 = (input).columns;
-                if (((csharp2cuda_temp_7) != (0)))
-#line 341 "TypeRuleUnit.cs"
-                {
-#line 342 "TypeRuleUnit.cs"
-#line 342 "TypeRuleUnit.cs"
-                    bool csharp2cuda_temp_8;
-#line 342 "TypeRuleUnit.cs"
-                    if (((columns) != (0)))
-                    {
-#line 342 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_9 = (input).columns;
-#line 342 "TypeRuleUnit.cs"
-                        csharp2cuda_temp_8 = ((columns) != (csharp2cuda_temp_9));
-                    }
-                    else
-                    {
-#line 342 "TypeRuleUnit.cs"
-                        csharp2cuda_temp_8 = false;
-                    }
-                    if (csharp2cuda_temp_8)
-                    {
-#line 343 "TypeRuleUnit.cs"
-                        return 5;
-                    }
-#line 344 "TypeRuleUnit.cs"
-#line 344 "TypeRuleUnit.cs"
-                    int* csharp2cuda_temp_10 = &(columns);
-#line 344 "TypeRuleUnit.cs"
-                    int csharp2cuda_temp_11 = (input).columns;
-                    (*(csharp2cuda_temp_10) = csharp2cuda_temp_11);
-                }
-#line 346 "TypeRuleUnit.cs"
-                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(outputMask, index), 1)) != (0)))
-#line 347 "TypeRuleUnit.cs"
-                {
 #line 348 "TypeRuleUnit.cs"
-                    if (((outputRows) == (0)))
-                    {
+{
+    if (((outputMask) == (0)))
 #line 349 "TypeRuleUnit.cs"
-#line 349 "TypeRuleUnit.cs"
-                        int* csharp2cuda_temp_12 = &(outputRows);
-#line 349 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_13 = (input).rows;
-                        (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
-                    }
+    {
+        int* csharp2cuda_temp_0 = &(outputMask);
 #line 350 "TypeRuleUnit.cs"
-                    if (((outputColumns) == (0)))
-                    {
-#line 351 "TypeRuleUnit.cs"
-#line 351 "TypeRuleUnit.cs"
-                        int* csharp2cuda_temp_14 = &(outputColumns);
-#line 351 "TypeRuleUnit.cs"
-                        int csharp2cuda_temp_15 = (input).columns;
-                        (*(csharp2cuda_temp_14) = csharp2cuda_temp_15);
-                    }
-                }
-            }
-            csharp2cuda_for_continue_0:
-#line 329 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_1 = &(index);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-        }
+        (*(csharp2cuda_temp_0) = checkMask);
+#line 349 "TypeRuleUnit.cs"
     }
-#line 354 "TypeRuleUnit.cs"
-#line 354 "TypeRuleUnit.cs"
-    int* csharp2cuda_temp_16 = &((output)->rows);
-    (*(csharp2cuda_temp_16) = outputRows);
+#line 351 "TypeRuleUnit.cs"
+    int rows = 0;
+    int columns = 0;
+    int outputRows = 0;
+    int outputColumns = 0;
+    {
 #line 355 "TypeRuleUnit.cs"
+        int index = 0;
 #line 355 "TypeRuleUnit.cs"
-    int* csharp2cuda_temp_17 = &((output)->columns);
-    (*(csharp2cuda_temp_17) = outputColumns);
+        while (true)
+#line 355 "TypeRuleUnit.cs"
+        {
+#line 355 "TypeRuleUnit.cs"
+            if (!(((index) < (count))))
+#line 355 "TypeRuleUnit.cs"
+                break;
+            {
+                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(checkMask, index), 1)) == (0)))
+#line 357 "TypeRuleUnit.cs"
+                {
+                    goto csharp2cuda_for_continue_0;
+#line 357 "TypeRuleUnit.cs"
+                }
+#line 359 "TypeRuleUnit.cs"
+                MathBlockDeviceType input = cs2cuda_global_namespace_MathBlockTypeRuleModule_Input_db1595f5c742dfbb(inputs, index, mode, seriesMask, skipIndex);
+                int csharp2cuda_temp_2 = (input).rows;
+#line 360 "TypeRuleUnit.cs"
+                if (((csharp2cuda_temp_2) != (0)))
+                {
+                    bool csharp2cuda_temp_3;
+#line 362 "TypeRuleUnit.cs"
+                    if (((rows) != (0)))
+#line 362 "TypeRuleUnit.cs"
+                    {
+#line 362 "TypeRuleUnit.cs"
+                        int csharp2cuda_temp_4 = (input).rows;
+#line 362 "TypeRuleUnit.cs"
+                        csharp2cuda_temp_3 = ((rows) != (csharp2cuda_temp_4));
+#line 362 "TypeRuleUnit.cs"
+                    }
+#line 362 "TypeRuleUnit.cs"
+                    else
+#line 362 "TypeRuleUnit.cs"
+                    {
+#line 362 "TypeRuleUnit.cs"
+                        csharp2cuda_temp_3 = false;
+#line 362 "TypeRuleUnit.cs"
+                    }
+#line 362 "TypeRuleUnit.cs"
+                    if (csharp2cuda_temp_3)
+#line 362 "TypeRuleUnit.cs"
+                    {
+                        return 5;
+#line 362 "TypeRuleUnit.cs"
+                    }
+#line 364 "TypeRuleUnit.cs"
+                    int* csharp2cuda_temp_5 = &(rows);
+#line 364 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_6 = (input).rows;
+#line 364 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_5) = csharp2cuda_temp_6);
+#line 361 "TypeRuleUnit.cs"
+                }
+#line 366 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_7 = (input).columns;
+#line 366 "TypeRuleUnit.cs"
+                if (((csharp2cuda_temp_7) != (0)))
+                {
+                    bool csharp2cuda_temp_8;
+#line 368 "TypeRuleUnit.cs"
+                    if (((columns) != (0)))
+#line 368 "TypeRuleUnit.cs"
+                    {
+#line 368 "TypeRuleUnit.cs"
+                        int csharp2cuda_temp_9 = (input).columns;
+#line 368 "TypeRuleUnit.cs"
+                        csharp2cuda_temp_8 = ((columns) != (csharp2cuda_temp_9));
+#line 368 "TypeRuleUnit.cs"
+                    }
+#line 368 "TypeRuleUnit.cs"
+                    else
+#line 368 "TypeRuleUnit.cs"
+                    {
+#line 368 "TypeRuleUnit.cs"
+                        csharp2cuda_temp_8 = false;
+#line 368 "TypeRuleUnit.cs"
+                    }
+#line 368 "TypeRuleUnit.cs"
+                    if (csharp2cuda_temp_8)
+#line 368 "TypeRuleUnit.cs"
+                    {
+                        return 5;
+#line 368 "TypeRuleUnit.cs"
+                    }
+#line 370 "TypeRuleUnit.cs"
+                    int* csharp2cuda_temp_10 = &(columns);
+#line 370 "TypeRuleUnit.cs"
+                    int csharp2cuda_temp_11 = (input).columns;
+#line 370 "TypeRuleUnit.cs"
+                    (*(csharp2cuda_temp_10) = csharp2cuda_temp_11);
+#line 367 "TypeRuleUnit.cs"
+                }
+#line 372 "TypeRuleUnit.cs"
+                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(outputMask, index), 1)) != (0)))
+                {
+                    if (((outputRows) == (0)))
+#line 374 "TypeRuleUnit.cs"
+                    {
+                        int* csharp2cuda_temp_12 = &(outputRows);
+#line 375 "TypeRuleUnit.cs"
+                        int csharp2cuda_temp_13 = (input).rows;
+#line 375 "TypeRuleUnit.cs"
+                        (*(csharp2cuda_temp_12) = csharp2cuda_temp_13);
+#line 374 "TypeRuleUnit.cs"
+                    }
+#line 376 "TypeRuleUnit.cs"
+                    if (((outputColumns) == (0)))
+#line 376 "TypeRuleUnit.cs"
+                    {
+                        int* csharp2cuda_temp_14 = &(outputColumns);
+#line 377 "TypeRuleUnit.cs"
+                        int csharp2cuda_temp_15 = (input).columns;
+#line 377 "TypeRuleUnit.cs"
+                        (*(csharp2cuda_temp_14) = csharp2cuda_temp_15);
+#line 376 "TypeRuleUnit.cs"
+                    }
+#line 373 "TypeRuleUnit.cs"
+                }
 #line 356 "TypeRuleUnit.cs"
+            }
+#line 355 "TypeRuleUnit.cs"
+            csharp2cuda_for_continue_0:
+#line 355 "TypeRuleUnit.cs"
+            int* csharp2cuda_temp_1 = &(index);
+#line 355 "TypeRuleUnit.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
+#line 355 "TypeRuleUnit.cs"
+        }
+#line 355 "TypeRuleUnit.cs"
+    }
+#line 380 "TypeRuleUnit.cs"
+    int* csharp2cuda_temp_16 = &((output)->rows);
+#line 380 "TypeRuleUnit.cs"
+    (*(csharp2cuda_temp_16) = outputRows);
+    int* csharp2cuda_temp_17 = &((output)->columns);
+#line 381 "TypeRuleUnit.cs"
+    (*(csharp2cuda_temp_17) = outputColumns);
     return 0;
+#line 348 "TypeRuleUnit.cs"
 }
 
-#line 644 "TypeRuleUnit.cs"
+#line 675 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_ResolveStatus_cee4bdaf27ba1fb5(
     int* signature_row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output)
-#line 649 "TypeRuleUnit.cs"
+#line 680 "TypeRuleUnit.cs"
 {
-#line 650 "TypeRuleUnit.cs"
     int rule = (signature_row)[0];
-#line 651 "TypeRuleUnit.cs"
     int status = 7;
-#line 652 "TypeRuleUnit.cs"
     if (((rule) == (2)))
+#line 683 "TypeRuleUnit.cs"
     {
-#line 653 "TypeRuleUnit.cs"
-#line 653 "TypeRuleUnit.cs"
         int* csharp2cuda_temp_0 = &(status);
-#line 653 "TypeRuleUnit.cs"
+#line 684 "TypeRuleUnit.cs"
         int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_ElementwiseForm_ba1101e991286add(signature_row, inputs, count, output);
+#line 684 "TypeRuleUnit.cs"
         (*(csharp2cuda_temp_0) = csharp2cuda_temp_1);
+#line 683 "TypeRuleUnit.cs"
     }
+#line 683 "TypeRuleUnit.cs"
     else
+#line 683 "TypeRuleUnit.cs"
     {
-#line 654 "TypeRuleUnit.cs"
+#line 685 "TypeRuleUnit.cs"
         if (((rule) == (3)))
+#line 685 "TypeRuleUnit.cs"
         {
-#line 655 "TypeRuleUnit.cs"
-#line 655 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_2 = &(status);
-#line 655 "TypeRuleUnit.cs"
+#line 686 "TypeRuleUnit.cs"
             int csharp2cuda_temp_3 = cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowForm_697d38b0e4d94f7f(signature_row, inputs, count, output);
+#line 686 "TypeRuleUnit.cs"
             (*(csharp2cuda_temp_2) = csharp2cuda_temp_3);
+#line 685 "TypeRuleUnit.cs"
         }
+#line 685 "TypeRuleUnit.cs"
         else
+#line 685 "TypeRuleUnit.cs"
         {
-#line 656 "TypeRuleUnit.cs"
+#line 687 "TypeRuleUnit.cs"
             if (((rule) == (4)))
+#line 687 "TypeRuleUnit.cs"
             {
-#line 657 "TypeRuleUnit.cs"
-#line 657 "TypeRuleUnit.cs"
                 int* csharp2cuda_temp_4 = &(status);
-#line 657 "TypeRuleUnit.cs"
+#line 688 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_5 = cs2cuda_global_namespace_MathBlockTypeRuleModule_MaskedWindowForm_508f1a5052f8121a(signature_row, inputs, count, output);
+#line 688 "TypeRuleUnit.cs"
                 (*(csharp2cuda_temp_4) = csharp2cuda_temp_5);
+#line 687 "TypeRuleUnit.cs"
             }
+#line 687 "TypeRuleUnit.cs"
             else
+#line 687 "TypeRuleUnit.cs"
             {
-#line 659 "TypeRuleUnit.cs"
-#line 659 "TypeRuleUnit.cs"
+#line 690 "TypeRuleUnit.cs"
                 int* csharp2cuda_temp_6 = &(status);
-#line 659 "TypeRuleUnit.cs"
-                int csharp2cuda_temp_7 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(signature_row, 0, inputs, count, output, 0, 0);
+#line 690 "TypeRuleUnit.cs"
+                int csharp2cuda_temp_7 = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(signature_row, 0, inputs, count, output, 0, 0, -1);
+#line 690 "TypeRuleUnit.cs"
                 (*(csharp2cuda_temp_6) = csharp2cuda_temp_7);
+#line 687 "TypeRuleUnit.cs"
             }
+#line 685 "TypeRuleUnit.cs"
         }
+#line 683 "TypeRuleUnit.cs"
     }
-#line 660 "TypeRuleUnit.cs"
+#line 691 "TypeRuleUnit.cs"
     if (((status) != (0)))
+#line 691 "TypeRuleUnit.cs"
     {
-#line 661 "TypeRuleUnit.cs"
         cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(output, -1);
+#line 691 "TypeRuleUnit.cs"
     }
-#line 662 "TypeRuleUnit.cs"
+#line 693 "TypeRuleUnit.cs"
     return status;
+#line 680 "TypeRuleUnit.cs"
 }
 
-#line 167 "TypeRuleUnit.cs"
-__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(MathBlockDeviceType* value, int dimension, long long numerator, long long denominator)
-#line 168 "TypeRuleUnit.cs"
-{
-#line 169 "TypeRuleUnit.cs"
-    long long divisor = cs2cuda_global_namespace_MathBlockTypeRuleModule_GreatestCommonDivisor_8904907116a5352b(numerator, denominator);
-#line 170 "TypeRuleUnit.cs"
-#line 170 "TypeRuleUnit.cs"
-    long long* csharp2cuda_temp_0 = &(numerator);
-#line 170 "TypeRuleUnit.cs"
-    long long csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
-    (*(csharp2cuda_temp_0) = csharp2cuda_i64_div(csharp2cuda_temp_1, divisor));
-#line 171 "TypeRuleUnit.cs"
-#line 171 "TypeRuleUnit.cs"
-    long long* csharp2cuda_temp_2 = &(denominator);
-#line 171 "TypeRuleUnit.cs"
-    long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
-    (*(csharp2cuda_temp_2) = csharp2cuda_i64_div(csharp2cuda_temp_3, divisor));
-#line 172 "TypeRuleUnit.cs"
-    if (((denominator) < (((long long)(0)))))
-#line 173 "TypeRuleUnit.cs"
-    {
-#line 174 "TypeRuleUnit.cs"
-#line 174 "TypeRuleUnit.cs"
-        long long* csharp2cuda_temp_4 = &(numerator);
-        (*(csharp2cuda_temp_4) = csharp2cuda_i64_neg(numerator));
-#line 175 "TypeRuleUnit.cs"
-#line 175 "TypeRuleUnit.cs"
-        long long* csharp2cuda_temp_5 = &(denominator);
-        (*(csharp2cuda_temp_5) = csharp2cuda_i64_neg(denominator));
-    }
-#line 177 "TypeRuleUnit.cs"
-#line 177 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_6;
-#line 177 "TypeRuleUnit.cs"
-    if (!(((numerator) < (((long long)((-2147483647 - 1)))))))
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_6 = ((numerator) > (((long long)(2147483647))));
-    }
-    else
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_6 = true;
-    }
-#line 177 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_7;
-#line 177 "TypeRuleUnit.cs"
-    if (!(csharp2cuda_temp_6))
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_7 = ((denominator) < (((long long)(1))));
-    }
-    else
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_7 = true;
-    }
-#line 177 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_8;
-#line 177 "TypeRuleUnit.cs"
-    if (!(csharp2cuda_temp_7))
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_8 = ((denominator) > (((long long)(2147483647))));
-    }
-    else
-    {
-#line 177 "TypeRuleUnit.cs"
-        csharp2cuda_temp_8 = true;
-    }
-    if (csharp2cuda_temp_8)
-    {
-#line 178 "TypeRuleUnit.cs"
-        return 0;
-    }
-#line 179 "TypeRuleUnit.cs"
-    if (((numerator) == (((long long)(0)))))
-    {
-#line 180 "TypeRuleUnit.cs"
-#line 180 "TypeRuleUnit.cs"
-        long long* csharp2cuda_temp_9 = &(denominator);
-        (*(csharp2cuda_temp_9) = ((long long)(1)));
-    }
-#line 181 "TypeRuleUnit.cs"
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(value, dimension, csharp2cuda_i32_from_bits(numerator), csharp2cuda_i32_from_bits(denominator));
 #line 182 "TypeRuleUnit.cs"
-    return 1;
-}
-
-#line 142 "TypeRuleUnit.cs"
-__device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(MathBlockDeviceType* value, int dimension, int numerator, int denominator)
-#line 143 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnitChecked_fa7acb8e9bbc530a(MathBlockDeviceType* value, int dimension, long long numerator, long long denominator)
+#line 183 "TypeRuleUnit.cs"
 {
-#line 144 "TypeRuleUnit.cs"
-    if (((dimension) == (0)))
-#line 145 "TypeRuleUnit.cs"
+    long long divisor = cs2cuda_global_namespace_MathBlockTypeRuleModule_GreatestCommonDivisor_8904907116a5352b(numerator, denominator);
+    long long* csharp2cuda_temp_0 = &(numerator);
+#line 185 "TypeRuleUnit.cs"
+    long long csharp2cuda_temp_1 = *(csharp2cuda_temp_0);
+#line 185 "TypeRuleUnit.cs"
+    (*(csharp2cuda_temp_0) = csharp2cuda_i64_div(csharp2cuda_temp_1, divisor));
+    long long* csharp2cuda_temp_2 = &(denominator);
+#line 186 "TypeRuleUnit.cs"
+    long long csharp2cuda_temp_3 = *(csharp2cuda_temp_2);
+#line 186 "TypeRuleUnit.cs"
+    (*(csharp2cuda_temp_2) = csharp2cuda_i64_div(csharp2cuda_temp_3, divisor));
+    if (((denominator) < (((long long)(0)))))
     {
-#line 146 "TypeRuleUnit.cs"
-#line 146 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_0 = &((value)->unit_numerator0);
-        (*(csharp2cuda_temp_0) = numerator);
-#line 147 "TypeRuleUnit.cs"
-#line 147 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_1 = &((value)->unit_denominator0);
-        (*(csharp2cuda_temp_1) = denominator);
+        long long* csharp2cuda_temp_4 = &(numerator);
+#line 189 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_4) = csharp2cuda_i64_neg(numerator));
+        long long* csharp2cuda_temp_5 = &(denominator);
+#line 190 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_5) = csharp2cuda_i64_neg(denominator));
+#line 188 "TypeRuleUnit.cs"
     }
+#line 192 "TypeRuleUnit.cs"
+    bool csharp2cuda_temp_6;
+#line 192 "TypeRuleUnit.cs"
+    if (!(((numerator) < (((long long)((-2147483647 - 1)))))))
+#line 192 "TypeRuleUnit.cs"
+    {
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_6 = ((numerator) > (((long long)(2147483647))));
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 192 "TypeRuleUnit.cs"
     else
+#line 192 "TypeRuleUnit.cs"
     {
-#line 149 "TypeRuleUnit.cs"
-        if (((dimension) == (1)))
-#line 150 "TypeRuleUnit.cs"
-        {
-#line 151 "TypeRuleUnit.cs"
-#line 151 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_2 = &((value)->unit_numerator1);
-            (*(csharp2cuda_temp_2) = numerator);
-#line 152 "TypeRuleUnit.cs"
-#line 152 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_3 = &((value)->unit_denominator1);
-            (*(csharp2cuda_temp_3) = denominator);
-        }
-        else
-        {
-#line 154 "TypeRuleUnit.cs"
-            if (((dimension) == (2)))
-#line 155 "TypeRuleUnit.cs"
-            {
-#line 156 "TypeRuleUnit.cs"
-#line 156 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_4 = &((value)->unit_numerator2);
-                (*(csharp2cuda_temp_4) = numerator);
-#line 157 "TypeRuleUnit.cs"
-#line 157 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_5 = &((value)->unit_denominator2);
-                (*(csharp2cuda_temp_5) = denominator);
-            }
-            else
-#line 160 "TypeRuleUnit.cs"
-            {
-#line 161 "TypeRuleUnit.cs"
-#line 161 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_6 = &((value)->unit_numerator3);
-                (*(csharp2cuda_temp_6) = numerator);
-#line 162 "TypeRuleUnit.cs"
-#line 162 "TypeRuleUnit.cs"
-                int* csharp2cuda_temp_7 = &((value)->unit_denominator3);
-                (*(csharp2cuda_temp_7) = denominator);
-            }
-        }
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_6 = true;
+#line 192 "TypeRuleUnit.cs"
     }
+#line 192 "TypeRuleUnit.cs"
+    bool csharp2cuda_temp_7;
+#line 192 "TypeRuleUnit.cs"
+    if (!(csharp2cuda_temp_6))
+#line 192 "TypeRuleUnit.cs"
+    {
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_7 = ((denominator) < (((long long)(1))));
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 192 "TypeRuleUnit.cs"
+    else
+#line 192 "TypeRuleUnit.cs"
+    {
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_7 = true;
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 192 "TypeRuleUnit.cs"
+    bool csharp2cuda_temp_8;
+#line 192 "TypeRuleUnit.cs"
+    if (!(csharp2cuda_temp_7))
+#line 192 "TypeRuleUnit.cs"
+    {
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_8 = ((denominator) > (((long long)(2147483647))));
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 192 "TypeRuleUnit.cs"
+    else
+#line 192 "TypeRuleUnit.cs"
+    {
+#line 192 "TypeRuleUnit.cs"
+        csharp2cuda_temp_8 = true;
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 192 "TypeRuleUnit.cs"
+    if (csharp2cuda_temp_8)
+#line 192 "TypeRuleUnit.cs"
+    {
+        return 0;
+#line 192 "TypeRuleUnit.cs"
+    }
+#line 194 "TypeRuleUnit.cs"
+    if (((numerator) == (((long long)(0)))))
+#line 194 "TypeRuleUnit.cs"
+    {
+        long long* csharp2cuda_temp_9 = &(denominator);
+#line 195 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_9) = ((long long)(1)));
+#line 194 "TypeRuleUnit.cs"
+    }
+#line 196 "TypeRuleUnit.cs"
+    cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(value, dimension, csharp2cuda_i32_from_bits(numerator), csharp2cuda_i32_from_bits(denominator));
+    return 1;
+#line 183 "TypeRuleUnit.cs"
 }
 
-#line 131 "TypeRuleUnit.cs"
-__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(MathBlockDeviceType* value, int dimension)
-#line 132 "TypeRuleUnit.cs"
+#line 157 "TypeRuleUnit.cs"
+__device__ void cs2cuda_global_namespace_MathBlockTypeRuleModule_SetUnit_9260a5921a632c79(MathBlockDeviceType* value, int dimension, int numerator, int denominator)
+#line 158 "TypeRuleUnit.cs"
 {
-#line 133 "TypeRuleUnit.cs"
     if (((dimension) == (0)))
     {
-#line 134 "TypeRuleUnit.cs"
+        int* csharp2cuda_temp_0 = &((value)->unit_numerator0);
+#line 161 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_0) = numerator);
+        int* csharp2cuda_temp_1 = &((value)->unit_denominator0);
+#line 162 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_1) = denominator);
+#line 160 "TypeRuleUnit.cs"
+    }
+#line 159 "TypeRuleUnit.cs"
+    else
+#line 159 "TypeRuleUnit.cs"
+    {
+#line 164 "TypeRuleUnit.cs"
+        if (((dimension) == (1)))
+        {
+            int* csharp2cuda_temp_2 = &((value)->unit_numerator1);
+#line 166 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_2) = numerator);
+            int* csharp2cuda_temp_3 = &((value)->unit_denominator1);
+#line 167 "TypeRuleUnit.cs"
+            (*(csharp2cuda_temp_3) = denominator);
+#line 165 "TypeRuleUnit.cs"
+        }
+#line 164 "TypeRuleUnit.cs"
+        else
+#line 164 "TypeRuleUnit.cs"
+        {
+#line 169 "TypeRuleUnit.cs"
+            if (((dimension) == (2)))
+            {
+                int* csharp2cuda_temp_4 = &((value)->unit_numerator2);
+#line 171 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_4) = numerator);
+                int* csharp2cuda_temp_5 = &((value)->unit_denominator2);
+#line 172 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_5) = denominator);
+#line 170 "TypeRuleUnit.cs"
+            }
+#line 169 "TypeRuleUnit.cs"
+            else
+#line 175 "TypeRuleUnit.cs"
+            {
+                int* csharp2cuda_temp_6 = &((value)->unit_numerator3);
+#line 176 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_6) = numerator);
+                int* csharp2cuda_temp_7 = &((value)->unit_denominator3);
+#line 177 "TypeRuleUnit.cs"
+                (*(csharp2cuda_temp_7) = denominator);
+#line 175 "TypeRuleUnit.cs"
+            }
+#line 164 "TypeRuleUnit.cs"
+        }
+#line 159 "TypeRuleUnit.cs"
+    }
+#line 158 "TypeRuleUnit.cs"
+}
+
+#line 146 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(MathBlockDeviceType* value, int dimension)
+#line 147 "TypeRuleUnit.cs"
+{
+    if (((dimension) == (0)))
+#line 148 "TypeRuleUnit.cs"
+    {
         return (value)->unit_denominator0;
+#line 148 "TypeRuleUnit.cs"
     }
-#line 135 "TypeRuleUnit.cs"
+#line 150 "TypeRuleUnit.cs"
     if (((dimension) == (1)))
+#line 150 "TypeRuleUnit.cs"
     {
-#line 136 "TypeRuleUnit.cs"
         return (value)->unit_denominator1;
+#line 150 "TypeRuleUnit.cs"
     }
-#line 137 "TypeRuleUnit.cs"
+#line 152 "TypeRuleUnit.cs"
     if (((dimension) == (2)))
+#line 152 "TypeRuleUnit.cs"
     {
-#line 138 "TypeRuleUnit.cs"
         return (value)->unit_denominator2;
+#line 152 "TypeRuleUnit.cs"
+    }
+#line 154 "TypeRuleUnit.cs"
+    return (value)->unit_denominator3;
+#line 147 "TypeRuleUnit.cs"
+}
+
+#line 135 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(MathBlockDeviceType* value, int dimension)
+#line 136 "TypeRuleUnit.cs"
+{
+    if (((dimension) == (0)))
+#line 137 "TypeRuleUnit.cs"
+    {
+        return (value)->unit_numerator0;
+#line 137 "TypeRuleUnit.cs"
     }
 #line 139 "TypeRuleUnit.cs"
-    return (value)->unit_denominator3;
-}
-
-#line 120 "TypeRuleUnit.cs"
-__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(MathBlockDeviceType* value, int dimension)
-#line 121 "TypeRuleUnit.cs"
-{
-#line 122 "TypeRuleUnit.cs"
-    if (((dimension) == (0)))
-    {
-#line 123 "TypeRuleUnit.cs"
-        return (value)->unit_numerator0;
-    }
-#line 124 "TypeRuleUnit.cs"
     if (((dimension) == (1)))
+#line 139 "TypeRuleUnit.cs"
     {
-#line 125 "TypeRuleUnit.cs"
         return (value)->unit_numerator1;
+#line 139 "TypeRuleUnit.cs"
     }
-#line 126 "TypeRuleUnit.cs"
+#line 141 "TypeRuleUnit.cs"
     if (((dimension) == (2)))
+#line 141 "TypeRuleUnit.cs"
     {
-#line 127 "TypeRuleUnit.cs"
         return (value)->unit_numerator2;
+#line 141 "TypeRuleUnit.cs"
     }
-#line 128 "TypeRuleUnit.cs"
+#line 143 "TypeRuleUnit.cs"
     return (value)->unit_numerator3;
+#line 136 "TypeRuleUnit.cs"
 }
 
-#line 200 "TypeRuleUnit.cs"
+#line 215 "TypeRuleUnit.cs"
 __device__ bool cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitsEqual_61fd1d4392d22a54(MathBlockDeviceType* left, MathBlockDeviceType* right)
-#line 201 "TypeRuleUnit.cs"
+#line 216 "TypeRuleUnit.cs"
 {
-#line 202 "TypeRuleUnit.cs"
     {
-#line 202 "TypeRuleUnit.cs"
+#line 217 "TypeRuleUnit.cs"
         int dimension = 0;
+#line 217 "TypeRuleUnit.cs"
         while (true)
+#line 217 "TypeRuleUnit.cs"
         {
+#line 217 "TypeRuleUnit.cs"
             if (!(((dimension) < (4))))
+#line 217 "TypeRuleUnit.cs"
                 break;
-#line 203 "TypeRuleUnit.cs"
             {
-#line 204 "TypeRuleUnit.cs"
-#line 204 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_1 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(left, dimension);
-#line 204 "TypeRuleUnit.cs"
+#line 219 "TypeRuleUnit.cs"
                 int csharp2cuda_temp_2 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitNumerator_33ce368a9b11f062(right, dimension);
-#line 204 "TypeRuleUnit.cs"
+#line 219 "TypeRuleUnit.cs"
                 bool csharp2cuda_temp_3;
-#line 204 "TypeRuleUnit.cs"
+#line 219 "TypeRuleUnit.cs"
                 if (!(((csharp2cuda_temp_1) != (csharp2cuda_temp_2))))
+#line 219 "TypeRuleUnit.cs"
                 {
-#line 205 "TypeRuleUnit.cs"
                     int csharp2cuda_temp_4 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(left, dimension);
-#line 205 "TypeRuleUnit.cs"
+#line 220 "TypeRuleUnit.cs"
                     int csharp2cuda_temp_5 = cs2cuda_global_namespace_MathBlockTypeRuleModule_UnitDenominator_ebbd4adaf715b6b5(right, dimension);
-#line 204 "TypeRuleUnit.cs"
+#line 219 "TypeRuleUnit.cs"
                     csharp2cuda_temp_3 = ((csharp2cuda_temp_4) != (csharp2cuda_temp_5));
+#line 219 "TypeRuleUnit.cs"
                 }
+#line 219 "TypeRuleUnit.cs"
                 else
+#line 219 "TypeRuleUnit.cs"
                 {
-#line 204 "TypeRuleUnit.cs"
+#line 219 "TypeRuleUnit.cs"
                     csharp2cuda_temp_3 = true;
+#line 219 "TypeRuleUnit.cs"
                 }
+#line 219 "TypeRuleUnit.cs"
                 if (csharp2cuda_temp_3)
+#line 219 "TypeRuleUnit.cs"
                 {
-#line 206 "TypeRuleUnit.cs"
+#line 221 "TypeRuleUnit.cs"
                     return false;
+#line 219 "TypeRuleUnit.cs"
                 }
+#line 218 "TypeRuleUnit.cs"
             }
-#line 202 "TypeRuleUnit.cs"
+#line 217 "TypeRuleUnit.cs"
             int* csharp2cuda_temp_0 = &(dimension);
+#line 217 "TypeRuleUnit.cs"
             csharp2cuda_i32_post_increment(*(csharp2cuda_temp_0));
+#line 217 "TypeRuleUnit.cs"
         }
+#line 217 "TypeRuleUnit.cs"
     }
-#line 208 "TypeRuleUnit.cs"
+#line 223 "TypeRuleUnit.cs"
     return true;
+#line 216 "TypeRuleUnit.cs"
 }
 
-#line 545 "TypeRuleUnit.cs"
+#line 584 "TypeRuleUnit.cs"
+__device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowFormCore_a7b93bbb0f28ffc4(
+    int* row,
+    MathBlockDeviceType* inputs,
+    int count,
+    MathBlockDeviceType* output,
+    int skipIndex)
+#line 590 "TypeRuleUnit.cs"
+{
+    int validity = (row)[2];
+    int lastRow = (row)[3];
+    int seriesMask = (row)[4];
+    int source = 5;
+    int csharp2cuda_temp_0 = (row)[csharp2cuda_i32_add(source, 1)];
+#line 595 "TypeRuleUnit.cs"
+    int sourceArity = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(source, 2), csharp2cuda_temp_0)];
+    if (((count) != (csharp2cuda_i32_sub(csharp2cuda_i32_add(sourceArity, 2), validity))))
+#line 596 "TypeRuleUnit.cs"
+    {
+        return 1;
+#line 596 "TypeRuleUnit.cs"
+    }
+#line 598 "TypeRuleUnit.cs"
+    int rows = 0;
+    int consistent = 1;
+    {
+#line 600 "TypeRuleUnit.cs"
+        int index = 0;
+#line 600 "TypeRuleUnit.cs"
+        while (true)
+#line 600 "TypeRuleUnit.cs"
+        {
+#line 600 "TypeRuleUnit.cs"
+            if (!(((index) < (sourceArity))))
+#line 600 "TypeRuleUnit.cs"
+                break;
+            {
+#line 604 "TypeRuleUnit.cs"
+                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(seriesMask, index), 1)) == (0)))
+#line 604 "TypeRuleUnit.cs"
+                {
+                    goto csharp2cuda_for_continue_0;
+#line 604 "TypeRuleUnit.cs"
+                }
+#line 606 "TypeRuleUnit.cs"
+                int physicalIndex = cs2cuda_global_namespace_MathBlockTypeRuleModule_InputIndex_2158065b64139691(index, skipIndex);
+                int kind = ((inputs)[physicalIndex]).kind;
+                bool csharp2cuda_temp_2;
+#line 608 "TypeRuleUnit.cs"
+                if (((kind) != (4)))
+#line 608 "TypeRuleUnit.cs"
+                {
+#line 608 "TypeRuleUnit.cs"
+                    csharp2cuda_temp_2 = ((kind) != (11));
+#line 608 "TypeRuleUnit.cs"
+                }
+#line 608 "TypeRuleUnit.cs"
+                else
+#line 608 "TypeRuleUnit.cs"
+                {
+#line 608 "TypeRuleUnit.cs"
+                    csharp2cuda_temp_2 = false;
+#line 608 "TypeRuleUnit.cs"
+                }
+#line 608 "TypeRuleUnit.cs"
+                if (csharp2cuda_temp_2)
+#line 608 "TypeRuleUnit.cs"
+                {
+                    return 2;
+#line 608 "TypeRuleUnit.cs"
+                }
+#line 610 "TypeRuleUnit.cs"
+                int length = ((inputs)[physicalIndex]).rows;
+                if (((length) > (0)))
+                {
+                    if (((rows) == (0)))
+#line 613 "TypeRuleUnit.cs"
+                    {
+                        int* csharp2cuda_temp_3 = &(rows);
+#line 614 "TypeRuleUnit.cs"
+                        (*(csharp2cuda_temp_3) = length);
+#line 613 "TypeRuleUnit.cs"
+                    }
+#line 613 "TypeRuleUnit.cs"
+                    else
+#line 613 "TypeRuleUnit.cs"
+                    {
+#line 615 "TypeRuleUnit.cs"
+                        if (((rows) != (length)))
+#line 615 "TypeRuleUnit.cs"
+                        {
+                            int* csharp2cuda_temp_4 = &(consistent);
+#line 616 "TypeRuleUnit.cs"
+                            (*(csharp2cuda_temp_4) = 0);
+#line 615 "TypeRuleUnit.cs"
+                        }
+#line 613 "TypeRuleUnit.cs"
+                    }
+#line 612 "TypeRuleUnit.cs"
+                }
+#line 601 "TypeRuleUnit.cs"
+            }
+#line 600 "TypeRuleUnit.cs"
+            csharp2cuda_for_continue_0:
+#line 600 "TypeRuleUnit.cs"
+            int* csharp2cuda_temp_1 = &(index);
+#line 600 "TypeRuleUnit.cs"
+            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
+#line 600 "TypeRuleUnit.cs"
+        }
+#line 600 "TypeRuleUnit.cs"
+    }
+#line 619 "TypeRuleUnit.cs"
+    if (((consistent) == (0)))
+#line 619 "TypeRuleUnit.cs"
+    {
+        int* csharp2cuda_temp_5 = &(rows);
+#line 620 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_5) = 0);
+#line 619 "TypeRuleUnit.cs"
+    }
+#line 621 "TypeRuleUnit.cs"
+    MathBlockDeviceType result = {};
+    MathBlockDeviceType* csharp2cuda_temp_6 = &(result);
+#line 622 "TypeRuleUnit.cs"
+    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_6, 0);
+    MathBlockDeviceType* csharp2cuda_temp_7 = &(result);
+#line 623 "TypeRuleUnit.cs"
+    int status = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(row, source, inputs, sourceArity, csharp2cuda_temp_7, 2, seriesMask, skipIndex);
+    if (((status) != (0)))
+#line 624 "TypeRuleUnit.cs"
+    {
+        return status;
+#line 624 "TypeRuleUnit.cs"
+    }
+#line 626 "TypeRuleUnit.cs"
+    int expectedKind = 1;
+    if (((lastRow) != (0)))
+#line 627 "TypeRuleUnit.cs"
+    {
+        int* csharp2cuda_temp_8 = &(expectedKind);
+#line 628 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_8) = 4);
+#line 627 "TypeRuleUnit.cs"
+    }
+#line 629 "TypeRuleUnit.cs"
+    int csharp2cuda_temp_9 = (result).kind;
+#line 629 "TypeRuleUnit.cs"
+    if (((csharp2cuda_temp_9) != (expectedKind)))
+#line 629 "TypeRuleUnit.cs"
+    {
+        return 2;
+#line 629 "TypeRuleUnit.cs"
+    }
+#line 631 "TypeRuleUnit.cs"
+    int widthIndex = sourceArity;
+    int fillIndex = csharp2cuda_i32_add(sourceArity, 1);
+    if (((skipIndex) >= (0)))
+    {
+        int* csharp2cuda_temp_10 = &(widthIndex);
+#line 635 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_10) = csharp2cuda_i32_add(sourceArity, 1));
+        int* csharp2cuda_temp_11 = &(fillIndex);
+#line 636 "TypeRuleUnit.cs"
+        (*(csharp2cuda_temp_11) = csharp2cuda_i32_add(sourceArity, 3));
+#line 634 "TypeRuleUnit.cs"
+    }
+#line 638 "TypeRuleUnit.cs"
+    MathBlockDeviceType width = (inputs)[widthIndex];
+    int csharp2cuda_temp_12 = (width).kind;
+#line 639 "TypeRuleUnit.cs"
+    if (((csharp2cuda_temp_12) != (1)))
+#line 639 "TypeRuleUnit.cs"
+    {
+        return 2;
+#line 639 "TypeRuleUnit.cs"
+    }
+#line 641 "TypeRuleUnit.cs"
+    MathBlockDeviceType* csharp2cuda_temp_13 = &(width);
+#line 641 "TypeRuleUnit.cs"
+    bool csharp2cuda_temp_14 = cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(csharp2cuda_temp_13);
+#line 641 "TypeRuleUnit.cs"
+    if ((!(csharp2cuda_temp_14)))
+#line 641 "TypeRuleUnit.cs"
+    {
+        return 3;
+#line 641 "TypeRuleUnit.cs"
+    }
+#line 643 "TypeRuleUnit.cs"
+    MathBlockDeviceType* csharp2cuda_temp_15 = &(result);
+#line 643 "TypeRuleUnit.cs"
+    return cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd399c38824e4e5(inputs, csharp2cuda_temp_15, validity, fillIndex, rows, output);
+#line 590 "TypeRuleUnit.cs"
+}
+
+#line 573 "TypeRuleUnit.cs"
 __device__ int cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowForm_697d38b0e4d94f7f(
     int* row,
     MathBlockDeviceType* inputs,
     int count,
     MathBlockDeviceType* output)
-#line 550 "TypeRuleUnit.cs"
-{
-#line 551 "TypeRuleUnit.cs"
-    int validity = (row)[2];
-#line 552 "TypeRuleUnit.cs"
-    int lastRow = (row)[3];
-#line 553 "TypeRuleUnit.cs"
-    int seriesMask = (row)[4];
-#line 554 "TypeRuleUnit.cs"
-    int source = 5;
-#line 555 "TypeRuleUnit.cs"
-    int csharp2cuda_temp_0 = (row)[csharp2cuda_i32_add(source, 1)];
-#line 555 "TypeRuleUnit.cs"
-    int sourceArity = (row)[csharp2cuda_i32_add(csharp2cuda_i32_add(source, 2), csharp2cuda_temp_0)];
-#line 556 "TypeRuleUnit.cs"
-    if (((count) != (csharp2cuda_i32_sub(csharp2cuda_i32_add(sourceArity, 2), validity))))
-    {
-#line 557 "TypeRuleUnit.cs"
-        return 1;
-    }
-#line 558 "TypeRuleUnit.cs"
-    int rows = 0;
-#line 559 "TypeRuleUnit.cs"
-    int consistent = 1;
-#line 560 "TypeRuleUnit.cs"
-    {
-#line 560 "TypeRuleUnit.cs"
-        int index = 0;
-        while (true)
-        {
-            if (!(((index) < (sourceArity))))
-                break;
-#line 561 "TypeRuleUnit.cs"
-            {
-#line 562 "TypeRuleUnit.cs"
-                if (((csharp2cuda_i32_and(csharp2cuda_i32_shr(seriesMask, index), 1)) == (0)))
-                {
-#line 563 "TypeRuleUnit.cs"
-                    goto csharp2cuda_for_continue_0;
-                }
-#line 564 "TypeRuleUnit.cs"
-                int kind = ((inputs)[index]).kind;
-#line 565 "TypeRuleUnit.cs"
-#line 565 "TypeRuleUnit.cs"
-                bool csharp2cuda_temp_2;
-#line 565 "TypeRuleUnit.cs"
-                if (((kind) != (4)))
-                {
-#line 565 "TypeRuleUnit.cs"
-                    csharp2cuda_temp_2 = ((kind) != (11));
-                }
-                else
-                {
-#line 565 "TypeRuleUnit.cs"
-                    csharp2cuda_temp_2 = false;
-                }
-                if (csharp2cuda_temp_2)
-                {
-#line 566 "TypeRuleUnit.cs"
-                    return 2;
-                }
-#line 567 "TypeRuleUnit.cs"
-                int length = ((inputs)[index]).rows;
-#line 568 "TypeRuleUnit.cs"
-                if (((length) > (0)))
-#line 569 "TypeRuleUnit.cs"
-                {
-#line 570 "TypeRuleUnit.cs"
-                    if (((rows) == (0)))
-                    {
-#line 571 "TypeRuleUnit.cs"
-#line 571 "TypeRuleUnit.cs"
-                        int* csharp2cuda_temp_3 = &(rows);
-                        (*(csharp2cuda_temp_3) = length);
-                    }
-                    else
-                    {
-#line 572 "TypeRuleUnit.cs"
-                        if (((rows) != (length)))
-                        {
-#line 573 "TypeRuleUnit.cs"
-#line 573 "TypeRuleUnit.cs"
-                            int* csharp2cuda_temp_4 = &(consistent);
-                            (*(csharp2cuda_temp_4) = 0);
-                        }
-                    }
-                }
-            }
-            csharp2cuda_for_continue_0:
-#line 560 "TypeRuleUnit.cs"
-            int* csharp2cuda_temp_1 = &(index);
-            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_1));
-        }
-    }
-#line 576 "TypeRuleUnit.cs"
-    if (((consistent) == (0)))
-    {
-#line 577 "TypeRuleUnit.cs"
-#line 577 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_5 = &(rows);
-        (*(csharp2cuda_temp_5) = 0);
-    }
 #line 578 "TypeRuleUnit.cs"
-    MathBlockDeviceType result;
-#line 579 "TypeRuleUnit.cs"
-#line 579 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_6 = &(result);
-    cs2cuda_global_namespace_MathBlockTypeRuleModule_Clear_b4f1dffbb6be6302(csharp2cuda_temp_6, 0);
-#line 580 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_7 = &(result);
-#line 580 "TypeRuleUnit.cs"
-    int status = cs2cuda_global_namespace_MathBlockTypeRuleModule_Core_367ffc9d1aef367e(row, source, inputs, sourceArity, csharp2cuda_temp_7, 2, seriesMask);
-#line 581 "TypeRuleUnit.cs"
-    if (((status) != (0)))
-    {
-#line 582 "TypeRuleUnit.cs"
-        return status;
-    }
-#line 583 "TypeRuleUnit.cs"
-    int expectedKind = 1;
-#line 584 "TypeRuleUnit.cs"
-    if (((lastRow) != (0)))
-    {
-#line 585 "TypeRuleUnit.cs"
-#line 585 "TypeRuleUnit.cs"
-        int* csharp2cuda_temp_8 = &(expectedKind);
-        (*(csharp2cuda_temp_8) = 4);
-    }
-#line 586 "TypeRuleUnit.cs"
-#line 586 "TypeRuleUnit.cs"
-    int csharp2cuda_temp_9 = (result).kind;
-    if (((csharp2cuda_temp_9) != (expectedKind)))
-    {
-#line 587 "TypeRuleUnit.cs"
-        return 2;
-    }
-#line 588 "TypeRuleUnit.cs"
-    MathBlockDeviceType width = (inputs)[sourceArity];
-#line 589 "TypeRuleUnit.cs"
-#line 589 "TypeRuleUnit.cs"
-    int csharp2cuda_temp_10 = (width).kind;
-    if (((csharp2cuda_temp_10) != (1)))
-    {
-#line 590 "TypeRuleUnit.cs"
-        return 2;
-    }
-#line 591 "TypeRuleUnit.cs"
-#line 591 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_11 = &(width);
-#line 591 "TypeRuleUnit.cs"
-    bool csharp2cuda_temp_12 = cs2cuda_global_namespace_MathBlockTypeRuleModule_IsDimensionless_218062d4a9810326(csharp2cuda_temp_11);
-    if ((!(csharp2cuda_temp_12)))
-    {
-#line 592 "TypeRuleUnit.cs"
-        return 3;
-    }
-#line 593 "TypeRuleUnit.cs"
-#line 593 "TypeRuleUnit.cs"
-    MathBlockDeviceType* csharp2cuda_temp_13 = &(result);
-    return cs2cuda_global_namespace_MathBlockTypeRuleModule_LiftResult_bbd399c38824e4e5(inputs, csharp2cuda_temp_13, validity, csharp2cuda_i32_add(sourceArity, 1), rows, output);
+{
+    return cs2cuda_global_namespace_MathBlockTypeRuleModule_WindowFormCore_a7b93bbb0f28ffc4(row, inputs, count, output, -1);
+#line 578 "TypeRuleUnit.cs"
 }
 
 #line 10 "TypeRuleDeviceUnit.cs"
@@ -2625,4 +2802,5 @@ __device__ void mathblocks_type_resolve(
 {
 #line 19 "TypeRuleDeviceUnit.cs"
     cs2cuda_global_namespace_MathBlockTypeRuleModule_ResolveStatus_cee4bdaf27ba1fb5(((int*)(((unsigned long long)(signature_row)))), ((MathBlockDeviceType*)(((unsigned long long)(inputs)))), count, output);
+#line 16 "TypeRuleDeviceUnit.cs"
 }

@@ -211,7 +211,7 @@ public sealed partial class MathBlocksCUDAProgram
                     ? ResolveVectorRows(node, MathBlockCudaFeatureIndex.Resolve(identity).Opcode, payloadLayout, options.BlockSize)
                     : 0;
                 // No split rows ask for one block, which nothing clamps.
-                var blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out wanted);
+                var blocks = ElementwiseCudaBlockCatalog.GridXFor(splitRows, options.BlockSize, options.MaximumGridX, out var wanted);
                 var clampedBy = blocks < wanted ? ClampedByMaximumGridX : null;
                 result.Add(new MathBlockCudaLaunch(
                     identity,

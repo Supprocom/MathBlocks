@@ -11,8 +11,8 @@ namespace Supprocom.MathBlocks;
 public readonly record struct MathBlockType(
     MathBlockValueKind Kind,
     MathBlockUnit Unit,
-    int Rows = NotFixed,
-    int Columns = NotFixed)
+    int Rows = 0,
+    int Columns = 0)
 {
     // A row or column count of a shape that is not fixed: the type accepts a value with any count there.
     internal const int NotFixed = 0;

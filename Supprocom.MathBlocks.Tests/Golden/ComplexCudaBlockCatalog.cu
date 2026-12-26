@@ -92,18 +92,52 @@ static __device__ __forceinline__ unsigned short csharp2cuda_f64_to_u16(double v
 }
 
 template <typename T>
-static __device__ __forceinline__ T* csharp2cuda_pointer_add(T* pointer, int offset)
+static __device__ __forceinline__ T* csharp2cuda_pointer_add(T* pointer, unsigned long long offset)
 {
+    // int arrives sign-extended and uint zero-extended; the arithmetic wraps in 64 bits.
     unsigned long long address = (unsigned long long)pointer;
-    unsigned long long displacement =
-        (unsigned long long)(long long)offset * (unsigned long long)sizeof(T);
+    unsigned long long displacement = offset * (unsigned long long)sizeof(T);
     return (T*)(address + displacement);
 }
 
 template <typename T>
-static __device__ __forceinline__ T* csharp2cuda_pointer_add_reverse(int offset, T* pointer)
+static __device__ __forceinline__ T* csharp2cuda_pointer_add_reverse(unsigned long long offset, T* pointer)
 {
     return csharp2cuda_pointer_add(pointer, offset);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_sub(T* pointer, unsigned long long offset)
+{
+    return csharp2cuda_pointer_add(pointer, 0ULL - offset);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_pre_increment(T*& target)
+{
+    return target = csharp2cuda_pointer_add(target, 1ULL);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_post_increment(T*& target)
+{
+    T* result = target;
+    target = csharp2cuda_pointer_add(target, 1ULL);
+    return result;
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_pre_decrement(T*& target)
+{
+    return target = csharp2cuda_pointer_sub(target, 1ULL);
+}
+
+template <typename T>
+static __device__ __forceinline__ T* csharp2cuda_pointer_post_decrement(T*& target)
+{
+    T* result = target;
+    target = csharp2cuda_pointer_sub(target, 1ULL);
+    return result;
 }
 
 static __device__ __forceinline__ double csharp2cuda_f64_maximum(double left, double right)
@@ -388,7 +422,10 @@ static __device__ __forceinline__ int csharp2cuda_i32_rem(int left, int right)
         return 0;
     }
     if (left == (-2147483647 - 1) && right == -1)
+    {
+        __trap();
         return 0;
+    }
     return left % right;
 }
 
@@ -504,7 +541,10 @@ static __device__ __forceinline__ long long csharp2cuda_i64_rem(long long left, 
         return 0LL;
     }
     if (left == (-9223372036854775807LL - 1LL) && right == -1LL)
+    {
+        __trap();
         return 0LL;
+    }
     return left % right;
 }
 
@@ -652,10 +692,10 @@ __device__ MathBlockComplexValue mathblocks_complex_add(
     MathBlockComplexValue left,
     MathBlockComplexValue right);
 
-#line 103 "ComplexModule.cs"
+#line 105 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_conjugate(MathBlockComplexValue value);
 
-#line 197 "ComplexModule.cs"
+#line 199 "ComplexModule.cs"
 __device__ void mathblocks_complex_dispatch(
     int opcode,
     MathBlockSlot** inputs,
@@ -667,19 +707,19 @@ __device__ MathBlockComplexValue mathblocks_complex_divide(
     MathBlockComplexValue left,
     MathBlockComplexValue right);
 
-#line 132 "ComplexModule.cs"
+#line 134 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_exponential(MathBlockComplexValue value);
 
-#line 177 "ComplexModule.cs"
+#line 179 "ComplexModule.cs"
 __device__ bool mathblocks_complex_finite(MathBlockComplexValue value);
 
-#line 169 "ComplexModule.cs"
+#line 171 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_from_polar(float magnitude, float phase);
 
-#line 141 "ComplexModule.cs"
+#line 143 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_logarithm(MathBlockComplexValue value);
 
-#line 109 "ComplexModule.cs"
+#line 111 "ComplexModule.cs"
 __device__ float mathblocks_complex_magnitude(MathBlockComplexValue value);
 
 #line 54 "ComplexModule.cs"
@@ -690,18 +730,18 @@ __device__ MathBlockComplexValue mathblocks_complex_multiply(
     MathBlockComplexValue left,
     MathBlockComplexValue right);
 
-#line 126 "ComplexModule.cs"
+#line 128 "ComplexModule.cs"
 __device__ float mathblocks_complex_phase(MathBlockComplexValue value);
 
-#line 160 "ComplexModule.cs"
+#line 162 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_power(
     MathBlockComplexValue value,
     MathBlockComplexValue exponent);
 
-#line 183 "ComplexModule.cs"
+#line 185 "ComplexModule.cs"
 __device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count);
 
-#line 149 "ComplexModule.cs"
+#line 151 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_square_root(MathBlockComplexValue value);
 
 #line 71 "ComplexModule.cs"
@@ -715,8 +755,6 @@ __device__ MathBlockComplexValue mathblocks_complex_add(
     MathBlockComplexValue right)
 #line 67 "ComplexModule.cs"
 {
-#line 68 "ComplexModule.cs"
-#line 68 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (left).real;
 #line 68 "ComplexModule.cs"
     float csharp2cuda_temp_1 = (right).real;
@@ -724,1020 +762,1162 @@ __device__ MathBlockComplexValue mathblocks_complex_add(
     float csharp2cuda_temp_2 = (left).imaginary;
 #line 68 "ComplexModule.cs"
     float csharp2cuda_temp_3 = (right).imaginary;
+#line 68 "ComplexModule.cs"
     return mathblocks_complex_make(__fadd_rn(csharp2cuda_temp_0, csharp2cuda_temp_1), __fadd_rn(csharp2cuda_temp_2, csharp2cuda_temp_3));
+#line 67 "ComplexModule.cs"
 }
 
-#line 103 "ComplexModule.cs"
-__device__ MathBlockComplexValue mathblocks_complex_conjugate(MathBlockComplexValue value)
 #line 105 "ComplexModule.cs"
+__device__ MathBlockComplexValue mathblocks_complex_conjugate(MathBlockComplexValue value)
+#line 107 "ComplexModule.cs"
 {
-#line 106 "ComplexModule.cs"
-#line 106 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (value).real;
-#line 106 "ComplexModule.cs"
+#line 108 "ComplexModule.cs"
     float csharp2cuda_temp_1 = (value).imaginary;
+#line 108 "ComplexModule.cs"
     return mathblocks_complex_make(csharp2cuda_temp_0, (-(csharp2cuda_temp_1)));
+#line 107 "ComplexModule.cs"
 }
 
-#line 197 "ComplexModule.cs"
+#line 199 "ComplexModule.cs"
 __device__ void mathblocks_complex_dispatch(
     int opcode,
     MathBlockSlot** inputs,
     int input_count,
     MathBlockSlot* output)
-#line 203 "ComplexModule.cs"
+#line 205 "ComplexModule.cs"
 {
-#line 204 "ComplexModule.cs"
     int thread = threadIdx.x;
-#line 205 "ComplexModule.cs"
     MathBlockSlot* csharp2cuda_temp_0;
-#line 205 "ComplexModule.cs"
-    if (((input_count) > (0)))
-    {
-#line 205 "ComplexModule.cs"
-        csharp2cuda_temp_0 = (inputs)[0];
-    }
-    else
-    {
-#line 205 "ComplexModule.cs"
-        csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
-    }
-#line 205 "ComplexModule.cs"
-    const MathBlockSlot* first = csharp2cuda_temp_0;
-#line 206 "ComplexModule.cs"
-    MathBlockSlot* csharp2cuda_temp_1;
-#line 206 "ComplexModule.cs"
-    if (((input_count) > (1)))
-    {
-#line 206 "ComplexModule.cs"
-        csharp2cuda_temp_1 = (inputs)[1];
-    }
-    else
-    {
-#line 206 "ComplexModule.cs"
-        csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
-    }
-#line 206 "ComplexModule.cs"
-    const MathBlockSlot* second = csharp2cuda_temp_1;
 #line 207 "ComplexModule.cs"
-    if (((thread) == (0)))
+    if (((input_count) > (0)))
+#line 207 "ComplexModule.cs"
+    {
+#line 207 "ComplexModule.cs"
+        csharp2cuda_temp_0 = (inputs)[0];
+#line 207 "ComplexModule.cs"
+    }
+#line 207 "ComplexModule.cs"
+    else
+#line 207 "ComplexModule.cs"
+    {
+#line 207 "ComplexModule.cs"
+        csharp2cuda_temp_0 = ((MathBlockSlot*)(nullptr));
+#line 207 "ComplexModule.cs"
+    }
+#line 207 "ComplexModule.cs"
+    const MathBlockSlot* first = csharp2cuda_temp_0;
+    MathBlockSlot* csharp2cuda_temp_1;
+#line 208 "ComplexModule.cs"
+    if (((input_count) > (1)))
 #line 208 "ComplexModule.cs"
     {
-#line 209 "ComplexModule.cs"
-#line 209 "ComplexModule.cs"
+#line 208 "ComplexModule.cs"
+        csharp2cuda_temp_1 = (inputs)[1];
+#line 208 "ComplexModule.cs"
+    }
+#line 208 "ComplexModule.cs"
+    else
+#line 208 "ComplexModule.cs"
+    {
+#line 208 "ComplexModule.cs"
+        csharp2cuda_temp_1 = ((MathBlockSlot*)(nullptr));
+#line 208 "ComplexModule.cs"
+    }
+#line 208 "ComplexModule.cs"
+    const MathBlockSlot* second = csharp2cuda_temp_1;
+    if (((thread) == (0)))
+    {
         float* csharp2cuda_temp_2 = &((output)->scalar_value);
+#line 211 "ComplexModule.cs"
         (*(csharp2cuda_temp_2) = 0.0f);
-#line 210 "ComplexModule.cs"
-#line 210 "ComplexModule.cs"
         int* csharp2cuda_temp_3 = &((output)->boolean_value);
+#line 212 "ComplexModule.cs"
         (*(csharp2cuda_temp_3) = 0);
-#line 211 "ComplexModule.cs"
-#line 211 "ComplexModule.cs"
         int* csharp2cuda_temp_4 = &((output)->valid);
+#line 213 "ComplexModule.cs"
         (*(csharp2cuda_temp_4) = 1);
-#line 212 "ComplexModule.cs"
         {
-#line 212 "ComplexModule.cs"
+#line 214 "ComplexModule.cs"
             int index = 0;
+#line 214 "ComplexModule.cs"
             while (true)
+#line 214 "ComplexModule.cs"
             {
+#line 214 "ComplexModule.cs"
                 if (!(((index) < (input_count))))
+#line 214 "ComplexModule.cs"
                     break;
-#line 213 "ComplexModule.cs"
-#line 213 "ComplexModule.cs"
                 MathBlockSlot* csharp2cuda_temp_6 = (inputs)[index];
-#line 213 "ComplexModule.cs"
-                bool csharp2cuda_temp_7;
-#line 213 "ComplexModule.cs"
-                if (!(((((void*)(csharp2cuda_temp_6))) == (((void*)(nullptr))))))
-                {
-#line 213 "ComplexModule.cs"
-                    MathBlockSlot* csharp2cuda_temp_8 = (inputs)[index];
-#line 213 "ComplexModule.cs"
-                    bool csharp2cuda_temp_9 = (csharp2cuda_temp_8)->valid;
-#line 213 "ComplexModule.cs"
-                    csharp2cuda_temp_7 = (!(csharp2cuda_temp_9));
-                }
-                else
-                {
-#line 213 "ComplexModule.cs"
-                    csharp2cuda_temp_7 = true;
-                }
-                if (csharp2cuda_temp_7)
-                {
-#line 213 "ComplexModule.cs"
-#line 213 "ComplexModule.cs"
-                    int* csharp2cuda_temp_10 = &((output)->valid);
-                    (*(csharp2cuda_temp_10) = 0);
-                }
-#line 212 "ComplexModule.cs"
-                int* csharp2cuda_temp_5 = &(index);
-                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
-            }
-        }
-    }
 #line 215 "ComplexModule.cs"
-    __syncthreads();
-#line 216 "ComplexModule.cs"
-#line 216 "ComplexModule.cs"
-    bool csharp2cuda_temp_11 = (output)->valid;
-    if ((!(csharp2cuda_temp_11)))
-    {
+                bool csharp2cuda_temp_7;
+#line 215 "ComplexModule.cs"
+                if (!(((((void*)(csharp2cuda_temp_6))) == (((void*)(nullptr))))))
+#line 215 "ComplexModule.cs"
+                {
+#line 215 "ComplexModule.cs"
+                    MathBlockSlot* csharp2cuda_temp_8 = (inputs)[index];
+#line 215 "ComplexModule.cs"
+                    bool csharp2cuda_temp_9 = (csharp2cuda_temp_8)->valid;
+#line 215 "ComplexModule.cs"
+                    csharp2cuda_temp_7 = (!(csharp2cuda_temp_9));
+#line 215 "ComplexModule.cs"
+                }
+#line 215 "ComplexModule.cs"
+                else
+#line 215 "ComplexModule.cs"
+                {
+#line 215 "ComplexModule.cs"
+                    csharp2cuda_temp_7 = true;
+#line 215 "ComplexModule.cs"
+                }
+#line 215 "ComplexModule.cs"
+                if (csharp2cuda_temp_7)
+#line 215 "ComplexModule.cs"
+                {
+#line 215 "ComplexModule.cs"
+                    int* csharp2cuda_temp_10 = &((output)->valid);
+#line 215 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_10) = 0);
+#line 215 "ComplexModule.cs"
+                }
+#line 214 "ComplexModule.cs"
+                int* csharp2cuda_temp_5 = &(index);
+#line 214 "ComplexModule.cs"
+                csharp2cuda_i32_post_increment(*(csharp2cuda_temp_5));
+#line 214 "ComplexModule.cs"
+            }
+#line 214 "ComplexModule.cs"
+        }
+#line 210 "ComplexModule.cs"
+    }
 #line 217 "ComplexModule.cs"
+    __syncthreads();
+    bool csharp2cuda_temp_11 = (output)->valid;
+#line 218 "ComplexModule.cs"
+    if ((!(csharp2cuda_temp_11)))
+#line 218 "ComplexModule.cs"
+    {
         return;
+#line 218 "ComplexModule.cs"
     }
-#line 219 "ComplexModule.cs"
+#line 221 "ComplexModule.cs"
     unsigned long long csharp2cuda_temp_12 = (output)->data_pointer;
-#line 219 "ComplexModule.cs"
+#line 221 "ComplexModule.cs"
     MathBlockComplexValue* result = ((MathBlockComplexValue*)(csharp2cuda_temp_12));
-#line 221 "ComplexModule.cs"
+#line 223 "ComplexModule.cs"
     MathBlockComplexValue* csharp2cuda_temp_13;
-#line 221 "ComplexModule.cs"
+#line 223 "ComplexModule.cs"
     if (((((void*)(first))) == (((void*)(nullptr)))))
+#line 223 "ComplexModule.cs"
     {
-#line 221 "ComplexModule.cs"
+#line 223 "ComplexModule.cs"
         csharp2cuda_temp_13 = ((MathBlockComplexValue*)(nullptr));
+#line 223 "ComplexModule.cs"
     }
+#line 223 "ComplexModule.cs"
     else
+#line 223 "ComplexModule.cs"
     {
-#line 221 "ComplexModule.cs"
+#line 223 "ComplexModule.cs"
         unsigned long long csharp2cuda_temp_14 = (first)->data_pointer;
-#line 221 "ComplexModule.cs"
+#line 223 "ComplexModule.cs"
         csharp2cuda_temp_13 = ((MathBlockComplexValue*)(csharp2cuda_temp_14));
-    }
-#line 220 "ComplexModule.cs"
-    const MathBlockComplexValue* complex_first = csharp2cuda_temp_13;
 #line 223 "ComplexModule.cs"
-    MathBlockComplexValue* csharp2cuda_temp_15;
-#line 223 "ComplexModule.cs"
-    if (((((void*)(second))) == (((void*)(nullptr)))))
-    {
-#line 223 "ComplexModule.cs"
-        csharp2cuda_temp_15 = ((MathBlockComplexValue*)(nullptr));
-    }
-    else
-    {
-#line 223 "ComplexModule.cs"
-        unsigned long long csharp2cuda_temp_16 = (second)->data_pointer;
-#line 223 "ComplexModule.cs"
-        csharp2cuda_temp_15 = ((MathBlockComplexValue*)(csharp2cuda_temp_16));
     }
 #line 222 "ComplexModule.cs"
-    const MathBlockComplexValue* complex_second = csharp2cuda_temp_15;
+    const MathBlockComplexValue* complex_first = csharp2cuda_temp_13;
 #line 225 "ComplexModule.cs"
-    if (((opcode) <= (13)))
-#line 226 "ComplexModule.cs"
+    MathBlockComplexValue* csharp2cuda_temp_15;
+#line 225 "ComplexModule.cs"
+    if (((((void*)(second))) == (((void*)(nullptr)))))
+#line 225 "ComplexModule.cs"
     {
+#line 225 "ComplexModule.cs"
+        csharp2cuda_temp_15 = ((MathBlockComplexValue*)(nullptr));
+#line 225 "ComplexModule.cs"
+    }
+#line 225 "ComplexModule.cs"
+    else
+#line 225 "ComplexModule.cs"
+    {
+#line 225 "ComplexModule.cs"
+        unsigned long long csharp2cuda_temp_16 = (second)->data_pointer;
+#line 225 "ComplexModule.cs"
+        csharp2cuda_temp_15 = ((MathBlockComplexValue*)(csharp2cuda_temp_16));
+#line 225 "ComplexModule.cs"
+    }
+#line 224 "ComplexModule.cs"
+    const MathBlockComplexValue* complex_second = csharp2cuda_temp_15;
 #line 227 "ComplexModule.cs"
+    if (((opcode) <= (13)))
+    {
         if (((thread) != (0)))
-        {
-#line 228 "ComplexModule.cs"
-            return;
-        }
 #line 229 "ComplexModule.cs"
-        MathBlockComplexValue value = mathblocks_complex_make(0.0f, 0.0f);
-#line 230 "ComplexModule.cs"
-        switch (opcode)
         {
-#line 232 "ComplexModule.cs"
-            case 0:
-#line 233 "ComplexModule.cs"
-#line 233 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_17 = &(value);
-#line 233 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_18 = (complex_first)[0];
-#line 233 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_19 = (complex_second)[0];
-                (*(csharp2cuda_temp_17) = mathblocks_complex_add(csharp2cuda_temp_18, csharp2cuda_temp_19));
-#line 234 "ComplexModule.cs"
-                break;
-#line 235 "ComplexModule.cs"
-            case 1:
-#line 236 "ComplexModule.cs"
-#line 236 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_20 = &(value);
-#line 236 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_21 = (complex_first)[0];
-                (*(csharp2cuda_temp_20) = mathblocks_complex_conjugate(csharp2cuda_temp_21));
-#line 237 "ComplexModule.cs"
-                break;
-#line 238 "ComplexModule.cs"
-            case 2:
-#line 239 "ComplexModule.cs"
-#line 239 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_22 = &(value);
-#line 239 "ComplexModule.cs"
-                float csharp2cuda_temp_23 = (first)->scalar_value;
-#line 239 "ComplexModule.cs"
-                float csharp2cuda_temp_24 = (second)->scalar_value;
-                (*(csharp2cuda_temp_22) = mathblocks_complex_make(csharp2cuda_temp_23, csharp2cuda_temp_24));
-#line 240 "ComplexModule.cs"
-                break;
-#line 241 "ComplexModule.cs"
-            case 3:
-#line 242 "ComplexModule.cs"
-#line 242 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_25 = &(value);
-#line 242 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_26 = (complex_first)[0];
-#line 242 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_27 = (complex_second)[0];
-                (*(csharp2cuda_temp_25) = mathblocks_complex_divide(csharp2cuda_temp_26, csharp2cuda_temp_27));
-#line 243 "ComplexModule.cs"
-                break;
-#line 244 "ComplexModule.cs"
-            case 4:
-#line 245 "ComplexModule.cs"
-#line 245 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_28 = &(value);
-#line 245 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_29 = (complex_first)[0];
-                (*(csharp2cuda_temp_28) = mathblocks_complex_exponential(csharp2cuda_temp_29));
-#line 246 "ComplexModule.cs"
-                break;
-#line 247 "ComplexModule.cs"
-            case 5:
-#line 248 "ComplexModule.cs"
-#line 248 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_30 = &(value);
-#line 248 "ComplexModule.cs"
-                float csharp2cuda_temp_31 = (first)->scalar_value;
-#line 248 "ComplexModule.cs"
-                float csharp2cuda_temp_32 = (second)->scalar_value;
-                (*(csharp2cuda_temp_30) = mathblocks_complex_from_polar(csharp2cuda_temp_31, csharp2cuda_temp_32));
-#line 249 "ComplexModule.cs"
-                break;
-#line 250 "ComplexModule.cs"
-            case 6:
-#line 251 "ComplexModule.cs"
-#line 251 "ComplexModule.cs"
-                float* csharp2cuda_temp_33 = &((output)->scalar_value);
-#line 251 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_34 = (complex_first)[0];
-                (*(csharp2cuda_temp_33) = mathblocks_complex_magnitude(csharp2cuda_temp_34));
-#line 252 "ComplexModule.cs"
-#line 252 "ComplexModule.cs"
-                float csharp2cuda_temp_35 = (output)->scalar_value;
-                if ((!(isfinite(csharp2cuda_temp_35))))
-                {
-#line 252 "ComplexModule.cs"
-#line 252 "ComplexModule.cs"
-                    int* csharp2cuda_temp_36 = &((output)->valid);
-                    (*(csharp2cuda_temp_36) = 0);
-                }
-#line 253 "ComplexModule.cs"
-#line 253 "ComplexModule.cs"
-                int* csharp2cuda_temp_37 = &((output)->count);
-                (*(csharp2cuda_temp_37) = 0);
-#line 254 "ComplexModule.cs"
-                return;
-#line 255 "ComplexModule.cs"
-            case 7:
-#line 256 "ComplexModule.cs"
-#line 256 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_38 = &(value);
-#line 256 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_39 = (complex_first)[0];
-#line 256 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_40 = (complex_second)[0];
-                (*(csharp2cuda_temp_38) = mathblocks_complex_multiply(csharp2cuda_temp_39, csharp2cuda_temp_40));
-#line 257 "ComplexModule.cs"
-                break;
-#line 258 "ComplexModule.cs"
-            case 8:
-#line 259 "ComplexModule.cs"
-#line 259 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_41 = &(value);
-#line 259 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_42 = (complex_first)[0];
-                (*(csharp2cuda_temp_41) = mathblocks_complex_logarithm(csharp2cuda_temp_42));
-#line 260 "ComplexModule.cs"
-                break;
-#line 261 "ComplexModule.cs"
-            case 9:
-#line 262 "ComplexModule.cs"
-#line 262 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_43 = &(value);
-#line 262 "ComplexModule.cs"
-                float csharp2cuda_temp_44 = ((complex_first)[0]).real;
-#line 262 "ComplexModule.cs"
-                float csharp2cuda_temp_45 = ((complex_first)[0]).imaginary;
-                (*(csharp2cuda_temp_43) = mathblocks_complex_make((-(csharp2cuda_temp_44)), (-(csharp2cuda_temp_45))));
-#line 263 "ComplexModule.cs"
-                break;
-#line 264 "ComplexModule.cs"
-            case 10:
-#line 265 "ComplexModule.cs"
-#line 265 "ComplexModule.cs"
-                float* csharp2cuda_temp_46 = &((output)->scalar_value);
-#line 265 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_47 = (complex_first)[0];
-                (*(csharp2cuda_temp_46) = mathblocks_complex_phase(csharp2cuda_temp_47));
-#line 266 "ComplexModule.cs"
-#line 266 "ComplexModule.cs"
-                int* csharp2cuda_temp_48 = &((output)->count);
-                (*(csharp2cuda_temp_48) = 0);
-#line 267 "ComplexModule.cs"
-                return;
-#line 268 "ComplexModule.cs"
-            case 11:
-#line 269 "ComplexModule.cs"
-#line 269 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_49 = &(value);
-#line 269 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_50 = (complex_first)[0];
-#line 269 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_51 = (complex_second)[0];
-                (*(csharp2cuda_temp_49) = mathblocks_complex_power(csharp2cuda_temp_50, csharp2cuda_temp_51));
-#line 270 "ComplexModule.cs"
-                break;
-#line 271 "ComplexModule.cs"
-            case 12:
-#line 272 "ComplexModule.cs"
-#line 272 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_52 = &(value);
-#line 272 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_53 = (complex_first)[0];
-                (*(csharp2cuda_temp_52) = mathblocks_complex_square_root(csharp2cuda_temp_53));
-#line 273 "ComplexModule.cs"
-                break;
-#line 274 "ComplexModule.cs"
-            case 13:
-#line 275 "ComplexModule.cs"
-#line 275 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_54 = &(value);
-#line 275 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_55 = (complex_first)[0];
-#line 275 "ComplexModule.cs"
-                MathBlockComplexValue csharp2cuda_temp_56 = (complex_second)[0];
-                (*(csharp2cuda_temp_54) = mathblocks_complex_subtract(csharp2cuda_temp_55, csharp2cuda_temp_56));
-#line 276 "ComplexModule.cs"
-                break;
-        }
-#line 278 "ComplexModule.cs"
-#line 278 "ComplexModule.cs"
-        int* csharp2cuda_temp_57 = &((output)->rows);
-        (*(csharp2cuda_temp_57) = 0);
-#line 279 "ComplexModule.cs"
-#line 279 "ComplexModule.cs"
-        int* csharp2cuda_temp_58 = &((output)->columns);
-        (*(csharp2cuda_temp_58) = 0);
-#line 280 "ComplexModule.cs"
-#line 280 "ComplexModule.cs"
-        int* csharp2cuda_temp_59 = &((output)->count);
-        (*(csharp2cuda_temp_59) = 1);
-#line 282 "ComplexModule.cs"
-#line 282 "ComplexModule.cs"
-        bool csharp2cuda_temp_60 = mathblocks_result_fits(output, ((long long)(1)));
-        if ((!(csharp2cuda_temp_60)))
-#line 283 "ComplexModule.cs"
-        {
-#line 284 "ComplexModule.cs"
-#line 284 "ComplexModule.cs"
-            int* csharp2cuda_temp_61 = &((output)->valid);
-            (*(csharp2cuda_temp_61) = 0);
-#line 285 "ComplexModule.cs"
             return;
+#line 229 "ComplexModule.cs"
         }
-#line 287 "ComplexModule.cs"
-#line 287 "ComplexModule.cs"
-        MathBlockComplexValue* csharp2cuda_temp_62 = &((result)[0]);
-        (*(csharp2cuda_temp_62) = value);
-#line 288 "ComplexModule.cs"
-        if ((!(mathblocks_complex_finite(value))))
+#line 231 "ComplexModule.cs"
+        MathBlockComplexValue value = mathblocks_complex_make(0.0f, 0.0f);
+        switch (opcode)
+#line 232 "ComplexModule.cs"
         {
-#line 288 "ComplexModule.cs"
-#line 288 "ComplexModule.cs"
-            int* csharp2cuda_temp_63 = &((output)->valid);
-            (*(csharp2cuda_temp_63) = 0);
+#line 234 "ComplexModule.cs"
+            case 0:
+#line 234 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_17 = &(value);
+#line 235 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_18 = (complex_first)[0];
+#line 235 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_19 = (complex_second)[0];
+#line 235 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_17) = mathblocks_complex_add(csharp2cuda_temp_18, csharp2cuda_temp_19));
+                    break;
+#line 234 "ComplexModule.cs"
+                }
+#line 237 "ComplexModule.cs"
+            case 1:
+#line 237 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_20 = &(value);
+#line 238 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_21 = (complex_first)[0];
+#line 238 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_20) = mathblocks_complex_conjugate(csharp2cuda_temp_21));
+                    break;
+#line 237 "ComplexModule.cs"
+                }
+#line 240 "ComplexModule.cs"
+            case 2:
+#line 240 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_22 = &(value);
+#line 241 "ComplexModule.cs"
+                    float csharp2cuda_temp_23 = (first)->scalar_value;
+#line 241 "ComplexModule.cs"
+                    float csharp2cuda_temp_24 = (second)->scalar_value;
+#line 241 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_22) = mathblocks_complex_make(csharp2cuda_temp_23, csharp2cuda_temp_24));
+                    break;
+#line 240 "ComplexModule.cs"
+                }
+#line 243 "ComplexModule.cs"
+            case 3:
+#line 243 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_25 = &(value);
+#line 244 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_26 = (complex_first)[0];
+#line 244 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_27 = (complex_second)[0];
+#line 244 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_25) = mathblocks_complex_divide(csharp2cuda_temp_26, csharp2cuda_temp_27));
+                    break;
+#line 243 "ComplexModule.cs"
+                }
+#line 246 "ComplexModule.cs"
+            case 4:
+#line 246 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_28 = &(value);
+#line 247 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_29 = (complex_first)[0];
+#line 247 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_28) = mathblocks_complex_exponential(csharp2cuda_temp_29));
+                    break;
+#line 246 "ComplexModule.cs"
+                }
+#line 249 "ComplexModule.cs"
+            case 5:
+#line 249 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_30 = &(value);
+#line 250 "ComplexModule.cs"
+                    float csharp2cuda_temp_31 = (first)->scalar_value;
+#line 250 "ComplexModule.cs"
+                    float csharp2cuda_temp_32 = (second)->scalar_value;
+#line 250 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_30) = mathblocks_complex_from_polar(csharp2cuda_temp_31, csharp2cuda_temp_32));
+                    break;
+#line 249 "ComplexModule.cs"
+                }
+#line 252 "ComplexModule.cs"
+            case 6:
+#line 252 "ComplexModule.cs"
+                {
+                    float* csharp2cuda_temp_33 = &((output)->scalar_value);
+#line 253 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_34 = (complex_first)[0];
+#line 253 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_33) = mathblocks_complex_magnitude(csharp2cuda_temp_34));
+                    float csharp2cuda_temp_35 = (output)->scalar_value;
+#line 254 "ComplexModule.cs"
+                    if ((!(isfinite(csharp2cuda_temp_35))))
+#line 254 "ComplexModule.cs"
+                    {
+#line 254 "ComplexModule.cs"
+                        int* csharp2cuda_temp_36 = &((output)->valid);
+#line 254 "ComplexModule.cs"
+                        (*(csharp2cuda_temp_36) = 0);
+#line 254 "ComplexModule.cs"
+                    }
+                    int* csharp2cuda_temp_37 = &((output)->count);
+#line 255 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_37) = 0);
+                    return;
+#line 252 "ComplexModule.cs"
+                }
+#line 257 "ComplexModule.cs"
+            case 7:
+#line 257 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_38 = &(value);
+#line 258 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_39 = (complex_first)[0];
+#line 258 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_40 = (complex_second)[0];
+#line 258 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_38) = mathblocks_complex_multiply(csharp2cuda_temp_39, csharp2cuda_temp_40));
+                    break;
+#line 257 "ComplexModule.cs"
+                }
+#line 260 "ComplexModule.cs"
+            case 8:
+#line 260 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_41 = &(value);
+#line 261 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_42 = (complex_first)[0];
+#line 261 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_41) = mathblocks_complex_logarithm(csharp2cuda_temp_42));
+                    break;
+#line 260 "ComplexModule.cs"
+                }
+#line 263 "ComplexModule.cs"
+            case 9:
+#line 263 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_43 = &(value);
+#line 264 "ComplexModule.cs"
+                    float csharp2cuda_temp_44 = ((complex_first)[0]).real;
+#line 264 "ComplexModule.cs"
+                    float csharp2cuda_temp_45 = ((complex_first)[0]).imaginary;
+#line 264 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_43) = mathblocks_complex_make((-(csharp2cuda_temp_44)), (-(csharp2cuda_temp_45))));
+                    break;
+#line 263 "ComplexModule.cs"
+                }
+#line 266 "ComplexModule.cs"
+            case 10:
+#line 266 "ComplexModule.cs"
+                {
+                    float* csharp2cuda_temp_46 = &((output)->scalar_value);
+#line 267 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_47 = (complex_first)[0];
+#line 267 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_46) = mathblocks_complex_phase(csharp2cuda_temp_47));
+                    int* csharp2cuda_temp_48 = &((output)->count);
+#line 268 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_48) = 0);
+                    return;
+#line 266 "ComplexModule.cs"
+                }
+#line 270 "ComplexModule.cs"
+            case 11:
+#line 270 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_49 = &(value);
+#line 271 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_50 = (complex_first)[0];
+#line 271 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_51 = (complex_second)[0];
+#line 271 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_49) = mathblocks_complex_power(csharp2cuda_temp_50, csharp2cuda_temp_51));
+                    break;
+#line 270 "ComplexModule.cs"
+                }
+#line 273 "ComplexModule.cs"
+            case 12:
+#line 273 "ComplexModule.cs"
+                {
+                    MathBlockComplexValue* csharp2cuda_temp_52 = &(value);
+#line 274 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_53 = (complex_first)[0];
+#line 274 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_52) = mathblocks_complex_square_root(csharp2cuda_temp_53));
+                    break;
+#line 273 "ComplexModule.cs"
+                }
+#line 276 "ComplexModule.cs"
+            case 13:
+                MathBlockComplexValue* csharp2cuda_temp_54 = &(value);
+#line 277 "ComplexModule.cs"
+                MathBlockComplexValue csharp2cuda_temp_55 = (complex_first)[0];
+#line 277 "ComplexModule.cs"
+                MathBlockComplexValue csharp2cuda_temp_56 = (complex_second)[0];
+#line 277 "ComplexModule.cs"
+                (*(csharp2cuda_temp_54) = mathblocks_complex_subtract(csharp2cuda_temp_55, csharp2cuda_temp_56));
+                break;
+#line 232 "ComplexModule.cs"
+        }
+#line 280 "ComplexModule.cs"
+        int* csharp2cuda_temp_57 = &((output)->rows);
+#line 280 "ComplexModule.cs"
+        (*(csharp2cuda_temp_57) = 0);
+        int* csharp2cuda_temp_58 = &((output)->columns);
+#line 281 "ComplexModule.cs"
+        (*(csharp2cuda_temp_58) = 0);
+        int* csharp2cuda_temp_59 = &((output)->count);
+#line 282 "ComplexModule.cs"
+        (*(csharp2cuda_temp_59) = 1);
+#line 284 "ComplexModule.cs"
+        bool csharp2cuda_temp_60 = mathblocks_result_fits(output, ((long long)(1)));
+#line 284 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_60)))
+        {
+            int* csharp2cuda_temp_61 = &((output)->valid);
+#line 286 "ComplexModule.cs"
+            (*(csharp2cuda_temp_61) = 0);
+            return;
+#line 285 "ComplexModule.cs"
         }
 #line 289 "ComplexModule.cs"
+        MathBlockComplexValue* csharp2cuda_temp_62 = &((result)[0]);
+#line 289 "ComplexModule.cs"
+        (*(csharp2cuda_temp_62) = value);
+        if ((!(mathblocks_complex_finite(value))))
+#line 290 "ComplexModule.cs"
+        {
+#line 290 "ComplexModule.cs"
+            int* csharp2cuda_temp_63 = &((output)->valid);
+#line 290 "ComplexModule.cs"
+            (*(csharp2cuda_temp_63) = 0);
+#line 290 "ComplexModule.cs"
+        }
         return;
+#line 228 "ComplexModule.cs"
     }
-#line 292 "ComplexModule.cs"
+#line 294 "ComplexModule.cs"
     if (((opcode) == (14)))
-#line 293 "ComplexModule.cs"
     {
-#line 294 "ComplexModule.cs"
-#line 294 "ComplexModule.cs"
         int csharp2cuda_temp_64 = (first)->count;
-#line 294 "ComplexModule.cs"
-        bool csharp2cuda_temp_65 = mathblocks_complex_shape(output, csharp2cuda_temp_64);
-        if ((!(csharp2cuda_temp_65)))
-        {
-#line 295 "ComplexModule.cs"
-            return;
-        }
 #line 296 "ComplexModule.cs"
-        if (((thread) == (0)))
-#line 297 "ComplexModule.cs"
+        bool csharp2cuda_temp_65 = mathblocks_complex_shape(output, csharp2cuda_temp_64);
+#line 296 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_65)))
+#line 296 "ComplexModule.cs"
         {
+            return;
+#line 296 "ComplexModule.cs"
+        }
 #line 298 "ComplexModule.cs"
-#line 298 "ComplexModule.cs"
+        if (((thread) == (0)))
+        {
             int csharp2cuda_temp_66 = (first)->count;
-#line 298 "ComplexModule.cs"
-            int csharp2cuda_temp_67 = (second)->count;
-            if (((csharp2cuda_temp_66) != (csharp2cuda_temp_67)))
-            {
-#line 298 "ComplexModule.cs"
-#line 298 "ComplexModule.cs"
-                int* csharp2cuda_temp_68 = &((output)->valid);
-                (*(csharp2cuda_temp_68) = 0);
-            }
-        }
 #line 300 "ComplexModule.cs"
+            int csharp2cuda_temp_67 = (second)->count;
+#line 300 "ComplexModule.cs"
+            if (((csharp2cuda_temp_66) != (csharp2cuda_temp_67)))
+#line 300 "ComplexModule.cs"
+            {
+#line 300 "ComplexModule.cs"
+                int* csharp2cuda_temp_68 = &((output)->valid);
+#line 300 "ComplexModule.cs"
+                (*(csharp2cuda_temp_68) = 0);
+#line 300 "ComplexModule.cs"
+            }
+#line 299 "ComplexModule.cs"
+        }
+#line 302 "ComplexModule.cs"
         __syncthreads();
-#line 301 "ComplexModule.cs"
         unsigned long long csharp2cuda_temp_69 = (first)->data_pointer;
-#line 301 "ComplexModule.cs"
+#line 303 "ComplexModule.cs"
         const float* real = ((float*)(csharp2cuda_temp_69));
-#line 302 "ComplexModule.cs"
         unsigned long long csharp2cuda_temp_70 = (second)->data_pointer;
-#line 302 "ComplexModule.cs"
+#line 304 "ComplexModule.cs"
         const float* imaginary = ((float*)(csharp2cuda_temp_70));
-#line 303 "ComplexModule.cs"
         {
-#line 303 "ComplexModule.cs"
-            int index = thread;
-            while (true)
-            {
-#line 303 "ComplexModule.cs"
-                bool csharp2cuda_temp_73 = (output)->valid;
-#line 303 "ComplexModule.cs"
-                bool csharp2cuda_temp_74;
-#line 303 "ComplexModule.cs"
-                if (csharp2cuda_temp_73)
-                {
-#line 303 "ComplexModule.cs"
-                    int csharp2cuda_temp_75 = (first)->count;
-#line 303 "ComplexModule.cs"
-                    csharp2cuda_temp_74 = ((index) < (csharp2cuda_temp_75));
-                }
-                else
-                {
-#line 303 "ComplexModule.cs"
-                    csharp2cuda_temp_74 = false;
-                }
-                if (!(csharp2cuda_temp_74))
-                    break;
-#line 304 "ComplexModule.cs"
-#line 304 "ComplexModule.cs"
-                MathBlockComplexValue* csharp2cuda_temp_76 = &((result)[index]);
-#line 304 "ComplexModule.cs"
-                float csharp2cuda_temp_77 = (real)[index];
-#line 304 "ComplexModule.cs"
-                float csharp2cuda_temp_78 = (imaginary)[index];
-                (*(csharp2cuda_temp_76) = mathblocks_complex_make(csharp2cuda_temp_77, csharp2cuda_temp_78));
-#line 303 "ComplexModule.cs"
-                int* csharp2cuda_temp_71 = &(index);
-#line 303 "ComplexModule.cs"
-                int csharp2cuda_temp_72 = *(csharp2cuda_temp_71);
-                (*(csharp2cuda_temp_71) = csharp2cuda_i32_add(csharp2cuda_temp_72, blockDim.x));
-            }
-        }
 #line 305 "ComplexModule.cs"
+            int index = thread;
+#line 305 "ComplexModule.cs"
+            while (true)
+#line 305 "ComplexModule.cs"
+            {
+#line 305 "ComplexModule.cs"
+                bool csharp2cuda_temp_73 = (output)->valid;
+#line 305 "ComplexModule.cs"
+                bool csharp2cuda_temp_74;
+#line 305 "ComplexModule.cs"
+                if (csharp2cuda_temp_73)
+#line 305 "ComplexModule.cs"
+                {
+#line 305 "ComplexModule.cs"
+                    int csharp2cuda_temp_75 = (first)->count;
+#line 305 "ComplexModule.cs"
+                    csharp2cuda_temp_74 = ((index) < (csharp2cuda_temp_75));
+#line 305 "ComplexModule.cs"
+                }
+#line 305 "ComplexModule.cs"
+                else
+#line 305 "ComplexModule.cs"
+                {
+#line 305 "ComplexModule.cs"
+                    csharp2cuda_temp_74 = false;
+#line 305 "ComplexModule.cs"
+                }
+#line 305 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_74))
+#line 305 "ComplexModule.cs"
+                    break;
+                MathBlockComplexValue* csharp2cuda_temp_76 = &((result)[index]);
+#line 306 "ComplexModule.cs"
+                float csharp2cuda_temp_77 = (real)[index];
+#line 306 "ComplexModule.cs"
+                float csharp2cuda_temp_78 = (imaginary)[index];
+#line 306 "ComplexModule.cs"
+                (*(csharp2cuda_temp_76) = mathblocks_complex_make(csharp2cuda_temp_77, csharp2cuda_temp_78));
+#line 305 "ComplexModule.cs"
+                int* csharp2cuda_temp_71 = &(index);
+#line 305 "ComplexModule.cs"
+                int csharp2cuda_temp_72 = *(csharp2cuda_temp_71);
+#line 305 "ComplexModule.cs"
+                (*(csharp2cuda_temp_71) = csharp2cuda_i32_add(csharp2cuda_temp_72, blockDim.x));
+#line 305 "ComplexModule.cs"
+            }
+#line 305 "ComplexModule.cs"
+        }
+#line 307 "ComplexModule.cs"
         return;
+#line 295 "ComplexModule.cs"
     }
-#line 308 "ComplexModule.cs"
-#line 308 "ComplexModule.cs"
+#line 310 "ComplexModule.cs"
     bool csharp2cuda_temp_79;
-#line 308 "ComplexModule.cs"
+#line 310 "ComplexModule.cs"
     if (((opcode) >= (15)))
+#line 310 "ComplexModule.cs"
     {
-#line 308 "ComplexModule.cs"
+#line 310 "ComplexModule.cs"
         csharp2cuda_temp_79 = ((opcode) <= (17));
+#line 310 "ComplexModule.cs"
     }
+#line 310 "ComplexModule.cs"
     else
+#line 310 "ComplexModule.cs"
     {
-#line 308 "ComplexModule.cs"
+#line 310 "ComplexModule.cs"
         csharp2cuda_temp_79 = false;
+#line 310 "ComplexModule.cs"
     }
+#line 310 "ComplexModule.cs"
     if (csharp2cuda_temp_79)
-#line 309 "ComplexModule.cs"
     {
-#line 310 "ComplexModule.cs"
-#line 310 "ComplexModule.cs"
         int csharp2cuda_temp_80 = (first)->count;
-#line 310 "ComplexModule.cs"
-        bool csharp2cuda_temp_81 = mathblocks_complex_shape(output, csharp2cuda_temp_80);
-        if ((!(csharp2cuda_temp_81)))
-        {
-#line 311 "ComplexModule.cs"
-            return;
-        }
 #line 312 "ComplexModule.cs"
-        __syncthreads();
-#line 313 "ComplexModule.cs"
-        unsigned long long csharp2cuda_temp_82 = (output)->data_pointer;
-#line 313 "ComplexModule.cs"
-        float* projected = ((float*)(csharp2cuda_temp_82));
-#line 314 "ComplexModule.cs"
+        bool csharp2cuda_temp_81 = mathblocks_complex_shape(output, csharp2cuda_temp_80);
+#line 312 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_81)))
+#line 312 "ComplexModule.cs"
         {
-#line 314 "ComplexModule.cs"
-            int index = thread;
-            while (true)
-            {
-#line 314 "ComplexModule.cs"
-                bool csharp2cuda_temp_85 = (output)->valid;
-#line 314 "ComplexModule.cs"
-                bool csharp2cuda_temp_86;
-#line 314 "ComplexModule.cs"
-                if (csharp2cuda_temp_85)
-                {
-#line 314 "ComplexModule.cs"
-                    int csharp2cuda_temp_87 = (first)->count;
-#line 314 "ComplexModule.cs"
-                    csharp2cuda_temp_86 = ((index) < (csharp2cuda_temp_87));
-                }
-                else
-                {
-#line 314 "ComplexModule.cs"
-                    csharp2cuda_temp_86 = false;
-                }
-                if (!(csharp2cuda_temp_86))
-                    break;
-#line 315 "ComplexModule.cs"
-                {
-#line 316 "ComplexModule.cs"
-                    if (((opcode) == (15)))
-                    {
-#line 316 "ComplexModule.cs"
-#line 316 "ComplexModule.cs"
-                        float* csharp2cuda_temp_88 = &((projected)[index]);
-#line 316 "ComplexModule.cs"
-                        float csharp2cuda_temp_89 = ((complex_first)[index]).imaginary;
-                        (*(csharp2cuda_temp_88) = csharp2cuda_temp_89);
-                    }
-                    else
-                    {
-#line 317 "ComplexModule.cs"
-                        if (((opcode) == (16)))
-                        {
-#line 317 "ComplexModule.cs"
-#line 317 "ComplexModule.cs"
-                            float* csharp2cuda_temp_90 = &((projected)[index]);
-#line 317 "ComplexModule.cs"
-                            MathBlockComplexValue csharp2cuda_temp_91 = (complex_first)[index];
-                            (*(csharp2cuda_temp_90) = mathblocks_complex_magnitude(csharp2cuda_temp_91));
-                        }
-                        else
-                        {
-#line 318 "ComplexModule.cs"
-#line 318 "ComplexModule.cs"
-                            float* csharp2cuda_temp_92 = &((projected)[index]);
-#line 318 "ComplexModule.cs"
-                            float csharp2cuda_temp_93 = ((complex_first)[index]).real;
-                            (*(csharp2cuda_temp_92) = csharp2cuda_temp_93);
-                        }
-                    }
-#line 319 "ComplexModule.cs"
-#line 319 "ComplexModule.cs"
-                    float csharp2cuda_temp_94 = (projected)[index];
-                    if ((!(isfinite(csharp2cuda_temp_94))))
-                    {
-#line 319 "ComplexModule.cs"
-                        atomicExch(&((output)->valid), 0);
-                    }
-                }
-#line 314 "ComplexModule.cs"
-                int* csharp2cuda_temp_83 = &(index);
-#line 314 "ComplexModule.cs"
-                int csharp2cuda_temp_84 = *(csharp2cuda_temp_83);
-                (*(csharp2cuda_temp_83) = csharp2cuda_i32_add(csharp2cuda_temp_84, blockDim.x));
-            }
-        }
-#line 321 "ComplexModule.cs"
-        return;
-    }
-#line 324 "ComplexModule.cs"
-    if (((opcode) == (18)))
-#line 325 "ComplexModule.cs"
-    {
-#line 326 "ComplexModule.cs"
-        int count = (first)->count;
-#line 327 "ComplexModule.cs"
-        long long cells = csharp2cuda_i64_mul(((long long)(count)), ((long long)(count)));
-#line 328 "ComplexModule.cs"
-        if (((thread) == (0)))
-#line 329 "ComplexModule.cs"
-        {
-#line 330 "ComplexModule.cs"
-#line 330 "ComplexModule.cs"
-            int* csharp2cuda_temp_95 = &((output)->rows);
-            (*(csharp2cuda_temp_95) = count);
-#line 331 "ComplexModule.cs"
-#line 331 "ComplexModule.cs"
-            int* csharp2cuda_temp_96 = &((output)->columns);
-            (*(csharp2cuda_temp_96) = count);
-#line 332 "ComplexModule.cs"
-#line 332 "ComplexModule.cs"
-            int* csharp2cuda_temp_97 = &((output)->count);
-#line 332 "ComplexModule.cs"
-            int csharp2cuda_temp_98;
-#line 332 "ComplexModule.cs"
-            if (((cells) > (2147483647LL)))
-            {
-#line 332 "ComplexModule.cs"
-                csharp2cuda_temp_98 = csharp2cuda_i32_neg(1);
-            }
-            else
-            {
-#line 332 "ComplexModule.cs"
-                csharp2cuda_temp_98 = csharp2cuda_i32_from_bits(cells);
-            }
-            (*(csharp2cuda_temp_97) = csharp2cuda_temp_98);
-#line 333 "ComplexModule.cs"
-#line 333 "ComplexModule.cs"
-            bool csharp2cuda_temp_99;
-#line 333 "ComplexModule.cs"
-            if (!(((count) <= (0))))
-            {
-#line 333 "ComplexModule.cs"
-                int csharp2cuda_temp_100 = (second)->count;
-#line 333 "ComplexModule.cs"
-                csharp2cuda_temp_99 = ((count) != (csharp2cuda_temp_100));
-            }
-            else
-            {
-#line 333 "ComplexModule.cs"
-                csharp2cuda_temp_99 = true;
-            }
-            if (csharp2cuda_temp_99)
-            {
-#line 334 "ComplexModule.cs"
-#line 334 "ComplexModule.cs"
-                int* csharp2cuda_temp_101 = &((output)->valid);
-                (*(csharp2cuda_temp_101) = 0);
-            }
-        }
-#line 336 "ComplexModule.cs"
-#line 336 "ComplexModule.cs"
-        bool csharp2cuda_temp_102 = mathblocks_result_fits(output, cells);
-        if ((!(csharp2cuda_temp_102)))
-#line 337 "ComplexModule.cs"
-        {
-#line 338 "ComplexModule.cs"
-            if (((thread) == (0)))
-            {
-#line 338 "ComplexModule.cs"
-#line 338 "ComplexModule.cs"
-                int* csharp2cuda_temp_103 = &((output)->valid);
-                (*(csharp2cuda_temp_103) = 0);
-            }
-#line 339 "ComplexModule.cs"
             return;
+#line 312 "ComplexModule.cs"
         }
-#line 342 "ComplexModule.cs"
+#line 314 "ComplexModule.cs"
         __syncthreads();
-#line 343 "ComplexModule.cs"
+        unsigned long long csharp2cuda_temp_82 = (output)->data_pointer;
+#line 315 "ComplexModule.cs"
+        float* projected = ((float*)(csharp2cuda_temp_82));
         {
-#line 343 "ComplexModule.cs"
+#line 316 "ComplexModule.cs"
             int index = thread;
+#line 316 "ComplexModule.cs"
             while (true)
+#line 316 "ComplexModule.cs"
             {
-#line 343 "ComplexModule.cs"
-                bool csharp2cuda_temp_106 = (output)->valid;
-#line 343 "ComplexModule.cs"
-                bool csharp2cuda_temp_107;
-#line 343 "ComplexModule.cs"
-                if (csharp2cuda_temp_106)
+#line 316 "ComplexModule.cs"
+                bool csharp2cuda_temp_85 = (output)->valid;
+#line 316 "ComplexModule.cs"
+                bool csharp2cuda_temp_86;
+#line 316 "ComplexModule.cs"
+                if (csharp2cuda_temp_85)
+#line 316 "ComplexModule.cs"
                 {
-#line 343 "ComplexModule.cs"
-                    csharp2cuda_temp_107 = ((index) < (count));
+#line 316 "ComplexModule.cs"
+                    int csharp2cuda_temp_87 = (first)->count;
+#line 316 "ComplexModule.cs"
+                    csharp2cuda_temp_86 = ((index) < (csharp2cuda_temp_87));
+#line 316 "ComplexModule.cs"
                 }
+#line 316 "ComplexModule.cs"
                 else
+#line 316 "ComplexModule.cs"
                 {
-#line 343 "ComplexModule.cs"
-                    csharp2cuda_temp_107 = false;
+#line 316 "ComplexModule.cs"
+                    csharp2cuda_temp_86 = false;
+#line 316 "ComplexModule.cs"
                 }
-                if (!(csharp2cuda_temp_107))
+#line 316 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_86))
+#line 316 "ComplexModule.cs"
                     break;
+                {
+                    if (((opcode) == (15)))
+#line 318 "ComplexModule.cs"
+                    {
+#line 318 "ComplexModule.cs"
+                        float* csharp2cuda_temp_88 = &((projected)[index]);
+#line 318 "ComplexModule.cs"
+                        float csharp2cuda_temp_89 = ((complex_first)[index]).imaginary;
+#line 318 "ComplexModule.cs"
+                        (*(csharp2cuda_temp_88) = csharp2cuda_temp_89);
+#line 318 "ComplexModule.cs"
+                    }
+#line 318 "ComplexModule.cs"
+                    else
+#line 318 "ComplexModule.cs"
+                    {
+                        if (((opcode) == (16)))
+#line 319 "ComplexModule.cs"
+                        {
+#line 319 "ComplexModule.cs"
+                            float* csharp2cuda_temp_90 = &((projected)[index]);
+#line 319 "ComplexModule.cs"
+                            MathBlockComplexValue csharp2cuda_temp_91 = (complex_first)[index];
+#line 319 "ComplexModule.cs"
+                            (*(csharp2cuda_temp_90) = mathblocks_complex_magnitude(csharp2cuda_temp_91));
+#line 319 "ComplexModule.cs"
+                        }
+#line 319 "ComplexModule.cs"
+                        else
+#line 319 "ComplexModule.cs"
+                        {
+                            float* csharp2cuda_temp_92 = &((projected)[index]);
+#line 320 "ComplexModule.cs"
+                            float csharp2cuda_temp_93 = ((complex_first)[index]).real;
+#line 320 "ComplexModule.cs"
+                            (*(csharp2cuda_temp_92) = csharp2cuda_temp_93);
+#line 319 "ComplexModule.cs"
+                        }
+#line 318 "ComplexModule.cs"
+                    }
+#line 321 "ComplexModule.cs"
+                    float csharp2cuda_temp_94 = (projected)[index];
+#line 321 "ComplexModule.cs"
+                    if ((!(isfinite(csharp2cuda_temp_94))))
+#line 321 "ComplexModule.cs"
+                    {
+#line 321 "ComplexModule.cs"
+                        atomicExch(&((output)->valid), 0);
+#line 321 "ComplexModule.cs"
+                    }
+#line 317 "ComplexModule.cs"
+                }
+#line 316 "ComplexModule.cs"
+                int* csharp2cuda_temp_83 = &(index);
+#line 316 "ComplexModule.cs"
+                int csharp2cuda_temp_84 = *(csharp2cuda_temp_83);
+#line 316 "ComplexModule.cs"
+                (*(csharp2cuda_temp_83) = csharp2cuda_i32_add(csharp2cuda_temp_84, blockDim.x));
+#line 316 "ComplexModule.cs"
+            }
+#line 316 "ComplexModule.cs"
+        }
+#line 323 "ComplexModule.cs"
+        return;
+#line 311 "ComplexModule.cs"
+    }
+#line 326 "ComplexModule.cs"
+    if (((opcode) == (18)))
+    {
+        int count = (first)->count;
+        long long cells = csharp2cuda_i64_mul(((long long)(count)), ((long long)(count)));
+        if (((thread) == (0)))
+        {
+            int* csharp2cuda_temp_95 = &((output)->rows);
+#line 332 "ComplexModule.cs"
+            (*(csharp2cuda_temp_95) = count);
+            int* csharp2cuda_temp_96 = &((output)->columns);
+#line 333 "ComplexModule.cs"
+            (*(csharp2cuda_temp_96) = count);
+            int* csharp2cuda_temp_97 = &((output)->count);
+#line 334 "ComplexModule.cs"
+            int csharp2cuda_temp_98;
+#line 334 "ComplexModule.cs"
+            if (((cells) > (2147483647LL)))
+#line 334 "ComplexModule.cs"
+            {
+#line 334 "ComplexModule.cs"
+                csharp2cuda_temp_98 = csharp2cuda_i32_neg(1);
+#line 334 "ComplexModule.cs"
+            }
+#line 334 "ComplexModule.cs"
+            else
+#line 334 "ComplexModule.cs"
+            {
+#line 334 "ComplexModule.cs"
+                csharp2cuda_temp_98 = csharp2cuda_i32_from_bits(cells);
+#line 334 "ComplexModule.cs"
+            }
+#line 334 "ComplexModule.cs"
+            (*(csharp2cuda_temp_97) = csharp2cuda_temp_98);
+            bool csharp2cuda_temp_99;
+#line 335 "ComplexModule.cs"
+            if (!(((count) <= (0))))
+#line 335 "ComplexModule.cs"
+            {
+#line 335 "ComplexModule.cs"
+                int csharp2cuda_temp_100 = (second)->count;
+#line 335 "ComplexModule.cs"
+                csharp2cuda_temp_99 = ((count) != (csharp2cuda_temp_100));
+#line 335 "ComplexModule.cs"
+            }
+#line 335 "ComplexModule.cs"
+            else
+#line 335 "ComplexModule.cs"
+            {
+#line 335 "ComplexModule.cs"
+                csharp2cuda_temp_99 = true;
+#line 335 "ComplexModule.cs"
+            }
+#line 335 "ComplexModule.cs"
+            if (csharp2cuda_temp_99)
+#line 335 "ComplexModule.cs"
+            {
+                int* csharp2cuda_temp_101 = &((output)->valid);
+#line 336 "ComplexModule.cs"
+                (*(csharp2cuda_temp_101) = 0);
+#line 335 "ComplexModule.cs"
+            }
+#line 331 "ComplexModule.cs"
+        }
+#line 338 "ComplexModule.cs"
+        bool csharp2cuda_temp_102 = mathblocks_result_fits(output, cells);
+#line 338 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_102)))
+        {
+            if (((thread) == (0)))
+#line 340 "ComplexModule.cs"
+            {
+#line 340 "ComplexModule.cs"
+                int* csharp2cuda_temp_103 = &((output)->valid);
+#line 340 "ComplexModule.cs"
+                (*(csharp2cuda_temp_103) = 0);
+#line 340 "ComplexModule.cs"
+            }
+            return;
+#line 339 "ComplexModule.cs"
+        }
 #line 344 "ComplexModule.cs"
+        __syncthreads();
+        {
+#line 345 "ComplexModule.cs"
+            int index = thread;
+#line 345 "ComplexModule.cs"
+            while (true)
+#line 345 "ComplexModule.cs"
+            {
+#line 345 "ComplexModule.cs"
+                bool csharp2cuda_temp_106 = (output)->valid;
+#line 345 "ComplexModule.cs"
+                bool csharp2cuda_temp_107;
+#line 345 "ComplexModule.cs"
+                if (csharp2cuda_temp_106)
+#line 345 "ComplexModule.cs"
                 {
 #line 345 "ComplexModule.cs"
+                    csharp2cuda_temp_107 = ((index) < (count));
 #line 345 "ComplexModule.cs"
+                }
+#line 345 "ComplexModule.cs"
+                else
+#line 345 "ComplexModule.cs"
+                {
+#line 345 "ComplexModule.cs"
+                    csharp2cuda_temp_107 = false;
+#line 345 "ComplexModule.cs"
+                }
+#line 345 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_107))
+#line 345 "ComplexModule.cs"
+                    break;
+                {
                     MathBlockComplexValue csharp2cuda_temp_108 = (complex_first)[index];
-#line 345 "ComplexModule.cs"
+#line 347 "ComplexModule.cs"
                     bool csharp2cuda_temp_109;
-#line 345 "ComplexModule.cs"
+#line 347 "ComplexModule.cs"
                     if (!(((mathblocks_complex_magnitude(csharp2cuda_temp_108)) >= (1.0f))))
-                    {
-#line 346 "ComplexModule.cs"
-                        MathBlockComplexValue csharp2cuda_temp_110 = (complex_second)[index];
-#line 345 "ComplexModule.cs"
-                        csharp2cuda_temp_109 = ((mathblocks_complex_magnitude(csharp2cuda_temp_110)) > (1.0f));
-                    }
-                    else
-                    {
-#line 345 "ComplexModule.cs"
-                        csharp2cuda_temp_109 = true;
-                    }
-                    if (csharp2cuda_temp_109)
 #line 347 "ComplexModule.cs"
                     {
-#line 348 "ComplexModule.cs"
-                        atomicExch(&((output)->valid), 0);
+                        MathBlockComplexValue csharp2cuda_temp_110 = (complex_second)[index];
+#line 347 "ComplexModule.cs"
+                        csharp2cuda_temp_109 = ((mathblocks_complex_magnitude(csharp2cuda_temp_110)) > (1.0f));
+#line 347 "ComplexModule.cs"
                     }
+#line 347 "ComplexModule.cs"
+                    else
+#line 347 "ComplexModule.cs"
+                    {
+#line 347 "ComplexModule.cs"
+                        csharp2cuda_temp_109 = true;
+#line 347 "ComplexModule.cs"
+                    }
+#line 347 "ComplexModule.cs"
+                    if (csharp2cuda_temp_109)
+#line 349 "ComplexModule.cs"
+                    {
+                        atomicExch(&((output)->valid), 0);
+#line 349 "ComplexModule.cs"
+                    }
+#line 346 "ComplexModule.cs"
                 }
-#line 343 "ComplexModule.cs"
+#line 345 "ComplexModule.cs"
                 int* csharp2cuda_temp_104 = &(index);
-#line 343 "ComplexModule.cs"
+#line 345 "ComplexModule.cs"
                 int csharp2cuda_temp_105 = *(csharp2cuda_temp_104);
+#line 345 "ComplexModule.cs"
                 (*(csharp2cuda_temp_104) = csharp2cuda_i32_add(csharp2cuda_temp_105, blockDim.x));
+#line 345 "ComplexModule.cs"
             }
+#line 345 "ComplexModule.cs"
         }
-#line 351 "ComplexModule.cs"
-        __syncthreads();
-#line 352 "ComplexModule.cs"
-        {
-#line 352 "ComplexModule.cs"
-            int flat = thread;
-            while (true)
-            {
-#line 352 "ComplexModule.cs"
-                bool csharp2cuda_temp_113 = (output)->valid;
-#line 352 "ComplexModule.cs"
-                bool csharp2cuda_temp_114;
-#line 352 "ComplexModule.cs"
-                if (csharp2cuda_temp_113)
-                {
-#line 352 "ComplexModule.cs"
-                    csharp2cuda_temp_114 = ((flat) < (csharp2cuda_i32_mul(count, count)));
-                }
-                else
-                {
-#line 352 "ComplexModule.cs"
-                    csharp2cuda_temp_114 = false;
-                }
-                if (!(csharp2cuda_temp_114))
-                    break;
 #line 353 "ComplexModule.cs"
+        __syncthreads();
+        {
+#line 354 "ComplexModule.cs"
+            int flat = thread;
+#line 354 "ComplexModule.cs"
+            while (true)
+#line 354 "ComplexModule.cs"
+            {
+#line 354 "ComplexModule.cs"
+                bool csharp2cuda_temp_113 = (output)->valid;
+#line 354 "ComplexModule.cs"
+                bool csharp2cuda_temp_114;
+#line 354 "ComplexModule.cs"
+                if (csharp2cuda_temp_113)
+#line 354 "ComplexModule.cs"
                 {
 #line 354 "ComplexModule.cs"
-                    int row = csharp2cuda_i32_div(flat, count);
-#line 355 "ComplexModule.cs"
-                    int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, count));
-#line 356 "ComplexModule.cs"
-                    MathBlockComplexValue one = mathblocks_complex_make(1.0f, 0.0f);
-#line 360 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_115 = (complex_second)[row];
-#line 361 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_116 = (complex_second)[column];
-#line 357 "ComplexModule.cs"
-                    MathBlockComplexValue numerator = mathblocks_complex_subtract(one, mathblocks_complex_multiply(csharp2cuda_temp_115, mathblocks_complex_conjugate(csharp2cuda_temp_116)));
-#line 365 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_117 = (complex_first)[row];
-#line 366 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_118 = (complex_first)[column];
-#line 362 "ComplexModule.cs"
-                    MathBlockComplexValue denominator = mathblocks_complex_subtract(one, mathblocks_complex_multiply(csharp2cuda_temp_117, mathblocks_complex_conjugate(csharp2cuda_temp_118)));
-#line 367 "ComplexModule.cs"
-#line 367 "ComplexModule.cs"
-                    MathBlockComplexValue* csharp2cuda_temp_119 = &((result)[flat]);
-                    (*(csharp2cuda_temp_119) = mathblocks_complex_divide(numerator, denominator));
-#line 368 "ComplexModule.cs"
-#line 368 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_120 = (result)[flat];
-                    if ((!(mathblocks_complex_finite(csharp2cuda_temp_120))))
-                    {
-#line 368 "ComplexModule.cs"
-                        atomicExch(&((output)->valid), 0);
-                    }
+                    csharp2cuda_temp_114 = ((flat) < (csharp2cuda_i32_mul(count, count)));
+#line 354 "ComplexModule.cs"
                 }
-#line 352 "ComplexModule.cs"
-                int* csharp2cuda_temp_111 = &(flat);
-#line 352 "ComplexModule.cs"
-                int csharp2cuda_temp_112 = *(csharp2cuda_temp_111);
-                (*(csharp2cuda_temp_111) = csharp2cuda_i32_add(csharp2cuda_temp_112, blockDim.x));
-            }
-        }
-#line 370 "ComplexModule.cs"
-        return;
-    }
-#line 373 "ComplexModule.cs"
-    if (((opcode) == (19)))
-#line 374 "ComplexModule.cs"
-    {
-#line 375 "ComplexModule.cs"
-#line 375 "ComplexModule.cs"
-        int csharp2cuda_temp_121 = (first)->count;
-#line 375 "ComplexModule.cs"
-        bool csharp2cuda_temp_122 = mathblocks_complex_shape(output, csharp2cuda_temp_121);
-        if ((!(csharp2cuda_temp_122)))
-        {
-#line 376 "ComplexModule.cs"
-            return;
-        }
-#line 377 "ComplexModule.cs"
-        if (((thread) == (0)))
-#line 378 "ComplexModule.cs"
-        {
-#line 379 "ComplexModule.cs"
-#line 379 "ComplexModule.cs"
-            int csharp2cuda_temp_123 = (first)->count;
-            if (((csharp2cuda_temp_123) <= (0)))
-            {
-#line 379 "ComplexModule.cs"
-#line 379 "ComplexModule.cs"
-                int* csharp2cuda_temp_124 = &((output)->valid);
-                (*(csharp2cuda_temp_124) = 0);
-            }
-        }
-#line 381 "ComplexModule.cs"
-        __syncthreads();
-#line 382 "ComplexModule.cs"
-        unsigned long long csharp2cuda_temp_125 = (first)->data_pointer;
-#line 382 "ComplexModule.cs"
-        const float* source = ((float*)(csharp2cuda_temp_125));
-#line 383 "ComplexModule.cs"
-        {
-#line 383 "ComplexModule.cs"
-            int frequency = thread;
-            while (true)
-            {
-#line 383 "ComplexModule.cs"
-                bool csharp2cuda_temp_128 = (output)->valid;
-#line 383 "ComplexModule.cs"
-                bool csharp2cuda_temp_129;
-#line 383 "ComplexModule.cs"
-                if (csharp2cuda_temp_128)
-                {
-#line 383 "ComplexModule.cs"
-                    int csharp2cuda_temp_130 = (first)->count;
-#line 383 "ComplexModule.cs"
-                    csharp2cuda_temp_129 = ((frequency) < (csharp2cuda_temp_130));
-                }
+#line 354 "ComplexModule.cs"
                 else
+#line 354 "ComplexModule.cs"
                 {
-#line 383 "ComplexModule.cs"
-                    csharp2cuda_temp_129 = false;
+#line 354 "ComplexModule.cs"
+                    csharp2cuda_temp_114 = false;
+#line 354 "ComplexModule.cs"
                 }
-                if (!(csharp2cuda_temp_129))
+#line 354 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_114))
+#line 354 "ComplexModule.cs"
                     break;
+                {
+                    int row = csharp2cuda_i32_div(flat, count);
+                    int column = csharp2cuda_i32_sub(flat, csharp2cuda_i32_mul(row, count));
+                    MathBlockComplexValue one = mathblocks_complex_make(1.0f, 0.0f);
+#line 362 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_115 = (complex_second)[row];
+                    MathBlockComplexValue csharp2cuda_temp_116 = (complex_second)[column];
+#line 359 "ComplexModule.cs"
+                    MathBlockComplexValue numerator = mathblocks_complex_subtract(one, mathblocks_complex_multiply(csharp2cuda_temp_115, mathblocks_complex_conjugate(csharp2cuda_temp_116)));
+#line 367 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_117 = (complex_first)[row];
+                    MathBlockComplexValue csharp2cuda_temp_118 = (complex_first)[column];
+#line 364 "ComplexModule.cs"
+                    MathBlockComplexValue denominator = mathblocks_complex_subtract(one, mathblocks_complex_multiply(csharp2cuda_temp_117, mathblocks_complex_conjugate(csharp2cuda_temp_118)));
+#line 369 "ComplexModule.cs"
+                    MathBlockComplexValue* csharp2cuda_temp_119 = &((result)[flat]);
+#line 369 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_119) = mathblocks_complex_divide(numerator, denominator));
+                    MathBlockComplexValue csharp2cuda_temp_120 = (result)[flat];
+#line 370 "ComplexModule.cs"
+                    if ((!(mathblocks_complex_finite(csharp2cuda_temp_120))))
+#line 370 "ComplexModule.cs"
+                    {
+#line 370 "ComplexModule.cs"
+                        atomicExch(&((output)->valid), 0);
+#line 370 "ComplexModule.cs"
+                    }
+#line 355 "ComplexModule.cs"
+                }
+#line 354 "ComplexModule.cs"
+                int* csharp2cuda_temp_111 = &(flat);
+#line 354 "ComplexModule.cs"
+                int csharp2cuda_temp_112 = *(csharp2cuda_temp_111);
+#line 354 "ComplexModule.cs"
+                (*(csharp2cuda_temp_111) = csharp2cuda_i32_add(csharp2cuda_temp_112, blockDim.x));
+#line 354 "ComplexModule.cs"
+            }
+#line 354 "ComplexModule.cs"
+        }
+#line 372 "ComplexModule.cs"
+        return;
+#line 327 "ComplexModule.cs"
+    }
+#line 375 "ComplexModule.cs"
+    if (((opcode) == (19)))
+    {
+        int csharp2cuda_temp_121 = (first)->count;
+#line 377 "ComplexModule.cs"
+        bool csharp2cuda_temp_122 = mathblocks_complex_shape(output, csharp2cuda_temp_121);
+#line 377 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_122)))
+#line 377 "ComplexModule.cs"
+        {
+            return;
+#line 377 "ComplexModule.cs"
+        }
+#line 379 "ComplexModule.cs"
+        if (((thread) == (0)))
+        {
+            int csharp2cuda_temp_123 = (first)->count;
+#line 381 "ComplexModule.cs"
+            if (((csharp2cuda_temp_123) <= (0)))
+#line 381 "ComplexModule.cs"
+            {
+#line 381 "ComplexModule.cs"
+                int* csharp2cuda_temp_124 = &((output)->valid);
+#line 381 "ComplexModule.cs"
+                (*(csharp2cuda_temp_124) = 0);
+#line 381 "ComplexModule.cs"
+            }
+#line 380 "ComplexModule.cs"
+        }
+#line 383 "ComplexModule.cs"
+        __syncthreads();
+        unsigned long long csharp2cuda_temp_125 = (first)->data_pointer;
 #line 384 "ComplexModule.cs"
+        const float* source = ((float*)(csharp2cuda_temp_125));
+        {
+#line 385 "ComplexModule.cs"
+            int frequency = thread;
+#line 385 "ComplexModule.cs"
+            while (true)
+#line 385 "ComplexModule.cs"
+            {
+#line 385 "ComplexModule.cs"
+                bool csharp2cuda_temp_128 = (output)->valid;
+#line 385 "ComplexModule.cs"
+                bool csharp2cuda_temp_129;
+#line 385 "ComplexModule.cs"
+                if (csharp2cuda_temp_128)
+#line 385 "ComplexModule.cs"
                 {
 #line 385 "ComplexModule.cs"
-                    MathBlockComplexValue sum = mathblocks_complex_make(0.0f, 0.0f);
-#line 386 "ComplexModule.cs"
-                    {
-#line 386 "ComplexModule.cs"
-                        int index = 0;
-                        while (true)
-                        {
-#line 386 "ComplexModule.cs"
-                            int csharp2cuda_temp_132 = (first)->count;
-                            if (!(((index) < (csharp2cuda_temp_132))))
-                                break;
-#line 387 "ComplexModule.cs"
-                            {
-#line 389 "ComplexModule.cs"
-                                int csharp2cuda_temp_133 = (first)->count;
-#line 388 "ComplexModule.cs"
-                                float angle = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn((-(2.0f)), 3.1415927f), ((float)(frequency))), ((float)(index))), ((float)(csharp2cuda_temp_133)));
-#line 390 "ComplexModule.cs"
-#line 390 "ComplexModule.cs"
-                                MathBlockComplexValue* csharp2cuda_temp_134 = &(sum);
-#line 393 "ComplexModule.cs"
-                                float csharp2cuda_temp_135 = (source)[index];
-                                (*(csharp2cuda_temp_134) = mathblocks_complex_add(sum, mathblocks_complex_multiply(mathblocks_complex_make(csharp2cuda_temp_135, 0.0f), mathblocks_complex_from_polar(1.0f, angle))));
-                            }
-#line 386 "ComplexModule.cs"
-                            int* csharp2cuda_temp_131 = &(index);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_131));
-                        }
-                    }
-#line 396 "ComplexModule.cs"
-#line 396 "ComplexModule.cs"
-                    MathBlockComplexValue* csharp2cuda_temp_136 = &((result)[frequency]);
-                    (*(csharp2cuda_temp_136) = sum);
-#line 397 "ComplexModule.cs"
-                    if ((!(mathblocks_complex_finite(sum))))
-                    {
-#line 397 "ComplexModule.cs"
-                        atomicExch(&((output)->valid), 0);
-                    }
+                    int csharp2cuda_temp_130 = (first)->count;
+#line 385 "ComplexModule.cs"
+                    csharp2cuda_temp_129 = ((frequency) < (csharp2cuda_temp_130));
+#line 385 "ComplexModule.cs"
                 }
-#line 383 "ComplexModule.cs"
-                int* csharp2cuda_temp_126 = &(frequency);
-#line 383 "ComplexModule.cs"
-                int csharp2cuda_temp_127 = *(csharp2cuda_temp_126);
-                (*(csharp2cuda_temp_126) = csharp2cuda_i32_add(csharp2cuda_temp_127, blockDim.x));
-            }
-        }
-#line 399 "ComplexModule.cs"
-        return;
-    }
-#line 402 "ComplexModule.cs"
-    if (((opcode) == (20)))
-#line 403 "ComplexModule.cs"
-    {
-#line 404 "ComplexModule.cs"
-#line 404 "ComplexModule.cs"
-        int csharp2cuda_temp_137 = (first)->count;
-#line 404 "ComplexModule.cs"
-        bool csharp2cuda_temp_138 = mathblocks_complex_shape(output, csharp2cuda_temp_137);
-        if ((!(csharp2cuda_temp_138)))
-        {
-#line 405 "ComplexModule.cs"
-            return;
-        }
-#line 406 "ComplexModule.cs"
-        if (((thread) == (0)))
-#line 407 "ComplexModule.cs"
-        {
-#line 408 "ComplexModule.cs"
-#line 408 "ComplexModule.cs"
-            int csharp2cuda_temp_139 = (first)->count;
-            if (((csharp2cuda_temp_139) <= (0)))
-            {
-#line 408 "ComplexModule.cs"
-#line 408 "ComplexModule.cs"
-                int* csharp2cuda_temp_140 = &((output)->valid);
-                (*(csharp2cuda_temp_140) = 0);
-            }
-        }
-#line 410 "ComplexModule.cs"
-        __syncthreads();
-#line 411 "ComplexModule.cs"
-        {
-#line 411 "ComplexModule.cs"
-            int index = thread;
-            while (true)
-            {
-#line 411 "ComplexModule.cs"
-                bool csharp2cuda_temp_143 = (output)->valid;
-#line 411 "ComplexModule.cs"
-                bool csharp2cuda_temp_144;
-#line 411 "ComplexModule.cs"
-                if (csharp2cuda_temp_143)
-                {
-#line 411 "ComplexModule.cs"
-                    int csharp2cuda_temp_145 = (first)->count;
-#line 411 "ComplexModule.cs"
-                    csharp2cuda_temp_144 = ((index) < (csharp2cuda_temp_145));
-                }
+#line 385 "ComplexModule.cs"
                 else
+#line 385 "ComplexModule.cs"
                 {
-#line 411 "ComplexModule.cs"
-                    csharp2cuda_temp_144 = false;
+#line 385 "ComplexModule.cs"
+                    csharp2cuda_temp_129 = false;
+#line 385 "ComplexModule.cs"
                 }
-                if (!(csharp2cuda_temp_144))
+#line 385 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_129))
+#line 385 "ComplexModule.cs"
                     break;
+                {
+                    MathBlockComplexValue sum = mathblocks_complex_make(0.0f, 0.0f);
+                    {
+#line 388 "ComplexModule.cs"
+                        int index = 0;
+#line 388 "ComplexModule.cs"
+                        while (true)
+#line 388 "ComplexModule.cs"
+                        {
+#line 388 "ComplexModule.cs"
+                            int csharp2cuda_temp_132 = (first)->count;
+#line 388 "ComplexModule.cs"
+                            if (!(((index) < (csharp2cuda_temp_132))))
+#line 388 "ComplexModule.cs"
+                                break;
+                            {
+#line 391 "ComplexModule.cs"
+                                int csharp2cuda_temp_133 = (first)->count;
+#line 390 "ComplexModule.cs"
+                                float angle = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn((-(2.0f)), 3.1415927f), ((float)(frequency))), ((float)(index))), ((float)(csharp2cuda_temp_133)));
+#line 392 "ComplexModule.cs"
+                                MathBlockComplexValue* csharp2cuda_temp_134 = &(sum);
+#line 395 "ComplexModule.cs"
+                                float csharp2cuda_temp_135 = (source)[index];
+#line 392 "ComplexModule.cs"
+                                (*(csharp2cuda_temp_134) = mathblocks_complex_add(sum, mathblocks_complex_multiply(mathblocks_complex_make(csharp2cuda_temp_135, 0.0f), mathblocks_complex_from_polar(1.0f, angle))));
+#line 389 "ComplexModule.cs"
+                            }
+#line 388 "ComplexModule.cs"
+                            int* csharp2cuda_temp_131 = &(index);
+#line 388 "ComplexModule.cs"
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_131));
+#line 388 "ComplexModule.cs"
+                        }
+#line 388 "ComplexModule.cs"
+                    }
+#line 398 "ComplexModule.cs"
+                    MathBlockComplexValue* csharp2cuda_temp_136 = &((result)[frequency]);
+#line 398 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_136) = sum);
+                    if ((!(mathblocks_complex_finite(sum))))
+#line 399 "ComplexModule.cs"
+                    {
+#line 399 "ComplexModule.cs"
+                        atomicExch(&((output)->valid), 0);
+#line 399 "ComplexModule.cs"
+                    }
+#line 386 "ComplexModule.cs"
+                }
+#line 385 "ComplexModule.cs"
+                int* csharp2cuda_temp_126 = &(frequency);
+#line 385 "ComplexModule.cs"
+                int csharp2cuda_temp_127 = *(csharp2cuda_temp_126);
+#line 385 "ComplexModule.cs"
+                (*(csharp2cuda_temp_126) = csharp2cuda_i32_add(csharp2cuda_temp_127, blockDim.x));
+#line 385 "ComplexModule.cs"
+            }
+#line 385 "ComplexModule.cs"
+        }
+#line 401 "ComplexModule.cs"
+        return;
+#line 376 "ComplexModule.cs"
+    }
+#line 404 "ComplexModule.cs"
+    if (((opcode) == (20)))
+    {
+        int csharp2cuda_temp_137 = (first)->count;
+#line 406 "ComplexModule.cs"
+        bool csharp2cuda_temp_138 = mathblocks_complex_shape(output, csharp2cuda_temp_137);
+#line 406 "ComplexModule.cs"
+        if ((!(csharp2cuda_temp_138)))
+#line 406 "ComplexModule.cs"
+        {
+            return;
+#line 406 "ComplexModule.cs"
+        }
+#line 408 "ComplexModule.cs"
+        if (((thread) == (0)))
+        {
+            int csharp2cuda_temp_139 = (first)->count;
+#line 410 "ComplexModule.cs"
+            if (((csharp2cuda_temp_139) <= (0)))
+#line 410 "ComplexModule.cs"
+            {
+#line 410 "ComplexModule.cs"
+                int* csharp2cuda_temp_140 = &((output)->valid);
+#line 410 "ComplexModule.cs"
+                (*(csharp2cuda_temp_140) = 0);
+#line 410 "ComplexModule.cs"
+            }
+#line 409 "ComplexModule.cs"
+        }
 #line 412 "ComplexModule.cs"
+        __syncthreads();
+        {
+#line 413 "ComplexModule.cs"
+            int index = thread;
+#line 413 "ComplexModule.cs"
+            while (true)
+#line 413 "ComplexModule.cs"
+            {
+#line 413 "ComplexModule.cs"
+                bool csharp2cuda_temp_143 = (output)->valid;
+#line 413 "ComplexModule.cs"
+                bool csharp2cuda_temp_144;
+#line 413 "ComplexModule.cs"
+                if (csharp2cuda_temp_143)
+#line 413 "ComplexModule.cs"
                 {
 #line 413 "ComplexModule.cs"
-                    MathBlockComplexValue sum = mathblocks_complex_make(0.0f, 0.0f);
-#line 414 "ComplexModule.cs"
-                    {
-#line 414 "ComplexModule.cs"
-                        int frequency = 0;
-                        while (true)
-                        {
-#line 414 "ComplexModule.cs"
-                            int csharp2cuda_temp_147 = (first)->count;
-                            if (!(((frequency) < (csharp2cuda_temp_147))))
-                                break;
-#line 415 "ComplexModule.cs"
-                            {
-#line 417 "ComplexModule.cs"
-                                int csharp2cuda_temp_148 = (first)->count;
-#line 416 "ComplexModule.cs"
-                                float angle = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn(2.0f, 3.1415927f), ((float)(frequency))), ((float)(index))), ((float)(csharp2cuda_temp_148)));
-#line 418 "ComplexModule.cs"
-#line 418 "ComplexModule.cs"
-                                MathBlockComplexValue* csharp2cuda_temp_149 = &(sum);
-#line 421 "ComplexModule.cs"
-                                MathBlockComplexValue csharp2cuda_temp_150 = (complex_first)[frequency];
-                                (*(csharp2cuda_temp_149) = mathblocks_complex_add(sum, mathblocks_complex_multiply(csharp2cuda_temp_150, mathblocks_complex_from_polar(1.0f, angle))));
-                            }
-#line 414 "ComplexModule.cs"
-                            int* csharp2cuda_temp_146 = &(frequency);
-                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_146));
-                        }
-                    }
-#line 424 "ComplexModule.cs"
-#line 424 "ComplexModule.cs"
-                    MathBlockComplexValue* csharp2cuda_temp_151 = &((result)[index]);
-#line 426 "ComplexModule.cs"
-                    int csharp2cuda_temp_152 = (first)->count;
-                    (*(csharp2cuda_temp_151) = mathblocks_complex_divide(sum, mathblocks_complex_make(((float)(csharp2cuda_temp_152)), 0.0f)));
-#line 427 "ComplexModule.cs"
-#line 427 "ComplexModule.cs"
-                    MathBlockComplexValue csharp2cuda_temp_153 = (result)[index];
-                    if ((!(mathblocks_complex_finite(csharp2cuda_temp_153))))
-                    {
-#line 427 "ComplexModule.cs"
-                        atomicExch(&((output)->valid), 0);
-                    }
+                    int csharp2cuda_temp_145 = (first)->count;
+#line 413 "ComplexModule.cs"
+                    csharp2cuda_temp_144 = ((index) < (csharp2cuda_temp_145));
+#line 413 "ComplexModule.cs"
                 }
-#line 411 "ComplexModule.cs"
+#line 413 "ComplexModule.cs"
+                else
+#line 413 "ComplexModule.cs"
+                {
+#line 413 "ComplexModule.cs"
+                    csharp2cuda_temp_144 = false;
+#line 413 "ComplexModule.cs"
+                }
+#line 413 "ComplexModule.cs"
+                if (!(csharp2cuda_temp_144))
+#line 413 "ComplexModule.cs"
+                    break;
+                {
+                    MathBlockComplexValue sum = mathblocks_complex_make(0.0f, 0.0f);
+                    {
+#line 416 "ComplexModule.cs"
+                        int frequency = 0;
+#line 416 "ComplexModule.cs"
+                        while (true)
+#line 416 "ComplexModule.cs"
+                        {
+#line 416 "ComplexModule.cs"
+                            int csharp2cuda_temp_147 = (first)->count;
+#line 416 "ComplexModule.cs"
+                            if (!(((frequency) < (csharp2cuda_temp_147))))
+#line 416 "ComplexModule.cs"
+                                break;
+                            {
+#line 419 "ComplexModule.cs"
+                                int csharp2cuda_temp_148 = (first)->count;
+#line 418 "ComplexModule.cs"
+                                float angle = __fdiv_rn(__fmul_rn(__fmul_rn(__fmul_rn(2.0f, 3.1415927f), ((float)(frequency))), ((float)(index))), ((float)(csharp2cuda_temp_148)));
+#line 420 "ComplexModule.cs"
+                                MathBlockComplexValue* csharp2cuda_temp_149 = &(sum);
+#line 423 "ComplexModule.cs"
+                                MathBlockComplexValue csharp2cuda_temp_150 = (complex_first)[frequency];
+#line 420 "ComplexModule.cs"
+                                (*(csharp2cuda_temp_149) = mathblocks_complex_add(sum, mathblocks_complex_multiply(csharp2cuda_temp_150, mathblocks_complex_from_polar(1.0f, angle))));
+#line 417 "ComplexModule.cs"
+                            }
+#line 416 "ComplexModule.cs"
+                            int* csharp2cuda_temp_146 = &(frequency);
+#line 416 "ComplexModule.cs"
+                            csharp2cuda_i32_post_increment(*(csharp2cuda_temp_146));
+#line 416 "ComplexModule.cs"
+                        }
+#line 416 "ComplexModule.cs"
+                    }
+#line 426 "ComplexModule.cs"
+                    MathBlockComplexValue* csharp2cuda_temp_151 = &((result)[index]);
+#line 428 "ComplexModule.cs"
+                    int csharp2cuda_temp_152 = (first)->count;
+#line 426 "ComplexModule.cs"
+                    (*(csharp2cuda_temp_151) = mathblocks_complex_divide(sum, mathblocks_complex_make(((float)(csharp2cuda_temp_152)), 0.0f)));
+#line 429 "ComplexModule.cs"
+                    MathBlockComplexValue csharp2cuda_temp_153 = (result)[index];
+#line 429 "ComplexModule.cs"
+                    if ((!(mathblocks_complex_finite(csharp2cuda_temp_153))))
+#line 429 "ComplexModule.cs"
+                    {
+#line 429 "ComplexModule.cs"
+                        atomicExch(&((output)->valid), 0);
+#line 429 "ComplexModule.cs"
+                    }
+#line 414 "ComplexModule.cs"
+                }
+#line 413 "ComplexModule.cs"
                 int* csharp2cuda_temp_141 = &(index);
-#line 411 "ComplexModule.cs"
+#line 413 "ComplexModule.cs"
                 int csharp2cuda_temp_142 = *(csharp2cuda_temp_141);
+#line 413 "ComplexModule.cs"
                 (*(csharp2cuda_temp_141) = csharp2cuda_i32_add(csharp2cuda_temp_142, blockDim.x));
+#line 413 "ComplexModule.cs"
             }
+#line 413 "ComplexModule.cs"
         }
+#line 405 "ComplexModule.cs"
     }
+#line 205 "ComplexModule.cs"
 }
 
 #line 89 "ComplexModule.cs"
@@ -1746,158 +1926,132 @@ __device__ MathBlockComplexValue mathblocks_complex_divide(
     MathBlockComplexValue right)
 #line 93 "ComplexModule.cs"
 {
-#line 94 "ComplexModule.cs"
-    float csharp2cuda_temp_0 = (right).real;
-#line 94 "ComplexModule.cs"
-    float csharp2cuda_temp_1 = (right).real;
-#line 94 "ComplexModule.cs"
-    float csharp2cuda_temp_2 = (right).imaginary;
-#line 94 "ComplexModule.cs"
-    float csharp2cuda_temp_3 = (right).imaginary;
-#line 94 "ComplexModule.cs"
-    float denominator = __fadd_rn(__fmul_rn(csharp2cuda_temp_0, csharp2cuda_temp_1), __fmul_rn(csharp2cuda_temp_2, csharp2cuda_temp_3));
+#line 95 "ComplexModule.cs"
+    float csharp2cuda_temp_0 = (left).real;
+#line 95 "ComplexModule.cs"
+    double a = ((double)(csharp2cuda_temp_0));
+    float csharp2cuda_temp_1 = (left).imaginary;
 #line 96 "ComplexModule.cs"
-    if ((!(isfinite(denominator))))
-    {
+    double b = ((double)(csharp2cuda_temp_1));
+    float csharp2cuda_temp_2 = (right).real;
 #line 97 "ComplexModule.cs"
-        return mathblocks_complex_make(mathblocks_quiet_nan(), mathblocks_quiet_nan());
-    }
+    double c = ((double)(csharp2cuda_temp_2));
+    float csharp2cuda_temp_3 = (right).imaginary;
 #line 98 "ComplexModule.cs"
-#line 99 "ComplexModule.cs"
-    float csharp2cuda_temp_4 = (left).real;
-#line 99 "ComplexModule.cs"
-    float csharp2cuda_temp_5 = (right).real;
-#line 99 "ComplexModule.cs"
-    float csharp2cuda_temp_6 = (left).imaginary;
-#line 99 "ComplexModule.cs"
-    float csharp2cuda_temp_7 = (right).imaginary;
-#line 99 "ComplexModule.cs"
-    float csharp2cuda_temp_8 = __fdiv_rn(__fadd_rn(__fmul_rn(csharp2cuda_temp_4, csharp2cuda_temp_5), __fmul_rn(csharp2cuda_temp_6, csharp2cuda_temp_7)), denominator);
-#line 100 "ComplexModule.cs"
-    float csharp2cuda_temp_9 = (left).imaginary;
-#line 100 "ComplexModule.cs"
-    float csharp2cuda_temp_10 = (right).real;
-#line 100 "ComplexModule.cs"
-    float csharp2cuda_temp_11 = (left).real;
-#line 100 "ComplexModule.cs"
-    float csharp2cuda_temp_12 = (right).imaginary;
-#line 100 "ComplexModule.cs"
-    float csharp2cuda_temp_13 = __fdiv_rn(__fsub_rn(__fmul_rn(csharp2cuda_temp_9, csharp2cuda_temp_10), __fmul_rn(csharp2cuda_temp_11, csharp2cuda_temp_12)), denominator);
-    return mathblocks_complex_make(csharp2cuda_temp_8, csharp2cuda_temp_13);
+    double d = ((double)(csharp2cuda_temp_3));
+    double reciprocal = __ddiv_rn(1.0, __dadd_rn(__dmul_rn(c, c), __dmul_rn(d, d)));
+    return mathblocks_complex_make(((float)(__dmul_rn(__dadd_rn(__dmul_rn(a, c), __dmul_rn(b, d)), reciprocal))), ((float)(__dmul_rn(__dsub_rn(__dmul_rn(b, c), __dmul_rn(a, d)), reciprocal))));
+#line 93 "ComplexModule.cs"
 }
 
-#line 132 "ComplexModule.cs"
-__device__ MathBlockComplexValue mathblocks_complex_exponential(MathBlockComplexValue value)
 #line 134 "ComplexModule.cs"
-{
-#line 135 "ComplexModule.cs"
-    float csharp2cuda_temp_0 = (value).real;
-#line 135 "ComplexModule.cs"
-    float scale = mathblocks_exponential(csharp2cuda_temp_0);
+__device__ MathBlockComplexValue mathblocks_complex_exponential(MathBlockComplexValue value)
 #line 136 "ComplexModule.cs"
+{
+    float csharp2cuda_temp_0 = (value).real;
 #line 137 "ComplexModule.cs"
+    float scale = mathblocks_exponential(csharp2cuda_temp_0);
+#line 139 "ComplexModule.cs"
     float csharp2cuda_temp_1 = (value).imaginary;
-#line 138 "ComplexModule.cs"
     float csharp2cuda_temp_2 = (value).imaginary;
+#line 138 "ComplexModule.cs"
     return mathblocks_complex_make(__fmul_rn(scale, mathblocks_cosine(csharp2cuda_temp_1)), __fmul_rn(scale, mathblocks_sine(csharp2cuda_temp_2)));
+#line 136 "ComplexModule.cs"
 }
 
-#line 177 "ComplexModule.cs"
-__device__ bool mathblocks_complex_finite(MathBlockComplexValue value)
 #line 179 "ComplexModule.cs"
+__device__ bool mathblocks_complex_finite(MathBlockComplexValue value)
+#line 181 "ComplexModule.cs"
 {
-#line 180 "ComplexModule.cs"
-#line 180 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (value).real;
-#line 180 "ComplexModule.cs"
+#line 182 "ComplexModule.cs"
     bool csharp2cuda_temp_1;
-#line 180 "ComplexModule.cs"
+#line 182 "ComplexModule.cs"
     if (isfinite(csharp2cuda_temp_0))
+#line 182 "ComplexModule.cs"
     {
-#line 180 "ComplexModule.cs"
+#line 182 "ComplexModule.cs"
         float csharp2cuda_temp_2 = (value).imaginary;
-#line 180 "ComplexModule.cs"
+#line 182 "ComplexModule.cs"
         csharp2cuda_temp_1 = isfinite(csharp2cuda_temp_2);
+#line 182 "ComplexModule.cs"
     }
+#line 182 "ComplexModule.cs"
     else
+#line 182 "ComplexModule.cs"
     {
-#line 180 "ComplexModule.cs"
+#line 182 "ComplexModule.cs"
         csharp2cuda_temp_1 = false;
+#line 182 "ComplexModule.cs"
     }
+#line 182 "ComplexModule.cs"
     return csharp2cuda_temp_1;
+#line 181 "ComplexModule.cs"
 }
 
-#line 169 "ComplexModule.cs"
-__device__ MathBlockComplexValue mathblocks_complex_from_polar(float magnitude, float phase)
 #line 171 "ComplexModule.cs"
+__device__ MathBlockComplexValue mathblocks_complex_from_polar(float magnitude, float phase)
+#line 173 "ComplexModule.cs"
 {
-#line 172 "ComplexModule.cs"
     return mathblocks_complex_make(__fmul_rn(magnitude, mathblocks_cosine(phase)), __fmul_rn(magnitude, mathblocks_sine(phase)));
+#line 173 "ComplexModule.cs"
 }
 
-#line 141 "ComplexModule.cs"
-__device__ MathBlockComplexValue mathblocks_complex_logarithm(MathBlockComplexValue value)
 #line 143 "ComplexModule.cs"
+__device__ MathBlockComplexValue mathblocks_complex_logarithm(MathBlockComplexValue value)
+#line 145 "ComplexModule.cs"
 {
-#line 144 "ComplexModule.cs"
     return mathblocks_complex_make(mathblocks_natural_logarithm(mathblocks_complex_magnitude(value)), mathblocks_complex_phase(value));
+#line 145 "ComplexModule.cs"
 }
 
-#line 109 "ComplexModule.cs"
-__device__ float mathblocks_complex_magnitude(MathBlockComplexValue value)
 #line 111 "ComplexModule.cs"
+__device__ float mathblocks_complex_magnitude(MathBlockComplexValue value)
+#line 113 "ComplexModule.cs"
 {
-#line 112 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (value).real;
-#line 112 "ComplexModule.cs"
-    float real = fabsf(csharp2cuda_temp_0);
-#line 113 "ComplexModule.cs"
-    float csharp2cuda_temp_1 = (value).imaginary;
-#line 113 "ComplexModule.cs"
-    float imaginary = fabsf(csharp2cuda_temp_1);
 #line 114 "ComplexModule.cs"
-    if (((real) < (imaginary)))
+    float real = fabsf(csharp2cuda_temp_0);
+    float csharp2cuda_temp_1 = (value).imaginary;
 #line 115 "ComplexModule.cs"
+    float imaginary = fabsf(csharp2cuda_temp_1);
+    if (((real) < (imaginary)))
     {
-#line 116 "ComplexModule.cs"
         float temporary = real;
-#line 117 "ComplexModule.cs"
-#line 117 "ComplexModule.cs"
         float* csharp2cuda_temp_2 = &(real);
+#line 119 "ComplexModule.cs"
         (*(csharp2cuda_temp_2) = imaginary);
-#line 118 "ComplexModule.cs"
-#line 118 "ComplexModule.cs"
         float* csharp2cuda_temp_3 = &(imaginary);
-        (*(csharp2cuda_temp_3) = temporary);
-    }
 #line 120 "ComplexModule.cs"
-    if (((real) == (0.0f)))
-    {
-#line 121 "ComplexModule.cs"
-        return 0.0f;
+        (*(csharp2cuda_temp_3) = temporary);
+#line 117 "ComplexModule.cs"
     }
 #line 122 "ComplexModule.cs"
+    if (((real) == (0.0f)))
+#line 122 "ComplexModule.cs"
+    {
+        return 0.0f;
+#line 122 "ComplexModule.cs"
+    }
+#line 124 "ComplexModule.cs"
     float ratio = __fdiv_rn(imaginary, real);
-#line 123 "ComplexModule.cs"
     return __fmul_rn(real, mathblocks_square_root(__fadd_rn(1.0f, __fmul_rn(ratio, ratio))));
+#line 113 "ComplexModule.cs"
 }
 
 #line 54 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_make(float real, float imaginary)
 #line 56 "ComplexModule.cs"
 {
-#line 57 "ComplexModule.cs"
     MathBlockComplexValue result;
-#line 58 "ComplexModule.cs"
-#line 58 "ComplexModule.cs"
     float* csharp2cuda_temp_0 = &((result).real);
+#line 58 "ComplexModule.cs"
     (*(csharp2cuda_temp_0) = real);
-#line 59 "ComplexModule.cs"
-#line 59 "ComplexModule.cs"
     float* csharp2cuda_temp_1 = &((result).imaginary);
+#line 59 "ComplexModule.cs"
     (*(csharp2cuda_temp_1) = imaginary);
-#line 60 "ComplexModule.cs"
     return result;
+#line 56 "ComplexModule.cs"
 }
 
 #line 79 "ComplexModule.cs"
@@ -1906,7 +2060,6 @@ __device__ MathBlockComplexValue mathblocks_complex_multiply(
     MathBlockComplexValue right)
 #line 83 "ComplexModule.cs"
 {
-#line 84 "ComplexModule.cs"
 #line 85 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (left).real;
 #line 85 "ComplexModule.cs"
@@ -1915,7 +2068,6 @@ __device__ MathBlockComplexValue mathblocks_complex_multiply(
     float csharp2cuda_temp_2 = (left).imaginary;
 #line 85 "ComplexModule.cs"
     float csharp2cuda_temp_3 = (right).imaginary;
-#line 86 "ComplexModule.cs"
     float csharp2cuda_temp_4 = (left).real;
 #line 86 "ComplexModule.cs"
     float csharp2cuda_temp_5 = (right).imaginary;
@@ -1923,105 +2075,109 @@ __device__ MathBlockComplexValue mathblocks_complex_multiply(
     float csharp2cuda_temp_6 = (left).imaginary;
 #line 86 "ComplexModule.cs"
     float csharp2cuda_temp_7 = (right).real;
+#line 84 "ComplexModule.cs"
     return mathblocks_complex_make(__fsub_rn(__fmul_rn(csharp2cuda_temp_0, csharp2cuda_temp_1), __fmul_rn(csharp2cuda_temp_2, csharp2cuda_temp_3)), __fadd_rn(__fmul_rn(csharp2cuda_temp_4, csharp2cuda_temp_5), __fmul_rn(csharp2cuda_temp_6, csharp2cuda_temp_7)));
+#line 83 "ComplexModule.cs"
 }
 
-#line 126 "ComplexModule.cs"
-__device__ float mathblocks_complex_phase(MathBlockComplexValue value)
 #line 128 "ComplexModule.cs"
+__device__ float mathblocks_complex_phase(MathBlockComplexValue value)
+#line 130 "ComplexModule.cs"
 {
-#line 129 "ComplexModule.cs"
-#line 129 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (value).imaginary;
-#line 129 "ComplexModule.cs"
+#line 131 "ComplexModule.cs"
     float csharp2cuda_temp_1 = (value).real;
+#line 131 "ComplexModule.cs"
     return mathblocks_arc_tangent_2(csharp2cuda_temp_0, csharp2cuda_temp_1);
+#line 130 "ComplexModule.cs"
 }
 
-#line 160 "ComplexModule.cs"
+#line 162 "ComplexModule.cs"
 __device__ MathBlockComplexValue mathblocks_complex_power(
     MathBlockComplexValue value,
     MathBlockComplexValue exponent)
-#line 164 "ComplexModule.cs"
+#line 166 "ComplexModule.cs"
 {
-#line 165 "ComplexModule.cs"
     return mathblocks_complex_exponential(mathblocks_complex_multiply(exponent, mathblocks_complex_logarithm(value)));
+#line 166 "ComplexModule.cs"
 }
 
-#line 183 "ComplexModule.cs"
-__device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count)
 #line 185 "ComplexModule.cs"
-{
-#line 186 "ComplexModule.cs"
-    bool fits = mathblocks_result_fits(output, ((long long)(count)));
+__device__ bool mathblocks_complex_shape(MathBlockSlot* output, int count)
 #line 187 "ComplexModule.cs"
+{
+    bool fits = mathblocks_result_fits(output, ((long long)(count)));
     if (((threadIdx.x) == (0)))
-#line 188 "ComplexModule.cs"
     {
-#line 189 "ComplexModule.cs"
-#line 189 "ComplexModule.cs"
         int* csharp2cuda_temp_0 = &((output)->rows);
-        (*(csharp2cuda_temp_0) = count);
-#line 190 "ComplexModule.cs"
-#line 190 "ComplexModule.cs"
-        int* csharp2cuda_temp_1 = &((output)->count);
-        (*(csharp2cuda_temp_1) = count);
 #line 191 "ComplexModule.cs"
+        (*(csharp2cuda_temp_0) = count);
+        int* csharp2cuda_temp_1 = &((output)->count);
+#line 192 "ComplexModule.cs"
+        (*(csharp2cuda_temp_1) = count);
         if ((!(fits)))
+#line 193 "ComplexModule.cs"
         {
-#line 192 "ComplexModule.cs"
-#line 192 "ComplexModule.cs"
             int* csharp2cuda_temp_2 = &((output)->valid);
-            (*(csharp2cuda_temp_2) = 0);
-        }
-    }
 #line 194 "ComplexModule.cs"
+            (*(csharp2cuda_temp_2) = 0);
+#line 193 "ComplexModule.cs"
+        }
+#line 190 "ComplexModule.cs"
+    }
+#line 196 "ComplexModule.cs"
     return fits;
+#line 187 "ComplexModule.cs"
 }
 
-#line 149 "ComplexModule.cs"
-__device__ MathBlockComplexValue mathblocks_complex_square_root(MathBlockComplexValue value)
 #line 151 "ComplexModule.cs"
+__device__ MathBlockComplexValue mathblocks_complex_square_root(MathBlockComplexValue value)
+#line 153 "ComplexModule.cs"
 {
-#line 152 "ComplexModule.cs"
-#line 152 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (value).real;
-#line 152 "ComplexModule.cs"
+#line 154 "ComplexModule.cs"
     bool csharp2cuda_temp_1;
-#line 152 "ComplexModule.cs"
+#line 154 "ComplexModule.cs"
     if (((csharp2cuda_temp_0) == (0.0f)))
+#line 154 "ComplexModule.cs"
     {
-#line 152 "ComplexModule.cs"
+#line 154 "ComplexModule.cs"
         float csharp2cuda_temp_2 = (value).imaginary;
-#line 152 "ComplexModule.cs"
+#line 154 "ComplexModule.cs"
         csharp2cuda_temp_1 = ((csharp2cuda_temp_2) == (0.0f));
-    }
-    else
-    {
-#line 152 "ComplexModule.cs"
-        csharp2cuda_temp_1 = false;
-    }
-    if (csharp2cuda_temp_1)
-    {
-#line 153 "ComplexModule.cs"
-#line 153 "ComplexModule.cs"
-        float csharp2cuda_temp_3 = (value).imaginary;
-        return mathblocks_complex_make(0.0f, csharp2cuda_temp_3);
+#line 154 "ComplexModule.cs"
     }
 #line 154 "ComplexModule.cs"
-    float magnitude = mathblocks_complex_magnitude(value);
+    else
+#line 154 "ComplexModule.cs"
+    {
+#line 154 "ComplexModule.cs"
+        csharp2cuda_temp_1 = false;
+#line 154 "ComplexModule.cs"
+    }
+#line 154 "ComplexModule.cs"
+    if (csharp2cuda_temp_1)
+#line 154 "ComplexModule.cs"
+    {
+        float csharp2cuda_temp_3 = (value).imaginary;
 #line 155 "ComplexModule.cs"
+        return mathblocks_complex_make(0.0f, csharp2cuda_temp_3);
+#line 154 "ComplexModule.cs"
+    }
 #line 156 "ComplexModule.cs"
+    float magnitude = mathblocks_complex_magnitude(value);
+#line 158 "ComplexModule.cs"
     float csharp2cuda_temp_4 = (value).real;
-#line 156 "ComplexModule.cs"
+#line 158 "ComplexModule.cs"
     float csharp2cuda_temp_5 = __fdiv_rn(__fadd_rn(magnitude, csharp2cuda_temp_4), 2.0f);
-#line 157 "ComplexModule.cs"
     float csharp2cuda_temp_6 = (value).real;
-#line 157 "ComplexModule.cs"
+#line 159 "ComplexModule.cs"
     float csharp2cuda_temp_7 = __fdiv_rn(__fsub_rn(magnitude, csharp2cuda_temp_6), 2.0f);
-#line 157 "ComplexModule.cs"
+#line 159 "ComplexModule.cs"
     float csharp2cuda_temp_8 = (value).imaginary;
+#line 157 "ComplexModule.cs"
     return mathblocks_complex_make(mathblocks_square_root(csharp2cuda_temp_5), copysignf(mathblocks_square_root(csharp2cuda_temp_7), csharp2cuda_temp_8));
+#line 153 "ComplexModule.cs"
 }
 
 #line 71 "ComplexModule.cs"
@@ -2030,8 +2186,6 @@ __device__ MathBlockComplexValue mathblocks_complex_subtract(
     MathBlockComplexValue right)
 #line 75 "ComplexModule.cs"
 {
-#line 76 "ComplexModule.cs"
-#line 76 "ComplexModule.cs"
     float csharp2cuda_temp_0 = (left).real;
 #line 76 "ComplexModule.cs"
     float csharp2cuda_temp_1 = (right).real;
@@ -2039,5 +2193,7 @@ __device__ MathBlockComplexValue mathblocks_complex_subtract(
     float csharp2cuda_temp_2 = (left).imaginary;
 #line 76 "ComplexModule.cs"
     float csharp2cuda_temp_3 = (right).imaginary;
+#line 76 "ComplexModule.cs"
     return mathblocks_complex_make(__fsub_rn(csharp2cuda_temp_0, csharp2cuda_temp_1), __fsub_rn(csharp2cuda_temp_2, csharp2cuda_temp_3));
+#line 75 "ComplexModule.cs"
 }

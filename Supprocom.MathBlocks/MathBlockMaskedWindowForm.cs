@@ -491,8 +491,6 @@ internal sealed class MathBlockMaskedWindowForm
         }
     }
 
-    }
-
     // The order statistics over the present slots (MathBlockOrderRows). Only vector.quantile has a parameter; a probability
     // outside [0, 1] makes every row invalid, as for the source.
     private void RunOrder(
