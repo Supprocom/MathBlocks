@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
 namespace Supprocom.MathBlocks.Tests;
@@ -11,13 +13,19 @@ namespace Supprocom.MathBlocks.Tests;
 internal static class MathBlockBitsSweeps
 {
     private const int Chunk = 1 << 20;
+    private const int ChunkShift = 20;
 
     private static readonly uint[] Edges32 = BuildEdges32();
     private static readonly ulong[] Edges64 = BuildEdges64();
     private static readonly int[] ScaleEdges = BuildScaleEdges();
     private static readonly int[] FullScaleExponents32 = [-1, 1, -23, -24, -126, -127, -149, 127];
 
-    private static readonly Lazy<Dictionary<string, MathBlockBitsProof>> CachedFullProofs = new(BuildFullGroupProofs);
+    private static readonly Lazy<UnarySweepResult> CachedUnary32 = new(BuildFullUnary32);
+    private static readonly Lazy<Dictionary<string, MathBlockBitsProof>> CachedBinary32 = new(BuildFullBinary32);
+    private static readonly Lazy<Dictionary<string, MathBlockBitsProof>> CachedScale32 = new(BuildFullScale32);
+    private static readonly Lazy<UnarySweepResult> CachedUnary64 = new(BuildFullUnary64);
+    private static readonly Lazy<Dictionary<string, MathBlockBitsProof>> CachedBinary64 = new(BuildFullBinary64);
+    private static readonly Lazy<Dictionary<string, MathBlockBitsProof>> CachedScale64 = new(BuildFullScale64);
 
     /// <summary>Gets the single-precision edge patterns: zeros, subnormals, the neighbours of every power of two, halves, integers around 2^23 and 2^24, infinities and NaNs of both signs.</summary>
     internal static IReadOnlyList<uint> SingleEdges => Edges32;
@@ -26,8 +34,86 @@ internal static class MathBlockBitsSweeps
     internal static IReadOnlyList<ulong> DoubleEdges => Edges64;
 
     /// <summary>Gets the pre-grouped single-pass full proof for a case name when available.</summary>
-    internal static bool TryGetFullGroupProof(string name, out MathBlockBitsProof proof) =>
-        CachedFullProofs.Value.TryGetValue(name, out proof!);
+    internal static bool TryGetFullGroupProof(string name, out MathBlockBitsProof proof)
+    {
+        var map = name switch
+        {
+            "abs/32/legacy" or "abs/32/hardware" or
+            "neg/32/hardware" or
+            "sign/32/legacy" or
+            "trunc/32/legacy" or "trunc/32/hardware" or "trunc/32/hybrid" or "trunc/32/intrinsic" or
+            "floor/32/legacy" or "floor/32/hardware" or "floor/32/hybrid" or "floor/32/intrinsic" or
+            "ceil/32/legacy" or "ceil/32/hardware" or "ceil/32/hybrid" or "ceil/32/intrinsic" or
+            "round/32/legacy" or "round/32/hardware" or "round/32/hybrid" or "round/32/intrinsic" or
+            "ilogb/32/legacy" or "ilogb/32/hardware" or
+            "isfinite/32/legacy" or "isfinite/32/hardware" or
+            "isnan/32/legacy" or "isnan/32/hardware" or "isnan/32/selfcompare" or
+            "nextup/32/hardware" or
+            "nextdown/32/hardware" or
+            "isinfinity/32/hardware" or
+            "issubnormal/32/hardware" or
+            "iszero/32/hardware" or
+            "isnegative/32/hardware" => CachedUnary32.Value.Proofs,
+
+            "copysign/32/legacy" or "copysign/32/hardware" or
+            "min/32/legacy" or "min/32/hardware" or "min/32/hybrid" or
+            "max/32/legacy" or "max/32/hardware" or "max/32/hybrid" or
+            "equal/32/hardware" or
+            "less/32/hardware" or
+            "lessorequal/32/hardware" => CachedBinary32.Value,
+
+            "scaleb/32/legacy" or "scaleb/32/hardware" or "scaleb/32/hybrid" => CachedScale32.Value,
+
+            "abs/64/hardware" or
+            "neg/64/hardware" or
+            "sign/64/arithmetic" or
+            "trunc/64/hardware" or "trunc/64/hybrid" or "trunc/64/intrinsic" or
+            "floor/64/hardware" or "floor/64/hybrid" or "floor/64/intrinsic" or
+            "ceil/64/hardware" or "ceil/64/hybrid" or "ceil/64/intrinsic" or
+            "round/64/hardware" or "round/64/hybrid" or "round/64/intrinsic" or
+            "ilogb/64/hardware" or
+            "isfinite/64/hardware" or
+            "isnan/64/hardware" or "isnan/64/selfcompare" or
+            "nextup/64/hardware" or
+            "nextdown/64/hardware" or
+            "isinfinity/64/hardware" or
+            "issubnormal/64/hardware" or
+            "iszero/64/hardware" or
+            "isnegative/64/hardware" => CachedUnary64.Value.Proofs,
+
+            "copysign/64/hardware" or
+            "min/64/hardware" or "min/64/hybrid" or
+            "max/64/hardware" or "max/64/hybrid" or
+            "equal/64/hardware" or
+            "less/64/hardware" or
+            "lessorequal/64/hardware" => CachedBinary64.Value,
+
+            "scaleb/64/hardware" or "scaleb/64/hybrid" => CachedScale64.Value,
+
+            _ => null
+        };
+        if (map is null)
+        {
+            proof = default;
+            return false;
+        }
+
+        return map.TryGetValue(name, out proof);
+    }
+
+    /// <summary>Gets the full single-precision frexp, split and neighbour verification outcome computed during the fused unary pass.</summary>
+    internal static (long Bad, string First) GetFullFrexpSingleOutcome()
+    {
+        var result = CachedUnary32.Value;
+        return (result.FrexpBad, result.FrexpFirst);
+    }
+
+    /// <summary>Gets the full double-precision frexp, split and neighbour verification outcome computed during the fused unary pass.</summary>
+    internal static (long Bad, string First) GetFullFrexpDoubleOutcome()
+    {
+        var result = CachedUnary64.Value;
+        return (result.FrexpBad, result.FrexpFirst);
+    }
 
     private readonly struct UnusedOp32 : MathBlockBitsCandidates.IOp32
     {
@@ -611,77 +697,1014 @@ internal static class MathBlockBitsSweeps
     }
 #pragma warning restore MA0051
 
-    private static Dictionary<string, MathBlockBitsProof> BuildFullGroupProofs()
+    private sealed class UnarySweepResult(Dictionary<string, MathBlockBitsProof> proofs, long frexpBad, string frexpFirst)
     {
-        var map = new Dictionary<string, MathBlockBitsProof>(StringComparer.Ordinal);
-        void Record(string function, int bits, string[] names, MathBlockBitsProof[] proofs)
+        public Dictionary<string, MathBlockBitsProof> Proofs { get; } = proofs;
+        public long FrexpBad { get; } = frexpBad;
+        public string FrexpFirst { get; } = frexpFirst;
+    }
+
+    private sealed class FusedSweepState(int count)
+    {
+        public readonly long[] Mismatches = new long[count];
+        public readonly long[] NanOnly = new long[count];
+        public readonly string?[] First = new string?[count];
+        public long FrexpBad;
+        public string? FrexpFirst;
+
+        public void MergeInto(FusedSweepState target)
         {
-            for (var i = 0; i < names.Length; i++)
-                map[$"{function}/{bits}/{names[i]}"] = proofs[i];
+            for (var i = 0; i < Mismatches.Length; i++)
+            {
+                target.Mismatches[i] += Mismatches[i];
+                target.NanOnly[i] += NanOnly[i];
+                target.First[i] ??= First[i];
+            }
+
+            target.FrexpBad += FrexpBad;
+            target.FrexpFirst ??= FrexpFirst;
+        }
+    }
+
+    private const int
+        U32AbsLeg = 0, U32AbsHw = 1,
+        U32NegHw = 2,
+        U32SignLeg = 3,
+        U32TruncLeg = 4, U32TruncHw = 5, U32TruncHyb = 6, U32TruncIntr = 7,
+        U32FloorLeg = 8, U32FloorHw = 9, U32FloorHyb = 10, U32FloorIntr = 11,
+        U32CeilLeg = 12, U32CeilHw = 13, U32CeilHyb = 14, U32CeilIntr = 15,
+        U32RoundLeg = 16, U32RoundHw = 17, U32RoundHyb = 18, U32RoundIntr = 19,
+        U32IlogbLeg = 20, U32IlogbHw = 21,
+        U32IsFinLeg = 22, U32IsFinHw = 23,
+        U32IsNaNLeg = 24, U32IsNaNHw = 25, U32IsNaNSelf = 26,
+        U32NextUpHw = 27,
+        U32NextDownHw = 28,
+        U32IsInfHw = 29,
+        U32IsSubHw = 30,
+        U32IsZeroHw = 31,
+        U32IsNegHw = 32,
+        U32Count = 33;
+
+    private const int
+        B32CopyLeg = 0, B32CopyHw = 1,
+        B32MinLeg = 2, B32MinHw = 3, B32MinHyb = 4,
+        B32MaxLeg = 5, B32MaxHw = 6, B32MaxHyb = 7,
+        B32EqHw = 8,
+        B32LtHw = 9,
+        B32LeHw = 10,
+        B32Count = 11;
+
+    private const int
+        S32Leg = 0, S32Hw = 1, S32Hyb = 2,
+        S32Count = 3;
+
+    private const int
+        U64AbsHw = 0,
+        U64NegHw = 1,
+        U64SignArith = 2,
+        U64TruncHw = 3, U64TruncHyb = 4, U64TruncIntr = 5,
+        U64FloorHw = 6, U64FloorHyb = 7, U64FloorIntr = 8,
+        U64CeilHw = 9, U64CeilHyb = 10, U64CeilIntr = 11,
+        U64RoundHw = 12, U64RoundHyb = 13, U64RoundIntr = 14,
+        U64IlogbHw = 15,
+        U64IsFinHw = 16,
+        U64IsNaNHw = 17, U64IsNaNSelf = 18,
+        U64NextUpHw = 19,
+        U64NextDownHw = 20,
+        U64IsInfHw = 21,
+        U64IsSubHw = 22,
+        U64IsZeroHw = 23,
+        U64IsNegHw = 24,
+        U64Count = 25;
+
+    private const int
+        B64CopyHw = 0,
+        B64MinHw = 1, B64MinHyb = 2,
+        B64MaxHw = 3, B64MaxHyb = 4,
+        B64EqHw = 5,
+        B64LtHw = 6,
+        B64LeHw = 7,
+        B64Count = 8;
+
+    private const int
+        S64Hw = 0, S64Hyb = 1,
+        S64Count = 2;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void CheckSlot32(FusedSweepState state, int slot, uint a, uint b, uint reference, uint candidate, bool floatResult)
+    {
+        if (reference == candidate)
+            return;
+        state.Mismatches[slot]++;
+        if (floatResult && IsNaN32(reference) && IsNaN32(candidate))
+            state.NanOnly[slot]++;
+        state.First[slot] ??= Describe32("mismatch", a, b, reference, candidate);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void CheckSlot64(FusedSweepState state, int slot, ulong a, ulong b, ulong reference, ulong candidate, bool floatResult)
+    {
+        if (reference == candidate)
+            return;
+        state.Mismatches[slot]++;
+        if (floatResult && IsNaN64(reference) && IsNaN64(candidate))
+            state.NanOnly[slot]++;
+        state.First[slot] ??= Describe64("mismatch", a, b, reference, candidate);
+    }
+
+#pragma warning disable CS1718, MA0051 // Intentional x != x self-compare for isnan proof; fused single-pass sweep avoids 17 separate 2^32 loops
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalUnary32One(uint a, FusedSweepState state)
+    {
+        var x = BitConverter.UInt32BitsToSingle(a);
+        var hwIsNaN = float.IsNaN(x);
+        var hwIsFinite = float.IsFinite(x);
+        var hwIsNeg = float.IsNegative(x);
+        var hwIsZero = x == 0f;
+
+        var absRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Abs(x));
+        var absLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x));
+        var absHw = BitConverter.SingleToUInt32Bits(MathF.Abs(x));
+        var diff = (absRef ^ absLeg) | (absRef ^ absHw);
+
+        var negRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Negate(x));
+        var negHw = BitConverter.SingleToUInt32Bits(-x);
+        diff |= negRef ^ negHw;
+
+        var signRef = (uint)MathBlockBits32.Sign(x);
+        var signLeg = (uint)MathBlockLegacySinglePrimitives.Sign(x);
+        diff |= signRef ^ signLeg;
+
+        var truncRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Truncate(x));
+        var truncLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x));
+        var truncHw = BitConverter.SingleToUInt32Bits(MathF.Truncate(x));
+        var truncHyb = hwIsNaN ? a : truncHw;
+        diff |= (truncRef ^ truncLeg) | (truncRef ^ truncHw) | (truncRef ^ truncHyb);
+
+        var floorRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Floor(x));
+        var floorLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x));
+        var floorHw = BitConverter.SingleToUInt32Bits(MathF.Floor(x));
+        var floorHyb = hwIsNaN ? a : floorHw;
+        diff |= (floorRef ^ floorLeg) | (floorRef ^ floorHw) | (floorRef ^ floorHyb);
+
+        var ceilRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Ceiling(x));
+        var ceilLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x));
+        var ceilHw = BitConverter.SingleToUInt32Bits(MathF.Ceiling(x));
+        var ceilHyb = hwIsNaN ? a : ceilHw;
+        diff |= (ceilRef ^ ceilLeg) | (ceilRef ^ ceilHw) | (ceilRef ^ ceilHyb);
+
+        var roundRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Round(x));
+        var roundLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x));
+        var roundHw = BitConverter.SingleToUInt32Bits(MathF.Round(x, MidpointRounding.ToEven));
+        var roundHyb = hwIsNaN ? a : roundHw;
+        diff |= (roundRef ^ roundLeg) | (roundRef ^ roundHw) | (roundRef ^ roundHyb);
+
+        if (Sse41.IsSupported)
+        {
+            var xv = Vector128.CreateScalarUnsafe(x);
+            diff |= truncRef ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToZeroScalar(xv).ToScalar());
+            diff |= floorRef ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToNegativeInfinityScalar(xv).ToScalar());
+            diff |= ceilRef ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToPositiveInfinityScalar(xv).ToScalar());
+            diff |= roundRef ^ BitConverter.SingleToUInt32Bits(Sse41.RoundToNearestIntegerScalar(xv).ToScalar());
         }
 
-        const MathBlockBitsMode full = MathBlockBitsMode.Full;
-        var sse = Sse41.IsSupported;
+        var ilogbRef = (uint)MathBlockBits32.ILogB(x);
+        var ilogbLeg = (uint)MathBlockLegacySinglePrimitives.ILogB(x);
+        var hwILogB = MathF.ILogB(x);
+        diff |= (ilogbRef ^ ilogbLeg) | (ilogbRef ^ (uint)hwILogB);
 
-        Record("abs", 32, ["legacy", "hardware"],
-            ProveGroup32<MathBlockBitsCandidates.Abs32Bits, MathBlockBitsCandidates.Abs32Legacy, MathBlockBitsCandidates.Abs32Hardware, UnusedOp32, UnusedOp32>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("copysign", 32, ["legacy", "hardware"],
-            ProveGroup32<MathBlockBitsCandidates.Copysign32Bits, MathBlockBitsCandidates.Copysign32Legacy, MathBlockBitsCandidates.Copysign32Hardware, UnusedOp32, UnusedOp32>(2, full, MathBlockBitsKind.Binary, MathBlockBitsResult.Float));
-        Record("min", 32, ["legacy", "hardware", "hybrid"],
-            ProveGroup32<MathBlockBitsCandidates.Min32Bits, MathBlockBitsCandidates.Min32Legacy, MathBlockBitsCandidates.Min32Hardware, MathBlockBitsCandidates.Min32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Binary, MathBlockBitsResult.Float));
-        Record("max", 32, ["legacy", "hardware", "hybrid"],
-            ProveGroup32<MathBlockBitsCandidates.Max32Bits, MathBlockBitsCandidates.Max32Legacy, MathBlockBitsCandidates.Max32Hardware, MathBlockBitsCandidates.Max32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Binary, MathBlockBitsResult.Float));
-        Record("trunc", 32, sse ? ["legacy", "hardware", "hybrid", "intrinsic"] : ["legacy", "hardware", "hybrid"],
-            sse
-                ? ProveGroup32<MathBlockBitsCandidates.Trunc32Bits, MathBlockBitsCandidates.Trunc32Legacy, MathBlockBitsCandidates.Trunc32Hardware, MathBlockBitsCandidates.Trunc32Hybrid, MathBlockBitsCandidates.Trunc32Intrinsic>(4, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup32<MathBlockBitsCandidates.Trunc32Bits, MathBlockBitsCandidates.Trunc32Legacy, MathBlockBitsCandidates.Trunc32Hardware, MathBlockBitsCandidates.Trunc32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("floor", 32, sse ? ["legacy", "hardware", "hybrid", "intrinsic"] : ["legacy", "hardware", "hybrid"],
-            sse
-                ? ProveGroup32<MathBlockBitsCandidates.Floor32Bits, MathBlockBitsCandidates.Floor32Legacy, MathBlockBitsCandidates.Floor32Hardware, MathBlockBitsCandidates.Floor32Hybrid, MathBlockBitsCandidates.Floor32Intrinsic>(4, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup32<MathBlockBitsCandidates.Floor32Bits, MathBlockBitsCandidates.Floor32Legacy, MathBlockBitsCandidates.Floor32Hardware, MathBlockBitsCandidates.Floor32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("ceil", 32, sse ? ["legacy", "hardware", "hybrid", "intrinsic"] : ["legacy", "hardware", "hybrid"],
-            sse
-                ? ProveGroup32<MathBlockBitsCandidates.Ceil32Bits, MathBlockBitsCandidates.Ceil32Legacy, MathBlockBitsCandidates.Ceil32Hardware, MathBlockBitsCandidates.Ceil32Hybrid, MathBlockBitsCandidates.Ceil32Intrinsic>(4, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup32<MathBlockBitsCandidates.Ceil32Bits, MathBlockBitsCandidates.Ceil32Legacy, MathBlockBitsCandidates.Ceil32Hardware, MathBlockBitsCandidates.Ceil32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("round", 32, sse ? ["legacy", "hardware", "hybrid", "intrinsic"] : ["legacy", "hardware", "hybrid"],
-            sse
-                ? ProveGroup32<MathBlockBitsCandidates.Round32Bits, MathBlockBitsCandidates.Round32Legacy, MathBlockBitsCandidates.Round32Hardware, MathBlockBitsCandidates.Round32Hybrid, MathBlockBitsCandidates.Round32Intrinsic>(4, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup32<MathBlockBitsCandidates.Round32Bits, MathBlockBitsCandidates.Round32Legacy, MathBlockBitsCandidates.Round32Hardware, MathBlockBitsCandidates.Round32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("ilogb", 32, ["legacy", "hardware"],
-            ProveGroup32<MathBlockBitsCandidates.Ilogb32Bits, MathBlockBitsCandidates.Ilogb32Legacy, MathBlockBitsCandidates.Ilogb32Hardware, UnusedOp32, UnusedOp32>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Integer));
-        Record("scaleb", 32, ["legacy", "hardware", "hybrid"],
-            ProveGroup32<MathBlockBitsCandidates.Scaleb32Bits, MathBlockBitsCandidates.Scaleb32Legacy, MathBlockBitsCandidates.Scaleb32Hardware, MathBlockBitsCandidates.Scaleb32Hybrid, UnusedOp32>(3, full, MathBlockBitsKind.Scale, MathBlockBitsResult.Float));
-        Record("isfinite", 32, ["legacy", "hardware"],
-            ProveGroup32<MathBlockBitsCandidates.Isfinite32Bits, MathBlockBitsCandidates.Isfinite32Legacy, MathBlockBitsCandidates.Isfinite32Hardware, UnusedOp32, UnusedOp32>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Boolean));
-        Record("isnan", 32, ["legacy", "hardware", "selfcompare"],
-            ProveGroup32<MathBlockBitsCandidates.Isnan32Bits, MathBlockBitsCandidates.Isnan32Legacy, MathBlockBitsCandidates.Isnan32Hardware, MathBlockBitsCandidates.Isnan32Selfcompare, UnusedOp32>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Boolean));
+        var nextUpRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x));
+        var hwBitInc = BitConverter.SingleToUInt32Bits(MathF.BitIncrement(x));
+        diff |= nextUpRef ^ hwBitInc;
 
-        Record("min", 64, ["hardware", "hybrid"],
-            ProveGroup64<MathBlockBitsCandidates.Min64Bits, MathBlockBitsCandidates.Min64Hardware, MathBlockBitsCandidates.Min64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Binary, MathBlockBitsResult.Float));
-        Record("max", 64, ["hardware", "hybrid"],
-            ProveGroup64<MathBlockBitsCandidates.Max64Bits, MathBlockBitsCandidates.Max64Hardware, MathBlockBitsCandidates.Max64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Binary, MathBlockBitsResult.Float));
-        Record("trunc", 64, sse ? ["hardware", "hybrid", "intrinsic"] : ["hardware", "hybrid"],
-            sse
-                ? ProveGroup64<MathBlockBitsCandidates.Trunc64Bits, MathBlockBitsCandidates.Trunc64Hardware, MathBlockBitsCandidates.Trunc64Hybrid, MathBlockBitsCandidates.Trunc64Intrinsic, UnusedOp64>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup64<MathBlockBitsCandidates.Trunc64Bits, MathBlockBitsCandidates.Trunc64Hardware, MathBlockBitsCandidates.Trunc64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("floor", 64, sse ? ["hardware", "hybrid", "intrinsic"] : ["hardware", "hybrid"],
-            sse
-                ? ProveGroup64<MathBlockBitsCandidates.Floor64Bits, MathBlockBitsCandidates.Floor64Hardware, MathBlockBitsCandidates.Floor64Hybrid, MathBlockBitsCandidates.Floor64Intrinsic, UnusedOp64>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup64<MathBlockBitsCandidates.Floor64Bits, MathBlockBitsCandidates.Floor64Hardware, MathBlockBitsCandidates.Floor64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("ceil", 64, sse ? ["hardware", "hybrid", "intrinsic"] : ["hardware", "hybrid"],
-            sse
-                ? ProveGroup64<MathBlockBitsCandidates.Ceil64Bits, MathBlockBitsCandidates.Ceil64Hardware, MathBlockBitsCandidates.Ceil64Hybrid, MathBlockBitsCandidates.Ceil64Intrinsic, UnusedOp64>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup64<MathBlockBitsCandidates.Ceil64Bits, MathBlockBitsCandidates.Ceil64Hardware, MathBlockBitsCandidates.Ceil64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("round", 64, sse ? ["hardware", "hybrid", "intrinsic"] : ["hardware", "hybrid"],
-            sse
-                ? ProveGroup64<MathBlockBitsCandidates.Round64Bits, MathBlockBitsCandidates.Round64Hardware, MathBlockBitsCandidates.Round64Hybrid, MathBlockBitsCandidates.Round64Intrinsic, UnusedOp64>(3, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float)
-                : ProveGroup64<MathBlockBitsCandidates.Round64Bits, MathBlockBitsCandidates.Round64Hardware, MathBlockBitsCandidates.Round64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Float));
-        Record("scaleb", 64, ["hardware", "hybrid"],
-            ProveGroup64<MathBlockBitsCandidates.Scaleb64Bits, MathBlockBitsCandidates.Scaleb64Hardware, MathBlockBitsCandidates.Scaleb64Hybrid, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Scale, MathBlockBitsResult.Float));
-        Record("isnan", 64, ["hardware", "selfcompare"],
-            ProveGroup64<MathBlockBitsCandidates.Isnan64Bits, MathBlockBitsCandidates.Isnan64Hardware, MathBlockBitsCandidates.Isnan64Selfcompare, UnusedOp64, UnusedOp64>(2, full, MathBlockBitsKind.Unary, MathBlockBitsResult.Boolean));
+        var nextDownRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x));
+        var hwBitDec = BitConverter.SingleToUInt32Bits(MathF.BitDecrement(x));
+        diff |= nextDownRef ^ hwBitDec;
 
-        return map;
+        var finRef = MathBlockBits32.IsFinite(x);
+        var finLeg = MathBlockLegacySinglePrimitives.IsFinite(x);
+        var nanRef = MathBlockBits32.IsNaN(x);
+        var nanLeg = MathBlockLegacySinglePrimitives.IsNaN(x);
+        var nanSelf = x != x;
+        var infRef = MathBlockBits32.IsInfinity(x);
+        var infHw = float.IsInfinity(x);
+        var subRef = MathBlockBits32.IsSubnormal(x);
+        var subHw = float.IsSubnormal(x);
+        var zeroRef = MathBlockBits32.IsZero(x);
+        var negBoolRef = MathBlockBits32.IsNegative(x);
+        var bDiff = (finRef ^ finLeg) | (finRef ^ hwIsFinite)
+            | (nanRef ^ nanLeg) | (nanRef ^ hwIsNaN) | (nanRef ^ nanSelf)
+            | (infRef ^ infHw) | (subRef ^ subHw)
+            | (zeroRef ^ hwIsZero) | (negBoolRef ^ hwIsNeg);
+
+        var mantissa = MathBlockBits32.Frexp(x, out var exponent);
+        bool frexpOk;
+        if (!hwIsFinite || hwIsZero)
+        {
+            frexpOk = BitConverter.SingleToUInt32Bits(mantissa) == a && exponent == 0;
+        }
+        else
+        {
+            var magnitude = MathF.Abs(mantissa);
+            frexpOk = magnitude >= 0.5f && magnitude < 1f && float.IsNegative(mantissa) == hwIsNeg
+                && BitConverter.SingleToUInt32Bits(MathF.ScaleB(mantissa, exponent)) == a
+                && exponent == hwILogB + 1;
+        }
+
+        var expField = MathBlockBits32.ExponentField(x);
+        var manField = MathBlockBits32.MantissaField(x);
+        frexpOk &= expField == (int)((a >> 23) & 0xffu) && manField == (a & 0x007f_ffffu)
+            && BitConverter.SingleToUInt32Bits(MathBlockBits32.Compose(hwIsNeg, expField, manField)) == a
+            && (hwIsNaN ? nextUpRef == a : nextUpRef == hwBitInc && nextDownRef == hwBitDec);
+
+        if ((diff | (bDiff ? 1u : 0u) | (frexpOk ? 0u : 1u)) != 0u)
+            RecordUnary32Mismatch(a, (diff | (bDiff ? 1u : 0u)) != 0u, !frexpOk, state);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordUnary32Mismatch(uint a, bool checkOps, bool checkFrexp, FusedSweepState state)
+    {
+        if (checkOps)
+        {
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var hwIsNaN = float.IsNaN(x);
+
+            var absRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Abs(x));
+            CheckSlot32(state, U32AbsLeg, a, 0u, absRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Abs(x)), true);
+            CheckSlot32(state, U32AbsHw, a, 0u, absRef, BitConverter.SingleToUInt32Bits(MathF.Abs(x)), true);
+
+            CheckSlot32(state, U32NegHw, a, 0u, BitConverter.SingleToUInt32Bits(MathBlockBits32.Negate(x)), BitConverter.SingleToUInt32Bits(-x), true);
+            CheckSlot32(state, U32SignLeg, a, 0u, (uint)MathBlockBits32.Sign(x), (uint)MathBlockLegacySinglePrimitives.Sign(x), false);
+
+            var truncRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Truncate(x));
+            var truncHw = BitConverter.SingleToUInt32Bits(MathF.Truncate(x));
+            CheckSlot32(state, U32TruncLeg, a, 0u, truncRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Truncate(x)), true);
+            CheckSlot32(state, U32TruncHw, a, 0u, truncRef, truncHw, true);
+            CheckSlot32(state, U32TruncHyb, a, 0u, truncRef, hwIsNaN ? a : truncHw, true);
+
+            var floorRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Floor(x));
+            var floorHw = BitConverter.SingleToUInt32Bits(MathF.Floor(x));
+            CheckSlot32(state, U32FloorLeg, a, 0u, floorRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Floor(x)), true);
+            CheckSlot32(state, U32FloorHw, a, 0u, floorRef, floorHw, true);
+            CheckSlot32(state, U32FloorHyb, a, 0u, floorRef, hwIsNaN ? a : floorHw, true);
+
+            var ceilRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Ceiling(x));
+            var ceilHw = BitConverter.SingleToUInt32Bits(MathF.Ceiling(x));
+            CheckSlot32(state, U32CeilLeg, a, 0u, ceilRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Ceiling(x)), true);
+            CheckSlot32(state, U32CeilHw, a, 0u, ceilRef, ceilHw, true);
+            CheckSlot32(state, U32CeilHyb, a, 0u, ceilRef, hwIsNaN ? a : ceilHw, true);
+
+            var roundRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Round(x));
+            var roundHw = BitConverter.SingleToUInt32Bits(MathF.Round(x, MidpointRounding.ToEven));
+            CheckSlot32(state, U32RoundLeg, a, 0u, roundRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Round(x)), true);
+            CheckSlot32(state, U32RoundHw, a, 0u, roundRef, roundHw, true);
+            CheckSlot32(state, U32RoundHyb, a, 0u, roundRef, hwIsNaN ? a : roundHw, true);
+
+            if (Sse41.IsSupported)
+            {
+                var xv = Vector128.CreateScalarUnsafe(x);
+                CheckSlot32(state, U32TruncIntr, a, 0u, truncRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToZeroScalar(xv).ToScalar()), true);
+                CheckSlot32(state, U32FloorIntr, a, 0u, floorRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToNegativeInfinityScalar(xv).ToScalar()), true);
+                CheckSlot32(state, U32CeilIntr, a, 0u, ceilRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToPositiveInfinityScalar(xv).ToScalar()), true);
+                CheckSlot32(state, U32RoundIntr, a, 0u, roundRef, BitConverter.SingleToUInt32Bits(Sse41.RoundToNearestIntegerScalar(xv).ToScalar()), true);
+            }
+
+            var ilogbRef = (uint)MathBlockBits32.ILogB(x);
+            CheckSlot32(state, U32IlogbLeg, a, 0u, ilogbRef, (uint)MathBlockLegacySinglePrimitives.ILogB(x), false);
+            CheckSlot32(state, U32IlogbHw, a, 0u, ilogbRef, (uint)MathF.ILogB(x), false);
+
+            var finRef = MathBlockBits32.IsFinite(x) ? 1u : 0u;
+            CheckSlot32(state, U32IsFinLeg, a, 0u, finRef, MathBlockLegacySinglePrimitives.IsFinite(x) ? 1u : 0u, false);
+            CheckSlot32(state, U32IsFinHw, a, 0u, finRef, float.IsFinite(x) ? 1u : 0u, false);
+
+            var nanRef = MathBlockBits32.IsNaN(x) ? 1u : 0u;
+            CheckSlot32(state, U32IsNaNLeg, a, 0u, nanRef, MathBlockLegacySinglePrimitives.IsNaN(x) ? 1u : 0u, false);
+            CheckSlot32(state, U32IsNaNHw, a, 0u, nanRef, hwIsNaN ? 1u : 0u, false);
+            CheckSlot32(state, U32IsNaNSelf, a, 0u, nanRef, (x != x) ? 1u : 0u, false);
+
+            CheckSlot32(state, U32NextUpHw, a, 0u, BitConverter.SingleToUInt32Bits(MathBlockBits32.NextUp(x)), BitConverter.SingleToUInt32Bits(MathF.BitIncrement(x)), true);
+            CheckSlot32(state, U32NextDownHw, a, 0u, BitConverter.SingleToUInt32Bits(MathBlockBits32.NextDown(x)), BitConverter.SingleToUInt32Bits(MathF.BitDecrement(x)), true);
+            CheckSlot32(state, U32IsInfHw, a, 0u, MathBlockBits32.IsInfinity(x) ? 1u : 0u, float.IsInfinity(x) ? 1u : 0u, false);
+            CheckSlot32(state, U32IsSubHw, a, 0u, MathBlockBits32.IsSubnormal(x) ? 1u : 0u, float.IsSubnormal(x) ? 1u : 0u, false);
+            CheckSlot32(state, U32IsZeroHw, a, 0u, MathBlockBits32.IsZero(x) ? 1u : 0u, (x == 0f) ? 1u : 0u, false);
+            CheckSlot32(state, U32IsNegHw, a, 0u, MathBlockBits32.IsNegative(x) ? 1u : 0u, float.IsNegative(x) ? 1u : 0u, false);
+        }
+
+        if (checkFrexp)
+        {
+            state.FrexpBad++;
+            state.FrexpFirst ??= a.ToString("x8", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static UnarySweepResult BuildFullUnary32()
+    {
+        var edges = Edges32;
+        var merged = new FusedSweepState(U32Count);
+        for (var i = 0; i < edges.Length; i++)
+            EvalUnary32One(edges[i], merged);
+
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        const int chunks = 1 << (32 - ChunkShift);
+        _ = Parallel.For(
+            0,
+            chunks,
+            options,
+            static () => new FusedSweepState(U32Count),
+            static (chunk, _, local) =>
+            {
+                var start = (uint)chunk << ChunkShift;
+                for (uint offset = 0; offset < Chunk; offset++)
+                    EvalUnary32One(start | offset, local);
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = (long)edges.Length + (1L << 32);
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        var map = new Dictionary<string, MathBlockBitsProof>(U32Count, StringComparer.Ordinal)
+        {
+            ["abs/32/legacy"] = Proof(U32AbsLeg),
+            ["abs/32/hardware"] = Proof(U32AbsHw),
+            ["neg/32/hardware"] = Proof(U32NegHw),
+            ["sign/32/legacy"] = Proof(U32SignLeg),
+            ["trunc/32/legacy"] = Proof(U32TruncLeg),
+            ["trunc/32/hardware"] = Proof(U32TruncHw),
+            ["trunc/32/hybrid"] = Proof(U32TruncHyb),
+            ["floor/32/legacy"] = Proof(U32FloorLeg),
+            ["floor/32/hardware"] = Proof(U32FloorHw),
+            ["floor/32/hybrid"] = Proof(U32FloorHyb),
+            ["ceil/32/legacy"] = Proof(U32CeilLeg),
+            ["ceil/32/hardware"] = Proof(U32CeilHw),
+            ["ceil/32/hybrid"] = Proof(U32CeilHyb),
+            ["round/32/legacy"] = Proof(U32RoundLeg),
+            ["round/32/hardware"] = Proof(U32RoundHw),
+            ["round/32/hybrid"] = Proof(U32RoundHyb),
+            ["ilogb/32/legacy"] = Proof(U32IlogbLeg),
+            ["ilogb/32/hardware"] = Proof(U32IlogbHw),
+            ["isfinite/32/legacy"] = Proof(U32IsFinLeg),
+            ["isfinite/32/hardware"] = Proof(U32IsFinHw),
+            ["isnan/32/legacy"] = Proof(U32IsNaNLeg),
+            ["isnan/32/hardware"] = Proof(U32IsNaNHw),
+            ["isnan/32/selfcompare"] = Proof(U32IsNaNSelf),
+            ["nextup/32/hardware"] = Proof(U32NextUpHw),
+            ["nextdown/32/hardware"] = Proof(U32NextDownHw),
+            ["isinfinity/32/hardware"] = Proof(U32IsInfHw),
+            ["issubnormal/32/hardware"] = Proof(U32IsSubHw),
+            ["iszero/32/hardware"] = Proof(U32IsZeroHw),
+            ["isnegative/32/hardware"] = Proof(U32IsNegHw)
+        };
+        if (Sse41.IsSupported)
+        {
+            map["trunc/32/intrinsic"] = Proof(U32TruncIntr);
+            map["floor/32/intrinsic"] = Proof(U32FloorIntr);
+            map["ceil/32/intrinsic"] = Proof(U32CeilIntr);
+            map["round/32/intrinsic"] = Proof(U32RoundIntr);
+        }
+
+        return new UnarySweepResult(map, merged.FrexpBad, merged.FrexpFirst ?? string.Empty);
+    }
+#pragma warning restore CS1718, MA0051
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalBinary32One(uint a, uint b, FusedSweepState state)
+    {
+        var x = BitConverter.UInt32BitsToSingle(a);
+        var y = BitConverter.UInt32BitsToSingle(b);
+        var anyNaN = float.IsNaN(x) || float.IsNaN(y);
+
+        var copyRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.CopySign(x, y));
+        var copyLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.CopySign(x, y));
+        var copyHw = BitConverter.SingleToUInt32Bits(MathF.CopySign(x, y));
+        var diff = (copyRef ^ copyLeg) | (copyRef ^ copyHw);
+
+        var minRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Min(x, y));
+        var minLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Min(x, y));
+        var minHw = BitConverter.SingleToUInt32Bits(MathF.Min(x, y));
+        var minHyb = anyNaN ? MathBlockBits32.CanonicalNaNBits : minHw;
+        diff |= (minRef ^ minLeg) | (minRef ^ minHw) | (minRef ^ minHyb);
+
+        var maxRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Max(x, y));
+        var maxLeg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Max(x, y));
+        var maxHw = BitConverter.SingleToUInt32Bits(MathF.Max(x, y));
+        var maxHyb = anyNaN ? MathBlockBits32.CanonicalNaNBits : maxHw;
+        diff |= (maxRef ^ maxLeg) | (maxRef ^ maxHw) | (maxRef ^ maxHyb);
+
+        var bDiff = (MathBlockBits32.Equal(x, y) ^ (x == y))
+            | (MathBlockBits32.Less(x, y) ^ (x < y))
+            | (MathBlockBits32.LessOrEqual(x, y) ^ (x <= y));
+
+        if ((diff | (bDiff ? 1u : 0u)) != 0u)
+            RecordBinary32Mismatch(a, b, state);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordBinary32Mismatch(uint a, uint b, FusedSweepState state)
+    {
+        var x = BitConverter.UInt32BitsToSingle(a);
+        var y = BitConverter.UInt32BitsToSingle(b);
+        var anyNaN = float.IsNaN(x) || float.IsNaN(y);
+
+        var copyRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.CopySign(x, y));
+        CheckSlot32(state, B32CopyLeg, a, b, copyRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.CopySign(x, y)), true);
+        CheckSlot32(state, B32CopyHw, a, b, copyRef, BitConverter.SingleToUInt32Bits(MathF.CopySign(x, y)), true);
+
+        var minRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Min(x, y));
+        var minHw = BitConverter.SingleToUInt32Bits(MathF.Min(x, y));
+        CheckSlot32(state, B32MinLeg, a, b, minRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Min(x, y)), true);
+        CheckSlot32(state, B32MinHw, a, b, minRef, minHw, true);
+        CheckSlot32(state, B32MinHyb, a, b, minRef, anyNaN ? MathBlockBits32.CanonicalNaNBits : minHw, true);
+
+        var maxRef = BitConverter.SingleToUInt32Bits(MathBlockBits32.Max(x, y));
+        var maxHw = BitConverter.SingleToUInt32Bits(MathF.Max(x, y));
+        CheckSlot32(state, B32MaxLeg, a, b, maxRef, BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.Max(x, y)), true);
+        CheckSlot32(state, B32MaxHw, a, b, maxRef, maxHw, true);
+        CheckSlot32(state, B32MaxHyb, a, b, maxRef, anyNaN ? MathBlockBits32.CanonicalNaNBits : maxHw, true);
+
+        CheckSlot32(state, B32EqHw, a, b, MathBlockBits32.Equal(x, y) ? 1u : 0u, (x == y) ? 1u : 0u, false);
+        CheckSlot32(state, B32LtHw, a, b, MathBlockBits32.Less(x, y) ? 1u : 0u, (x < y) ? 1u : 0u, false);
+        CheckSlot32(state, B32LeHw, a, b, MathBlockBits32.LessOrEqual(x, y) ? 1u : 0u, (x <= y) ? 1u : 0u, false);
+    }
+
+    private static Dictionary<string, MathBlockBitsProof> BuildFullBinary32()
+    {
+        var edges = Edges32;
+        var merged = new FusedSweepState(B32Count);
+        for (var i = 0; i < edges.Length; i++)
+        {
+            var a = edges[i];
+            for (var j = 0; j < edges.Length; j++)
+                EvalBinary32One(a, edges[j], merged);
+        }
+
+        const long count = 100_000_000L;
+        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            chunks,
+            options,
+            static () => new FusedSweepState(B32Count),
+            static (chunk, _, local) =>
+            {
+                var from = (long)chunk * Chunk;
+                var to = Math.Min(count, from + Chunk);
+                for (var index = from; index < to; index++)
+                {
+                    var random = MathBlockBitsSweep.Split((ulong)index + 0x51ed_270bul);
+                    var a = (uint)(random >> 20) ^ (uint)(random << 3);
+                    var b = Partner32(a, MathBlockBitsSweep.Split(random));
+                    EvalBinary32One(a, b, local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)edges.Length * edges.Length) + count;
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        return new Dictionary<string, MathBlockBitsProof>(B32Count, StringComparer.Ordinal)
+        {
+            ["copysign/32/legacy"] = Proof(B32CopyLeg),
+            ["copysign/32/hardware"] = Proof(B32CopyHw),
+            ["min/32/legacy"] = Proof(B32MinLeg),
+            ["min/32/hardware"] = Proof(B32MinHw),
+            ["min/32/hybrid"] = Proof(B32MinHyb),
+            ["max/32/legacy"] = Proof(B32MaxLeg),
+            ["max/32/hardware"] = Proof(B32MaxHw),
+            ["max/32/hybrid"] = Proof(B32MaxHyb),
+            ["equal/32/hardware"] = Proof(B32EqHw),
+            ["less/32/hardware"] = Proof(B32LtHw),
+            ["lessorequal/32/hardware"] = Proof(B32LeHw)
+        };
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint DiffScaleb32(float x, uint a, bool hwIsNaN, int exp)
+    {
+        var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, exp));
+        var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, exp));
+        var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, exp));
+        var hyb = hwIsNaN ? a : hw;
+        return (r ^ leg) | (r ^ hw) | (r ^ hyb);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordScaleb32Mismatch(uint a, float x, bool hwIsNaN, int exp, FusedSweepState state)
+    {
+        var r = BitConverter.SingleToUInt32Bits(MathBlockBits32.ScaleB(x, exp));
+        var leg = BitConverter.SingleToUInt32Bits(MathBlockLegacySinglePrimitives.ScaleB(x, exp));
+        var hw = BitConverter.SingleToUInt32Bits(MathF.ScaleB(x, exp));
+        var hyb = hwIsNaN ? a : hw;
+        var b = (uint)exp;
+        CheckSlot32(state, S32Leg, a, b, r, leg, true);
+        CheckSlot32(state, S32Hw, a, b, r, hw, true);
+        CheckSlot32(state, S32Hyb, a, b, r, hyb, true);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordScaleb32Mismatch8(uint a, float x, bool hwIsNaN, FusedSweepState state)
+    {
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -1, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, 1, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -23, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -24, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -126, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -127, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, -149, state);
+        RecordScaleb32Mismatch(a, x, hwIsNaN, 127, state);
+    }
+
+    private static Dictionary<string, MathBlockBitsProof> BuildFullScale32()
+    {
+        var edges = Edges32;
+        var scaleEdges = ScaleEdges;
+        var merged = new FusedSweepState(S32Count);
+        for (var i = 0; i < edges.Length; i++)
+        {
+            var a = edges[i];
+            var x = BitConverter.UInt32BitsToSingle(a);
+            var hwIsNaN = float.IsNaN(x);
+            for (var j = 0; j < scaleEdges.Length; j++)
+            {
+                var exp = scaleEdges[j];
+                if (DiffScaleb32(x, a, hwIsNaN, exp) != 0u)
+                    RecordScaleb32Mismatch(a, x, hwIsNaN, exp, merged);
+            }
+        }
+
+        const long count = 100_000_000L;
+        var randomChunks = (int)((count + Chunk - 1) / Chunk);
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            randomChunks,
+            options,
+            static () => new FusedSweepState(S32Count),
+            static (chunk, _, local) =>
+            {
+                var from = (long)chunk * Chunk;
+                var to = Math.Min(count, from + Chunk);
+                for (var index = from; index < to; index++)
+                {
+                    var random = MathBlockBitsSweep.Split((ulong)index + 0x7a3b_91c5ul);
+                    var a = (uint)random;
+                    var x = BitConverter.UInt32BitsToSingle(a);
+                    var n = (random >> 60) == 0ul ? (int)(random >> 8) : (int)((random >> 8) % 701ul) - 350;
+                    var hwIsNaN = float.IsNaN(x);
+                    if (DiffScaleb32(x, a, hwIsNaN, n) != 0u)
+                        RecordScaleb32Mismatch(a, x, hwIsNaN, n, local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        const int fullChunks = 1 << (32 - ChunkShift);
+        _ = Parallel.For(
+            0,
+            fullChunks,
+            options,
+            static () => new FusedSweepState(S32Count),
+            static (chunk, _, local) =>
+            {
+                var start = (uint)chunk << ChunkShift;
+                for (uint offset = 0; offset < Chunk; offset++)
+                {
+                    var a = start | offset;
+                    var x = BitConverter.UInt32BitsToSingle(a);
+                    var hwIsNaN = float.IsNaN(x);
+                    var diff = DiffScaleb32(x, a, hwIsNaN, -1)
+                        | DiffScaleb32(x, a, hwIsNaN, 1)
+                        | DiffScaleb32(x, a, hwIsNaN, -23)
+                        | DiffScaleb32(x, a, hwIsNaN, -24)
+                        | DiffScaleb32(x, a, hwIsNaN, -126)
+                        | DiffScaleb32(x, a, hwIsNaN, -127)
+                        | DiffScaleb32(x, a, hwIsNaN, -149)
+                        | DiffScaleb32(x, a, hwIsNaN, 127);
+                    if (diff != 0u)
+                        RecordScaleb32Mismatch8(a, x, hwIsNaN, local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)edges.Length * scaleEdges.Length) + count + ((1L << 32) * FullScaleExponents32.Length);
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        return new Dictionary<string, MathBlockBitsProof>(S32Count, StringComparer.Ordinal)
+        {
+            ["scaleb/32/legacy"] = Proof(S32Leg),
+            ["scaleb/32/hardware"] = Proof(S32Hw),
+            ["scaleb/32/hybrid"] = Proof(S32Hyb)
+        };
+    }
+
+#pragma warning disable CS1718, MA0051 // Intentional x != x self-compare for isnan proof; fused single-pass sweep avoids 17 separate 100M loops
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalUnary64One(ulong a, FusedSweepState state)
+    {
+        var x = BitConverter.UInt64BitsToDouble(a);
+        var hwIsNaN = double.IsNaN(x);
+        var hwIsFinite = double.IsFinite(x);
+        var hwIsNeg = double.IsNegative(x);
+        var hwIsZero = x == 0.0;
+
+        var diff = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Abs(x)) ^ BitConverter.DoubleToUInt64Bits(Math.Abs(x));
+        diff |= BitConverter.DoubleToUInt64Bits(MathBlockBits64.Negate(x)) ^ BitConverter.DoubleToUInt64Bits(-x);
+        diff |= (ulong)(long)MathBlockBits64.Sign(x) ^ (ulong)(long)(x > 0 ? 1 : x < 0 ? -1 : 0);
+
+        var truncRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Truncate(x));
+        var truncHw = BitConverter.DoubleToUInt64Bits(Math.Truncate(x));
+        diff |= (truncRef ^ truncHw) | (truncRef ^ (hwIsNaN ? a : truncHw));
+
+        var floorRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Floor(x));
+        var floorHw = BitConverter.DoubleToUInt64Bits(Math.Floor(x));
+        diff |= (floorRef ^ floorHw) | (floorRef ^ (hwIsNaN ? a : floorHw));
+
+        var ceilRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Ceiling(x));
+        var ceilHw = BitConverter.DoubleToUInt64Bits(Math.Ceiling(x));
+        diff |= (ceilRef ^ ceilHw) | (ceilRef ^ (hwIsNaN ? a : ceilHw));
+
+        var roundRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Round(x));
+        var roundHw = BitConverter.DoubleToUInt64Bits(Math.Round(x, MidpointRounding.ToEven));
+        diff |= (roundRef ^ roundHw) | (roundRef ^ (hwIsNaN ? a : roundHw));
+
+        if (Sse41.IsSupported)
+        {
+            var xv = Vector128.CreateScalarUnsafe(x);
+            diff |= truncRef ^ BitConverter.DoubleToUInt64Bits(Sse41.RoundToZeroScalar(xv).ToScalar());
+            diff |= floorRef ^ BitConverter.DoubleToUInt64Bits(Sse41.RoundToNegativeInfinityScalar(xv).ToScalar());
+            diff |= ceilRef ^ BitConverter.DoubleToUInt64Bits(Sse41.RoundToPositiveInfinityScalar(xv).ToScalar());
+            diff |= roundRef ^ BitConverter.DoubleToUInt64Bits(Sse41.RoundToNearestIntegerScalar(xv).ToScalar());
+        }
+
+        var hwILogB = Math.ILogB(x);
+        diff |= (ulong)(long)MathBlockBits64.ILogB(x) ^ (ulong)(long)hwILogB;
+
+        var nextUpRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.NextUp(x));
+        var hwBitInc = BitConverter.DoubleToUInt64Bits(Math.BitIncrement(x));
+        diff |= nextUpRef ^ hwBitInc;
+
+        var nextDownRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.NextDown(x));
+        var hwBitDec = BitConverter.DoubleToUInt64Bits(Math.BitDecrement(x));
+        diff |= nextDownRef ^ hwBitDec;
+
+        var nanRef = MathBlockBits64.IsNaN(x);
+        var bDiff = (MathBlockBits64.IsFinite(x) ^ hwIsFinite)
+            | (nanRef ^ hwIsNaN) | (nanRef ^ (x != x))
+            | (MathBlockBits64.IsInfinity(x) ^ double.IsInfinity(x))
+            | (MathBlockBits64.IsSubnormal(x) ^ double.IsSubnormal(x))
+            | (MathBlockBits64.IsZero(x) ^ hwIsZero)
+            | (MathBlockBits64.IsNegative(x) ^ hwIsNeg);
+
+        var mantissa = MathBlockBits64.Frexp(x, out var exponent);
+        bool frexpOk;
+        if (!hwIsFinite || hwIsZero)
+        {
+            frexpOk = BitConverter.DoubleToUInt64Bits(mantissa) == a && exponent == 0;
+        }
+        else
+        {
+            var magnitude = Math.Abs(mantissa);
+            frexpOk = magnitude >= 0.5 && magnitude < 1.0 && double.IsNegative(mantissa) == hwIsNeg
+                && BitConverter.DoubleToUInt64Bits(Math.ScaleB(mantissa, exponent)) == a
+                && exponent == hwILogB + 1;
+        }
+
+        var expField = MathBlockBits64.ExponentField(x);
+        var manField = MathBlockBits64.MantissaField(x);
+        frexpOk &= expField == (int)((a >> 52) & 0x7ffu) && manField == (a & 0x000f_ffff_ffff_fffful)
+            && BitConverter.DoubleToUInt64Bits(MathBlockBits64.Compose(hwIsNeg, expField, manField)) == a
+            && (hwIsNaN ? nextUpRef == a : nextUpRef == hwBitInc && nextDownRef == hwBitDec);
+
+        if ((diff | (bDiff ? 1ul : 0ul) | (frexpOk ? 0ul : 1ul)) != 0ul)
+            RecordUnary64Mismatch(a, (diff | (bDiff ? 1ul : 0ul)) != 0ul, !frexpOk, state);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordUnary64Mismatch(ulong a, bool checkOps, bool checkFrexp, FusedSweepState state)
+    {
+        if (checkOps)
+        {
+            var x = BitConverter.UInt64BitsToDouble(a);
+            var hwIsNaN = double.IsNaN(x);
+
+            CheckSlot64(state, U64AbsHw, a, 0ul, BitConverter.DoubleToUInt64Bits(MathBlockBits64.Abs(x)), BitConverter.DoubleToUInt64Bits(Math.Abs(x)), true);
+            CheckSlot64(state, U64NegHw, a, 0ul, BitConverter.DoubleToUInt64Bits(MathBlockBits64.Negate(x)), BitConverter.DoubleToUInt64Bits(-x), true);
+            CheckSlot64(state, U64SignArith, a, 0ul, (ulong)(long)MathBlockBits64.Sign(x), (ulong)(long)(x > 0 ? 1 : x < 0 ? -1 : 0), false);
+
+            var truncRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Truncate(x));
+            var truncHw = BitConverter.DoubleToUInt64Bits(Math.Truncate(x));
+            CheckSlot64(state, U64TruncHw, a, 0ul, truncRef, truncHw, true);
+            CheckSlot64(state, U64TruncHyb, a, 0ul, truncRef, hwIsNaN ? a : truncHw, true);
+
+            var floorRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Floor(x));
+            var floorHw = BitConverter.DoubleToUInt64Bits(Math.Floor(x));
+            CheckSlot64(state, U64FloorHw, a, 0ul, floorRef, floorHw, true);
+            CheckSlot64(state, U64FloorHyb, a, 0ul, floorRef, hwIsNaN ? a : floorHw, true);
+
+            var ceilRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Ceiling(x));
+            var ceilHw = BitConverter.DoubleToUInt64Bits(Math.Ceiling(x));
+            CheckSlot64(state, U64CeilHw, a, 0ul, ceilRef, ceilHw, true);
+            CheckSlot64(state, U64CeilHyb, a, 0ul, ceilRef, hwIsNaN ? a : ceilHw, true);
+
+            var roundRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Round(x));
+            var roundHw = BitConverter.DoubleToUInt64Bits(Math.Round(x, MidpointRounding.ToEven));
+            CheckSlot64(state, U64RoundHw, a, 0ul, roundRef, roundHw, true);
+            CheckSlot64(state, U64RoundHyb, a, 0ul, roundRef, hwIsNaN ? a : roundHw, true);
+
+            if (Sse41.IsSupported)
+            {
+                var xv = Vector128.CreateScalarUnsafe(x);
+                CheckSlot64(state, U64TruncIntr, a, 0ul, truncRef, BitConverter.DoubleToUInt64Bits(Sse41.RoundToZeroScalar(xv).ToScalar()), true);
+                CheckSlot64(state, U64FloorIntr, a, 0ul, floorRef, BitConverter.DoubleToUInt64Bits(Sse41.RoundToNegativeInfinityScalar(xv).ToScalar()), true);
+                CheckSlot64(state, U64CeilIntr, a, 0ul, ceilRef, BitConverter.DoubleToUInt64Bits(Sse41.RoundToPositiveInfinityScalar(xv).ToScalar()), true);
+                CheckSlot64(state, U64RoundIntr, a, 0ul, roundRef, BitConverter.DoubleToUInt64Bits(Sse41.RoundToNearestIntegerScalar(xv).ToScalar()), true);
+            }
+
+            CheckSlot64(state, U64IlogbHw, a, 0ul, (ulong)(long)MathBlockBits64.ILogB(x), (ulong)(long)Math.ILogB(x), false);
+            CheckSlot64(state, U64IsFinHw, a, 0ul, MathBlockBits64.IsFinite(x) ? 1ul : 0ul, double.IsFinite(x) ? 1ul : 0ul, false);
+
+            var nanRef = MathBlockBits64.IsNaN(x) ? 1ul : 0ul;
+            CheckSlot64(state, U64IsNaNHw, a, 0ul, nanRef, hwIsNaN ? 1ul : 0ul, false);
+            CheckSlot64(state, U64IsNaNSelf, a, 0ul, nanRef, (x != x) ? 1ul : 0ul, false);
+
+            CheckSlot64(state, U64NextUpHw, a, 0ul, BitConverter.DoubleToUInt64Bits(MathBlockBits64.NextUp(x)), BitConverter.DoubleToUInt64Bits(Math.BitIncrement(x)), true);
+            CheckSlot64(state, U64NextDownHw, a, 0ul, BitConverter.DoubleToUInt64Bits(MathBlockBits64.NextDown(x)), BitConverter.DoubleToUInt64Bits(Math.BitDecrement(x)), true);
+            CheckSlot64(state, U64IsInfHw, a, 0ul, MathBlockBits64.IsInfinity(x) ? 1ul : 0ul, double.IsInfinity(x) ? 1ul : 0ul, false);
+            CheckSlot64(state, U64IsSubHw, a, 0ul, MathBlockBits64.IsSubnormal(x) ? 1ul : 0ul, double.IsSubnormal(x) ? 1ul : 0ul, false);
+            CheckSlot64(state, U64IsZeroHw, a, 0ul, MathBlockBits64.IsZero(x) ? 1ul : 0ul, (x == 0.0) ? 1ul : 0ul, false);
+            CheckSlot64(state, U64IsNegHw, a, 0ul, MathBlockBits64.IsNegative(x) ? 1ul : 0ul, double.IsNegative(x) ? 1ul : 0ul, false);
+        }
+
+        if (checkFrexp)
+        {
+            state.FrexpBad++;
+            state.FrexpFirst ??= a.ToString("x16", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private static UnarySweepResult BuildFullUnary64()
+    {
+        var edges = Edges64;
+        var merged = new FusedSweepState(U64Count);
+        for (var i = 0; i < edges.Length; i++)
+            EvalUnary64One(edges[i], merged);
+
+        const long count = 100_000_000L;
+        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            chunks,
+            options,
+            static () => new FusedSweepState(U64Count),
+            static (chunk, _, local) =>
+            {
+                var from = (long)chunk * Chunk;
+                var to = Math.Min(count, from + Chunk);
+                for (var index = from; index < to; index++)
+                    EvalUnary64One(MathBlockBitsSweep.Pattern64((ulong)index), local);
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = (long)edges.Length + count;
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        var map = new Dictionary<string, MathBlockBitsProof>(U64Count, StringComparer.Ordinal)
+        {
+            ["abs/64/hardware"] = Proof(U64AbsHw),
+            ["neg/64/hardware"] = Proof(U64NegHw),
+            ["sign/64/arithmetic"] = Proof(U64SignArith),
+            ["trunc/64/hardware"] = Proof(U64TruncHw),
+            ["trunc/64/hybrid"] = Proof(U64TruncHyb),
+            ["floor/64/hardware"] = Proof(U64FloorHw),
+            ["floor/64/hybrid"] = Proof(U64FloorHyb),
+            ["ceil/64/hardware"] = Proof(U64CeilHw),
+            ["ceil/64/hybrid"] = Proof(U64CeilHyb),
+            ["round/64/hardware"] = Proof(U64RoundHw),
+            ["round/64/hybrid"] = Proof(U64RoundHyb),
+            ["ilogb/64/hardware"] = Proof(U64IlogbHw),
+            ["isfinite/64/hardware"] = Proof(U64IsFinHw),
+            ["isnan/64/hardware"] = Proof(U64IsNaNHw),
+            ["isnan/64/selfcompare"] = Proof(U64IsNaNSelf),
+            ["nextup/64/hardware"] = Proof(U64NextUpHw),
+            ["nextdown/64/hardware"] = Proof(U64NextDownHw),
+            ["isinfinity/64/hardware"] = Proof(U64IsInfHw),
+            ["issubnormal/64/hardware"] = Proof(U64IsSubHw),
+            ["iszero/64/hardware"] = Proof(U64IsZeroHw),
+            ["isnegative/64/hardware"] = Proof(U64IsNegHw)
+        };
+        if (Sse41.IsSupported)
+        {
+            map["trunc/64/intrinsic"] = Proof(U64TruncIntr);
+            map["floor/64/intrinsic"] = Proof(U64FloorIntr);
+            map["ceil/64/intrinsic"] = Proof(U64CeilIntr);
+            map["round/64/intrinsic"] = Proof(U64RoundIntr);
+        }
+
+        return new UnarySweepResult(map, merged.FrexpBad, merged.FrexpFirst ?? string.Empty);
+    }
+#pragma warning restore CS1718, MA0051
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalBinary64One(ulong a, ulong b, FusedSweepState state)
+    {
+        var x = BitConverter.UInt64BitsToDouble(a);
+        var y = BitConverter.UInt64BitsToDouble(b);
+        var anyNaN = double.IsNaN(x) || double.IsNaN(y);
+
+        var diff = BitConverter.DoubleToUInt64Bits(MathBlockBits64.CopySign(x, y)) ^ BitConverter.DoubleToUInt64Bits(Math.CopySign(x, y));
+
+        var minRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Min(x, y));
+        var minHw = BitConverter.DoubleToUInt64Bits(Math.Min(x, y));
+        diff |= (minRef ^ minHw) | (minRef ^ (anyNaN ? MathBlockBits64.CanonicalNaNBits : minHw));
+
+        var maxRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Max(x, y));
+        var maxHw = BitConverter.DoubleToUInt64Bits(Math.Max(x, y));
+        diff |= (maxRef ^ maxHw) | (maxRef ^ (anyNaN ? MathBlockBits64.CanonicalNaNBits : maxHw));
+
+        var bDiff = (MathBlockBits64.Equal(x, y) ^ (x == y))
+            | (MathBlockBits64.Less(x, y) ^ (x < y))
+            | (MathBlockBits64.LessOrEqual(x, y) ^ (x <= y));
+
+        if ((diff | (bDiff ? 1ul : 0ul)) != 0ul)
+            RecordBinary64Mismatch(a, b, state);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RecordBinary64Mismatch(ulong a, ulong b, FusedSweepState state)
+    {
+        var x = BitConverter.UInt64BitsToDouble(a);
+        var y = BitConverter.UInt64BitsToDouble(b);
+        var anyNaN = double.IsNaN(x) || double.IsNaN(y);
+
+        CheckSlot64(state, B64CopyHw, a, b, BitConverter.DoubleToUInt64Bits(MathBlockBits64.CopySign(x, y)), BitConverter.DoubleToUInt64Bits(Math.CopySign(x, y)), true);
+
+        var minRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Min(x, y));
+        var minHw = BitConverter.DoubleToUInt64Bits(Math.Min(x, y));
+        CheckSlot64(state, B64MinHw, a, b, minRef, minHw, true);
+        CheckSlot64(state, B64MinHyb, a, b, minRef, anyNaN ? MathBlockBits64.CanonicalNaNBits : minHw, true);
+
+        var maxRef = BitConverter.DoubleToUInt64Bits(MathBlockBits64.Max(x, y));
+        var maxHw = BitConverter.DoubleToUInt64Bits(Math.Max(x, y));
+        CheckSlot64(state, B64MaxHw, a, b, maxRef, maxHw, true);
+        CheckSlot64(state, B64MaxHyb, a, b, maxRef, anyNaN ? MathBlockBits64.CanonicalNaNBits : maxHw, true);
+
+        CheckSlot64(state, B64EqHw, a, b, MathBlockBits64.Equal(x, y) ? 1ul : 0ul, (x == y) ? 1ul : 0ul, false);
+        CheckSlot64(state, B64LtHw, a, b, MathBlockBits64.Less(x, y) ? 1ul : 0ul, (x < y) ? 1ul : 0ul, false);
+        CheckSlot64(state, B64LeHw, a, b, MathBlockBits64.LessOrEqual(x, y) ? 1ul : 0ul, (x <= y) ? 1ul : 0ul, false);
+    }
+
+    private static Dictionary<string, MathBlockBitsProof> BuildFullBinary64()
+    {
+        var matrix = Edges64.Where((_, position) => position % 29 == 0).ToArray();
+        var merged = new FusedSweepState(B64Count);
+        for (var i = 0; i < matrix.Length; i++)
+        {
+            var a = matrix[i];
+            for (var j = 0; j < matrix.Length; j++)
+                EvalBinary64One(a, matrix[j], merged);
+        }
+
+        const long count = 100_000_000L;
+        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            chunks,
+            options,
+            static () => new FusedSweepState(B64Count),
+            static (chunk, _, local) =>
+            {
+                var from = (long)chunk * Chunk;
+                var to = Math.Min(count, from + Chunk);
+                for (var index = from; index < to; index++)
+                {
+                    var a = MathBlockBitsSweep.Pattern64((ulong)index);
+                    var b = Partner64(a, MathBlockBitsSweep.Split((ulong)index + 0x1357_9bdful));
+                    EvalBinary64One(a, b, local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)matrix.Length * matrix.Length) + count;
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        return new Dictionary<string, MathBlockBitsProof>(B64Count, StringComparer.Ordinal)
+        {
+            ["copysign/64/hardware"] = Proof(B64CopyHw),
+            ["min/64/hardware"] = Proof(B64MinHw),
+            ["min/64/hybrid"] = Proof(B64MinHyb),
+            ["max/64/hardware"] = Proof(B64MaxHw),
+            ["max/64/hybrid"] = Proof(B64MaxHyb),
+            ["equal/64/hardware"] = Proof(B64EqHw),
+            ["less/64/hardware"] = Proof(B64LtHw),
+            ["lessorequal/64/hardware"] = Proof(B64LeHw)
+        };
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalScale64One(ulong a, int exp, FusedSweepState state)
+    {
+        var x = BitConverter.UInt64BitsToDouble(a);
+        var hwIsNaN = double.IsNaN(x);
+        var r = BitConverter.DoubleToUInt64Bits(MathBlockBits64.ScaleB(x, exp));
+        var hw = BitConverter.DoubleToUInt64Bits(Math.ScaleB(x, exp));
+        var hyb = hwIsNaN ? a : hw;
+        if (((r ^ hw) | (r ^ hyb)) != 0ul)
+        {
+            var b = (ulong)(uint)exp;
+            CheckSlot64(state, S64Hw, a, b, r, hw, true);
+            CheckSlot64(state, S64Hyb, a, b, r, hyb, true);
+        }
+    }
+
+    private static Dictionary<string, MathBlockBitsProof> BuildFullScale64()
+    {
+        var scaleMatrix = Edges64.Where((_, position) => position % 13 == 0).ToArray();
+        var scaleEdges = ScaleEdges;
+        var merged = new FusedSweepState(S64Count);
+        for (var i = 0; i < scaleMatrix.Length; i++)
+        {
+            var a = scaleMatrix[i];
+            for (var j = 0; j < scaleEdges.Length; j++)
+                EvalScale64One(a, scaleEdges[j], merged);
+        }
+
+        const long count = 100_000_000L;
+        var chunks = (int)((count + Chunk - 1) / Chunk);
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        _ = Parallel.For(
+            0,
+            chunks,
+            options,
+            static () => new FusedSweepState(S64Count),
+            static (chunk, _, local) =>
+            {
+                var from = (long)chunk * Chunk;
+                var to = Math.Min(count, from + Chunk);
+                for (var index = from; index < to; index++)
+                {
+                    var a = MathBlockBitsSweep.Pattern64((ulong)index);
+                    var random = MathBlockBitsSweep.Split((ulong)index + 0x2468_ace0ul);
+                    var n = (random >> 60) == 0ul ? (int)(random >> 8) : MathBlockBitsSweep.ScaleExponent64(random);
+                    EvalScale64One(a, n, local);
+                }
+
+                return local;
+            },
+            local =>
+            {
+                lock (mergeLock)
+                    local.MergeInto(merged);
+            });
+
+        var inputs = ((long)scaleMatrix.Length * scaleEdges.Length) + count;
+        MathBlockBitsProof Proof(int slot) => new(inputs, merged.Mismatches[slot], merged.NanOnly[slot], merged.First[slot] ?? string.Empty);
+
+        return new Dictionary<string, MathBlockBitsProof>(S64Count, StringComparer.Ordinal)
+        {
+            ["scaleb/64/hardware"] = Proof(S64Hw),
+            ["scaleb/64/hybrid"] = Proof(S64Hyb)
+        };
     }
 
     /// <summary>Proves a single-precision candidate against the reference.</summary>
