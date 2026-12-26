@@ -35,7 +35,11 @@ internal sealed class MathBlockWindowPathKernel(MathBlockWindowPathKernel.Form f
     {
         var sum = 0f;
         for (var index = 1; index < window.Length; index++)
-            sum += MathBlockScalar.Power(Math.Abs(window[index] - window[index - 1]), 2f);
+        {
+            var change = window[index] - window[index - 1];
+            sum += change * change;
+        }
+
         return sum;
     }
 }
