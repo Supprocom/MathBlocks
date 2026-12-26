@@ -18,6 +18,8 @@ namespace Supprocom.MathBlocks;
 // the absent count of the window slides by one slot per row (an integer, so it is exact). The mask only selects.
 internal static unsafe class MathBlockMaskedWindow
 {
+    // UGG override: UGG7001
+    // Why: consecutive rows are one index apart, so gap length, inclusive window count, and decay-table cap all offset by 1; fixed by indexing, not a setting.
     private const int OneRowStep = 1;
 
     internal const int ExponentialMovingAverageKind = 0;

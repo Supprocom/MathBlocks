@@ -21,14 +21,13 @@ internal static class MathBlockBits64
     // UGG override: UGG7001
     // Why: the exponent bias of IEEE double.
     public const int Bias = 1023;
-    // The exponent field with every bit set: the number is an infinity or a NaN.
     // UGG override: UGG7001
     // Why: the bit patterns of 0.5 and 1 in IEEE double.
     public const ulong
         HalfBits = 0x3fe0_0000_0000_0000ul,
         OneBits = 0x3ff0_0000_0000_0000ul;
     // UGG override: UGG7001
-    // Why: the exponent field of IEEE double; C# has no constant expression that takes it from the type.
+    // Why: the exponent field of IEEE double (every bit set means an infinity or a NaN); C# has no constant expression that takes it from the type.
     public const ulong ExponentMask = 0x7ff0_0000_0000_0000ul;
     public const ulong MantissaMask = 0x000f_ffff_ffff_fffful;
     public const ulong QuietNaNBit = 0x0008_0000_0000_0000ul;
@@ -36,8 +35,6 @@ internal static class MathBlockBits64
     // Why: the implicit leading bit of the IEEE double significand, one above its fraction field.
     public const ulong ImplicitBit = 0x0010_0000_0000_0000ul;
     public const ulong MagnitudeMask = 0x7fff_ffff_ffff_fffful;
-    // UGG override: UGG7001
-    // Why: the eleven bits of the exponent field of IEEE double, after the shift.
     public const ulong ExponentFieldBits = 0x7fful;
     public const ulong CanonicalNaNBits = 0x7ff8_0000_0000_0000ul;
 

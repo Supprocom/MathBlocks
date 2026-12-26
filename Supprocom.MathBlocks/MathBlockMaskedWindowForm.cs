@@ -1,4 +1,3 @@
-using System.Diagnostics;
 namespace Supprocom.MathBlocks;
 
 // The masked form of a window.* source: window-masked.<source> with inputs (series..., presence, params..., width,
@@ -194,6 +193,8 @@ internal sealed class MathBlockMaskedWindowForm
     {
         var count = present.Length;
         var series = inputs[0].AsVector().Span;
+        // UGG override: UGG7001
+        // Why: a single-series present kernel takes a scalar parameter only when the lifted source has more than 1 input.
         var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
         if (!validityForm)
         {
@@ -373,6 +374,8 @@ internal sealed class MathBlockMaskedWindowForm
 
         if (lifted.Kernel is MathBlockWindowPresentKernel kernel)
         {
+            // UGG override: UGG7001
+            // Why: a single-series present kernel takes a scalar parameter only when the lifted source has more than 1 input.
             var parameter = lifted.SourceArity > 1 ? inputs[seriesCount + 1].AsScalar() : 0f;
             kernel.RunPresent(inputs[0].AsVector().Span, parameter, presenceInts.AsSpan(0, count), width, maxMissing, fill, values, valid);
         }
@@ -470,6 +473,8 @@ internal sealed class MathBlockMaskedWindowForm
         bool[]? valid)
     {
         var deque = GrowInt(ref dequeScratch, width);
+        // UGG override: UGG7001
+        // Why: validity mode never writes to values, so a 1-element scratch buffer only supplies a non-null pinnable address.
         var dummyValues = values is null ? GrowFloat(ref dummyFloatScratch, 1) : null;
         var rowFlags = GrowInt(ref rowFlagsScratch, valid is null ? 1 : count);
         fixed (float* x = series)
