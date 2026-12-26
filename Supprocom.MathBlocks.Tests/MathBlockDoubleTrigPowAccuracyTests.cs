@@ -712,7 +712,7 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
         var maxima = new double[chunks];
         var worstX = new double[chunks];
         var worstY = new double[chunks];
-        var isSpecial = sweep.Name is "erf" or "lgamma";
+        var isSpecial = string.Equals(sweep.Name, "erf", StringComparison.Ordinal) || string.Equals(sweep.Name, "lgamma", StringComparison.Ordinal);
         var isPow = string.Equals(sweep.Name, "pow", StringComparison.Ordinal);
         Parallel.For(0, chunks, new ParallelOptions { MaxDegreeOfParallelism = Threads }, chunk =>
         {
@@ -906,6 +906,9 @@ public sealed class MathBlockDoubleTrigPowAccuracyTests(ITestOutputHelper output
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public static DD operator -(DD a, DD b) => a + (-b);
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public static DD operator -(DD a, double b) => a + (-b);
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public static DD operator *(DD a, DD b)

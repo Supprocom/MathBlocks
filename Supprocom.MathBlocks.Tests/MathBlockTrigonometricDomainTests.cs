@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Xunit.Abstractions;
@@ -305,6 +306,7 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         Assert.True(cosineMax <= 3e-7, $"cosine max difference {cosineMax}");
     }
 
+    [StructLayout(LayoutKind.Auto)]
     private readonly record struct OldVsNewOutcome(long Total, long SineDiffers, long CosineDiffers, double SineMax, double CosineMax, float SineAt, float CosineAt);
 
     // Bit-identical fused AVX2 evaluation of MathBlockTrigonometricOldOracle.Sine and .Cosine for 8 values in (0, 8192].

@@ -25,8 +25,8 @@ public sealed class MathBlockWindowMaskedTests(ITestOutputHelper output)
         public static AllPresentContext Create(string source) =>
             new(
                 source,
-                SeriesCount(source),
-                FillUnit(source),
+                MathBlockWindowMaskedTestSupport.SeriesCount(source),
+                MathBlockWindowMaskedTestSupport.FillUnit(source),
                 Windowed.Get($"window.{source}"),
                 Windowed.Get($"window-valid.{source}"),
                 MaskedForm(source),
