@@ -146,9 +146,8 @@ public sealed class MathBlockSpanEvaluationTests
     public void ScalarOperationsWithAnElementwiseLiftHaveATwin(string name) => AssertElementwiseTwin(name);
 
     /// <summary>
-    /// Verifies the five scalar operations whose elementwise lifts arrive with this release have a twin.
-    /// EXPECTED TO FAIL on this branch alone: absolute, add, subtract, multiply and divide have no elementwise lift
-    /// here (worker D adds them as sources 41-52). It must pass after the merge; do not skip it.
+    /// Verifies the five scalar operations whose elementwise lifts are included in this release (absolute, add,
+    /// subtract, multiply and divide) each have a twin.
     /// </summary>
     [Theory]
     [InlineData("absolute")]
@@ -180,8 +179,7 @@ public sealed class MathBlockSpanEvaluationTests
     public void PerRowValidityEqualsTheFormAndItsSibling(string name) => AssertPerRowValidity(name);
 
     /// <summary>
-    /// Same check for the lifts that arrive with this release (absolute, add, subtract, multiply,
-    /// divide). EXPECTED TO FAIL on this branch alone, where those forms do not exist; it must pass after the merge.
+    /// Same check for the absolute, add, subtract, multiply, and divide elementwise lifts.
     /// </summary>
     [Theory]
     [InlineData("add")]

@@ -6,7 +6,7 @@ namespace Supprocom.MathBlocks.Tests;
 /// <summary>
 /// The CoreCLR timing of the bit-level functions: nanoseconds per element of a loop over large arrays, specialised over the implementation so the JIT inlines it, best of
 /// several repetitions. The two datasets are values of the sizes a series holds and uniformly random bit patterns; the choice table keeps the slower of the two, so a
-/// choice does not depend on the data (the owner's consistency rule).
+/// choice does not depend on the data.
 /// </summary>
 internal static class MathBlockBitsTimings
 {

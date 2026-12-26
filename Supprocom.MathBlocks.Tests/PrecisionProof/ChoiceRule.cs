@@ -4,7 +4,7 @@ using System.Text;
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
 /// <summary>
-/// The owner's rule for the implementation choice. A candidate is chosen only if it equals the reference bit for bit AND its margin over the reference is positive in both of two passes AND
+/// The selection rule for the implementation choice. A candidate is chosen only if it equals the reference bit for bit AND its margin over the reference is positive in both of two passes AND
 /// the smaller of the two margins is larger than the pass-to-pass spread. Otherwise the reference is chosen.
 /// The margin of a pass is the reference time minus the candidate time of that pass. The spread is the largest of the pass-to-pass differences of the reference time, of the candidate time and of the margin,
 /// so a candidate whose advantage is no larger than how much the machine moved between the passes does not win. Of several candidates that pass, the one with the largest smaller margin is chosen

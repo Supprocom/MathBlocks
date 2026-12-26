@@ -57,7 +57,7 @@ public sealed partial class MathBlockCudaWorkerTests
 
     /// <summary>
     /// Verifies the twelve window-accurate operations, and the median and quantile forms and siblings, at the full
-    /// PatternResearcher length of 302,893 rows and widths 2, 17 and 96 on one input family, row for row.
+    /// series length of 302,893 rows and widths 2, 17 and 96 on one input family, row for row.
     /// </summary>
     [Theory]
     [Trait("Category", "CudaDevice")]

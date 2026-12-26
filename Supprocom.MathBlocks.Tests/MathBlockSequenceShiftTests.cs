@@ -353,7 +353,7 @@ public sealed class MathBlockSequenceShiftTests
         return copy;
     }
 
-    // The semantics of PatternResearcher's field reads, written from the rows' contiguity rather than from the counts' value: a
+    // The semantics of the sequence field reads, written from the rows' contiguity rather than from the counts' value: a
     // lead reads row t + k when each of the k steps from t is contiguous, a lag reads row t - k when each of the k steps ending at t is.
     private static (float[] Values, bool[] Valid) Reference(bool lead, float[] x, bool[] available, float[] counts, int offset, float fill)
     {

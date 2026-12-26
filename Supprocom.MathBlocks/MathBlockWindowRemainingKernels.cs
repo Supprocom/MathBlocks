@@ -3,9 +3,8 @@ using System.Runtime.CompilerServices;
 namespace Supprocom.MathBlocks;
 
 // Kernels for the remaining window.* and window-valid.* sources, replacing the per-window allocating lift so every
-// window operation has a direct span kernel. The 15 sources not held out by PatternResearcher (16 window forms) come
-// first, followed by the remaining 4 sources; every kernel performs the exact operations of its source block in the
-// same order.
+// window operation has a direct span kernel. The first 15 sources (16 window forms) are followed by the remaining 4
+// sources; every kernel performs the exact operations of its source block in the same order.
 
 internal static class MathBlockWindowRemainingKernels
 {

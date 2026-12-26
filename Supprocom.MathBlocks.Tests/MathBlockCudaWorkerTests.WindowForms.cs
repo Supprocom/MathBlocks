@@ -88,7 +88,7 @@ public sealed partial class MathBlockCudaWorkerTests
     }
 
     /// <summary>
-    /// Verifies the form and sibling at the full PatternResearcher length of 302,893 rows and widths 2, 17 and 96
+    /// Verifies the form and sibling at the full length of 302,893 rows and widths 2, 17 and 96
     /// against the CoreCLR lift, row for row.
     /// </summary>
     [Theory]
