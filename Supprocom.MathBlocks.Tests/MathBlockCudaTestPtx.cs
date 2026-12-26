@@ -1,28 +1,58 @@
 using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests;
 
 /// <summary>
-/// Compiles a consumer source after the device module once per distinct compile input and hands the same PTX to every harness; each harness still
-/// loads and unloads its own module. When the environment variable <c>MATHBLOCKS_TEST_PTX_CACHE</c> names a directory, the PTX is also shared between
-/// test processes through it. The file has no test-framework dependency.
+/// Compiles a consumer source after the device module once per distinct compile input, preferring direct CUBIN output for the current device SM architecture
+/// and falling back to PTX when CUBIN extraction is unavailable, and shares compiled binaries across test processes through a disk cache.
+/// When <c>MATHBLOCKS_TEST_PTX_CACHE</c> is set it names the cache directory; otherwise <c>%TEMP%/mathblocks-test-cuda-cache</c> is used.
+/// The file has no test-framework dependency.
 /// </summary>
 internal static class MathBlockCudaTestPtx
 {
     private const string DirectoryVariable = "MATHBLOCKS_TEST_PTX_CACHE";
+    private const string DefaultDirectoryName = "mathblocks-test-cuda-cache";
+    private const int ComputeCapabilityMajorAttribute = 75;
+    private const int ComputeCapabilityMinorAttribute = 76;
 
     private static readonly ConcurrentDictionary<string, SourceEntry> Compiled = new(StringComparer.Ordinal);
-    private static readonly Lazy<string[]> CompileOptions = new(MathBlockCudaTestModuleCache.DeviceCompileOptions);
+    private static readonly Lazy<CompilerTarget> Target = new(ResolveTarget, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>Gets the PTX of <see cref="MathBlockCudaDeviceModule.CompilePtx(string, string)"/> for the source. Needs a device.</summary>
-    internal static byte[] Compile(string consumerSource, string sourceName)
+    /// <summary>Resolves the NVRTC exports and device SM architecture on the calling thread before parallel compilation.</summary>
+    internal static void PrepareTarget() => _ = Target.Value;
+
+    /// <summary>Gets the compiled device binary (CUBIN when supported, otherwise PTX) for the default domain options and <c>--fmad=false</c>. Needs a device.</summary>
+    internal static byte[] Compile(string consumerSource, string sourceName) =>
+        Compile(consumerSource, sourceName, MathBlockDomainOptions.Default, fusedMultiplyAdd: false);
+
+    /// <summary>Gets the compiled device binary (CUBIN when supported, otherwise PTX) for the given domain options and contraction setting. Needs a device.</summary>
+    internal static byte[] Compile(string consumerSource, string sourceName, MathBlockDomainOptions domainOptions, bool fusedMultiplyAdd = false)
     {
-        var key = MathBlockCudaTestModuleCache.Key(MathBlockCudaDeviceModule.ComposeSource(consumerSource), sourceName, CompileOptions.Value);
+        ArgumentNullException.ThrowIfNull(consumerSource);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+        ArgumentNullException.ThrowIfNull(domainOptions);
+
+        var target = Target.Value;
+        var composedSource = MathBlockCudaDeviceModule.ComposeSource(consumerSource, domainOptions);
+        var fmadOption = fusedMultiplyAdd ? "--fmad=true" : "--fmad=false";
+        string[] keyOptions =
+        [
+            $"nvrtc={target.NvrtcMajor}.{target.NvrtcMinor}",
+            $"architecture={target.Architecture}",
+            $"extension={target.Extension}",
+            fmadOption,
+            "--prec-div=true",
+            "--prec-sqrt=true"
+        ];
+        var key = MathBlockCudaTestModuleCache.Key(composedSource, sourceName, keyOptions);
         var entry = Compiled.GetOrAdd(
             key,
-            static (name, source) => new SourceEntry(name, source.consumerSource, source.sourceName),
-            (consumerSource, sourceName));
+            static (name, state) => new SourceEntry(name, state.target, state.composedSource, state.sourceName, state.fmadOption),
+            (target, composedSource, sourceName, fmadOption));
         try
         {
             return entry.Value;
@@ -38,38 +68,53 @@ internal static class MathBlockCudaTestPtx
     private sealed class SourceEntry
     {
         private readonly string key;
-        private readonly string consumerSource;
+        private readonly CompilerTarget target;
+        private readonly string composedSource;
         private readonly string sourceName;
+        private readonly string fmadOption;
         private readonly Lazy<byte[]> compiled;
 
-        public SourceEntry(string key, string consumerSource, string sourceName)
+        public SourceEntry(string key, CompilerTarget target, string composedSource, string sourceName, string fmadOption)
         {
             this.key = key;
-            this.consumerSource = consumerSource;
+            this.target = target;
+            this.composedSource = composedSource;
             this.sourceName = sourceName;
-            compiled = new Lazy<byte[]>(Load);
+            this.fmadOption = fmadOption;
+            compiled = new Lazy<byte[]>(Load, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
         public byte[] Value => compiled.Value;
 
-        private byte[] Load() => ReadOrCompile(key, consumerSource, sourceName);
+        private byte[] Load() => ReadOrCompile(key, target, composedSource, sourceName, fmadOption);
     }
 
-    private static byte[] ReadOrCompile(string key, string consumerSource, string sourceName)
+    private static byte[] ReadOrCompile(string key, CompilerTarget target, string composedSource, string sourceName, string fmadOption)
     {
         var directory = Environment.GetEnvironmentVariable(DirectoryVariable);
         if (string.IsNullOrEmpty(directory))
-            return MathBlockCudaDeviceModule.CompilePtx(consumerSource, sourceName);
+            directory = Path.Combine(Path.GetTempPath(), DefaultDirectoryName);
+
         _ = Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, key + ".ptx");
+        var path = Path.Combine(directory, key + target.Extension);
         using var held = Acquire(Path.Combine(directory, key + ".lock"));
         if (File.Exists(path))
             return File.ReadAllBytes(path);
-        var ptx = MathBlockCudaDeviceModule.CompilePtx(consumerSource, sourceName);
+
+        var binary = target.Compile(composedSource, sourceName, fmadOption);
         var temporary = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N") + ".tmp");
-        File.WriteAllBytes(temporary, ptx);
-        File.Move(temporary, path, overwrite: true);
-        return ptx;
+        try
+        {
+            File.WriteAllBytes(temporary, binary);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
+
+        return binary;
     }
 
     // Held while one process looks for the file and compiles it; the other waits here. The lock file stays.
@@ -83,8 +128,185 @@ internal static class MathBlockCudaTestPtx
             }
             catch (IOException exception) when (exception.GetType() == typeof(IOException))
             {
-                Thread.Sleep(100);
+                Thread.Sleep(25);
             }
+        }
+    }
+
+    private static CompilerTarget ResolveTarget()
+    {
+        var library = MathBlockCudaNvrtcLibrary.Current;
+        var assembly = typeof(MathBlockCatalog).Assembly;
+        var loader = assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksNvrtcLoader", throwOnError: true)!;
+        var tryGetHandle = loader.GetMethod("TryGetHandle", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!;
+        object?[] handleArguments = [IntPtr.Zero];
+        if (tryGetHandle.Invoke(null, handleArguments) is not true || handleArguments[0] is not IntPtr handle || handle == IntPtr.Zero)
+            throw new InvalidOperationException($"Failed to retrieve the loaded NVRTC handle for {library}.");
+
+        var native = assembly.GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!;
+        _ = InvokeStatic(native, "EnsureContext", [0]);
+        var device = (int)InvokeStatic(native, "GetDevice", [0])!;
+        var getAttribute = native.GetMethod("cuDeviceGetAttribute", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!;
+        var major = ReadDeviceAttribute(getAttribute, ComputeCapabilityMajorAttribute, device, "major");
+        var minor = ReadDeviceAttribute(getAttribute, ComputeCapabilityMinorAttribute, device, "minor");
+        return new CompilerTarget(handle, library.Major, library.Minor, major, minor);
+    }
+
+    private static int ReadDeviceAttribute(MethodInfo getAttribute, int attribute, int device, string label)
+    {
+        object?[] arguments = [0, attribute, device];
+        var result = (int)getAttribute.Invoke(null, arguments)!;
+        if (result != 0)
+            throw new InvalidOperationException($"cuDeviceGetAttribute({label}) failed with CUDA result {result}.");
+        return (int)arguments[0]!;
+    }
+
+    private static object? InvokeStatic(Type type, string methodName, object?[] arguments)
+    {
+        try
+        {
+            return type.GetMethod(methodName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(null, arguments);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            throw exception.InnerException;
+        }
+    }
+
+    private static byte[] ToNullTerminatedUtf8(string value)
+    {
+        var count = Encoding.UTF8.GetByteCount(value);
+        var buffer = new byte[count + 1];
+        _ = Encoding.UTF8.GetBytes(value, buffer);
+        buffer[count] = 0;
+        return buffer;
+    }
+
+    private sealed unsafe class CompilerTarget
+    {
+        private readonly delegate* unmanaged[Cdecl]<IntPtr*, byte*, byte*, int, IntPtr, IntPtr, int> createProgram;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, int, IntPtr*, int> compileProgram;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, nuint*, int> getProgramLogSize;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, byte*, int> getProgramLog;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, nuint*, int> getPtxSize;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, byte*, int> getPtx;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr*, int> destroyProgram;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, nuint*, int> getCubinSize;
+        private readonly delegate* unmanaged[Cdecl]<IntPtr, byte*, int> getCubin;
+        private readonly bool useCubin;
+
+        internal int NvrtcMajor { get; }
+
+        internal int NvrtcMinor { get; }
+
+        internal string Architecture { get; }
+
+        internal string Extension { get; }
+
+        internal CompilerTarget(IntPtr libraryHandle, int nvrtcMajor, int nvrtcMinor, int smMajor, int smMinor)
+        {
+            NvrtcMajor = nvrtcMajor;
+            NvrtcMinor = nvrtcMinor;
+
+            createProgram = (delegate* unmanaged[Cdecl]<IntPtr*, byte*, byte*, int, IntPtr, IntPtr, int>)GetExport(libraryHandle, "nvrtcCreateProgram");
+            compileProgram = (delegate* unmanaged[Cdecl]<IntPtr, int, IntPtr*, int>)GetExport(libraryHandle, "nvrtcCompileProgram");
+            getProgramLogSize = (delegate* unmanaged[Cdecl]<IntPtr, nuint*, int>)GetExport(libraryHandle, "nvrtcGetProgramLogSize");
+            getProgramLog = (delegate* unmanaged[Cdecl]<IntPtr, byte*, int>)GetExport(libraryHandle, "nvrtcGetProgramLog");
+            getPtxSize = (delegate* unmanaged[Cdecl]<IntPtr, nuint*, int>)GetExport(libraryHandle, "nvrtcGetPTXSize");
+            getPtx = (delegate* unmanaged[Cdecl]<IntPtr, byte*, int>)GetExport(libraryHandle, "nvrtcGetPTX");
+            destroyProgram = (delegate* unmanaged[Cdecl]<IntPtr*, int>)GetExport(libraryHandle, "nvrtcDestroyProgram");
+
+            if (NativeLibrary.TryGetExport(libraryHandle, "nvrtcGetCUBINSize", out var cubinSizeExport) &&
+                NativeLibrary.TryGetExport(libraryHandle, "nvrtcGetCUBIN", out var cubinExport))
+            {
+                getCubinSize = (delegate* unmanaged[Cdecl]<IntPtr, nuint*, int>)cubinSizeExport;
+                getCubin = (delegate* unmanaged[Cdecl]<IntPtr, byte*, int>)cubinExport;
+                useCubin = true;
+                Architecture = $"sm_{smMajor}{smMinor}";
+                Extension = ".cubin";
+            }
+            else
+            {
+                Architecture = $"compute_{smMajor}{smMinor}";
+                Extension = ".ptx";
+            }
+        }
+
+        internal byte[] Compile(string composedSource, string sourceName, string fmadOption)
+        {
+            var sourceBytes = ToNullTerminatedUtf8(composedSource);
+            var nameBytes = ToNullTerminatedUtf8(sourceName);
+            IntPtr program = IntPtr.Zero;
+            fixed (byte* sourcePointer = sourceBytes)
+            fixed (byte* namePointer = nameBytes)
+                Check(createProgram(&program, sourcePointer, namePointer, 0, IntPtr.Zero, IntPtr.Zero), "nvrtcCreateProgram");
+
+            string[] options =
+            [
+                $"--gpu-architecture={Architecture}",
+                fmadOption,
+                "--prec-div=true",
+                "--prec-sqrt=true"
+            ];
+            var optionPointers = new IntPtr[options.Length];
+            try
+            {
+                for (var index = 0; index < options.Length; index++)
+                    optionPointers[index] = Marshal.StringToCoTaskMemUTF8(options[index]);
+
+                int compileResult;
+                fixed (IntPtr* optionsPointer = optionPointers)
+                    compileResult = compileProgram(program, optionPointers.Length, optionsPointer);
+
+                if (compileResult != 0)
+                    throw new InvalidOperationException($"NVRTC failed: {compileResult}. {ReadLog(program)}");
+
+                nuint size = 0;
+                if (useCubin)
+                {
+                    Check(getCubinSize(program, &size), "nvrtcGetCUBINSize");
+                    var cubin = GC.AllocateUninitializedArray<byte>(checked((int)size));
+                    fixed (byte* cubinPointer = cubin)
+                        Check(getCubin(program, cubinPointer), "nvrtcGetCUBIN");
+                    return cubin;
+                }
+
+                Check(getPtxSize(program, &size), "nvrtcGetPTXSize");
+                var ptx = GC.AllocateUninitializedArray<byte>(checked((int)size));
+                fixed (byte* ptxPointer = ptx)
+                    Check(getPtx(program, ptxPointer), "nvrtcGetPTX");
+                return ptx;
+            }
+            finally
+            {
+                foreach (var pointer in optionPointers)
+                {
+                    if (pointer != IntPtr.Zero)
+                        Marshal.FreeCoTaskMem(pointer);
+                }
+
+                _ = destroyProgram(&program);
+            }
+        }
+
+        private string ReadLog(IntPtr program)
+        {
+            nuint size = 0;
+            if (getProgramLogSize(program, &size) != 0)
+                return string.Empty;
+            var bytes = new byte[checked((int)size)];
+            fixed (byte* pointer = bytes)
+                _ = getProgramLog(program, pointer);
+            return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
+        }
+
+        private static IntPtr GetExport(IntPtr handle, string name) =>
+            NativeLibrary.GetExport(handle, name);
+
+        private static void Check(int result, string operation)
+        {
+            if (result != 0)
+                throw new InvalidOperationException($"{operation} failed with NVRTC result {result}.");
         }
     }
 }

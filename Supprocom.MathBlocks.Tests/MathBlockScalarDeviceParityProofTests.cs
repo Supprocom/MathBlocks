@@ -223,7 +223,6 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
     {
         Assert.True(CudaTestDevice.Available, "A CUDA device is required.");
         Driver.Initialize();
-        var module = MathBlockCudaSharedTestModule.DefaultModule;
         var failures = new List<string>();
         foreach (var (identifier, name, cpu) in new (string, string, Func<float, float>)[]
         {
@@ -234,6 +233,7 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var input = builder.Input("x", MathBlockValue.Vector([0f]).Type);
             var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, input)).Build());
+            var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
             var inputBits = new uint[NanRows];
             for (var row = 0; row < NanRows; row++)
                 inputBits[row] = ((uint)row >> 23 << 31) | MathBlockBits32.ExponentMask | ((uint)row & MathBlockBits32.MantissaMask);
@@ -343,11 +343,10 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         var cases = FusedNanCases();
 
         var rows = FusedNanRows();
-        var module = MathBlockCudaSharedTestModule.DefaultModule;
         var table = new StringBuilder("operation\trows\tvalid_row_mismatches\tinvalid_row_mismatches\texpected_invalid_mask\tinvalid_mask\tvalidity_rows_not_one\tfirst_mismatch\n");
         var failures = new List<string>();
         foreach (var (name, expression, kind, cpu) in cases)
-            RunNanCase(module, name, expression, kind, cpu, rows, table, failures);
+            RunNanCase(MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName), name, expression, kind, cpu, rows, table, failures);
 
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "device-nan-propagation.tsv"), table.ToString());
         output.WriteLine(table.ToString());
@@ -634,8 +633,8 @@ public sealed class MathBlockScalarDeviceParityProofTests(ITestOutputHelper outp
         Dictionary<string, uint[]> vectors,
         int rounds)
     {
-        Driver.Require(Driver.cuModuleLoadData(out var withModule, MathBlockCudaDeviceModule.CompilePtx(withSource)), "cuModuleLoadData");
-        Driver.Require(Driver.cuModuleLoadData(out var withoutModule, MathBlockCudaDeviceModule.CompilePtx(withoutSource)), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleLoadData(out var withModule, MathBlockCudaTestPtx.Compile(withSource, "canonical-nan-with.cu")), "cuModuleLoadData");
+        Driver.Require(Driver.cuModuleLoadData(out var withoutModule, MathBlockCudaTestPtx.Compile(withoutSource, "canonical-nan-without.cu")), "cuModuleLoadData");
         var rows = vectors[expression.VectorInputNames[0]].Length;
         var allocations = new List<ulong>();
         try

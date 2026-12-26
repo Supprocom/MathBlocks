@@ -77,7 +77,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         var yOrdinal = expression.VectorInputNames.ToList().IndexOf("y");
         Assert.True(xOrdinal >= 0 && yOrdinal >= 0 && xOrdinal != yOrdinal);
 
-        var module = MathBlockCudaSharedTestModule.DefaultModule;
+        var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
         var table = new StringBuilder("row_set\tblock_size\texpected_mask\tdevice_mask\toutput_mismatches\tvalidity_mismatches\n");
         var failures = new List<string>();
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
@@ -113,7 +113,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
             var vector = MathBlockValue.Vector([0f]).Type;
             var builder = new MathBlockProgramBuilder(MathBlockCatalog.Standard);
             var expression = MathBlockFusedExpression.Create(builder.Output("y", builder.Apply(identifier, 1, builder.Input("x", vector))).Build());
-            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaDeviceModule.CompilePtx(expression.CudaSource)), "cuModuleLoadData");
+            VectorBlockDriver.Require(VectorBlockDriver.cuModuleLoadData(out var module, MathBlockCudaTestPtx.Compile(expression.CudaSource, isExponential ? "device-invalid-mask-timing-exp.cu" : "device-invalid-mask-timing-log.cu")), "cuModuleLoadData");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var started, 0), "cuEventCreate");
             VectorBlockDriver.Require(VectorBlockDriver.cuEventCreate(out var finished, 0), "cuEventCreate");
             try
@@ -357,7 +357,7 @@ public sealed class MathBlockDeviceInvalidMaskTests(ITestOutputHelper output)
         Assert.Equal(34, expression.MaskNodeIndexes.Count);
         var xOrdinal = expression.VectorInputNames.ToList().IndexOf("x");
         var zOrdinal = expression.VectorInputNames.ToList().IndexOf("z");
-        var module = MathBlockCudaSharedTestModule.DefaultModule;
+        var module = MathBlockCudaSharedTestModule.GetModuleForFunction(expression.CudaKernelName);
         VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var function, module, expression.CudaKernelName), "cuModuleGetFunction");
         foreach (var (label, xs) in ChainRowSets(rowCount))
         {
