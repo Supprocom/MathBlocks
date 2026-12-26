@@ -16,15 +16,42 @@ internal static class MathBlockOperationFactory
         // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
         int performanceIterations = 64,
         MathBlockCausalityInfo? causality = null) =>
-        new(
+        CreateVersioned(
             identifier,
             1,
             arity,
             typeResolver,
             evaluator,
+            sampleInputs,
+            sampleOutput,
+            tolerance,
+            performanceIterations,
+            causality);
+
+    internal static MathBlockOperation CreateVersioned(
+        string identifier,
+        int version,
+        int arity,
+        MathBlockTypeResolver typeResolver,
+        MathBlockEvaluator evaluator,
+        IReadOnlyList<MathBlockValue> sampleInputs,
+        MathBlockValue sampleOutput,
+        // UGG override: UGG7002
+        // Why: this is the tolerance of a regression case whose operation states none, and every caller can pass its own.
+        float tolerance = 1e-5f,
+        // UGG override: UGG7002
+        // Why: the iteration count of a performance case whose operation states none, and every caller can pass its own.
+        int performanceIterations = 64,
+        MathBlockCausalityInfo? causality = null) =>
+        new(
+            identifier,
+            version,
+            arity,
+            typeResolver,
+            evaluator,
             [new MathBlockRegressionCase("reference", sampleInputs, sampleOutput, tolerance)],
             new MathBlockPerformanceCase(sampleInputs, performanceIterations),
-            causality ?? MathBlockCausalityIndex.Resolve($"{identifier}@1"));
+            causality ?? MathBlockCausalityIndex.Resolve($"{identifier}@{version}"));
 
     // As Create, for an evaluator that reads domain options. Evaluate(inputs) runs it under the default context.
     public static MathBlockOperation CreateDomain(

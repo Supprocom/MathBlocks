@@ -53,7 +53,7 @@ internal static class WindowMathBlocks
             [float.NaN, float.NaN, 0.0f, 1.414213562373095f, 1.699673171197595f, 1.699673171197595f]),
         new(StatisticalMathBlocks.StatisticsPopulationVarianceV1Block.Create, MathBlockWindowLift.Scalar, [Level],
             [float.NaN, float.NaN, 0.0f, 2.0f, 2.8888888888888893f, 2.8888888888888893f]),
-        new(AdvancedMathBlocks.StatisticsPseudomedianV1Block.Create, MathBlockWindowLift.Scalar, [Level],
+        new(AdvancedMathBlocks.StatisticsPseudomedianV2Block.Create, MathBlockWindowLift.Scalar, [Level],
             [float.NaN, float.NaN, 2.0f, 2.75f, 2.5f, 3.5f]),
         new(AdvancedMathBlocks.StatisticsRawMomentV1Block.Create, MathBlockWindowLift.Scalar, [Level, MathBlockValue.Scalar(2f)],
             [float.NaN, float.NaN, 4.0f, 11.0f, 10.0f, 14.0f]),
@@ -325,8 +325,10 @@ internal static class WindowMathBlocks
             .ResolveOutputType(MathBlockCollectionPrimitives.Map(definition.Sample, value => value.Type))
             .Unit;
         sample[^1] = MathBlockValue.Scalar(SampleFill, outputUnit);
-        var operation = MathBlockOperationFactory.Create(
+        var version = form.Source.Identifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" ? 2 : 1;
+        var operation = MathBlockOperationFactory.CreateVersioned(
             $"{FormFamily}.{form.Source.Identifier}",
+            version,
             form.FormArity,
             form.FormTypeResolver,
             form.EvaluateForm,
@@ -348,8 +350,10 @@ internal static class WindowMathBlocks
         var expected = new bool[definition.Expected.Length];
         for (var index = 0; index < expected.Length; index++)
             expected[index] = !float.IsNaN(definition.Expected[index]);
-        var operation = MathBlockOperationFactory.Create(
+        var version = form.Source.Identifier is "statistics.pseudomedian" or "statistics.theil-sen-slope" ? 2 : 1;
+        var operation = MathBlockOperationFactory.CreateVersioned(
             $"{ValidityFamily}.{form.Source.Identifier}",
+            version,
             form.ValidityArity,
             form.ValidityTypeResolver,
             form.EvaluateValidity,

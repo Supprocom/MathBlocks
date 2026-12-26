@@ -273,7 +273,7 @@ internal static class MathBlockTypeSignatureCatalog
         E("statistics.population-skewness@1", [O(Ve, -1)], 1, 0, 0, 0, 0, 0, 0, 1, 1),
         E("statistics.population-standard-deviation@1", [O(Ve, -1)], 1, 0, 0, 0, 1, 0, 0, 1, 1),
         E("statistics.population-variance@1", [O(Ve, -1)], 1, 0, 0, 0, 2, 0, 0, 2, 1),
-        E("statistics.pseudomedian@1", [O(Ve, -1)], 1, 0, 0, 0, 1, 0, 0, 1, 1),
+        E("statistics.pseudomedian@2", [O(Ve, -1)], 1, 0, 0, 0, 1, 0, 0, 1, 1),
         E("statistics.raw-moment@1", [O(Ve, -2), O(Sc, -2)], 1, 0, 0, 0, 0, 0, 0, 1, 1)
     ];
 

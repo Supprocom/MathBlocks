@@ -19,8 +19,17 @@ internal static partial class AdvancedMathBlocks
         Func<IReadOnlyList<float>, float> function,
         MathBlockValue sample,
         float expected,
-        MathBlockTypeResolver resolver) => MathBlockOperationFactory.Create(
-        identifier, 1, resolver,
+        MathBlockTypeResolver resolver) =>
+        CreateVectorScalar(identifier, 1, function, sample, expected, resolver);
+
+    private static MathBlockOperation CreateVectorScalar(
+        string identifier,
+        int version,
+        Func<IReadOnlyList<float>, float> function,
+        MathBlockValue sample,
+        float expected,
+        MathBlockTypeResolver resolver) => MathBlockOperationFactory.CreateVersioned(
+        identifier, version, 1, resolver,
         inputs =>
         {
             var type = resolver(MathBlockCollectionPrimitives.Map(inputs, input => input.Type));

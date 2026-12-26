@@ -124,7 +124,7 @@ internal static class MathBlockFeatureIndex
             AdvancedMathBlocks.PolynomialBernsteinEvaluateV1Block.Create(),
             AdvancedMathBlocks.StatisticsRawMomentV1Block.Create(),
             AdvancedMathBlocks.StatisticsCentralMomentV1Block.Create(),
-            AdvancedMathBlocks.StatisticsPseudomedianV1Block.Create(),
+            AdvancedMathBlocks.StatisticsPseudomedianV2Block.Create(),
             AdvancedMathBlocks.CooperativeShapleyValuesV1Block.Create(),
             AdvancedMathBlocks.CapacityChoquetIntegralV1Block.Create(),
             AdvancedMathBlocks.CapacityMobiusTransformV1Block.Create(),
