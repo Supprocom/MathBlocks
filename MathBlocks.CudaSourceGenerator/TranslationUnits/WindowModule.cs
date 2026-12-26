@@ -219,7 +219,9 @@ internal static unsafe class WindowModule
         }
     }
 
-    // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them.
+    // The distance-correlation rows first_row .. last_row - 1 of one thread, sliding one state over them. A thread
+    // advances in steps of about width pairs or members: a row that slides is one step, and a row that is built from its
+    // pairs (its unit changed) takes about width / 2 steps, so that the other threads of its warp go on with their own rows.
     [CudaDevice]
     private static void mathblocks_window_distance_rows(
         float* x,
@@ -236,12 +238,41 @@ internal static unsafe class WindowModule
         int bits = Supprocom.MathBlocks.MathBlockDistanceWindow.Bits(width);
         long* totals = stackalloc long[14];
         totals[0] = 0L;
-        for (int end = first_row; end < last_row; end++)
+        int end = first_row;
+        // The next row of a window that is being built from its pairs, or 0 when none is.
+        int next = 0;
+        while (end < last_row)
         {
+            bool window = true;
+            if (next == 0)
+            {
+                int exponent_x = 0;
+                int exponent_y = 0;
+                window = end >= width - 1 &&
+                    Supprocom.MathBlocks.MathBlockDistanceWindow.Units(x, y, end, width, bits, totals, &exponent_x, &exponent_y);
+                if (window)
+                {
+                    if (Supprocom.MathBlocks.MathBlockDistanceWindow.Slides(totals, exponent_x, exponent_y))
+                        Supprocom.MathBlocks.MathBlockDistanceWindow.Slide(x, y, end, width, exponent_x, exponent_y, totals, sums);
+                    else
+                    {
+                        Supprocom.MathBlocks.MathBlockDistanceWindow.Begin(totals, sums, width, exponent_x, exponent_y);
+                        next = end - width + 2;
+                    }
+                }
+            }
+            if (next != 0)
+            {
+                next = Supprocom.MathBlocks.MathBlockDistanceWindow.Pairs(x, y, end, width, totals, sums, next, width);
+                if (next <= end)
+                    continue;
+                next = 0;
+            }
             bool row_valid = false;
             float value = 0.0f;
-            if (end >= width - 1 && Supprocom.MathBlocks.MathBlockDistanceWindow.Row(x, y, end, width, bits, totals, sums))
+            if (window)
             {
+                Supprocom.MathBlocks.MathBlockDistanceWindow.Moments(width, totals, sums);
                 value = Supprocom.MathBlocks.MathBlockDistanceWindow.Correlation(totals, width);
                 row_valid = float.IsFinite(value);
             }
@@ -249,6 +280,7 @@ internal static unsafe class WindowModule
                 boolean_result[end] = row_valid;
             else
                 result[end] = row_valid ? value : fill;
+            end++;
         }
     }
 
