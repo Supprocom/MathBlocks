@@ -13,7 +13,7 @@ public sealed class MathBlockFusedNvrtcTests
 {
     private const string Architecture = "compute_86";
 
-    private const int DefaultShardCount = 8;
+    private const int DefaultShardCount = 4;
 
     private static readonly MethodInfo Compile = typeof(MathBlockCatalog).Assembly
         .GetType("Supprocom.MathBlocks.Cuda.MathBlocksCudaNative", throwOnError: true)!
