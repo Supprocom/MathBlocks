@@ -26,12 +26,10 @@ internal static class CostRoutes
     }
 
     /// <summary>The domain options of one precision on one route. A soft route has no meaning for Single.</summary>
-    internal static MathBlockDomainOptions Options(CostRoute route, MathBlockPrecision precision) => new()
-    {
-        Precision = precision,
-        DoubleRoute = route == CostRoute.DeviceSoft ? MathBlockDoubleRoute.Emulated : MathBlockDoubleRoute.Native
-    };
+    internal static MathBlockDomainOptions Options(CostRoute route, string precision) =>
+        CostPrecisionReflection.CreateDomainOptions(precision, emulatedDoubleRoute: route == CostRoute.DeviceSoft);
 
     /// <summary>Whether the combination is timed: the soft route exists for Double only.</summary>
-    internal static bool Applies(CostRoute route, MathBlockPrecision precision) => route != CostRoute.DeviceSoft || precision == MathBlockPrecision.Double;
+    internal static bool Applies(CostRoute route, string precision) =>
+        route != CostRoute.DeviceSoft || CostPrecisionReflection.IsDouble(precision);
 }

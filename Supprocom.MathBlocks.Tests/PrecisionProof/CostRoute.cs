@@ -9,6 +9,6 @@ internal enum CostRoute
     /// <summary>The device, with the device's own arithmetic (Double: native fp64); route name device.</summary>
     Device,
 
-    /// <summary>The device, Double computed from 32-bit integer operations (MathBlockDoubleRoute.Emulated); route name device-soft.</summary>
+    /// <summary>The device, Double computed from 32-bit integer operations (emulated double route); route name device-soft.</summary>
     DeviceSoft
 }

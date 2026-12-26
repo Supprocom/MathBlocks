@@ -5,7 +5,7 @@ using Supprocom.MathBlocks.Cuda;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
 
-/// <summary>The CoreCLR side of the vector-block proof: every EvaluateCoreCLR overload PatternResearcher's route can reach, and the bit-for-bit comparison of two values.</summary>
+/// <summary>The CoreCLR side of the vector-block proof: every EvaluateCoreCLR overload covered by the route, and the bit-for-bit comparison of two values.</summary>
 internal static class VectorBlockReference
 {
     /// <summary>The number of overloads <see cref="Overloads"/> evaluates.</summary>
@@ -18,9 +18,9 @@ internal static class VectorBlockReference
     ];
 
     /// <summary>
-    /// Evaluates the operation through every overload of PatternResearcher's CoreCLR route: GenericMathBlocksExecution.Evaluate (the contract's list overload, and with the domain options when they
-    /// are not the defaults, and the operation's list overload with and without the domain), GenericCandidateBlockEvaluator (the contract's span overload, with the validity span for an
-    /// elementwise form), and the params overload of the same contract. A span result is rebuilt as a value so that all six compare the same way.
+    /// Evaluates the operation through every CoreCLR overload covered by the proof: the contract's list overload (with and without domain options), the operation's list overload
+    /// (with and without domain options), the contract's span overload (with the validity span for an elementwise form), and the params overload of the same contract. A span result is
+    /// rebuilt as a value so that all six compare the same way.
     /// </summary>
     internal static MathBlockValue[] Overloads(string identity, MathBlockValue[] inputs, int rows)
     {

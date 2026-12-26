@@ -4,7 +4,7 @@ using System.Text;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The device speed proof of PatternResearcher's lifted route for vector.scale@1 and vector.subtract@1 against the proven per-row elementwise binary operation (Overwatch ruling E): the twin's full
+/// The device speed proof of the lifted route for vector.scale@1 and vector.subtract@1 against the per-row elementwise binary operation: the twin's full
 /// cost (the elementwise form with the fill, then its validity sibling) is timed next to the same two dispatches with the operand supplied as a column, which is multiply with a constant
 /// column of the scale factor for scale and subtract of the second column for subtract. Both run on the same input class and the same row count, back to back, as the median of seven CUDA-event launches.
 /// </summary>

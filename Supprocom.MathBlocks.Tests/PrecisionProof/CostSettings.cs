@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 
 /// <summary>
-/// What a cost-matrix run times, read from environment variables so the Supervisor sets it per run: MATHBLOCKS_COST_OPS (comma-separated operation identities, default the six row functions),
+/// What a cost-matrix run times, read from environment variables per run: MATHBLOCKS_COST_OPS (comma-separated operation identities, default the six row functions),
 /// MATHBLOCKS_COST_PRECISIONS (single, double; default both), MATHBLOCKS_COST_ROUTES (coreclr, device, device-soft; default all three), MATHBLOCKS_COST_ROWS (default 1000000),
 /// MATHBLOCKS_COST_WARMUPS (default 3), MATHBLOCKS_COST_REPEATS (timed evaluations per cell, default 9), MATHBLOCKS_COST_CANDIDATE (label of the implementation timed, default ref),
 /// MATHBLOCKS_DEVICE_NAME (target name of the device rows, default "device").
@@ -18,7 +18,7 @@ namespace Supprocom.MathBlocks.Tests.PrecisionProof;
 /// <param name="DeviceName">The device target name.</param>
 internal sealed record CostSettings(
     string[] Operations,
-    List<MathBlockPrecision> Precisions,
+    List<string> Precisions,
     List<CostRoute> Routes,
     int Rows,
     int Warmups,
@@ -31,9 +31,9 @@ internal sealed record CostSettings(
     /// <summary>Reads the settings from the environment.</summary>
     internal static CostSettings FromEnvironment()
     {
-        var precisions = new List<MathBlockPrecision>();
+        var precisions = new List<string>();
         foreach (var name in List("MATHBLOCKS_COST_PRECISIONS", "single,double"))
-            precisions.Add(Enum.Parse<MathBlockPrecision>(name, ignoreCase: true));
+            precisions.Add(CostPrecisionReflection.ParsePrecision(name));
         var routes = new List<CostRoute>();
         foreach (var name in List("MATHBLOCKS_COST_ROUTES", "coreclr,device,device-soft"))
             routes.Add(CostRoutes.Parse(name));

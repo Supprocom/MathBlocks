@@ -5,7 +5,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Compares window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on PatternResearcher's device route with CoreCLR, bit for bit in value and in validity: every input class and the
+/// Compares window.vector.standardize@1, vector.scale@1 and vector.subtract@1 on the device route with CoreCLR, bit for bit in value and in validity: every input class and the
 /// spoof market columns at 262,144 rows and at the short series (one row, the rows before a window is full, a full window), for every window width and scale factor of the proof. Each
 /// dispatch of the route (the whole-vector contract, or the elementwise twin and its validity sibling, or the window form and its validity sibling) is compared with its CoreCLR evaluation.
 /// </summary>
@@ -33,8 +33,7 @@ public sealed class VectorBlockDeviceParityTests
     public void CUDAMatchesCoreCLRForStandardize() => Compare(VectorBlockCalls.Standardize);
 
     /// <summary>
-    /// Verifies the three identities plan no scratch at any window width and scale factor: PatternResearcher's in-kernel route gives a dispatch no scratch pointer and holds out a form that needs
-    /// scratch (the layered general plan's ScratchFree check plans on a prototype). A form that plans scratch would not exist on that route.
+    /// Verifies the three identities plan no scratch at any window width and scale factor, so every dispatch can run on a scratch-free in-kernel route.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]
