@@ -38,7 +38,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     public void RowsUpToTheSampleCountAreExact()
     {
         var random = new Random(97);
-        var operation = MathBlockCatalog.Standard.Get(Source);
+        var operation = MathBlockCatalog.Standard.Get(Source, 2);
         for (var width = 1; width <= Samples; width++)
         {
             var series = new float[2_000];
@@ -72,7 +72,7 @@ public sealed class MathBlockWindowPseudomedianTests(ITestOutputHelper output)
     {
         var series = Series("mixed", width + 500, width);
         var values = Run(series, width);
-        var operation = MathBlockCatalog.Standard.Get(Source);
+        var operation = MathBlockCatalog.Standard.Get(Source, 2);
         for (var row = width - 1; row < series.Length; row++)
         {
             var alone = operation.Evaluate([MathBlockValue.Vector(series.AsSpan(row - width + 1, width).ToArray())]).AsScalar();

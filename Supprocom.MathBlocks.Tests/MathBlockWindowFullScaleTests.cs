@@ -2,7 +2,7 @@ using static Supprocom.MathBlocks.Tests.MathBlockWindowTestSupport;
 
 namespace Supprocom.MathBlocks.Tests;
 
-/// <summary>Verifies the CoreCLR window forms at the full PatternResearcher series length.</summary>
+/// <summary>Verifies the CoreCLR window forms at full scale (302,893 rows).</summary>
 public sealed class MathBlockWindowFullScaleTests
 {
     private const int FullLength = 302_893;

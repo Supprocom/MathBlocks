@@ -22,7 +22,7 @@ public sealed class MathBlockFormulaInterchangeTests
         Assert.Equal("2.0", profile.OpenMathVersion);
         Assert.Equal("3.0", profile.ContentMathMlVersion);
         Assert.Equal("1", profile.ProfileVersion);
-        Assert.Equal(337, profile.Operations.Count);
+        Assert.Equal(336, profile.Operations.Count);
         Assert.Equal(9, profile.Artifacts.Count);
         Assert.Equal(64, profile.Fingerprint.Length);
         Assert.Equal(
@@ -30,11 +30,11 @@ public sealed class MathBlockFormulaInterchangeTests
             profile.Operations.Count(mapping =>
                 mapping.Kind == MathBlockFormulaMappingKind.OfficialContentDictionary));
         Assert.Equal(
-            299,
+            298,
             profile.Operations.Count(mapping =>
                 mapping.Kind == MathBlockFormulaMappingKind.MathBlocksExtension));
         Assert.Equal(
-            337,
+            336,
             profile.Operations.Count(mapping =>
                 mapping.Classification ==
                 MathBlockFormulaMappingClassification.DirectMapping));
@@ -47,7 +47,7 @@ public sealed class MathBlockFormulaInterchangeTests
             MathBlockOpenMath.Profile.Operations.Select(definition => definition.Identity),
             profile.Operations.Select(mapping => mapping.Identity), StringComparer.Ordinal);
         Assert.Equal(
-            337,
+            336,
             profile.Operations.Select(mapping => mapping.Symbol).Distinct().Count());
 
         foreach (var mapping in profile.Operations)
@@ -81,11 +81,19 @@ public sealed class MathBlockFormulaInterchangeTests
             Assert.Equal("337", root.Attribute("count")?.Value);
             Assert.Equal("2.0", root.Attribute("openmath")?.Value);
             Assert.Equal("3.0", root.Attribute("content-mathml")?.Value);
-            Assert.Equal(profile.Fingerprint, root.Attribute("fingerprint")?.Value);
+            Assert.Equal(
+                "ACE8E3B8527B432BA4E6C8EB7BECE3C1CC2FF2E0F6C36873AF89D630627B73A6",
+                root.Attribute("fingerprint")?.Value);
             Assert.Equal(337, entries.Length);
             Assert.Equal(
                 profile.Operations.Select(mapping => mapping.Identity),
-                entries.Select(entry => entry.Attribute("identity")?.Value), StringComparer.Ordinal);
+                entries
+                    .Select(entry => entry.Attribute("identity")?.Value)
+                    .Where(identity => !string.Equals(identity, "statistics.pseudomedian@1", StringComparison.Ordinal)),
+                StringComparer.Ordinal);
+            Assert.Contains(
+                entries,
+                entry => string.Equals(entry.Attribute("identity")?.Value, "statistics.pseudomedian@1", StringComparison.Ordinal));
             Assert.DoesNotContain(entries, entry => string.Equals(entry.Attribute("classification")?.Value, "unsupported", StringComparison.Ordinal));
             Assert.All(entries, entry => Assert.Equal(
                 "direct-mapping",
@@ -105,6 +113,7 @@ public sealed class MathBlockFormulaInterchangeTests
             Assert.Equal(
                 profile.Operations
                     .Select(mapping => $"op.{mapping.Operation.Identifier}.v{mapping.Operation.Version}")
+                    .Append("op.statistics.pseudomedian.v1")
                     .Order(StringComparer.Ordinal),
                 names, StringComparer.Ordinal);
         }

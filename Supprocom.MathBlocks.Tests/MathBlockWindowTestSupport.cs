@@ -45,11 +45,20 @@ internal static class MathBlockWindowTestSupport
 
     public static MathBlockRegistry Windowed => windowed.Value;
 
-    public static MathBlockOperation Form(string source) => Windowed.Get($"window.{source}");
+    public static int WindowFormVersion(string source) =>
+        string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ||
+        string.Equals(source, "statistics.theil-sen-slope", StringComparison.Ordinal)
+            ? 2
+            : 1;
 
-    public static MathBlockOperation Validity(string source) => Windowed.Get($"window-valid.{source}");
+    public static int SourceVersion(string source) =>
+        string.Equals(source, "statistics.pseudomedian", StringComparison.Ordinal) ? 2 : 1;
 
-    public static int SourceArity(string source) => MathBlockCatalog.Standard.Get(source).Arity;
+    public static MathBlockOperation Form(string source) => Windowed.Get($"window.{source}", WindowFormVersion(source));
+
+    public static MathBlockOperation Validity(string source) => Windowed.Get($"window-valid.{source}", WindowFormVersion(source));
+
+    public static int SourceArity(string source) => MathBlockCatalog.Standard.Get(source, SourceVersion(source)).Arity;
 
     // Builds seeded source inputs of length count whose windows of the given width cover both computed rows and
     // source-invalid rows: a constant run (flat windows), ties, zeros, and probability rows that only sum to one
@@ -142,7 +151,7 @@ internal static class MathBlockWindowTestSupport
         int width,
         int stride = 1)
     {
-        var operation = MathBlockCatalog.Standard.Get(source);
+        var operation = MathBlockCatalog.Standard.Get(source, SourceVersion(source));
         var isChecked = new bool[count];
         var valid = new bool[count];
         var values = new float[count];

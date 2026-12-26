@@ -7,10 +7,10 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
 /// Device and CoreCLR proof of the six <c>CpuExpensive</c> window forms (<c>window.vector.rank@1</c>,
-/// <c>window.statistics.pseudomedian@1</c>, <c>window.statistics.kendall-tau-b@1</c>,
-/// <c>window.statistics.spearman-correlation@1</c>, <c>window.statistics.theil-sen-slope@1</c> and
-/// <c>window.statistics.distance-correlation@1</c>): bit-for-bit parity and validity parity between CoreCLR and PatternResearcher's
-/// CUDA lane route, zero-scratch pointer refusal for the six scratch-using forms, prefix causality across four cut fractions,
+/// <c>window.statistics.pseudomedian@2</c>, <c>window.statistics.kendall-tau-b@1</c>,
+/// <c>window.statistics.spearman-correlation@1</c>, <c>window.statistics.theil-sen-slope@2</c> and
+/// <c>window.statistics.distance-correlation@1</c>): bit-for-bit parity and validity parity between CoreCLR and the
+/// multi-lane CUDA route, zero-scratch pointer refusal for the six scratch-using forms, prefix causality across four cut fractions,
 /// and per-class cost profile gating <c>Spoof &lt;= 2.0x Typical</c> on both CoreCLR and CUDA.
 /// </summary>
 #pragma warning disable MA0051
@@ -28,10 +28,10 @@ public sealed class ExpensiveWindowCudaProofTests
     private static readonly (string Identity, int SeriesArity, bool UsesScratch)[] Forms =
     [
         ("window.vector.rank@1", 1, true),
-        ("window.statistics.pseudomedian@1", 1, true),
+        ("window.statistics.pseudomedian@2", 1, true),
         ("window.statistics.kendall-tau-b@1", 2, true),
         ("window.statistics.spearman-correlation@1", 2, true),
-        ("window.statistics.theil-sen-slope@1", 2, true),
+        ("window.statistics.theil-sen-slope@2", 2, true),
         ("window.statistics.distance-correlation@1", 2, true)
     ];
 

@@ -4,7 +4,7 @@ using Supprocom.MathBlocks.Cuda;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// The device proof of the window forms on PatternResearcher's lane route: a grid of L lanes (default 114), each lane a 128-thread block that dispatches a window form on its own whole column
+/// The device proof of the window forms on the multi-lane route: a grid of L lanes (default 114), each lane a 128-thread block that dispatches a window form on its own whole column
 /// (the harness of LaneRouteParityTests and LaneRouteCostTests: VectorBlockDevice, VectorBlockRun and LaneGrid). The operands are (x, width, fill); window.vector.quantile@1 takes (x, q, width, fill),
 /// the probability between the series and the width (MathBlocksWindowBatch.Evaluate), and runs at q = 0.25 and 0.75. The fill is 0, the grammar's zero fill slot (VectorBlockCalls.Fill), and the parity
 /// also runs the fill NaN (an invalid scalar). Parity and causality dispatch the form and then its validity sibling (window-valid.*), as the vector proof's window calls do.
@@ -57,9 +57,9 @@ public sealed class LaneWindowRouteTests
     ];
 
     // PR's single-series CpuExpensive forms, admitted when explicitly requested through MATHBLOCKS_WINDOW_FORMS.
-    private static readonly string[] AllowedForms = [.. AllForms, "window.statistics.pseudomedian@1", "window.vector.rank@1"];
+    private static readonly string[] AllowedForms = [.. AllForms, "window.statistics.pseudomedian@2", "window.vector.rank@1"];
 
-    // 36 is the widest any PR run has used; 90 and 168 are the owner's timeframe frames.
+    // 36 is the widest default run width; 90 and 168 are longer timeframe widths.
     private static readonly int[] DefaultWidths = [3, 12, 36, 90, 168];
 
     // The scratch PR may hold for its 38 candidate lanes: 6 GiB of an 8 GB device, the rest for the payload buffers.
@@ -371,7 +371,7 @@ public sealed class LaneWindowRouteTests
 
     private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (micro-probe 5 Dec 2026: div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at 114 lanes, widths 3/21/89.";
 
-    // The bounds above 2.0 that Overwatch accepted on 5 Dec 2026 after a measured run, one per (form label, class); a bound applies only to its (form, class).
+    // Bounds above 2.0 accepted on 5 Dec 2026 after measured runs, one per (form label, class); a bound applies only to its (form, class).
     private static readonly CostBound[] CostBounds =
     [
         new("window.vector.standardize@1", "DomainEdge", 3.1, CudaExactReason),
@@ -404,7 +404,7 @@ public sealed class LaneWindowRouteTests
 
     /// <summary>
     /// Verifies bars (i) and (ii) on the window lane route: at L lanes and the first MATHBLOCKS_WINDOW_ROWS value, per form and width, no input class costs more than twice the Typical class (Mixed is
-    /// bar (ii)). The time is the whole grid's median of seven launches after a warm-up launch (CUDA events), divided by the rows of one lane. Documented per-class bounds above 2.0 exist for three forms, where measurement showed a cause with no bit-exact fix (Overwatch, 5 Dec 2026): the CUDA exact division and square root slow path; Spoof is never bounded.
+    /// bar (ii)). The time is the whole grid's median of seven launches after a warm-up launch (CUDA events), divided by the rows of one lane. Documented per-class bounds above 2.0 exist for three forms, where measurement showed a cause with no bit-exact fix (measured 5 Dec 2026): the CUDA exact division and square root slow path; Spoof is never bounded.
     /// </summary>
     [Fact]
     [Trait("Category", "CudaDevice")]

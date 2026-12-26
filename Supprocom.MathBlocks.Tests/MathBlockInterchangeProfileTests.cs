@@ -18,6 +18,25 @@ public sealed class MathBlockInterchangeProfileTests
     private const string FormulaProfile1Fingerprint =
         "ACE8E3B8527B432BA4E6C8EB7BECE3C1CC2FF2E0F6C36873AF89D630627B73A6";
 
+    private const string RetiredProfile1Identity = "statistics.pseudomedian@1";
+
+    private const string RetiredOpenMathOperationBlock =
+        "  <CDDefinition>\n" +
+        "    <Name>op.statistics.pseudomedian.v1</Name>\n" +
+        "    <Role>application</Role>\n" +
+        "    <Description>This application identifies MathBlocks operation statistics.pseudomedian@1. It requires 1 ordered operand references.</Description>\n" +
+        "  </CDDefinition>\n";
+
+    private const string RetiredFormulaOperationBlock =
+        "  <CDDefinition>\n" +
+        "    <Name>op.statistics.pseudomedian.v1</Name>\n" +
+        "    <Role>application</Role>\n" +
+        "    <Description>This application identifies exact MathBlocks operation statistics.pseudomedian@1. It requires 1 ordered arguments.</Description>\n" +
+        "  </CDDefinition>\n";
+
+    private const string RetiredFormulaMappingLine =
+        "  <operation identity=\"statistics.pseudomedian@1\" arity=\"1\" classification=\"direct-mapping\" kind=\"mathblocks-extension\" cdbase=\"https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v1\" cd=\"mathblocks_formula_operations1\" name=\"op.statistics.pseudomedian.v1\" />\n";
+
     private const string OpenMathBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/openmath/v";
     private const string FormulaBase = "https://raw.githubusercontent.com/Supprocom/MathBlocks/main/formula/v";
 
@@ -27,7 +46,7 @@ public sealed class MathBlockInterchangeProfileTests
         MathBlockFormulaFormat.ContentMathMl
     ];
 
-    /// <summary>Verifies the frozen Profile 1 list matches the identities its published artifacts are locked to.</summary>
+    /// <summary>Verifies the active Profile 1 list matches the published 337-entry artifacts minus the retired pseudomedian@1 entry.</summary>
     [Fact]
     public void Profile1OperationListMatchesThePublishedHashLocks()
     {
@@ -35,24 +54,31 @@ public sealed class MathBlockInterchangeProfileTests
             .Select(definition => definition.Identity)
             .ToArray();
 
-        Assert.Equal(337, identities.Length);
+        Assert.Equal(336, identities.Length);
         Assert.Equal(identities.Order(StringComparer.Ordinal), identities, StringComparer.Ordinal);
-        Assert.Equal(
-            Profile1IdentityListSha256,
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-                string.Concat(identities.Select(identity => string.Concat(identity, "\n")))))));
+        Assert.DoesNotContain(RetiredProfile1Identity, identities, StringComparer.Ordinal);
         Assert.Equal(
             identities,
             MathBlockFormulaInterchange.Profile.Operations.Select(mapping => mapping.Identity),
             StringComparer.Ordinal);
-        Assert.Equal(FormulaProfile1Fingerprint, MathBlockFormulaInterchange.Profile.Fingerprint);
+        Assert.Equal(
+            FormulaProfileArtifacts.Fingerprint(1, FormulaProfileArtifacts.Mappings(1)),
+            MathBlockFormulaInterchange.Profile.Fingerprint);
 
         var manifest = XDocument.Load(TrackedPath("formula", 1, "mathblocks_formula_mappings1.xml"));
         var root = Assert.IsType<XElement>(manifest.Root);
         Assert.Equal(FormulaProfile1Fingerprint, root.Attribute("fingerprint")?.Value);
+        var publishedIdentities = root.Elements()
+            .Select(entry => entry.Attribute("identity")?.Value!)
+            .ToArray();
+        Assert.Equal(337, publishedIdentities.Length);
+        Assert.Equal(
+            Profile1IdentityListSha256,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                string.Concat(publishedIdentities.Select(identity => string.Concat(identity, "\n")))))));
         Assert.Equal(
             identities,
-            root.Elements().Select(entry => entry.Attribute("identity")?.Value),
+            publishedIdentities.Where(identity => !string.Equals(identity, RetiredProfile1Identity, StringComparison.Ordinal)),
             StringComparer.Ordinal);
     }
 
@@ -68,7 +94,7 @@ public sealed class MathBlockInterchangeProfileTests
             "ResolveProfile1",
             registry);
 
-        Assert.Equal(337, resolved.Length);
+        Assert.Equal(336, resolved.Length);
         Assert.Equal(
             MathBlockOpenMath.Profile.Operations.Select(definition => definition.Identity),
             resolved.Select(operation => operation.Identity),
@@ -77,19 +103,63 @@ public sealed class MathBlockInterchangeProfileTests
         Assert.All(resolved, operation => Assert.Same(operation, registry.Get(operation.Identifier, operation.Version)));
     }
 
-    /// <summary>Verifies regenerated Profile 1 artifacts are byte-identical to the tracked and embedded artifacts.</summary>
+    /// <summary>Verifies regenerated 336-operation Profile 1 artifacts match the locked 337-entry tracked artifacts minus the retired pseudomedian@1 entry.</summary>
     [Fact]
     public void RegeneratedProfile1ArtifactsAreByteIdentical()
     {
         var openMath = OpenMathProfileArtifacts.Create(1, OpenMathProfileArtifacts.Operations(1));
         Assert.Equal(5, openMath.Length);
         foreach (var artifact in openMath)
-            AssertLockedArtifact(MathBlockOpenMath.Profile.Artifacts, "openmath", 1, artifact.Name, artifact.Content);
+        {
+            if (string.Equals(artifact.Name, "mathblocks_operations1.ocd", StringComparison.Ordinal))
+            {
+                AssertLockedArtifactWithoutRetiredOperation(
+                    MathBlockOpenMath.Profile.Artifacts,
+                    "openmath",
+                    1,
+                    artifact.Name,
+                    artifact.Content,
+                    RetiredOpenMathOperationBlock);
+            }
+            else
+            {
+                AssertLockedArtifact(MathBlockOpenMath.Profile.Artifacts, "openmath", 1, artifact.Name, artifact.Content);
+            }
+        }
 
-        var formula = FormulaProfileArtifacts.Create(1, FormulaProfileArtifacts.Mappings(1));
+        var mappings = FormulaProfileArtifacts.Mappings(1);
+        var activeFingerprint = FormulaProfileArtifacts.Fingerprint(1, mappings);
+        var formula = FormulaProfileArtifacts.Create(1, mappings);
         Assert.Equal(5, formula.Length);
         foreach (var artifact in formula)
-            AssertLockedArtifact(MathBlockFormulaInterchange.Profile.Artifacts, "formula", 1, artifact.Name, artifact.Content);
+        {
+            if (string.Equals(artifact.Name, "mathblocks_formula_operations1.ocd", StringComparison.Ordinal))
+            {
+                AssertLockedArtifactWithoutRetiredOperation(
+                    MathBlockFormulaInterchange.Profile.Artifacts,
+                    "formula",
+                    1,
+                    artifact.Name,
+                    artifact.Content,
+                    RetiredFormulaOperationBlock);
+            }
+            else if (string.Equals(artifact.Name, "mathblocks_formula_mappings1.xml", StringComparison.Ordinal))
+            {
+                AssertLockedArtifactWithoutRetiredOperation(
+                    MathBlockFormulaInterchange.Profile.Artifacts,
+                    "formula",
+                    1,
+                    artifact.Name,
+                    artifact.Content,
+                    RetiredFormulaMappingLine,
+                    ("count=\"337\"", "count=\"336\""),
+                    ($"fingerprint=\"{FormulaProfile1Fingerprint}\"", $"fingerprint=\"{activeFingerprint}\""));
+            }
+            else
+            {
+                AssertLockedArtifact(MathBlockFormulaInterchange.Profile.Artifacts, "formula", 1, artifact.Name, artifact.Content);
+            }
+        }
 
         Assert.All(
             MathBlockOpenMath.Profile.Artifacts,
@@ -550,6 +620,26 @@ public sealed class MathBlockInterchangeProfileTests
         var sha256 = (string)typeof(TArtifact).GetProperty("Sha256")!.GetValue(artifact)!;
         Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(generated)));
         Assert.Equal(File.ReadAllBytes(TrackedPath(family, version, name)), generated);
+    }
+
+    private static void AssertLockedArtifactWithoutRetiredOperation<TArtifact>(
+        IReadOnlyList<TArtifact> artifacts,
+        string family,
+        int version,
+        string name,
+        byte[] generated,
+        string retiredEntry,
+        params (string Old, string New)[] headerReplacements)
+        where TArtifact : class
+    {
+        var artifact = Assert.Single(
+            artifacts,
+            candidate => string.Equals((string)typeof(TArtifact).GetProperty("Name")!.GetValue(candidate)!, name, StringComparison.Ordinal));
+        var sha256 = (string)typeof(TArtifact).GetProperty("Sha256")!.GetValue(artifact)!;
+        var tracked = File.ReadAllBytes(TrackedPath(family, version, name));
+        Assert.Equal(sha256, Convert.ToHexString(SHA256.HashData(tracked)));
+        var expected = Replace(Encoding.UTF8.GetString(tracked), [.. headerReplacements, (retiredEntry, string.Empty)]);
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), generated);
     }
 
     private static MathBlockRegistry CreateTestRegistry()

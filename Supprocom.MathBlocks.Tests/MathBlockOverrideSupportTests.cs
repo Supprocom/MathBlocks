@@ -108,7 +108,8 @@ public sealed class MathBlockOverrideSupportTests
             .Select(static feature => (string)feature.GetType().GetProperty("Identity")!.GetValue(feature)!)
             .ToArray();
         int Constant(string name) => (int)catalog.GetField(name, All)!.GetRawConstantValue()!;
-        void Source(string name, string operation) => Assert.Equal("window" + operation + "@1", identities[Constant(name) * 2]);
+        void Source(string name, string operation, int version = 1) =>
+            Assert.Equal($"window{operation}@{version}", identities[Constant(name) * 2]);
 
         Source("DistanceCorrelation", ".statistics.distance-correlation");
         Source("InterquartileRange", ".statistics.interquartile-range");
@@ -119,10 +120,10 @@ public sealed class MathBlockOverrideSupportTests
         Source("MedianAbsoluteDeviation", ".statistics.median-absolute-deviation");
         Source("PearsonCorrelation", ".statistics.pearson-correlation");
         Source("PopulationCovariance", ".statistics.population-covariance");
-        Source("Pseudomedian", ".statistics.pseudomedian");
+        Source("Pseudomedian", ".statistics.pseudomedian", 2);
         Source("SampleCovariance", ".statistics.sample-covariance");
         Source("SpearmanCorrelation", ".statistics.spearman-correlation");
-        Source("TheilSenSlope", ".statistics.theil-sen-slope");
+        Source("TheilSenSlope", ".statistics.theil-sen-slope", 2);
         Source("WeightedMean", ".statistics.weighted-mean");
         Source("WeightedPopulationVariance", ".statistics.weighted-population-variance");
         Source("LongestTrueRun", ".path.longest-true-run");

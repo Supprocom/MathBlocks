@@ -150,7 +150,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
         ["block-sized/unary-vector"] = ("elementwise.scalar.negate@1", () => [Vector(Enumerable.Range(0, 300).Select(index => index * 0.5f - 20f).ToArray()), Scalar(Fill)]),
         ["block-sized/rolling-median"] = ("sequence.rolling-median@1", () => [Vector(Enumerable.Range(0, 300).Select(index => (index * 37 % 101) * 0.5f - (index % 2 == 0 ? 0f : 0.25f)).ToArray()), Scalar(17f)]),
         ["block-sized/rolling-quantile"] = ("sequence.rolling-quantile@1", () => [Vector(Enumerable.Range(0, 300).Select(index => (index * 53 % 97) * 0.5f).ToArray()), Scalar(33f), Scalar(0.9f)]),
-        ["block-sized/window-theil-sen"] = ("window.statistics.theil-sen-slope@1", () => WindowInputs("statistics.theil-sen-slope", 300, 17)),
+        ["block-sized/window-theil-sen"] = ("window.statistics.theil-sen-slope@2", () => WindowInputs("statistics.theil-sen-slope", 300, 17)),
         ["block-sized/window-median"] = ("window.vector.median@1", () => WindowInputs("vector.median", 300, 17)),
         ["block-sized/window-distance-correlation"] = ("window.statistics.distance-correlation@1", () => WindowInputs("statistics.distance-correlation", 300, 17)),
     };

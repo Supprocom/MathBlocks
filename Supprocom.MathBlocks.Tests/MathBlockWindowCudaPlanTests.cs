@@ -19,8 +19,8 @@ public sealed class MathBlockWindowCudaPlanTests
         Assert.Equal(11, (int)MathBlockCudaOperationFamily.Window);
         for (var index = 0; index < SourceIdentifiers.Length; index++)
         {
-            var form = MathBlockCudaDeviceModule.GetOperation($"window.{SourceIdentifiers[index]}@1");
-            var sibling = MathBlockCudaDeviceModule.GetOperation($"window-valid.{SourceIdentifiers[index]}@1");
+            var form = MathBlockCudaDeviceModule.GetOperation($"window.{SourceIdentifiers[index]}@{WindowFormVersion(SourceIdentifiers[index])}");
+            var sibling = MathBlockCudaDeviceModule.GetOperation($"window-valid.{SourceIdentifiers[index]}@{WindowFormVersion(SourceIdentifiers[index])}");
             Assert.Equal(MathBlockCudaOperationFamily.Window, form.Family);
             Assert.Equal(MathBlockCudaOperationFamily.Window, sibling.Family);
             Assert.Equal(2 * index, form.Opcode);
@@ -116,9 +116,9 @@ public sealed class MathBlockWindowCudaPlanTests
         int expectedScratchBytes)
     {
         var series = CreateSourceInputs(source, count, width, 11);
-        var formPlan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@1")
+        var formPlan = MathBlockCudaDeviceModule.GetOperation($"window.{source}@{WindowFormVersion(source)}")
             .PlanCUDA(FormInputs(series, width, FillFor(source, series)));
-        var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-valid.{source}@1")
+        var siblingPlan = MathBlockCudaDeviceModule.GetOperation($"window-valid.{source}@{WindowFormVersion(source)}")
             .PlanCUDA(ValidityInputs(series, width));
 
         Assert.Equal(expectedScratchBytes, formPlan.ScratchBytes);

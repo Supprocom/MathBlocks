@@ -22,7 +22,7 @@ public sealed class MathBlockCaughtFailureTests
     public void AnArithmeticFailureIsTheInvalidResult()
     {
         const int width = 65_537;
-        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.theil-sen-slope@1");
+        var contract = MathBlockCudaDeviceModule.GetOperation("window.statistics.theil-sen-slope@2");
         var series = MathBlockValue.Vector(new float[width]);
 
         var evaluation = contract.EvaluateCoreCLR(
@@ -170,7 +170,11 @@ public sealed class MathBlockCaughtFailureTests
     [Fact]
     public void ASingleReadOfADoubleScalarIsRefused()
     {
-        var scalar = MathBlockValue.Scalar(1.5d);
+        var scalarMethod = typeof(MathBlockValue).GetMethod(
+            "Scalar",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
+            [typeof(double)])!;
+        var scalar = (MathBlockValue)scalarMethod.Invoke(null, [1.5d])!;
 
         Assert.Throws<InvalidOperationException>(() => scalar.AsScalar());
         Assert.Equal(1.5f, MathBlockValue.Scalar(1.5f).AsScalar());

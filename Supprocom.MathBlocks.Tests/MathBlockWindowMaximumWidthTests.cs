@@ -21,7 +21,7 @@ public sealed class MathBlockWindowMaximumWidthTests
         Assert.True((long)scratch.Invoke(null, [22, width + 1])! > limit);
         var record = MathBlockLimits.Resolve().Single(candidate =>
             string.Equals(candidate.Name, "cuda.window.maximum-width", StringComparison.Ordinal) &&
-            string.Equals(candidate.Operation, "window.statistics.theil-sen-slope@1", StringComparison.Ordinal));
+            string.Equals(candidate.Operation, "window.statistics.theil-sen-slope@2", StringComparison.Ordinal));
         Assert.Equal(width, record.Value);
         Assert.Equal(MathBlockLimitKind.Derived, record.Kind);
         Assert.Equal((long)int.MaxValue, (long)maximumWidth.Invoke(null, [0, 128])!);
