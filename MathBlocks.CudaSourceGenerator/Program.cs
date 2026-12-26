@@ -163,7 +163,7 @@ static __device__ __forceinline__ bool mathblocks_row_sum(const float* values, i
                 : string.Equals(unit.Name, "Window", StringComparison.Ordinal) ? ["Masked/MathBlockMaskedGather.cs", "Masked/MathBlockMaskedExtreme.cs",
                     "Order/MathBlockRankSet.cs", "Order/MathBlockOrderStatistic.cs",
                     "Distance/MathBlockDistanceWindow.cs", "Order/MathBlockPseudomedian.cs",
-                    "SoftDouble/MathBlockSoftDouble.cs"]
+                    "SoftDouble/MathBlockSoftDouble.cs", "Accurate/MathBlockWindowAccurateSegment.cs"]
                 : [];
             var result = coreFiles.Length > 0
                 ? CudaTranspiler.TranspileFiles(

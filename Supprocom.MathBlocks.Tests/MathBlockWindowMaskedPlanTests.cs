@@ -187,8 +187,9 @@ public sealed class MathBlockWindowMaskedPlanTests
         4 => 12,
         30 => 4,
         22 => width * (width - 1),
-        53 or 54 => 118,
-        55 or 56 or 57 or 58 => 236,
+        // The accurate forms' held suffix states: 2 ceil(sqrt(w)) of 11 words, or of 7 floats.
+        53 or 54 => 22 * (long)Math.Ceiling(Math.Sqrt(width)),
+        55 or 56 or 57 or 58 => 14 * (long)Math.Ceiling(Math.Sqrt(width)),
         _ => 0
     };
 
@@ -199,14 +200,13 @@ public sealed class MathBlockWindowMaskedPlanTests
             return width is not { } pairWidth ? 16 : pairWidth < 128 ? 4 : pairWidth / 32;
         if (source is 21)
             return width is not { } rankWidth ? 256 : rankWidth < 32 ? 32 : rankWidth;
+        // The accurate sources take one segment of the width per thread.
+        if (source >= 53)
+            return width ?? 256;
         // The pseudomedian slides a sorted copy of the window over one short run of rows per thread.
         if (source is 15)
             return width is not { } sortedWidth ? 64 : Math.Min(64, Math.Max(32, 2 * sortedWidth));
-        if (source < 53)
-            return 1;
-        if (width is not { } planned)
-            return 256;
-        return planned * 2 < 32 ? 32 : planned * 2;
+        return 1;
     }
 
     private static string FindRepositoryRoot([CallerFilePath] string sourceFile = "")
