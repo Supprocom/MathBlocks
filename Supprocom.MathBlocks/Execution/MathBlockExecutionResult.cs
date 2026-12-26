@@ -16,10 +16,10 @@ public sealed class MathBlockExecutionResult
     }
 
     /// <summary>Gets the precision the program was executed in.</summary>
-    public MathBlockPrecision Precision { get; }
+    internal MathBlockPrecision Precision { get; }
 
     /// <summary>Gets the route of <see cref="MathBlockPrecision.Double"/> the execution used on CUDA, or null when the precision is Single or the execution ran on CoreCLR.</summary>
-    public MathBlockDoubleRoute? DoubleRoute { get; }
+    internal MathBlockDoubleRoute? DoubleRoute { get; }
 
     /// <summary>Gets the named output values.</summary>
     public IReadOnlyDictionary<string, MathBlockValue> Outputs { get; }

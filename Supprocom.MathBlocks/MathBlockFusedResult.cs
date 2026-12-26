@@ -36,10 +36,10 @@ public sealed class MathBlockFusedResult
     public MathBlockCudaLaunch? Launch { get; internal set; }
 
     /// <summary>Gets the precision the expression was evaluated in.</summary>
-    public MathBlockPrecision Precision { get; internal set; }
+    internal MathBlockPrecision Precision { get; set; }
 
     /// <summary>Gets the route of <see cref="MathBlockPrecision.Double"/> the evaluation used on CUDA, or null when the precision is Single or the result came from CoreCLR.</summary>
-    public MathBlockDoubleRoute? DoubleRoute { get; internal set; }
+    internal MathBlockDoubleRoute? DoubleRoute { get; set; }
 
     /// <summary>Gets the invalid mask: bit k is set when operation node k produced a nonfinite row.</summary>
     /// <remarks>Operation nodes are numbered in program node order; see <see cref="MathBlockFusedExpression.MaskNodeIndexes"/>.</remarks>

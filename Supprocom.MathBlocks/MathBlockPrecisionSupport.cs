@@ -1,10 +1,10 @@
 namespace Supprocom.MathBlocks;
 
-// The precisions each operation supports, by operation identity, and the check that a program, fused expression or worker only asks for
+// The precisions each operation supports, by operation identity, and the check that a program, fused expression or execution path only asks for
 // a precision every one of its operations supports.
 //
-// Every operation supports Single. A later chunk adds Double to an operation by putting its identity into DoubleOperations when its
-// Double implementation and proof are in; until then Double is rejected for every operation. A rejected operation never runs in Single.
+// Every operation supports Single. Double is enabled per operation by adding its identity to DoubleOperations once its
+// Double implementation and verification are complete; until then Double is rejected for every operation. A rejected operation never runs in Single.
 internal static class MathBlockPrecisionSupport
 {
     // The operations that support Double, besides Single: none yet.

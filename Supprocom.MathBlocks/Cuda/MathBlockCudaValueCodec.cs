@@ -29,7 +29,7 @@ public static class MathBlockCudaValueCodec
         """;
 
     /// <summary>Gets the schema definition of <see cref="MathBlockPrecision.Double"/>: every number is an IEEE binary64 (f64), the slot's scalar cell holds the whole double, and the kinds that exist in Single only are marked.</summary>
-    public const string SchemaDefinitionDouble = """
+    internal const string SchemaDefinitionDouble = """
         byte-order=little-endian
         slot=scalar:f64,data:u64,scratch:u64,boolean:i32,valid:i32,rows:i32,columns:i32,count:i32,capacity:i32
         invalid=valid:0,count:0,payload:none
@@ -59,7 +59,7 @@ public static class MathBlockCudaValueCodec
     private static readonly MathBlockCudaValueCodecSchema DoubleSchema = new(SchemaVersion, SchemaDefinitionDouble);
 
     /// <summary>Gets the schema of a precision.</summary>
-    public static MathBlockCudaValueCodecSchema SchemaFor(MathBlockPrecision precision) => precision switch
+    internal static MathBlockCudaValueCodecSchema SchemaFor(MathBlockPrecision precision) => precision switch
     {
         MathBlockPrecision.Single => Schema,
         MathBlockPrecision.Double => DoubleSchema,
@@ -87,7 +87,7 @@ public static class MathBlockCudaValueCodec
 
     /// <summary>Computes the device payload size for a value kind and capacity in a precision.</summary>
     /// <exception cref="NotSupportedException">The kind has no payload in the precision: complex values, point sets, graphs and run sets exist in Single only.</exception>
-    public static int GetPayloadByteCount(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
+    internal static int GetPayloadByteCount(MathBlockValueKind kind, int capacity, MathBlockPrecision precision) =>
         checked((int)GetPayloadByteCountLong(kind, capacity, precision));
 
     internal static unsafe long GetPayloadByteCountLong(MathBlockValueKind kind, int capacity, MathBlockPrecision precision)
@@ -150,7 +150,7 @@ public static class MathBlockCudaValueCodec
         WriteHeader(arena, slotOffset, payloadPointer, scratchPointer, capacity, type, valid, MathBlockPrecision.Single);
 
     /// <summary>Writes the header of a slot of a precision: the valid flag goes where that precision reads it.</summary>
-    public static unsafe void WriteHeader(
+    internal static unsafe void WriteHeader(
         IntPtr arena,
         int slotOffset,
         ulong payloadPointer,
@@ -254,7 +254,7 @@ public static class MathBlockCudaValueCodec
 
     /// <summary>Reads a value of a precision from the arena.</summary>
     /// <exception cref="NotSupportedException">The kind exists in Single only.</exception>
-    public static unsafe MathBlockValue ReadValue(
+    internal static unsafe MathBlockValue ReadValue(
         IntPtr arena,
         int slotOffset,
         int payloadOffset,
