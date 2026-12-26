@@ -72,7 +72,7 @@ public sealed partial class MathBlockCudaWorkerTests
             }
         }
 
-        var actual = TypeRuleDevice.Run(MathBlockCudaSharedTestModule.DefaultModule, tableRows, [.. rowOffsets], [.. inputs], [.. inputStarts], [.. counts]);
+        var actual = TypeRuleDevice.Run(MathBlockCudaSharedTestModule.TypeRulesModule, tableRows, [.. rowOffsets], [.. inputs], [.. inputStarts], [.. counts]);
 
         var failures = new List<string>();
         for (var index = 0; index < expected.Count; index++)

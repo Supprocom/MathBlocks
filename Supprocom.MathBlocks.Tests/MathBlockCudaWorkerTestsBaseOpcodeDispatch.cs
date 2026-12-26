@@ -178,7 +178,7 @@ public sealed class MathBlockCudaWorkerTestsBaseOpcodeDispatch : IClassFixture<M
     private static (IntPtr Module, IntPtr Function) LoadDispatchModule(MathBlockCudaTestModuleCache modules)
     {
         ArgumentNullException.ThrowIfNull(modules);
-        return (MathBlockCudaSharedTestModule.DefaultModule, MathBlockCudaSharedTestModule.GetFunction("base_opcode_dispatch"));
+        return (MathBlockCudaSharedTestModule.GetModuleForFunction("base_opcode_dispatch"), MathBlockCudaSharedTestModule.GetFunction("base_opcode_dispatch"));
     }
 
     // The launch and the resource lifetime stay in one visible path, as in the package-only consumer.

@@ -82,7 +82,7 @@ internal sealed class VectorBlockDevice : IDisposable
         new(() =>
         {
             VectorBlockDriver.Initialize();
-            var loadedModule = MathBlockCudaSharedTestModule.DefaultModule;
+            var loadedModule = MathBlockCudaSharedTestModule.VectorBlockModule;
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var dispatchFunction, loadedModule, KernelName), "cuModuleGetFunction");
             VectorBlockDriver.Require(VectorBlockDriver.cuModuleGetFunction(out var laneFunction, loadedModule, "proof_vector_lanes"), "cuModuleGetFunction");
             return (dispatchFunction, laneFunction);

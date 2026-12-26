@@ -38,7 +38,7 @@ public sealed class MathBlockAbiVersionSymbolTests
         try
         {
             Driver.Initialize();
-            var module = MathBlockCudaSharedTestModule.DefaultModule;
+            var module = MathBlockCudaSharedTestModule.AbiModule;
             Driver.Require(Driver.cuModuleGetGlobal(out var pointer, out var bytes, module, MathBlockCudaDeviceModule.AbiVersionSymbol), "cuModuleGetGlobal");
             Assert.Equal(sizeof(int), (int)bytes);
             Driver.Require(Driver.cuMemcpyDtoH(staging, pointer, new UIntPtr(sizeof(int))), "cuMemcpyDtoH");

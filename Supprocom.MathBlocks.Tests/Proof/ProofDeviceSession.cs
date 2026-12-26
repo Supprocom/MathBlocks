@@ -23,7 +23,7 @@ internal sealed class ProofDeviceSession : IDisposable
         Driver.Initialize();
         if (string.Equals(source, RowFunctionKernels.Source(), StringComparison.Ordinal))
         {
-            module = MathBlockCudaSharedTestModule.DefaultModule;
+            module = MathBlockCudaSharedTestModule.RowFunctionsModule;
             ownsModule = false;
             return;
         }
