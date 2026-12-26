@@ -88,22 +88,20 @@ public sealed class MathBlockTypeSignatureTests
     [Trait("Category", "TypeSignature")]
     public void SignatureResolverEqualsTheLegacyDelegateOnTheGrid()
     {
-        var failures = new List<string>();
-        var signed = 0;
+        var signedOperations = MathBlockCatalog.Standard.Operations.Where(operation => operation.TypeSignature is not null).ToArray();
+        var failures = new System.Collections.Concurrent.ConcurrentBag<string>();
         var cases = 0L;
-        foreach (var operation in MathBlockCatalog.Standard.Operations)
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.ForEach(signedOperations, options, operation =>
         {
-            if (operation.TypeSignature is null)
-                continue;
-            signed++;
-            var mismatch = FindMismatch(operation, operation.TypeSignature, out var count);
-            cases += count;
+            var mismatch = FindMismatch(operation, operation.TypeSignature!, out var count);
+            _ = Interlocked.Add(ref cases, count);
             if (mismatch is not null)
                 failures.Add($"{operation.Identity}: {mismatch}");
-        }
+        });
 
-        Assert.True(failures.Count == 0, $"{failures.Count} of {signed} signed operations differ. {string.Join(Environment.NewLine, failures.Take(30))}");
-        Assert.True(cases >= signed * MathBlockTypeSignatureGrid.GeneratedCases, $"Only {cases} cases ran for {signed} operations.");
+        Assert.True(failures.IsEmpty, $"{failures.Count} of {signedOperations.Length} signed operations differ. {string.Join(Environment.NewLine, failures.Take(30))}");
+        Assert.True(cases >= signedOperations.Length * MathBlockTypeSignatureGrid.GeneratedCases, $"Only {cases} cases ran for {signedOperations.Length} operations.");
     }
 
     /// <summary>Verifies the comparison fails for a signature whose unit rule is broken, so the grid test discriminates.</summary>

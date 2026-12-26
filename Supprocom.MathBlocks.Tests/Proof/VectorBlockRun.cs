@@ -22,6 +22,7 @@ internal sealed class VectorBlockRun : IDisposable
     private readonly int[] firstInputCounts;
     private readonly int[][] inputPayloadOffsets;
     private readonly int[][] inputSlotOffsets;
+    private readonly int nonScratchBytes;
     private readonly int arenaBytes;
     private readonly IntPtr hostArena;
     private readonly ulong deviceArena;
@@ -107,13 +108,19 @@ internal sealed class VectorBlockRun : IDisposable
 
             outputPayloadByteCounts[step] = MathBlockCudaValueCodec.GetPayloadByteCount(plans[step].OutputType.Kind, plans[step].OutputCapacity);
             outputPayloadOffsets[step] = Allocate(ref cursor, outputPayloadByteCounts[step]);
-            scratchOffsets[step] = Allocate(ref cursor, ScratchBytes[step]);
         }
 
+        nonScratchBytes = Align(cursor);
+        cursor = nonScratchBytes;
+        for (var step = 0; step < steps; step++)
+            scratchOffsets[step] = Allocate(ref cursor, ScratchBytes[step]);
+
         arenaBytes = Align(cursor);
-        hostArena = Marshal.AllocHGlobal(arenaBytes);
-        Clear(hostArena, arenaBytes);
+        hostArena = Marshal.AllocHGlobal(nonScratchBytes);
+        Clear(hostArena, nonScratchBytes);
         VectorBlockDriver.Require(VectorBlockDriver.cuMemAlloc(out deviceArena, new UIntPtr((ulong)arenaBytes)), "cuMemAlloc");
+        if (arenaBytes > nonScratchBytes)
+            VectorBlockDriver.Require(VectorBlockDriver.cuMemsetD8(deviceArena + (ulong)nonScratchBytes, 0, new UIntPtr((ulong)(arenaBytes - nonScratchBytes))), "cuMemsetD8");
         var nextSlot = 0;
         for (var step = 0; step < steps; step++)
         {
@@ -142,7 +149,7 @@ internal sealed class VectorBlockRun : IDisposable
             nextSlot++;
         }
 
-        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
         argumentBoxes =
         [
             Marshal.AllocHGlobal(sizeof(int)),
@@ -181,14 +188,14 @@ internal sealed class VectorBlockRun : IDisposable
     internal void SetInputRow(int step, int input, int row, float value)
     {
         Marshal.WriteInt32(hostArena, inputPayloadOffsets[step][input] + row * sizeof(float), BitConverter.SingleToInt32Bits(value));
-        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
     }
 
     /// <summary>Overwrites a scalar operand's value in its (valid) slot header with a raw value and uploads the arena again, as a consumer's own slot can hold.</summary>
     internal void SetInputScalar(int step, int input, float value)
     {
         Marshal.WriteInt32(hostArena, inputSlotOffsets[step][input] + MathBlockCudaSlotLayout.ScalarValueOffset, BitConverter.SingleToInt32Bits(value));
-        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
     }
 
     /// <summary>Rewrites operand 0 of every step in place, resets output headers and payloads, optionally injects one raw row, and uploads the arena.</summary>
@@ -210,7 +217,7 @@ internal sealed class VectorBlockRun : IDisposable
                 Clear(hostArena + outputPayloadOffsets[step], outputPayloadByteCounts[step]);
         }
 
-        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyHtoD");
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyHtoD(deviceArena, hostArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyHtoD");
     }
 
     /// <summary>Runs every dispatch once and returns each output as a MathBlocks value; an invalid slot is an invalid value. The kernel marks each output valid and empty before its dispatch, as InitializeOutput does.</summary>
@@ -230,7 +237,7 @@ internal sealed class VectorBlockRun : IDisposable
     /// <summary>Reads the outputs of the dispatches that ran (by <see cref="Execute"/> or by a lane launch) as MathBlocks values.</summary>
     internal MathBlockValue[] Download()
     {
-        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyDtoH(hostArena, deviceArena, new UIntPtr((ulong)arenaBytes)), "cuMemcpyDtoH");
+        VectorBlockDriver.Require(VectorBlockDriver.cuMemcpyDtoH(hostArena, deviceArena, new UIntPtr((ulong)nonScratchBytes)), "cuMemcpyDtoH");
         var outputs = new MathBlockValue[plans.Length];
         for (var step = 0; step < outputs.Length; step++)
             outputs[step] = MathBlockCudaValueCodec.ReadValue(hostArena, outputSlotOffsets[step], outputPayloadOffsets[step], plans[step].OutputType);

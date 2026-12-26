@@ -59,7 +59,7 @@ public sealed class MathBlockElementwiseRowTests
     public void AConsumerKernelThatCallsTheElementwiseRowFunctionCompilesWithNVRTC(bool configured)
     {
         var options = configured ? Configured() : MathBlockDomainOptions.Default;
-        var composed = MathBlockCudaDeviceModule.ComposeSource(RowKernel, options);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(RowKernel, options));
 
         var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-elementwise-row.cu", Architecture])!;
 

@@ -69,11 +69,27 @@ public sealed class MathBlockMaskedWindowTests
         _ => MathBlockPath.ReflectedCumulativeSum(x),
     };
 
-    private static readonly MethodInfo CoreMethod = typeof(MathBlockCatalog).Assembly
-        .GetType("Supprocom.MathBlocks.MathBlockMaskedWindow", throwOnError: true)!
-        .GetMethod("Expanding", BindingFlags.Static | BindingFlags.NonPublic)!;
+    private unsafe delegate int CoreDelegate(
+        int kind,
+        int validity,
+        float* x,
+        int* present,
+        int n,
+        float first,
+        float second,
+        int width,
+        int maxMissing,
+        float fill,
+        float* decayTable,
+        float* values,
+        int* valid);
 
-    // The core itself (internal, reached by reflection), so a series can hold NaN and infinities, which no public vector can.
+    private static readonly CoreDelegate CoreCall = typeof(MathBlockCatalog).Assembly
+        .GetType("Supprocom.MathBlocks.MathBlockMaskedWindow", throwOnError: true)!
+        .GetMethod("Expanding", BindingFlags.Static | BindingFlags.NonPublic)!
+        .CreateDelegate<CoreDelegate>();
+
+    // The core itself (internal, bound once as a typed delegate), so a series can hold NaN and infinities, which no public vector can.
     private static unsafe (int Finite, float[] Values, bool[] Valid) Core(int kind, float[] x, bool[] present, int width, int missing)
     {
         var count = x.Length;
@@ -92,20 +108,8 @@ public sealed class MathBlockMaskedWindowTests
         fixed (float* valuesPointer = values)
         fixed (int* validPointer = valid)
         {
-            var floats = typeof(float*);
-            var ints = typeof(int*);
-            finite = (int)CoreMethod.Invoke(
-                null,
-                [
-                    kind, 0, Pointer.Box(seriesPointer, floats), Pointer.Box(flagsPointer, ints), count, first, second, width, missing, Fill,
-                    Pointer.Box(tablePointer, floats), Pointer.Box(valuesPointer, floats), Pointer.Box(validPointer, ints)
-                ])!;
-            var again = (int)CoreMethod.Invoke(
-                null,
-                [
-                    kind, 1, Pointer.Box(seriesPointer, floats), Pointer.Box(flagsPointer, ints), count, first, second, width, missing, Fill,
-                    Pointer.Box(tablePointer, floats), Pointer.Box(valuesPointer, floats), Pointer.Box(validPointer, ints)
-                ])!;
+            finite = CoreCall(kind, 0, seriesPointer, flagsPointer, count, first, second, width, missing, Fill, tablePointer, valuesPointer, validPointer);
+            var again = CoreCall(kind, 1, seriesPointer, flagsPointer, count, first, second, width, missing, Fill, tablePointer, valuesPointer, validPointer);
             Assert.Equal(finite, again);
         }
 
@@ -130,31 +134,70 @@ public sealed class MathBlockMaskedWindowTests
         return x;
     }
 
-    private static long ProveAllPresentEqualsToday(int series, int seed)
+    private static unsafe long ProveAllPresentEqualsToday(int series, int seed)
     {
         var random = new Random(seed);
+        const int maxCount = 25;
+        var flags = new int[maxCount];
+        Array.Fill(flags, 1);
+        var values = new float[maxCount];
+        var valid = new int[maxCount];
+        var table = new float[2];
         long rows = 0;
-        for (var round = 0; round < series; round++)
+        fixed (int* flagsPointer = flags)
+        fixed (float* tablePointer = table)
+        fixed (float* valuesPointer = values)
+        fixed (int* validPointer = valid)
         {
-            var count = random.Next(1, 26);
-            var x = SeriesWithBadValues(random, count);
-            var present = new bool[count];
-            Array.Fill(present, true);
-            var width = random.Next(1, count + 1);
-            foreach (var kind in Kinds)
+            for (var round = 0; round < series; round++)
             {
-                var today = Today(kind, x);
-                var (finite, values, valid) = Core(kind, x, present, width, 0);
-
-                // The whole output is invalid exactly when today's input or result holds a non-finite value.
-                Assert.Equal(x.All(float.IsFinite) && today.All(float.IsFinite) ? 1 : 0, finite);
-                for (var row = 0; row < count; row++)
+                var count = random.Next(1, maxCount + 1);
+                var x = SeriesWithBadValues(random, count);
+                var width = random.Next(1, count + 1);
+                var inputFinite = true;
+                for (var index = 0; index < count; index++)
                 {
-                    Assert.Equal(row >= width - 1, valid[row]);
-                    if (!valid[row])
-                        continue;
-                    Assert.True(SameBits(today[row], values[row]));
-                    rows++;
+                    if (!float.IsFinite(x[index]))
+                    {
+                        inputFinite = false;
+                        break;
+                    }
+                }
+
+                fixed (float* seriesPointer = x)
+                {
+                    foreach (var kind in Kinds)
+                    {
+                        var today = Today(kind, x);
+                        var (first, second) = Parameters(kind);
+                        var finite = CoreCall(kind, 0, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
+                        var again = CoreCall(kind, 1, seriesPointer, flagsPointer, count, first, second, width, 0, Fill, tablePointer, valuesPointer, validPointer);
+                        Assert.Equal(finite, again);
+
+                        var allFinite = inputFinite;
+                        if (allFinite)
+                        {
+                            for (var index = 0; index < count; index++)
+                            {
+                                if (!float.IsFinite(today[index]))
+                                {
+                                    allFinite = false;
+                                    break;
+                                }
+                            }
+                        }
+
+                        // The whole output is invalid exactly when today's input or result holds a non-finite value.
+                        Assert.Equal(allFinite ? 1 : 0, finite);
+                        for (var row = 0; row < count; row++)
+                        {
+                            Assert.Equal(row >= width - 1, valid[row] != 0);
+                            if (valid[row] == 0)
+                                continue;
+                            Assert.True(SameBits(today[row], values[row]));
+                            rows++;
+                        }
+                    }
                 }
             }
         }

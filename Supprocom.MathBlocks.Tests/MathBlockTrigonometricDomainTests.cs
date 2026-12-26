@@ -262,44 +262,78 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
     [Fact]
     public void ResultsInsideTheOldGoodRangeAgreeWithTheOldImplementationToRounding()
     {
-        long total = 0;
-        long sineDiffers = 0;
-        long cosineDiffers = 0;
-        double sineMax = 0;
-        double cosineMax = 0;
-        float sineAt = 0;
-        float cosineAt = 0;
         var last = BitConverter.SingleToInt32Bits(8192f);
-        for (var bits = 0; bits <= last; bits += 7)
+        var count = (last / 7) + 1;
+        const int chunks = 32;
+        var total = 0L;
+        var sineDiffers = 0L;
+        var cosineDiffers = 0L;
+        var sineMax = 0.0;
+        var cosineMax = 0.0;
+        var sineAt = 0f;
+        var cosineAt = 0f;
+        var mergeLock = new Lock();
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.For(0, chunks, options, chunk =>
         {
-            var x = BitConverter.Int32BitsToSingle(bits);
-            total++;
-            var newSine = MathBlockScalar.Sine(x);
-            var oldSine = MathBlockTrigonometricOldOracle.Sine(x);
-            if (BitConverter.SingleToInt32Bits(newSine) != BitConverter.SingleToInt32Bits(oldSine))
+            var from = (long)count * chunk / chunks;
+            var to = (long)count * (chunk + 1) / chunks;
+            var localTotal = 0L;
+            var localSineDiffers = 0L;
+            var localCosineDiffers = 0L;
+            var localSineMax = 0.0;
+            var localCosineMax = 0.0;
+            var localSineAt = 0f;
+            var localCosineAt = 0f;
+            for (var index = from; index < to; index++)
             {
-                sineDiffers++;
-                var difference = Math.Abs((double)newSine - oldSine);
-                if (difference > sineMax)
+                var x = BitConverter.Int32BitsToSingle((int)(index * 7));
+                localTotal++;
+                var newSine = MathBlockScalar.Sine(x);
+                var oldSine = MathBlockTrigonometricOldOracle.Sine(x);
+                if (BitConverter.SingleToInt32Bits(newSine) != BitConverter.SingleToInt32Bits(oldSine))
                 {
-                    sineMax = difference;
-                    sineAt = x;
+                    localSineDiffers++;
+                    var difference = Math.Abs((double)newSine - oldSine);
+                    if (difference > localSineMax)
+                    {
+                        localSineMax = difference;
+                        localSineAt = x;
+                    }
+                }
+
+                var newCosine = MathBlockScalar.Cosine(x);
+                var oldCosine = MathBlockTrigonometricOldOracle.Cosine(x);
+                if (BitConverter.SingleToInt32Bits(newCosine) != BitConverter.SingleToInt32Bits(oldCosine))
+                {
+                    localCosineDiffers++;
+                    var difference = Math.Abs((double)newCosine - oldCosine);
+                    if (difference > localCosineMax)
+                    {
+                        localCosineMax = difference;
+                        localCosineAt = x;
+                    }
                 }
             }
 
-            var newCosine = MathBlockScalar.Cosine(x);
-            var oldCosine = MathBlockTrigonometricOldOracle.Cosine(x);
-            if (BitConverter.SingleToInt32Bits(newCosine) != BitConverter.SingleToInt32Bits(oldCosine))
+            lock (mergeLock)
             {
-                cosineDiffers++;
-                var difference = Math.Abs((double)newCosine - oldCosine);
-                if (difference > cosineMax)
+                total += localTotal;
+                sineDiffers += localSineDiffers;
+                cosineDiffers += localCosineDiffers;
+                if (localSineMax > sineMax)
                 {
-                    cosineMax = difference;
-                    cosineAt = x;
+                    sineMax = localSineMax;
+                    sineAt = localSineAt;
+                }
+
+                if (localCosineMax > cosineMax)
+                {
+                    cosineMax = localCosineMax;
+                    cosineAt = localCosineAt;
                 }
             }
-        }
+        });
 
         output.WriteLine($"old vs new over {total} floats of [0, 8192] (every 7th): sine differs {sineDiffers} (max {sineMax:E3} at {sineAt:R}), cosine differs {cosineDiffers} (max {cosineMax:E3} at {cosineAt:R}).");
         Assert.True(sineMax <= 3e-7, $"sine max difference {sineMax}");

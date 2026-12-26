@@ -18,6 +18,7 @@ internal sealed class ProductRouteRun : IDisposable
     private readonly bool chained;
     private readonly MathBlockProgram program;
     private readonly MathBlocksCUDAProgram compiled;
+    private readonly MathBlockValue? defaultDivisor;
 
     /// <summary>Builds and compiles the program of the block for the prototype operands.</summary>
     internal ProductRouteRun(string identity, MathBlockValue[] prototype, bool chained)
@@ -33,6 +34,7 @@ internal sealed class ProductRouteRun : IDisposable
         {
             var divisor = builder.Input(Divisor, prototype[divisorOperand].Type);
             nodes[divisorOperand] = builder.Apply("vector.divide", 1, nodes[divisorOperand], divisor);
+            defaultDivisor = Ones(prototype[divisorOperand].Type.Rows);
         }
 
         program = builder.Output(Result, builder.Apply(operation.Identifier, operation.Version, nodes)).Build();
@@ -72,7 +74,7 @@ internal sealed class ProductRouteRun : IDisposable
         for (var index = 0; index < inputs.Length; index++)
             named.Add(Name(index), inputs[index]);
         if (chained)
-            named.Add(Divisor, divisor ?? Ones(inputs[divisorOperand].Type.Rows));
+            named.Add(Divisor, divisor ?? defaultDivisor!.Value);
         return named;
     }
 

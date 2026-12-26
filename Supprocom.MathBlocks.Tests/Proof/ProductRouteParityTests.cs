@@ -105,6 +105,7 @@ public sealed class ProductRouteParityTests
         var supported = MathBlocksCUDAWorker.SupportedBlockIdentities.ToHashSet(StringComparer.Ordinal);
         var failures = new List<string>();
         cells = 0;
+        var divisorCache = new Dictionary<(int Rows, int ZeroRow), MathBlockValue>();
         for (var identityIndex = 0; identityIndex < identities.Length; identityIndex++)
         {
             var identity = identities[identityIndex];
@@ -122,7 +123,7 @@ public sealed class ProductRouteParityTests
                 // vector.rank is O(n^2) on the device (every row counts the rows below it); a cell that takes minutes breaks the one-hour budget, so it stops at 65,537 rows.
                 if (string.Equals(identity, ProductRouteBlocks.Rank, StringComparison.Ordinal) && rows > RankRowLimit)
                     continue;
-                CompareCount(identity, rows, failures);
+                CompareCount(identity, rows, divisorCache, failures);
             }
         }
 
@@ -130,17 +131,17 @@ public sealed class ProductRouteParityTests
         ProofBar.Fail("Product route parity", failures);
     }
 
-    private static void CompareCount(string identity, int rows, List<string> failures)
+    private static void CompareCount(string identity, int rows, Dictionary<(int Rows, int ZeroRow), MathBlockValue> divisorCache, List<string> failures)
     {
         if (rows > 0)
         {
-            CompareClasses(identity, rows, failures);
+            CompareClasses(identity, rows, divisorCache, failures);
             return;
         }
 
         try
         {
-            CompareClasses(identity, 0, failures);
+            CompareClasses(identity, 0, divisorCache, failures);
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -148,7 +149,7 @@ public sealed class ProductRouteParityTests
         }
     }
 
-    private static void CompareClasses(string identity, int rows, List<string> failures)
+    private static void CompareClasses(string identity, int rows, Dictionary<(int Rows, int ZeroRow), MathBlockValue> divisorCache, List<string> failures)
     {
         var count = rows.ToString(CultureInfo.InvariantCulture);
         using var run = new ProductRouteRun(identity, ProductRouteBlocks.Required(identity, ProductRouteBlocks.Typical, rows), chained: false);
@@ -159,7 +160,7 @@ public sealed class ProductRouteParityTests
             if (inputs is null || (SmallRun && string.Equals(className, ProductRouteBlocks.Invalid, StringComparison.Ordinal))
                 || (SmallRun && (string.Equals(className, ProductRouteBlocks.SignedZeros, StringComparison.Ordinal) || string.Equals(className, ProductRouteBlocks.Ties, StringComparison.Ordinal))))
                 continue;
-            Check(failures, $"{identity} {className} rows={count}", run.EvaluateCoreCLR(inputs, null), run.Execute(inputs, null));
+            CheckParallel(failures, $"{identity} {className} rows={count}", run, inputs, null);
         }
 
         if (!ProductRouteBlocks.HasFloatVectorOperand(identity) || (SmallRun && rows != 129))
@@ -169,18 +170,41 @@ public sealed class ProductRouteParityTests
         for (var dividendIndex = 0; dividendIndex < dividends.Length; dividendIndex++)
         {
             var inputs = ProductRouteBlocks.Required(identity, dividends[dividendIndex], rows);
-            var control = Ones(rows, -1);
-            Check(failures, $"{identity} chained control {dividends[dividendIndex]} rows={count}", chained.EvaluateCoreCLR(inputs, control), chained.Execute(inputs, control));
+            var control = CachedOnes(divisorCache, rows, -1);
+            CheckParallel(failures, $"{identity} chained control {dividends[dividendIndex]} rows={count}", chained, inputs, control);
             if (rows == 0)
                 continue;
             int[] badRows = [0, rows / 2, rows - 1];
             for (var badIndex = 0; badIndex < badRows.Length; badIndex++)
             {
-                var divisor = Ones(rows, badRows[badIndex]);
+                var divisor = CachedOnes(divisorCache, rows, badRows[badIndex]);
                 var label = string.Create(CultureInfo.InvariantCulture, $"{identity} chained {dividends[dividendIndex]} zero divisor at row {badRows[badIndex]} rows={rows}");
-                Check(failures, label, chained.EvaluateCoreCLR(inputs, divisor), chained.Execute(inputs, divisor));
+                CheckParallel(failures, label, chained, inputs, divisor);
             }
         }
+    }
+
+    private static void CheckParallel(List<string> failures, string label, ProductRouteRun run, MathBlockValue[] inputs, MathBlockValue? divisor)
+    {
+        MathBlockValue expected = default;
+        MathBlockValue actual = default;
+        Parallel.Invoke(
+            () => expected = run.EvaluateCoreCLR(inputs, divisor),
+            () => actual = run.Execute(inputs, divisor));
+        Check(failures, label, expected, actual);
+    }
+
+    // Reuses all-ones and single-zero divisor vectors across blocks within one Compare run.
+    private static MathBlockValue CachedOnes(Dictionary<(int Rows, int ZeroRow), MathBlockValue> cache, int rows, int zeroRow)
+    {
+        var key = (rows, zeroRow);
+        if (!cache.TryGetValue(key, out var value))
+        {
+            value = Ones(rows, zeroRow);
+            cache[key] = value;
+        }
+
+        return value;
     }
 
     // A divisor of ones with a zero at the row (none when the row is negative).

@@ -56,6 +56,9 @@ internal static class VectorBlockDriver
     [DllImport("nvcuda.dll", EntryPoint = "cuMemFree_v2", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuMemFree(ulong devicePointer);
 
+    [DllImport("nvcuda.dll", EntryPoint = "cuMemsetD8_v2", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int cuMemsetD8(ulong destination, byte value, UIntPtr bytes);
+
     [DllImport("nvcuda.dll", EntryPoint = "cuMemcpyHtoD_v2", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cuMemcpyHtoD(ulong destination, IntPtr source, UIntPtr bytes);
 

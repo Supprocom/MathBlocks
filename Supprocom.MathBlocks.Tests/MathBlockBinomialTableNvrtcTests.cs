@@ -32,9 +32,13 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
         matchTimeoutMilliseconds: 10_000)]
     private static partial Regex TableDeclaration();
 
+    private static readonly Lazy<string> DefaultConsumerPtx = new(
+        () => CompileConsumer(MathBlockDomainOptions.Default),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
     private static string CompileConsumer(MathBlockDomainOptions options)
     {
-        var composed = MathBlockCudaDeviceModule.ComposeSource(Consumer, options);
+        var composed = MathBlockCudaTestPtx.DemoteRunnerEntryPoints(MathBlockCudaDeviceModule.ComposeSource(Consumer, options));
         try
         {
             var bytes = (byte[])Compile.Invoke(null, [composed, "mathblocks-binomial-consumer.cu", Architecture, false])!;
@@ -51,7 +55,7 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
     [Trait("Category", "NvrtcInteropContract")]
     public void AConsumerKernelThatUsesTheTableCompilesWithNVRTC()
     {
-        var defaults = CompileConsumer(MathBlockDomainOptions.Default);
+        var defaults = DefaultConsumerPtx.Value;
         var configured = CompileConsumer(new MathBlockDomainOptions { MaximumStateCount = 8192, IncompleteBetaMaximumIterations = 1024 });
 
         Assert.Contains(".entry consumer_binomial", defaults, StringComparison.Ordinal);
@@ -64,7 +68,7 @@ public sealed partial class MathBlockBinomialTableNvrtcTests
     [Trait("Category", "NvrtcInteropContract")]
     public void TheTableSymbolHasTheSizeOfTheTable()
     {
-        var ptx = CompileConsumer(MathBlockDomainOptions.Default);
+        var ptx = DefaultConsumerPtx.Value;
         var declarations = TableDeclaration().Matches(ptx);
 
         Assert.Single(declarations);
