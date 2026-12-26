@@ -119,14 +119,25 @@ public sealed class MathBlockConsumerRowFunctionSourceTests
     }
 
     /// <summary>
-    /// Verifies the module source compiled as relocatable device code exports <c>mathblocks_square_root</c> as a visible function, which is the
-    /// definition a relocatable consumer unit's declaration links to.
+    /// Verifies the module's prelude and closed Scalar unit (which uniquely defines <c>mathblocks_square_root</c>) compiled as relocatable device
+    /// code export <c>mathblocks_square_root</c> as a visible function, which is the definition a relocatable consumer unit's declaration links to.
     /// </summary>
     [Fact]
     [Trait("Category", "NvrtcInteropContract")]
     public void TheModuleUnitCompiledAsRelocatableCodeExportsTheSquareRoot()
     {
-        var ptx = CompileToPtx(MathBlockCudaDeviceModule.Source, "mathblocks-module.cu");
+        var fullSource = MathBlockCudaDeviceModule.Source;
+        var parts = fullSource.Split("#ifndef CSHARP2CUDA_INTEGER_SEMANTICS_0_1", StringSplitOptions.None);
+        Assert.Equal(15, parts.Length);
+        const string definition = "__device__ float mathblocks_square_root(float value)\n";
+        Assert.Contains(definition, parts[1], StringComparison.Ordinal);
+        for (var index = 0; index < parts.Length; index++)
+        {
+            if (index != 1)
+                Assert.DoesNotContain(definition, parts[index], StringComparison.Ordinal);
+        }
+
+        var ptx = CompileToPtx(MathBlockFusedNvrtcTests.PruneToScalarUnit(fullSource), "mathblocks-module.cu");
 
         var lines = ptx.Split('\n');
         var visibleSquareRoot = false;
