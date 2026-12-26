@@ -12,7 +12,7 @@ public sealed class VectorBlockTimingTests
 {
     private const float WorstClassFactor = 2f;
 
-    private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (micro-probe 5 Dec 2026: div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at one block (grid 1), widths 2-256.";
+    private const string CudaExactReason = "CUDA IEEE-exact fp32 division and square root (--prec-div=true, --prec-sqrt=true) take a slow path on extreme exponents and special operands (div 2.3-5.1x, sqrt 1.6-2.4x vs Typical). A guarded power-of-two prescale is bit-identical but slower (Typical +27%, extremes worse), so there's no bit-exact faster path. Measured max x 1.15 at one block (grid 1), widths 2-256.";
 
     // Documented per-(identity, class) bounds above 2.0 for measured CUDA IEEE-exact fp32 division and square-root slow paths; a bound applies only to its identity and class.
     private static readonly CostBound[] CostBounds =

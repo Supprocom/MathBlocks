@@ -193,7 +193,7 @@ public sealed partial class MathBlockIndependenceTests
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
         Assert.Contains(
-            "Minor release with a breaking change: every value is single precision",
+            "window.statistics.theil-sen-slope is version 2",
             document.Descendants("PackageReleaseNotes").Single().Value,
             StringComparison.Ordinal);
         Assert.Equal(new Version(0, 7, 5, 0), typeof(MathBlockCatalog).Assembly.GetName().Version);
@@ -235,7 +235,7 @@ string.Equals(item.Attribute("PackagePath")?.Value, "README.md", StringCompariso
         Assert.Contains("## Consumer-owned kernels", cudaGuide, StringComparison.Ordinal);
         Assert.Contains("## Performance contract", cudaGuide, StringComparison.Ordinal);
         Assert.Contains("## Build and test", developmentGuide, StringComparison.Ordinal);
-        Assert.Contains("## Package validation", developmentGuide, StringComparison.Ordinal);
+        Assert.Contains("## Licensing", developmentGuide, StringComparison.Ordinal);
         Assert.Contains(
             document.Descendants("None"),
             item => string.Equals(item.Attribute("Include")?.Value, "..\\docs\\openmath-api.md", StringComparison.Ordinal) &&

@@ -47,7 +47,7 @@ public sealed class VectorBlockTwinReferenceTimingTests
             (ProofBar.WorstClassBar, ProofBar.CollectWorstClassWithinTwiceMedian(cells, cell => !IsMixed(cell))),
             ("Bar (ii), mixed warp against the median class", ProofBar.CollectWorstClassWithinTwiceMedian(cells, IsMixed)),
             ("Bar (iii), growth with rows", Growth(measured)),
-            ("Bar (iv), twin's full cost against the per-row elementwise operation on the same class (ruling E)", ProofBar.CollectWithinTwiceSameClassReference(cells))
+            ("Bar (iv), twin's full cost against the per-row elementwise operation on the same class", ProofBar.CollectWithinTwiceSameClassReference(cells))
         ];
         ProofBar.FailAll(bars);
     }

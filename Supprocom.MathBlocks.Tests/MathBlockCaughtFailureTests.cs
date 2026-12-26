@@ -69,7 +69,7 @@ public sealed class MathBlockCaughtFailureTests
             MathBlockValue.Scalar(-9f, MathBlockWindowMaskedTestSupport.FillUnit(source)));
 
         Assert.True(result.IsValid, result.InvalidReason);
-        Assert.Equal(-9f, result.AsVector().Span[width - 1]);
+        Assert.Equal(-9f, result.AsVector()[width - 1]);
     }
 
     /// <summary>Verifies each failure of a formula export is the validation result with its own code.</summary>
