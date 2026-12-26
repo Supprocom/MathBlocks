@@ -247,50 +247,76 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
         }
     }
 
-    // Batches 8 nonzero magnitudes strictly below 87.0f (where exp(x), exp(-x), old cosh, and old sinh are all normal and finite)
-    // and computes expPos/expNeg in exact IEEE-754 AVX2 while invoking HyperbolicCosine and HyperbolicSine on every float.
-    private static unsafe void CheckBitIdentityBatch8(
-        int* bits8,
+#pragma warning restore MA0051
+
+    // Processes [index, end) for a constant positive bit stride, using exact IEEE-754 AVX2 exp evaluation up to fastEnd
+    // (strictly inside (0, 87.0f), where exp(x), exp(-x), old cosh, and old sinh are all normal and finite) while invoking
+    // HyperbolicCosine and HyperbolicSine on every positive and negative float in the segment.
+    private static unsafe void RunBitIdentitySegment(
+        long index, long end, long fastEnd, int bits, int step, float* pOld,
         ref long coshSame, ref long coshRescued, ref long coshSkipped, ref float? coshDiff,
         ref long sinhSame, ref long sinhRescued, ref long sinhSkipped, ref float? sinhDiff)
     {
-        if (Avx2.IsSupported && coshDiff is null && sinhDiff is null && bits8[0] > 0 && bits8[7] < 0x42AE_0000)
+        if (Avx2.IsSupported)
         {
-            var xPosVec = Avx.LoadVector256(bits8).AsSingle();
-            var xNegVec = Avx.Xor(xPosVec, Vector256.Create(-0f));
-            if (TryEvalExpNormalAvx2(xPosVec, out var expPosVec) && TryEvalExpNormalAvx2(xNegVec, out var expNegVec))
+            var pOldBits = (uint*)pOld;
+            var offsetVec = Vector256.Create(0, step, step * 2, step * 3, step * 4, step * 5, step * 6, step * 7);
+            var vHalf = Vector256.Create(0.5f);
+            var vNegZero = Vector256.Create(-0f);
+            var vSignBit = Vector256.Create(0x8000_0000u);
+            while (index + 8 <= fastEnd)
             {
-                var vHalf = Vector256.Create(0.5f);
-                var oldCosh = Avx.Multiply(Avx.Add(expPosVec, expNegVec), vHalf).AsUInt32();
-                var oldSinhPos = Avx.Multiply(Avx.Subtract(expPosVec, expNegVec), vHalf).AsUInt32();
-                // IEEE a - a is +0.0f even when a is negated; only non-zero differences negate sign.
-                var eqZero = Avx2.CompareEqual(oldSinhPos, Vector256<uint>.Zero);
-                var oldSinhNeg = Avx2.AndNot(eqZero, oldSinhPos ^ Vector256.Create(0x8000_0000u));
-                uint diff = 0u;
-                for (var lane = 0; lane < 8; lane++)
+                var xPosVec = Avx2.Add(Vector256.Create(bits), offsetVec).AsSingle();
+                var xNegVec = Avx.Xor(xPosVec, vNegZero);
+                if (TryEvalExpNormalAvx2(xPosVec, out var expPosVec) && TryEvalExpNormalAvx2(xNegVec, out var expNegVec))
                 {
-                    var xPos = xPosVec.GetElement(lane);
-                    var xNeg = xNegVec.GetElement(lane);
-                    var cExp = oldCosh.GetElement(lane);
-                    var spExp = oldSinhPos.GetElement(lane);
-                    var snExp = oldSinhNeg.GetElement(lane);
-                    diff |= (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicCosine(xPos)) ^ cExp)
-                        | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicCosine(xNeg)) ^ cExp)
-                        | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicSine(xPos)) ^ spExp)
-                        | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicSine(xNeg)) ^ snExp);
+                    var oldCosh = Avx.Multiply(Avx.Add(expPosVec, expNegVec), vHalf);
+                    var oldSinhPos = Avx.Multiply(Avx.Subtract(expPosVec, expNegVec), vHalf);
+                    var oldSinhPosBits = oldSinhPos.AsUInt32();
+                    // IEEE a - a is +0.0f even when a is negated; only non-zero differences negate sign.
+                    var eqZero = Avx2.CompareEqual(oldSinhPosBits, Vector256<uint>.Zero);
+                    var oldSinhNeg = Avx2.AndNot(eqZero, oldSinhPosBits ^ vSignBit).AsSingle();
+                    Avx.Store(pOld, oldCosh);
+                    Avx.Store(pOld + 8, oldSinhPos);
+                    Avx.Store(pOld + 16, oldSinhNeg);
+                    var diff = 0u;
+                    var b = bits;
+                    for (var lane = 0; lane < 8; lane++, b += step)
+                    {
+                        var xPos = BitConverter.Int32BitsToSingle(b);
+                        var xNeg = BitConverter.Int32BitsToSingle(b | int.MinValue);
+                        var cExp = pOldBits[lane];
+                        diff |= (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicCosine(xPos)) ^ cExp)
+                            | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicCosine(xNeg)) ^ cExp)
+                            | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicSine(xPos)) ^ pOldBits[lane + 8])
+                            | (BitConverter.SingleToUInt32Bits(MathBlockScalar.HyperbolicSine(xNeg)) ^ pOldBits[lane + 16]);
+                    }
+
+                    if (diff == 0u)
+                    {
+                        coshSame += 16;
+                        sinhSame += 16;
+                        index += 8;
+                        bits += step * 8;
+                        continue;
+                    }
                 }
 
-                if (diff == 0u)
-                {
-                    coshSame += 16;
-                    sinhSame += 16;
-                    return;
-                }
+                for (var lane = 0; lane < 8; lane++)
+                    CheckBitIdentityScalar(bits + (lane * step), ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
+                index += 8;
+                bits += step * 8;
+                if (coshDiff is not null || sinhDiff is not null)
+                    break;
             }
         }
 
-        for (var lane = 0; lane < 8; lane++)
-            CheckBitIdentityScalar(bits8[lane], ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
+        while (index < end && (coshDiff is null || sinhDiff is null))
+        {
+            CheckBitIdentityScalar(bits, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
+            bits += step;
+            index++;
+        }
     }
 
     private static unsafe BitIdentityOutcome RunFusedBitIdentity()
@@ -310,42 +336,25 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
             float? sinhDiff = null, coshDiff = null;
             var index = count * chunk / Chunks;
             var end = count * (chunk + 1) / Chunks;
-            var bits8 = stackalloc int[8];
-
+            var pOld = stackalloc float[24];
             var stridedEnd = Math.Min(end, strided);
-            var bits = (int)(index * Stride);
-            while (index + 8 <= stridedEnd)
+            if (index < stridedEnd)
             {
-                for (var lane = 0; lane < 8; lane++, bits += Stride)
-                    bits8[lane] = bits;
-                CheckBitIdentityBatch8(bits8, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
-                index += 8;
-            }
-
-            while (index < stridedEnd)
-            {
-                CheckBitIdentityScalar(bits, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
-                bits += Stride;
-                index++;
-            }
-
-            if (index < end)
-            {
-                bits = (int)(everyFrom + (index - strided));
-                while (index + 8 <= end)
+                if (index == 0)
                 {
-                    for (var lane = 0; lane < 8; lane++, bits++)
-                        bits8[lane] = bits;
-                    CheckBitIdentityBatch8(bits8, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
-                    index += 8;
+                    CheckBitIdentityScalar(0, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
+                    index = 1;
                 }
 
-                while (index < end)
-                {
-                    CheckBitIdentityScalar(bits, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
-                    bits++;
-                    index++;
-                }
+                RunBitIdentitySegment(index, stridedEnd, stridedEnd, (int)(index * Stride), Stride, pOld, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
+                index = stridedEnd;
+            }
+
+            if (index < end && (coshDiff is null || sinhDiff is null))
+            {
+                var fullBits = (int)(everyFrom + (index - strided));
+                var fullFastEnd = Math.Min(end, strided + (0x42AE_0000L - everyFrom));
+                RunBitIdentitySegment(index, end, fullFastEnd, fullBits, 1, pOld, ref coshSame, ref coshRescued, ref coshSkipped, ref coshDiff, ref sinhSame, ref sinhRescued, ref sinhSkipped, ref sinhDiff);
             }
 
             sinhChunks[chunk] = new SideOutcome(sinhSame, sinhRescued, sinhSkipped, sinhDiff);
@@ -369,7 +378,6 @@ public sealed class MathBlockHyperbolicOverflowTests(ITestOutputHelper output)
 
         return new BitIdentityOutcome(Merge(sinhChunks), Merge(coshChunks));
     }
-#pragma warning restore MA0051
 
     private void VerifyEdgeAccuracy(string name, bool cosine)
     {

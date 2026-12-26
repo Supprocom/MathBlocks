@@ -1,4 +1,7 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using Xunit.Abstractions;
 using static Supprocom.MathBlocks.Tests.MathBlockElementwiseTestSupport;
 
@@ -80,15 +83,25 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
     [Fact]
     public void SineAndCosineMatchTheReferenceAtEveryFloatFromTwoToTheTwentyToTwoToTheTwentyFour()
     {
-        var stats = new Stats();
         var first = BitConverter.SingleToInt32Bits(1_048_576f);
         var last = BitConverter.SingleToInt32Bits(Limit);
-        for (var bits = first; bits <= last; bits++)
+        var count = last - first + 1L;
+        const int chunks = 64;
+        var results = new Stats[chunks];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.For(0, chunks, options, chunk =>
         {
-            var x = BitConverter.Int32BitsToSingle(bits);
-            stats.Check(x);
-            stats.Check(-x);
-        }
+            var local = new Stats();
+            var from = first + (int)(count * chunk / chunks);
+            var to = first + (int)(count * (chunk + 1) / chunks);
+            for (var bits = from; bits < to; bits++)
+                local.CheckPair(BitConverter.Int32BitsToSingle(bits));
+            results[chunk] = local;
+        });
+
+        var stats = new Stats();
+        foreach (var local in results)
+            stats.Merge(local);
 
         stats.Report(output, "every float in [2^20, 2^24], both signs");
         stats.AssertWithin();
@@ -124,47 +137,35 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
     [Fact]
     public void TangentMatchesTheReferenceWhereTheCosineIsNotSmall()
     {
-        var worstUnits = 0.0;
-        var worstArgument = 0f;
-        var worstBoundRatio = 0.0;
-        var checkedCount = 0;
-        var worstMidUnits = 0.0;
-        void Check(float x)
-        {
-            var actual = MathBlockScalar.Tangent(x);
-            Assert.False(float.IsInfinity(actual));
-            var cosine = Math.Cos((double)x);
-            if (Math.Abs(cosine) < 1e-3)
-                return;
-            var reference = Math.Tan((double)x);
-            var units = Math.Abs(actual - reference) / Math.Abs(reference) / Math.Pow(2, -23);
-            checkedCount++;
-            // The sine and the cosine each have at most 2.5e-7 absolute error: the tangent's relative error is at most that over |sin| plus that over |cos|, plus its own rounding.
-            var bound = 2.5e-7 * (1 / Math.Abs(Math.Sin((double)x)) + 1 / Math.Abs(cosine)) + 1.2e-7;
-            worstBoundRatio = Math.Max(worstBoundRatio, units * Math.Pow(2, -23) / bound);
-            if (Math.Abs(reference) is >= 0.25 and <= 4)
-                worstMidUnits = Math.Max(worstMidUnits, units);
-            if (units > worstUnits)
-            {
-                worstUnits = units;
-                worstArgument = x;
-            }
-        }
-
         var first = BitConverter.SingleToInt32Bits(1_048_576f);
         var last = BitConverter.SingleToInt32Bits(Limit);
-        for (var bits = first; bits <= last; bits += 7)
-            Check(BitConverter.Int32BitsToSingle(bits));
+        var strideCount = ((last - first) / 7L) + 1L;
+        const int chunks = 32;
+        var chunkResults = new TangentStats[chunks];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.For(0, chunks, options, chunk =>
+        {
+            var local = new TangentStats();
+            var from = strideCount * chunk / chunks;
+            var to = strideCount * (chunk + 1) / chunks;
+            for (var index = from; index < to; index++)
+                local.Check(BitConverter.Int32BitsToSingle(first + (int)(index * 7)));
+            chunkResults[chunk] = local;
+        });
+
+        var stats = new TangentStats();
+        foreach (var local in chunkResults)
+            stats.Merge(local);
         var random = new Random(20_261_125);
         for (var index = 0; index < 1_000_000; index++)
         {
             var exponent = random.Next(1, 152);
             var x = BitConverter.Int32BitsToSingle((exponent << 23) | random.Next(0, 1 << 23));
-            Check(random.Next(2) == 0 ? Math.Min(x, Limit) : -Math.Min(x, Limit));
+            stats.Check(random.Next(2) == 0 ? Math.Min(x, Limit) : -Math.Min(x, Limit));
         }
 
-        output.WriteLine($"tangent: {checkedCount} arguments with |cos| >= 1e-3; max relative error {worstUnits:F2} x 2^-23 at x={worstArgument:R}; worst ratio to the bound {worstBoundRatio:F3}; max relative error {worstMidUnits:F2} x 2^-23 where 0.25 <= |tan| <= 4.");
-        Assert.True(worstBoundRatio <= 1.0, $"The tangent error exceeds the bound derived from the sine and cosine bounds (ratio {worstBoundRatio}).");
+        stats.Report(output);
+        Assert.True(stats.WorstBoundRatio <= 1.0, $"The tangent error exceeds the bound derived from the sine and cosine bounds (ratio {stats.WorstBoundRatio}).");
         Assert.True(float.IsNaN(MathBlockScalar.Tangent(Limit * 2f)));
     }
 
@@ -263,8 +264,17 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
     public void ResultsInsideTheOldGoodRangeAgreeWithTheOldImplementationToRounding()
     {
         var last = BitConverter.SingleToInt32Bits(8192f);
-        var count = (last / 7) + 1;
-        const int chunks = 32;
+        var count = (last / 7) + 1L;
+        const int chunks = 64;
+        var results = new OldVsNewOutcome[chunks];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
+        _ = Parallel.For(0, chunks, options, chunk =>
+        {
+            var from = count * chunk / chunks;
+            var to = count * (chunk + 1) / chunks;
+            results[chunk] = CompareOldVsNewChunk(from, to);
+        });
+
         var total = 0L;
         var sineDiffers = 0L;
         var cosineDiffers = 0L;
@@ -272,72 +282,206 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
         var cosineMax = 0.0;
         var sineAt = 0f;
         var cosineAt = 0f;
-        var mergeLock = new Lock();
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
-        _ = Parallel.For(0, chunks, options, chunk =>
+        foreach (var result in results)
         {
-            var from = (long)count * chunk / chunks;
-            var to = (long)count * (chunk + 1) / chunks;
-            var localTotal = 0L;
-            var localSineDiffers = 0L;
-            var localCosineDiffers = 0L;
-            var localSineMax = 0.0;
-            var localCosineMax = 0.0;
-            var localSineAt = 0f;
-            var localCosineAt = 0f;
-            for (var index = from; index < to; index++)
+            total += result.Total;
+            sineDiffers += result.SineDiffers;
+            cosineDiffers += result.CosineDiffers;
+            if (result.SineMax > sineMax)
             {
-                var x = BitConverter.Int32BitsToSingle((int)(index * 7));
-                localTotal++;
-                var newSine = MathBlockScalar.Sine(x);
-                var oldSine = MathBlockTrigonometricOldOracle.Sine(x);
-                if (BitConverter.SingleToInt32Bits(newSine) != BitConverter.SingleToInt32Bits(oldSine))
-                {
-                    localSineDiffers++;
-                    var difference = Math.Abs((double)newSine - oldSine);
-                    if (difference > localSineMax)
-                    {
-                        localSineMax = difference;
-                        localSineAt = x;
-                    }
-                }
-
-                var newCosine = MathBlockScalar.Cosine(x);
-                var oldCosine = MathBlockTrigonometricOldOracle.Cosine(x);
-                if (BitConverter.SingleToInt32Bits(newCosine) != BitConverter.SingleToInt32Bits(oldCosine))
-                {
-                    localCosineDiffers++;
-                    var difference = Math.Abs((double)newCosine - oldCosine);
-                    if (difference > localCosineMax)
-                    {
-                        localCosineMax = difference;
-                        localCosineAt = x;
-                    }
-                }
+                sineMax = result.SineMax;
+                sineAt = result.SineAt;
             }
 
-            lock (mergeLock)
+            if (result.CosineMax > cosineMax)
             {
-                total += localTotal;
-                sineDiffers += localSineDiffers;
-                cosineDiffers += localCosineDiffers;
-                if (localSineMax > sineMax)
-                {
-                    sineMax = localSineMax;
-                    sineAt = localSineAt;
-                }
-
-                if (localCosineMax > cosineMax)
-                {
-                    cosineMax = localCosineMax;
-                    cosineAt = localCosineAt;
-                }
+                cosineMax = result.CosineMax;
+                cosineAt = result.CosineAt;
             }
-        });
+        }
 
         output.WriteLine($"old vs new over {total} floats of [0, 8192] (every 7th): sine differs {sineDiffers} (max {sineMax:E3} at {sineAt:R}), cosine differs {cosineDiffers} (max {cosineMax:E3} at {cosineAt:R}).");
         Assert.True(sineMax <= 3e-7, $"sine max difference {sineMax}");
         Assert.True(cosineMax <= 3e-7, $"cosine max difference {cosineMax}");
+    }
+
+    private readonly record struct OldVsNewOutcome(long Total, long SineDiffers, long CosineDiffers, double SineMax, double CosineMax, float SineAt, float CosineAt);
+
+    // Bit-identical fused AVX2 evaluation of MathBlockTrigonometricOldOracle.Sine and .Cosine for 8 values in (0, 8192].
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EvalOldSinCosAvx2(Vector256<float> x, out Vector256<float> oldSine, out Vector256<float> oldCosine)
+    {
+        var octantValue = Avx.Floor(Avx.Divide(x, Vector256.Create(0.78539816339744830962f)));
+        var octantFloat = Avx.Subtract(octantValue, Avx.Multiply(Avx.Floor(Avx.Multiply(octantValue, Vector256.Create(0.125f))), Vector256.Create(8f)));
+        var octant = Avx.ConvertToVector256Int32WithTruncation(octantFloat);
+        var oddBit = Avx2.And(octant, Vector256.Create(1));
+        octant = Avx2.And(Avx2.Add(octant, oddBit), Vector256.Create(7));
+        octantValue = Avx.Add(octantValue, Avx.ConvertToVector256Single(oddBit));
+
+        var reduced = Avx.Subtract(x, Avx.Multiply(octantValue, Vector256.Create(0.78515625f)));
+        reduced = Avx.Subtract(reduced, Avx.Multiply(octantValue, Vector256.Create(0.00024187564849853515625f)));
+        reduced = Avx.Subtract(reduced, Avx.Multiply(octantValue, Vector256.Create(0.0000000377489497744594108f)));
+        var square = Avx.Multiply(reduced, reduced);
+
+        var cosPoly = Avx.Add(Avx.Multiply(Vector256.Create(-0.0000000000113585365213876817300f), square), Vector256.Create(0.00000000208757008419747316778f));
+        cosPoly = Avx.Subtract(Avx.Multiply(cosPoly, square), Vector256.Create(0.000000275573141792967388112f));
+        cosPoly = Avx.Add(Avx.Multiply(cosPoly, square), Vector256.Create(0.0000248015872888517045348f));
+        cosPoly = Avx.Subtract(Avx.Multiply(cosPoly, square), Vector256.Create(0.00138888888888730564116f));
+        cosPoly = Avx.Add(Avx.Multiply(cosPoly, square), Vector256.Create(0.0416666666666665929218f));
+        var cosBase = Avx.Add(Avx.Subtract(Vector256.Create(1f), Avx.Multiply(Vector256.Create(0.5f), square)), Avx.Multiply(Avx.Multiply(square, square), cosPoly));
+
+        var sinPoly = Avx.Subtract(Avx.Multiply(Vector256.Create(0.000000000158962301576546568060f), square), Vector256.Create(0.0000000250507477628578072866f));
+        sinPoly = Avx.Add(Avx.Multiply(sinPoly, square), Vector256.Create(0.00000275573136213857245213f));
+        sinPoly = Avx.Subtract(Avx.Multiply(sinPoly, square), Vector256.Create(0.000198412698295895385996f));
+        sinPoly = Avx.Add(Avx.Multiply(sinPoly, square), Vector256.Create(0.00833333333332211858878f));
+        sinPoly = Avx.Subtract(Avx.Multiply(sinPoly, square), Vector256.Create(0.166666666666666307295f));
+        var sinBase = Avx.Add(reduced, Avx.Multiply(Avx.Multiply(reduced, square), sinPoly));
+
+        // After rounding odd octants up, octant is in {0, 2, 4, 6}: bit 1 swaps sin/cos, bit 2 negates sin, and (octant + 2) bit 2 negates cos.
+        var useCosMask = Avx2.CompareEqual(Avx2.And(octant, Vector256.Create(2)), Vector256.Create(2)).AsSingle();
+        var sineSignMask = Avx2.ShiftLeftLogical(Avx2.And(octant, Vector256.Create(4)), 29).AsSingle();
+        var cosineSignMask = Avx2.ShiftLeftLogical(Avx2.And(Avx2.Add(octant, Vector256.Create(2)), Vector256.Create(4)), 29).AsSingle();
+        oldSine = Avx.Xor(Avx.BlendVariable(sinBase, cosBase, useCosMask), sineSignMask);
+        oldCosine = Avx.Xor(Avx.BlendVariable(cosBase, sinBase, useCosMask), cosineSignMask);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void CompareOldVsNewValue(
+        float x, float oldSine, float oldCosine,
+        ref long sineDiffers, ref double sineMax, ref float sineAt,
+        ref long cosineDiffers, ref double cosineMax, ref float cosineAt)
+    {
+        var newSine = MathBlockScalar.Sine(x);
+        if (BitConverter.SingleToInt32Bits(newSine) != BitConverter.SingleToInt32Bits(oldSine))
+        {
+            sineDiffers++;
+            var difference = Math.Abs((double)newSine - oldSine);
+            if (difference > sineMax)
+            {
+                sineMax = difference;
+                sineAt = x;
+            }
+        }
+
+        var newCosine = MathBlockScalar.Cosine(x);
+        if (BitConverter.SingleToInt32Bits(newCosine) != BitConverter.SingleToInt32Bits(oldCosine))
+        {
+            cosineDiffers++;
+            var difference = Math.Abs((double)newCosine - oldCosine);
+            if (difference > cosineMax)
+            {
+                cosineMax = difference;
+                cosineAt = x;
+            }
+        }
+    }
+
+    private static unsafe OldVsNewOutcome CompareOldVsNewChunk(long from, long to)
+    {
+        var total = 0L;
+        var sineDiffers = 0L;
+        var cosineDiffers = 0L;
+        var sineMax = 0.0;
+        var cosineMax = 0.0;
+        var sineAt = 0f;
+        var cosineAt = 0f;
+        var index = from;
+        if (index == 0 && index < to)
+        {
+            CompareOldVsNewValue(
+                0f, MathBlockTrigonometricOldOracle.Sine(0f), MathBlockTrigonometricOldOracle.Cosine(0f),
+                ref sineDiffers, ref sineMax, ref sineAt, ref cosineDiffers, ref cosineMax, ref cosineAt);
+            total++;
+            index = 1;
+        }
+
+        var bits = (int)(index * 7);
+        var pOld = stackalloc float[16];
+        if (Avx2.IsSupported)
+        {
+            var offset7 = Vector256.Create(0, 7, 14, 21, 28, 35, 42, 49);
+            while (index + 8 <= to)
+            {
+                var xVec = Avx2.Add(Vector256.Create(bits), offset7).AsSingle();
+                EvalOldSinCosAvx2(xVec, out var oldSineVec, out var oldCosineVec);
+                Avx.Store(pOld, oldSineVec);
+                Avx.Store(pOld + 8, oldCosineVec);
+                var b = bits;
+                for (var lane = 0; lane < 8; lane++, b += 7)
+                {
+                    CompareOldVsNewValue(
+                        BitConverter.Int32BitsToSingle(b), pOld[lane], pOld[lane + 8],
+                        ref sineDiffers, ref sineMax, ref sineAt, ref cosineDiffers, ref cosineMax, ref cosineAt);
+                }
+
+                total += 8;
+                index += 8;
+                bits += 56;
+            }
+        }
+
+        while (index < to)
+        {
+            var x = BitConverter.Int32BitsToSingle(bits);
+            CompareOldVsNewValue(
+                x, MathBlockTrigonometricOldOracle.Sine(x), MathBlockTrigonometricOldOracle.Cosine(x),
+                ref sineDiffers, ref sineMax, ref sineAt, ref cosineDiffers, ref cosineMax, ref cosineAt);
+            total++;
+            index++;
+            bits += 7;
+        }
+
+        return new OldVsNewOutcome(total, sineDiffers, cosineDiffers, sineMax, cosineMax, sineAt, cosineAt);
+    }
+
+    private sealed class TangentStats
+    {
+        private const double TwoTo23 = 8_388_608.0;
+        private double worstUnits;
+        private float worstArgument;
+        private double worstMidUnits;
+        private long checkedCount;
+
+        public double WorstBoundRatio { get; private set; }
+
+        public void Check(float x)
+        {
+            var actual = MathBlockScalar.Tangent(x);
+            Assert.False(float.IsInfinity(actual));
+            var (sine, cosine) = Math.SinCos((double)x);
+            var absCosine = Math.Abs(cosine);
+            if (absCosine < 1e-3)
+                return;
+            var reference = sine / cosine;
+            var relativeError = Math.Abs(actual - reference) / Math.Abs(reference);
+            var units = relativeError * TwoTo23;
+            checkedCount++;
+            // The sine and the cosine each have at most 2.5e-7 absolute error: the tangent's relative error is at most that over |sin| plus that over |cos|, plus its own rounding.
+            var bound = (2.5e-7 * ((1.0 / Math.Abs(sine)) + (1.0 / absCosine))) + 1.2e-7;
+            WorstBoundRatio = Math.Max(WorstBoundRatio, relativeError / bound);
+            if (Math.Abs(reference) is >= 0.25 and <= 4)
+                worstMidUnits = Math.Max(worstMidUnits, units);
+            if (units > worstUnits)
+            {
+                worstUnits = units;
+                worstArgument = x;
+            }
+        }
+
+        public void Merge(TangentStats other)
+        {
+            checkedCount += other.checkedCount;
+            WorstBoundRatio = Math.Max(WorstBoundRatio, other.WorstBoundRatio);
+            worstMidUnits = Math.Max(worstMidUnits, other.worstMidUnits);
+            if (other.worstUnits > worstUnits)
+            {
+                worstUnits = other.worstUnits;
+                worstArgument = other.worstArgument;
+            }
+        }
+
+        public void Report(ITestOutputHelper output) =>
+            output.WriteLine($"tangent: {checkedCount} arguments with |cos| >= 1e-3; max relative error {worstUnits:F2} x 2^-23 at x={worstArgument:R}; worst ratio to the bound {WorstBoundRatio:F3}; max relative error {worstMidUnits:F2} x 2^-23 where 0.25 <= |tan| <= 4.");
     }
 
     private sealed class Stats
@@ -353,8 +497,57 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
             count++;
             var sine = MathBlockScalar.Sine(x);
             var cosine = MathBlockScalar.Cosine(x);
-            var sineError = Math.Abs(sine - Math.Sin((double)x));
-            var cosineError = Math.Abs(cosine - Math.Cos((double)x));
+            var (refSine, refCosine) = Math.SinCos((double)x);
+            UpdateError(x, Math.Abs(sine - refSine), Math.Abs(cosine - refCosine));
+
+            // The sine is odd and the cosine even bit for bit.
+            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(-x)) != BitConverter.SingleToInt32Bits(-sine) && x != 0f)
+                throw new InvalidOperationException($"sine is not odd at {x:R}");
+            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
+                throw new InvalidOperationException($"cosine is not even at {x:R}");
+        }
+
+        // Checks x > 0 and -x together without calling Sine, Cosine, or SinCos twice per magnitude.
+        public void CheckPair(float x)
+        {
+            count += 2;
+            var sine = MathBlockScalar.Sine(x);
+            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(-x)) != BitConverter.SingleToInt32Bits(-sine))
+                throw new InvalidOperationException($"sine is not odd at {x:R}");
+            var cosine = MathBlockScalar.Cosine(x);
+            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
+                throw new InvalidOperationException($"cosine is not even at {x:R}");
+            var (refSine, refCosine) = Math.SinCos((double)x);
+            UpdateError(x, Math.Abs(sine - refSine), Math.Abs(cosine - refCosine));
+        }
+
+        public void Merge(Stats other)
+        {
+            count += other.count;
+            if (other.sineMax > sineMax)
+            {
+                sineMax = other.sineMax;
+                sineAt = other.sineAt;
+            }
+
+            if (other.cosineMax > cosineMax)
+            {
+                cosineMax = other.cosineMax;
+                cosineAt = other.cosineAt;
+            }
+        }
+
+        public void Report(ITestOutputHelper output, string label) =>
+            output.WriteLine($"{label}: {count} arguments; max sine error {sineMax:E3} at x={sineAt:R}; max cosine error {cosineMax:E3} at x={cosineAt:R}.");
+
+        public void AssertWithin()
+        {
+            Assert.True(sineMax <= AbsoluteBound, $"sine error {sineMax:E3} at {sineAt:R}");
+            Assert.True(cosineMax <= AbsoluteBound, $"cosine error {cosineMax:E3} at {cosineAt:R}");
+        }
+
+        private void UpdateError(float x, double sineError, double cosineError)
+        {
             if (sineError > sineMax)
             {
                 sineMax = sineError;
@@ -366,21 +559,6 @@ public sealed class MathBlockTrigonometricDomainTests(ITestOutputHelper output)
                 cosineMax = cosineError;
                 cosineAt = x;
             }
-
-            // The sine is odd and the cosine even bit for bit.
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Sine(-x)) != BitConverter.SingleToInt32Bits(-sine) && x != 0f)
-                throw new InvalidOperationException($"sine is not odd at {x:R}");
-            if (BitConverter.SingleToInt32Bits(MathBlockScalar.Cosine(-x)) != BitConverter.SingleToInt32Bits(cosine))
-                throw new InvalidOperationException($"cosine is not even at {x:R}");
-        }
-
-        public void Report(ITestOutputHelper output, string label) =>
-            output.WriteLine($"{label}: {count} arguments; max sine error {sineMax:E3} at x={sineAt:R}; max cosine error {cosineMax:E3} at x={cosineAt:R}.");
-
-        public void AssertWithin()
-        {
-            Assert.True(sineMax <= AbsoluteBound, $"sine error {sineMax:E3} at {sineAt:R}");
-            Assert.True(cosineMax <= AbsoluteBound, $"cosine error {cosineMax:E3} at {cosineAt:R}");
         }
     }
 }
