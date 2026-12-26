@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// A grid of independent lanes on the one-block harness: each lane is a run with its own arena (its own slots, payloads and scratch), and block b of the grid dispatches the steps of run b, as
-/// PatternResearcher's persistent kernel runs one candidate lane per block. The device holds the array of each lane's steps and the array of each lane's slots.
+/// A grid of independent lanes on the one-block harness: each lane is a run with its own arena (its own slots, payloads and scratch), and block b of the grid dispatches the steps of run b,
+/// running one independent lane per block. The device holds the array of each lane's steps and the array of each lane's slots.
 /// </summary>
 internal sealed class LaneGrid : IDisposable
 {

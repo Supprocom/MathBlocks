@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Supprocom.MathBlocks.Tests.Proof;
 
-/// <summary>The six new sequence operations and their -valid siblings: how to find them, how to build their inputs and which parameters PatternResearcher uses.</summary>
+/// <summary>The six sequence operations and their -valid siblings: how to look them up, build their inputs, and define the parameter sets used by the proof tests.</summary>
 internal static class SequenceOps
 {
     /// <summary>The fill that unavailable rows get.</summary>
@@ -30,9 +30,8 @@ internal static class SequenceOps
         "lead", Lag, FirstTrue, "sum-over-offsets", "maximum-over-offsets", "prefix-difference-over-offsets"
     ];
 
-    // PatternResearcher's lag and read offsets at commit 8a61b520 are 0, 1, 2, 4, 8 and 16 (Lag fields), 20 (prediction-frame-count) and up to 96 (LagFrames); its
-    // first-true-offset reads offsets 1 to 4 (StartOffset 1, EndOffset 4) and its rolling windows are 3, 6 and 12 frames. The timing sweeps use those values and extend
-    // the spans to 256 so that growth along the parameter can be fitted.
+    // The shift sets cover lag and read offsets 1, 2, 4, 8, 16, 20, 32, 64 and 96 (with boundary values in safety and device sweeps).
+    // The span sets cover single-row, short-range (including [1, 4] and widths 3, 6 and 12) and wide offsets up to 256 so growth along the parameter can be fitted.
     internal static readonly ProofParameter[] ShiftTiming = Shifts([1, 2, 4, 8, 16, 20, 32, 64, 96]);
 
     internal static readonly ProofParameter[] SpanTiming = Spans([(0, 0), (0, 2), (1, 4), (-5, 0), (-3, 3), (0, 11), (0, 15), (0, 63), (0, 255)]);

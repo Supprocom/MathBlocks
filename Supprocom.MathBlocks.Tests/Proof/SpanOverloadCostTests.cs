@@ -8,10 +8,10 @@ using Xunit.Abstractions;
 namespace Supprocom.MathBlocks.Tests.Proof;
 
 /// <summary>
-/// Measures the CoreCLR span overloads across PatternResearcher's input class: row counts 4,000, 100,000 and 1,000,000,
-/// all eight PatternResearcher default window widths [3, 5, 8, 13, 21, 34, 55, 89], cases UNITS ([1,0,0,0]), DIMENSIONLESS,
+/// Measures the CoreCLR span overloads across representative input classes: row counts 4,000, 100,000 and 1,000,000,
+/// default window widths [3, 5, 8, 13, 21, 34, 55, 89], cases UNITS ([1,0,0,0]), DIMENSIONLESS,
 /// INVALID and UNEQUAL, both reused and newly allocated output spans as separate columns, and adversarial single-route
-/// sequence inputs (d1-d3).
+/// sequence inputs (overflow and mixed subnormal/normal classes).
 /// </summary>
 public sealed class SpanOverloadCostTests(ITestOutputHelper output)
 {
@@ -155,8 +155,8 @@ public sealed class SpanOverloadCostTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Measures single-route sequence cost on PE1's 21 Nov adversarial overflow classes (d1/d2) and mixed subnormal/normal
-    /// classes (d3), recording per-row time, allocations, OverflowDecidedRows and OverflowBandRows.
+    /// Measures single-route sequence cost on adversarial overflow classes and mixed subnormal/normal
+    /// classes, recording per-row time, allocations, OverflowDecidedRows and OverflowBandRows.
     /// </summary>
     [Fact]
     [Trait("Category", "Performance")]

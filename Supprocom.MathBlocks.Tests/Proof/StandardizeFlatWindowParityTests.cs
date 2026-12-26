@@ -7,7 +7,7 @@ namespace Supprocom.MathBlocks.Tests.Proof;
 /// Measures CoreCLR versus CUDA value-bit and validity parity for <c>window.vector.standardize@1</c> and
 /// <c>window-valid.vector.standardize@1</c> on spoof market columns (with 50-to-500-row flat stretches and frequent
 /// ties) and slow-field staircase series (flat <c>w = 5</c> runs punctuated by single steps and single-ULP steps), both
-/// through the public <see cref="MathBlocksCUDAProgram"/> route and PatternResearcher's lane route.
+/// through the public <see cref="MathBlocksCUDAProgram"/> route and the lane route.
 /// </summary>
 [Collection("CudaCard")]
 public sealed class StandardizeFlatWindowParityTests
