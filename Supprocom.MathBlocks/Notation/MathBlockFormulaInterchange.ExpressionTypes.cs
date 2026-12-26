@@ -119,6 +119,8 @@ public static partial class MathBlockFormulaInterchange
         if (!arrays)
             return false;
         var first = kinds[0];
+        // UGG override: UGG7001
+        // Why: unary operators have no second operand at index 1, so only inputs with a second element read kinds[1].
         var second = kinds.Length > 1 ? kinds[1] : kinds[0];
 
         if (FindArrayOperation(symbol, kinds) is var (row, swapped))
@@ -268,8 +270,10 @@ public static partial class MathBlockFormulaInterchange
         var operands = new string(letters);
         if (MathBlockFormulaStandardOperators.Find(symbol.Dictionary, symbol.Name, operands) is { } row)
             return (row, false);
-        if (operands is "SV" or "SM" && symbol.Name is "plus" or "times" &&
-            MathBlockFormulaStandardOperators.Find(symbol.Dictionary, symbol.Name, operands is "SV" ? "VS" : "MS") is { } swapped)
+        var scalarVector = string.Equals(operands, "SV", StringComparison.Ordinal);
+        if ((scalarVector || string.Equals(operands, "SM", StringComparison.Ordinal)) &&
+            (string.Equals(symbol.Name, "plus", StringComparison.Ordinal) || string.Equals(symbol.Name, "times", StringComparison.Ordinal)) &&
+            MathBlockFormulaStandardOperators.Find(symbol.Dictionary, symbol.Name, scalarVector ? "VS" : "MS") is { } swapped)
         {
             return (swapped, true);
         }
@@ -314,8 +318,11 @@ public static partial class MathBlockFormulaInterchange
                 break;
         }
         var node = ApplyElement(state, symbol, identifier, 1, Guard(state, symbol, identifier, operands));
-        if (row.Operands is "MS" or "MM" && identifier is not ("matrix.multiply"))
+        if ((string.Equals(row.Operands, "MS", StringComparison.Ordinal) || string.Equals(row.Operands, "MM", StringComparison.Ordinal)) &&
+            identifier is not ("matrix.multiply"))
+        {
             state.KeepShape(operands[0], node);
+        }
         return node;
     }
 

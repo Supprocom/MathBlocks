@@ -3,7 +3,17 @@ namespace Supprocom.MathBlocks;
 // How Profile 3 writes an operation with the standard's operator where the standard's form is more than the operator on the same arguments.
 public static partial class MathBlockFormulaInterchange
 {
-    private const float SquareRootDegree = 2f, BinaryLogarithmBase = 2f, CommonLogarithmBase = 10f;
+    // UGG override: UGG7001
+    // Why: the degree of a square root is 2 by mathematical definition.
+    private const float SquareRootDegree = 2f;
+
+    // UGG override: UGG7001
+    // Why: the base of a binary logarithm is 2 by mathematical definition.
+    private const float BinaryLogarithmBase = 2f;
+
+    // UGG override: UGG7001
+    // Why: the base of a common logarithm is 10 by mathematical definition.
+    private const float CommonLogarithmBase = 10f;
 
     // One thing to write: a node of the program, a number, a symbol by itself or an application that is not a node.
     private sealed record FormulaPart(
@@ -12,6 +22,8 @@ public static partial class MathBlockFormulaInterchange
         MathBlockFormulaSymbol? Symbol = null,
         FormulaPart[]? Arguments = null)
     {
+        // UGG override: UGG7001
+        // Why: sentinel outside valid non-negative program node indices, marking a part that is not a node.
         internal const int NoNode = -1;
     }
 
@@ -82,7 +94,10 @@ public static partial class MathBlockFormulaInterchange
             return false;
         var identifier = validity.Identifier[validityFamily.Length..];
         // The import of these gives the vector operation, so the checked form of them is not what the standard operator means on the way back.
-        if (identifier is "scalar.absolute" or "scalar.square-root" or "scalar.natural-logarithm" or "scalar.exponential" ||
+        if (string.Equals(identifier, "scalar.absolute", StringComparison.Ordinal) ||
+            string.Equals(identifier, "scalar.square-root", StringComparison.Ordinal) ||
+            string.Equals(identifier, "scalar.natural-logarithm", StringComparison.Ordinal) ||
+            string.Equals(identifier, "scalar.exponential", StringComparison.Ordinal) ||
             !string.Equals(form.Identifier, formFamily + identifier, StringComparison.Ordinal))
         {
             return false;
