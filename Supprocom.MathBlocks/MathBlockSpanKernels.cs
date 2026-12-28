@@ -321,6 +321,7 @@ internal static partial class MathBlockSpanKernels
 
         var arity = source.Arity;
         var mode = validity ? ElementwiseOutput.Validity : ElementwiseOutput.Values;
+        var isPower = string.Equals(sourceIdentity, "scalar.power@1", StringComparison.Ordinal);
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var count = ElementwiseCount(arity, inputs);
@@ -328,7 +329,7 @@ internal static partial class MathBlockSpanKernels
                 return Invalid(context);
             RequireLength(output, count);
             var fill = validity ? 0f : inputs[arity].AsScalar();
-            ElementwiseRows(source, inputs, domainOptions, context, fill, mode, output[..count], default);
+            ElementwiseRows(source, isPower, inputs, domainOptions, context, fill, mode, output[..count], default);
             return Result(true, count, context);
         };
     }
@@ -389,6 +390,7 @@ internal static partial class MathBlockSpanKernels
         }
 
         var arity = source.Arity;
+        var isPower = string.Equals(sourceIdentity, "scalar.power@1", StringComparison.Ordinal);
         return (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, Span<bool> rowValid, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
             var count = ElementwiseCount(arity, inputs);
@@ -397,7 +399,7 @@ internal static partial class MathBlockSpanKernels
             RequireLength(output, count);
             RequireRowValidLength(rowValid, count);
             var fill = inputs[arity].AsScalar();
-            ElementwiseRows(source, inputs, domainOptions, context, fill, ElementwiseOutput.ValuesWithFlags, output[..count], rowValid[..count]);
+            ElementwiseRows(source, isPower, inputs, domainOptions, context, fill, ElementwiseOutput.ValuesWithFlags, output[..count], rowValid[..count]);
             return Result(true, count, context);
         };
     }
@@ -462,6 +464,7 @@ internal static partial class MathBlockSpanKernels
 
     private static void ElementwiseRows(
         MathBlockOperation source,
+        bool isPower,
         ReadOnlySpan<MathBlockValue> inputs,
         MathBlockDomainOptions options,
         MathBlockDomainContext context,
@@ -483,7 +486,7 @@ internal static partial class MathBlockSpanKernels
         {
             var firstIsVector = ReadArgument(in inputs[0], out var first, out var constantFirst);
             var secondIsVector = ReadArgument(in inputs[1], out var second, out var constantSecond);
-            if (firstIsVector && string.Equals(source.Identity, "scalar.power@1", StringComparison.Ordinal))
+            if (firstIsVector && isPower)
             {
                 if (secondIsVector)
                     MathBlockSingleElementaryVector.Power(first, second, output);

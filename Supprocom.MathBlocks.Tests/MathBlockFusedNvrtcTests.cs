@@ -155,6 +155,7 @@ public sealed class MathBlockFusedNvrtcTests
         if (parts.Length != 15)
             return baseSource;
         if (!parts[1].Contains("mathblocks_scalar_dispatch", StringComparison.Ordinal) ||
+            !parts[12].Contains("mathblocks_window_dispatch", StringComparison.Ordinal) ||
             (includeVectorComplexProbability &&
              (!parts[2].Contains("mathblocks_vector_dispatch", StringComparison.Ordinal) ||
               !parts[3].Contains("mathblocks_complex_dispatch", StringComparison.Ordinal) ||
@@ -165,7 +166,11 @@ public sealed class MathBlockFusedNvrtcTests
             return baseSource;
         }
 
-        var capacity = parts[0].Length + parts[1].Length + UnitSeparator.Length;
+        var softDouble = MathBlockCudaTestPtx.ExtractSoftDoubleSection(parts[12]);
+        if (softDouble.Length == 0)
+            return baseSource;
+
+        var capacity = parts[0].Length + parts[1].Length + softDouble.Length + UnitSeparator.Length + 1;
         if (includeVectorComplexProbability)
             capacity += parts[2].Length + parts[3].Length + parts[5].Length + (3 * UnitSeparator.Length);
         if (includeElementwise)
@@ -182,6 +187,7 @@ public sealed class MathBlockFusedNvrtcTests
 
         if (includeElementwise)
             builder.Append(UnitSeparator).Append(parts[13]);
+        builder.Append('\n').Append(softDouble);
         return builder.ToString();
     }
 
