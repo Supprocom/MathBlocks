@@ -7,17 +7,14 @@ namespace Supprocom.MathBlocks;
 // through the formula as it is.
 internal static class MathBlockSquareScale
 {
-    // Fewer than 2^31 deviations below 2^(HighExponent + 1) have fourth powers that sum below 2^99. With a largest magnitude of at least
-    // 2^LowExponent the smallest nonzero deviation is about 2^-31, whose fourth power 2^-124 is still normal.
     // UGG override: UGG7001
-    // Why: the two exponents follow from the range of IEEE single and from a count below 2^31, as the lines above say.
+    // Why: fewer than 2^31 deviations below 2^(HighExponent + 1) have fourth powers below 2^99, and with a largest magnitude of at least
+    // 2^LowExponent the smallest nonzero deviation (~2^-31) has a normal fourth power (~2^-124) in IEEE single.
     private const int HighExponent = 16, LowExponent = -7;
 
-    // The upper limit of the x of a regression slope, which enters squared and no further: x at exponent e has a spacing of
-    // 2^(e - 23), so |slope| < 2^(151 - e), and the slope against the scaled x, slope * 2^(e - 46), stays below 2^105 for
-    // every e >= 47. Below 47 the scale is 1 and the squares fit: fewer than 2^31 deviations below 2^48.
     // UGG override: UGG7001
-    // Why: the exponent follows from the range and the spacing of IEEE single, as the lines above say.
+    // Why: the upper limit of regression slope x (enters squared only): at exponent e spacing is 2^(e - 23), so |slope| < 2^(151 - e) and
+    // slope * 2^(e - 46) stays below 2^105 for e >= 47; below 47 the scale is 1 and fewer than 2^31 squared deviations below 2^48 fit.
     internal const int SlopeHighExponent = 47;
 
     // UGG override: UGG7001
@@ -153,7 +150,7 @@ internal static class MathBlockSquareScale
         for (var row = 0; row < rows; row++)
             largest = Larger(largest, values[row * columns + column]);
         var exponent = (BitConverter.SingleToInt32Bits(largest) >> MathBlockBits32.ExponentShift) - MathBlockBits32.Bias;
-        if (exponent > MathBlockBits32.Bias || exponent >= MeanLowExponent)
+        if (exponent >= MeanLowExponent)
         {
             var sum = 0f;
             for (var row = 0; row < rows; row++)

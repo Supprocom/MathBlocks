@@ -10,12 +10,12 @@ public readonly struct MathBlockValue
     private readonly Complex complex;
     private readonly object? reference;
 
+    // UGG override: UGG7002
+    // Why: the default scalar argument is the unused payload of a value that holds another kind, not a bound.
     private MathBlockValue(
         MathBlockType type,
         bool isValid,
         string? invalidReason,
-        // UGG override: UGG7002
-        // Why: the value of the default argument is the payload of a value that has none, not a bound.
         float scalar = default,
         bool boolean = default,
         Complex complex = default,

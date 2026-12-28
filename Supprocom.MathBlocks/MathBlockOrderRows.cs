@@ -10,8 +10,14 @@ namespace Supprocom.MathBlocks;
 // changes from row to row and the order statistics are taken over it. Without a presence series every value is present.
 internal static unsafe class MathBlockOrderRows
 {
+    // UGG override: UGG7001
+    // Why: tuning floor for the rows processed per sorted group; the output is independent of the group size.
     private const int FewestGroupRows = 4096;
+    // UGG override: UGG7001
+    // Why: radix-sort digit width that splits a 32-bit float order key into three passes (3 * 11 >= 32).
     private const int DigitBits = 11;
+    // UGG override: UGG7001
+    // Why: bucket count derived directly from DigitBits for one radix-sort pass.
     private const int Digits = 1 << DigitBits;
 
     [ThreadStatic] private static ulong[]? keys;
@@ -84,6 +90,8 @@ internal static unsafe class MathBlockOrderRows
         var sortedBuffer = Grown(ref sortedValues, largest);
         var wordBuffer = Grown(ref words, MathBlockRankSet.WordCount(largest));
         var countBuffer = Grown(ref counts, MathBlockRankSet.CountLength(largest));
+        // UGG override: UGG7001
+        // Why: three 11-bit radix passes cover the 32-bit float order key (3 * 11 = 33 >= 32).
         var histogramBuffer = Grown(ref histogram, 3 * Digits);
         var firstMaximum = rolling && probability == 1.0f;
 
@@ -102,6 +110,8 @@ internal static unsafe class MathBlockOrderRows
                 Sort(series.Slice(first, size), keyBuffer, spareBuffer, histogramBuffer, rank, sorted);
                 MathBlockRankSet.Clear(word, activeCounts, size);
                 var members = 0;
+                // UGG override: UGG7001
+                // Why: seeds the sliding window with the width - 1 elements preceding the first window end.
                 for (var position = 0; position < width - 1; position++)
                 {
                     if (present == null || present[first + position] != 0)
@@ -167,6 +177,8 @@ internal static unsafe class MathBlockOrderRows
     private static void Sort(ReadOnlySpan<float> group, ulong[] from, ulong[] to, int[] histogramBuffer, int* rank, float* sorted)
     {
         var size = group.Length;
+        // UGG override: UGG7001
+        // Why: slices one histogram bucket array per radix pass (three 11-bit passes cover the 32-bit key).
         var digits = histogramBuffer.AsSpan(0, 3 * Digits);
         digits.Clear();
         for (var position = 0; position < size; position++)
@@ -177,6 +189,8 @@ internal static unsafe class MathBlockOrderRows
             digits[Digits + ((int)(key >> (32 + DigitBits)) & (Digits - 1))]++;
             digits[(2 * Digits) + (int)(key >> (32 + (2 * DigitBits)))]++;
         }
+        // UGG override: UGG7001
+        // Why: three 11-bit radix passes cover all 32 bits of the float order key.
         for (var pass = 0; pass < 3; pass++)
         {
             var places = digits.Slice(pass * Digits, Digits);

@@ -285,6 +285,12 @@ internal static class MathBlockWindowTermKernels
     // by the multiplications of the source's integer power, chosen once for the run.
     internal sealed class CentralMoment : MathBlockWindowPresentKernel
     {
+        private const int
+            FirstOrder = 1,
+            SecondOrder = 2,
+            ThirdOrder = 3,
+            FourthOrder = 4;
+
         protected override bool HasParameter => true;
 
         // Below this magnitude a square is 0 (d * d < 2^-150), so for an order of 2 or more the term is a zero, which
@@ -386,16 +392,16 @@ internal static class MathBlockWindowTermKernels
                 case 0:
                     Windows<Zeroth, TRows>(series, order, present, width, maxMissing, fill, values, valid);
                     break;
-                case 1:
+                case FirstOrder:
                     Windows<First, TRows>(series, order, present, width, maxMissing, fill, values, valid);
                     break;
-                case 2:
+                case SecondOrder:
                     Windows<Second, TRows>(series, order, present, width, maxMissing, fill, values, valid);
                     break;
-                case 3:
+                case ThirdOrder:
                     Windows<Third, TRows>(series, order, present, width, maxMissing, fill, values, valid);
                     break;
-                case 4:
+                case FourthOrder:
                     Windows<Fourth, TRows>(series, order, present, width, maxMissing, fill, values, valid);
                     break;
                 default:

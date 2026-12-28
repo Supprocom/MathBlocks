@@ -375,6 +375,8 @@ internal static class MathBlockSingleElementaryVector
                 upperResult *= upper;
             }
 
+            // UGG override: UGG7001
+            // Why: binary exponentiation halves the remaining integer exponent by one bit per iteration.
             remaining >>= 1;
             if (remaining != 0)
             {
@@ -408,8 +410,8 @@ internal static class MathBlockSingleElementaryVector
     {
         Power(bases, exponent, bases);
         var sum = 0f;
-        foreach (var power in bases)
-            sum += power;
+        for (var index = 0; index < bases.Length; index++)
+            sum += bases[index];
         return sum;
     }
 

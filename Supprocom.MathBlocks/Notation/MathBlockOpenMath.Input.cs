@@ -599,14 +599,12 @@ public static partial class MathBlockOpenMath
         return result;
     }
 
-    // Bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader.
     // UGG override: UGG7001
-    // Why: the read buffer size of the OpenMath and formula readers; a longer source takes more reads.
+    // Why: the read buffer size of the OpenMath and formula readers (bytes the UTF-8 decoder reads at once, and characters read ahead of the XML reader); a longer source takes more reads.
     internal const int ReadBufferSize = 4096;
 
-    // The longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
     // UGG override: UGG7001
-    // Why: the longest byte-order mark or encoding start that is compared.
+    // Why: the longest byte pattern ValidateUtf8Prefix compares: four bytes tell a byte-order mark or a UTF-16/32 or EBCDIC start.
     private const int EncodingSignatureBytes = 4;
 
     private static byte[] ReadUtf8Prefix(Stream source)
@@ -823,8 +821,11 @@ public static partial class MathBlockOpenMath
 
     // Keep the complete message-to-code mapping contiguous for auditability.
 #pragma warning disable MA0051
-    private static MathBlockOpenMathDiagnosticCode GetDiagnosticCode(string message) =>
-        message switch
+    private static MathBlockOpenMathDiagnosticCode GetDiagnosticCode(string message)
+    {
+        // UGG override: UGG3103
+        // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
+        var code = message switch
         {
             "The OpenMath source is empty." => MathBlockOpenMathDiagnosticCode.SourceEmpty,
             "The OpenMath source exceeds the character limit." =>
@@ -931,10 +932,10 @@ public static partial class MathBlockOpenMath
             _ when message.StartsWith("OpenMath operation '", StringComparison.Ordinal) &&
                    message.Contains("is not registered", StringComparison.Ordinal) =>
                 MathBlockOpenMathDiagnosticCode.UnsupportedOperationSymbol,
-            // UGG override: UGG3103
-            // Why: a failure that is not listed gets the general code; the diagnostic carries the message itself.
             _ => MathBlockOpenMathDiagnosticCode.InvalidProgram
         };
+        return code;
+    }
 #pragma warning restore MA0051
 
     // Exception.Data is an untyped dictionary; every diagnostic is read from it here.
@@ -1795,8 +1796,6 @@ public static partial class MathBlockOpenMath
                 complete();
                 return null;
             }
-            // UGG override: UGG3103
-            // Why: the failure is returned and kept in the result of the part; the program element throws it.
             catch (FormatException exception)
             {
                 return exception;

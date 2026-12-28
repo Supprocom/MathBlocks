@@ -7,10 +7,12 @@ namespace Supprocom.MathBlocks;
 // static methods over pointers, one source for CoreCLR and the device.
 internal static unsafe class MathBlockRankCounts
 {
-    // The words of one position of a member's rows: Less, LessEqual and the running count.
+    // UGG override: UGG7001
+    // Why: each word position of a member's rows stores three words: Less, LessEqual and the running count.
     internal const int Entry = 3;
 
-    // The words of the tables of members that a block's scratch is planned for, unless fewer members would not fill the block.
+    // UGG override: UGG7001
+    // Why: fixed 512 KiB (2^17 words) scratch budget per block for member rank-count tables, unless fewer members would not fill the block.
     private const long TableWords = 1L << 17;
 
     // The words of one set over size positions, one past the last full word so that the end of the group has a word.
@@ -20,6 +22,8 @@ internal static unsafe class MathBlockRankCounts
     internal static int Stride(int size)
     {
         int stride = (size / 64 + 31) / 32 * 32;
+        // UGG override: UGG7001
+        // Why: stored bit-set stride is aligned to whole 32-bit words, so the minimum positive stride is one word (32 positions).
         return stride < 32 ? 32 : stride;
     }
 
@@ -48,6 +52,8 @@ internal static unsafe class MathBlockRankCounts
         long tables = least > TableWords ? least : TableWords;
         tables = tables > every ? every : tables;
         long most = size / 32 + 1;
+        // UGG override: UGG7001
+        // Why: size / Stride(size) + 1 attains its exact maximum of 66 stored sets on size 2080..2111 (stride 32).
         most = most > 66L ? 66L : most;
         long words = 8L * size + 2L * most * Words(size) + tables;
         long values = (words + lanes - 1L) / lanes;
@@ -59,6 +65,8 @@ internal static unsafe class MathBlockRankCounts
     {
         uint bits = 0u;
         int first = 32 * word;
+        // UGG override: UGG7001
+        // Why: each packed uint bit-set entry holds 32 bits, one per position in the word.
         for (int bit = 0; bit < 32 && first + bit < size; bit++)
             bits |= rank[first + bit] < bound ? 1u << bit : 0u;
         return bits;

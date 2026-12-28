@@ -4,12 +4,12 @@ namespace Supprocom.MathBlocks;
 public sealed class MathBlockRegressionCase
 {
     /// <summary>Defines one input and expected-result case for an operation.</summary>
+    // UGG override: UGG7002
+    // Why: the tolerance of a case that states none; every caller can pass its own.
     public MathBlockRegressionCase(
         string name,
         IEnumerable<MathBlockValue> inputs,
         MathBlockValue expected,
-        // UGG override: UGG7002
-        // Why: the tolerance of a case that states none; every caller can pass its own.
         float tolerance = 1e-5f)
     {
         Name = RequireText(name, nameof(name));

@@ -81,9 +81,8 @@ internal static class MathBlockDoubleTrigonometric
     // Why: the factor of fdlibm kernels, one half.
     private const double Half = 0.5;
 
-    // pi/2 and its parts, pi and its low part.
     // UGG override: UGG7001
-    // Why: pi/2 and pi with their low parts, as fdlibm splits them.
+    // Why: pi/2, pi/4 and pi with their low parts, as fdlibm splits them.
     internal const double
         PiOverTwoHigh = 1.57079632679489655800e+00,
         PiOverTwoLow = 6.12323399573676603587e-17,
@@ -94,7 +93,6 @@ internal static class MathBlockDoubleTrigonometric
     // Why: the low part of pi/4, as fdlibm splits it.
     private const double PiOverFourLow = 3.06161699786838301793e-17;
 
-    // k_sin.c
     // UGG override: UGG7001
     // Why: the minimax coefficients of fdlibm k_sin.c.
     private const double
@@ -105,7 +103,6 @@ internal static class MathBlockDoubleTrigonometric
         Sin5 = -2.50507602534068634195e-08,
         Sin6 = 1.58969099521155010221e-10;
 
-    // k_cos.c
     // UGG override: UGG7001
     // Why: the minimax coefficients of fdlibm k_cos.c.
     private const double
@@ -116,9 +113,8 @@ internal static class MathBlockDoubleTrigonometric
         Cos5 = 2.08757232129817482790e-09,
         Cos6 = -1.13596475577881948265e-11;
 
-    // k_tan.c, T[0] to T[12]
     // UGG override: UGG7001
-    // Why: the minimax coefficients of fdlibm k_tan.c.
+    // Why: the minimax coefficients T[0] to T[12] of fdlibm k_tan.c.
     private const double
         Tan0 = 3.33333333333334091986e-01,
         Tan1 = 1.33333333333201242699e-01,
@@ -134,7 +130,6 @@ internal static class MathBlockDoubleTrigonometric
         Tan11 = -1.85586374855275456654e-05,
         Tan12 = 2.59073051863633712884e-05;
 
-    // e_rem_pio2.c
     // UGG override: UGG7001
     // Why: 2/pi and the parts of pi/2 of the fdlibm argument reduction (e_rem_pio2.c).
     private const double
@@ -163,7 +158,6 @@ internal static class MathBlockDoubleTrigonometric
     private const double AsinQ3 = -6.88283971605453293030e-01;
     private const double AsinQ4 = 7.70381505559019352791e-02;
 
-    // s_atan.c
     // UGG override: UGG7001
     // Why: the breakpoint values and coefficients of fdlibm s_atan.c.
     private const double
@@ -626,6 +620,8 @@ internal static class MathBlockDoubleTrigonometric
             var w = fn * PiOverTwo1Tail;
             var j = ix >> 20;
             r0 = r - w;
+            // UGG override: UGG7001
+            // Why: the 11-bit exponent field mask of an IEEE binary64 high word (fdlibm e_rem_pio2.c); masking isolates the biased exponent.
             var i = j - ((MathBlockDoubleWords.High(r0) >> 20) & 0x7ff);
             if (i > SecondPieceLoss)
             {
@@ -634,6 +630,8 @@ internal static class MathBlockDoubleTrigonometric
                 r = t - w;
                 w = fn * PiOverTwo2Tail - ((t - r) - w);
                 r0 = r - w;
+                // UGG override: UGG7001
+                // Why: the 11-bit exponent field mask of an IEEE binary64 high word (fdlibm e_rem_pio2.c); masking isolates the biased exponent.
                 i = j - ((MathBlockDoubleWords.High(r0) >> 20) & 0x7ff);
                 if (i > ThirdPieceLoss)
                 {

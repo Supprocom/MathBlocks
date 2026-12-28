@@ -49,6 +49,8 @@ internal sealed class MathBlockWindowRecurrenceRateKernel : MathBlockWindowPairC
             {
                 recurrent += changes[lane];
                 var row = first + lane;
+                // UGG override: UGG7001
+                // Why: the first full window of width elements ends at row width - 1.
                 if (row >= width - 1)
                     MathBlockWindowSliceKernel.StoreRow(row, (float)(width + 2 * recurrent) / total, fill, values, valid);
             }

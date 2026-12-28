@@ -18,6 +18,8 @@ namespace Supprocom.MathBlocks;
 // capacity width in the caller's int scratch.
 internal static unsafe class MathBlockMaskedExtreme
 {
+    // UGG override: UGG7001
+    // Why: the current row occupies one slot of the trailing window, so rows before width - 1 cannot hold a full window; fixed by definition, not a setting.
     private const int OneRow = 1;
 
     // Rows rowBegin .. rowEnd - 1 (0 <= rowBegin <= rowEnd <= the series length, 1 <= width <= the series length, 0 <= maxMissing < width).

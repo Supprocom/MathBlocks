@@ -22,9 +22,7 @@ public static partial class MathBlockProbability
         for (var index = 1; index <= k; index++)
         {
             result = result * (float)(n - k + index) / index;
-            // Every multiplier and divisor from here on is at least 1, so +Infinity stays +Infinity.
-            if (float.IsInfinity(result))
-                break;
+            // Once result reaches +Infinity, every remaining factor is positive and finite, so it stays +Infinity.
         }
 
         if (float.IsPositiveInfinity(result))
@@ -56,7 +54,7 @@ public static partial class MathBlockProbability
     // Exact integer binomial count C(n, k) for shape and capacity calculations; throws OverflowException above int.MaxValue.
     internal static int BinomialCount(int n, int k)
     {
-        if (k < 0 || n < 0 || k > n)
+        if (k < 0 || k > n)
             return 0;
         if (k > n - k)
             k = n - k;

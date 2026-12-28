@@ -15,8 +15,12 @@ internal ref struct MathBlockPresentSlots
         this.maxMissing = maxMissing;
         slots = 0;
         if (!present.IsEmpty)
+        {
+            // UGG override: UGG7001
+            // Why: the initial sliding count covers the width - 1 slots before the first window ends at row width - 1; Next adds slot end.
             for (var row = 0; row < width - 1; row++)
                 slots += present[row];
+        }
     }
 
     // The present slots of the window that ends at end, or 0 when the row is not computed. Called for end = width - 1,

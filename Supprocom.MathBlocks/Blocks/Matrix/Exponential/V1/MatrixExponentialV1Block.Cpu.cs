@@ -78,6 +78,8 @@ public static partial class MathBlockAdvanced
             var entry = result[index, index];
             var near = excess * (2f + excess) + rest;
             var direct = entry * entry + rest;
+            // UGG override: UGG7001
+            // Why: below one half the direct square keeps a small entry's digits; otherwise the shifted form avoids cancellation near one.
             var small = Math.Abs(1f + near) < 0.5f;
             square[index * size + index] = small ? direct : 1f + near;
             diagonal[index] = small ? direct - 1f : near;

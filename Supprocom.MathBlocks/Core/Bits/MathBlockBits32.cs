@@ -24,9 +24,8 @@ internal static class MathBlockBits32
     // UGG override: UGG7001
     // Why: the bits of the single values 1/2 and 1.
     public const uint HalfBits = 0x3f00_0000u, OneBits = 0x3f80_0000u;
-    // The binary exponent of the smallest subnormal value.
     // UGG override: UGG7001
-    // Why: derived from the bias and the fraction width of IEEE single.
+    // Why: the binary exponent of the smallest subnormal value, derived from the bias and the fraction width of IEEE single.
     public const int SmallestSubnormalExponent = 1 - Bias - ExponentShift;
     // UGG override: UGG7001
     // Why: the exponent field of IEEE single; C# has no constant expression that takes it from the type.

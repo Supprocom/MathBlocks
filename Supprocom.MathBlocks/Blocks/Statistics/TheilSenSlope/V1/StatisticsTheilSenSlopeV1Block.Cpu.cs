@@ -11,6 +11,8 @@ public static partial class MathBlockStatistics
             return MathBlockWindowTheilSenSlopeKernel.EvaluateSlopes(xSpan, ySpan);
 
         var count = x.Count;
+        // UGG override: UGG7001
+        // Why: fewer than two points form no pair, so no pairwise slope exists.
         if (count < 2)
             return float.NaN;
         var capacity = checked((int)((long)count * (count - 1L) / 2L));

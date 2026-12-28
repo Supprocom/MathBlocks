@@ -170,8 +170,6 @@ internal static class MathBlockCollectionPrimitives
 
     public static void StableMergeSort<T>(T[] values, Comparison<T> comparison)
     {
-        if (values.Length < MathBlockSampleSizes.Pair)
-            return;
         StableMergeSort(values, new T[values.Length], comparison);
     }
 
@@ -475,12 +473,16 @@ internal static class MathBlockCollectionPrimitives
     internal static void SelectFloatRange(Span<float> values, int left, int right, int target, Span<float> scratch)
     {
         var remainingDepth = 8;
+        // UGG override: UGG7001
+        // Why: halves size down to 1 to budget O(log2 n) introselect depth before falling back to merge sort.
         for (var size = right - left + 1; size > 1; size >>= 1)
             remainingDepth += 2;
 
         while (left < right)
         {
             var length = right - left + 1;
+            // UGG override: UGG7001
+            // Why: small-partition cutoff for insertion sort inside introselect; output order is identical for any cutoff.
             if (length <= 16)
             {
                 InsertionSortFloats(values, left, right);
@@ -557,8 +559,6 @@ internal static class MathBlockCollectionPrimitives
     internal static void SortFloatsAscending(Span<float> values, Span<float> scratch)
     {
         var count = values.Length;
-        if (count < MathBlockSampleSizes.Pair)
-            return;
 
         for (var chunkStart = 0; chunkStart < count; chunkStart += MergeRunLength)
         {

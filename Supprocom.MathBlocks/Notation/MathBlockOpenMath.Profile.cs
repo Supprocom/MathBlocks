@@ -6,8 +6,6 @@ namespace Supprocom.MathBlocks;
 
 public static partial class MathBlockOpenMath
 {
-    // UGG override: UGG7001
-    // Why: profile versions are numbered from this one; a smaller number names no profile.
     private const int FirstProfileVersion = 1;
 
     private const string OutsideProfileKey = "MathBlocks.OpenMath.OutsideProfile";
@@ -166,6 +164,8 @@ public static partial class MathBlockOpenMath
             new("mathblocks_values1.ocd", 3154, "6B86128D78B6778B0271930301BD98D02C20CA889782F7F0AAFA02CF72FE73E9", true),
             new("README.md", 2510, "522A1429F19E642345A09BBAEE1EA0E3DC8631F873269D4E07486519A51E7FE8", false)
         ];
+        // UGG override: UGG7001
+        // Why: the fixed version number of published OpenMath Profile 1.
         return new MathBlockOpenMathProfileDescriptor(
             1,
             MathBlockCatalog.Standard,
@@ -185,6 +185,8 @@ public static partial class MathBlockOpenMath
             new("mathblocks_values2.ocd", 3154, "67ADDFA0A62D95F7B0E462FE65C586F58B347C19762E7B2040B4261101F5C650", true),
             new("README.md", 3169, "B27896B2FB6B142A931C7127E0795B0A64EDBB4A9EA2BBAFD4CA62159D0DDEA9", false)
         ];
+        // UGG override: UGG7001
+        // Why: the fixed version number of published OpenMath Profile 2.
         return new MathBlockOpenMathProfileDescriptor(
             2,
             MathBlockCatalog.Standard,

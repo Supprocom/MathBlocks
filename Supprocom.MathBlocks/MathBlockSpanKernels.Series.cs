@@ -336,6 +336,8 @@ internal static partial class MathBlockSpanKernels
     private static SpanEvaluator VectorPair() =>
         (ReadOnlySpan<MathBlockValue> inputs, Span<float> output, MathBlockDomainOptions domainOptions, MathBlockDomainContext context) =>
         {
+            // UGG override: UGG7001
+            // Why: vector.pair always emits exactly two scalars.
             var slice = context.Output(output, 2);
             slice[0] = inputs[0].AsScalar();
             slice[1] = inputs[1].AsScalar();
@@ -662,7 +664,9 @@ internal static partial class MathBlockSpanKernels
             var width = VectorMathBlocks.RequirePositiveInteger(inputs[1].AsScalar());
             var probability = median ? 0.5f : inputs[2].AsScalar();
             var values = inputs[0].AsVector().Span;
-            if (width > values.Length || !(probability is >= 0f and <= 1f))
+            if (width > values.Length)
+                return Invalid(context);
+            if (!median && !(probability is >= 0f and <= 1f))
                 return Invalid(context);
             var rows = values.Length - width + 1;
             RequireLength(output, rows);
@@ -1487,6 +1491,8 @@ internal static partial class MathBlockSpanKernels
             var thirdWeight = 1f - firstWeight - secondWeight;
             if (!Math.IsFinite(firstWeight) || !Math.IsFinite(secondWeight) || !Math.IsFinite(thirdWeight))
                 return Invalid(context, "The vector result contains a nonfinite value.");
+            // UGG override: UGG7001
+            // Why: barycentric coordinates for a triangle always have three weights.
             var slice = context.Output(output, 3);
             slice[0] = firstWeight;
             slice[1] = secondWeight;
@@ -1599,6 +1605,8 @@ internal static partial class MathBlockSpanKernels
             var slice = context.Output(output, rows);
             for (var block = 0; block < blockCount; block++)
             {
+                // UGG override: UGG7001
+                // Why: every block before the last ends where the next block starts; the last block ends at rows.
                 var end = block < blockCount - 1 ? starts[block + 1] : rows;
                 slice.Slice(starts[block], end - starts[block]).Fill(means[block]);
             }
@@ -1612,6 +1620,8 @@ internal static partial class MathBlockSpanKernels
             var coefficients = inputs[0].AsVector().Span;
             if (coefficients.Length <= MathBlockSampleSizes.Single)
             {
+                // UGG override: UGG7001
+                // Why: the derivative of a constant or empty polynomial is the single zero coefficient.
                 var single = context.Output(output, 1);
                 single[0] = 0f;
                 return Result(true, 1, context);

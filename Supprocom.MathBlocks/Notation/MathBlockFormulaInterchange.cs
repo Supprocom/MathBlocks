@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -11,6 +12,8 @@ namespace Supprocom.MathBlocks;
 public static partial class MathBlockFormulaInterchange
 {
     /// <summary>Gets the maximum accepted formula-document character count.</summary>
+    // UGG override: UGG7001
+    // Why: the published default formula-document limit, six times the OpenMath character limit; import options can raise it.
     public const int MaximumDocumentCharacters =
         MathBlockOpenMath.MaximumDocumentCharacters * 6;
 
@@ -726,6 +729,8 @@ public static partial class MathBlockFormulaInterchange
                     MathBlockFormulaDiagnosticCode.ProgramNull,
                     "The MathBlocks program is null."));
         }
+        // UGG override: UGG3103
+        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         try
         {
             // UGG override: UGG4003
@@ -733,8 +738,6 @@ public static partial class MathBlockFormulaInterchange
             _ = ExportCore(program, outputName!, format, profile);
             return new MathBlockFormulaValidationResult(true, null);
         }
-        // UGG override: UGG3103
-        // Why: the failure is returned: an invalid validation result with a diagnostic that carries the exception message.
         catch (Exception exception) when (exception is ArgumentException or KeyNotFoundException or InvalidOperationException)
         {
             var code = exception switch
@@ -1080,15 +1083,19 @@ public static partial class MathBlockFormulaInterchange
                 {
                     WriteDouble(writer, number, null, format);
                 }
-                else if (part.Arguments is null)
-                {
-                    WriteOperationSymbol(writer, selection.Profile, part.Symbol!.Value, format);
-                }
                 else
                 {
-                    WriteApplicationStart(writer, null, format);
-                    WriteOperationSymbol(writer, selection.Profile, part.Symbol!.Value, format);
-                    PushArguments(frames, part.Arguments);
+                    var symbol = part.Symbol ?? throw new UnreachableException("A formula part without a node or number holds a symbol.");
+                    if (part.Arguments is null)
+                    {
+                        WriteOperationSymbol(writer, selection.Profile, symbol, format);
+                    }
+                    else
+                    {
+                        WriteApplicationStart(writer, null, format);
+                        WriteOperationSymbol(writer, selection.Profile, symbol, format);
+                        PushArguments(frames, part.Arguments);
+                    }
                 }
                 continue;
             }

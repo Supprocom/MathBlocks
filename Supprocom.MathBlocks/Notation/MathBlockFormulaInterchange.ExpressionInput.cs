@@ -14,17 +14,12 @@ public static partial class MathBlockFormulaInterchange
     // UGG override: UGG7001
     // Why: the radices of the two number notations of the format.
     private const int DecimalRadix = 10, HexadecimalRadix = 16;
-    // UGG override: UGG7001
-    // Why: the bases that Content MathML numbers are read in: from binary (2) to the ten digits and the 26 letters.
     private const int SmallestRadix = 2, LargestRadix = DecimalRadix + 'z' - 'a' + 1;
 
     // UGG override: UGG7001
     // Why: how many leading digits the two rounding bounds are formed from; it decides only the work, because unequal bounds are settled by an exact comparison.
     private const int FirstRoundingDigits = 64;
 
-    // UGG override: UGG7001
-    // Why: an e-notation exponent is cut to this either way. It is more than the fraction digits of the longest .NET string (0x3FFFFFDF) and the range
-    // of a float together, so a value that far out stays too large or zero.
     private const long ExponentClamp = 4L * int.MaxValue;
 
     // UGG override: UGG7001
@@ -32,7 +27,6 @@ public static partial class MathBlockFormulaInterchange
     // subnormal is 2^-150; the margins (2 and 10 binades) are chosen, far above the error of the estimate in double.
     private const int CertainOverflowLog2 = MathBlockBits32.Bias + 3, CertainUnderflowLog2 = MathBlockBits32.SmallestSubnormalExponent - 11;
 
-    // The Euler-Mascheroni constant, for which .NET has no field.
     // UGG override: UGG7001
     // Why: the Euler-Mascheroni constant, for which .NET has no field.
     private const float EulerGamma = 0.57721566490153286f;
@@ -743,7 +737,7 @@ public static partial class MathBlockFormulaInterchange
         if (members.Count == 0)
             throw new FormatException($"The operator '{symbol.Name}' of an empty set is not defined.");
         var result = ParseExpression(members[0], state, format, depth + 1);
-        if (members.Count == 1 && state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
+        if (members.Count == MathBlockSampleSizes.Single && state.Builder.TypeOf(result).Kind != MathBlockValueKind.Scalar)
         {
             throw new FormatException(
                 $"The operator '{symbol.Name}' is imported for two or more values, or one number; its single argument has the type {state.Builder.TypeOf(result).Kind} (the maximum or minimum of the elements of a vector is not imported).");
@@ -964,8 +958,6 @@ public static partial class MathBlockFormulaInterchange
             symbol = ParseFormulaSymbol(element, applicationArity, false);
             return true;
         }
-        // UGG override: UGG3106
-        // Why: the answer false says it: what does not parse is not the form asked for, and the reader goes on to report the expression.
         catch (FormatException)
         {
             symbol = default;

@@ -38,24 +38,22 @@ internal static class MathBlockSoftDouble
     // quotient or root that is a few units off. Nobody has tried fewer.
     private const int ReciprocalSteps = 3, RootSteps = 4, CorrectionSteps = 3;
 
+    // UGG override: UGG7001
+    // Why: the IEEE 754 binary64 positive quiet NaN bit pattern returned by every invalid operation.
     public const ulong CanonicalNaN = 0x7FF8000000000000UL;
     // UGG override: UGG7001
     // Why: the IEEE double bits of +infinity; BitConverter gives them at run time only, not as a constant.
     public const ulong PositiveInfinity = 0x7FF0000000000000UL;
     public const ulong SignMask = 0x8000000000000000UL;
     public const uint CanonicalNaNSingle = 0x7FC00000U;
-    // UGG override: UGG7001
-    // Why: parts of the IEEE formats that the integer kernels take apart: the low half of a 64-bit word, the magnitude of a double, the rounding bits
-    // below a 53-bit and a 24-bit significand, and the fraction of a single.
     private const ulong
         LowHalfMask = 0xFFFFFFFFUL,
         DoubleMagnitudeMask = 0x7FFFFFFFFFFFFFFFUL,
         DoubleRoundingBits = 0x3FFUL,
         SingleRoundingBits = 0x7FFFFFFFFFUL,
         SingleFractionBits = 0x7FFFFFUL;
-    // The fields of a double. ExponentFieldMax is the exponent field with every bit set: an infinity or a NaN.
     // UGG override: UGG7001
-    // Why: the fraction width of IEEE double.
+    // Why: the fraction width of IEEE double (ExponentFieldMax below is the all-ones exponent field for infinity or NaN).
     public const int FractionBits = 52;
     public const ulong FractionMask = 0x000FFFFFFFFFFFFFUL;
     // UGG override: UGG7001

@@ -18,6 +18,8 @@ internal sealed class MathBlockWindowDistanceCorrelationKernel : MathBlockWindow
         Span<bool> valid)
     {
         MathBlockWindowSliceKernel.FillPrefix(width - 1, fill, values, valid);
+        // UGG override: UGG7001
+        // Why: holds the two distance row-sum arrays (one for x, one for y), each of length width.
         var sums = new uint[2 * width];
         var totals = stackalloc long[MathBlockDistanceWindow.Totals];
         totals[0] = 0L;

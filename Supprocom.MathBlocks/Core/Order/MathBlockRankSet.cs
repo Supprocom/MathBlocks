@@ -84,6 +84,8 @@ internal static unsafe class MathBlockRankSet
             position = 32;
             part = (uint)(bits >> 32);
         }
+        // UGG override: UGG7001
+        // Why: binary search halves the remaining bit width by one shift per step (16, 8, 4, 2, 1) across the 32-bit word half.
         for (var size = 16; size > 0; size >>= 1)
         {
             below = MathBlockBitCount.Of(part & ((1u << size) - 1u));

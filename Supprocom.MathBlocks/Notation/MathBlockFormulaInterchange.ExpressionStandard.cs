@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using static Supprocom.MathBlocks.MathBlockInterchangeShapes;
 
 namespace Supprocom.MathBlocks;
@@ -94,6 +96,8 @@ public static partial class MathBlockFormulaInterchange
                 RequireCount(symbol, inputs, 3);
                 if (state.Builder.TypeOf(inputs[2]).Kind != MathBlockValueKind.Matrix)
                     throw Refuse(symbol, state, inputs, "its last argument has to be a matrix.");
+                // UGG override: UGG7001
+                // Why: OpenMath linalg1:matrix_selector passes the row and column indices (2 arguments) before the matrix.
                 node = ApplySelector(symbol, inputs[2], inputs[..2], state);
                 return true;
             case ("linalg2", "vector"):
@@ -120,6 +124,8 @@ public static partial class MathBlockFormulaInterchange
     {
         if (inputs.Length == 0)
             throw new FormatException($"The operator '{SymbolName(symbol)}' of no values is not defined.");
+        // UGG override: UGG7001
+        // Why: a single vector argument is already the statistic's data vector; multiple scalars or a single scalar are packed into one.
         if (inputs.Length == 1 && state.Builder.TypeOf(inputs[0]).Kind == MathBlockValueKind.Vector)
             return inputs[0];
         return BuildVector(state, symbol, inputs);
@@ -140,6 +146,8 @@ public static partial class MathBlockFormulaInterchange
     private static FormulaXmlElement OnlyChild(FormulaXmlElement element)
     {
         RequireFormulaWhitespace(element);
+        // UGG override: UGG7001
+        // Why: a wrapper element such as <degree>, <momentabout>, or <otherwise> holds exactly one child; any other count throws FormatException below.
         return element.Children.Length == 1
             ? element.Children[0]
             : throw new FormatException($"The element <{element.LocalName}> has to hold one value.");
@@ -250,6 +258,8 @@ public static partial class MathBlockFormulaInterchange
     {
         var kind = state.Builder.TypeOf(operand).Kind;
         int[] all = [operand, .. indices];
+        // UGG override: UGG7001
+        // Why: selecting from a vector takes a single index; any other index count or target kind is refused below.
         if (!(kind == MathBlockValueKind.Vector && indices.Length == 1) && kind != MathBlockValueKind.Matrix)
             throw Refuse(symbol, state, all, "it takes a vector and one index, or a matrix and a row and an optional column.");
         var guarded = Guard(state, symbol, "selector", all);
@@ -285,19 +295,29 @@ public static partial class MathBlockFormulaInterchange
             }
             return state.Constant(MathBlockValue.Vector(values, unit));
         }
+        // UGG override: UGG7001
+        // Why: a one-element non-constant vector cannot use vector.pair and is built with vector.repeat of length 1.
         if (entries.Length == 1)
             return state.Builder.Apply("vector.repeat", 1, entries[0], Number(state, 1f));
         var parts = new List<int>((entries.Length + 1) / 2);
+        // UGG override: UGG7001
+        // Why: entries are grouped in pairs (step 2, checking that index + 1 exists) to build the vector with vector.pair.
         for (var index = 0; index + 1 < entries.Length; index += 2)
             parts.Add(state.Builder.Apply("vector.pair", 1, entries[index], entries[index + 1]));
         if (entries.Length % 2 != 0)
             parts[^1] = state.Builder.Apply("vector.append", 1, parts[^1], entries[^1]);
         // Joined two by two, so that each element is copied a logarithmic number of times.
+        // UGG override: UGG7001
+        // Why: pairwise concatenation terminates once all parts are reduced to the single result vector at parts[0].
         while (parts.Count > 1)
         {
             var next = new List<int>((parts.Count + 1) / 2);
+            // UGG override: UGG7001
+            // Why: each reduction pass joins adjacent pairs of vectors, advancing by 2.
             for (var index = 0; index < parts.Count; index += 2)
             {
+                // UGG override: UGG7001
+                // Why: each reduction step pairs parts[index] with parts[index + 1] when a second vector remains.
                 next.Add(index + 1 < parts.Count
                     ? state.Builder.Apply("vector.concatenate", 1, parts[index], parts[index + 1])
                     : parts[index]);
@@ -311,6 +331,8 @@ public static partial class MathBlockFormulaInterchange
     private static int JoinRows(VisibleExpressionState state, MathBlockFormulaSymbol symbol, int[] rows, int columns)
     {
         int result;
+        // UGG override: UGG7001
+        // Why: matrix.stack-rows requires at least two rows, so a single-row matrix is formed with matrix.outer-product by [1].
         if (rows.Length == 1)
         {
             // 1 times each element is that element, bit for bit.
@@ -418,7 +440,7 @@ public static partial class MathBlockFormulaInterchange
     {
         var pieces = new List<(FormulaXmlElement Value, FormulaXmlElement Condition)>();
         FormulaXmlElement? otherwise = null;
-        foreach (var argument in arguments)
+        foreach (ref readonly var argument in CollectionsMarshal.AsSpan(arguments))
         {
             if (IsFormulaElement(argument, "piece", MathMlNamespace))
             {
@@ -464,7 +486,7 @@ public static partial class MathBlockFormulaInterchange
         }
         var last = otherwise is null ? (int?)null : ParseBranch(otherwise, remaining, state, format, depth);
         if (pieces.Count == 0)
-            return last!.Value;
+            return last ?? throw new UnreachableException("A piecewise without pieces has an otherwise branch.");
 
         var type = state.Builder.TypeOf(last ?? values[0]);
         foreach (var value in values)
@@ -479,19 +501,19 @@ public static partial class MathBlockFormulaInterchange
         }
 
         // Without an otherwise, no true piece gives an invalid result: the reciprocal of 0, only when nothing was chosen.
-        var missing = otherwise is null
-            ? state.Builder.Apply("scalar.reciprocal", 1, Indicator(state, state.Builder.Apply("boolean.not", 1, remaining!.Value)))
-            : (int?)null;
+        var noneChosen = remaining ?? throw new UnreachableException("A piecewise with pieces tracks a remaining condition.");
+        int MissingValue() =>
+            state.Builder.Apply("scalar.reciprocal", 1, Indicator(state, state.Builder.Apply("boolean.not", 1, noneChosen)));
         if (type.Kind == MathBlockValueKind.Scalar)
         {
-            var result = last ?? state.Builder.Apply("scalar.multiply", 1, missing!.Value, Number(state, 1f, type.Unit));
+            var result = last ?? state.Builder.Apply("scalar.multiply", 1, MissingValue(), Number(state, 1f, type.Unit));
             for (var index = pieces.Count - 1; index >= 0; index--)
                 result = state.Builder.Apply("scalar.select", 1, chosen[index], values[index], result);
             return result;
         }
         var truth = last is { } given
-            ? state.Builder.Apply("boolean.and", 1, given, remaining!.Value)
-            : state.Builder.Apply("scalar.not-equal", 1, missing!.Value, Number(state, 1f));
+            ? state.Builder.Apply("boolean.and", 1, given, noneChosen)
+            : state.Builder.Apply("scalar.not-equal", 1, MissingValue(), Number(state, 1f));
         for (var index = 0; index < pieces.Count; index++)
             truth = state.Builder.Apply("boolean.or", 1, truth, state.Builder.Apply("boolean.and", 1, chosen[index], values[index]));
         return truth;
@@ -517,7 +539,7 @@ public static partial class MathBlockFormulaInterchange
             if (!known.Contains(id))
                 added.Add(id);
         }
-        foreach (var id in added)
+        foreach (ref readonly var id in CollectionsMarshal.AsSpan(added))
             state.Ids.Remove(id);
         return result;
     }

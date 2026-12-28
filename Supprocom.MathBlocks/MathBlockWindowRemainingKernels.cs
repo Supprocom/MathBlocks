@@ -180,9 +180,16 @@ internal static class MathBlockWindowRemainingKernels
                 var current = 0;
                 for (var index = through - rows; index < through; index++)
                 {
-                    current = held[index] ? current + 1 : 0;
-                    if (current > maximum)
-                        maximum = current;
+                    if (held[index])
+                    {
+                        current++;
+                        if (current > maximum)
+                            maximum = current;
+                    }
+                    else
+                    {
+                        current = 0;
+                    }
                 }
 
                 if (!values.IsEmpty)

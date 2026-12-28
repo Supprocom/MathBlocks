@@ -144,6 +144,9 @@ internal static class MathBlocksCudaKernelModule
     // arguments. SplitFunction, when set (the row-independent vector operations), is the kernel of the head, rows
     // and tail nodes of an operation too long for one block: it takes the phase as a fifth argument. HeadFunction, when
     // set (the window family), is the kernel of the one-block head node that writes the header before the rows node.
+
+    // UGG override: UGG7002
+    // Why: the zero handle means SplitFunction or HeadFunction has no secondary kernel.
     [StructLayout(LayoutKind.Sequential)]
     public readonly record struct KernelBinding(
         IntPtr Function,
@@ -151,11 +154,7 @@ internal static class MathBlocksCudaKernelModule
         uint BlockX,
         bool RowStriped = false,
         bool ScratchCapacityArgument = false,
-        // UGG override: UGG7002
-        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr SplitFunction = default,
-        // UGG override: UGG7002
-        // Why: the zero handle means that the binding has no such second kernel.
         IntPtr HeadFunction = default);
     [StructLayout(LayoutKind.Sequential)]
     internal readonly record struct RuntimeLimits(

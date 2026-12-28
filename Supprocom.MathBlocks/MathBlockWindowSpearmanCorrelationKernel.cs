@@ -13,6 +13,8 @@ namespace Supprocom.MathBlocks;
 // Pearson's on the ranks, each sum rounded once, the bits of the 32-bit accumulation for every width up to 369.
 internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindowKernel
 {
+    // UGG override: UGG7001
+    // Why: flush interval in slots so partial double sums stay exact before folding into 64-bit integer totals.
     private const int ExactSlots = 4096;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -56,6 +58,8 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
             Unsafe.Add(ref xRank, slot) = xFresh;
             Unsafe.Add(ref yRank, slot) = yFresh;
             slot = slot + 1 == width ? 0 : slot + 1;
+            // UGG override: UGG7001
+            // Why: the first full window ends at row width - 1, so earlier rows only fill the ring.
             if (row < width - 1)
                 continue;
             long xCentred = xFresh - (width + 1);
@@ -144,10 +148,20 @@ internal sealed class MathBlockWindowSpearmanCorrelationKernel : MathBlockWindow
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector256<T> Load<T>(ref T start, int index) => Unsafe.ReadUnaligned<Vector256<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
+    private static Vector256<T> Load<T>(ref T start, int index)
+    {
+        // UGG override: UGG4002
+        // Why: reads one Vector256<T> from the rented float or int ring buffer padded to a multiple of lanes.
+        return Unsafe.ReadUnaligned<Vector256<T>>(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)));
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Store<T>(ref T start, int index, Vector256<T> value) => Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
+    private static void Store<T>(ref T start, int index, Vector256<T> value)
+    {
+        // UGG override: UGG4002
+        // Why: writes one Vector256<T> to the rented float or int ring buffer padded to a multiple of lanes.
+        Unsafe.WriteUnaligned(ref Unsafe.As<T, byte>(ref Unsafe.Add(ref start, index)), value);
+    }
 
     [StructLayout(LayoutKind.Auto)]
     private readonly record struct RowPass(int XLess, int XEqual, int YLess, int YEqual, long Xy, long Xx, long Yy);

@@ -10,8 +10,6 @@ internal static class MathBlockSingleElementary
     // Why: ln 2 split so that the product of its high part with an exponent is exact, its reciprocal, the number whose addition rounds to an integer,
     // and the bit pattern of the square root of one half, where the logarithm's significand range starts.
     internal const float Ln2High = 0.693115234375f, Ln2Low = 3.19461832987e-05f, InverseLn2 = 1.44269502163f, RoundingShift = 12582912f;
-    // UGG override: UGG7001
-    // Why: the bit pattern of the square root of one half, and the mask that keeps the upper twelve bits of a significand.
     internal const int RootHalfBits = 0x3f3504f3, UpperHalfMask = -4096;
     // UGG override: UGG7001
     // Why: 2/pi as a 96-bit fraction for trigonometric range reduction.
@@ -29,8 +27,6 @@ internal static class MathBlockSingleElementary
     internal const float TanhClamp = 10f, HyperbolicClamp = 100f, LogisticClamp = 110f, RadicandThreshold = 4096f,
         LargeInputThreshold = 1.2676506002e30f, AtanhSmallThreshold = 0.000244140625f, TinyLogThreshold = 2.9802322388e-08f,
         LogarithmLiftThreshold = 7.8886090522e-31f, SmallAngleLimit = 0.75f, ExactIntegerLimit = 16777216f, PowerProductLimit = 150f;
-    // UGG override: UGG7001
-    // Why: Taylor series coefficients for exp, log, sin, and cos on their reduced intervals.
     internal const float ExpC3 = 0.166666671634f, ExpC4 = 0.0416666679084f, ExpC5 = 0.00833333376795f,
         ExpC6 = 0.00138888892252f, ExpC7 = 0.000198412701138f, ExpC8 = 2.48015876e-05f;
     // UGG override: UGG7001
@@ -314,6 +310,8 @@ internal static class MathBlockSingleElementary
     {
         if (float.IsNaN(value))
             return value;
+        // UGG override: UGG7001
+        // Why: the real domain of acosh(x) is x >= 1, so inputs below 1 return quiet NaN.
         if (value < 1f)
             return QuietNaN();
         if (!(value < Infinity()))
@@ -344,6 +342,8 @@ internal static class MathBlockSingleElementary
         if (float.IsNaN(value))
             return value;
         var x = Magnitude(value);
+        // UGG override: UGG7001
+        // Why: the real domain of atanh(x) is |x| < 1, so inputs with |x| >= 1 return quiet NaN.
         if (!(x < 1f))
             return QuietNaN();
         // Below 2^-12 the value is its own rounding, which the last line returns: the logarithm would lose the last bit of a subnormal one.
@@ -361,6 +361,8 @@ internal static class MathBlockSingleElementary
     {
         if (float.IsNaN(value))
             return value;
+        // UGG override: UGG7001
+        // Why: the real domain of ln(1 + x) is x > -1, so inputs at or below -1 (and +infinity) return quiet NaN.
         if (!(value > -1f) || !(value < Infinity()))
             return QuietNaN();
         float error;
@@ -379,6 +381,8 @@ internal static class MathBlockSingleElementary
             return -Infinity();
         if (probability == 1f)
             return Infinity();
+        // UGG override: UGG7001
+        // Why: a probability lies in [0, 1], so values outside it return quiet NaN.
         if (probability < 0f || probability > 1f)
             return QuietNaN();
         float restError;
@@ -539,6 +543,8 @@ internal static class MathBlockSingleElementary
         {
             if ((remaining & 1) != 0)
                 result *= powerBase;
+            // UGG override: UGG7001
+            // Why: binary exponentiation halves the remaining integer exponent by one bit per iteration.
             remaining >>= 1;
             if (remaining != 0)
                 powerBase *= powerBase;

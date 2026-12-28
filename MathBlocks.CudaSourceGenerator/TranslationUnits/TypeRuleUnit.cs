@@ -66,9 +66,8 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int RuleWindowForm = 3;
     private const int RuleMaskedWindowForm = 4;
 
-    // MathBlockValueKind values the rules test or assign, the largest one a kind mask holds, and the kind of an unresolved type.
     // UGG override: UGG7001
-    // Why: MathBlockValueKind numbers and the mask width, mirrored into device code, which cannot name the host enum.
+    // Why: MathBlockValueKind values the rules test or assign, the kind of an unresolved type, and the mask width, mirrored into device code which cannot name the host enum.
     private const int
         KindInvalid = -1,
         KindScalar = 1,
@@ -84,12 +83,12 @@ internal static unsafe class MathBlockTypeRuleModule
     private const int InputElement = 1;
     private const int InputSeries = 2;
 
-    // Indicates no presence slot is skipped when indexing inputs.
+    // UGG override: UGG7001
+    // Why: sentinel indicating no presence slot is skipped when indexing inputs; host and device rules share the same value.
     private const int NoSkippedInput = -1;
 
-    // shapeMode of a composed rule.
     // UGG override: UGG7001
-    // Why: the shape mode numbers of a composed rule; the host writes them and the device reads them.
+    // Why: shapeMode numbers of a composed rule; the host writes them and the device reads them.
     private const int
         ShapeCopy = 1,
         ShapeMerge = 2,
@@ -101,9 +100,8 @@ internal static unsafe class MathBlockTypeRuleModule
         ShapeRowsMinusOne = 8,
         ShapeRowsPlusWrapping = 9;
 
-    // unitMode of a composed rule.
     // UGG override: UGG7001
-    // Why: the unit mode numbers of a composed rule; the host writes them and the device reads them.
+    // Why: unitMode numbers of a composed rule; the host writes them and the device reads them.
     private const int
         UnitNone = 0,
         UnitCopyOf = 1,
@@ -189,6 +187,8 @@ internal static unsafe class MathBlockTypeRuleModule
             numerator = -numerator;
             denominator = -denominator;
         }
+        // UGG override: UGG7001
+        // Why: a reduced rational denominator must be a positive integer (at least 1); returning 0 reports an invalid unit to the caller.
         if (numerator < int.MinValue || numerator > int.MaxValue || denominator < 1 || denominator > int.MaxValue)
             return 0;
         if (numerator == 0)
