@@ -159,6 +159,16 @@ public sealed class MathBlockFormulaImportArrayTests
         }
     }
 
+    private static void CheckRowCountMismatch(Node formula, Dictionary<string, MathBlockValue> inputs)
+    {
+        foreach (var (format, write) in Forms)
+        {
+            var program = MathBlockFormulaInterchange.Import(write(formula), format, Types(inputs), "result").Program;
+            var error = Assert.Throws<InvalidOperationException>(() => program.Evaluate(inputs));
+            Assert.Equal("The input row counts must be equal.", error.Message);
+        }
+    }
+
     private static void CheckRefused(Node formula, Dictionary<string, MathBlockValue> inputs, params string[] texts)
     {
         foreach (var (format, write) in Forms)
@@ -212,8 +222,8 @@ public sealed class MathBlockFormulaImportArrayTests
         Check(A("arith1", "times", B2, A2), Matrices(), MathBlockValueKind.Matrix, 3f, 4f, 1f, 2f);
         Check(A("arith1", "times", A2, X), Matrices(), MathBlockValueKind.Vector, 17f, 39f);
         Check(A("arith1", "times", X, Y), Vectors(), MathBlockValueKind.Vector, 2f, 8f, -27f);
-        // Vectors of different lengths are never repeated: the result is invalid.
-        CheckInvalid(A("arith1", "times", X, Y), Values(("x", Vector(1f, 2f)), ("y", Vector(1f, 2f, 3f))));
+        // Vectors of different non-empty lengths are rejected by the shape type rule at evaluation time.
+        CheckRowCountMismatch(A("arith1", "times", X, Y), Values(("x", Vector(1f, 2f)), ("y", Vector(1f, 2f, 3f))));
         CheckRefused(A("arith1", "times", X, A2), Matrices(), "arith1:times", "transpose");
     }
 
@@ -380,7 +390,7 @@ public sealed class MathBlockFormulaImportArrayTests
         CheckInvalid(truth, With(-1f));
     }
 
-    /// <summary>Verifies that vectors of different lengths make the result invalid also in a piece that is not chosen.</summary>
+    /// <summary>Verifies that vectors of different non-empty lengths are rejected by the shape type rule also in a piece that is not chosen.</summary>
     [Fact]
     public void DifferentLengthsInAPieceThatIsNotChosenAreInvalid()
     {
@@ -388,7 +398,7 @@ public sealed class MathBlockFormulaImportArrayTests
         var piecewise = A("piece1", "piecewise",
             A("piece1", "piece", A("linalg1", "scalarproduct", Y, V("w")), A("relation1", "gt", S, N(0f))),
             A("piece1", "otherwise", N(7f)));
-        CheckInvalid(piecewise, With(1f));
-        CheckInvalid(piecewise, With(-1f));
+        CheckRowCountMismatch(piecewise, With(1f));
+        CheckRowCountMismatch(piecewise, With(-1f));
     }
 }
